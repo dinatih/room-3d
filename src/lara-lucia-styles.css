@@ -17,3 +17,16 @@
   font: 1.25cqw/1.1 Georgia, serif;
   white-space: nowrap;
 }
+
+.style-item-image {
+  --item-image-height: 10.5rem;
+  display: grid;
+  place-items: center;
+  height: calc(var(--item-image-height) + .5rem);
+  padding: .25rem;
+  background: #faf7ef;
+}
+
+.style-item-image-enlarged {
+  --item-image-height: min(65vh, 32rem);
+}

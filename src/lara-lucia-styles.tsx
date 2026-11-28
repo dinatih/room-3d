@@ -2,11 +2,15 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../scss/app.scss';
 import './lara-lucia-styles.css';
+import { LaraLuciaItemCatalog } from './LaraLuciaItemCatalog';
 import manifest from '../public/lara-lucia-styles/manifest.json';
 
 type Board = { id: string; title: string; image: string | null; crop?: { x: number; y: number; width: number; height: number } };
 type Group = { section: string; category: string; boards: Board[] };
 const groups: Group[] = manifest;
+const sources = new Map(groups.flatMap(group =>
+  group.boards.map(board => [board.id, { ...board, section: group.section }] as const),
+));
 const sections = [
   { id: 'original', title: 'BASIQUES · Créations originales' },
   { id: 'lucia', title: 'Coupes inspirées du catalogue GTA 6 · Lucia' },
@@ -56,11 +60,14 @@ function Gallery() {
         <a href="../" className="small">Room 3D</a>
         <h1 className="display-5 fw-semibold mt-2 mb-3">Lara–Lucia Styles</h1>
         <nav className="d-flex flex-wrap gap-2" aria-label="Sections de la galerie">
+          <a href="#articles" className="btn btn-sm btn-dark">Articles et recherche</a>
           {sections.map(section => (
             <a key={section.id} href={`#${section.id}`} className="btn btn-sm btn-outline-dark">{section.title}</a>
           ))}
         </nav>
       </header>
+
+      <LaraLuciaItemCatalog sources={sources} />
 
       {sections.map(section => (
         <section key={section.id} id={section.id} className="pt-4" aria-labelledby={`${section.id}-title`}>

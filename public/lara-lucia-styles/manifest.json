@@ -92,12 +92,12 @@
       {
         "id": "basiques-chemises-col-seul",
         "title": "Chemises sans manches à col seul",
-        "image": "boards/basiques-chemises-col-seul.png"
+        "image": "boards/basiques-combinaisons-col-seul.png"
       },
       {
         "id": "basiques-combinaisons-col-seul",
         "title": "Combinaisons-chemises sans manches à col seul",
-        "image": "boards/basiques-combinaisons-col-seul.png"
+        "image": "boards/basiques-chemises-col-seul.png"
       }
     ]
   },
