@@ -43,15 +43,15 @@ def build_armature():
         ('mixamorig:Head',          'mixamorig:Neck',           (0.0,   0.015, 1.45), (0.0,   0.005, 1.65),  0.0),
         ('mixamorig:HeadTop_End',   'mixamorig:Head',           (0.0,   0.005, 1.65), (0.0,   0.005, 1.70),  0.0),
 
-        ('mixamorig:LeftShoulder',  'mixamorig:Spine2',         (0.04,  0.020, 1.34), (0.145, 0.025, 1.335), -3.02),
-        ('mixamorig:LeftArm',       'mixamorig:LeftShoulder',   (0.145, 0.025, 1.335),(0.365, 0.022, 1.300),  3.11),
-        ('mixamorig:LeftForeArm',   'mixamorig:LeftArm',        (0.365, 0.022, 1.300),(0.555,-0.015, 1.258),  2.98),
-        ('mixamorig:LeftHand',      'mixamorig:LeftForeArm',    (0.555,-0.015, 1.258),(0.640,-0.025, 1.235), -2.93),
+        ('mixamorig:LeftShoulder',  'mixamorig:Spine2',         (0.04,  0.020, 1.340), (0.175, 0.022, 1.332), -3.02),
+        ('mixamorig:LeftArm',       'mixamorig:LeftShoulder',   (0.175, 0.022, 1.332), (0.375, 0.021, 1.298),  3.11),
+        ('mixamorig:LeftForeArm',   'mixamorig:LeftArm',        (0.375, 0.021, 1.298), (0.530,-0.010, 1.272),  2.98),
+        ('mixamorig:LeftHand',      'mixamorig:LeftForeArm',    (0.530,-0.010, 1.272), (0.625,-0.024, 1.240), -2.93),
 
-        ('mixamorig:RightShoulder', 'mixamorig:Spine2',         (-0.04, 0.020, 1.34), (-0.145,0.025, 1.335),  3.02),
-        ('mixamorig:RightArm',      'mixamorig:RightShoulder',  (-0.145,0.025, 1.335),(-0.365,0.022, 1.300), -3.11),
-        ('mixamorig:RightForeArm',  'mixamorig:RightArm',       (-0.365,0.022, 1.300),(-0.555,-0.015,1.258), -2.98),
-        ('mixamorig:RightHand',     'mixamorig:RightForeArm',   (-0.555,-0.015,1.258),(-0.640,-0.025,1.235),  2.93),
+        ('mixamorig:RightShoulder', 'mixamorig:Spine2',         (-0.04, 0.020, 1.340), (-0.175,0.022, 1.332),  3.02),
+        ('mixamorig:RightArm',      'mixamorig:RightShoulder',  (-0.175,0.022, 1.332), (-0.375,0.021, 1.298), -3.11),
+        ('mixamorig:RightForeArm',  'mixamorig:RightArm',       (-0.375,0.021, 1.298), (-0.530,-0.010,1.272), -2.98),
+        ('mixamorig:RightHand',     'mixamorig:RightForeArm',   (-0.530,-0.010,1.272), (-0.625,-0.024,1.240),  2.93),
 
         ('mixamorig:LeftUpLeg',     'mixamorig:Hips',           (0.095, 0.005, 0.87), (0.108,-0.012, 0.47),  -3.12),
         ('mixamorig:LeftLeg',       'mixamorig:LeftUpLeg',      (0.108,-0.012, 0.47), (0.140, 0.005, 0.09),  -3.09),
@@ -157,19 +157,20 @@ def skin_mesh_anatomical(mesh, arm, is_head_mesh):
         for bname in right_leg_bones:
             dists[:, bone_idx[bname]] += BIG * smoothstep(-0.01, 0.02, x) + BIG * smoothstep(0.89, 0.96, z)
 
-        # Smooth arm/torso transition across sleeve/shoulder (x in 0.10..0.23, z > 1.12)
-        arm_z_gate = smoothstep(1.10, 1.22, z)
-        left_arm_gate = smoothstep(0.11, 0.23, x) * arm_z_gate
-        right_arm_gate = smoothstep(-0.11, -0.23, x) * arm_z_gate
+        # Smooth arm/torso transition across sleeve/shoulder; keep underarm sleeve hem bound to torso/shoulder
+        arm_z_gate = smoothstep(1.12, 1.22, z)
+        underarm_shift = (1.0 - smoothstep(1.265, 1.315, z)) * 0.045
+        left_arm_gate = smoothstep(0.145 + underarm_shift, 0.215 + underarm_shift, x) * arm_z_gate
+        right_arm_gate = smoothstep(-0.145 - underarm_shift, -0.215 - underarm_shift, x) * arm_z_gate
 
         for bname in torso_bones + left_leg_bones + right_leg_bones + right_arm_bones:
             dists[:, bone_idx[bname]] += BIG * left_arm_gate
         for bname in torso_bones + left_leg_bones + right_leg_bones + left_arm_bones:
             dists[:, bone_idx[bname]] += BIG * right_arm_gate
 
-        # Prevent arm bones from affecting core torso (|x| < 0.10) or hips/legs (z < 1.15)
-        core_l = 1.0 - smoothstep(0.09, 0.17, x) * arm_z_gate
-        core_r = 1.0 - smoothstep(-0.09, -0.17, x) * arm_z_gate
+        # Prevent arm bones from affecting core torso or lower underarm hem
+        core_l = 1.0 - smoothstep(0.135 + underarm_shift, 0.195 + underarm_shift, x) * arm_z_gate
+        core_r = 1.0 - smoothstep(-0.135 - underarm_shift, -0.195 - underarm_shift, x) * arm_z_gate
         for bname in ['mixamorig:LeftArm', 'mixamorig:LeftForeArm', 'mixamorig:LeftHand']:
             dists[:, bone_idx[bname]] += BIG * core_l
         for bname in ['mixamorig:RightArm', 'mixamorig:RightForeArm', 'mixamorig:RightHand']:
@@ -182,17 +183,46 @@ def skin_mesh_anatomical(mesh, arm, is_head_mesh):
         # Keep Neck localized to top collar
         dists[:, bone_idx['mixamorig:Neck']] += BIG * (1.0 - smoothstep(1.32, 1.38, z))
 
-        # Smooth Gaussian-like power weights over top 4 closest bones
+        # Smooth Gaussian-like power weights over top 4 closest bones for torso/legs
         top_idx = np.argsort(dists, axis=1)[:, :4]
         top_d = np.take_along_axis(dists, top_idx, axis=1)
         w = 1.0 / (np.maximum(top_d, 0.02) ** 4.0)
         w /= np.sum(w, axis=1, keepdims=True)
 
+        # Build explicit dense weight matrix so we can enforce crisp longitudinal arm/elbow/wrist joints
+        full_w = np.zeros((n_verts, len(bone_names)), dtype=np.float32)
+        for k in range(4):
+            full_w[np.arange(n_verts), top_idx[:, k]] += w[:, k]
+
+        # Longitudinal anatomical weights along arms blended smoothly across |x| in [0.215, 0.275] (zero sleeve seam)
+        for side, sign in (('Left', 1.0), ('Right', -1.0)):
+            ax = x * sign
+            in_arm = (ax > 0.215) & (z > 1.18)
+            if not np.any(in_arm):
+                continue
+            ax_arm = ax[in_arm]
+            blend = smoothstep(0.215, 0.275, ax_arm)
+            w_sh = 1.0 - smoothstep(0.215, 0.255, ax_arm)
+            w_elb = smoothstep(0.345, 0.405, ax_arm)
+            w_wri = smoothstep(0.505, 0.555, ax_arm)
+
+            arm_w = np.zeros_like(full_w[in_arm])
+            arm_w[:, bone_idx[f'mixamorig:{side}Shoulder']] = w_sh
+            arm_w[:, bone_idx[f'mixamorig:{side}Arm']] = (1.0 - w_sh) * (1.0 - w_elb)
+            arm_w[:, bone_idx[f'mixamorig:{side}ForeArm']] = w_elb * (1.0 - w_wri)
+            arm_w[:, bone_idx[f'mixamorig:{side}Hand']] = w_wri
+
+            full_w[in_arm] = full_w[in_arm] * (1.0 - blend[:, None]) + arm_w * blend[:, None]
+
         for vi in range(n_verts):
-            for k in range(4):
-                val = float(w[vi, k])
-                if val > 0.005:
-                    vgroups[int(top_idx[vi, k])].add([vi], val, 'REPLACE')
+            row = full_w[vi]
+            nz = np.flatnonzero(row > 0.005)
+            if len(nz) > 4:
+                nz = nz[np.argsort(row[nz])[-4:]]
+            s_w = float(row[nz].sum())
+            if s_w > 0:
+                for bi in nz:
+                    vgroups[int(bi)].add([vi], float(row[bi]) / s_w, 'REPLACE')
 
         bpy.ops.object.select_all(action='DESELECT')
         mesh.select_set(True)
