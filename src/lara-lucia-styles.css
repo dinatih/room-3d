@@ -1,0 +1,19 @@
+.denim-label-container {
+  container-type: inline-size;
+}
+
+/* The flared jeans label occupies the top of the second column of the denim plate. */
+.denim-flare-label {
+  position: absolute;
+  inset: 32.45% auto auto 14.05%;
+  width: 12.85%;
+  height: 6.5%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #faf7ef;
+  color: #181513;
+  font: 1.25cqw/1.1 Georgia, serif;
+  white-space: nowrap;
+}

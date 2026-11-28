@@ -17,17 +17,45 @@
   },
   {
     "section": "original",
-    "category": "Streetwear et denim",
+    "category": "Streetwear",
     "boards": [
       {
         "id": "basiques-streetwear",
         "title": "Streetwear et hoodies",
         "image": "boards/basiques-streetwear.png"
-      },
+      }
+    ]
+  },
+  {
+    "section": "original",
+    "category": "Denim",
+    "boards": [
       {
         "id": "basiques-denim",
         "title": "Collection Denim",
         "image": "boards/basiques-denim.png"
+      },
+      {
+        "id": "basiques-denim-combi-jupe-short",
+        "title": "Combi-jupe en jean avec short intégré",
+        "image": "boards/denim-reference-combi-jupe.png",
+        "crop": {
+          "x": 525,
+          "y": 900,
+          "width": 460,
+          "height": 520
+        }
+      },
+      {
+        "id": "basiques-denim-combishort-debardeur",
+        "title": "Combishort débardeur en jean à col rond",
+        "image": "boards/denim-reference-combishort.png",
+        "crop": {
+          "x": 695,
+          "y": 754,
+          "width": 310,
+          "height": 208
+        }
       }
     ]
   },

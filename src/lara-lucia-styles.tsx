@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../scss/app.scss';
+import './lara-lucia-styles.css';
 import manifest from '../public/lara-lucia-styles/manifest.json';
 
-type Board = { id: string; title: string; image: string | null };
+type Board = { id: string; title: string; image: string | null; crop?: { x: number; y: number; width: number; height: number } };
 type Group = { section: string; category: string; boards: Board[] };
 const groups: Group[] = manifest;
 const sections = [
@@ -12,6 +13,31 @@ const sections = [
   { id: 'draft', title: 'Variantes à valider' },
 ];
 const imageUrl = (board: Board) => `${import.meta.env.BASE_URL}lara-lucia-styles/${board.image}`;
+
+function BoardImage({ board, enlarged = false }: { board: Board; enlarged?: boolean }) {
+  const alt = enlarged ? board.title : '';
+  if (board.crop) {
+    // The recovered portrait references are 1024 × 1536 pixels.
+    const { x, y, width, height } = board.crop;
+    return (
+      <div className="position-relative overflow-hidden" style={{ aspectRatio: width / height }}>
+        <img src={imageUrl(board)} alt={alt} loading={enlarged ? 'eager' : 'lazy'} className="position-absolute"
+          style={{ width: `${1024 / width * 100}%`, left: `${-x / width * 100}%`, top: `${-y / height * 100}%` }} />
+      </div>
+    );
+  }
+  return (
+    <div className="position-relative denim-label-container">
+      <img src={imageUrl(board)} alt={alt} loading={enlarged ? 'eager' : 'lazy'} className="img-fluid w-100 d-block" />
+      {board.id === 'basiques-denim' && (
+        <span className="denim-flare-label">
+          <strong>Jean patte d’éléphant</strong>
+          <em lang="en">Flared jeans</em>
+        </span>
+      )}
+    </div>
+  );
+}
 
 function Gallery() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,7 +76,7 @@ function Gallery() {
                       {board.image ? (
                         <button type="button" className="btn rounded-0 text-start w-100 p-2"
                           aria-label={`Agrandir · ${board.title}`} onClick={event => open(board, event.currentTarget)}>
-                          <img src={imageUrl(board)} alt="" loading="lazy" className="img-fluid d-block mx-auto" />
+                          <BoardImage board={board} />
                           <span className="d-block fw-medium px-2 py-2">{board.title}</span>
                         </button>
                       ) : (
@@ -75,8 +101,10 @@ function Gallery() {
             <h2 id="board-dialog-title" className="h5 mb-0">{selected.title}</h2>
             <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => dialog.current?.close()}>Fermer</button>
           </div>
-          <img src={imageUrl(selected)} alt={selected.title} className="img-fluid w-100 d-block" />
-          <div className="p-3"><a href={imageUrl(selected)} target="_blank" rel="noreferrer">Ouvrir le PNG en pleine résolution</a></div>
+          <BoardImage board={selected} enlarged />
+          {!selected.crop && selected.id !== 'basiques-denim' && (
+            <div className="p-3"><a href={imageUrl(selected)} target="_blank" rel="noreferrer">Ouvrir le PNG en pleine résolution</a></div>
+          )}
         </>}
       </dialog>
     </main>
