@@ -1,0 +1,203 @@
+[
+  {
+    "section": "original",
+    "category": "Bain et sport",
+    "boards": [
+      {
+        "id": "basiques-bain",
+        "title": "Maillots de bain",
+        "image": "boards/basiques-bain.png"
+      },
+      {
+        "id": "basiques-sport",
+        "title": "Tenues de sport",
+        "image": "boards/basiques-sport.png"
+      }
+    ]
+  },
+  {
+    "section": "original",
+    "category": "Streetwear et denim",
+    "boards": [
+      {
+        "id": "basiques-streetwear",
+        "title": "Streetwear et hoodies",
+        "image": "boards/basiques-streetwear.png"
+      },
+      {
+        "id": "basiques-denim",
+        "title": "Collection Denim",
+        "image": "boards/basiques-denim.png"
+      }
+    ]
+  },
+  {
+    "section": "original",
+    "category": "Doudounes",
+    "boards": [
+      {
+        "id": "basiques-doudounes",
+        "title": "Doudounes",
+        "image": "boards/basiques-doudounes.png"
+      },
+      {
+        "id": "basiques-doudounes-capuche",
+        "title": "Doudounes à capuche",
+        "image": "boards/basiques-doudounes-capuche.png"
+      }
+    ]
+  },
+  {
+    "section": "original",
+    "category": "Chemises et combinaisons",
+    "boards": [
+      {
+        "id": "basiques-chemises",
+        "title": "Chemises",
+        "image": "boards/basiques-chemises.png"
+      },
+      {
+        "id": "basiques-combinaisons-chemises",
+        "title": "Combinaisons-chemises",
+        "image": "boards/basiques-combinaisons-chemises.png"
+      },
+      {
+        "id": "basiques-chemises-col-seul",
+        "title": "Chemises sans manches à col seul",
+        "image": "boards/basiques-chemises-col-seul.png"
+      },
+      {
+        "id": "basiques-combinaisons-col-seul",
+        "title": "Combinaisons-chemises sans manches à col seul",
+        "image": "boards/basiques-combinaisons-col-seul.png"
+      }
+    ]
+  },
+  {
+    "section": "lucia",
+    "category": "Hauts",
+    "boards": [
+      {
+        "id": "lucia-hauts",
+        "title": "Hauts",
+        "image": "boards/lucia-hauts.png"
+      },
+      {
+        "id": "lucia-hauts-techniques",
+        "title": "Hauts sport, maille et techniques",
+        "image": "boards/lucia-hauts-techniques.png"
+      },
+      {
+        "id": "lucia-hauts-structuraux",
+        "title": "Hauts structurés et corsets",
+        "image": "boards/lucia-hauts-structuraux.png"
+      }
+    ]
+  },
+  {
+    "section": "lucia",
+    "category": "Bas",
+    "boards": [
+      {
+        "id": "lucia-jeans",
+        "title": "Jeans",
+        "image": "boards/lucia-jeans.png"
+      },
+      {
+        "id": "lucia-shorts",
+        "title": "Shorts",
+        "image": "boards/lucia-shorts.png"
+      },
+      {
+        "id": "lucia-jupes",
+        "title": "Jupes",
+        "image": "boards/lucia-jupes.png"
+      },
+      {
+        "id": "lucia-pantalons",
+        "title": "Pantalons et sport",
+        "image": "boards/lucia-pantalons.png"
+      }
+    ]
+  },
+  {
+    "section": "lucia",
+    "category": "Robes, combinaisons et ensembles",
+    "boards": [
+      {
+        "id": "lucia-robes-combinaisons",
+        "title": "Robes et combinaisons",
+        "image": "boards/lucia-robes-combinaisons.png"
+      },
+      {
+        "id": "lucia-tenues-bodys",
+        "title": "Tenues complètes et bodys",
+        "image": "boards/lucia-tenues-bodys.png"
+      }
+    ]
+  },
+  {
+    "section": "lucia",
+    "category": "Vestes et hoodies",
+    "boards": [
+      {
+        "id": "lucia-vestes-hoodies",
+        "title": "Vestes et hoodies",
+        "image": "boards/lucia-vestes-hoodies.png"
+      }
+    ]
+  },
+  {
+    "section": "lucia",
+    "category": "Bain et plage",
+    "boards": [
+      {
+        "id": "lucia-bain",
+        "title": "Bain",
+        "image": "boards/lucia-bain.png"
+      },
+      {
+        "id": "lucia-plage",
+        "title": "Plage et compléments",
+        "image": "boards/lucia-plage.png"
+      }
+    ]
+  },
+  {
+    "section": "lucia",
+    "category": "Accessoires",
+    "boards": [
+      {
+        "id": "lucia-chapeaux-masques",
+        "title": "Chapeaux et masques",
+        "image": "boards/lucia-chapeaux-masques.png"
+      },
+      {
+        "id": "lucia-lunettes",
+        "title": "Lunettes",
+        "image": "boards/lucia-lunettes.png"
+      },
+      {
+        "id": "lucia-bijoux-montres",
+        "title": "Bijoux et montres",
+        "image": "boards/lucia-bijoux-montres.png"
+      }
+    ]
+  },
+  {
+    "section": "draft",
+    "category": "Chemises et combinaisons",
+    "boards": [
+      {
+        "id": "basiques-chemises-bretelle",
+        "title": "Chemises à bretelle centrale",
+        "image": "boards/basiques-chemises-bretelle.png"
+      },
+      {
+        "id": "basiques-combinaisons-bretelle",
+        "title": "Combinaisons-chemises à bretelle centrale",
+        "image": "boards/basiques-combinaisons-bretelle.png"
+      }
+    ]
+  }
+]

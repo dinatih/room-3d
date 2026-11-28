@@ -1,0 +1,86 @@
+import { useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '../scss/app.scss';
+import manifest from '../public/lara-lucia-styles/manifest.json';
+
+type Board = { id: string; title: string; image: string | null };
+type Group = { section: string; category: string; boards: Board[] };
+const groups: Group[] = manifest;
+const sections = [
+  { id: 'original', title: 'BASIQUES · Créations originales' },
+  { id: 'lucia', title: 'Coupes inspirées du catalogue GTA 6 · Lucia' },
+  { id: 'draft', title: 'Variantes à valider' },
+];
+const imageUrl = (board: Board) => `${import.meta.env.BASE_URL}lara-lucia-styles/${board.image}`;
+
+function Gallery() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<Board | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+
+  function open(board: Board, button: HTMLButtonElement) {
+    opener.current = button;
+    setSelected(board);
+    dialog.current?.showModal();
+  }
+
+  return (
+    <main className="container py-4 py-md-5">
+      <header className="pb-4 border-bottom">
+        <a href="../" className="small">Room 3D</a>
+        <h1 className="display-5 fw-semibold mt-2 mb-3">Lara–Lucia Styles</h1>
+        <nav className="d-flex flex-wrap gap-2" aria-label="Sections de la galerie">
+          {sections.map(section => (
+            <a key={section.id} href={`#${section.id}`} className="btn btn-sm btn-outline-dark">{section.title}</a>
+          ))}
+        </nav>
+      </header>
+
+      {sections.map(section => (
+        <section key={section.id} id={section.id} className="pt-4" aria-labelledby={`${section.id}-title`}>
+          <h2 id={`${section.id}-title`} className="h3">{section.title}</h2>
+          {section.id === 'lucia' && <a href="https://dinatih.org/lucia-clothes/">Consulter le catalogue Lucia</a>}
+          {groups.filter(group => group.section === section.id).map(group => (
+            <div key={group.category} className="mt-4">
+              <h3 className="h5">{group.category}</h3>
+              <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+                {group.boards.map(board => (
+                  <div key={board.id} id={board.id} className="col">
+                    <article className="card h-100 overflow-hidden">
+                      {board.image ? (
+                        <button type="button" className="btn rounded-0 text-start w-100 p-2"
+                          aria-label={`Agrandir · ${board.title}`} onClick={event => open(board, event.currentTarget)}>
+                          <img src={imageUrl(board)} alt="" loading="lazy" className="img-fluid d-block mx-auto" />
+                          <span className="d-block fw-medium px-2 py-2">{board.title}</span>
+                        </button>
+                      ) : (
+                        <div className="card-body">
+                          <h4 className="h6">{board.title}</h4>
+                          <p className="mb-0">Image en attente</p>
+                        </div>
+                      )}
+                    </article>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
+
+      <dialog ref={dialog} className="border rounded shadow p-0 w-100"
+        aria-labelledby="board-dialog-title" onClose={() => { setSelected(null); opener.current?.focus(); }}>
+        {selected && <>
+          <div className="sticky-top bg-white border-bottom d-flex align-items-center justify-content-between gap-3 p-3">
+            <h2 id="board-dialog-title" className="h5 mb-0">{selected.title}</h2>
+            <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => dialog.current?.close()}>Fermer</button>
+          </div>
+          <img src={imageUrl(selected)} alt={selected.title} className="img-fluid w-100 d-block" />
+          <div className="p-3"><a href={imageUrl(selected)} target="_blank" rel="noreferrer">Ouvrir le PNG en pleine résolution</a></div>
+        </>}
+      </dialog>
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Gallery />);

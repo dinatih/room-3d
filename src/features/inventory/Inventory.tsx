@@ -806,6 +806,7 @@ function normalizeSearchStr(str: string): string {
           <div className="d-flex align-items-center gap-2 fw-bold text-dark text-nowrap">
             <span className="rounded-circle bg-danger d-inline-block" style={{ width: 8, height: 8 }} />
             <span>Inventaire</span>
+            <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}lara-lucia-styles/`}>Lara–Lucia Styles</a>
           </div>
           <div className={`input-group input-group-sm flex-grow-1 ${activeCat === 'animations' ? 'd-none' : ''}`} style={{ maxWidth: 360 }}>
             <span className="input-group-text bg-white text-muted border-end-0">
