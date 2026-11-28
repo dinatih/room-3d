@@ -55,7 +55,7 @@ export function NonExtraCharactersSelector({
                 onClick={() => setLaraCount(count)}
                 title={`Charger le preset par défaut de ${count} personnage(s)`}
               >
-                {count === 1 ? '1 (Vivida)' : count === 2 ? '2 (Duo)' : count === ALL_LARA_COUNT ? `${count} (Toutes)` : count}
+                {count === 1 ? '1 (Native)' : count === 2 ? '2 (Duo)' : count === ALL_LARA_COUNT ? `${count} (Toutes)` : count}
               </button>
             ))}
           </div>

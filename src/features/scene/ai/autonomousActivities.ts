@@ -26,6 +26,7 @@ export const INITIAL_SMART_OBJECT_BY_CHAR: Record<string, string> = randomSpawn 
   sandra:   'est-neighbor-flat',
   cha:      'garden-fresh-air',
   vivida:   'bathtub-garden',
+  lucia:    'bathtub-garden',
   sabira:   'bed-west',
   // safa:     'west-neighbor-flat',
   // romana:   'west-neighbor-flat',

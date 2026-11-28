@@ -599,6 +599,22 @@ const sortedCharacters = [
   ...CHARACTERS.filter(char => char.isLara === false),
 ];
 
+const CHARACTER_BRANDS: Record<string, string> = {
+  xbot: 'Mixamo',
+  xbot_studio: 'Mixamo',
+  skeleton: 'Anatomy',
+  curious_skeleton: 'Skeleton',
+  valby: 'The First Descendant',
+  lucia: 'GTA VI',
+};
+
+const CHARACTER_NOTES: Record<string, string> = {
+  skeleton: 'Personnage animé : Squelette anatomique complet avec organes internes et cage thoracique.',
+  curious_skeleton: 'Personnage animé : Squelette stylisé Curious Skeleton en T-pose anatomique calibrée.',
+  valby: 'Personnage animé : Valby en combinaison nano body suit avec casque et physique de buste dynamique.',
+  lucia: 'Personnage animé : Lucia Caminos (GTA VI) en sweat à capuche court et short en jean.',
+};
+
 sortedCharacters.forEach(char => {
   if (!INVENTORY.some((item: InventoryItem) => item.id === char.id)) {
     const photos = char.id === 'native'
@@ -612,15 +628,7 @@ sortedCharacters.forEach(char => {
     INVENTORY.push({
       id: char.id,
       name: char.name,
-      brand: char.id === 'xbot' || char.id === 'xbot_studio'
-        ? 'Mixamo'
-        : (char.id === 'skeleton'
-          ? 'Anatomy'
-          : (char.id === 'curious_skeleton'
-            ? 'Skeleton'
-            : (char.id === 'valby'
-              ? 'The First Descendant'
-              : (!char.isLara ? 'Mixamo' : 'Lara Croft Style')))),
+      brand: CHARACTER_BRANDS[char.id] ?? (!char.isLara ? 'Mixamo' : 'Lara Croft Style'),
       category: char.isRobot ? 'robots' : 'characters',
       qty: 1,
       dims: {
@@ -631,15 +639,7 @@ sortedCharacters.forEach(char => {
       glbPath: char.path,
       ...(char.id === 'native' ? { referenceSheet: 'references/xray/lara-native-xray.png' } : {}),
       ...(photos ? { photos } : {}),
-      notes: char.id === 'skeleton'
-        ? 'Personnage animé : Squelette anatomique complet avec organes internes et cage thoracique.'
-        : (char.id === 'curious_skeleton'
-          ? 'Personnage animé : Squelette stylisé Curious Skeleton en T-pose anatomique calibrée.'
-          : (char.id === 'valby'
-            ? 'Personnage animé : Valby en combinaison nano body suit avec casque et physique de buste dynamique.'
-            : (!char.isLara
-              ? `Personnage animé standard Mixamo : ${char.name}.`
-              : `Personnage : ${char.name}.`))),
+      notes: CHARACTER_NOTES[char.id] ?? (!char.isLara ? `Personnage animé standard Mixamo : ${char.name}.` : `Personnage : ${char.name}.`),
     });
   }
 });

@@ -50,6 +50,7 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'lewis',             name: 'Lewis',                 emoji: '🧑🏾‍🦲', color: '#d63031', path: 'characters/lewis/lewis.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 175.6, isLara: false },
   { id: 'ivy',               name: 'Ivy',                   emoji: '🌿', color: '#2ecc71', path: 'characters/ivy/ivy.glb',                             pos: [0, 0, 0], rot: 0, variant: 'native', height: 170.5, isLara: false },
   { id: 'valby',             name: 'Valby',     emoji: '🫧', color: '#00d2ff', path: 'characters/valby/valby.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 168.0, isLara: false },
+  { id: 'lucia',             name: 'Lucia',     emoji: '🌴', color: '#ff7675', path: 'characters/lucia/lucia.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 170.0, isLara: false },
 ];
 
 /** Retourne le label complet d'un NPC : "emoji nom" (utile dans les UI pour éviter les noms en dur) */
@@ -187,9 +188,9 @@ export const DEFAULT_LARA_COUNT: LaraCountMode = 9;
 /** Nombres de personnages proposés dans le sélecteur d'options. */
 export const LARA_COUNT_MODES: LaraCountMode[] = [1, 2, 4, 9, 10, ALL_LARA_COUNT];
 
-/** Sélection du mode 10 : dix Laras. */
+/** Sélection par défaut (9 ou 10 personnages). */
 export const TEN_PLAYERS_LARA_IDS = new Set([
-  'vivida', 'native', 'rosanna', 'marissa', 'delphina',
+  'native', 'lucia', 'rosanna', 'marissa', 'delphina',
   'sara', 'sabira', 'cha', 'helena', 'safa',
 ]);
 
@@ -255,6 +256,6 @@ export function isCharacterVisibleInMode(
 
 /** PNJ en mode exploration autonome (scénarios et vie quotidienne) */
 export const AUTONOMOUS_NPC_IDS = new Set([
-  'ybot', 'xbot', 'native', 'rosanna', 'marissa', 'delphina', 'sara', 'sabira', 'cha', 'vivida', 'vivida_bisa', 'safa', 'romana', 'angelina', 'lgbta', 'helena', 'sandra', 'rajaa', 'valby',
+  'ybot', 'xbot', 'native', 'rosanna', 'marissa', 'delphina', 'sara', 'sabira', 'cha', 'vivida', 'vivida_bisa', 'safa', 'romana', 'angelina', 'lgbta', 'helena', 'sandra', 'rajaa', 'valby', 'lucia',
   'alex', 'david', 'mannequin', 'skeleton', 'curious_skeleton', 'james', 'ivy', 'lewis'
 ]);

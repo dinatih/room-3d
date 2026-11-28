@@ -7,7 +7,7 @@ import { NonExtraCharactersSelector } from './sidepanel/sections/NonExtraCharact
 import { ExtraCharactersSelector } from './sidepanel/sections/ExtraCharactersSelector';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 
-const PRESET_DESCRIPTIONS: Record<number, string> = { 1: 'Vivida seule', 2: 'Duo', 4: '4 Laras', 9: '9 Laras', 10: 'Éco' };
+const PRESET_DESCRIPTIONS: Record<number, string> = { 1: 'Native seule', 2: 'Duo', 4: '4 Laras', 9: '9 par défaut', 10: 'Éco' };
 
 const PRESETS = [
   { count: 0, label: '0', description: 'Masquer les personnages' },
