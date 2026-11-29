@@ -14,6 +14,8 @@ import { KALLAX_CUISINE_POSITION, KALLAX_CUISINE_ROTATION } from '../items/kalla
 import { TrashBin } from '../items/TrashBin';
 import { W5Bleach, CifInfiniteClean, Plogsvaeng } from '../items/CleaningProducts';
 import { BellaromChicoreeCafe, BellaromCappuccinoChocolat } from '../items/BellaromTins';
+import { CompoteVergersGourmands } from '../items/CompoteVergersGourmands';
+import { SaladierRouge } from '../items/SaladierRouge';
 import { PaperTowelRoll } from '../items/PaperRolls';
 import { SevenProngHook } from '../items/SevenProngHook';
 import { Tackan } from '../items/Tackan';
@@ -132,6 +134,9 @@ export function KitchenFurnishings() {
         <group position={[-23.5, 76.5 + KALLAX_FRAME, -10]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Bellarom Cappuccino Chocolat Kallax cuisine' }}>
           <BellaromCappuccinoChocolat />
         </group>
+        <group position={[-17.5, 76.5 + KALLAX_FRAME, 6]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Compote Vergers Gourmands Kallax cuisine' }}>
+          <CompoteVergersGourmands />
+        </group>
       </group>
 
       {/* IKEA 365+ — bord avant de la case supérieure gauche (riz 1/4, macaronis 3/4, semoule 2/4 de gauche à droite). */}
@@ -189,7 +194,10 @@ export function KitchenFurnishings() {
         <Citronhaj40553211 contents="herbes-de-provence" />
       </group>
 
-      {/* Cuiseur à riz et faitout sur la tablette existante du meuble METOD couché. */}
+      {/* Saladier rouge en plastique posé sur les plaques à induction (Valbildad top Y = 93,8 cm). */}
+      <group position={[KITCHEN_WEST_WALL + 70, 93.8, ROOM_D + 22]} userData={{ sceneItemRoot: true, itemName: 'Saladier rouge en plastique' }}>
+        <SaladierRouge />
+      </group>
       <group position={[KITCHEN_WEST_WALL + 50, HOOD_SHELF_TOP, ROOM_D + 41.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Cuiseur à riz Senya SYCK-RC003/A' }}>
         <KitchenCookingMotion vessel recipe="rice"><SyckRc003a actionState={as} onSize={size => cookingSizes.current.rice.copy(size)} /></KitchenCookingMotion>
       </group>
