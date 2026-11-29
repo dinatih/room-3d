@@ -25,7 +25,7 @@ const groups: Group[] = hairGallery ? [{
   category: 'Les dix premières références du catalogue Lucia',
   boards: [{
     id: 'lucia-coiffures-01',
-    title: 'Lucia 01–10 · Interprétations sur Lara',
+    title: 'Lucia 01–10 · Guide et versions sur Lara',
     image: 'boards/lucia-coiffures-01.png',
   }],
 }] : manifest;
@@ -107,8 +107,9 @@ function Gallery() {
           {section.id === 'lucia' && <a href="../lucia-clothes/">Consulter le catalogue Lucia</a>}
           {section.id === 'inspirations-lucia' && (
             <p className="mb-2">
-              Des coiffures de Room 3D choisies pour leur proximité avec les coupes de Lucia,
-              avec les noms du catalogue et les numéros des modèles portés par Lara.
+              Chaque capture de Lucia est recadrée sur la coiffure et présentée à côté du modèle
+              de Room 3D porté par Lara.{' '}
+              <a href="https://howtovideogame.com/gta-6-lucia-hairstyles/">Voir le guide source</a>.
             </p>
           )}
           {groups.filter(group => group.section === section.id).map(group => (
