@@ -181,6 +181,9 @@
         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#shopsPane" type="button">By Shop</button>
       </li>
       <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#guidePane" type="button">Captures du guide</button>
+      </li>
+      <li class="nav-item">
         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#demoPane" type="button"><i class="bi bi-play-circle-fill me-1"></i>Demo</button>
       </li>
     </ul>
@@ -191,6 +194,9 @@
       </div>
       <div class="tab-pane fade" id="shopsPane">
         <div class="row g-3" id="shopsSummary"></div>
+      </div>
+      <div class="tab-pane fade" id="guidePane">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3" id="guideCards"></div>
       </div>
       <div class="tab-pane fade" id="demoPane">
         <div class="d-flex flex-column align-items-center py-2">
@@ -258,6 +264,116 @@
     const shopFilter = document.getElementById("shopFilter");
     const tabFilter = document.getElementById("tabFilter");
     const exclusiveOnly = document.getElementById("exclusiveOnly");
+    const GUIDE_CAPTURES = [
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-1.webp","Straight Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-2.webp","Short Straight Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-3.webp","Wavy Topknot"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-4.webp","Wavy Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-5.webp","Straight High Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-6.webp","Long Straight Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-7.webp","Sleek Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-8.webp","Braided Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-9.webp","Straight Classic"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-10.webp","Wavy Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-11.webp","Shoulder Length Swept Back"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-12.webp","Tousled Lob & Bangs"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-13.webp","Long Braided Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-14.webp","Dutch Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-15.webp","Curly Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-16.webp","Goddess Box Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-17.webp","High Top Ponytail & Baby Hair"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-18.webp","Bun & Forehead Curl"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-19.webp","Straight Middle Part Clipped"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-20.webp","Long Wavy & Loose Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-21.webp","Wavy High Ponytail & Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-22.webp","Curly High Bun & Center Part"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-23.webp","Wavy High Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-24.webp","High Loose Bun & Wavy Framing"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-25.webp","Bun & Asymmetrical Side Fringe"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-26.webp","Long Straight & Loose Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-27.webp","Spiky Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-28.webp","Spiky Twin Buns"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-29.webp","Side Part Curly Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-30.webp","Wavy Side Part & Black Pin"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-31.webp","Straight Lob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-45.webp","Shoulder Length Wavy Side Part"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-46.webp","Long High-Volume Center Part"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-47.webp","Straight Lob & Wide Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-48.webp","Loose Bun & Stray Curls"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-49.webp","Straight Side Ponytail & Clip"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-50.webp","Undercut Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-51.webp","Short Undercut High Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-52.webp","Choppy Mullet"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-53.webp","Shoulder Length Textured Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-54.webp","Messy Ponytail & Bangs"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-55.webp","High Ponytail & Loose Strands"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-56.webp","Long Bangs Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-57.webp","Short Ponytail & Bangs"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-58.webp","Flicked Bob & Top Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-59.webp","Beachy Waves"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-60.webp","90s Beachy Waves"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-61.webp","Long Wavy & Side Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-62.webp","Top Knot & Twist Framing"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-63.webp","French Braid Updo"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-64.webp","Twin Bun & Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-65.webp","Long Curly Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-66.webp","Thick Cornrows & Low Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-67.webp","Dutch Braids & Tied Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-68.webp","Top Knot & Hair Tie"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-32.webp","Voluminous Curly Lob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-33.webp","Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-34.webp","Short Slick Back"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-35.webp","Shaggy Ear Tuck"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-36.webp","Undercut Curly Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-37.webp","Dutch Braid Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-38.webp","Sleek Braided Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-39.webp","Twin Bun & Tied Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-40.webp","Blonde Leopard Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-41.webp","Pink Tiger Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-42.webp","Two Hearts Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-43.webp","Cheetah Hearts Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-44.webp","Bleached Flames Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-vintage-vice-city-pack-hairstyles-capture-1.webp","Which Salons Carry Them"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-vintage-vice-city-pack-hairstyles-capture-2.webp","Lucia’s Voluminous Curly Lob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-vintage-vice-city-pack-hairstyles-capture-3.webp","Jason’s Layered Flow"],
+    ];
+    const STANDARD_TRANSLATIONS = [
+      "Carré lisse", "Queue-de-cheval courte et lisse", "Chignon haut ondulé",
+      "Queue-de-cheval ondulée", "Queue-de-cheval haute et lisse",
+      "Queue-de-cheval longue et lisse", "Chignon plaqué", "Tresses plaquées",
+      "Cheveux longs lisses", "Coupe pixie ondulée",
+    ];
+
+    document.querySelector('[data-bs-target="#guidePane"]').addEventListener("shown.bs.tab", () => {
+      const grid = document.getElementById("guideCards");
+      const translations = new Map(ITEMS.map(item => [item.name.toUpperCase(), item.name_fr]));
+      GUIDE_CAPTURES.forEach(([url, name], index) => {
+        const col = document.createElement("div");
+        col.className = "col";
+        col.innerHTML = `<article class="card gta-card h-100 shadow-sm">
+          <a target="_blank" rel="noopener noreferrer">
+            <img class="card-img-top" width="16" height="9" loading="lazy">
+          </a>
+          <div class="card-body p-2">
+            <h2 class="h6 mb-0"></h2>
+            <p class="small mb-0"></p>
+          </div>
+        </article>`;
+        const link = col.querySelector("a");
+        link.href = url;
+        const image = col.querySelector("img");
+        image.classList.add("w-100", "h-auto");
+        image.src = url;
+        image.alt = name;
+        col.querySelector("h2").textContent = name;
+        const translation = STANDARD_TRANSLATIONS[index] ?? translations.get(name.toUpperCase());
+        const caption = col.querySelector("p");
+        if (translation) caption.textContent = translation;
+        else caption.remove();
+        grid.append(col);
+      });
+    }, { once: true });
+
     const cardsGrid = document.getElementById("cardsGrid");
     const visibleCount = document.getElementById("visibleCount");
 
