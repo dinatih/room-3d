@@ -22,12 +22,15 @@ const groups: Group[] = hairGallery ? [{
   })),
 }, {
   section: 'inspirations-lucia',
-  category: 'Les dix premières références du catalogue Lucia',
-  boards: [{
-    id: 'lucia-coiffures-01',
-    title: 'Lucia 01–10 · Guide et versions sur Lara',
-    image: 'boards/lucia-coiffures-01.png',
-  }],
+  category: '68 coiffures du catalogue Lucia',
+  boards: [
+    ['01', '10'], ['11', '20'], ['21', '30'], ['31', '40'],
+    ['41', '50'], ['51', '60'], ['61', '68'],
+  ].map(([first, last]) => ({
+    id: `lucia-coiffures-${first}`,
+    title: `Lucia ${first}–${last} · Guide et versions sur Lara`,
+    image: `boards/lucia-coiffures-${first}.png`,
+  })),
 }] : manifest;
 const sources = new Map(groups.flatMap(group =>
   group.boards.map(board => [board.id, { ...board, section: group.section }] as const),
@@ -107,8 +110,8 @@ function Gallery() {
           {section.id === 'lucia' && <a href="../lucia-clothes/">Consulter le catalogue Lucia</a>}
           {section.id === 'inspirations-lucia' && (
             <p className="mb-2">
-              Chaque capture de Lucia est recadrée sur la coiffure et présentée à côté du modèle
-              de Room 3D porté par Lara.{' '}
+              Les captures de Lucia sont recadrées sur la coiffure. La colonne de droite montre
+              le modèle Room 3D le plus proche porté par Lara, quand il en existe un.{' '}
               <a href="https://howtovideogame.com/gta-6-lucia-hairstyles/">Voir le guide source</a>.
             </p>
           )}
