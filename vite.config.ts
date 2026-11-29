@@ -1,5 +1,6 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import pkg from './package.json' with { type: 'json' };
@@ -19,8 +20,29 @@ const commitHash = (() => {
 
 const buildTime = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
+const publicSubdirIndexPlugin = (): Plugin => {
+  const publicDir = path.resolve(import.meta.dirname, 'public');
+  const rewrite = (req: { url?: string }, _res: unknown, next: () => void) => {
+    if (req.url) {
+      const [pathname, search] = req.url.split('?');
+      if (pathname.endsWith('/') && pathname !== '/') {
+        const candidate = path.join(publicDir, pathname.slice(1), 'index.html');
+        if (fs.existsSync(candidate)) {
+          req.url = `${pathname}index.html${search ? `?${search}` : ''}`;
+        }
+      }
+    }
+    next();
+  };
+  return {
+    name: 'public-subdir-index',
+    configureServer(server) { server.middlewares.use(rewrite); },
+    configurePreviewServer(server) { server.middlewares.use(rewrite); },
+  };
+};
+
 export default defineConfig({
-  plugins: [react(), devLogPlugin(), renderServicePlugin(), animationCutPlugin()],
+  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), animationCutPlugin()],
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
