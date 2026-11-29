@@ -7,16 +7,29 @@ import manifest from '../public/lara-lucia-styles/manifest.json';
 
 type Board = { id: string; title: string; image: string | null; crop?: { x: number; y: number; width: number; height: number } };
 type Group = { section: string; category: string; boards: Board[] };
-const groups: Group[] = manifest;
+const root = document.getElementById('root')!;
+const hairGallery = root.dataset.gallery === 'coiffures';
+const outfitsUrl = `${import.meta.env.BASE_URL}lara-lucia-styles/`;
+const hairUrl = `${import.meta.env.BASE_URL}lara-coiffures/`;
+const galleryTitle = hairGallery ? 'Coiffures de Lara' : 'Lara–Lucia Styles';
+const groups: Group[] = hairGallery ? [{
+  section: 'coiffures',
+  category: '63 coupes de Room 3D',
+  boards: ['01', '02', '03', '04', '05', '06', '07'].map(number => ({
+    id: `coiffures-${number}`,
+    title: `Planche ${number}`,
+    image: `boards/coiffures-${number}.png`,
+  })),
+}] : manifest;
 const sources = new Map(groups.flatMap(group =>
   group.boards.map(board => [board.id, { ...board, section: group.section }] as const),
 ));
-const sections = [
+const sections = hairGallery ? [{ id: 'coiffures', title: 'BASIQUES · Coiffures 3D' }] : [
   { id: 'original', title: 'BASIQUES · Créations originales' },
   { id: 'lucia', title: 'Coupes inspirées du catalogue GTA 6 · Lucia' },
   { id: 'draft', title: 'Variantes à valider' },
 ];
-const imageUrl = (board: Board) => `${import.meta.env.BASE_URL}lara-lucia-styles/${board.image}`;
+const imageUrl = (board: Board) => `${hairGallery ? hairUrl : outfitsUrl}${board.image}`;
 
 function BoardImage({ board, enlarged = false }: { board: Board; enlarged?: boolean }) {
   const alt = enlarged ? board.title : '';
@@ -58,16 +71,22 @@ function Gallery() {
     <main className="container py-4 py-md-5">
       <header className="pb-4 border-bottom">
         <a href="../" className="small">Room 3D</a>
-        <h1 className="display-5 fw-semibold mt-2 mb-3">Lara–Lucia Styles</h1>
+        <h1 className="display-5 fw-semibold mt-2 mb-3">{galleryTitle}</h1>
         <nav className="d-flex flex-wrap gap-2" aria-label="Sections de la galerie">
-          <a href="#articles" className="btn btn-sm btn-dark">Articles et recherche</a>
+          {!hairGallery && <a href="#articles" className="btn btn-sm btn-dark">Articles et recherche</a>}
           {sections.map(section => (
             <a key={section.id} href={`#${section.id}`} className="btn btn-sm btn-outline-dark">{section.title}</a>
           ))}
+          <a className="btn btn-sm btn-outline-dark" href={hairGallery ? outfitsUrl : hairUrl}>
+            {hairGallery ? 'Lara–Lucia Styles' : 'Coiffures de Lara'}
+          </a>
+          {hairGallery && (
+            <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}lucia-styles/`}>Captures de Lucia</a>
+          )}
         </nav>
       </header>
 
-      <LaraLuciaItemCatalog sources={sources} />
+      {!hairGallery && <LaraLuciaItemCatalog sources={sources} />}
 
       {sections.map(section => (
         <section key={section.id} id={section.id} className="pt-4" aria-labelledby={`${section.id}-title`}>
@@ -118,4 +137,4 @@ function Gallery() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Gallery />);
+createRoot(root).render(<Gallery />);
