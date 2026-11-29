@@ -392,6 +392,29 @@ function ItemDetailContent({ item, wigColor, wigBustVariant, initialSmartAction 
               </div>
             </div>
           )}
+
+          {!isStorage && (item as InventoryItem).links && (item as InventoryItem).links!.length > 0 && (
+            <div className="col-12">
+              <div className="card bg-white bg-opacity-75 border p-2">
+                <div className="text-uppercase text-muted fw-bold small mb-2">Pages Lucia &amp; Lara–Lucia</div>
+                <div className="d-flex flex-wrap gap-2">
+                  {(item as InventoryItem).links!.map(link => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={e => e.stopPropagation()}
+                      className="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-1"
+                    >
+                      <span>{link.label}</span>
+                      <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {!isStorage && (item as InventoryItem).description && (

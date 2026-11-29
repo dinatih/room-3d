@@ -22,6 +22,7 @@ export interface InventoryItem {
   /** Illustrated anatomical / rig reference; independent of the 3D asset. */
   referenceSheet?: string;
   url?: string;
+  links?: { label: string; href: string }[];
   price?: string;
   description?: string;
   // Consumable-specific
@@ -683,7 +684,14 @@ sortedCharacters.forEach(char => {
         h: char.height
       },
       glbPath: char.path,
-      ...(char.id === 'native' ? { referenceSheet: 'references/xray/lara-native-xray.png' } : {}),
+      ...(char.id === 'native' ? {
+        referenceSheet: 'references/xray/lara-native-xray.png',
+        links: [
+          { label: 'Lucia Styles (Hair & Makeup)', href: `${import.meta.env.BASE_URL}lucia-styles/` },
+          { label: 'Lucia Clothes & Accessories', href: `${import.meta.env.BASE_URL}lucia-clothes/` },
+          { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
+        ],
+      } : {}),
       ...(photos ? { photos } : {}),
       notes: CHARACTER_NOTES[char.id] ?? (!char.isLara ? `Personnage animé standard Mixamo : ${char.name}.` : `Personnage : ${char.name}.`),
     });
