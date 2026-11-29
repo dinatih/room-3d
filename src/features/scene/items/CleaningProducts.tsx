@@ -5,9 +5,9 @@ export const TransparentSprayCleaner = createStaticGlbItem('/items/transparent-s
 export const CifInfiniteClean = createStaticGlbItem('/items/cif-infinite-clean/CifInfiniteClean.glb');
 export const W5Bleach = createStaticGlbItem('/items/w5-bleach/W5Bleach.glb');
 export const Plogsvaeng = createStaticGlbItem('/items/cleaning-accessories/plogsvaeng.glb');
-export const LaundryDetergent = createStaticGlbItem('/items/laundry-detergent/LaundryDetergent-scene.glb');
-export const FabricSoftener = createStaticGlbItem('/items/fabric-softener/FabricSoftener.glb');
+export const FormilLessive = createStaticGlbItem('/items/formil-lessive-linge-delicat/FormilLessive.glb');
+export const DoussyAdoucissant = createStaticGlbItem('/items/doussy-premium-adoucissant/DoussyAdoucissant.glb');
 
-// Measured centimetre footprints of the imported, centred models.
-export const LAUNDRY_DETERGENT_SIZE = { width: 8.42, depth: 10.57 };
-export const FABRIC_SOFTENER_SIZE = { width: 5.63, depth: 5.63 };
+// Measured centimetre footprints of the centred models.
+export const FORMIL_LESSIVE_SIZE = { width: 14.8, depth: 8.93 };
+export const DOUSSY_ADOUCISSANT_SIZE = { width: 11.46, depth: 6.8 };

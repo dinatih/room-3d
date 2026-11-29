@@ -14,7 +14,6 @@ MAX_ERROR_METRES = 0.0005
 # Try the smallest mesh first; retain it only if the measured geometry passes.
 CANDIDATE_RATIOS = (0.125, 0.25, 0.5, 0.75)
 MODELS = [
-    ('laundry-detergent/LaundryDetergent.glb', 'laundry-detergent/LaundryDetergent-scene.glb', 'Material.002'),
     ('clip-hanger-16/ClipHanger16Loaded.glb', 'clip-hanger-16/ClipHanger16Loaded-scene.glb', 'Black cotton jersey'),
 ]
 

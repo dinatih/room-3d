@@ -34,7 +34,7 @@ import { TowelFoldedRed, TowelHangingLargeRed, TowelHangingSmallRed } from '../i
 import { BATHROOM_STORAGE_ITEMS } from '../items/bathroomStorage';
 import { TemuRollingBin, TEMU_ROLLING_BIN_DEPTH } from '../items/TemuRollingBin';
 import { CecotecReadywarm } from '../items/CecotecReadywarm';
-import { CifInfiniteClean, W5Bleach, Plogsvaeng, LaundryDetergent, FabricSoftener, LAUNDRY_DETERGENT_SIZE, FABRIC_SOFTENER_SIZE } from '../items/CleaningProducts';
+import { CifInfiniteClean, W5Bleach, Plogsvaeng, FormilLessive, DoussyAdoucissant, FORMIL_LESSIVE_SIZE, DOUSSY_ADOUCISSANT_SIZE } from '../items/CleaningProducts';
 import { MennenIntracable, AxeDarkTemptation, AxeCherryFizz, AxeProvocation, MixaBebe } from '../items/ToiletryProducts';
 import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../items/KabbaLaundryBag';
 import { SdbLaundryHook, LAUNDRY_HOOK_HEIGHT, LAUNDRY_HOOK_GRIP_HEIGHT } from '../items/SdbLaundryHook';
@@ -330,11 +330,11 @@ export function BathroomFurnishings() {
         <ViledaSprayOne />
       </group>
 
-      <group position={[CLOSET_RIGHT_EDGE_X + PRODUCT_EDGE_GAP + LAUNDRY_DETERGENT_SIZE.width / 2, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + PRODUCT_EDGE_GAP + LAUNDRY_DETERGENT_SIZE.depth / 2]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Lessive placard SDB' }}>
-        <LaundryDetergent />
+      <group position={[CLOSET_RIGHT_EDGE_X + PRODUCT_EDGE_GAP + FORMIL_LESSIVE_SIZE.width / 2, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + PRODUCT_EDGE_GAP + FORMIL_LESSIVE_SIZE.depth / 2]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Lessive Formil placard SDB' }}>
+        <FormilLessive />
       </group>
-      <group position={[CLOSET_RIGHT_EDGE_X + PRODUCT_EDGE_GAP + LAUNDRY_DETERGENT_SIZE.width + PRODUCT_EDGE_GAP + FABRIC_SOFTENER_SIZE.width / 2, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + PRODUCT_EDGE_GAP + FABRIC_SOFTENER_SIZE.depth / 2]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Adoucissant placard SDB' }}>
-        <FabricSoftener />
+      <group position={[CLOSET_RIGHT_EDGE_X + PRODUCT_EDGE_GAP + FORMIL_LESSIVE_SIZE.width + PRODUCT_EDGE_GAP + DOUSSY_ADOUCISSANT_SIZE.width / 2, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + PRODUCT_EDGE_GAP + DOUSSY_ADOUCISSANT_SIZE.depth / 2]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Adoucissant Doussy placard SDB' }}>
+        <DoussyAdoucissant />
       </group>
 
       {/* Porte-serviettes WY008-3 sur le mur Ouest SDB (à 111 cm du sol, 64 cm du mur Nord) */}

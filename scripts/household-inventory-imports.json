@@ -9,24 +9,6 @@
     }
   },
   {
-    "id": "laundry-detergent",
-    "glbPath": "items/laundry-detergent/LaundryDetergent.glb",
-    "dims": {
-      "w": 8.42,
-      "d": 10.57,
-      "h": 25.0
-    }
-  },
-  {
-    "id": "fabric-softener",
-    "glbPath": "items/fabric-softener/FabricSoftener.glb",
-    "dims": {
-      "w": 5.63,
-      "d": 5.63,
-      "h": 18.27
-    }
-  },
-  {
     "id": "transparent-spray-cleaner",
     "glbPath": "items/transparent-spray-cleaner/TransparentSprayCleaner.glb",
     "dims": {
