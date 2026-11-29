@@ -77,12 +77,14 @@ function Gallery() {
           {sections.map(section => (
             <a key={section.id} href={`#${section.id}`} className="btn btn-sm btn-outline-dark">{section.title}</a>
           ))}
-          <a className="btn btn-sm btn-outline-dark" href={hairGallery ? outfitsUrl : hairUrl}>
-            {hairGallery ? 'Lara–Lucia Styles' : 'Coiffures de Lara'}
-          </a>
-          {hairGallery && (
-            <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}lucia-styles/`}>Captures de Lucia</a>
-          )}
+        </nav>
+        <nav className="d-flex flex-wrap gap-2 mt-2" aria-label="Catalogues Lara et Lucia">
+          <a className="btn btn-sm btn-outline-dark" href="../lucia-styles/">Lucia · Coiffures et maquillage</a>
+          <a className="btn btn-sm btn-outline-dark" href="../lucia-clothes/">Lucia · Vêtements et accessoires</a>
+          <a className={`btn btn-sm ${hairGallery ? 'btn-outline-dark' : 'btn-dark'}`}
+            href={outfitsUrl} aria-current={hairGallery ? undefined : 'page'}>Lara–Lucia Styles</a>
+          <a className={`btn btn-sm ${hairGallery ? 'btn-dark' : 'btn-outline-dark'}`}
+            href={hairUrl} aria-current={hairGallery ? 'page' : undefined}>Coiffures de Lara</a>
         </nav>
       </header>
 
@@ -91,7 +93,7 @@ function Gallery() {
       {sections.map(section => (
         <section key={section.id} id={section.id} className="pt-4" aria-labelledby={`${section.id}-title`}>
           <h2 id={`${section.id}-title`} className="h3">{section.title}</h2>
-          {section.id === 'lucia' && <a href="https://dinatih.org/lucia-clothes/">Consulter le catalogue Lucia</a>}
+          {section.id === 'lucia' && <a href="../lucia-clothes/">Consulter le catalogue Lucia</a>}
           {groups.filter(group => group.section === section.id).map(group => (
             <div key={group.category} className="mt-4">
               <h3 className="h5">{group.category}</h3>
