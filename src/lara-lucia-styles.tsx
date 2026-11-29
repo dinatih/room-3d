@@ -10,8 +10,8 @@ type Group = { section: string; category: string; boards: Board[] };
 const root = document.getElementById('root')!;
 const hairGallery = root.dataset.gallery === 'coiffures';
 const outfitsUrl = `${import.meta.env.BASE_URL}lara-lucia-styles/`;
-const hairUrl = `${import.meta.env.BASE_URL}lara-coiffures/`;
-const galleryTitle = hairGallery ? 'Coiffures de Lara' : 'Lara–Lucia Styles';
+const hairUrl = `${import.meta.env.BASE_URL}lara-lucia-coiffure/`;
+const galleryTitle = hairGallery ? 'Lara–Lucia Coiffures' : 'Lara–Lucia Styles';
 const groups: Group[] = hairGallery ? [{
   section: 'coiffures',
   category: '63 coupes de Room 3D',
@@ -20,11 +20,22 @@ const groups: Group[] = hairGallery ? [{
     title: `Planche ${number}`,
     image: `boards/coiffures-${number}.png`,
   })),
+}, {
+  section: 'inspirations-lucia',
+  category: 'Les dix premières références du catalogue Lucia',
+  boards: [{
+    id: 'lucia-coiffures-01',
+    title: 'Lucia 01–10 · Interprétations sur Lara',
+    image: 'boards/lucia-coiffures-01.png',
+  }],
 }] : manifest;
 const sources = new Map(groups.flatMap(group =>
   group.boards.map(board => [board.id, { ...board, section: group.section }] as const),
 ));
-const sections = hairGallery ? [{ id: 'coiffures', title: 'BASIQUES · Coiffures 3D' }] : [
+const sections = hairGallery ? [
+  { id: 'coiffures', title: 'BASIQUES · Coiffures 3D' },
+  { id: 'inspirations-lucia', title: 'Inspirations Lucia' },
+] : [
   { id: 'original', title: 'BASIQUES · Créations originales' },
   { id: 'lucia', title: 'Coupes inspirées du catalogue GTA 6 · Lucia' },
   { id: 'draft', title: 'Variantes à valider' },
@@ -84,7 +95,7 @@ function Gallery() {
           <a className={`btn btn-sm ${hairGallery ? 'btn-outline-dark' : 'btn-dark'}`}
             href={outfitsUrl} aria-current={hairGallery ? undefined : 'page'}>Lara–Lucia Styles</a>
           <a className={`btn btn-sm ${hairGallery ? 'btn-dark' : 'btn-outline-dark'}`}
-            href={hairUrl} aria-current={hairGallery ? 'page' : undefined}>Coiffures de Lara</a>
+            href={hairUrl} aria-current={hairGallery ? 'page' : undefined}>Lara–Lucia Coiffures</a>
         </nav>
       </header>
 
@@ -94,6 +105,12 @@ function Gallery() {
         <section key={section.id} id={section.id} className="pt-4" aria-labelledby={`${section.id}-title`}>
           <h2 id={`${section.id}-title`} className="h3">{section.title}</h2>
           {section.id === 'lucia' && <a href="../lucia-clothes/">Consulter le catalogue Lucia</a>}
+          {section.id === 'inspirations-lucia' && (
+            <p className="mb-2">
+              Des coiffures de Room 3D choisies pour leur proximité avec les coupes de Lucia,
+              avec les noms du catalogue et les numéros des modèles portés par Lara.
+            </p>
+          )}
           {groups.filter(group => group.section === section.id).map(group => (
             <div key={group.category} className="mt-4">
               <h3 className="h5">{group.category}</h3>

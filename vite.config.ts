@@ -76,7 +76,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         inventory: path.resolve(import.meta.dirname, 'index.html'),
-        laraCoiffures: path.resolve(import.meta.dirname, 'lara-coiffures/index.html'),
+        laraLuciaCoiffure: path.resolve(import.meta.dirname, 'lara-lucia-coiffure/index.html'),
         laraLuciaStyles: path.resolve(import.meta.dirname, 'lara-lucia-styles/index.html'),
         laraOutfitComparison: path.resolve(import.meta.dirname, 'lara-outfit-comparison.html'),
         dogComparison: path.resolve(import.meta.dirname, 'dog-comparison.html'),

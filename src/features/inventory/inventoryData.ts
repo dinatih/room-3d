@@ -730,7 +730,7 @@ sortedCharacters.forEach(char => {
         links: [
           { label: 'Lucia Styles (Hair & Makeup)', href: `${import.meta.env.BASE_URL}lucia-styles/` },
           { label: 'Lucia Clothes & Accessories', href: `${import.meta.env.BASE_URL}lucia-clothes/` },
-          { label: 'Coiffures de Lara', href: `${import.meta.env.BASE_URL}lara-coiffures/` },
+          { label: 'Lara–Lucia Coiffures', href: `${import.meta.env.BASE_URL}lara-lucia-coiffure/` },
           { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
         ],
       } : {}),
