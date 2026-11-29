@@ -13,6 +13,7 @@ import { KallaxCuisine, KallaxCuisineDrona } from '../items/KallaxCuisine';
 import { KALLAX_CUISINE_POSITION, KALLAX_CUISINE_ROTATION } from '../items/kallaxCuisineDrona';
 import { TrashBin } from '../items/TrashBin';
 import { W5Bleach, CifInfiniteClean, Plogsvaeng } from '../items/CleaningProducts';
+import { BellaromChicoreeCafe, BellaromCappuccinoChocolat } from '../items/BellaromTins';
 import { PaperTowelRoll } from '../items/PaperRolls';
 import { SevenProngHook } from '../items/SevenProngHook';
 import { Tackan } from '../items/Tackan';
@@ -122,6 +123,14 @@ export function KitchenFurnishings() {
         </group>
         <group position={[27, 76.5 + KALLAX_FRAME, -10]} userData={{ sceneItemRoot: true, itemName: 'Essuie-tout Kallax cuisine' }}>
           <PaperTowelRoll />
+        </group>
+
+        {/* Case droite depuis la cuisine (-X local), juste sous l'étage du four. */}
+        <group position={[-11.5, 76.5 + KALLAX_FRAME, -10]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Bellarom Chicorée Café Kallax cuisine' }}>
+          <BellaromChicoreeCafe />
+        </group>
+        <group position={[-23.5, 76.5 + KALLAX_FRAME, -10]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Bellarom Cappuccino Chocolat Kallax cuisine' }}>
+          <BellaromCappuccinoChocolat />
         </group>
       </group>
 
