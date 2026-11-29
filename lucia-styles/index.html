@@ -116,10 +116,15 @@
   <nav class="navbar navbar-expand-lg gta-navbar navbar-dark shadow sticky-top">
     <div class="container-fluid px-4 gap-2">
       <span class="navbar-brand fw-bold text-white"><span class="text-gta-pink">GTA 6</span> — Lucia Styles Catalog</span>
-      <div class="btn-group btn-group-sm" role="group" aria-label="Lucia catalogs">
-        <a href="/lucia-styles/" class="btn btn-gta fw-semibold"><i class="bi bi-scissors me-1"></i>Hair &amp; Makeup</a>
-        <a href="/lucia-clothes/" class="btn btn-outline-gta fw-semibold"><i class="bi bi-bag-heart me-1"></i>Clothes &amp; Accessories</a>
+      <div class="d-flex flex-wrap gap-2" role="group" aria-label="Catalogues Lara et Lucia">
+        <a href="../lucia-styles/" aria-current="page" class="btn btn-sm btn-gta fw-semibold"><i class="bi bi-scissors me-1"></i>Hair &amp; Makeup</a>
+        <a href="../lucia-clothes/" class="btn btn-sm btn-outline-gta fw-semibold"><i class="bi bi-bag-heart me-1"></i>Clothes &amp; Accessories</a>
+        <a href="../lara-lucia-styles/" class="btn btn-sm btn-outline-gta fw-semibold">Lara–Lucia Styles</a>
+        <a href="../lara-lucia-coiffure/" class="btn btn-sm btn-outline-gta fw-semibold">Lara–Lucia Coiffures</a>
       </div>
+      <a href="https://howtovideogame.com/gta-6-lucia-hairstyles/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info fw-semibold text-nowrap">
+        <i class="bi bi-journal-richtext me-1"></i>Lucia Hairstyles Guide <i class="bi bi-box-arrow-up-right ms-1"></i>
+      </a>
       <div class="d-flex flex-wrap align-items-center gap-2 small ms-auto">
         <div class="d-flex flex-wrap gap-2" id="statsBadges"></div>
         <div class="dropdown" id="globalShareWrap"></div>
@@ -178,6 +183,9 @@
         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#shopsPane" type="button">By Shop</button>
       </li>
       <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#guidePane" type="button">Captures du guide</button>
+      </li>
+      <li class="nav-item">
         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#demoPane" type="button"><i class="bi bi-play-circle-fill me-1"></i>Demo</button>
       </li>
     </ul>
@@ -188,6 +196,9 @@
       </div>
       <div class="tab-pane fade" id="shopsPane">
         <div class="row g-3" id="shopsSummary"></div>
+      </div>
+      <div class="tab-pane fade" id="guidePane">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3" id="guideCards"></div>
       </div>
       <div class="tab-pane fade" id="demoPane">
         <div class="d-flex flex-column align-items-center py-2">
@@ -255,12 +266,163 @@
     const shopFilter = document.getElementById("shopFilter");
     const tabFilter = document.getElementById("tabFilter");
     const exclusiveOnly = document.getElementById("exclusiveOnly");
+    const GUIDE_CAPTURES = [
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-1.webp","Straight Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-2.webp","Short Straight Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-3.webp","Wavy Topknot"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-4.webp","Wavy Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-5.webp","Straight High Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-6.webp","Long Straight Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-7.webp","Sleek Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-8.webp","Braided Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-9.webp","Straight Classic"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-10.webp","Wavy Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-11.webp","Shoulder Length Swept Back"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-12.webp","Tousled Lob & Bangs"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-13.webp","Long Braided Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-14.webp","Dutch Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-15.webp","Curly Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-16.webp","Goddess Box Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-17.webp","High Top Ponytail & Baby Hair"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-18.webp","Bun & Forehead Curl"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-19.webp","Straight Middle Part Clipped"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-20.webp","Long Wavy & Loose Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-21.webp","Wavy High Ponytail & Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-22.webp","Curly High Bun & Center Part"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-23.webp","Wavy High Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-24.webp","High Loose Bun & Wavy Framing"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-25.webp","Bun & Asymmetrical Side Fringe"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-26.webp","Long Straight & Loose Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-27.webp","Spiky Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-28.webp","Spiky Twin Buns"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-29.webp","Side Part Curly Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-30.webp","Wavy Side Part & Black Pin"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-31.webp","Straight Lob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-45.webp","Shoulder Length Wavy Side Part"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-46.webp","Long High-Volume Center Part"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-47.webp","Straight Lob & Wide Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-48.webp","Loose Bun & Stray Curls"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-49.webp","Straight Side Ponytail & Clip"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-50.webp","Undercut Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-51.webp","Short Undercut High Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-52.webp","Choppy Mullet"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-53.webp","Shoulder Length Textured Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-54.webp","Messy Ponytail & Bangs"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-55.webp","High Ponytail & Loose Strands"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-56.webp","Long Bangs Pixie Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-57.webp","Short Ponytail & Bangs"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-58.webp","Flicked Bob & Top Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-59.webp","Beachy Waves"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-60.webp","90s Beachy Waves"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-61.webp","Long Wavy & Side Braids"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-62.webp","Top Knot & Twist Framing"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-63.webp","French Braid Updo"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-64.webp","Twin Bun & Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-65.webp","Long Curly Ponytail"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-66.webp","Thick Cornrows & Low Bun"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-67.webp","Dutch Braids & Tied Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-68.webp","Top Knot & Hair Tie"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-32.webp","Voluminous Curly Lob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-33.webp","Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-34.webp","Short Slick Back"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-35.webp","Shaggy Ear Tuck"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-36.webp","Undercut Curly Bob"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-37.webp","Dutch Braid Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-38.webp","Sleek Braided Cornrows"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-39.webp","Twin Bun & Tied Headband"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-40.webp","Blonde Leopard Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-41.webp","Pink Tiger Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-42.webp","Two Hearts Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-43.webp","Cheetah Hearts Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-lucia-hairstyles-capture-44.webp","Bleached Flames Buzz Cut"],
+      ["https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-vintage-vice-city-pack-hairstyles-capture-2.webp","Lucia’s Voluminous Curly Lob", "Voluminous Curly Lob"],
+    ];
+    const STANDARD_TRANSLATIONS = [
+      "Carré lisse", "Queue-de-cheval courte et lisse", "Chignon haut ondulé",
+      "Queue-de-cheval ondulée", "Queue-de-cheval haute et lisse",
+      "Queue-de-cheval longue et lisse", "Chignon plaqué", "Tresses plaquées",
+      "Cheveux longs lisses", "Coupe pixie ondulée",
+    ];
+
+    const guideUrls = new Set(GUIDE_CAPTURES.map(([url]) => url));
+    const localStylesByName = new Map();
+    for (const item of ITEMS) {
+      if (item.category !== "HAIRSTYLE" && item.category !== "CREATIVE STYLES") continue;
+      const name = item.name.split(" — ")[0].toUpperCase();
+      const matches = localStylesByName.get(name) ?? [];
+      matches.push(item);
+      localStylesByName.set(name, matches);
+    }
+
+    const guideViewsByItem = new Map();
+    for (const [url, name, localName = name] of GUIDE_CAPTURES) {
+      for (const item of localStylesByName.get(localName.toUpperCase()) ?? []) {
+        const views = guideViewsByItem.get(item) ?? [];
+        views.push(url);
+        guideViewsByItem.set(item, views);
+      }
+    }
+
+    function getViews(item) {
+      return [...(item.previews || [item.preview]), ...(guideViewsByItem.get(item) ?? [])];
+    }
+
+    function viewLabel(src, index) {
+      if (guideUrls.has(src)) return "Capture du guide";
+      return index === 0 ? "Vue principale" : "Vue locale " + (index + 1);
+    }
+
+    document.querySelector('[data-bs-target="#guidePane"]').addEventListener("shown.bs.tab", () => {
+      const grid = document.getElementById("guideCards");
+      GUIDE_CAPTURES.forEach(([url, name, localName = name], index) => {
+        const matches = localStylesByName.get(localName.toUpperCase()) ?? [];
+        const col = document.createElement("div");
+        col.className = "col";
+        col.innerHTML = `<article class="card gta-card h-100 shadow-sm">
+          <a target="_blank" rel="noopener noreferrer">
+            <img class="card-img-top" width="16" height="9" loading="lazy">
+          </a>
+          <div class="card-body p-2">
+            <h2 class="h6 mb-0"></h2>
+            <p class="small mb-0"></p>
+          </div>
+        </article>`;
+        const link = col.querySelector("a");
+        link.href = url;
+        const image = col.querySelector("img");
+        image.classList.add("w-100", "h-auto");
+        image.src = url;
+        image.alt = name;
+        col.querySelector("h2").textContent = name;
+        const translation = STANDARD_TRANSLATIONS[index] ?? matches[0]?.name_fr;
+        const caption = col.querySelector("p");
+        if (translation) caption.textContent = translation;
+        else caption.remove();
+        const body = col.querySelector(".card-body");
+        for (const item of matches) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn btn-sm btn-outline-info text-start mt-2 me-2";
+          button.textContent = `Vues locales · ${item.shop}`;
+          button.addEventListener("click", () => openZoom(item, getViews(item).indexOf(url)));
+          body.append(button);
+        }
+        if (!matches.length) {
+          const status = document.createElement("p");
+          status.className = "small text-body-secondary mb-0";
+          status.textContent = "Aucune vue locale associée";
+          body.append(status);
+        }
+        grid.append(col);
+      });
+    }, { once: true });
+
     const cardsGrid = document.getElementById("cardsGrid");
     const visibleCount = document.getElementById("visibleCount");
 
     const counts = ITEMS.reduce((acc, x) => { acc[x.category] = (acc[x.category] || 0) + 1; return acc; }, {});
     const shops = [...new Set(ITEMS.map(x => x.shop))].sort();
-    const totalAngles = ITEMS.reduce((acc, x) => acc + (x.previews ? x.previews.length : 1), 0);
+    const totalAngles = ITEMS.reduce((acc, x) => acc + getViews(x).length, 0);
     const statsBadges = document.getElementById("statsBadges");
     statsBadges.innerHTML = `
       <button type="button" class="badge bg-gta-pink border-0" style="cursor: pointer;" data-stat-action="all" title="Show all styles">${ITEMS.length} styles (${totalAngles} views)</button>
@@ -408,9 +570,11 @@
 
     function setZoomImage(idx) {
       if (!activeZoomItem) return;
-      const list = activeZoomItem.previews || [activeZoomItem.preview];
+      const list = getViews(activeZoomItem);
       activeZoomIdx = (idx + list.length) % list.length;
-      document.getElementById("zoomImg").src = list[activeZoomIdx];
+      const image = document.getElementById("zoomImg");
+      image.src = list[activeZoomIdx];
+      image.alt = viewLabel(list[activeZoomIdx], activeZoomIdx);
       document.querySelectorAll("#zoomThumbs img").forEach((img, i) => {
         img.classList.toggle("active", i === activeZoomIdx);
       });
@@ -418,12 +582,12 @@
 
     function openZoom(item, startIdx = 0) {
       activeZoomItem = item;
-      const list = item.previews || [item.preview];
+      const list = getViews(item);
       document.getElementById("zoomTitle").textContent = `${item.name} — ${item.shop}`;
       document.getElementById("zoomSubtitleFr").textContent = item.name_fr || "";
       const thumbsEl = document.getElementById("zoomThumbs");
       thumbsEl.innerHTML = list.map((src, i) => `
-        <img src="${src}" class="zoom-thumb ${i === startIdx ? 'active' : ''}" title="${i === 0 ? 'Main' : 'View ' + (i + 1)}" data-idx="${i}" />
+        <img src="${src}" class="zoom-thumb ${i === startIdx ? 'active' : ''}" title="${viewLabel(src, i)}" data-idx="${i}" />
       `).join("");
       thumbsEl.querySelectorAll("img").forEach(img => {
         img.addEventListener("click", () => setZoomImage(Number(img.dataset.idx)));
@@ -495,12 +659,12 @@
       if (fBadge) fBadge.textContent = `${filtered.length} / ${ITEMS.length} results`;
       cardsGrid.innerHTML = "";
       for (const item of filtered) {
-        const list = item.previews || [item.preview];
+        const list = getViews(item);
         const col = document.createElement("div");
         col.className = "col-6 col-sm-4 col-md-3 col-lg-2";
         col.dataset.itemHash = getItemHash(item);
         const stripHtml = list.length > 1
-          ? `<div class="d-flex gap-1 px-2 pt-2 bg-black border-bottom border-secondary-subtle pb-2 justify-content-center">${list.map((src, i) => `<img src="${src}" class="angle-dot ${i === 0 ? 'active' : ''}" data-idx="${i}" title="${i === 0 ? 'Main' : 'View ' + (i + 1)}" loading="lazy" />`).join("")}</div>`
+          ? `<div class="d-flex flex-wrap gap-1 px-2 pt-2 bg-black border-bottom border-secondary-subtle pb-2 justify-content-center">${list.map((src, i) => `<img src="${src}" class="angle-dot ${i === 0 ? 'active' : ''}" data-idx="${i}" title="${viewLabel(src, i)}" loading="lazy" />`).join("")}</div>`
           : "";
         col.innerHTML = `
           <div class="card h-100 card-style border gta-card shadow-sm">
@@ -537,6 +701,7 @@
           dot.addEventListener("click", () => {
             currentIdx = Number(dot.dataset.idx);
             mainImg.src = list[currentIdx];
+            mainImg.classList.toggle("object-fit-contain", guideUrls.has(list[currentIdx]));
             col.querySelectorAll(".angle-dot").forEach((d, i) => d.classList.toggle("active", i === currentIdx));
           });
         });
@@ -630,12 +795,20 @@
         class="border-0 mw-100"
       />
     </div>
-    <a
-      href="https://www.youtube.com/watch?v=wNQzecBeJ-w&t=749s"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="small text-body-secondary text-decoration-none opacity-75"
-    >Source: YouTube (12:29 – 24:26)</a>
+    <div class="d-flex flex-wrap justify-content-center gap-3 small">
+      <a
+        href="https://www.youtube.com/watch?v=wNQzecBeJ-w&t=749s"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-body-secondary text-decoration-none opacity-75"
+      >Source: YouTube (12:29 – 24:26)</a>
+      <a
+        href="https://howtovideogame.com/gta-6-lucia-hairstyles/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-info text-decoration-none"
+      ><i class="bi bi-box-arrow-up-right me-1"></i>Guide: GTA 6 Lucia Hairstyles (HowToVideoGame)</a>
+    </div>
   </footer>
 </body>
 </html>
