@@ -4,6 +4,7 @@ import '../scss/app.scss';
 import './lara-lucia-styles.css';
 import { LaraLuciaHairCatalog } from './LaraLuciaHairCatalog';
 import { LaraLuciaItemCatalog } from './LaraLuciaItemCatalog';
+import { ScarletComparison, ScarletToggle } from './HairScarletComparison';
 import manifest from '../public/lara-lucia-styles/manifest.json';
 
 type Board = { id: string; title: string; image: string | null; crop?: { x: number; y: number; width: number; height: number } };
@@ -71,9 +72,18 @@ function BoardImage({ board, enlarged = false }: { board: Board; enlarged?: bool
   );
 }
 
+const scarletBoardUrl = (board: Board) => `${hairUrl}scarlet/${board.id}.webp`;
+
+function HairBoardComparison({ board, enlarged = false }: { board: Board; enlarged?: boolean }) {
+  return <ScarletComparison original={<BoardImage board={board} enlarged={enlarged} />}
+    scarlet={<img src={scarletBoardUrl(board)} alt={enlarged ? `${board.title} · Rouge écarlate` : ''}
+      loading={enlarged ? 'eager' : 'lazy'} decoding="async" className="img-fluid w-100 d-block" />} />;
+}
+
 function Gallery() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<Board | null>(null);
+  const [compareScarlet, setCompareScarlet] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
 
   function open(board: Board, button: HTMLButtonElement) {
@@ -105,7 +115,9 @@ function Gallery() {
         </nav>
       </header>
 
-      {hairGallery ? <LaraLuciaHairCatalog /> : <LaraLuciaItemCatalog sources={sources} />}
+      {hairGallery
+        ? <LaraLuciaHairCatalog compareScarlet={compareScarlet} setCompareScarlet={setCompareScarlet} />
+        : <LaraLuciaItemCatalog sources={sources} />}
 
       {sections.map(section => (
         <section key={section.id} id={section.id} className="pt-4" aria-labelledby={`${section.id}-title`}>
@@ -122,14 +134,14 @@ function Gallery() {
           {groups.filter(group => group.section === section.id).map(group => (
             <div key={group.category} className="mt-4">
               <h3 className="h5">{group.category}</h3>
-              <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+              <div className={`row row-cols-1 g-3 ${compareScarlet ? 'row-cols-lg-2' : 'row-cols-sm-2 row-cols-lg-3'}`}>
                 {group.boards.map(board => (
                   <div key={board.id} id={board.id} className="col">
                     <article className="card h-100 overflow-hidden">
                       {board.image ? (
                         <button type="button" className="btn rounded-0 text-start w-100 p-2"
                           aria-label={`Agrandir · ${board.title}`} onClick={event => open(board, event.currentTarget)}>
-                          <BoardImage board={board} />
+                          {compareScarlet ? <HairBoardComparison board={board} /> : <BoardImage board={board} />}
                           <span className="d-block fw-medium px-2 py-2">{board.title}</span>
                         </button>
                       ) : (
@@ -150,13 +162,23 @@ function Gallery() {
       <dialog ref={dialog} className="border rounded shadow p-0 w-100"
         aria-labelledby="board-dialog-title" onClose={() => { setSelected(null); opener.current?.focus(); }}>
         {selected && <>
-          <div className="sticky-top bg-white border-bottom d-flex align-items-center justify-content-between gap-3 p-3">
+          <div className="sticky-top bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3 p-3">
             <h2 id="board-dialog-title" className="h5 mb-0">{selected.title}</h2>
-            <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => dialog.current?.close()}>Fermer</button>
+            <div className="d-flex flex-wrap align-items-center gap-3">
+              {hairGallery && <ScarletToggle checked={compareScarlet} onChange={setCompareScarlet} />}
+              <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => dialog.current?.close()}>Fermer</button>
+            </div>
           </div>
-          <BoardImage board={selected} enlarged />
+          {compareScarlet
+            ? <HairBoardComparison board={selected} enlarged />
+            : <BoardImage board={selected} enlarged />}
           {!selected.crop && selected.id !== 'basiques-denim' && (
-            <div className="p-3"><a href={imageUrl(selected)} target="_blank" rel="noreferrer">Ouvrir le PNG en pleine résolution</a></div>
+            <div className="d-flex flex-wrap gap-3 p-3">
+              <a href={imageUrl(selected)} target="_blank" rel="noreferrer">Ouvrir le PNG en pleine résolution</a>
+              {compareScarlet && (
+                <a href={scarletBoardUrl(selected)} target="_blank" rel="noreferrer">Ouvrir la planche écarlate en pleine résolution</a>
+              )}
+            </div>
           )}
         </>}
       </dialog>

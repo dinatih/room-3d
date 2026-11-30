@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { normalizeStyleSearch, StyleItemImage } from './LaraLuciaItemCatalog';
 import index from './lara-lucia-hair-index.json';
+import { ScarletComparison, ScarletToggle } from './HairScarletComparison';
 
 type Hair = (typeof index)[number];
 
@@ -59,7 +60,29 @@ const choices = Object.fromEntries(filterKeys.map(key => [
 const detailChoices = sortedUnique(index.flatMap(item => item.details));
 const imageUrl = (item: Hair) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/boards/${item.board}.png`;
 
-export function LaraLuciaHairCatalog() {
+const scarletUrl = (item: Hair) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/scarlet/${item.board}.webp`;
+
+function HairImage({ item, compareScarlet, enlarged = false }: {
+  item: Hair;
+  compareScarlet: boolean;
+  enlarged?: boolean;
+}) {
+  if (compareScarlet) {
+    return <ScarletComparison
+      original={<StyleItemImage crop={item.thumbnail} sourceWidth={item.width} src={imageUrl(item)}
+        alt={enlarged ? `${item.title} · Original` : ''} enlarged={enlarged} />}
+      scarlet={<StyleItemImage crop={item.thumbnail} sourceWidth={item.width} src={scarletUrl(item)}
+        alt={enlarged ? `${item.title} · Rouge écarlate` : ''} enlarged={enlarged} />} />;
+  }
+  const alt = item.origin === 'lucia' ? `${item.title} · Capture, création et perruque` : item.title;
+  return <StyleItemImage crop={enlarged ? item.crop : item.thumbnail} sourceWidth={item.width} src={imageUrl(item)}
+    alt={enlarged ? alt : ''} enlarged={enlarged} />;
+}
+
+export function LaraLuciaHairCatalog({ compareScarlet, setCompareScarlet }: {
+  compareScarlet: boolean;
+  setCompareScarlet: (enabled: boolean) => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<Hair | null>(null);
@@ -119,7 +142,8 @@ export function LaraLuciaHairCatalog() {
           </div>
         )}
       </form>
-      <div className="d-flex gap-2 align-items-center mb-3">
+      <div className="d-flex flex-wrap gap-3 align-items-center mb-3">
+        <ScarletToggle checked={compareScarlet} onChange={setCompareScarlet} />
         <p className="small mb-0" role="status">{results.length} / {records.length} coiffures</p>
         {isFiltered && (
           <button type="button" className="btn btn-sm btn-outline-secondary"
@@ -127,7 +151,7 @@ export function LaraLuciaHairCatalog() {
         )}
       </div>
       {results.length === 0 && <p>Aucune coiffure ne correspond à la recherche.</p>}
-      <div className="row row-cols-2 row-cols-sm-3 row-cols-lg-4 row-cols-xl-5 g-3">
+      <div className={`row g-3 ${compareScarlet ? 'row-cols-1 row-cols-sm-2 row-cols-lg-3' : 'row-cols-2 row-cols-sm-3 row-cols-lg-4 row-cols-xl-5'}`}>
         {results.map(({ item, reference, tags }) => (
           <div className="col" key={item.id}>
             <article className="card h-100 overflow-hidden" aria-labelledby={`${item.id}-title`}>
@@ -137,7 +161,7 @@ export function LaraLuciaHairCatalog() {
                   setSelected(item);
                   dialog.current?.showModal();
                 }}>
-                <StyleItemImage crop={item.thumbnail} sourceWidth={item.width} src={imageUrl(item)} />
+                <HairImage item={item} compareScarlet={compareScarlet} />
               </button>
               <div className="card-body p-2 d-flex flex-column gap-1">
                 <h3 id={`${item.id}-title`} className="h6 mb-0">{item.title}</h3>
@@ -164,16 +188,17 @@ export function LaraLuciaHairCatalog() {
       <dialog ref={dialog} className="border rounded shadow p-0 w-100" aria-labelledby="hair-dialog-title"
         onClose={() => { setSelected(null); opener.current?.focus(); }}>
         {selected && <>
-          <div className="d-flex align-items-center justify-content-between gap-3 border-bottom p-3">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom p-3">
             <div>
               <h3 id="hair-dialog-title" className="h5 mb-0">{selected.title}</h3>
               <p className="small text-body-secondary mb-0" lang="en">{selected.english}</p>
             </div>
-            <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => dialog.current?.close()}>Fermer</button>
+            <div className="d-flex flex-wrap align-items-center gap-3">
+              <ScarletToggle checked={compareScarlet} onChange={setCompareScarlet} />
+              <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => dialog.current?.close()}>Fermer</button>
+            </div>
           </div>
-          <StyleItemImage crop={selected.crop} sourceWidth={selected.width} src={imageUrl(selected)}
-            alt={selected.origin === 'lucia' ? `${selected.title} · Capture, création et perruque` : selected.title}
-            enlarged />
+          <HairImage item={selected} compareScarlet={compareScarlet} enlarged />
         </>}
       </dialog>
     </section>
