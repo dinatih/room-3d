@@ -59,6 +59,7 @@ const choices = Object.fromEntries(filterKeys.map(key => [
 ])) as Record<Filter, string[]>;
 const detailChoices = sortedUnique(index.flatMap(item => item.details));
 const imageUrl = (item: Hair) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/boards/${item.board}.png`;
+const captureUrl = (captureImage: string) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/${captureImage}`;
 
 const scarletUrl = (item: Hair) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/scarlet/${item.board}.webp`;
 
@@ -104,6 +105,12 @@ export function LaraLuciaHairCatalog({ compareScarlet, setCompareScarlet }: {
     setDetails(previous => previous.includes(detail)
       ? previous.filter(value => value !== detail)
       : [...previous, detail]);
+  }
+
+  function openItemDialog(item: Hair, button: HTMLButtonElement) {
+    opener.current = button;
+    setSelected(item);
+    dialog.current?.showModal();
   }
 
   return (
@@ -156,11 +163,7 @@ export function LaraLuciaHairCatalog({ compareScarlet, setCompareScarlet }: {
           <div className="col" key={item.id}>
             <article className="card h-100 overflow-hidden" aria-labelledby={`${item.id}-title`}>
               <button type="button" className="btn p-0 border-0 rounded-0" aria-label={`Agrandir · ${item.title} · ${reference}`}
-                onClick={event => {
-                  opener.current = event.currentTarget;
-                  setSelected(item);
-                  dialog.current?.showModal();
-                }}>
+                onClick={event => openItemDialog(item, event.currentTarget)}>
                 <HairImage item={item} compareScarlet={compareScarlet} />
               </button>
               <div className="card-body p-2 d-flex flex-column gap-1">
@@ -179,7 +182,27 @@ export function LaraLuciaHairCatalog({ compareScarlet, setCompareScarlet }: {
                       aria-pressed={details.includes(detail)} onClick={() => toggleDetail(detail)}>{detail}</button>
                   ))}
                 </div>
-                <a className="small mt-auto" href={`#${item.board}`}>{reference} · Voir la planche</a>
+                {item.origin === 'lucia' && item.captureImage ? (
+                  <button
+                    type="button"
+                    className="btn p-0 border-0 rounded-0 mt-auto w-100 text-start"
+                    aria-label={`Agrandir la capture vidéo · ${item.title} · ${reference}`}
+                    onClick={event => openItemDialog(item, event.currentTarget)}
+                  >
+                    <div className="lucia-capture-thumb rounded overflow-hidden d-flex align-items-center justify-content-center p-1">
+                      <img
+                        src={captureUrl(item.captureImage)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="mh-100 mw-100 w-auto h-auto d-block rounded"
+                      />
+                    </div>
+                    <span className="d-block small text-body-secondary pt-1">{reference} · Capture vidéo</span>
+                  </button>
+                ) : (
+                  <a className="small mt-auto" href={`#${item.board}`}>{reference} · Voir la planche</a>
+                )}
               </div>
             </article>
           </div>

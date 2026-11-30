@@ -30,3 +30,8 @@
 .style-item-image-enlarged {
   --item-image-height: min(65vh, 32rem);
 }
+
+.lucia-capture-thumb {
+  height: 9rem;
+  background: #faf7ef;
+}
