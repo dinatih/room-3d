@@ -26,9 +26,11 @@ import { SyckRc003a } from '../items/SyckRc003a';
 import { Rinnig30407814 } from '../items/Rinnig30407814';
 import { Lillviken20317852 } from '../items/Lillviken20317852';
 import { Pepprig70567650 } from '../items/Pepprig70567650';
+import { RedPlate } from '../items/RedPlate';
 import { Ikea36590066708, type Ikea365Contents } from '../items/Ikea36590066708';
 import { Kolvatten00594176 } from '../items/Kolvatten00594176';
 import { useSceneStore } from '../store/useSceneStore';
+import { useLaraLifeStore } from '../ai/laraLifeStore';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 
@@ -96,6 +98,20 @@ export function KitchenTrashBin() {
       <NavigationObstacle id="trash-bin"><TrashBin actionState={actionState} /></NavigationObstacle>
     </group>
   </PositionTransition>;
+}
+
+function SinkDirtyPlate() {
+  const visible = useLaraLifeStore(state => state.home.dishes >= 1);
+  return (
+    <group
+      position={[KITCHEN_WEST_WALL + 20, 78.3, ROOM_D + 26]}
+      rotation-y={0.08}
+      visible={visible}
+      userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Assiette rouge carrée (vaisselle sale)' }}
+    >
+      <RedPlate />
+    </group>
+  );
 }
 
 // Pass 2 — Furnishings (Habillage & confort fonctionnel)
@@ -212,6 +228,7 @@ export function KitchenFurnishings() {
       <group position={[KITCHEN_WEST_WALL + 20, 78, ROOM_D + 26]} userData={{ sceneItemRoot: true, itemName: 'Bouchon LILLVIKEN' }}>
         <Lillviken20317852 />
       </group>
+      <SinkDirtyPlate />
 
       {/* PEPPRIG : deux éponges verticales contre la paroi intérieure côté robinet. */}
       {[14, 26].map(x => (
