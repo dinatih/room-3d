@@ -28,7 +28,7 @@ const groups: Group[] = hairGallery ? [{
     ['41', '50'], ['51', '60'], ['61', '68'],
   ].map(([first, last]) => ({
     id: `lucia-coiffures-${first}`,
-    title: `Lucia ${first}–${last} · Guide et versions sur Lara`,
+    title: `Lucia ${first}–${last} · Capture, création et perruque`,
     image: `boards/lucia-coiffures-${first}.png`,
   })),
 }] : manifest;
@@ -110,8 +110,9 @@ function Gallery() {
           {section.id === 'lucia' && <a href="../lucia-clothes/">Consulter le catalogue Lucia</a>}
           {section.id === 'inspirations-lucia' && (
             <p className="mb-2">
-              Les captures de Lucia sont recadrées sur la coiffure. La colonne de droite montre
-              le modèle Room 3D le plus proche porté par Lara, quand il en existe un.{' '}
+              Chaque coupe associe la capture de Lucia à gauche, une nouvelle interprétation
+              illustrée par IA sur Lara au centre et la perruque Room 3D la plus proche à droite,
+              quand elle existe.{' '}
               <a href="https://howtovideogame.com/gta-6-lucia-hairstyles/">Voir le guide source</a>.
             </p>
           )}
