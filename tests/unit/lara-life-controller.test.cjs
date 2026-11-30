@@ -30,6 +30,10 @@ function world(id = 'native', withMeal = false, withSleep = false, withHygiene =
     candidates.push({ activity, id: activity, slotId: 'use', x: 60, z: 10 });
     objects[activity] = { id: activity, name: activity, position: [60, 0, 10], slots: [{ slotId: 'use', animation: activity }] };
   }
+  if (withHygiene === 'routine') for (const activity of ['shower', 'brush-teeth', 'pajamas']) {
+    candidates.push({ activity, id: activity, slotId: 'use', x: 70, z: 10 });
+    objects[activity] = { id: activity, name: activity, position: [70, 0, 10], slots: [{ slotId: 'use', animation: activity }] };
+  }
   let revision = 0, failedId, actorBlockedId, crowdWait, navigationPending, attempts = [], snapshot = {};
   class NavigationBlockedError extends Error { constructor() { super('actor in the approach'); this.target = { x: 20, z: 10 }; } }
   class NavigationPending { constructor(job) { this.job = job; } }
@@ -69,7 +73,7 @@ function world(id = 'native', withMeal = false, withSleep = false, withHygiene =
         { type: 'MOVE_TO', targetPos: [50, 45, 10] },
         { ...sequence(candidate.id, candidate.slotId)[0], lifePhase: 'sleep' },
         { type: 'MOVE_TO', targetPos: [50, 0, 10], lifePhase: 'wake-up' },
-      ] : sequence(candidate.id, candidate.slotId).map(step => ({ ...step, lifePhase: ['storage', 'social', 'affection', 'shower'].includes(candidate.activity) ? candidate.activity : undefined })) },
+      ] : sequence(candidate.id, candidate.slotId).map(step => ({ ...step, lifePhase: ['storage', 'social', 'affection', 'shower', 'brush-teeth', 'pajamas'].includes(candidate.activity) ? candidate.activity : undefined })) },
     './laraLife': life, './lifeHousekeeping': { ...home, homeDirt: dirt }, './laraLifeStore': { characterLives, publishLife: (characterId, state) => Object.assign(snapshot, state), useLaraLifeStore: { getState: () => ({ speed: 1, characters: { [id]: snapshot } }) } },
     './occupancyManager': { OccupancyManager: occupancy, LIMITED_ROOMS: ['living', 'bathroom'], isInRoom: (room, position) => room === 'bathroom' ? position.z >= 500 : position.z < 500 },
     './duoSessionManager': { duoSessionManager: duo },
@@ -484,10 +488,67 @@ it('enchaîne toilettes, chasse puis lavage sans soulager les toilettes pendant 
   assert.equal(w.lifeState.lastActivity, 'toilet');
 });
 
+it('enchaîne les routines à heure fixe, attend une place et reprend après interruption', () => {
+  const previous = { ...life.lifeHousehold };
+  Object.assign(life.lifeHousehold, life.createLifeHousehold());
+  try {
+    const w = world('native', 'shared', true, 'routine', false, {
+      elapsedSeconds: 14 * 60, needs: { rest: 0, work: 0, walk: 0, meal: 0, hygiene: 0, toilet: 0, company: 0, environment: 0 },
+    });
+    const shower = w.candidates.splice(w.candidates.findIndex(candidate => candidate.activity === 'shower'), 1)[0];
+    const until = (condition) => {
+      for (let i = 0; i < 120 && !condition(); i++) w.tick();
+      assert(condition(), w.snapshot.reason);
+    };
+    const decisions = (kind) => w.logs.filter(log => log.action === 'life_decision' && log.data.reason.startsWith(life.LIFE_ROUTINE_LABELS[kind])
+      && log.data.activity !== 'pause').map(log => log.data.activity);
+
+    until(() => w.snapshot.reason.includes('En attente'));
+    assert.deepEqual(decisions('bedtime'), ['toilet']);
+    w.candidates.push(shower);
+    until(() => w.controller.state.animation === 'brush-teeth');
+    const position = w.controller.state;
+    w.controller.setPosition(position.x, position.y, position.z);
+    until(() => w.controller.state.animation === 'laying-sleeping');
+    assert.deepEqual(decisions('bedtime'), ['toilet', 'shower', 'brush-teeth', 'brush-teeth', 'pajamas', 'sleep']);
+    assert.equal(w.snapshot.pajamas, true);
+    assert.equal(w.characterLives.cha.pajamas, false);
+
+    w.lifeState.elapsedSeconds = 16 * 60; // Midnight.
+    w.tick();
+    assert.equal(w.controller.state.animation, 'laying-sleeping');
+    w.lifeState.elapsedSeconds = 22 * 60; // 06:00, day two.
+    life.prepareLifeMeals('cha', [], false);
+    until(() => w.snapshot.activity === 'Se réveiller');
+    until(() => decisions('morning').includes('work'));
+    assert.deepEqual(decisions('morning'), ['toilet', 'shower', 'meal', 'walk', 'brush-teeth', 'work']);
+    assert.equal(w.snapshot.pajamas, false);
+    assert.equal(w.controller.state.y, 0);
+    assert(![...w.reservations.keys()].some(key => key.startsWith('sleep:')));
+    until(() => w.lifeState.lastActivity === 'work');
+    for (let i = 0; i < 10; i++) w.tick();
+    assert.equal(decisions('morning').length, 6);
+  } finally { Object.assign(life.lifeHousehold, previous); }
+});
+
+it('libère le lit après récupération si une autre colocataire attend pour dormir', () => {
+  const w = world('native', false, true, false, false, {
+    elapsedSeconds: 14 * 60, pajamas: true, routine: { kind: 'bedtime', day: 1, step: 4, waiting: false },
+  });
+  w.lifeState.needs.rest = 2;
+  w.characterLives.cha.routine = { kind: 'bedtime', day: 1, step: 4, waiting: true };
+  w.cameraState.positions.cha = { x: 70, y: 0, z: 10 };
+  for (let i = 0; i < 20 && w.lifeState.lastActivity !== 'sleep'; i++) w.tick();
+  assert.equal(w.lifeState.lastActivity, 'sleep');
+  assert.equal(w.lifeState.routine.step, 5);
+  assert.equal(w.controller.state.y, 0);
+  assert.equal(w.reservations.size, 0);
+});
+
 it('abandonne une conversation sans partenaire sans réessayer en boucle ni satisfaire artificiellement un besoin', () => {
   const w = world();
   w.tick(); w.tick();
-  w.lifeState.elapsedSeconds = 13 * 60;
+  w.lifeState.elapsedSeconds = 12 * 60;
   w.lifeState.needs = { rest: 0, work: 0, walk: 0, meal: 0, hygiene: 0, toilet: 0, company: 90, environment: 0 };
   w.candidates.push({ activity: 'social', id: 'garden-conversation', slotId: 'chat', x: 60, z: 10 });
   w.objects['garden-conversation'] = { id: 'garden-conversation', name: 'Discussion', isDuo: true,
@@ -500,7 +561,7 @@ it('abandonne une conversation sans partenaire sans réessayer en boucle ni sati
   w.tick(life.LIFE_SETTINGS.pauseSeconds);
   for (let i = 0; i < 4; i++) w.tick();
   assert.equal(w.logs.filter(log => log.action === 'life_decision' && log.object?.id === 'garden-conversation').length, 2, 'Retry after a break, even if furniture is unchanged');
-  assert(w.lifeState.elapsedSeconds > 13 * 60);
+  assert(w.lifeState.elapsedSeconds > 12 * 60);
 });
 
 

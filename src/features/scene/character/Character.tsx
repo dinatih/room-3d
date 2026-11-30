@@ -51,7 +51,7 @@ import { resolveAnimationId, getAnimationOriginTransform, getAnimationDef } from
 import { getCrossfadeDuration, isLocomotionAnimation, isPostureTransition, lerpAngle } from '../animations/animationTransitions';
 import { createPostureMotion, fitPostureTransition } from '../animations/postureTransition';
 
-import type { CharacterProps } from './characterTypes';
+import type { CharacterProps, PreviewOutfit } from './characterTypes';
 import { updateCharacterLayers } from './characterLayers';
 import { CharacterShadow } from './CharacterShadow';
 import { GroundPoint } from './GroundPoint';
@@ -68,6 +68,10 @@ function recordMixer(ms: number) {
 }
 
 const EMPTY_SCENARIO: AgentInstruction[] = [];
+const PAJAMAS = {
+  laraTop: 'tshirt', laraBottom: 'sweatpants', laraShoes: false, laraSocks: false, laraSneakers: false,
+  laraNeckBandana: false, laraWristBandana: false, laraGlasses: false, laraPistols: false, accessories: false,
+} satisfies PreviewOutfit;
 const _tmpLgbtaColorA = new THREE.Color();
 const _tmpLgbtaColorB = new THREE.Color();
 const _charFrustum = new THREE.Frustum();
@@ -194,17 +198,19 @@ export function Character({
   const activeExtraIds = useSceneStore(state => state.activeExtraIds);
   const activeMainIds = useSceneStore(state => state.activeMainIds);
   const showWallhack = useSceneStore(state => state.layers.wallhack);
-  const showAccessories = useSceneStore(state => (isPreview ? previewOutfit?.accessories : undefined) ?? state.layers.accessories ?? true);
-  const laraPistols = useSceneStore(state => (isPreview ? previewOutfit?.laraPistols : undefined) ?? state.layers.laraPistols ?? true);
-  const laraTop = useSceneStore(state => (isPreview ? previewOutfit?.laraTop : undefined) ?? state.layers.laraTop);
-  const laraBottom = useSceneStore(state => (isPreview ? previewOutfit?.laraBottom : undefined) ?? state.layers.laraBottom);
+  const pajamas = useLaraLifeStore(state => !isPreview && !isGridPartner && isLifeCharacter(id) && state.characters[id].pajamas);
+  const outfit = isPreview ? previewOutfit : pajamas ? PAJAMAS : undefined;
+  const showAccessories = useSceneStore(state => outfit?.accessories ?? state.layers.accessories ?? true);
+  const laraPistols = useSceneStore(state => outfit?.laraPistols ?? state.layers.laraPistols ?? true);
+  const laraTop = useSceneStore(state => outfit?.laraTop ?? state.layers.laraTop);
+  const laraBottom = useSceneStore(state => outfit?.laraBottom ?? state.layers.laraBottom);
   const laraHoodieZip = useSceneStore(state => (isPreview ? previewOutfit?.laraHoodieZip : undefined) ?? state.layers.laraHoodieZip);
-  const laraShoes = useSceneStore(state => (isPreview ? previewOutfit?.laraShoes : undefined) ?? state.layers.laraShoes ?? true);
-  const laraSocks = useSceneStore(state => (isPreview ? previewOutfit?.laraSocks : undefined) ?? state.layers.laraSocks ?? false);
-  const laraSneakers = useSceneStore(state => (isPreview ? previewOutfit?.laraSneakers : undefined) ?? state.layers.laraSneakers ?? false);
-  const laraNeckBandana = useSceneStore(state => (isPreview ? previewOutfit?.laraNeckBandana : undefined) ?? state.layers.laraNeckBandana ?? false);
-  const laraWristBandana = useSceneStore(state => (isPreview ? previewOutfit?.laraWristBandana : undefined) ?? state.layers.laraWristBandana ?? false);
-  const laraGlasses = useSceneStore(state => (isPreview ? previewOutfit?.laraGlasses : undefined) ?? state.layers.laraGlasses ?? true);
+  const laraShoes = useSceneStore(state => outfit?.laraShoes ?? state.layers.laraShoes ?? true);
+  const laraSocks = useSceneStore(state => outfit?.laraSocks ?? state.layers.laraSocks ?? false);
+  const laraSneakers = useSceneStore(state => outfit?.laraSneakers ?? state.layers.laraSneakers ?? false);
+  const laraNeckBandana = useSceneStore(state => outfit?.laraNeckBandana ?? state.layers.laraNeckBandana ?? false);
+  const laraWristBandana = useSceneStore(state => outfit?.laraWristBandana ?? state.layers.laraWristBandana ?? false);
+  const laraGlasses = useSceneStore(state => outfit?.laraGlasses ?? state.layers.laraGlasses ?? true);
   const laraRealisticTextures = useSceneStore(state => state.layers.laraRealisticTextures ?? false);
   const characterShadows = useSceneStore(state => state.layers.characterShadows ?? true);
   const characterWireframe = useSceneStore(state => (isPreview ? previewOutfit?.characterWireframe : undefined) ?? state.layers.characterWireframe ?? false);
@@ -1520,7 +1526,7 @@ export function Character({
         ) : null
       ))}
 
-      {headBone && !debugWig && (variant === 'vivida' || id === 'vivida') && (
+      {headBone && !pajamas && !debugWig && (variant === 'vivida' || id === 'vivida') && (
         <CharacterBaseballCap attachTo={headBone} />
       )}
 

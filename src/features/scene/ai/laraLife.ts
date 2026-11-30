@@ -1,4 +1,4 @@
-export type LifeActivity = 'storage' | 'tech' | 'receive-massage' | 'dance' | 'combat' | 'massage' | 'affection' | 'yoga' | 'clean' | 'bath' | 'rest' | 'work' | 'read' | 'watch-tv' | 'social' | 'walk' | 'meal' | 'sleep' | 'toilet' | 'shower' | 'wash-hands' | 'pause';
+export type LifeActivity = 'storage' | 'tech' | 'receive-massage' | 'dance' | 'combat' | 'massage' | 'affection' | 'yoga' | 'clean' | 'bath' | 'rest' | 'work' | 'read' | 'watch-tv' | 'social' | 'walk' | 'meal' | 'sleep' | 'toilet' | 'shower' | 'wash-hands' | 'brush-teeth' | 'pajamas' | 'pause';
 export const LIFE_SPEEDS = [1, 3, 10] as const;
 export const LIFE_MINUTES_PER_SECOND = 2;
 export const LIFE_CHARACTER_IDS = ['native', 'cha', 'vivida', 'delphina', 'marissa', 'rosanna', 'sabira', 'sara', 'helena', 'rajaa', 'sandra'] as const;
@@ -13,7 +13,17 @@ export const LIFE_INITIAL_PREFERENCES = {
 export const isLifeCharacter = (id: string | undefined): id is LifeCharacterId => LIFE_CHARACTER_IDS.some(characterId => characterId === id);
 export type LifeNeeds = { rest: number; work: number; walk: number; meal: number; hygiene: number; toilet: number; company: number; environment: number };
 type LifePeriod = 'Nuit' | 'Matin' | 'Journée' | 'Soirée';
-const lifePeriod = (hour: number): LifePeriod => hour < 6 ? 'Nuit' : hour < 10 ? 'Matin' : hour < 18 ? 'Journée' : 'Soirée';
+const WAKE_HOUR = 6;
+const MORNING_END = 10;
+const BEDTIME_HOUR = 22;
+const isNight = (hour: number) => hour >= BEDTIME_HOUR || hour < WAKE_HOUR;
+const lifePeriod = (hour: number): LifePeriod => hour < WAKE_HOUR ? 'Nuit' : hour < MORNING_END ? 'Matin' : hour < 18 ? 'Journée' : 'Soirée';
+const DAILY_ROUTINES = {
+  bedtime: ['toilet', 'shower', 'brush-teeth', 'pajamas', 'sleep'],
+  morning: ['toilet', 'shower', 'meal', 'walk', 'brush-teeth', 'work'],
+} as const satisfies Record<string, readonly LifeActivity[]>;
+type LifeRoutine = { kind: keyof typeof DAILY_ROUTINES; day: number; step: number; waiting: boolean };
+export const LIFE_ROUTINE_LABELS = { bedtime: 'Routine du coucher', morning: 'Routine du lever' };
 const LEISURE_ACTIVITIES: LifeActivity[] = ['storage', 'dance', 'combat', 'massage', 'receive-massage', 'tech', 'read', 'watch-tv', 'walk', 'social', 'affection', 'bath', 'yoga'];
 export const lifeSocialActivity = (objectId?: string, slotId?: string): 'social' | 'affection' | 'massage' | null => slotId?.split(':')[0] === 'massage' && ['interx-affection-point', 'interx-affection-garden-point'].includes(objectId ?? '') ? 'massage' : objectId === 'garden-conversation' ? 'social'
   : ['hugs-point', 'inyeong-cha-hugs-point', 'interx-affection-point', 'interx-affection-garden-point'].includes(objectId ?? '') ? 'affection' : null;
@@ -33,6 +43,7 @@ export const LIFE_PHASE_LABELS = {
   tech: 'Consulter son téléphone', 'receive-massage': 'Recevoir un massage', dance: 'Danser', combat: 'S’entraîner au combat', massage: 'Donner un massage', reaction: 'Réagir',
   'prepare-meal': 'Préparer le repas', 'eat-meal': 'Manger', sleep: 'Dormir', 'wake-up': 'Se réveiller',
   'use-toilet': 'Aller aux toilettes', flush: 'Tirer la chasse', 'wash-hands': 'Se laver les mains', shower: 'Prendre une douche',
+  'brush-teeth': 'Se brosser les dents', pajamas: 'Mettre son pyjama',
   read: 'Lire sur sa tablette', 'watch-tv': 'Regarder la télé', social: 'Discuter', affection: 'Partager un moment d’affection', bath: 'Se détendre dans le bain', clean: 'Nettoyer', yoga: 'Faire du yoga chez Églantine',
 };
 export type LifePhase = keyof typeof LIFE_PHASE_LABELS;
@@ -40,7 +51,7 @@ const LIFE_PHASE_EFFECTS: Record<LifePhase, LifeActivity | null> = {
   storage: 'storage',
   tech: 'tech', 'receive-massage': 'receive-massage', dance: 'dance', combat: 'combat', massage: 'massage', reaction: null,
   'prepare-meal': null, 'eat-meal': 'meal', sleep: 'sleep', 'wake-up': null,
-  'use-toilet': 'toilet', flush: null, 'wash-hands': 'wash-hands', shower: 'shower',
+  'use-toilet': 'toilet', flush: null, 'wash-hands': 'wash-hands', shower: 'shower', 'brush-teeth': 'brush-teeth', pajamas: 'pajamas',
   read: 'read', 'watch-tv': 'watch-tv', social: 'social', affection: 'affection', bath: 'bath', clean: 'clean', yoga: 'yoga',
 };
 export interface LifeCandidate {
@@ -61,6 +72,7 @@ export const LIFE_LABELS: Record<LifeActivity, string> = {
   storage: 'Prendre un objet dans un rangement',
   tech: 'Consulter son téléphone', 'receive-massage': 'Recevoir un massage', dance: 'Danser', combat: 'S’entraîner au combat', massage: 'Donner un massage', yoga: 'Faire du yoga chez Églantine', clean: 'Entretenir la maison', bath: 'Se détendre dans le bain', rest: 'Se reposer', work: 'S’occuper au bureau', walk: 'Prendre l’air au jardin', meal: 'Préparer et prendre un repas', sleep: 'Aller dormir', pause: 'Faire une pause',
   toilet: 'Aller aux toilettes puis se laver les mains', shower: 'Prendre une douche', 'wash-hands': 'Se laver les mains',
+  'brush-teeth': LIFE_PHASE_LABELS['brush-teeth'], pajamas: LIFE_PHASE_LABELS.pajamas,
   read: 'Lire sur sa tablette', 'watch-tv': 'Regarder la télé', social: 'Discuter avec un voisin', affection: 'Partager un moment d’affection',
 };
 export const LIFE_NEED_LABELS: Record<keyof LifeNeeds, string> = {
@@ -83,6 +95,7 @@ export function getLifeMood(needs: LifeNeeds) {
 const socialRates: LifeNeeds = { rest: 0.2, work: -1.5, walk: 0.2, meal: 0.2, hygiene: 0.12, toilet: 0.18, company: -1.5, environment: 0 };
 const exerciseRates: LifeNeeds = { rest: 0.4, work: -1.2, walk: -0.8, meal: 0.2, hygiene: 0.18, toilet: 0.18, company: 0.2, environment: 0 };
 const readingRates: LifeNeeds = { rest: 0.2, work: -1.2, walk: 0.4, meal: 0.2, hygiene: 0.12, toilet: 0.18, company: 0.2, environment: 0 };
+const washingRates: LifeNeeds = { rest: 0.15, work: 0.2, walk: 0.3, meal: 0.2, hygiene: -0.1, toilet: 0.18, company: 0.2, environment: 0 };
 const rates: Record<LifeActivity, LifeNeeds> = {
   dance: { ...exerciseRates, rest: 0.8 }, combat: { ...exerciseRates, rest: 1 }, massage: { ...socialRates, rest: 0.5 }, 'receive-massage': { ...socialRates, rest: -0.35 },
   storage: readingRates, tech: readingRates, read: readingRates,
@@ -97,7 +110,7 @@ const rates: Record<LifeActivity, LifeNeeds> = {
   sleep: { rest: -0.8, work: 0.2, walk: 0.2, meal: 0.1, hygiene: 0.06, toilet: 0.09, company: 0.05, environment: 0 },
   toilet: { rest: 0.15, work: 0.2, walk: 0.3, meal: 0.2, hygiene: 0.12, toilet: -15, company: 0.2, environment: 0 },
   shower: { rest: -0.1, work: -0.3, walk: 0.3, meal: 0.2, hygiene: -1.5, toilet: 0.18, company: 0.2, environment: 0 },
-  'wash-hands': { rest: 0.15, work: 0.2, walk: 0.3, meal: 0.2, hygiene: -0.1, toilet: 0.18, company: 0.2, environment: 0 },
+  'wash-hands': washingRates, 'brush-teeth': washingRates, pajamas: { ...washingRates, hygiene: 0.12 },
   'watch-tv': { rest: 0.1, work: -1, walk: 0.5, meal: 0.2, hygiene: 0.12, toilet: 0.18, company: 0.2, environment: 0 },
   social: socialRates, affection: socialRates,
 };
@@ -179,7 +192,7 @@ export function recordLifeEvent(id: LifeCharacterId, at: number, event: string) 
 
 export function createLife(characterId: LifeCharacterId) {
   return { characterId, needs: { rest: 0, work: 65, walk: 15, meal: 0, hygiene: 10, toilet: 0, company: 10, environment: 0 } as LifeNeeds,
-    elapsedSeconds: 0, handsDirty: false, lastActivity: null as LifeActivity | null };
+    elapsedSeconds: 0, handsDirty: false, pajamas: false, routine: null as LifeRoutine | null, lastActivity: null as LifeActivity | null };
 }
 
 /** Only controllers playing their eating animation appear here; no seats are reserved by this registry. */
@@ -209,10 +222,29 @@ export function lifeClock(elapsedSeconds: number) {
 }
 
 export function routineActivities(hour: number): LifeActivity[] {
-  if (hour >= 22 || hour < 6) return ['sleep'];
+  if (isNight(hour)) return ['sleep'];
   if (hour < 9) return ['shower', 'meal'];
   if (hour === 12 || hour === 13 || hour === 19 || hour === 20) return ['meal'];
   return hour < 18 ? ['work', ...LEISURE_ACTIVITIES] : LEISURE_ACTIVITIES;
+}
+
+export function lifeNightDay({ day, hour }: ReturnType<typeof lifeClock>) {
+  return isNight(hour) ? (hour < WAKE_HOUR ? day - 1 : day) : null;
+}
+
+export function updateLifeRoutine(life: ReturnType<typeof createLife>, clock: ReturnType<typeof lifeClock>) {
+  const nightDay = lifeNightDay(clock);
+  const routineDay = nightDay ?? clock.day;
+  const kind = nightDay === null ? 'morning' : 'bedtime';
+  if (life.routine?.kind === kind && life.routine.day === routineDay) return life.routine;
+  // The scene opens at 08:00 with the initial activities already assigned.
+  life.routine = nightDay !== null || (clock.day > 1 && clock.hour < MORNING_END)
+    ? { kind, day: routineDay, step: 0, waiting: false } : null;
+  return life.routine;
+}
+
+export function nextLifeRoutineActivity(routine: LifeRoutine | null) {
+  return routine ? DAILY_ROUTINES[routine.kind][routine.step] : undefined;
 }
 
 /** Need relief requires real interactions, walking or played physical exercise. */
@@ -247,8 +279,9 @@ export function chooseLifeActivity(needs: LifeNeeds, candidates: LifeCandidate[]
     && candidates.some(candidate => candidate.activity === 'sleep');
   const routineScore = (candidate: LifeCandidate) => Number(routine.includes(candidate.activity));
   const preferenceScore = (candidate: LifeCandidate) => need(candidate) * (1 + (preferences.includes(candidate.activity) ? 1 / preferences.length : 0)) * (1 + (candidate.companyScore ?? 0) * needs.company / 100);
-  return candidates.filter(candidate => candidate.activity === 'wash-hands' || (candidate.activity === 'sleep' ? wantsSleep
-    : !(lifeNeed(candidate.activity) === 'rest' && wantsSleep) && need(candidate) >= LIFE_SETTINGS.priority))
+  return candidates.filter(candidate => candidate.activity !== 'pajamas' && candidate.activity !== 'brush-teeth'
+    && (candidate.activity === 'wash-hands' || (candidate.activity === 'sleep' ? wantsSleep
+      : !(lifeNeed(candidate.activity) === 'rest' && wantsSleep) && need(candidate) >= LIFE_SETTINGS.priority)))
     .sort((a, b) => Number(b.activity === 'wash-hands') - Number(a.activity === 'wash-hands')
       || (Math.max(need(a), need(b)) >= LIFE_SETTINGS.sleepPriority
         ? need(b) - need(a) : 0)
@@ -263,8 +296,8 @@ export function chooseLifeActivity(needs: LifeNeeds, candidates: LifeCandidate[]
 export const lifeNeed = (activity: LifeCandidate['activity'], needs?: LifeNeeds): keyof LifeNeeds => (activity === 'yoga' || activity === 'dance' || activity === 'combat')
   ? needs && needs.walk > needs.work ? 'walk' : 'work'
   : activity === 'sleep' || activity === 'bath' || activity === 'receive-massage' ? 'rest'
-  : activity === 'shower' || activity === 'wash-hands' ? 'hygiene'
-  : activity === 'clean' ? 'environment' : activity === 'social' || activity === 'affection' || activity === 'massage' ? 'company' : activity === 'storage' || activity === 'read' || activity === 'tech' || activity === 'watch-tv' ? 'work' : activity;
+  : activity === 'shower' || activity === 'wash-hands' || activity === 'brush-teeth' ? 'hygiene'
+  : activity === 'clean' ? 'environment' : activity === 'social' || activity === 'affection' || activity === 'massage' ? 'company' : activity === 'storage' || activity === 'pajamas' || activity === 'read' || activity === 'tech' || activity === 'watch-tv' ? 'work' : activity;
 
 /** An invitation must not cancel a personal command or interrupt essential care. */
 export function lifeInvitationResponse(needs: LifeNeeds, activity: LifeActivity | null, handsDirty: boolean, available: boolean, invitedActivity?: LifeActivity) {

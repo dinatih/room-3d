@@ -30,7 +30,7 @@ import { setDesk2SmartActionState } from '@features/scene/utils/deskScreenVideo'
 import { NavigationScope, NavigationPending, type NavigationJob } from './navigation/navigationScope';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 import { isAppIdle } from '../idleState';
-import { LIFE_MINUTES_PER_SECOND } from './laraLife';
+import { LIFE_MINUTES_PER_SECOND, LIFE_ROUTINE_LABELS, lifeNightDay, nextLifeRoutineActivity, updateLifeRoutine } from './laraLife';
 
 type LifeActivityInvitation = { targetId: string; fromId: string; objectId: string; slotId: string; activity?: 'dance' | 'combat' | 'meal'; accepted?: boolean; deferred?: boolean };
 
@@ -139,6 +139,7 @@ export function createAgentController(
   const actorName = LIFE_CHARACTER_LABELS[lifeId];
   const publish = (patch: Partial<LifeSnapshot>) => publishLife(lifeId, patch);
   let lifeConversation: ReturnType<typeof duoSessionManager.getSessionFor> = null;
+  let executingRoutine: ReturnType<typeof updateLifeRoutine> = null;
   let lifeActivity: LifeActivity | null = hasLife && loop && life.elapsedSeconds === 0 ? LIFE_INITIAL_ACTIVITIES[lifeId] : null;
   const shouldCheckInvitations = () => loop && !manualOverride && (!hasLife || lifeActivity !== null);
   let lifeSnapshotSeconds = 0;
@@ -213,6 +214,8 @@ export function createAgentController(
     endLifeInteraction('interruption');
     if (lifeActivity) logLife('life_interrupted', `${LIFE_LABELS[lifeActivity]} — ${reason}`, { reason, activity: lifeActivity, needs: { ...life.needs } });
     lifeActivity = null;
+    if (life.routine) life.routine.waiting = false;
+    executingRoutine = null;
     lifeConversation = null;
     if (loop) stepIndex = scenario?.length ?? 0;
     publish({ activity: 'Commande utilisateur', reason, needs: { ...life.needs } });
@@ -369,7 +372,7 @@ export function createAgentController(
   const reactToLifeEvent = (reason: string, animation: string, partnerId?: string) => {
     const current = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
     if (!connected || !hasLife || !loop || !deployment.hasCompleted || manualOverride || postureTransition || lifeActivity !== 'pause'
-      || current?.lifePhase === 'reaction'
+      || current?.lifePhase === 'reaction' || nextLifeRoutineActivity(life.routine)
       || (agentStatus !== 'IDLE' && !(agentStatus === 'INTERACTING' && current?.type === 'WAIT' && !current.waitForAnimation))
       || life.handsDirty || Object.values(life.needs).some(need => need >= LIFE_SETTINGS.sleepPriority)) return false;
     const definition = getAnimationDef(animation);
@@ -560,7 +563,9 @@ export function createAgentController(
         : activity && !canStartLifeActivity(_characterId, activity) ? 'Cette activité ne correspond pas à ses spécialités.'
           : null;
       const response = refusal ? { status: 'declined', reason: refusal } as const
-        : lifeInvitationResponse(life.needs, lifeActivity, life.handsDirty, loop && !manualOverride && Boolean(lifeActivity), activity ?? undefined);
+        : loop && !manualOverride && nextLifeRoutineActivity(life.routine)
+          ? { status: 'later', reason: 'Termine sa routine.' } as const
+          : lifeInvitationResponse(life.needs, lifeActivity, life.handsDirty, loop && !manualOverride && Boolean(lifeActivity), activity ?? undefined);
       if (response.status === 'accepted') return;
       event.preventDefault();
       const defer = response.status === 'later' && allowDeferral !== false && fromId && objectId && slotId && activity;
@@ -690,6 +695,8 @@ export function createAgentController(
       if (hasLife) {
         if (!firstScenario) { cancelDeferredInvitation('Changement de mode ou de scénario.'); inspiration = null; releaseLifeMeal(lifeId); }
         lifeConversation = null;
+        if (life.routine) life.routine.waiting = false;
+        executingRoutine = null;
         lifeActivity = firstScenario && loop && life.elapsedSeconds === 0 ? LIFE_INITIAL_ACTIVITIES[lifeId] : null;
         if (loop && (!firstScenario || life.elapsedSeconds > 0)) stepIndex = scenario?.length ?? 0;
         publish({ activity: loop ? 'Reprise de la vie autonome' : 'Visite guidée',
@@ -808,6 +815,14 @@ export function createAgentController(
     }
     if (hasLife && loop && lifeActivity && lifeActivity !== 'pause' && !dynamicNavQueue.length && stepIndex >= (scenario?.length ?? 0)) {
       life.lastActivity = lifeActivity;
+      if (executingRoutine) {
+        executingRoutine.step++;
+        if (lifeActivity === 'pajamas' || (executingRoutine.kind === 'morning' && lifeActivity === 'shower')) {
+          life.pajamas = lifeActivity === 'pajamas';
+          publish({ pajamas: life.pajamas });
+        }
+        executingRoutine = null;
+      }
     }
   };
 
@@ -837,6 +852,7 @@ export function createAgentController(
         { activity: failedActivity, reason: navigationError, needs: { ...life.needs } }, failedInstruction);
     }
     if (failedActivity) lifeActivity = null;
+    executingRoutine = null;
     const departureOwner = route.owner;
     const session = duoSessionManager.getSessionFor(_characterId);
     const partners = [session?.participantA?.characterId, session?.participantB?.characterId]
@@ -890,8 +906,20 @@ export function createAgentController(
         .filter(candidate => !excluded.has(`${candidate.id}:${candidate.slotId}`));
       announcedLifeActivity = false;
       const clock = lifeClock(life.elapsedSeconds);
-      let candidate = chooseLifeActivity(life.needs, candidates, state, life.lastActivity, clock.hour, LIFE_INITIAL_PREFERENCES[lifeId]);
-      if (inspiration) {
+      const dailyRoutine = updateLifeRoutine(life, clock);
+      const routineActivity = nextLifeRoutineActivity(dailyRoutine);
+      if (life.pajamas && !dailyRoutine) {
+        life.pajamas = false;
+        publish({ pajamas: false });
+      }
+      const handwashing = routineActivity && life.handsDirty ? candidates.find(entry => entry.activity === 'wash-hands') : undefined;
+      let candidate = routineActivity
+        ? handwashing ?? candidates.filter(entry => entry.activity === routineActivity)
+          .sort((a, b) => distance(a, state) - distance(b, state))[0]
+        : chooseLifeActivity(life.needs, candidates, state, life.lastActivity, clock.hour, LIFE_INITIAL_PREFERENCES[lifeId]);
+      if (dailyRoutine) dailyRoutine.waiting = Boolean(routineActivity && !candidate);
+      executingRoutine = candidate && candidate.activity === routineActivity ? dailyRoutine : null;
+      if (!routineActivity && inspiration) {
         const inspired = candidates.find(entry => entry.activity === inspiration!.activity && (!inspiration!.objectId || entry.id === inspiration!.objectId)
           && (entry.activity === 'meal' ? life.needs.meal >= LIFE_SETTINGS.priority : life.needs[lifeNeed(entry.activity, life.needs)] > 0));
         if (inspired && !life.handsDirty && !Object.values(life.needs).some(need => need >= LIFE_SETTINGS.sleepPriority)) {
@@ -902,7 +930,7 @@ export function createAgentController(
       }
       const invitation = deferredInvitation;
       if (invitation) invitation.ready = false;
-      if (invitation && lifeInvitationResponse(life.needs, null, life.handsDirty, true, invitation.activity).status === 'accepted') {
+      if (!routineActivity && invitation && lifeInvitationResponse(life.needs, null, life.handsDirty, true, invitation.activity).status === 'accepted') {
         const mealSeats = invitation.activity === 'meal' && life.needs.meal >= LIFE_SETTINGS.priority && (lifeHousehold.meals.portions > 0 || lifeHousehold.meals.held[lifeId])
           ? candidates.filter(candidate => candidate.activity === 'meal') : [];
         const invited = invitation.activity === 'meal'
@@ -918,7 +946,7 @@ export function createAgentController(
         }
       }
       const spontaneous = !candidate;
-      candidate ??= chooseLifeLeisure(candidates.filter(entry => !isDuoSlot(entry.id, entry.slotId)), life.lastActivity);
+      if (!routineActivity) candidate ??= chooseLifeLeisure(candidates.filter(entry => !isDuoSlot(entry.id, entry.slotId)), life.lastActivity);
       lifeActivity = candidate?.activity ?? 'pause';
       const needReason = spontaneous && candidate ? `${actorName} profite de son temps libre : activité choisie au hasard.`
         : candidate?.activity === 'wash-hands' ? `${actorName} se lave les mains après les toilettes.` : candidate
@@ -926,7 +954,10 @@ export function createAgentController(
         : `${actorName} fait une pause ; aucune activité adaptée n’est disponible.`;
       const routine = candidate && routineActivities(clock.hour).includes(candidate.activity);
       const followUp = candidate && lifeFollowUp(life.lastActivity, candidate, life.needs);
-      const reason = candidate ? `${needReason} ${candidate.activity === 'wash-hands' ? 'Priorité sanitaire.'
+      const routineStep = routineActivity === 'meal' ? 'Prendre le petit déjeuner' : routineActivity && LIFE_LABELS[routineActivity];
+      const reason = dailyRoutine && routineStep
+        ? `${LIFE_ROUTINE_LABELS[dailyRoutine.kind]} · ${candidate ? routineStep : `En attente de l’équipement pour « ${routineStep} »`}.`
+        : candidate ? `${needReason} ${candidate.activity === 'wash-hands' ? 'Priorité sanitaire.'
         : (candidate.urgency ?? life.needs[lifeNeed(candidate.activity, life.needs)]) >= LIFE_SETTINGS.sleepPriority ? 'Besoin urgent.'
         : routine ? `Routine de ${clock.period.toLowerCase()}.` : 'Hors routine.'} ${LIFE_INITIAL_PREFERENCES[lifeId].some(activity => activity === candidate.activity) ? 'Goût initial. ' : ''}${followUp ?? ''}${candidate.mealPartnerId ? ` Repas près de ${LIFE_CHARACTER_LABELS[candidate.mealPartnerId as LifeCharacterId]}.` : ''}${deferredInvitation?.ready ? ` Invitation reportée de ${deferredInvitation.fromId}.` : ''}`.trim() : needReason;
       dynamicNavQueue = candidate ? buildLaraLifeInstructions(lifeId, candidate, excluded)
@@ -1826,8 +1857,21 @@ export function createAgentController(
       const cleaningTask = getHomeTask(currentInstruction.smartObjectId, currentInstruction.slotId);
       const cleaningDone = cleaningTask !== undefined && homeDirt[cleaningTask] === 0;
       if (timer <= 0 || cleaningDone) {
-        const continueSleeping = hasLife && loop && currentInstruction.lifePhase === 'sleep' && life.needs.rest > 0
-          && !(['meal', 'toilet', 'hygiene'] as const).some(need => life.needs[need] >= LIFE_SETTINGS.sleepPriority);
+        let continueSleeping = false;
+        if (hasLife && loop && currentInstruction.lifePhase === 'sleep') {
+          if (executingRoutine?.kind === 'bedtime') {
+            const night = lifeNightDay(lifeClock(life.elapsedSeconds));
+            const anotherSleeperIsWaiting = life.needs.rest === 0 && Object.keys(cameraState.positions).some(id => {
+              if (id === lifeId || !isLifeCharacter(id)) return false;
+              const routine = characterLives[id].routine;
+              return routine?.day === night && routine.waiting && nextLifeRoutineActivity(routine) === 'sleep';
+            });
+            continueSleeping = night === executingRoutine.day && !anotherSleeperIsWaiting;
+          } else {
+            continueSleeping = life.needs.rest > 0
+              && !(['meal', 'toilet', 'hygiene'] as const).some(need => life.needs[need] >= LIFE_SETTINGS.sleepPriority);
+          }
+        }
         if ((repeatIndex + 1 < targetRepeats || continueSleeping) && !cleaningDone) {
           repeatIndex++;
           if (repeatVariation && currentInstruction.smartObjectId && currentInstruction.slotId) {

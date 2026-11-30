@@ -6,10 +6,10 @@ import { homeDirt, type HomeDirt, type HomeRoom } from './lifeHousekeeping';
 export const characterLives = Object.fromEntries(LIFE_CHARACTER_IDS.map(id => [id, createLife(id)])) as Record<LifeCharacterId, ReturnType<typeof createLife>>;
 export const simulationClock = { minutes: 0 };
 
-export type LifeSnapshot = Pick<ReturnType<typeof createLife>, 'needs' | 'elapsedSeconds'> & { activity: string; reason: string; room: HomeRoom;
+export type LifeSnapshot = Pick<ReturnType<typeof createLife>, 'needs' | 'elapsedSeconds' | 'pajamas'> & { activity: string; reason: string; room: HomeRoom;
   current?: { status: string; animation: string; smartObjectId?: string; slotId?: string; animationRequest?: string } };
 const initialSnapshot = (id: LifeCharacterId): LifeSnapshot => ({
-  needs: { ...characterLives[id].needs }, elapsedSeconds: characterLives[id].elapsedSeconds,
+  needs: { ...characterLives[id].needs }, elapsedSeconds: characterLives[id].elapsedSeconds, pajamas: characterLives[id].pajamas,
   room: 'living', activity: 'En attente', reason: `${LIFE_CHARACTER_LABELS[id]} commence sa journée.`,
 });
 export const useLaraLifeStore = create<{

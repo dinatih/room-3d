@@ -293,7 +293,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       },
       {
         slotId: 'brush-teeth',
-        name: 'Se laver les dents',
+        name: 'Se brosser les dents',
         rotY: Math.PI,
         animation: 'fab-daily-life-brush-teeth',
       },

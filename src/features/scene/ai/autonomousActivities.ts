@@ -86,11 +86,12 @@ export function getLaraLifeCandidates(characterId: LifeCharacterId, handsDirty: 
           : ['building-b-corridor-end', 'building-b-corridor'].includes(object.id) && slot.slotId === 'visit' ? 'tech'
           : object.id === 'tv-view' ? 'watch-tv'
           : lifeSocialActivity(object.id, slot.slotId) ? lifeSocialActivity(object.id, slot.slotId)
-          : object.id === 'garden-fresh-air' ? canStartLifeActivity(characterId, 'dance') ? 'dance' : 'walk'
+          : object.id === 'garden-fresh-air' ? 'walk'
           : object.id === 'bathtub-garden' ? 'bath'
           : object.id === 'toilet' && slot.slotId === 'use' ? 'toilet'
           : object.id === 'shower' ? 'shower'
           : object.id === 'vasque-sdb' && slot.slotId === 'wash-hands' && handsDirty ? 'wash-hands'
+          : object.id === 'vasque-sdb' && slot.slotId === 'brush-teeth' ? 'brush-teeth'
           : object.category === 'bed' && slot.slotId.startsWith('lie-down') ? 'sleep'
           : seat ? 'rest' : null);
         if (activity && activity !== 'massage' && !canStartLifeActivity(characterId, activity)) return [];
@@ -100,6 +101,8 @@ export function getLaraLifeCandidates(characterId: LifeCharacterId, handsDirty: 
         if (activity === 'massage') return [{ ...candidate, activity: 'receive-massage' }, ...(canStartLifeActivity(characterId, 'massage') ? [{ ...candidate, activity: 'massage' }] : [])] as LifeCandidate[];
         const mealPartnerId = seat && !slot.isDuo ? getLifeMealPartner(characterId, object.id, slot.slotId) : undefined;
         return activity ? [{ ...candidate, activity }, ...(activity === 'work' ? [{ ...candidate, activity: 'read' }] : []),
+          ...(object.id === 'drona-se-pyjama' ? [{ ...candidate, activity: 'pajamas' }] : []),
+          ...(activity === 'walk' && canStartLifeActivity(characterId, 'dance') ? [{ ...candidate, activity: 'dance' }] : []),
           ...(activity === 'rest' && slot.isDuo ? [{ ...candidate, activity: 'social' }] : []),
           ...(activity === 'rest' && !slot.isDuo && canPrepare && !handsDirty ? [{ ...candidate, activity: 'meal', ...(mealPartnerId ? { mealPartnerId, companyScore: 1 } : {}) }] : [])] as LifeCandidate[] : [];
       }));
@@ -130,6 +133,9 @@ export function buildLaraLifeInstructions(characterId: LifeCharacterId, candidat
       : activityPhase;
     return lifePhase ? { ...instruction, lifePhase, ...(lifePhase === 'sleep' ? { repeatVariation: true } : {}) } : instruction;
   });
-  // A stroll has a real itinerary even when Lara is already at the far end.
-  return candidate.activity === 'walk' ? [{ type: 'MOVE_TO', targetZoneId: 'garden' }, ...instructions] : instructions;
+  // A stroll has a real itinerary even when the character is already at the far end.
+  return candidate.activity === 'walk' ? [
+    { type: 'MOVE_TO', targetZoneId: 'garden' },
+    ...instructions.map(instruction => ({ ...instruction, animation: 'looking-around', repeatCount: 1 })),
+  ] : instructions;
 }
