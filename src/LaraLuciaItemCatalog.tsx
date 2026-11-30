@@ -22,20 +22,25 @@ const emptyFilters: Record<Filter, string> = { type: '', material: '', option: '
 const filterKeys: Filter[] = ['type', 'material', 'option', 'section'];
 const unspecified = 'Matière non précisée';
 
-function normalize(value: string) {
+export function normalizeStyleSearch(value: string) {
   return value.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{Diacritic}/gu, '')
     .replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-function ItemImage({ item, source, enlarged = false }: { item: Item; source: Source; enlarged?: boolean }) {
-  const [x, y, width, height] = item.crop;
-  const [sourceWidth] = item.size;
+export function StyleItemImage({ crop, sourceWidth, src, alt = '', enlarged = false }: {
+  crop: number[];
+  sourceWidth: number;
+  src: string;
+  alt?: string;
+  enlarged?: boolean;
+}) {
+  const [x, y, width, height] = crop;
   return (
     <div className={`style-item-image${enlarged ? ' style-item-image-enlarged' : ''}`}>
       <div className="position-relative overflow-hidden" style={{ aspectRatio: width / height, width: `min(100%, calc(var(--item-image-height) * ${width / height}))` }}>
         <img
-          src={`${import.meta.env.BASE_URL}lara-lucia-styles/${source.image}`}
-          alt={enlarged ? item.title : ''}
+          src={src}
+          alt={alt}
           loading={enlarged ? 'eager' : 'lazy'}
           decoding="async"
           className="position-absolute"
@@ -44,6 +49,12 @@ function ItemImage({ item, source, enlarged = false }: { item: Item; source: Sou
       </div>
     </div>
   );
+}
+
+function ItemImage({ item, source, enlarged = false }: { item: Item; source: Source; enlarged?: boolean }) {
+  return <StyleItemImage crop={item.crop} sourceWidth={item.size[0]}
+    src={`${import.meta.env.BASE_URL}lara-lucia-styles/${source.image}`}
+    alt={enlarged ? item.title : ''} enlarged={enlarged} />;
 }
 
 export function LaraLuciaItemCatalog({ sources }: { sources: Map<string, Source> }) {
@@ -66,7 +77,7 @@ export function LaraLuciaItemCatalog({ sources }: { sources: Map<string, Source>
       item,
       source,
       tags,
-      searchable: normalize([item.title, source.title, ...Object.values(tags).flat(), jeanAliases].join(' ')),
+      searchable: normalizeStyleSearch([item.title, source.title, ...Object.values(tags).flat(), jeanAliases].join(' ')),
     };
   }), [sources]);
 
@@ -75,7 +86,7 @@ export function LaraLuciaItemCatalog({ sources }: { sources: Map<string, Source>
     [...new Set(records.flatMap(record => record.tags[key]))].sort((a, b) => a.localeCompare(b, 'fr')),
   ])) as Record<Filter, string[]>, [records]);
 
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  const terms = normalizeStyleSearch(query).split(/\s+/).filter(Boolean);
   const results = records.filter(record =>
     terms.every(term => record.searchable.includes(term)) &&
     filterKeys.every(key => !filters[key] || record.tags[key].includes(filters[key])),

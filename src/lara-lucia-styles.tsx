@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../scss/app.scss';
 import './lara-lucia-styles.css';
+import { LaraLuciaHairCatalog } from './LaraLuciaHairCatalog';
 import { LaraLuciaItemCatalog } from './LaraLuciaItemCatalog';
 import manifest from '../public/lara-lucia-styles/manifest.json';
 
@@ -87,7 +88,9 @@ function Gallery() {
         <a href="../" className="small">Room 3D</a>
         <h1 className="display-5 fw-semibold mt-2 mb-3">{galleryTitle}</h1>
         <nav className="d-flex flex-wrap gap-2" aria-label="Sections de la galerie">
-          {!hairGallery && <a href="#articles" className="btn btn-sm btn-dark">Articles et recherche</a>}
+          <a href={hairGallery ? '#recherche-coiffures' : '#articles'} className="btn btn-sm btn-dark">
+            {hairGallery ? 'Rechercher une coiffure' : 'Articles et recherche'}
+          </a>
           {sections.map(section => (
             <a key={section.id} href={`#${section.id}`} className="btn btn-sm btn-outline-dark">{section.title}</a>
           ))}
@@ -102,7 +105,7 @@ function Gallery() {
         </nav>
       </header>
 
-      {!hairGallery && <LaraLuciaItemCatalog sources={sources} />}
+      {hairGallery ? <LaraLuciaHairCatalog /> : <LaraLuciaItemCatalog sources={sources} />}
 
       {sections.map(section => (
         <section key={section.id} id={section.id} className="pt-4" aria-labelledby={`${section.id}-title`}>
