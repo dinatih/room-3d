@@ -236,9 +236,14 @@ export function updateLifeRoutine(life: ReturnType<typeof createLife>, clock: Re
   const nightDay = lifeNightDay(clock);
   const routineDay = nightDay ?? clock.day;
   const kind = nightDay === null ? 'morning' : 'bedtime';
-  if (life.routine?.kind === kind && life.routine.day === routineDay) return life.routine;
+  const previous = life.routine;
+  if (previous?.kind === kind && previous.day === routineDay) return previous;
+  const followingBedtime = nightDay === null && previous?.kind === 'bedtime' && previous.day === clock.day - 1;
+  const followingMorning = nightDay !== null && previous?.kind === 'morning' && previous.day === nightDay;
+  // Navigation and playback can outlast the clock window, especially at higher speeds.
+  if (previous && (followingBedtime || followingMorning) && !previous.waiting && nextLifeRoutineActivity(previous)) return previous;
   // The scene opens at 08:00 with the initial activities already assigned.
-  life.routine = nightDay !== null || (clock.day > 1 && clock.hour < MORNING_END)
+  life.routine = nightDay !== null || followingBedtime || (clock.day > 1 && clock.hour < MORNING_END)
     ? { kind, day: routineDay, step: 0, waiting: false } : null;
   return life.routine;
 }

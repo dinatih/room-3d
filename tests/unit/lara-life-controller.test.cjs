@@ -545,6 +545,18 @@ it('libère le lit après récupération si une autre colocataire attend pour do
   assert.equal(w.reservations.size, 0);
 });
 
+it('termine les soins du soir après 6 h puis commence la routine du lever même après 10 h', () => {
+  const w = world('native', false, true, 'routine', false, {
+    elapsedSeconds: 26 * 60, // 10:00 after a late shower.
+    routine: { kind: 'bedtime', day: 1, step: 2, waiting: false },
+  });
+  for (let i = 0; i < 30 && w.lifeState.routine.kind !== 'morning'; i++) w.tick();
+  const decisions = w.logs.filter(log => log.action === 'life_decision').map(log => log.data.activity);
+  assert.deepEqual(decisions, ['brush-teeth', 'pajamas', 'sleep', 'toilet']);
+  assert.equal(w.controller.state.y, 0);
+  assert.equal(w.lifeState.routine.day, 2);
+});
+
 it('abandonne une conversation sans partenaire sans réessayer en boucle ni satisfaire artificiellement un besoin', () => {
   const w = world();
   w.tick(); w.tick();
