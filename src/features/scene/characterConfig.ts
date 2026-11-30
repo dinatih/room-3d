@@ -51,6 +51,8 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'ivy',               name: 'Ivy',                   emoji: '🌿', color: '#2ecc71', path: 'characters/ivy/ivy.glb',                             pos: [0, 0, 0], rot: 0, variant: 'native', height: 170.5, isLara: false },
   { id: 'valby',             name: 'Valby',     emoji: '🫧', color: '#00d2ff', path: 'characters/valby/valby.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 168.0, isLara: false },
   { id: 'lucia',             name: 'Lucia',     emoji: '🌴', color: '#ff7675', path: 'characters/lucia/lucia.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 170.0, isLara: false },
+  { id: 'lucia_base',        name: 'Lucia Base',emoji: '🌺', color: '#ff9ff3', path: 'characters/lucia_base/lucia_base.glb',               pos: [0, 0, 0], rot: 0, variant: 'native', height: 171.78, isLara: false },
+  { id: 'jason_base',        name: 'Jason Base',emoji: '🕶️', color: '#54a0ff', path: 'characters/jason_base/jason_base.glb',               pos: [0, 0, 0], rot: 0, variant: 'native', height: 181.97, isLara: false },
 ];
 
 /** Retourne le label complet d'un NPC : "emoji nom" (utile dans les UI pour éviter les noms en dur) */
@@ -256,6 +258,6 @@ export function isCharacterVisibleInMode(
 
 /** PNJ en mode exploration autonome (scénarios et vie quotidienne) */
 export const AUTONOMOUS_NPC_IDS = new Set([
-  'ybot', 'xbot', 'native', 'rosanna', 'marissa', 'delphina', 'sara', 'sabira', 'cha', 'vivida', 'vivida_bisa', 'safa', 'romana', 'angelina', 'lgbta', 'helena', 'sandra', 'rajaa', 'valby', 'lucia',
+  'ybot', 'xbot', 'native', 'rosanna', 'marissa', 'delphina', 'sara', 'sabira', 'cha', 'vivida', 'vivida_bisa', 'safa', 'romana', 'angelina', 'lgbta', 'helena', 'sandra', 'rajaa', 'valby', 'lucia', 'lucia_base', 'jason_base',
   'alex', 'david', 'mannequin', 'skeleton', 'curious_skeleton', 'james', 'ivy', 'lewis'
 ]);
