@@ -60,6 +60,13 @@ const choices = Object.fromEntries(filterKeys.map(key => [
 const detailChoices = sortedUnique(index.flatMap(item => item.details));
 const imageUrl = (item: Hair) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/boards/${item.board}.png`;
 const captureUrl = (captureImage: string) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/${captureImage}`;
+const LUCIA_VIDEO_BASE = 'https://www.youtube.com/watch?v=wNQzecBeJ-w';
+const videoUrl = (seconds: number) => `${LUCIA_VIDEO_BASE}&t=${seconds}s`;
+const formatVideoTime = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${minutes}:${secs.toString().padStart(2, '0')}`;
+};
 
 const scarletUrl = (item: Hair) => `${import.meta.env.BASE_URL}lara-lucia-coiffure/scarlet/${item.board}.webp`;
 
@@ -183,23 +190,37 @@ export function LaraLuciaHairCatalog({ compareScarlet, setCompareScarlet }: {
                   ))}
                 </div>
                 {item.origin === 'lucia' && item.captureImage ? (
-                  <button
-                    type="button"
-                    className="btn p-0 border-0 rounded-0 mt-auto w-100 text-start"
-                    aria-label={`Agrandir la capture vidéo · ${item.title} · ${reference}`}
-                    onClick={event => openItemDialog(item, event.currentTarget)}
-                  >
-                    <div className="lucia-capture-thumb rounded overflow-hidden d-flex align-items-center justify-content-center p-1">
-                      <img
-                        src={captureUrl(item.captureImage)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="mh-100 mw-100 w-auto h-auto d-block rounded"
-                      />
+                  <div className="mt-auto">
+                    <button
+                      type="button"
+                      className="btn p-0 border-0 rounded-0 w-100 text-start"
+                      aria-label={`Agrandir la capture vidéo · ${item.title} · ${reference}`}
+                      onClick={event => openItemDialog(item, event.currentTarget)}
+                    >
+                      <div className="lucia-capture-thumb rounded overflow-hidden d-flex align-items-center justify-content-center p-1">
+                        <img
+                          src={captureUrl(item.captureImage)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="mh-100 mw-100 w-auto h-auto d-block rounded"
+                        />
+                      </div>
+                    </button>
+                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
+                      <span className="small text-body-secondary">{reference} · Capture vidéo</span>
+                      {typeof item.videoTime === 'number' && (
+                        <a
+                          className="small fw-medium link-danger link-underline-opacity-25 link-underline-opacity-100-hover"
+                          href={videoUrl(item.videoTime)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Vidéo · {formatVideoTime(item.videoTime)}
+                        </a>
+                      )}
                     </div>
-                    <span className="d-block small text-body-secondary pt-1">{reference} · Capture vidéo</span>
-                  </button>
+                  </div>
                 ) : (
                   <a className="small mt-auto" href={`#${item.board}`}>{reference} · Voir la planche</a>
                 )}
@@ -217,6 +238,16 @@ export function LaraLuciaHairCatalog({ compareScarlet, setCompareScarlet }: {
               <p className="small text-body-secondary mb-0" lang="en">{selected.english}</p>
             </div>
             <div className="d-flex flex-wrap align-items-center gap-3">
+              {selected.origin === 'lucia' && typeof selected.videoTime === 'number' && (
+                <a
+                  className="btn btn-sm btn-outline-danger"
+                  href={videoUrl(selected.videoTime)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Vidéo YouTube · {formatVideoTime(selected.videoTime)}
+                </a>
+              )}
               <ScarletToggle checked={compareScarlet} onChange={setCompareScarlet} />
               <button type="button" className="btn btn-sm btn-outline-dark" onClick={() => dialog.current?.close()}>Fermer</button>
             </div>
