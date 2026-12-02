@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { entityAvailable } from './appliances';
 import { ApplianceControls } from './ApplianceControls';
 import { NameComparison } from './NameComparison';
@@ -76,5 +77,80 @@ export function HomeAssistantPanel() {
       </form>}
       {error && <div role="alert" className="text-danger mt-2">{error}</div>}
     </div>
+  );
+}
+
+/** Bouton flottant discret pour rouvrir la fenêtre Home Assistant en mode ?ha=1. */
+export function HomeAssistantModalButton({ onClick }: { onClick: () => void }) {
+  const { enabled, linked, status } = useHomeAssistant();
+  const badgeClass = !enabled || status === 'disconnected'
+    ? 'bg-secondary'
+    : status === 'connected'
+      ? (linked ? 'bg-success' : 'bg-info text-dark')
+      : status === 'error'
+        ? 'bg-danger'
+        : 'bg-warning text-dark';
+  const statusLabel = !enabled || status === 'disconnected'
+    ? 'Déconnecté'
+    : status === 'connected'
+      ? (linked ? 'Connecté' : 'Simulation')
+      : status === 'error'
+        ? 'Erreur'
+        : 'Connexion…';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="btn btn-dark btn-sm opacity-75 hover-opacity-100 shadow-sm d-flex align-items-center gap-1"
+      title="Ouvrir la connexion et les contrôles Home Assistant"
+      aria-label="Ouvrir Home Assistant"
+    >
+      <i className="bi bi-house-gear-fill" aria-hidden="true" />
+      <span>HA</span>
+      <span className={`badge ${badgeClass}`}>{statusLabel}</span>
+    </button>
+  );
+}
+
+/** Modal affichant le panneau Home Assistant dans la vue épurée ?ha=1. */
+export function HomeAssistantModal({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape, true);
+    return () => window.removeEventListener('keydown', closeOnEscape, true);
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      className="modal show d-block bg-dark bg-opacity-50"
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ha-modal-title"
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+      onWheel={event => event.stopPropagation()}
+    >
+      <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div className="modal-content bg-body text-body shadow">
+          <div className="modal-header py-2">
+            <h5 id="ha-modal-title" className="modal-title fs-6 fw-bold d-flex align-items-center gap-2">
+              <i className="bi bi-house-gear-fill" aria-hidden="true" />
+              <span>Home Assistant</span>
+            </h5>
+            <button type="button" className="btn-close" aria-label="Fermer" onClick={onClose} />
+          </div>
+          <div className="modal-body p-0">
+            <HomeAssistantPanel />
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

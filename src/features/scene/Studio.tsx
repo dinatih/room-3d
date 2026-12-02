@@ -88,6 +88,8 @@ import { getObjectActionIds } from './objectActions';
 import { ReolinkFeW } from './items/ReolinkFeW';
 import { FisheyeCameraCapture, FisheyeCameraModal } from './FisheyeCameraModal';
 import { ceilingCameraFeed } from './ceilingCameraFeed';
+import { HomeAssistantModal, HomeAssistantModalButton } from '../home-assistant/HomeAssistant';
+import { useHomeAssistant } from '../home-assistant/connection';
 
 const CEILING_CAMERA_POS: [number, number, number] = [ROOM_W / 2, WALL_H, ROOM_D / 2];
 const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H - 6, ROOM_D / 2];
@@ -567,6 +569,26 @@ export function Studio() {
     return () => window.removeEventListener('open-shortcuts-modal', openShortcuts);
   }, []);
   const [hideUI, setHideUI] = useState(() => parseUrlHideUI());
+  const haEnabled = useHomeAssistant(state => state.enabled);
+  const haStatus = useHomeAssistant(state => state.status);
+  const [showHaModal, setShowHaModal] = useState(false);
+  const checkedInitialHaRef = useRef(false);
+  const prevHaStatusRef = useRef(haStatus);
+
+  useEffect(() => {
+    if (!isHaView) return;
+    if (!checkedInitialHaRef.current) {
+      checkedInitialHaRef.current = true;
+      if (!haEnabled || haStatus === 'error') {
+        setShowHaModal(true);
+      }
+    } else if (haStatus === 'error') {
+      setShowHaModal(true);
+    } else if (haStatus === 'connected' && prevHaStatusRef.current !== 'connected') {
+      setShowHaModal(false);
+    }
+    prevHaStatusRef.current = haStatus;
+  }, [isHaView, haEnabled, haStatus]);
 
   const toggleHideUI = useCallback(() => {
     setHideUI(h => {
@@ -1325,14 +1347,21 @@ export function Studio() {
       {isFisheyeModalOpen && (
         <FisheyeCameraModal onClose={() => useSceneStore.getState().setFisheyeModalOpen(false)} />
       )}
-      <button
-        onClick={showUI}
-        className={`btn btn-dark btn-sm position-fixed opacity-50 hover-opacity-100 shadow-sm ui-fade-overlay ${!hideUI ? 'ui-hidden' : ''}`}
-        style={{ bottom: 12, right: 12, zIndex: 9999, fontSize: '10px' }}
-        title="Réafficher l'interface (Touche 0)"
-      >
-        👁️ Afficher UI
-      </button>
+      {isHaView && !showLoadingProgress && showHaModal && (
+        <HomeAssistantModal onClose={() => setShowHaModal(false)} />
+      )}
+      <div className="position-fixed bottom-0 end-0 m-2 d-flex align-items-center gap-1" style={{ zIndex: 9999 }}>
+        {isHaView && (
+          <HomeAssistantModalButton onClick={() => setShowHaModal(true)} />
+        )}
+        <button
+          onClick={showUI}
+          className={`btn btn-dark btn-sm opacity-50 hover-opacity-100 shadow-sm ui-fade-overlay ${!hideUI ? 'ui-hidden' : ''}`}
+          title="Réafficher l'interface (Touche 0)"
+        >
+          👁️ Afficher UI
+        </button>
+      </div>
     </div>
   );
 }
