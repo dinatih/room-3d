@@ -731,6 +731,7 @@ const CHARACTER_BRANDS: Record<string, string> = {
   xbot_studio: 'Mixamo',
   skeleton: 'Anatomy',
   curious_skeleton: 'Skeleton',
+  'lara-mha': 'MakeHuman',
   valby: 'The First Descendant',
   lucia: 'GTA VI',
   lucia_base: 'GTA VI',
@@ -740,6 +741,7 @@ const CHARACTER_BRANDS: Record<string, string> = {
 const CHARACTER_NOTES: Record<string, string> = {
   skeleton: 'Personnage animé : Squelette anatomique complet avec organes internes et cage thoracique.',
   curious_skeleton: 'Personnage animé : Squelette stylisé Curious Skeleton en T-pose anatomique calibrée.',
+  'lara-mha': 'Mannequin MakeHuman de Lara, calibré à 173,4 cm et animé avec un rig Mixamo.',
   valby: 'Personnage animé : Valby en combinaison nano body suit avec casque et physique de buste dynamique.',
   lucia: 'Personnage animé : Lucia Caminos (GTA VI) en sweat à capuche court et short en jean.',
   lucia_base: 'Personnage animé : Lucia Caminos (GTA VI) corps de base anatomique en T-pose (socle pour vêtements dynamiques).',

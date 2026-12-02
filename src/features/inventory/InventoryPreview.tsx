@@ -1030,6 +1030,9 @@ export function InventoryPreview({
         {isHumanCharacter && CHARACTERS.some(c => c.id === item?.id && c.isLara !== false) && (
           <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html">Comparer les tenues de Lara</a>
         )}
+        {isHumanCharacter && (item.id === 'native' || item.id === 'lara-mha') && (
+          <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html?models=1">Comparer Lara Native et lara-mha</a>
+        )}
         {item && ['animated-pitbull-dog', 'ushiro', 'shiba-inu', 'dachshund-sculpt'].includes(item.id) && (
           <a className="btn btn-sm btn-outline-primary" href={`/dog-comparison.html${showSkeleton ? '?skeleton=1' : ''}`} title="Comparer Pitbull, Ushiro et Ulotte HD">Comparer les chiens</a>
         )}

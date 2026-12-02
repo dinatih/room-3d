@@ -115,8 +115,8 @@ export function ExtraCharactersSelector({
             onClick={() => toggleExtraGroup(ANATOMICAL_EXTRA_IDS)}
             title={
               allAnatomicalSelected
-                ? 'Désélectionner les Anatomiques (Mannequin, 2 squelettes)'
-                : 'Sélectionner les Anatomiques (Mannequin, 2 squelettes)'
+                ? 'Désélectionner les personnages anatomiques'
+                : 'Sélectionner les personnages anatomiques'
             }
           >
             <i className={`bi ${allAnatomicalSelected ? 'bi-check-lg' : 'bi-plus-lg'}`} aria-hidden="true" />

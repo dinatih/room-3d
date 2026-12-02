@@ -162,6 +162,7 @@ export function Character({
   isActive,
   isPreview = false,
   previewPlayback,
+  previewMorph,
   previewOutfit,
   characterIndex = 0,
   gridPosition,
@@ -582,6 +583,19 @@ export function Character({
     if (navigationEnabled && !isPreview && !isGridPartner) setAgentProfile(renderId, measureHumanProfile(scene, targetHeight));
     return () => { if (navigationEnabled && !isPreview && !isGridPartner) removeAgentProfile(renderId); };
   }, [scene, parts, isLara, targetHeight, variant, id, renderId, isPreview, isGridPartner, navigationEnabled, laraRealisticTextures]);
+
+  useLayoutEffect(() => {
+    if (!isPreview || !previewMorph) return;
+    let applied = false;
+    for (const { mesh } of parts.allRenderMeshes) {
+      const index = mesh.morphTargetDictionary?.[previewMorph.name];
+      if (index === undefined || !mesh.morphTargetInfluences) continue;
+      mesh.morphTargetInfluences[index] = previewMorph.value;
+      applied = true;
+    }
+    if (!applied) throw new Error(`Cible de forme introuvable pour ${id} : ${previewMorph.name}`);
+    invalidate();
+  }, [id, invalidate, isPreview, parts, previewMorph]);
 
   // Textures réalistes (peau et tissus mats) pour les Lara
   useEffect(() => {

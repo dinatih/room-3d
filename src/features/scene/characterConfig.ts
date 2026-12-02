@@ -18,6 +18,7 @@ export interface CharacterConfig {
 }
 
 export const UNITREE_H2: CharacterConfig = { id: 'unitree-h2', name: 'Unitree H2', emoji: '🤖', color: '#ef4444', path: 'items/unitree-h2/unitree-h2.glb', pos: [120, 0, -520], rot: 0, height: 183.23, isLara: false, isRobot: true };
+export const LARA_MHA: CharacterConfig = { id: 'lara-mha', name: 'lara-mha', emoji: '🧍‍♀️', color: '#be8c70', path: 'characters/lara/lara-mha.glb', pos: [0, 0, 0], rot: 0, height: 173.4, isLara: false };
 
 export const CHARACTERS: CharacterConfig[] = [
   // 12 stylized Laras (positions et animations gérées par l'IA sur leur zone d'action)
@@ -44,6 +45,7 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'curious_skeleton',  name: 'Skeleton bis',      emoji: '🦴', color: '#dcdde1', path: 'characters/curious_skeleton/curious_skeleton.glb',   pos: [0, 0, 0], rot: 0, variant: 'native', height: 175.0, isLara: false },
   { id: 'skeleton',          name: 'Skeleton',              emoji: '💀', color: '#e0e0e0', path: 'characters/skeleton/skeleton.glb',                   pos: [0, 0, 0], rot: 0, variant: 'native', height: 175.0, isLara: false },
   { id: 'mannequin', name: 'Mannequin',             emoji: '🧍', color: '#888888', path: 'characters/mannequin/mannequin.glb', pos: [0, 0, 0], rot: 0, variant: 'native', height: 176.9, isLara: false },
+  LARA_MHA,
   { id: 'alex',      name: 'Alex',                  emoji: '🧢', color: '#4a90e2', path: 'characters/alex/alex.glb',           pos: [0, 0, 0], rot: 0, variant: 'native', height: 177.7, isLara: false },
   { id: 'david',     name: 'David',                 emoji: '👔', color: '#357abd', path: 'characters/david/david.glb',         pos: [0, 0, 0], rot: 0, variant: 'native', height: 176.7, isLara: false },
   { id: 'james',             name: 'James',                 emoji: '🧑', color: '#e74c3c', path: 'characters/james/james.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 182.0, isLara: false },
@@ -225,6 +227,7 @@ export const REDMAN_EXTRA_IDS = ['alex', 'david', 'james', 'lewis'] as const;
 /** Groupe des personnages Anatomiques (modèles anatomiques, mannequins et squelettes) */
 export const ANATOMICAL_EXTRA_IDS = [
   'mannequin',
+  'lara-mha',
   'skeleton',
   'curious_skeleton'
 ] as const;

@@ -12,6 +12,7 @@ export type PreviewOutfit = Partial<Pick<import('../sidepanel/types').LayerState
 export interface CharacterGroupProps {
   previewOutfit?: PreviewOutfit;
   previewPlayback?: PreviewPlayback;
+  previewMorph?: { name: string; value: number };
   isPreview?: boolean;
   previewCharacterId?: string;
   previewHaircut?: string;
