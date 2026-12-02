@@ -12,7 +12,7 @@ import { CharacterRuntimeProvider } from '../character/CharacterRuntimeProvider'
 import { WALKER_ANIM_OPTIONS } from '../animOptions';
 import { advanceH2SoloCycle, createH2SoloCycle } from './h2SoloCycle';
 
-const H2_SOLO_ANIMATIONS = WALKER_ANIM_OPTIONS.filter(animation => animation.value !== 't-pose' && animation.value !== 'idle');
+const H2_SOLO_ANIMATIONS = WALKER_ANIM_OPTIONS.filter(({ value }) => !['idle', 't-pose', 'a-pose'].includes(value));
 
 function UnitreeModel({ model, onSize, actionState = {}, isPreview = false }: Partial<Omit<SceneItemProps, 'item'>> & { model: 'g1' | 'go2' }) {
   const { scene } = useGLTFClone(`items/unitree-${model}/unitree-${model}.glb`);

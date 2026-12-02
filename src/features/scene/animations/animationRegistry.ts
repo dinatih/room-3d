@@ -1553,6 +1553,14 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
     duration: 0.1,
   },
   {
+    id: 'a-pose',
+    path: 'animations/custom/anim_a_pose.glb',
+    category: 'poses_idles',
+    label: 'A-Pose (Debug)',
+    tags: ['pose', 'debug'],
+    duration: 0.1,
+  },
+  {
     id: 'standing-idle',
     path: 'animations/mixamo/anim_standing_idle.glb',
     category: 'poses_idles',
