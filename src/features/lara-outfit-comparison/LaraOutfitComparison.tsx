@@ -10,16 +10,18 @@ import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationConte
 import { LARA_TOP_SPECS, LARA_BOTTOM_SPECS, LARA_HOODIE_ZIP_OPTIONS, isOnePieceTop } from '../scene/character/laraOutfits';
 import { HAIR_COLORS } from '../scene/items/Wig';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
-import { findCharacter, LARA_MHA } from '../scene/characterConfig';
+import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_MHA } from '../scene/characterConfig';
 import './comparison.css';
 
 type Outfit = { id: string; name: string; hair: string; color: string; clothing: PreviewOutfit };
 const makeOutfit = (top: LaraTopId = 'native', bottom: LaraBottomId = 'native'): Outfit => ({ id: crypto.randomUUID(), name: 'Tenue', hair: 'original', color: 'naturel', clothing: { laraTop: top, laraBottom: bottom, laraHoodieZip: 'closed', laraShoes: true, laraSocks: false, laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: true } });
 const nativeModel = findCharacter('native')!;
+const makeHumanModels = [LARA_MHA, LARA_GEMINI_4_NEON_XHIGHT_MKA] as const;
 const bodyReferences: Outfit[] = [
   { id: 'body-native', name: 'Lara Native', hair: 'original', color: 'naturel',
     clothing: { laraTop: 'none', laraBottom: 'none', laraShoes: false, laraSocks: false, laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: false } },
   { id: LARA_MHA.id, name: LARA_MHA.name, hair: 'original', color: 'naturel', clothing: {} },
+  { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, name: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, hair: 'original', color: 'naturel', clothing: {} },
 ];
 const wigs = WIGS_ITEMS.filter(w => Boolean(w.glbPath));
 const extras = [['laraShoes', 'Bottes'], ['laraSocks', 'Chaussettes rouges'], ['laraSneakers', 'Baskets rouges'], ['laraNeckBandana', 'Bandana cou'], ['laraWristBandana', 'Bandana poignet'], ['laraGlasses', 'Lunettes'], ['laraPistols', 'Pistolets en mains'], ['accessories', 'Accessoires natifs']] as const;
@@ -45,13 +47,14 @@ function Timeline({ playback, seek }: { playback: PreviewPlayback; seek: (t: num
   }, [playback]);
   return <div className="w-100 d-flex gap-3 align-items-center"><input aria-label="Temps de l’animation" className="form-range" type="range" min="0" max={duration || 0} step={1 / 30} value={time} onChange={e => { const value = Number(e.target.value); seek(value); setPosition({ time: value, duration: playback.duration }); }} /><span className="text-nowrap small font-monospace">{time.toFixed(2)} / {duration.toFixed(2)} s</span></div>;
 }
-function CameraLayers({ columns, rows, framing, centerY }: { columns: number; rows: number; framing: number; centerY: number }) {
+function CameraLayers({ width, rows, framing, centerY }: { width: number; rows: number; framing: number; centerY: number }) {
   const { camera, size } = useThree();
   useEffect(() => {
     camera.layers.enableAll();
-    const distance = Math.max(rows * framing, columns * 220 / (size.width / size.height)) / (2 * Math.tan(25 * Math.PI / 180));
+    const fov = 'fov' in camera && typeof camera.fov === 'number' ? camera.fov : 50;
+    const distance = Math.max(rows * framing, width / (size.width / size.height)) / (2 * Math.tan((fov / 2) * Math.PI / 180));
     camera.position.set(0, centerY, distance * 1.15); camera.lookAt(0, centerY, 0);
-  }, [camera, columns, rows, framing, centerY, size.width, size.height]);
+  }, [camera, width, rows, framing, centerY, size.width, size.height]);
   return null;
 }
 function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly { id: string; label: string }[]; onChange: (s: string) => void }) {
@@ -62,15 +65,28 @@ export function LaraOutfitComparison() {
   const [selected, setSelected] = useState(outfits[0].id);
   const compareModels = new URLSearchParams(location.search).get('models') === '1';
   const [animation, setAnimation] = useState(compareModels ? 't-pose' : 'idle'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState(1), [wireframe, setWireframe] = useState(false), [angle, setAngle] = useState(0), [search, setSearch] = useState('');
-  const [classic, setClassic] = useState(0);
+  const [mhaClassic, setMhaClassic] = useState(0);
+  const [g4nClassic, setG4nClassic] = useState(0);
   const [chestView, setChestView] = useState(false);
-  const mhaMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: classic }), [classic]);
+  const mhaMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: mhaClassic }), [mhaClassic]);
+  const g4nMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: g4nClassic }), [g4nClassic]);
+  const morphByModelId: Record<string, { name: string; value: number }> = {
+    [LARA_MHA.id]: mhaMorph,
+    [LARA_GEMINI_4_NEON_XHIGHT_MKA.id]: g4nMorph,
+  };
+  const galbeControls = [
+    { model: LARA_MHA, value: mhaClassic, onChange: setMhaClassic },
+    { model: LARA_GEMINI_4_NEON_XHIGHT_MKA, value: g4nClassic, onChange: setG4nClassic },
+  ];
   const time = useRef(0), playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: true }), [animation]);
   const current = outfits.find(o => o.id === selected)!;
   const displayed = compareModels ? bodyReferences : outfits;
-  const columns = Math.ceil(Math.sqrt(displayed.length)), rows = Math.ceil(displayed.length / columns);
+  const columns = compareModels ? displayed.length : Math.ceil(Math.sqrt(displayed.length));
+  const rows = Math.ceil(displayed.length / columns);
+  const spacing = compareModels ? 185 : 220;
+  const cameraWidth = compareModels && chestView ? (columns - 1) * spacing + 40 : columns * spacing;
   const centerY = compareModels && chestView ? 132 : 85;
-  const framing = compareModels ? (chestView ? 140 : 200) : 240;
+  const framing = compareModels ? (chestView ? 115 : 200) : 240;
   const update = (change: Partial<Outfit>) => setOutfits(list => list.map(o => o.id === selected ? { ...o, ...change } : o));
   const clothing = (change: PreviewOutfit) => update({ clothing: { ...current.clothing, ...change } });
   const add = (items: Outfit[]) => { setOutfits(list => [...list, ...items]); if (items.length) setSelected(items[0].id); };
@@ -96,11 +112,23 @@ export function LaraOutfitComparison() {
       <button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button><button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
       <Select label="Vitesse" value={String(speed)} options={[.25, .5, 1, 2].map(s => ({ id: String(s), label: `${s}×` }))} onChange={s => setSpeed(Number(s))} />
       <label className="small"><input type="checkbox" className="form-check-input me-2" checked={wireframe} onChange={e => setWireframe(e.target.checked)} />Filaire</label>
-      {compareModels && <label className="small d-flex flex-column gap-1">
-        Galbe lara-mha
-        <input aria-valuetext={classic === 0 ? 'Naturel' : classic === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(classic * 100)} %`} className="form-range mb-0" type="range" min={0} max={1} step={.01} value={classic} onChange={e => setClassic(Number(e.target.value))} />
-        <span className="d-flex justify-content-between gap-3 text-secondary"><span>Naturel</span><span>Classic 2</span></span>
-      </label>}
+      {compareModels && galbeControls.map(({ model, value, onChange }) => (
+        <label key={model.id} className="small d-flex flex-column gap-1">
+          Galbe {model.name}
+          <input
+            aria-label={`Galbe ${model.name}`}
+            aria-valuetext={value === 0 ? 'Naturel' : value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(value * 100)} %`}
+            className="form-range mb-0"
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={value}
+            onChange={e => onChange(Number(e.target.value))}
+          />
+          <span className="d-flex justify-content-between gap-3 text-secondary"><span>Naturel</span><span>Classic 2</span></span>
+        </label>
+      ))}
       <Timeline playback={playback} seek={seek} />
     </div></section>
     <div className="row g-3">{!compareModels && <aside className="col-12 col-xl-3"><section className="card"><div className="card-body d-flex flex-column gap-3">
@@ -202,20 +230,20 @@ export function LaraOutfitComparison() {
       {compareModels && <div className="d-flex justify-content-around mb-2 small fw-semibold">
         {bodyReferences.map(model => <span key={model.id}>{model.name}</span>)}
       </div>}
-      <div className={`lara-outfit-viewport rounded border ${compareModels ? 'lara-model-viewport' : ''}`}><Canvas camera={{ position: [0, 450, 700], near: 1, far: 20000, ...(compareModels ? { fov: 50 } : {}) }}>
-        <CameraLayers columns={columns} rows={rows} framing={framing} centerY={centerY} /><color attach="background" args={['#202735']} /><ambientLight intensity={1.6} /><directionalLight position={[300, 500, 400]} intensity={2.5} /><directionalLight position={[-300, 200, -300]} intensity={1.5} />
+      <div className={`lara-outfit-viewport rounded border ${compareModels ? 'lara-model-viewport' : ''}`}><Canvas camera={{ position: [0, 450, 700], near: 1, far: 20000, ...(compareModels ? { fov: 16 } : {}) }}>
+        <CameraLayers width={cameraWidth} rows={rows} framing={framing} centerY={centerY} /><color attach="background" args={['#202735']} /><ambientLight intensity={1.6} /><directionalLight position={[300, 500, 400]} intensity={2.5} /><directionalLight position={[-300, 200, -300]} intensity={1.5} />
         <OrbitControls makeDefault target={[0, centerY, 0]} />
         <Clock playback={playback} playing={playing} speed={speed} time={time} />
         <NavigationEnabledContext.Provider value={false}><CharacterRuntimeProvider isPreview>{displayed.map((o, i) => {
-          const model = o.id === LARA_MHA.id ? LARA_MHA : nativeModel;
-          return <group key={o.id} position={[(i % columns - (columns - 1) / 2) * 220, ((rows - 1) / 2 - Math.floor(i / columns)) * 240, 0]}>
-            <Grid args={[200, 180]} cellSize={20} sectionSize={100} fadeDistance={10000} />
+          const model = makeHumanModels.find(candidate => candidate.id === o.id) ?? nativeModel;
+          return <group key={o.id} position={[(i % columns - (columns - 1) / 2) * spacing, ((rows - 1) / 2 - Math.floor(i / columns)) * 240, 0]}>
+            <Grid args={[compareModels ? 170 : 200, 180]} cellSize={20} sectionSize={100} fadeDistance={10000} />
             {!compareModels && <Html position={[0, 200, 0]} center><button className={`btn btn-sm text-nowrap ${selected === o.id ? 'btn-primary' : 'btn-light'}`} title={o.name} onClick={() => setSelected(o.id)}>{i + 1}. {o.name.split(' · ')[0].replace(/^Bas maillot /, '')}{o.name.includes(' · ') && <span className="d-block small">{o.name.split(' · ').slice(1).join(' · ')}</span>}</button></Html>}
             <ModelError><Suspense fallback={compareModels ? null : <Html center><span className="badge bg-secondary">Chargement…</span></Html>}>
               <Character id={model.id} variant={model.variant} name={o.name} modelPath={model.path} isLara={model.isLara !== false} targetHeight={model.height}
                 isActive={false} isPreview isGridPartner instanceId={o.id} characterAnim={animation} previewPlayback={playback}
                 previewOutfit={{ ...o.clothing, characterWireframe: wireframe }} previewHaircut={o.hair} previewHairColor={o.color}
-                previewMorph={model.id === LARA_MHA.id ? mhaMorph : undefined} previewPosition={[0, 0, 0]} previewRotationY={angle} />
+                previewMorph={morphByModelId[model.id]} previewPosition={[0, 0, 0]} previewRotationY={angle} />
             </Suspense></ModelError>
           </group>;
         })}</CharacterRuntimeProvider></NavigationEnabledContext.Provider>
