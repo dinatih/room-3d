@@ -8,6 +8,37 @@ import { groundWalkClip } from './walkGrounding';
 import { ANIMATION_WALK_SPEEDS } from '../ai/agent/agentWalkAnimations';
 import { isSeatedInterXClip } from '../animations/interxSeatedDuos';
 
+// Sternoclavicular joint anatomical depression limit from neutral/T-pose (~5°; blocked by the 1st rib).
+// Excessive clavicle depression authored on CC4/Mixamo rigs collapses shoulders on external characters,
+// so depression beyond this limit is smoothly compressed and transferred verbatim into LeftArm/RightArm.
+const MAX_CLAVICLE_DEPRESSION_RAD = THREE.MathUtils.degToRad(5);
+
+function resolveSourceBaseName(boneFull: string): string {
+  const mapped = CC3_TO_MIXAMO[boneFull] ? 'mixamorig:' + CC3_TO_MIXAMO[boneFull] : boneFull;
+  const match = mapped.match(/mixamorig[:_]?(.+)/i);
+  return match ? match[1] : '';
+}
+
+function limitClavicleDepression(deltaQ: THREE.Quaternion, restDir: THREE.Vector3): THREE.Quaternion {
+  const restElev = Math.atan2(restDir.y, Math.hypot(restDir.x, restDir.z));
+  const rawDir = restDir.clone().applyQuaternion(deltaQ);
+  const rawHoriz = Math.hypot(rawDir.x, rawDir.z);
+  const rawElev = Math.atan2(rawDir.y, rawHoriz);
+  const depression = restElev - rawElev;
+  if (depression <= 0 || rawHoriz < 1e-5) {
+    return deltaQ.clone();
+  }
+  const keptDepression = depression / (1 + depression / MAX_CLAVICLE_DEPRESSION_RAD);
+  const keptElev = restElev - keptDepression;
+  const cosKept = Math.cos(keptElev);
+  const keptDir = new THREE.Vector3(
+    (rawDir.x / rawHoriz) * cosKept,
+    Math.sin(keptElev),
+    (rawDir.z / rawHoriz) * cosKept
+  );
+  return new THREE.Quaternion().setFromUnitVectors(rawDir.normalize(), keptDir).multiply(deltaQ);
+}
+
 function subsampleTrackTo30Fps(track: THREE.KeyframeTrack): THREE.KeyframeTrack {
   const times = track.times;
   const numFrames = times.length;
@@ -380,6 +411,42 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
   const targetHasRightClavicle = Boolean(resolveTargetBoneName(targetInstance, 'RightShoulder', sourceHairMap));
   const targetHasSpine1 = Boolean(resolveTargetBoneName(targetInstance, 'Spine1', sourceHairMap));
 
+  type ClavicleTransfer = {
+    restDir: THREE.Vector3;
+    sourceClavTrack: THREE.KeyframeTrack;
+    srcP: THREE.Quaternion;
+    srcBInv: THREE.Quaternion;
+  };
+  const clavicleTransfers: Partial<Record<'Left' | 'Right', ClavicleTransfer>> = {};
+  for (const side of ['Left', 'Right'] as const) {
+    const clavBase = `${side}Shoulder`;
+    const armBase = `${side}Arm`;
+    const clavTargetName = resolveTargetBoneName(targetInstance, clavBase, sourceHairMap);
+    const armTargetName = resolveTargetBoneName(targetInstance, armBase, sourceHairMap);
+    const clavBone = clavTargetName ? targetInstance.getObjectByName(clavTargetName) as any : null;
+    const armBone = armTargetName ? targetInstance.getObjectByName(armTargetName) as any : null;
+    const srcClavInfo = animBones[clavBase];
+    if (!clavBone || !armBone || armBone.parent !== clavBone || !clavBone.restWorldQuaternion || !armBone.restWorldQuaternion || !srcClavInfo) {
+      continue;
+    }
+    const restDir = (armBone.defaultPosition ?? armBone.position).clone().applyQuaternion(clavBone.restWorldQuaternion);
+    if (restDir.lengthSq() < 1e-10) continue;
+    restDir.normalize();
+    const sourceClavTrack = workingClip.tracks.find(
+      t => t.name.endsWith('.quaternion') && resolveSourceBaseName(t.name.split('.')[0]) === clavBase
+    );
+    const hasSourceArmTrack = workingClip.tracks.some(
+      t => t.name.endsWith('.quaternion') && resolveSourceBaseName(t.name.split('.')[0]) === armBase
+    );
+    if (!sourceClavTrack || !hasSourceArmTrack) continue;
+    clavicleTransfers[side] = {
+      restDir,
+      sourceClavTrack,
+      srcP: srcClavInfo.parentRestWorldQuaternion.clone(),
+      srcBInv: srcClavInfo.restWorldQuaternion.clone().invert(),
+    };
+  }
+
   for (const tr of workingClip.tracks) {
     const [boneFull, prop] = tr.name.split('.');
     
@@ -639,6 +706,12 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
               : new THREE.Quaternion();
             const P_tgt_inv = P_tgt.clone().invert();
             const B_src_inv = B_src.clone().invert();
+            const clavTransfer =
+              baseName === 'LeftShoulder' || baseName === 'LeftArm' ? clavicleTransfers.Left :
+              baseName === 'RightShoulder' || baseName === 'RightArm' ? clavicleTransfers.Right :
+              undefined;
+            const isClavicleBone = baseName === 'LeftShoulder' || baseName === 'RightShoulder';
+            const isUpperArmBone = baseName === 'LeftArm' || baseName === 'RightArm';
 
             for (let j = 0; j < clone.values.length / 4; j++) {
               const srcLocalQ = new THREE.Quaternion(
@@ -657,7 +730,18 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
               }
 
               const animWorldQ = currentP_src.multiply(srcLocalQ);
-              const deltaQ = animWorldQ.clone().multiply(B_src_inv);
+              let deltaQ = animWorldQ.clone().multiply(B_src_inv);
+              if (clavTransfer) {
+                if (isClavicleBone) {
+                  deltaQ = limitClavicleDepression(deltaQ, clavTransfer.restDir);
+                } else if (isUpperArmBone) {
+                  const srcClavLocalQ = evaluateQuaternionTrack(clavTransfer.sourceClavTrack, clone.times[j]);
+                  const clavDeltaRaw = clavTransfer.srcP.clone().multiply(srcClavLocalQ).multiply(clavTransfer.srcBInv);
+                  const clavDeltaKept = limitClavicleDepression(clavDeltaRaw, clavTransfer.restDir);
+                  const clavTransferQ = clavDeltaKept.invert().multiply(clavDeltaRaw);
+                  deltaQ.premultiply(clavTransferQ);
+                }
+              }
               const tgtAnimWorldQ = deltaQ.clone().multiply(B_tgt);
               const tgtLocalQ = P_tgt_inv.clone().multiply(tgtAnimWorldQ).normalize();
 
