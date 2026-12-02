@@ -112,6 +112,9 @@ function Gallery() {
             href={outfitsUrl} aria-current={hairGallery ? undefined : 'page'}>Lara–Lucia Styles</a>
           <a className={`btn btn-sm ${hairGallery ? 'btn-dark' : 'btn-outline-dark'}`}
             href={hairUrl} aria-current={hairGallery ? 'page' : undefined}>Lara–Lucia Coiffures</a>
+          <a className="btn btn-sm btn-outline-dark" href={hairGallery ? '../hair-pipeline/' : '../wardrobe-manager/'}>
+            {hairGallery ? 'Pipeline de coiffures' : 'Documentation Wardrobe Manager'}
+          </a>
         </nav>
       </header>
 
