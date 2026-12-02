@@ -98,6 +98,8 @@ const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H
 // catalogue. Do not parse it until the user explicitly opens the inventory.
 const Inventory = lazy(() => import('@features/inventory/Inventory').then(module => ({ default: module.Inventory })));
 const RaytracingPhotoModal = lazy(() => import('./photo/RaytracingPhotoModal').then(module => ({ default: module.RaytracingPhotoModal })));
+const Sims4ReferenceCharacter = lazy(() => import('@features/sims4-comparison/Sims4ReferenceCharacter').then(module => ({ default: module.Sims4ReferenceCharacter })));
+const Sims4StudioHud = lazy(() => import('@features/sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
 
 
 import {
@@ -543,6 +545,10 @@ export function Studio() {
   const [showInventory, setShowInventory] = useState(initialInvUrl.open);
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
+  const [showSims4Ref, setShowSims4Ref] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1');
+  const [sims4Anim, setSims4Anim] = useState('idle_standing');
+  const [sims4Playing, setSims4Playing] = useState(true);
+  const [sims4Skeleton, setSims4Skeleton] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
     return () => { cameraState.isInventoryOpen = false; };
@@ -1073,6 +1079,16 @@ export function Studio() {
           {/* LAYER_WALKER (18) — Personnages 3D */}
           <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
             <CharacterGroup characterAnim={characterGridActive ? characterGridAnim : undefined} duoAnimDef={characterGridActive ? characterGridDuo : undefined} duoPartnerId={characterGridPartner} />
+            {showSims4Ref && (
+              <Suspense fallback={null}>
+                <Sims4ReferenceCharacter
+                  animationName={sims4Anim}
+                  playing={sims4Playing}
+                  showSkeleton={sims4Skeleton || layers.skeleton}
+                  position={[240, 0, 260]}
+                />
+              </Suspense>
+            )}
           </CategoryLayerGroup>
           <GlobalSkeletonHelpers show={layers.skeleton} />
           {/*
@@ -1320,6 +1336,26 @@ export function Studio() {
                   </a>
                   <button
                     type="button"
+                    className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Ref ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
+                    onClick={() => setShowSims4Ref(v => !v)}
+                    title="Afficher ou masquer le personnage de référence Sims 4 (auRig) dans le studio"
+                    aria-pressed={showSims4Ref}
+                  >
+                    <i className="bi bi-diamond-fill" aria-hidden="true" />
+                    <span className="fw-semibold">Sims 4 (auRig) en scène</span>
+                  </button>
+                  <a
+                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100 text-decoration-none`}
+                    href="/sims4-comparison.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Ouvrir le comparateur dédié Sims 4 vs personnages du studio"
+                  >
+                    <i className="bi bi-people" aria-hidden="true" />
+                    <span className="fw-semibold">Comparateur Sims 4</span>
+                  </a>
+                  <button
+                    type="button"
                     className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100`}
                     onClick={() => window.dispatchEvent(new Event('open-shortcuts-modal'))}
                     title="Afficher tous les raccourcis clavier"
@@ -1349,6 +1385,19 @@ export function Studio() {
       )}
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
+      )}
+      {showSims4Ref && !hideUI && (
+        <Suspense fallback={null}>
+          <Sims4StudioHud
+            animationName={sims4Anim}
+            playing={sims4Playing}
+            showSkeleton={sims4Skeleton}
+            onSelectAnimation={setSims4Anim}
+            onTogglePlaying={() => setSims4Playing(p => !p)}
+            onToggleSkeleton={() => setSims4Skeleton(s => !s)}
+            onClose={() => setShowSims4Ref(false)}
+          />
+        </Suspense>
       )}
       <div className="position-fixed bottom-0 end-0 m-2 d-flex align-items-center gap-1" style={{ zIndex: 9999 }}>
         {isHaView && (

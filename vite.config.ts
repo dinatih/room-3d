@@ -80,6 +80,7 @@ export default defineConfig({
         laraLuciaStyles: path.resolve(import.meta.dirname, 'lara-lucia-styles/index.html'),
         laraOutfitComparison: path.resolve(import.meta.dirname, 'lara-outfit-comparison.html'),
         dogComparison: path.resolve(import.meta.dirname, 'dog-comparison.html'),
+        sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
       },
     },
   },

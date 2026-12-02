@@ -1,0 +1,30 @@
+# Pipeline Les Sims 4 → Blender CLI → Three.js (Linux natif)
+
+Pipeline 100 % natif Linux (Python 3 standard library + Blender CLI `--background`) pour extraire les squelettes (`RIG`, `0x8EAF13DE`) et animations (`CLIP`, `0x6B20C4F3` / `_pilC3S_`) directement depuis les archives `.package` DBPF 2.1 de **Les Sims 4 (Steam)**, les convertir en `.glb` avec pistes NLA distinctes, et les comparer dans l'application Three.js.
+
+## Scripts
+
+- `sims4_formats.py` : parseur Python pur (zéro dépendance pip) pour DBPF 2.1 (zlib `0x5A42` / brut `0x0000`), `RIG` v3/v4 (`0x8EAF13DE`), `CLIP_HEADER` (`0xBC4A5044`) et `CLIP` (`0x6B20C4F3`, décodeur complet `_pilC3S_` : quaternions quantifiés 12 bits + flags de signe `0x14`, vecteurs 10 bits `0x12`, palettes `0x03`, constantes `0x0b`/`0x0c`/`0x11`) ainsi que l'assemblage des demi-pas de locomotion (`LFoot` + `RFoot` → cycle complet bouclé sur place).
+- `extract_sims4_assets.py` : auto-détecte le dossier `The Sims 4` dans Steam (natif, Flatpak, bibliothèques `libraryfolders.vdf`, ou téléchargement en cours), liste ou extrait le squelette adulte `auRig` (`0xd057fcc534c1bcbb`, 165 os) et le lot d'animations sélectionnées, avec garde-fou anti-saturation à **500 Mo** (`--max-size-mb 500`).
+- `convert_sims4_to_glb.py` : script Blender CLI (`blender --background --python ...`) construisant l'armature `Sims4_auRig` + un mannequin articulé skinné (avec visière d'orientation `+Z` et plumbob), important chaque animation en Action/piste NLA dédiée (compatible Blender 5.x Slotted Actions / Channelbags), et exportant `public/models/sims4_reference_animations.glb` + `public/models/sims4_reference_animations.meta.json`.
+- `run_sims4_pipeline.py` : orchestrateur en une commande (extraction → conversion Blender CLI).
+
+## Commandes courantes
+
+```bash
+# 1. Lister les animations adultes disponibles correspondant à un motif
+python3 scripts/sims4_pipeline/extract_sims4_assets.py --list --filter "dance|walk|idle" --max-clips 30
+
+# 2. Exécuter tout le pipeline (lot essentiel : 15 animations couvrant idle, marche, course, danse, salut, discussion)
+python3 scripts/sims4_pipeline/run_sims4_pipeline.py
+
+# 3. Variante avec chemin personnalisé + export de GLB séparés par animation
+python3 scripts/sims4_pipeline/run_sims4_pipeline.py \
+  --sims4-dir "$HOME/.steam/steam/steamapps/common/The Sims 4" \
+  --split-clips public/animations/sims4
+```
+
+## Visualisation dans l'application Three.js
+
+- **Comparateur dédié côte à côte** : `http://localhost:5173/sims4-comparison.html` (Sims 4 `auRig` à gauche, personnage du studio au choix à droite, toise cm, squelettes touche `K`, lecture/pause `Espace`, changement d'animation `←`/`→`).
+- **Dans le Studio principal** : ouvrir `http://localhost:5173/?sims4=1` ou activer **Sims 4 (`auRig`) en scène** dans le menu `+`.
