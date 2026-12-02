@@ -20,14 +20,25 @@ import { OccupancyManager } from './ai/occupancyManager';
 import { AUTONOMOUS_NPC_IDS, findCharacter, isCharacterVisibleInMode } from './characterConfig';
 
 import { getActionDef, getActionLabel, type ActionDef } from './objectActionRegistry';
-import { isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
+import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
+import { isHaUrl } from './camera/cameraUrlParams';
 
-function resolveAction(obj: THREE.Object3D): { label: string; actionIds: string[] } | null {
+export function isDomoticHoverAction(actionId: string): boolean {
+  if (actionId === 'ceiling-camera-fisheye') return true;
+  return isHomeAssistantAction(resolveStoreKey(actionId).name);
+}
+
+export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean): string[] {
+  return haViewOnly ? actionIds.filter(isDomoticHoverAction) : [...actionIds];
+}
+
+function resolveAction(obj: THREE.Object3D, haViewOnly: boolean): { label: string; actionIds: string[] } | null {
   let cur: THREE.Object3D | null = obj;
   while (cur) {
     const ha = cur.userData?.hoverAction as any;
     if (ha) {
-      const ids: string[] = ha.actions ?? (ha.actionId ? [ha.actionId] : null);
+      const rawIds: string[] | null = ha.actions ?? (ha.actionId ? [ha.actionId] : null);
+      const ids = rawIds ? filterHoverActions(rawIds, haViewOnly) : null;
       if (ids?.length) return { label: ha.label as string, actionIds: ids };
     }
     cur = cur.parent;
@@ -43,6 +54,7 @@ export function HoverRaycaster() {
   useFrame(() => checkFrameHover.current?.());
 
   useEffect(() => {
+    const haViewOnly = isHaUrl();
     const canvas = gl.domElement;
     const raycaster = new THREE.Raycaster();
     const pointer   = new THREE.Vector2();
@@ -69,8 +81,12 @@ export function HoverRaycaster() {
       interactiveCache = [];
       occluderCache = [];
       scene.traverse(obj => {
-        if (obj.userData?.hoverAction) {
-          interactiveCache.push(obj);
+        const hoverAction = obj.userData?.hoverAction as { actions?: string[]; actionId?: string } | undefined;
+        if (hoverAction) {
+          const rawIds = hoverAction.actions ?? (hoverAction.actionId ? [hoverAction.actionId] : []);
+          if (filterHoverActions(rawIds, haViewOnly).length > 0) {
+            interactiveCache.push(obj);
+          }
         }
         // Collecter uniquement les structures opaques (murs, cloisons, portes) comme occulteurs potentiels
         if (
@@ -207,7 +223,7 @@ export function HoverRaycaster() {
         if (hit.object.userData?.brickType === 'ceiling') continue;
         if (hit.object.userData?.brickType === 'ground')  continue;
 
-        const action = resolveAction(hit.object);
+        const action = resolveAction(hit.object, haViewOnly);
         if (action && action.actionIds.some(id => getActionDef(id))) {
           // Vérifier si l'objet est masqué par un mur ou obstacle devant lui
           if (isOccluded(hit.point, hit.object)) {
@@ -552,8 +568,11 @@ export function HoverOverlay() {
     return () => document.removeEventListener('furniture-toggle', handler);
   }, []);
 
+  const haViewOnly = isHaUrl();
   const lockedActions = showModal
-    ? state.lockedActionIds.map(id => getActionDef(id)).filter(Boolean) as ActionDef[]
+    ? filterHoverActions(state.lockedActionIds, haViewOnly)
+        .map(id => getActionDef(id))
+        .filter(Boolean) as ActionDef[]
     : [];
 
   let modalLeft = 0, modalTop = 0;

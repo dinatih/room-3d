@@ -11,7 +11,8 @@ import { CategoryLayerGroup } from './sceneLayer';
 import { LAYER_ENVIRONMENT } from '@config';
 import { SKY_CENTER, SKY_RADIUS } from './skyBounds';
 import { simulationClock } from './ai/laraLifeStore';
-import { daylight, simulatedHour } from './astronomy';
+import { simulatedHour, daylight } from './astronomy';
+import { getUrlParams } from './camera/cameraUrlParams';
 import { useSceneStore } from './store/useSceneStore';
 
 let saved: WeatherSave | undefined;
@@ -27,8 +28,9 @@ if (typeof window !== 'undefined') {
 }
 const weatherRuntime: Pick<WeatherSave, 'transition' | 'offset'> = { transition: saved?.transition ?? null, offset: saved?.offset ?? [0, 0] };
 if (saved) Object.assign(weatherSurface, saved.surface);
-const automaticParam = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('weatherAuto');
-export const useWeather = create(() => ({ ...DEFAULT_WEATHER, ...saved?.settings, enabled: typeof window === 'undefined' || new URLSearchParams(window.location.search).get('weather') !== '0', ...(automaticParam === null ? {} : { automatic: automaticParam !== '0' }), saveError: loadError }));
+const initialUrlParams = typeof window === 'undefined' ? null : getUrlParams();
+const automaticParam = initialUrlParams?.get('weatherAuto') ?? null;
+export const useWeather = create(() => ({ ...DEFAULT_WEATHER, ...saved?.settings, enabled: !initialUrlParams || initialUrlParams.get('weather') !== '0', ...(automaticParam === null ? {} : { automatic: automaticParam !== '0' }), saveError: loadError }));
 if (saved && saved.settings.automatic !== useWeather.getState().automatic) weatherRuntime.transition = null;
 
 function saveWeather() {
@@ -57,7 +59,10 @@ if (typeof window !== 'undefined') {
     url.searchParams.set('weatherAuto', state.automatic ? '1' : '0');
     window.history.replaceState(window.history.state, '', url);
   });
-  window.addEventListener('popstate', () => useWeather.setState({ enabled: new URLSearchParams(window.location.search).get('weather') !== '0', automatic: new URLSearchParams(window.location.search).get('weatherAuto') !== '0' }));
+  window.addEventListener('popstate', () => {
+    const params = getUrlParams();
+    useWeather.setState({ enabled: params.get('weather') !== '0', automatic: params.get('weatherAuto') !== '0' });
+  });
 }
 // Artistic cycle: six simulated hours per condition, thirty-minute transitions.
 export const WEATHER_PERIOD = 6 * 60;

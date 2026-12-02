@@ -63,6 +63,8 @@ export function Furnishings() {
 
 // Pass 3 — Decor : Détails & habillage de surface (props sur meubles, décorations murales, plantes)
 export function Decor() {
+  const enabled = useSceneStore(state => state.layers.decor ?? true);
+  if (!enabled) return null;
   return (
     <>
       <LivingRoomDecor />

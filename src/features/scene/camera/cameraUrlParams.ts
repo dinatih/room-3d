@@ -41,6 +41,12 @@ export function getDefaultRaytracingUrl(preset: RaytracingPreset = 'debug'): str
   return `${window.location.pathname}?raytracing=${preset}`;
 }
 
+const UI_VISIBILITY_PARAMS = ['ui', 'hideui', 'showui', 'show-ui', 'noui', 'cacherui', 'cacher-ui', 'hide-ui', 'no-ui'] as const;
+
+export function isHaUrl(params?: URLSearchParams): boolean {
+  return (params ?? readRawUrlParams()).get('ha') === '1';
+}
+
 export function getUrlParams(): URLSearchParams {
   const params = readRawUrlParams();
   const raytracingPreset = getRaytracingPreset(params);
@@ -64,6 +70,13 @@ export function getUrlParams(): URLSearchParams {
     if (!params.has('skipIntro')) params.set('skipIntro', '1');
     if (!params.has('characters')) params.set('characters', '0');
     if (!params.has('animals')) params.set('animals', '0');
+    if (!params.has('robots')) params.set('robots', '0');
+    if (!params.has('decor')) params.set('decor', '0');
+    if (!params.has('mirrors')) params.set('mirrors', '0');
+    if (!params.has('shadows')) params.set('shadows', '0');
+    if (!params.has('moonShadows')) params.set('moonShadows', '0');
+    if (!params.has('weather')) params.set('weather', '0');
+    if (!UI_VISIBILITY_PARAMS.some(flag => params.has(flag))) params.set('ui', '0');
   }
   return params;
 }
@@ -283,11 +296,7 @@ export function updateUrlCameraMode(mode: CameraMode, target: CameraTarget | nul
 export function parseUrlHideUI(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    let search = window.location.search;
-    if (!search && window.location.hash.includes('?')) {
-      search = window.location.hash.substring(window.location.hash.indexOf('?'));
-    }
-    const params = new URLSearchParams(search);
+    const params = getUrlParams();
 
     // Drapeaux explicites pour masquer l'interface
     const hideFlags = ['hideui', 'noui', 'cacherui', 'cacher-ui', 'hide-ui', 'no-ui'];
@@ -335,14 +344,16 @@ export function updateUrlHideUI(hidden: boolean) {
   if (typeof window === 'undefined') return;
   try {
     const url = new URL(window.location.href);
-    const uiParams = ['ui', 'hideui', 'showui', 'show-ui', 'noui', 'cacherui', 'cacher-ui', 'hide-ui', 'no-ui'];
-    const hadParam = uiParams.some(p => url.searchParams.has(p));
+    const hadParam = UI_VISIBILITY_PARAMS.some(p => url.searchParams.has(p));
 
-    for (const p of uiParams) {
+    for (const p of UI_VISIBILITY_PARAMS) {
       url.searchParams.delete(p);
     }
 
-    if (hidden) {
+    if (isHaUrl(url.searchParams)) {
+      if (!hidden) url.searchParams.set('ui', '1');
+      else if (!hadParam) return;
+    } else if (hidden) {
       url.searchParams.set('ui', '0');
     } else if (!hadParam) {
       return; // Valeur par défaut, rien à nettoyer

@@ -424,5 +424,7 @@ export function RobinBird({ isPreview = false, previewAnim = '', showSkeletonPre
   );
 }
 
-useGLTF.preload(GLB_PATH);
+if (useSceneStore.getState().layers.animals) {
+  useGLTF.preload(GLB_PATH);
+}
 

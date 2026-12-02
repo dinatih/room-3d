@@ -183,13 +183,15 @@ export function CharacterGroup(props: CharacterGroupProps) {
   );
 }
 
-// Preloads
+// Preloads (ignorés au démarrage si le calque personnages est désactivé, ex. ?ha=1)
 const LARA_PATH = 'characters/lara/lara_native.glb';
 
-useGLTF.preload(LARA_PATH);
-preloadSceneGLTF('/items/famnig27470460/Famnig27470460.glb');
+if (useSceneStore.getState().layers.character && useSceneStore.getState().layers.laraCount !== 0) {
+  useGLTF.preload(LARA_PATH);
+  preloadSceneGLTF('/items/famnig27470460/Famnig27470460.glb');
 
-// Pré-chauffage asynchrone des animations de base
-cacheDynamicGLTF('animations/miley/miley_armature_idle01_f.glb');
-cacheDynamicGLTF('animations/mixamo/anim_walking.glb');
-cacheDynamicGLTF('animations/mixamo/anim_running.glb');
+  // Pré-chauffage asynchrone des animations de base
+  cacheDynamicGLTF('animations/miley/miley_armature_idle01_f.glb');
+  cacheDynamicGLTF('animations/mixamo/anim_walking.glb');
+  cacheDynamicGLTF('animations/mixamo/anim_running.glb');
+}

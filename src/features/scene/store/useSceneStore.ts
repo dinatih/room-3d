@@ -26,6 +26,7 @@ import {
   updateUrlCameraMovement,
   getUrlParams,
   getRaytracingPreset,
+  isHaUrl,
 } from '@features/scene/camera/cameraUrlParams';
 import {
   parseUrlLayerOverrides,
@@ -423,7 +424,7 @@ export const useSceneStore = create<SceneStore>((set) => ({
   activeExtraIds: initialActiveExtraIds,
   activeMainIds: initialActiveMainIds,
   currentHdri: DEFAULT_HDRI_ID,
-  hdriResolution: '4k',
+  hdriResolution: isHaUrl() ? '2k' : '4k',
   mirrorResolution: 512,
   setMirrorResolution: (resolution) => {
     set({ mirrorResolution: resolution });

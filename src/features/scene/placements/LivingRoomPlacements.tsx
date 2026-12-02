@@ -660,6 +660,7 @@ export function LivingRoomFurnishings() {
 
 // Pass 3 — Decor (Détails & habillage de surface)
 export function LivingRoomDecor() {
+  const showRobots = useSceneStore(state => state.layers.robots ?? true);
   const visibleRobots = useRobotVisibility(state => state.visible);
   return (
     <>
@@ -793,7 +794,7 @@ export function LivingRoomDecor() {
 
     {/* Ring Drone Cam et sa base dans la boîte DRONA sur Kallax NE */}
     <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ring Drone Cam', hoverAction: { label: 'Ring Drone Cam', actions: getObjectActionIds('ring-drone-cam') } }}>
-      {visibleRobots.includes('ring-drone-cam') && <RingDroneCam />}
+      {showRobots && visibleRobots.includes('ring-drone-cam') && <RingDroneCam />}
     </group>
     </>
   );

@@ -18,7 +18,7 @@ import {
 import { CameraController } from '@features/scene/CameraController';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
-import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl } from '@features/scene/camera/cameraUrlParams';
+import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
 import { ToolbarPanelsRow } from './ToolbarPanelsRow';
@@ -165,7 +165,7 @@ const WARMUP_ANIM_PATHS = [
 ].filter(Boolean);
 
 /** Compilation asynchrone de la scène éclairée, animations et premières ombres. */
-function GpuWarmup({ active, onReady }: { active: boolean; onReady: () => void }) {
+function GpuWarmup({ active, onReady, preloadAnimations = true }: { active: boolean; onReady: () => void; preloadAnimations?: boolean }) {
   const { gl, scene, camera, invalidate } = useThree();
   const readyRef = useRef(false);
   const [compiling, setCompiling] = useState(true);
@@ -202,7 +202,9 @@ function GpuWarmup({ active, onReady }: { active: boolean; onReady: () => void }
       });
       await pause();
       if (cancelled) return;
-      const animsPromise = Promise.all(WARMUP_ANIM_PATHS.map(path => cacheDynamicGLTF(path)));
+      const animsPromise = preloadAnimations
+        ? Promise.all(WARMUP_ANIM_PATHS.map(path => cacheDynamicGLTF(path)))
+        : Promise.resolve([]);
       phase('⚡ Chargement de l’environnement HDRI…');
       await preloadCurrentSkyTexture(scene).catch((err) => {
         console.warn('Préchargement HDRI ignoré :', err);
@@ -290,7 +292,7 @@ function GpuWarmup({ active, onReady }: { active: boolean; onReady: () => void }
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [active, gl, scene, camera, invalidate, onReady]);
+  }, [active, gl, scene, camera, invalidate, onReady, preloadAnimations]);
 
   if (warmupError) throw warmupError;
   return null;
@@ -522,6 +524,7 @@ export function Studio() {
   // ResizeObserver peut attendre une image visible avant de mesurer les Canvas.
   useEffect(() => { window.dispatchEvent(new Event('resize')); }, []);
   const isMobile = useIsMobile();
+  const isHaView = isHaUrl();
   const layers = useSceneStore(state => state.layers);
   const measurementActive = useSceneStore(state => state.measurementActive);
   const cameraMode = useSceneStore(state => state.cameraMode);
@@ -829,6 +832,7 @@ export function Studio() {
   const activeGlRef = useRef<WebGLRenderer | null>(null);
   const handleCaptureCamera = useCallback((cam: PerspectiveCamera | OrthographicCamera) => {
     activeCameraRef.current = cam;
+    (window as any).threeCamera = cam;
   }, []);
 
   const revealScene = useCallback(() => {
@@ -925,7 +929,7 @@ export function Studio() {
       )}
       <Canvas
         style={{ width: '100%', height: '100%' }}
-        dpr={[1, Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.5)]}
+        dpr={isHaView ? 1 : [1, Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.5)]}
         frameloop={cameraState.isXR || cameraState.isIntroRunning ? 'always' : showInventory || isCvModalOpen || isPhotoModeOpen || isIdle ? 'never' : (cameraMovement === 'orbit' || isFisheyeModalOpen ? 'always' : 'demand')}
         /*
          * ── Placement & configuration initiale de la caméra 3D ───────────────
@@ -1023,7 +1027,7 @@ export function Studio() {
         {/* Contenu 3D — masqué en mode Plan */}
         <Suspense fallback={null}>
         <CameraController planeMode={planeMode} />
-        <GpuWarmup active={assetsLoaded} onReady={handleReady} />
+        <GpuWarmup active={assetsLoaded} onReady={handleReady} preloadAnimations={Boolean(layers.character && layers.laraCount !== 0)} />
         <group visible={!layers.plan}>
 
           {/*
@@ -1141,6 +1145,7 @@ export function Studio() {
       {/* HTML overlays */}
       <LaraOutfitToast />
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
+      {isHaView && <HoverOverlay />}
       <div className={`ui-fade-overlay ${hideUI ? 'ui-hidden' : ''}`}>
         {planeMode && <PlaneControls model={planeModel} onCycleModel={cyclePlaneModel} viewMode={planeViewMode} launched={planeLaunched} onExit={() => setPlaneMode(false)} />}
         <HornetControls hidden={planeMode || showInventory} />
@@ -1183,7 +1188,7 @@ export function Studio() {
             />
           )}
         </ViewControlBar>
-        <HoverOverlay />
+        {!isHaView && <HoverOverlay />}
         {layers.aiZones && <ZoneAiDebugOverlay />}
         {layers.debugAnimationHeatmap && <AnimationHeatmapOverlay />}
         {layers.wallEdges && <EdgeHoverOverlay />}
