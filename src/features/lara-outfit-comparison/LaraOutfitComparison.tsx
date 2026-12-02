@@ -11,6 +11,7 @@ import { LARA_TOP_SPECS, LARA_BOTTOM_SPECS, LARA_HOODIE_ZIP_OPTIONS, isOnePieceT
 import { HAIR_COLORS } from '../scene/items/Wig';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
 import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_MHA } from '../scene/characterConfig';
+import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import './comparison.css';
 
 type Outfit = { id: string; name: string; hair: string; color: string; clothing: PreviewOutfit };
@@ -64,7 +65,17 @@ export function LaraOutfitComparison() {
   const [outfits, setOutfits] = useState<Outfit[]>(() => [makeOutfit(), makeOutfit('tshirt', 'legging'), makeOutfit('hoodie', 'sweatpants'), makeOutfit('onepiece', 'none')]);
   const [selected, setSelected] = useState(outfits[0].id);
   const compareModels = new URLSearchParams(location.search).get('models') === '1';
-  const [animation, setAnimation] = useState(compareModels ? 't-pose' : 'idle'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState(1), [wireframe, setWireframe] = useState(false), [angle, setAngle] = useState(0), [search, setSearch] = useState('');
+  const [animation, setAnimation] = useState(compareModels ? 't-pose' : 'idle'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState(1), [wireframe, setWireframe] = useState(false), [showSkeleton, setShowSkeleton] = useState(() => new URLSearchParams(location.search).get('skeleton') === '1'), [selectedBone, setSelectedBone] = useState<string | null>(null), [angle, setAngle] = useState(0), [search, setSearch] = useState('');
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      setShowSkeleton(prev => !prev);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const [mhaClassic, setMhaClassic] = useState(0);
   const [g4nClassic, setG4nClassic] = useState(0);
   const [chestView, setChestView] = useState(false);
@@ -112,6 +123,7 @@ export function LaraOutfitComparison() {
       <button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button><button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
       <Select label="Vitesse" value={String(speed)} options={[.25, .5, 1, 2].map(s => ({ id: String(s), label: `${s}×` }))} onChange={s => setSpeed(Number(s))} />
       <label className="small"><input type="checkbox" className="form-check-input me-2" checked={wireframe} onChange={e => setWireframe(e.target.checked)} />Filaire</label>
+      <label className="small" title="Afficher ou masquer les squelettes (touche K)"><input type="checkbox" className="form-check-input me-2" checked={showSkeleton} onChange={e => { setShowSkeleton(e.target.checked); if (!e.target.checked) setSelectedBone(null); }} />Squelettes</label>
       {compareModels && galbeControls.map(({ model, value, onChange }) => (
         <label key={model.id} className="small d-flex flex-column gap-1">
           Galbe {model.name}
@@ -225,6 +237,7 @@ export function LaraOutfitComparison() {
       <div className="d-flex flex-wrap gap-2 mb-2">
         {[['Face', 0], ['Profil', Math.PI / 2], ['Dos', Math.PI], ['Trois-quarts', Math.PI / 4]].map(([label, value]) => <button key={label} className="btn btn-sm btn-outline-secondary" onClick={() => setAngle(Number(value))}>{label}</button>)}
         {compareModels && <button className={`btn btn-sm ${chestView ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={chestView} onClick={() => setChestView(!chestView)}>Bustes</button>}
+        {showSkeleton && selectedBone && <span className="badge text-bg-info align-self-center font-monospace">Os : {selectedBone}</span>}
         <span className="small text-secondary align-self-center">Souris : tourner · molette : zoom{compareModels ? '' : ' · cliquer sur un nom pour modifier'}</span>
       </div>
       {compareModels && <div className="d-flex justify-content-around mb-2 small fw-semibold">
@@ -233,6 +246,7 @@ export function LaraOutfitComparison() {
       <div className={`lara-outfit-viewport rounded border ${compareModels ? 'lara-model-viewport' : ''}`}><Canvas camera={{ position: [0, 450, 700], near: 1, far: 20000, ...(compareModels ? { fov: 16 } : {}) }}>
         <CameraLayers width={cameraWidth} rows={rows} framing={framing} centerY={centerY} /><color attach="background" args={['#202735']} /><ambientLight intensity={1.6} /><directionalLight position={[300, 500, 400]} intensity={2.5} /><directionalLight position={[-300, 200, -300]} intensity={1.5} />
         <OrbitControls makeDefault target={[0, centerY, 0]} />
+        <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
         <Clock playback={playback} playing={playing} speed={speed} time={time} />
         <NavigationEnabledContext.Provider value={false}><CharacterRuntimeProvider isPreview>{displayed.map((o, i) => {
           const model = makeHumanModels.find(candidate => candidate.id === o.id) ?? nativeModel;
