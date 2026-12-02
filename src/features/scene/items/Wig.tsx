@@ -177,11 +177,15 @@ export function Wig({ id, color, offset = [0, 0, 0], scale = 1, windEnabled = fa
   useLayoutEffect(() => {
     // Panel offsets are measured in the preview's centimetres; attachment space is in metres.
     const units = scale / LARA_WIG_PREVIEW_SCALE;
-    fittedScene.position.set(fit.x * units, fit.y * units + (attachTo ? LARA_WIG_HEAD_OFFSET : 0), fit.z * units);
+    fittedScene.position.set(
+      fit.x * units + (attachTo ? offset[0] : 0),
+      fit.y * units + (attachTo ? LARA_WIG_HEAD_OFFSET + offset[1] : 0),
+      fit.z * units + (attachTo ? offset[2] : 0),
+    );
     fittedScene.rotation.set(...[fit.rx, fit.ry, fit.rz].map(THREE.MathUtils.degToRad) as [number, number, number]);
     fittedScene.scale.setScalar(fit.scale);
     invalidate();
-  }, [fittedScene, fit, scale, attachTo, invalidate]);
+  }, [fittedScene, fit, scale, attachTo, offset[0], offset[1], offset[2], invalidate]);
 
   const hairBonesRef = useRef<WigBone[]>([]);
   

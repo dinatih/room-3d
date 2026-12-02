@@ -20,8 +20,8 @@ const makeHumanModels = [LARA_MHA, LARA_GEMINI_4_NEON_XHIGHT_MKA] as const;
 const bodyReferences: Outfit[] = [
   { id: 'body-native', name: 'Lara Native', hair: 'original', color: 'naturel',
     clothing: { laraTop: 'none', laraBottom: 'none', laraShoes: false, laraSocks: false, laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: false } },
-  { id: LARA_MHA.id, name: LARA_MHA.name, hair: 'original', color: 'naturel', clothing: {} },
-  { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, name: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, hair: 'original', color: 'naturel', clothing: {} },
+  { id: LARA_MHA.id, name: LARA_MHA.name, hair: 'hair_lara_native', color: 'naturel', clothing: {} },
+  { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, name: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, hair: 'hair_lara_native', color: 'naturel', clothing: {} },
 ];
 const wigs = WIGS_ITEMS.filter(w => Boolean(w.glbPath));
 const extras = [['laraShoes', 'Bottes'], ['laraSocks', 'Chaussettes rouges'], ['laraSneakers', 'Baskets rouges'], ['laraNeckBandana', 'Bandana cou'], ['laraWristBandana', 'Bandana poignet'], ['laraGlasses', 'Lunettes'], ['laraPistols', 'Pistolets en mains'], ['accessories', 'Accessoires natifs']] as const;

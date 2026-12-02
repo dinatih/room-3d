@@ -182,12 +182,18 @@ export function Character({
   isGridPartner = false,
   isAnimationMaster,
 }: CharacterProps) {
-  const [localHaircut, setLocalHaircut] = useState<string>(variant === 'helena' || id === 'helena' ? 'hair_111' : 'original');
+  const isMakeHumanLara = id === 'lara-mha' || id === 'lara-gemini-4-neon-xhight-mka';
+  const [localHaircut, setLocalHaircut] = useState<string>(
+    variant === 'helena' || id === 'helena'
+      ? 'hair_111'
+      : (isMakeHumanLara ? 'hair_lara_native' : 'original')
+  );
   const usesNativeHair = !isPreview && (id === 'native' || variant === 'native');
   const debugWig = useSceneStore(state => state.layers.debugLaraWigs && (!isPreview || isGridPartner)
     ? getDebugLaraWig(id, state.layers.debugWigOffset ?? 0)
     : undefined);
-  const haircut = debugWig ?? (usesNativeHair ? 'original' : (isPreview && previewHaircut ? previewHaircut : localHaircut));
+  const resolvedPreviewHaircut = previewHaircut === 'original' && isMakeHumanLara ? 'hair_lara_native' : previewHaircut;
+  const haircut = debugWig ?? (usesNativeHair ? 'original' : (isPreview && resolvedPreviewHaircut ? resolvedPreviewHaircut : localHaircut));
 
   const [localHairColor, setLocalHairColor] = useState<string | undefined>(variant === 'helena' || id === 'helena' ? 'noir' : undefined);
   const hairColor = (isPreview && previewHairColor) ? previewHairColor : localHairColor;
@@ -1549,6 +1555,8 @@ export function Character({
           <Wig
             id={haircut.replace('hair_', '')}
             color={debugWig ? 'rouge' : hairColor}
+            offset={isMakeHumanLara && haircut === 'hair_lara_native' ? [0, -0.012, id === 'lara-mha' ? 0.016 : 0.014] : undefined}
+            scale={isMakeHumanLara && haircut === 'hair_lara_native' ? (id === 'lara-mha' ? 1.02 : 1.03) : 1}
             onBonesExtracted={setWigBones}
             attachTo={headRefBone}
             fitToLara
