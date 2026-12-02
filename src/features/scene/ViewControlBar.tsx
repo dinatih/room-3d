@@ -238,6 +238,31 @@ export function ViewControlBar({
     </button>
   );
 
+  const isTopView = activeCameraPos === 'west' && currentElevation === 90;
+  const topIsoTitle = isTopView
+    ? 'Revenir à la vue iso par défaut (Nord-Ouest 45°)'
+    : 'Vue du dessus (Ouest 90°) — alterner avec Iso Nord-Ouest 45°';
+  const topIsoButton = (
+    <button
+      type="button"
+      className={`${TOOLBAR_BUTTON_CLASS} ${isTopView ? 'view-control-bar__btn--purple' : 'view-control-bar__outline--cyan'}`}
+      onClick={() => {
+        const targetOverride = npcGridActive ? getCharacterGridCameraView().target : undefined;
+        if (isTopView) {
+          dispatchView('north-west', targetOverride, false, 45);
+        } else {
+          dispatchView('west', targetOverride, false, 90);
+        }
+      }}
+      title={topIsoTitle}
+      aria-label={topIsoTitle}
+      aria-pressed={isTopView}
+    >
+      <i className={`bi ${isTopView ? 'bi-box' : 'bi-chevron-compact-up'}`} aria-hidden="true" />
+      <span className="fw-semibold">{isTopView ? 'Iso' : 'Top'}</span>
+    </button>
+  );
+
   const cardinalGroup = (
     <PopoverSelect
       title="Direction de la vue"
@@ -324,6 +349,7 @@ export function ViewControlBar({
           {perspButton}
           {rotButton}
           {elevationGroup}
+          {topIsoButton}
           {cardinalGroup}
           {(cameraMode === 'follow' || cameraMode === 'fpv') && (
             <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Quitter la vue embarquée" aria-label="Quitter la vue embarquée">
@@ -351,6 +377,7 @@ export function ViewControlBar({
         {zoomButton('out')}
         {rotButton}
         {elevationGroup}
+        {topIsoButton}
         {cardinalGroup}
         {toolbarActions}
         <select
@@ -375,6 +402,7 @@ export function ViewControlBar({
         {zoomButton('in')}
         {rotButton}
         {elevationGroup}
+        {topIsoButton}
         {cardinalGroup}
         {perspButton}
         {beforeAmbianceActions}

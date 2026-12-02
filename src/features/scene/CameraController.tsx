@@ -25,7 +25,7 @@ import { OrbitControls } from './camera/OrbitControls';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 
-import { getRaytracingPreset } from './camera/cameraUrlParams';
+import { getRaytracingPreset, parseUrlMouseMode } from './camera/cameraUrlParams';
 import { RAYTRACING_DEBUG_POS } from './camera/cameraConstants';
 import { cameraState } from './cameraState';
 import { droneInput, useDroneControlStore } from './droneControls';
@@ -258,7 +258,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     }
     if (m === 'iso' || (m === 'orbit' && prev !== 'orbit')) {
       const store = useSceneStore.getState();
-      store.setOrbitMouseMode(m === 'iso' || store.cameraProjection === 'ortho' ? 'translate' : 'rotate');
+      store.setOrbitMouseMode(m === 'iso' || store.cameraProjection === 'ortho' ? (parseUrlMouseMode() ?? 'translate') : 'rotate');
     }
     modeRef.current = m;
     cameraState.mode = m;
@@ -756,8 +756,8 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     if ((ctrl as any).sphericalDelta) (ctrl as any).sphericalDelta.set(0, 0, 0);
     if ((ctrl as any).panOffset) (ctrl as any).panOffset.set(0, 0, 0);
     (ctrl as any).scale = 1;
-    if (options || useSceneStore.getState().cameraProjection !== targetProj) {
-      useSceneStore.getState().setOrbitMouseMode(targetProj === 'ortho' ? 'translate' : 'rotate');
+    if (useSceneStore.getState().cameraProjection !== targetProj) {
+      useSceneStore.getState().setOrbitMouseMode(targetProj === 'ortho' ? (parseUrlMouseMode() ?? 'translate') : 'rotate');
     }
     ctrl.mouseButtons = getOrbitMouseButtons(useSceneStore.getState().orbitMouseMode);
     ctrl.touches = getOrbitTouches(useSceneStore.getState().orbitMouseMode);

@@ -66,6 +66,7 @@ export function getUrlParams(): URLSearchParams {
   }
   if (params.get('ha') === '1') {
     if (!params.has('projection')) params.set('projection', 'ortho');
+    if (!params.has('mouseMode')) params.set('mouseMode', 'rotate');
     if (!params.has('cameraPos')) params.set('cameraPos', 'north-west');
     if (!params.has('skipIntro')) params.set('skipIntro', '1');
     if (!params.has('characters')) params.set('characters', '0');

@@ -71,6 +71,8 @@ it('configure la vue ?ha=1 en mode allégé et masque l’UI par défaut', () =>
   const params = camera.getUrlParams();
   assert.equal(camera.isHaUrl(), true);
   assert.equal(params.get('projection'), 'ortho');
+  assert.equal(params.get('mouseMode'), 'rotate');
+  assert.equal(camera.parseUrlMouseMode(), 'rotate');
   assert.equal(params.get('cameraPos'), 'north-west');
   assert.equal(params.get('skipIntro'), '1');
   assert.equal(params.get('characters'), '0');

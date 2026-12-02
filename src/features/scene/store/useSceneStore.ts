@@ -539,13 +539,13 @@ export const useSceneStore = create<SceneStore>((set) => ({
     cameraState.invalidate?.();
   },
   setCameraProjection: (proj) => {
-    set({ cameraProjection: proj, orbitMouseMode: proj === 'ortho' ? 'translate' : 'rotate' });
+    set({ cameraProjection: proj, orbitMouseMode: proj === 'ortho' ? (parseUrlMouseMode() ?? 'translate') : 'rotate' });
     updateUrlCameraProjection(proj);
     cameraState.invalidate?.();
   },
   toggleCameraProjection: () => {
     const projection = useSceneStore.getState().cameraProjection === 'ortho' ? 'persp' : 'ortho';
-    set({ cameraProjection: projection, orbitMouseMode: projection === 'ortho' ? 'translate' : 'rotate' });
+    set({ cameraProjection: projection, orbitMouseMode: projection === 'ortho' ? (parseUrlMouseMode() ?? 'translate') : 'rotate' });
     updateUrlCameraProjection(projection);
     cameraState.invalidate?.();
   },
