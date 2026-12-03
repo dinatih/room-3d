@@ -18,11 +18,50 @@ type Outfit = { id: string; name: string; hair: string; color: string; clothing:
 const makeOutfit = (top: LaraTopId = 'native', bottom: LaraBottomId = 'native'): Outfit => ({ id: crypto.randomUUID(), name: 'Tenue', hair: 'original', color: 'naturel', clothing: { laraTop: top, laraBottom: bottom, laraHoodieZip: 'closed', laraShoes: true, laraSocks: false, laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: true } });
 const nativeModel = findCharacter('native')!;
 const makeHumanModels = [LARA_MHA, LARA_GEMINI_4_NEON_XHIGHT_MKA] as const;
+const NUDE_MODEL_CLOTHING: PreviewOutfit = {
+  laraTop: 'none', laraBottom: 'none', laraHoodieZip: 'closed', laraShoes: false, laraSocks: false,
+  laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: false,
+};
+const MODEL_GLB_TOP_SPECS = LARA_TOP_SPECS.filter(spec => Boolean(spec.glbBasePath));
+const MODEL_GLB_BOTTOM_SPECS = LARA_BOTTOM_SPECS.filter(spec => Boolean(spec.glbBasePath));
+const MODEL_TOP_OPTIONS = [{ id: 'none', label: 'Aucun (nu)' }, ...MODEL_GLB_TOP_SPECS];
+const MODEL_BOTTOM_OPTIONS = [{ id: 'none', label: 'Aucun (nu)' }, ...MODEL_GLB_BOTTOM_SPECS];
+
+function pickRandomItem<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function pickRandomModelClothing(previous: PreviewOutfit): PreviewOutfit {
+  let topSpec = pickRandomItem(MODEL_GLB_TOP_SPECS);
+  for (let attempt = 0; attempt < 6 && topSpec.id === previous.laraTop; attempt++) {
+    topSpec = pickRandomItem(MODEL_GLB_TOP_SPECS);
+  }
+  const isSwimwear = topSpec.id.startsWith('swim-') || topSpec.id === 'bikini-red' || topSpec.id.startsWith('onepiece');
+  let laraBottom: LaraBottomId = 'none';
+  if (!topSpec.isOnePiece) {
+    const matchingBottoms = isSwimwear
+      ? MODEL_GLB_BOTTOM_SPECS.filter(spec => spec.id.startsWith('swim-') || spec.id.startsWith('bikini-'))
+      : MODEL_GLB_BOTTOM_SPECS.filter(spec => !spec.id.startsWith('swim-') && !spec.id.startsWith('bikini-'));
+    const pool = matchingBottoms.length ? matchingBottoms : MODEL_GLB_BOTTOM_SPECS;
+    laraBottom = pickRandomItem(pool).id;
+  }
+  const laraHoodieZip = topSpec.hasZipStates ? pickRandomItem(LARA_HOODIE_ZIP_OPTIONS).id : 'closed';
+  const laraSneakers = !isSwimwear && Math.random() < 0.4;
+  const laraSocks = !isSwimwear && Math.random() < 0.35;
+  return {
+    ...NUDE_MODEL_CLOTHING,
+    laraTop: topSpec.id,
+    laraBottom,
+    laraHoodieZip,
+    laraSneakers,
+    laraSocks,
+  };
+}
+
 const bodyReferences: Outfit[] = [
-  { id: 'body-native', name: 'Lara Native', hair: 'original', color: 'naturel',
-    clothing: { laraTop: 'none', laraBottom: 'none', laraShoes: false, laraSocks: false, laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: false } },
-  { id: LARA_MHA.id, name: LARA_MHA.name, hair: 'hair_lara_native', color: 'naturel', clothing: {} },
-  { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, name: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, hair: 'hair_lara_native', color: 'naturel', clothing: {} },
+  { id: 'body-native', name: 'Lara Native', hair: 'original', color: 'naturel', clothing: NUDE_MODEL_CLOTHING },
+  { id: LARA_MHA.id, name: LARA_MHA.name, hair: 'hair_lara_native', color: 'naturel', clothing: NUDE_MODEL_CLOTHING },
+  { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, name: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, hair: 'hair_lara_native', color: 'naturel', clothing: NUDE_MODEL_CLOTHING },
 ];
 const wigs = WIGS_ITEMS.filter(w => Boolean(w.glbPath));
 const extras = [['laraShoes', 'Bottes'], ['laraSocks', 'Chaussettes rouges'], ['laraSneakers', 'Baskets rouges'], ['laraNeckBandana', 'Bandana cou'], ['laraWristBandana', 'Bandana poignet'], ['laraGlasses', 'Lunettes'], ['laraPistols', 'Pistolets en mains'], ['accessories', 'Accessoires natifs']] as const;
@@ -79,6 +118,10 @@ export function LaraOutfitComparison() {
   const [mhaClassic, setMhaClassic] = useState(0);
   const [g4nClassic, setG4nClassic] = useState(0);
   const [chestView, setChestView] = useState(false);
+  const [modelClothing, setModelClothing] = useState<PreviewOutfit>(NUDE_MODEL_CLOTHING);
+  const activeModelTopSpec = MODEL_GLB_TOP_SPECS.find(spec => spec.id === modelClothing.laraTop);
+  const isModelNude = modelClothing.laraTop === 'none' && modelClothing.laraBottom === 'none' && !modelClothing.laraSneakers && !modelClothing.laraSocks;
+  const updateModelClothing = (change: Partial<PreviewOutfit>) => setModelClothing(prev => ({ ...prev, ...change }));
   const mhaMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: mhaClassic }), [mhaClassic]);
   const g4nMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: g4nClassic }), [g4nClassic]);
   const morphByModelId: Record<string, { name: string; value: number }> = {
@@ -91,7 +134,10 @@ export function LaraOutfitComparison() {
   ];
   const time = useRef(0), playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: true }), [animation]);
   const current = outfits.find(o => o.id === selected)!;
-  const displayed = compareModels ? bodyReferences : outfits;
+  const displayed = useMemo(
+    () => (compareModels ? bodyReferences.map(ref => ({ ...ref, clothing: modelClothing })) : outfits),
+    [compareModels, modelClothing, outfits],
+  );
   const columns = compareModels ? displayed.length : Math.ceil(Math.sqrt(displayed.length));
   const rows = Math.ceil(displayed.length / columns);
   const spacing = compareModels ? 185 : 220;
@@ -141,6 +187,37 @@ export function LaraOutfitComparison() {
           <span className="d-flex justify-content-between gap-3 text-secondary"><span>Naturel</span><span>Classic 2</span></span>
         </label>
       ))}
+      {compareModels && (
+        <div className="w-100 d-flex flex-wrap gap-2 align-items-end pt-2 border-top">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setModelClothing(prev => pickRandomModelClothing(prev))}>Tenue au hasard</button>
+          <button type="button" className="btn btn-outline-secondary btn-sm" disabled={isModelNude} onClick={() => setModelClothing(NUDE_MODEL_CLOTHING)}>Nu</button>
+          <Select
+            label="Haut commun"
+            value={modelClothing.laraTop ?? 'none'}
+            options={MODEL_TOP_OPTIONS}
+            onChange={s => updateModelClothing({
+              laraTop: s as LaraTopId,
+              ...(isOnePieceTop(s as LaraTopId) && s !== 'body-native-red' ? { laraBottom: 'none' } : {}),
+            })}
+          />
+          <Select
+            label="Bas commun"
+            value={modelClothing.laraBottom ?? 'none'}
+            options={MODEL_BOTTOM_OPTIONS}
+            onChange={s => updateModelClothing({ laraBottom: s as LaraBottomId })}
+          />
+          {activeModelTopSpec?.hasZipStates && (
+            <Select
+              label="Fermeture"
+              value={modelClothing.laraHoodieZip ?? 'closed'}
+              options={LARA_HOODIE_ZIP_OPTIONS}
+              onChange={s => updateModelClothing({ laraHoodieZip: s as PreviewOutfit['laraHoodieZip'] })}
+            />
+          )}
+          <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSocks)} onChange={e => updateModelClothing({ laraSocks: e.target.checked })} />Chaussettes</label>
+          <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSneakers)} onChange={e => updateModelClothing({ laraSneakers: e.target.checked })} />Baskets</label>
+        </div>
+      )}
       <Timeline playback={playback} seek={seek} />
     </div></section>
     <div className="row g-3">{!compareModels && <aside className="col-12 col-xl-3"><section className="card"><div className="card-body d-flex flex-column gap-3">

@@ -183,6 +183,7 @@ export function Character({
   isAnimationMaster,
 }: CharacterProps) {
   const isMakeHumanLara = id === 'lara-mha' || id === 'lara-gemini-4-neon-xhight-mka';
+  const canWearLaraClothing = isLara || isMakeHumanLara;
   const [localHaircut, setLocalHaircut] = useState<string>(
     variant === 'helena' || id === 'helena'
       ? 'hair_111'
@@ -1500,7 +1501,7 @@ export function Character({
         resetKey={`${isPreview}:${characterGrid}`}
       />}
 
-      {isLara && resolveLaraGarmentGlbPath(laraTop, laraHoodieZip) && (
+      {canWearLaraClothing && resolveLaraGarmentGlbPath(laraTop, laraHoodieZip) && (
         <Suspense fallback={null}>
           <CharacterClothing
             clothingId={laraTop}
@@ -1514,7 +1515,7 @@ export function Character({
           />
         </Suspense>
       )}
-      {isLara && resolveLaraGarmentGlbPath(laraBottom) && (
+      {canWearLaraClothing && resolveLaraGarmentGlbPath(laraBottom) && (
         <Suspense fallback={null}>
           <CharacterClothing
             clothingId={laraBottom}
@@ -1526,7 +1527,7 @@ export function Character({
           />
         </Suspense>
       )}
-      {isLara && ([
+      {canWearLaraClothing && ([
         ['socks-red', laraSocks],
         ['sneakers-red', laraSneakers],
         ['bandana-neck', laraNeckBandana],

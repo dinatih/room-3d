@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { LAYER_WALKER } from '@config';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
+import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import {
   type LaraClothing,
   type LaraExtraClothingId,
@@ -15,6 +16,77 @@ import {
 } from './laraOutfits';
 
 export type CustomLaraClothingId = LaraClothing | LaraExtraClothingId;
+
+const NATIVE_TO_MIXAMO_GARMENT_BONE: Record<string, string> = {
+  root_ground: 'Hips',
+  root_hips: 'Hips',
+  pelvis: 'Hips',
+  spine_lower: 'Spine',
+  spine_upper: 'Spine2',
+  breast_left_base: 'Spine2',
+  breast_right_base: 'Spine2',
+  head_neck_lower: 'Neck',
+  head_neck_upper: 'Head',
+  glasses: 'Head',
+  leg_left_thigh: 'LeftUpLeg',
+  leg_left_knee: 'LeftLeg',
+  leg_left_ankle: 'LeftFoot',
+  leg_left_toes: 'LeftToeBase',
+  leg_right_thigh: 'RightUpLeg',
+  leg_right_knee: 'RightLeg',
+  leg_right_ankle: 'RightFoot',
+  leg_right_toes: 'RightToeBase',
+  arm_left_shoulder_2: 'LeftArm',
+  arm_left_elbow: 'LeftForeArm',
+  arm_left_wrist: 'LeftHand',
+  weapon_left: 'LeftHand',
+  arm_right_shoulder_2: 'RightArm',
+  arm_right_elbow: 'RightForeArm',
+  arm_right_wrist: 'RightHand',
+  weapon_right: 'RightHand',
+};
+
+const FINGER_TYPE_BY_INDEX = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'] as const;
+const FINGER_SEG_BY_LETTER: Record<string, string> = { a: '1', b: '2', c: '3' };
+
+function mapGarmentBoneToMixamoBase(boneName: string): string | null {
+  if (NATIVE_TO_MIXAMO_GARMENT_BONE[boneName]) return NATIVE_TO_MIXAMO_GARMENT_BONE[boneName];
+  if (boneName.startsWith('head_')) return 'Head';
+  const fingerMatch = boneName.match(/^arm_(left|right)_finger_([1-5])([abc])$/);
+  if (fingerMatch) {
+    const side = fingerMatch[1] === 'left' ? 'Left' : 'Right';
+    const finger = FINGER_TYPE_BY_INDEX[Number(fingerMatch[2]) - 1];
+    const seg = FINGER_SEG_BY_LETTER[fingerMatch[3]];
+    return `${side}Hand${finger}${seg}`;
+  }
+  return null;
+}
+
+type RestBoneNode = THREE.Object3D & {
+  defaultPosition?: THREE.Vector3;
+  restLocalQuaternion?: THREE.Quaternion;
+};
+
+function computeRestMatrixInRoot(node: THREE.Object3D, root: THREE.Object3D): THREE.Matrix4 {
+  const chain: THREE.Object3D[] = [];
+  let cur: THREE.Object3D | null = node;
+  while (cur && cur !== root) {
+    chain.push(cur);
+    cur = cur.parent;
+  }
+  const world = new THREE.Matrix4();
+  const local = new THREE.Matrix4();
+  const unitScale = new THREE.Vector3(1, 1, 1);
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const item = chain[i] as RestBoneNode;
+    const pos = item.defaultPosition ?? item.position;
+    const quat = item.restLocalQuaternion ?? item.quaternion;
+    const scale = (item.userData?.restScale as THREE.Vector3 | undefined) ?? unitScale;
+    local.compose(pos, quat, scale);
+    world.multiply(local);
+  }
+  return world;
+}
 
 interface CharacterClothingProps {
   clothingId: CustomLaraClothingId;
@@ -71,6 +143,16 @@ export function CharacterClothing({
 
     const boundSkeletons = new Map<THREE.Skeleton, THREE.Skeleton>();
     const createdSkeletons: THREE.Skeleton[] = [];
+    const restInverseCache = new Map<THREE.Bone, THREE.Matrix4>();
+
+    const getRestInverse = (targetBone: THREE.Bone): THREE.Matrix4 => {
+      let inv = restInverseCache.get(targetBone);
+      if (!inv) {
+        inv = computeRestMatrixInRoot(targetBone, laraScene).invert();
+        restInverseCache.set(targetBone, inv);
+      }
+      return inv.clone();
+    };
 
     for (const attachment of attachments) {
       attachment.traverse((node) => {
@@ -79,17 +161,25 @@ export function CharacterClothing({
           const oldSkeleton = skinned.skeleton;
           let bound = boundSkeletons.get(oldSkeleton);
           if (!bound) {
-            const mappedBones = oldSkeleton.bones.map((bone) => {
-              const target = laraBonesByName.get(bone.name);
+            const mappedBones: THREE.Bone[] = [];
+            const mappedInverses: THREE.Matrix4[] = [];
+            oldSkeleton.bones.forEach((bone, index) => {
+              const direct = laraBonesByName.get(bone.name);
+              if (direct) {
+                mappedBones.push(direct);
+                mappedInverses.push(oldSkeleton.boneInverses[index].clone());
+                return;
+              }
+              const mixamoBase = mapGarmentBoneToMixamoBase(bone.name);
+              const resolvedName = mixamoBase ? resolveTargetBoneName(laraScene, mixamoBase) : null;
+              const target = resolvedName ? laraBonesByName.get(resolvedName) : undefined;
               if (!target) {
                 throw new Error(`Missing bone "${bone.name}" on Lara armature for clothing "${clothingId}"`);
               }
-              return target;
+              mappedBones.push(target);
+              mappedInverses.push(getRestInverse(target));
             });
-            bound = new THREE.Skeleton(
-              mappedBones,
-              oldSkeleton.boneInverses.map((inv) => inv.clone()),
-            );
+            bound = new THREE.Skeleton(mappedBones, mappedInverses);
             boundSkeletons.set(oldSkeleton, bound);
             createdSkeletons.push(bound);
           }
