@@ -225,6 +225,7 @@ def write_real_sim_glb(
     primitives: List[Tuple[str, GeomMesh, int]],  # (name, geom, material_idx)
     materials_spec: List[Dict],
     images_png: List[bytes],
+    rig_scale: float = 1.0,
 ) -> int:
     bin_buf = bytearray()
     buffer_views: List[Dict] = []
@@ -251,25 +252,26 @@ def write_real_sim_glb(
     children_of: Dict[int, List[int]] = {}
     roots: List[int] = []
     world_mats: List[np.ndarray] = [np.eye(4, dtype=np.float32)] * len(rig.bones)
+    nodes: List[Dict] = []
     for b in rig.bones:
-        ml = quat_to_mat4(b.quat, b.pos, b.scale)
+        scaled_pos = (b.pos[0] * rig_scale, b.pos[1] * rig_scale, b.pos[2] * rig_scale)
+        ml = quat_to_mat4(b.quat, scaled_pos, b.scale)
         if b.parent < 0:
             roots.append(b.index)
             world_mats[b.index] = ml
         else:
             children_of.setdefault(b.parent, []).append(b.index)
             world_mats[b.index] = world_mats[b.parent] @ ml
-
-    nodes: List[Dict] = []
-    for b in rig.bones:
         node: Dict = {
             "name": b.name,
-            "translation": [float(b.pos[0]), float(b.pos[1]), float(b.pos[2])],
+            "translation": [float(scaled_pos[0]), float(scaled_pos[1]), float(scaled_pos[2])],
             "rotation": [float(b.quat[0]), float(b.quat[1]), float(b.quat[2]), float(b.quat[3])],
         }
-        if b.index in children_of:
-            node["children"] = children_of[b.index]
         nodes.append(node)
+
+    for b in rig.bones:
+        if b.index in children_of:
+            nodes[b.index]["children"] = children_of[b.index]
 
     # Inverse bind matrices in column-major glTF MAT4 layout
     ibm_cols = np.stack([np.linalg.inv(m).T for m in world_mats], axis=0).astype("<f4")
@@ -285,15 +287,16 @@ def write_real_sim_glb(
     # 3. Mesh primitives
     gltf_primitives: List[Dict] = []
     for pname, geom, mat_idx in primitives:
-        pos_bv = append_bytes(geom.positions.astype("<f4").tobytes(), 34962)
+        scaled_positions = geom.positions if abs(rig_scale - 1.0) < 1e-6 else (geom.positions * rig_scale).astype(np.float32)
+        pos_bv = append_bytes(scaled_positions.astype("<f4").tobytes(), 34962)
         pos_acc = len(accessors)
         accessors.append({
             "bufferView": pos_bv,
             "componentType": 5126,
-            "count": len(geom.positions),
+            "count": len(scaled_positions),
             "type": "VEC3",
-            "min": geom.positions.min(axis=0).astype(float).tolist(),
-            "max": geom.positions.max(axis=0).astype(float).tolist(),
+            "min": scaled_positions.min(axis=0).astype(float).tolist(),
+            "max": scaled_positions.max(axis=0).astype(float).tolist(),
         })
 
         nrm_bv = append_bytes(geom.normals.astype("<f4").tobytes(), 34962)
@@ -450,32 +453,58 @@ def recompute_smooth_normals(positions: np.ndarray, indices: np.ndarray, fallbac
     return out
 
 
+def _compute_body_masks(geom: GeomMesh, rig: Sims4Rig) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute smooth anatomical masks: torso_mask (excluding arms/hands & feet), arm_mid_mask (excluding fingers/wrists), neck_taper."""
+    pos = geom.positions
+    x, y = pos[:, 0], pos[:, 1]
+
+    arm_hashes = {
+        idx for idx, b in enumerate(rig.bones)
+        if any(tok in b.name.lower() for tok in ("arm", "hand", "wrist", "thumb", "index", "mid", "ring", "pinky", "finger", "clavicle", "shoulder"))
+    }
+    upper_arm_hashes = {
+        idx for idx, b in enumerate(rig.bones)
+        if any(tok in b.name.lower() for tok in ("upperarm", "forearm", "bicep", "elbow"))
+    }
+    arm_w = np.zeros(len(pos), dtype=np.float32)
+    upper_arm_w = np.zeros(len(pos), dtype=np.float32)
+    for k in range(4):
+        arm_w += np.where(np.isin(geom.joints[:, k], list(arm_hashes)), geom.weights[:, k], 0.0)
+        upper_arm_w += np.where(np.isin(geom.joints[:, k], list(upper_arm_hashes)), geom.weights[:, k], 0.0)
+
+    torso_bone_mask = np.clip(1.0 - arm_w * 1.5, 0.0, 1.0)
+    lateral_guard = np.clip((0.23 - np.abs(x)) / 0.05, 0.0, 1.0)
+    foot_taper = np.clip((y - 0.20) / 0.16, 0.0, 1.0)
+    neck_taper = np.clip((1.55 - y) / 0.06, 0.0, 1.0)
+    torso_mask = torso_bone_mask * lateral_guard * foot_taper * neck_taper
+    # Arm tube mask restricted away from torso (|X| > 0.19) and away from wrists/hands (|X| < 0.56)
+    arm_mid_mask = np.clip(upper_arm_w * 1.4, 0.0, 1.0) * np.clip((np.abs(x) - 0.17) / 0.05, 0.0, 1.0) * np.clip((0.56 - np.abs(x)) / 0.06, 0.0, 1.0)
+    return torso_mask, arm_mid_mask, foot_taper * neck_taper
+
+
+def _apply_limb_radial(pos: np.ndarray, dx: np.ndarray, dy: np.ndarray, dz: np.ndarray, leg_factor: np.ndarray, arm_factor: np.ndarray, arm_mid_mask: np.ndarray) -> None:
+    """Scale legs smoothly around each leg's centerline (L/R) and arms around each arm axis so thigh gaps and limb centers stay crisp."""
+    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    # Legs (Y = 0.20..0.90): centerline sits at X ≈ ±0.095 at crotch -> ±0.088 at ankle, Z ≈ -0.015
+    leg_zone = np.clip((0.92 - y) / 0.12, 0.0, 1.0) * np.clip((y - 0.15) / 0.10, 0.0, 1.0) * np.clip((0.24 - np.abs(x)) / 0.05, 0.0, 1.0)
+    leg_sign = np.where(x >= 0.0, 1.0, -1.0)
+    leg_cx = leg_sign * (0.088 + 0.014 * np.clip((y - 0.16) / 0.74, 0.0, 1.0))
+    leg_cz = -0.015 * np.clip((y - 0.16) / 0.74, 0.0, 1.0)
+    dx += (x - leg_cx) * leg_factor * leg_zone
+    dz += (z - leg_cz) * leg_factor * leg_zone
+
+    # A-pose arm axis runs roughly along Y ≈ 1.425 - 0.85 * (|X| - 0.18), Z ≈ -0.018
+    arm_y_axis = 1.425 - 0.85 * np.maximum(np.abs(x) - 0.18, 0.0)
+    arm_z_axis = -0.018 - 0.04 * np.maximum(np.abs(x) - 0.18, 0.0)
+    dy += (y - arm_y_axis) * arm_factor * arm_mid_mask
+    dz += (z - arm_z_axis) * arm_factor * arm_mid_mask
+
+
 def morph_voluminous_curvy(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
     """Apply smooth anatomical volumetric morph (bust, glutes, hips, thighs, torso) preserving seams & skinning."""
     pos = geom.positions.copy()
     x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
-
-    # Strictly exclude A-pose arms, wrists, hands and fingers both by bone weight and lateral X bounds
-    arm_hashes = {
-        idx
-        for idx, b in enumerate(rig.bones)
-        if any(
-            tok in b.name.lower()
-            for tok in ("arm", "hand", "wrist", "thumb", "index", "mid", "ring", "pinky", "finger", "clavicle", "shoulder")
-        )
-    }
-    arm_w = np.zeros(len(pos), dtype=np.float32)
-    for k in range(4):
-        is_arm = np.isin(geom.joints[:, k], list(arm_hashes))
-        arm_w += np.where(is_arm, geom.weights[:, k], 0.0)
-    torso_bone_mask = np.clip(1.0 - arm_w * 1.5, 0.0, 1.0)
-    # Lateral guard so A-pose hands/forearms around Y~0.95..1.25 never enter hip/thigh fields
-    lateral_guard = np.clip((0.23 - np.abs(x)) / 0.05, 0.0, 1.0)
-    torso_mask = torso_bone_mask * lateral_guard
-
-    # Smooth boot/ankle taper so footwear stays crisp at Y <= 0.20m
-    foot_taper = np.clip((y - 0.20) / 0.20, 0.0, 1.0)
-    mask = torso_mask * foot_taper
+    mask, _, _ = _compute_body_masks(geom, rig)
 
     dx = np.zeros_like(x)
     dy = np.zeros_like(y)
@@ -522,14 +551,125 @@ def morph_voluminous_curvy(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
     pos[:, 2] += dz
 
     smooth_nrm = recompute_smooth_normals(pos, geom.indices, geom.normals)
-    return GeomMesh(
-        positions=pos,
-        normals=smooth_nrm,
-        uvs=geom.uvs,
-        joints=geom.joints,
-        weights=geom.weights,
-        indices=geom.indices,
-    )
+    return GeomMesh(positions=pos, normals=smooth_nrm, uvs=geom.uvs, joints=geom.joints, weights=geom.weights, indices=geom.indices)
+
+
+def morph_slender_thin(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
+    """Apply maximal slender female morph (narrow waist/hips/torso, slim thighs & arms, flat tummy, delicate bust)."""
+    pos = geom.positions.copy()
+    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    mask, arm_mid_mask, _ = _compute_body_masks(geom, rig)
+
+    dx = np.zeros_like(x)
+    dy = np.zeros_like(y)
+    dz = np.zeros_like(z)
+
+    # Torso & pelvis slimming above crotch (Y >= 0.88)
+    torso_up = np.clip((y - 0.86) / 0.10, 0.0, 1.0) * mask
+    waist_bell = np.exp(-((y - 1.15) / 0.15) ** 2)
+    hip_bell = np.exp(-((y - 0.94) / 0.14) ** 2)
+    rib_bell = np.exp(-((y - 1.36) / 0.15) ** 2)
+    dx -= x * (0.24 * waist_bell + 0.17 * hip_bell + 0.18 * rib_bell) * torso_up
+    dz -= z * (0.25 * waist_bell + 0.20 * hip_bell + 0.18 * rib_bell) * torso_up
+
+    # Gentle bust & glutes reduction (smooth inward contraction around chest/rear)
+    front_gate = np.clip((z + 0.01) / 0.07, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        dist2 = ((x - sign_x * 0.068) / 0.105) ** 2 + ((y - 1.375) / 0.110) ** 2 + ((z - 0.065) / 0.110) ** 2
+        bw = np.exp(-dist2) * front_gate * torso_up
+        dz -= 0.026 * bw
+        dx -= sign_x * 0.010 * bw
+
+    rear_gate = np.clip((-z + 0.02) / 0.08, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        dist2 = ((x - sign_x * 0.072) / 0.125) ** 2 + ((y - 0.915) / 0.145) ** 2 + ((z + 0.045) / 0.125) ** 2
+        gw = np.exp(-dist2) * rear_gate * mask
+        dz += 0.020 * gw
+
+    # Radial slimming around each leg centerline & each arm axis
+    thigh_slim = np.exp(-((y - 0.66) / 0.24) ** 2)
+    calf_slim = np.exp(-((y - 0.34) / 0.18) ** 2)
+    _apply_limb_radial(pos, dx, dy, dz, -(0.31 * thigh_slim + 0.24 * calf_slim), np.full_like(x, -0.26), arm_mid_mask)
+
+    pos[:, 0] += dx
+    pos[:, 1] += dy
+    pos[:, 2] += dz
+
+    smooth_nrm = recompute_smooth_normals(pos, geom.indices, geom.normals)
+    return GeomMesh(positions=pos, normals=smooth_nrm, uvs=geom.uvs, joints=geom.joints, weights=geom.weights, indices=geom.indices)
+
+
+def morph_athletic_fit(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
+    """Apply athletic/sporty female morph (toned V-back/shoulders, tight narrow core, lifted firm glutes, sculpted quads/calves/arms)."""
+    pos = geom.positions.copy()
+    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    mask, arm_mid_mask, _ = _compute_body_masks(geom, rig)
+
+    dx = np.zeros_like(x)
+    dy = np.zeros_like(y)
+    dz = np.zeros_like(z)
+
+    # Athletic V-taper: subtle broader shoulders/upper back, cinched tight waist/abs
+    shoulder_bell = np.exp(-((y - 1.43) / 0.10) ** 2)
+    waist_bell = np.exp(-((y - 1.15) / 0.13) ** 2)
+    hip_bell = np.exp(-((y - 0.94) / 0.12) ** 2)
+    dx += x * (0.09 * shoulder_bell - 0.14 * waist_bell + 0.04 * hip_bell) * mask
+    dz += z * (0.06 * shoulder_bell - 0.14 * waist_bell + 0.04 * hip_bell) * mask
+
+    # Firm lifted athletic glutes (higher peak, sculpted rather than wide)
+    rear_gate = np.clip((-z + 0.02) / 0.08, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        dist2 = ((x - sign_x * 0.072) / 0.115) ** 2 + ((y - 0.945) / 0.135) ** 2 + ((z + 0.048) / 0.115) ** 2
+        gw = np.exp(-dist2) * rear_gate * mask
+        dz -= 0.036 * gw
+        dy += 0.010 * gw
+        dx += sign_x * 0.008 * gw
+
+    # Firm medium lifted bust
+    front_gate = np.clip((z + 0.01) / 0.08, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        dist2 = ((x - sign_x * 0.066) / 0.095) ** 2 + ((y - 1.385) / 0.098) ** 2 + ((z - 0.065) / 0.105) ** 2
+        bw = np.exp(-dist2) * front_gate * mask
+        dz += 0.022 * bw
+        dy += 0.006 * bw
+
+    # Sculpted quads, hamstrings, athletic calves & toned biceps/forearms
+    quad_bell = np.exp(-((y - 0.72) / 0.16) ** 2)
+    calf_bell = np.exp(-((y - 0.37) / 0.10) ** 2)
+    _apply_limb_radial(pos, dx, dy, dz, 0.11 * quad_bell + 0.13 * calf_bell, np.full_like(x, 0.11), arm_mid_mask)
+
+    pos[:, 0] += dx
+    pos[:, 1] += dy
+    pos[:, 2] += dz
+
+    smooth_nrm = recompute_smooth_normals(pos, geom.indices, geom.normals)
+    return GeomMesh(positions=pos, normals=smooth_nrm, uvs=geom.uvs, joints=geom.joints, weights=geom.weights, indices=geom.indices)
+
+
+def morph_petite_adult(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
+    """Delicate petite adult female torso/limb slimming prior to uniform 0.835x stature scaling (~153.9 cm)."""
+    pos = geom.positions.copy()
+    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    mask, arm_mid_mask, _ = _compute_body_masks(geom, rig)
+
+    dx = np.zeros_like(x)
+    dy = np.zeros_like(y)
+    dz = np.zeros_like(z)
+
+    torso_up = np.clip((y - 0.88) / 0.10, 0.0, 1.0) * mask
+    frame_bell = np.exp(-((y - 1.24) / 0.28) ** 2)
+    dx -= x * (0.09 * frame_bell) * torso_up
+    dz -= z * (0.08 * frame_bell) * torso_up
+
+    thigh_slim = np.exp(-((y - 0.62) / 0.24) ** 2)
+    _apply_limb_radial(pos, dx, dy, dz, -0.09 * thigh_slim, np.full_like(x, -0.09), arm_mid_mask)
+
+    pos[:, 0] += dx
+    pos[:, 1] += dy
+    pos[:, 2] += dz
+
+    smooth_nrm = recompute_smooth_normals(pos, geom.indices, geom.normals)
+    return GeomMesh(positions=pos, normals=smooth_nrm, uvs=geom.uvs, joints=geom.joints, weights=geom.weights, indices=geom.indices)
 
 
 def main() -> int:
@@ -661,13 +801,20 @@ def main() -> int:
     total_len = write_real_sim_glb(out_path, rig, primitives, materials_spec, images_png)
     print(f"Exported {out_path} ({total_len / 1024:.1f} KiB, {len(primitives)} primitives, {len(rig.bones)} bones)")
 
-    curvy_primitives: List[Tuple[str, GeomMesh, int]] = [
-        (pname, geom if pname in ("Head", "Hair") else morph_voluminous_curvy(geom, rig), midx)
-        for pname, geom, midx in primitives
+    variants = [
+        ("curvy", morph_voluminous_curvy, 1.0),
+        ("thin", morph_slender_thin, 1.0),
+        ("fit", morph_athletic_fit, 1.0),
+        ("petite", morph_petite_adult, 0.835),
     ]
-    out_curvy = Path("public/models/sims4_real_sim_curvy.glb")
-    total_curvy = write_real_sim_glb(out_curvy, rig, curvy_primitives, materials_spec, images_png)
-    print(f"Exported {out_curvy} ({total_curvy / 1024:.1f} KiB, {len(curvy_primitives)} primitives, {len(rig.bones)} bones)")
+    for suffix, morph_fn, rig_scale in variants:
+        morphed_primitives: List[Tuple[str, GeomMesh, int]] = [
+            (pname, geom if pname in ("Head", "Hair") else morph_fn(geom, rig), midx)
+            for pname, geom, midx in primitives
+        ]
+        out_var = Path(f"public/models/sims4_real_sim_{suffix}.glb")
+        total_var = write_real_sim_glb(out_var, rig, morphed_primitives, materials_spec, images_png, rig_scale=rig_scale)
+        print(f"Exported {out_var} ({total_var / 1024:.1f} KiB, {len(morphed_primitives)} primitives, {len(rig.bones)} bones, scale={rig_scale})")
 
     for arc in pkg_cache.values():
         arc.__exit__(None, None, None)

@@ -31,8 +31,12 @@ import {
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
+  SIMS4_PETITE_HEIGHT_RATIO,
   SIMS4_REAL_SIM_CURVY_GLB_PATH,
+  SIMS4_REAL_SIM_FIT_GLB_PATH,
   SIMS4_REAL_SIM_GLB_PATH,
+  SIMS4_REAL_SIM_PETITE_GLB_PATH,
+  SIMS4_REAL_SIM_THIN_GLB_PATH,
   getSims4CacheMixamoPath,
   resolveSims4DuoPartnerClip,
   resolveSims4ObjectCategory,
@@ -48,6 +52,7 @@ import './sims4Comparison.css';
 
 const COMPARE_CHARACTER_IDS = [
   'native',
+  'marissa',
   'xbot',
   'ybot',
   'mannequin',
@@ -62,6 +67,68 @@ const COMPARE_CHARACTER_IDS = [
 const MAKEHUMAN_CARDS: readonly { id: string; label: string; badge: string; model: CharacterConfig }[] = [
   { id: 'mha-astra', label: LARA_ASTRA.name, badge: 'MakeHuman', model: LARA_ASTRA },
   { id: 'mha-gemini', label: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, badge: 'MakeHuman', model: LARA_GEMINI_4_NEON_XHIGHT_MKA },
+];
+
+const SIMS4_REAL_VARIANTS: readonly {
+  id: string;
+  title: string;
+  badge: string;
+  badgeClass: string;
+  glbPath: string;
+  fileName: string;
+  heightRatio: number;
+  breastIntensity: number;
+}[] = [
+  {
+    id: 'standard',
+    title: 'Sims 4 · Vrai Sim Texturé',
+    badge: 'Standard',
+    badgeClass: 'text-bg-success',
+    glbPath: SIMS4_REAL_SIM_GLB_PATH,
+    fileName: 'sims4_real_sim.glb',
+    heightRatio: 1,
+    breastIntensity: 1,
+  },
+  {
+    id: 'curvy',
+    title: 'Sims 4 · Vrai Sim Volumineux',
+    badge: 'Curvy Max',
+    badgeClass: 'text-bg-danger',
+    glbPath: SIMS4_REAL_SIM_CURVY_GLB_PATH,
+    fileName: 'sims4_real_sim_curvy.glb',
+    heightRatio: 1,
+    breastIntensity: 1.65,
+  },
+  {
+    id: 'thin',
+    title: 'Sims 4 · Femme la plus maigre',
+    badge: 'Maigre Max',
+    badgeClass: 'text-bg-secondary',
+    glbPath: SIMS4_REAL_SIM_THIN_GLB_PATH,
+    fileName: 'sims4_real_sim_thin.glb',
+    heightRatio: 1,
+    breastIntensity: 0.65,
+  },
+  {
+    id: 'fit',
+    title: 'Sims 4 · Femme Fit / Sportive',
+    badge: 'Fit / Sport',
+    badgeClass: 'text-bg-primary',
+    glbPath: SIMS4_REAL_SIM_FIT_GLB_PATH,
+    fileName: 'sims4_real_sim_fit.glb',
+    heightRatio: 1,
+    breastIntensity: 0.95,
+  },
+  {
+    id: 'petite',
+    title: 'Sims 4 · Plus Petite Adulte',
+    badge: 'Petite ~154 cm',
+    badgeClass: 'text-bg-warning text-dark',
+    glbPath: SIMS4_REAL_SIM_PETITE_GLB_PATH,
+    fileName: 'sims4_real_sim_petite.glb',
+    heightRatio: SIMS4_PETITE_HEIGHT_RATIO,
+    breastIntensity: 0.85,
+  },
 ];
 
 const ANGLE_PRESETS: readonly [string, number][] = [
@@ -401,7 +468,7 @@ export function Sims4Comparison() {
   const [showObjects, setShowObjects] = useState<boolean>(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState<boolean>(true);
-  const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('david');
+  const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('marissa');
   const [duoDistanceCm, setDuoDistanceCm] = useState<number>(70);
 
   const cameraBus = useMemo(() => createCameraSyncBus(), []);
@@ -487,7 +554,7 @@ export function Sims4Comparison() {
   );
 
   const duoPartnerChar = useMemo(
-    () => findCharacter(duoPartnerCharId) ?? findCharacter('native') ?? CHARACTERS[0],
+    () => findCharacter(duoPartnerCharId) ?? findCharacter('marissa') ?? CHARACTERS[0],
     [duoPartnerCharId]
   );
 
@@ -988,7 +1055,7 @@ export function Sims4Comparison() {
             </div>
           )}
 
-          {/* Ligne 1 : Mannequin Bleu + Vrai Sim Texturé + Vrai Sim Volumineux + Personnage Studio */}
+          {/* Ligne haute (2×3) : Mannequin Bleu + 5 morphologies Vrais Sims 4 */}
           <div className="sims4-card-grid-top">
             <ComparisonCard
               title="Sims 4 · Mannequin Bleu"
@@ -1055,118 +1122,71 @@ export function Sims4Comparison() {
               )}
             </ComparisonCard>
 
-            <ComparisonCard
-              title="Sims 4 · Vrai Sim Texturé"
-              badge="CASP / GEOM"
-              badgeClass="text-bg-success"
-              footer={`${displayedSimsHeightCm.toFixed(1)} cm · sims4_real_sim.glb`}
-              cameraBus={cameraBus}
-              projection={projection}
-              showSkeleton={showSkeleton}
-              selectedBone={selectedBone}
-              onSelectBone={setSelectedBone}
-              showRuler={showRuler}
-              rulerTargetHeightCm={projectChar.height}
-              rulerSimsHeightCm={displayedSimsHeightCm}
-            >
-              <Sims4ReferenceCharacter
-                glbPath={SIMS4_REAL_SIM_GLB_PATH}
-                animationName={simsAnim}
-                playing={playing}
-                speed={speed}
-                seekTime={seekState.time}
-                seekVersion={seekState.version}
-                scale={effectiveSimsScale}
-                position={simsLeadPos}
-                wireframe={wireframe}
-                showSkeleton={showSkeleton}
-                breastPhysics={breastPhysics}
-                breastIntensity={1}
-                previewPlayback={projectPlayback}
-              />
-              {partnerSimsAnim && (
-                <Sims4ReferenceCharacter
-                  glbPath={SIMS4_REAL_SIM_GLB_PATH}
-                  animationName={partnerSimsAnim}
-                  playing={playing}
-                  speed={speed}
-                  seekTime={seekState.time}
-                  seekVersion={seekState.version}
-                  scale={effectiveSimsScale}
-                  position={simsPartnerPos}
-                  rotationY={simsPartnerRotY}
-                  wireframe={wireframe}
+            {SIMS4_REAL_VARIANTS.map((variant) => {
+              const variantHeightCm = displayedSimsHeightCm * variant.heightRatio;
+              return (
+                <ComparisonCard
+                  key={variant.id}
+                  title={variant.title}
+                  badge={variant.badge}
+                  badgeClass={variant.badgeClass}
+                  footer={`${variantHeightCm.toFixed(1)} cm · ${variant.fileName}`}
+                  cameraBus={cameraBus}
+                  projection={projection}
                   showSkeleton={showSkeleton}
-                  breastPhysics={breastPhysics}
-                  breastIntensity={1}
-                  previewPlayback={projectPlayback}
-                />
-              )}
-              {visibleObjectKey && (
-                <Sims4ObjectProp
-                  objectKey={visibleObjectKey}
-                  scale={effectiveSimsScale}
-                  wireframe={wireframe}
-                />
-              )}
-            </ComparisonCard>
+                  selectedBone={selectedBone}
+                  onSelectBone={setSelectedBone}
+                  showRuler={showRuler}
+                  rulerTargetHeightCm={projectChar.height}
+                  rulerSimsHeightCm={displayedSimsHeightCm}
+                >
+                  <Sims4ReferenceCharacter
+                    glbPath={variant.glbPath}
+                    animationName={simsAnim}
+                    playing={playing}
+                    speed={speed}
+                    seekTime={seekState.time}
+                    seekVersion={seekState.version}
+                    scale={effectiveSimsScale}
+                    position={simsLeadPos}
+                    wireframe={wireframe}
+                    showSkeleton={showSkeleton}
+                    breastPhysics={breastPhysics}
+                    breastIntensity={variant.breastIntensity}
+                    previewPlayback={projectPlayback}
+                  />
+                  {partnerSimsAnim && (
+                    <Sims4ReferenceCharacter
+                      glbPath={SIMS4_REAL_SIM_GLB_PATH}
+                      animationName={partnerSimsAnim}
+                      playing={playing}
+                      speed={speed}
+                      seekTime={seekState.time}
+                      seekVersion={seekState.version}
+                      scale={effectiveSimsScale}
+                      position={simsPartnerPos}
+                      rotationY={simsPartnerRotY}
+                      wireframe={wireframe}
+                      showSkeleton={showSkeleton}
+                      breastPhysics={breastPhysics}
+                      breastIntensity={1}
+                      previewPlayback={projectPlayback}
+                    />
+                  )}
+                  {visibleObjectKey && (
+                    <Sims4ObjectProp
+                      objectKey={visibleObjectKey}
+                      scale={effectiveSimsScale}
+                      wireframe={wireframe}
+                    />
+                  )}
+                </ComparisonCard>
+              );
+            })}
+          </div>
 
-            <ComparisonCard
-              title="Sims 4 · Vrai Sim Volumineux"
-              badge="Curvy Max"
-              badgeClass="text-bg-danger"
-              footer={`${displayedSimsHeightCm.toFixed(1)} cm · sims4_real_sim_curvy.glb`}
-              cameraBus={cameraBus}
-              projection={projection}
-              showSkeleton={showSkeleton}
-              selectedBone={selectedBone}
-              onSelectBone={setSelectedBone}
-              showRuler={showRuler}
-              rulerTargetHeightCm={projectChar.height}
-              rulerSimsHeightCm={displayedSimsHeightCm}
-            >
-              <Sims4ReferenceCharacter
-                glbPath={SIMS4_REAL_SIM_CURVY_GLB_PATH}
-                animationName={simsAnim}
-                playing={playing}
-                speed={speed}
-                seekTime={seekState.time}
-                seekVersion={seekState.version}
-                scale={effectiveSimsScale}
-                position={simsLeadPos}
-                wireframe={wireframe}
-                showSkeleton={showSkeleton}
-                breastPhysics={breastPhysics}
-                breastIntensity={1.65}
-                previewPlayback={projectPlayback}
-              />
-              {partnerSimsAnim && (
-                <Sims4ReferenceCharacter
-                  glbPath={SIMS4_REAL_SIM_GLB_PATH}
-                  animationName={partnerSimsAnim}
-                  playing={playing}
-                  speed={speed}
-                  seekTime={seekState.time}
-                  seekVersion={seekState.version}
-                  scale={effectiveSimsScale}
-                  position={simsPartnerPos}
-                  rotationY={simsPartnerRotY}
-                  wireframe={wireframe}
-                  showSkeleton={showSkeleton}
-                  breastPhysics={breastPhysics}
-                  breastIntensity={1}
-                  previewPlayback={projectPlayback}
-                />
-              )}
-              {visibleObjectKey && (
-                <Sims4ObjectProp
-                  objectKey={visibleObjectKey}
-                  scale={effectiveSimsScale}
-                  wireframe={wireframe}
-                />
-              )}
-            </ComparisonCard>
-
+          {/* Ligne basse (3 colonnes) : Personnage Studio + les 2 modèles MakeHuman */}
+          <div className="sims4-card-grid-bottom">
             <ComparisonCard
               title={`Studio · ${projectChar.name}`}
               badge="Mixamo"
@@ -1203,10 +1223,6 @@ export function Sims4Comparison() {
                 objectScale={restHeightCm > 0 ? (projectChar.height / restHeightCm) * 100 : 100}
               />
             </ComparisonCard>
-          </div>
-
-          {/* Ligne 2 : Les 2 modèles MakeHuman en dessous (avec tête Lara Native) */}
-          <div className="sims4-card-grid-bottom">
             {MAKEHUMAN_CARDS.map((card) => (
               <ComparisonCard
                 key={card.id}

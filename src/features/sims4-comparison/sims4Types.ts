@@ -34,6 +34,10 @@ export interface Sims4LoadedInfo {
 export const SIMS4_GLB_PATH = '/models/sims4_reference_animations.glb';
 export const SIMS4_REAL_SIM_GLB_PATH = '/models/sims4_real_sim.glb';
 export const SIMS4_REAL_SIM_CURVY_GLB_PATH = '/models/sims4_real_sim_curvy.glb';
+export const SIMS4_REAL_SIM_THIN_GLB_PATH = '/models/sims4_real_sim_thin.glb';
+export const SIMS4_REAL_SIM_FIT_GLB_PATH = '/models/sims4_real_sim_fit.glb';
+export const SIMS4_REAL_SIM_PETITE_GLB_PATH = '/models/sims4_real_sim_petite.glb';
+export const SIMS4_PETITE_HEIGHT_RATIO = 0.835;
 export const SIMS4_META_PATH = '/models/sims4_reference_animations.meta.json';
 export const SIMS4_CATALOG_PATH = '/animations/sims4/catalog.json';
 export const SIMS4_OBJECTS_INDEX_PATH = '/animations/sims4/objects_index.json';

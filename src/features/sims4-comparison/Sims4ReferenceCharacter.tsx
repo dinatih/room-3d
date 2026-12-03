@@ -17,6 +17,20 @@ const _localAccel = new THREE.Vector3();
 const _localGrav = new THREE.Vector3();
 const _breastEuler = new THREE.Euler(0, 0, 0, 'ZXY');
 const _breastQ = new THREE.Quaternion();
+const SIMS4_AURIG_DEFAULT_ROOT_Y = 1.0122;
+
+function adaptClipToRootScale(clip: THREE.AnimationClip, rootScale: number): THREE.AnimationClip {
+  if (Math.abs(rootScale - 1) <= 0.005) return clip;
+  const scaled = clip.clone();
+  for (const track of scaled.tracks) {
+    if (track.name === 'b__ROOT_bind__.position') {
+      for (let i = 0; i < track.values.length; i++) {
+        track.values[i] *= rootScale;
+      }
+    }
+  }
+  return scaled;
+}
 
 interface BreastBoneState {
   bone: THREE.Bone;
@@ -79,6 +93,7 @@ export function Sims4ReferenceCharacter({
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
   const activeActionRef = useRef<THREE.AnimationAction | null>(null);
+  const rootPosScaleRef = useRef<number>(1);
   const spineBoneRef = useRef<THREE.Bone | null>(null);
   const breastBonesRef = useRef<BreastBoneState[]>([]);
   const prevSpinePosRef = useRef<THREE.Vector3 | null>(null);
@@ -146,13 +161,20 @@ export function Sims4ReferenceCharacter({
           }
         }
 
+        const rootBindBone = bones.find((b) => b.name === 'b__ROOT_bind__');
+        const rootPosScale =
+          rootBindBone && rootBindBone.position.y > 0.1
+            ? rootBindBone.position.y / SIMS4_AURIG_DEFAULT_ROOT_Y
+            : 1;
+        rootPosScaleRef.current = rootPosScale;
+
         localMixer = new THREE.AnimationMixer(loadedScene);
         const actionMap = new Map<string, THREE.AnimationAction>();
         const clipDurations: Record<string, number> = {};
         const clipNames: string[] = [];
 
         for (const clip of sourceClips) {
-          const action = localMixer.clipAction(clip);
+          const action = localMixer.clipAction(adaptClipToRootScale(clip, rootPosScale));
           action.setLoop(THREE.LoopRepeat, Infinity);
           actionMap.set(clip.name, action);
           clipNames.push(clip.name);
@@ -290,7 +312,7 @@ export function Sims4ReferenceCharacter({
           onErrorRef.current?.(`Aucune piste trouvée dans ${animationName}.aurig.glb`);
           return;
         }
-        const action = mixer.clipAction(clip);
+        const action = mixer.clipAction(adaptClipToRootScale(clip, rootPosScaleRef.current));
         action.setLoop(THREE.LoopRepeat, Infinity);
         actions.set(animationName, action);
         activateAction(action);

@@ -184,14 +184,20 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     const refGltf = await parseFile(path.resolve('public/models/sims4_reference_animations.glb'));
     const realSimGltf = await parseFile(path.resolve('public/models/sims4_real_sim.glb'));
     const curvySimGltf = await parseFile(path.resolve('public/models/sims4_real_sim_curvy.glb'));
+    const thinSimGltf = await parseFile(path.resolve('public/models/sims4_real_sim_thin.glb'));
+    const fitSimGltf = await parseFile(path.resolve('public/models/sims4_real_sim_fit.glb'));
+    const petiteSimGltf = await parseFile(path.resolve('public/models/sims4_real_sim_petite.glb'));
     const aurigGltf = await parseFile(aurigOut);
     assert.equal(aurigGltf.animations.length, 1);
 
-    // Bind external .aurig.glb clip onto reference skeleton, sims4_real_sim.glb, and sims4_real_sim_curvy.glb
+    // Bind external .aurig.glb clip onto reference skeleton and all 5 Real Sim variants
     for (const [label, gltfRoot] of [
       ['reference', refGltf],
       ['real_sim', realSimGltf],
       ['real_sim_curvy', curvySimGltf],
+      ['real_sim_thin', thinSimGltf],
+      ['real_sim_fit', fitSimGltf],
+      ['real_sim_petite', petiteSimGltf],
     ]) {
       const refMixer = new THREE.AnimationMixer(gltfRoot.scene);
       const refAction = refMixer.clipAction(aurigGltf.animations[0]);
@@ -205,7 +211,8 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
         assert.ok(gltfRoot.scene.getObjectByName('b__CAS_R_Breast__'), `Missing b__CAS_R_Breast__ in ${label} GLB`);
       }
       const headPos = headBone.getWorldPosition(new THREE.Vector3());
-      assert.ok(headPos.y > 1.4 && headPos.y < 1.9, `Unexpected ${label} auRig head Y=${headPos.y}`);
+      const minY = label === 'real_sim_petite' ? 1.15 : 1.4;
+      assert.ok(headPos.y > minY && headPos.y < 1.9, `Unexpected ${label} auRig head Y=${headPos.y}`);
       refMixer.stopAllAction();
       refMixer.uncacheRoot(gltfRoot.scene);
     }
