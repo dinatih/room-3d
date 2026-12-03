@@ -12,12 +12,14 @@ export interface Sims4CatalogPanelProps {
   activeClipName: string | null;
   onSelectClip: (clip: Sims4CatalogClip) => void;
   compact?: boolean;
+  listMaxHeight?: string;
 }
 
 export function Sims4CatalogPanel({
   activeClipName,
   onSelectClip,
   compact = false,
+  listMaxHeight,
 }: Sims4CatalogPanelProps) {
   const { clips, categories, prefixCounts, loading, error } = useSims4Catalog(true);
   const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>('a');
@@ -169,7 +171,7 @@ export function Sims4CatalogPanel({
 
       <div
         className="list-group overflow-auto border rounded"
-        style={{ maxHeight: compact ? '34vh' : '220px' }}
+        style={{ maxHeight: listMaxHeight ?? (compact ? '34vh' : '220px') }}
       >
         {pageItems.length === 0 ? (
           <div className="p-3 text-center small text-secondary">

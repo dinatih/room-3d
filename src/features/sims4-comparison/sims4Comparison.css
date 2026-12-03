@@ -1,4 +1,31 @@
 .sims4-comparison .sims4-viewport {
-  height: 74vh;
-  min-height: 460px;
+  height: 60vh;
+  min-height: 420px;
+}
+
+@media (min-width: 992px) {
+  .sims4-comparison {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .sims4-comparison .sims4-split-row {
+    min-height: 0;
+  }
+
+  .sims4-comparison .sims4-sidebar {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .sims4-comparison .sims4-stage {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .sims4-comparison .sims4-viewport {
+    height: auto;
+    min-height: 0;
+  }
 }
