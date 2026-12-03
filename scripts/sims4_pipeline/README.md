@@ -8,6 +8,8 @@ Pipeline 100 % natif Linux (Python 3 standard library + Blender CLI `--backgroun
 - `extract_sims4_assets.py` : auto-détecte le dossier `The Sims 4` dans Steam (natif, Flatpak, bibliothèques `libraryfolders.vdf`, ou téléchargement en cours), liste ou extrait le squelette adulte `auRig` (`0xd057fcc534c1bcbb`, 165 os) et le lot d'animations sélectionnées, avec garde-fou anti-saturation à **500 Mo** (`--max-size-mb 500`).
 - `convert_sims4_to_glb.py` : script Blender CLI (`blender --background --python ...`) construisant l'armature `Sims4_auRig` + un mannequin articulé skinné (tête alignée sur `b__L_Eye__` = 174,5 cm, sommet crâne ~184,3 cm, visière d'orientation `+Z` et plumbob séparé), important chaque animation en Action/piste NLA dédiée (compatible Blender 5.x Slotted Actions / Channelbags), et exportant `public/models/sims4_reference_animations.glb` + `public/models/sims4_reference_animations.meta.json`.
 - `export_sims4_mixamo_clips.py` : retargeter Python pur convertissant les animations `auRig` (A-pose, `b__ROOT_bind__` + `b__Pelvis__`) vers des fichiers `.glb` canoniques Mixamo T-pose dans `public/animations/sims4/` et générant `src/features/scene/animations/sims4Manifest.ts` (enregistré dans `animationRegistry.ts` et filtrable sous « Les Sims 4 » dans le sélecteur d'animations pour tous les personnages du studio).
+- `build_sims4_catalog.py` : indexe **toutes les 23 080 animations adultes** (`a_`, `a2a_`, `a2o_`, `a2c_`, `a2i_`, `a2p_`, `a2b_`) réparties dans les 52 archives `.package` du jeu (jeu de base + packs `Delta/EP/GP/SP`) dans `public/animations/sims4/catalog.json` (~1,85 Mo, avec offsets DBPF exacts).
+- `sims4_ondemand_worker.py` + `scripts/sims4-animation-plugin.ts` : middleware Vite de développement extrayant et convertissant n'importe quelle animation du catalogue en ~10–100 ms à la volée vers `public/animations/sims4/cache/` (format Mixamo T-pose `.glb` pour les personnages du studio et format `auRig` `.aurig.glb` pour le mannequin de référence Sims 4).
 - `run_sims4_pipeline.py` : orchestrateur en une commande (extraction → conversion Blender CLI → export Mixamo retargeté).
 
 ## Commandes courantes
@@ -16,16 +18,14 @@ Pipeline 100 % natif Linux (Python 3 standard library + Blender CLI `--backgroun
 # 1. Lister les animations adultes disponibles correspondant à un motif
 python3 scripts/sims4_pipeline/extract_sims4_assets.py --list --filter "dance|walk|idle" --max-clips 30
 
-# 2. Exécuter tout le pipeline (lot essentiel : 15 animations couvrant idle, marche, course, danse, salut, discussion)
-python3 scripts/sims4_pipeline/run_sims4_pipeline.py
+# 2. Régénérer le catalogue complet des 23 080 animations adultes (~12s)
+python3 scripts/sims4_pipeline/build_sims4_catalog.py
 
-# 3. Variante avec chemin personnalisé + export de GLB séparés par animation
-python3 scripts/sims4_pipeline/run_sims4_pipeline.py \
-  --sims4-dir "$HOME/.steam/steam/steamapps/common/The Sims 4" \
-  --split-clips public/animations/sims4
+# 3. Exécuter le pipeline complet du lot essentiel (15 animations)
+python3 scripts/sims4_pipeline/run_sims4_pipeline.py
 ```
 
 ## Visualisation dans l'application Three.js
 
-- **Comparateur dédié côte à côte** : `http://localhost:5173/sims4-comparison.html` (Sims 4 `auRig` à gauche, personnage du studio au choix à droite, toise cm, squelettes touche `K`, lecture/pause `Espace`, changement d'animation `←`/`→`).
-- **Dans le Studio principal** : ouvrir `http://localhost:5173/?sims4=1` ou activer **Sims 4 (`auRig`) en scène** dans le menu `+`.
+- **Comparateur dédié côte à côte** : `http://localhost:5173/sims4-comparison.html` (onglet **Lot essentiel** ou **Catalogue complet 23 080 adultes**, Sims 4 `auRig` à gauche, personnage du studio au choix à droite, toise cm, squelettes touche `K`, lecture/pause `Espace`).
+- **Dans le Studio principal** : ouvrir `http://localhost:5173/?sims4=1` ou le menu `+` → **Catalogue Sims 4 (23 080)** / **Sims 4 (`auRig`) en scène**.

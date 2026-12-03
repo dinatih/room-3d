@@ -8,6 +8,7 @@ import { devLogPlugin } from './scripts/dev-log-plugin.ts';
 import { renderServicePlugin } from './scripts/render-service-plugin.ts';
 
 import { animationCutPlugin } from './scripts/animation-cut-plugin.ts';
+import { sims4AnimationPlugin } from './scripts/sims4-animation-plugin.ts';
 
 const commitHash = (() => {
   try {
@@ -42,7 +43,7 @@ const publicSubdirIndexPlugin = (): Plugin => {
 };
 
 export default defineConfig({
-  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), animationCutPlugin()],
+  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), animationCutPlugin(), sims4AnimationPlugin()],
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

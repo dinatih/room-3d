@@ -128,3 +128,69 @@ it('retargete les animations Sims 4 proprement sur Lara Native, Xbot, MakeHuman 
     }
   }
 });
+
+it('génère à la demande (.glb Mixamo et .aurig.glb) depuis le catalogue 23k et lie proprement sur auRig et Lara Native', async () => {
+  const { execFileSync } = require('node:child_process');
+  const os = require('node:os');
+  const path = require('node:path');
+  const catalogPath = path.resolve('public/animations/sims4/catalog.json');
+  assert.ok(fs.existsSync(catalogPath), 'Missing catalog.json');
+  const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+  assert.ok(catalog.clips.length > 20000, `Expected >20000 adult clips, got ${catalog.clips.length}`);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sims4-ondemand-'));
+  try {
+    const testClip = 'a_dance_headBobBounce_x';
+    const mixamoOut = path.join(tmpDir, `${testClip}.glb`);
+    const aurigOut = path.join(tmpDir, `${testClip}.aurig.glb`);
+    const inputPayload = [
+      JSON.stringify({ id: 1, clip: testClip, mode: 'mixamo', out: mixamoOut }),
+      JSON.stringify({ id: 2, clip: testClip, mode: 'aurig', out: aurigOut }),
+    ].join('\n') + '\n';
+
+    const stdout = execFileSync('python3', ['scripts/sims4_pipeline/sims4_ondemand_worker.py', catalogPath], {
+      input: inputPayload,
+      encoding: 'utf8',
+    });
+    const lines = stdout.trim().split('\n').map(l => JSON.parse(l));
+    assert.equal(lines[0].ready, true);
+    assert.equal(lines[1].ok, true);
+    assert.equal(lines[2].ok, true);
+
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader({ preload() {} });
+    loader.register(() => ({ name: 'SkeletonOnly', loadMesh: () => Promise.resolve(new THREE.Group()) }));
+
+    const parseFile = (absPath) => {
+      const b = fs.readFileSync(absPath);
+      return loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+    };
+
+    const refGltf = await parseFile(path.resolve('public/models/sims4_reference_animations.glb'));
+    const aurigGltf = await parseFile(aurigOut);
+    assert.equal(aurigGltf.animations.length, 1);
+
+    // Bind external .aurig.glb clip onto Sims4_auRig reference skeleton
+    const refMixer = new THREE.AnimationMixer(refGltf.scene);
+    const refAction = refMixer.clipAction(aurigGltf.animations[0]);
+    refAction.play();
+    refMixer.setTime(0.5);
+    refGltf.scene.updateMatrixWorld(true);
+    const headBone = refGltf.scene.getObjectByName('b__Head__');
+    assert.ok(headBone, 'Missing b__Head__ in reference GLB');
+    const headPos = headBone.getWorldPosition(new THREE.Vector3());
+    assert.ok(headPos.y > 1.4 && headPos.y < 1.9, `Unexpected auRig head Y=${headPos.y}`);
+    refMixer.stopAllAction();
+    refMixer.uncacheRoot(refGltf.scene);
+
+    // Retarget on-demand Mixamo GLB onto Lara Native
+    const laraGltf = await loadGlb('characters/lara/lara_native.glb');
+    prepRig(laraGltf.scene);
+    const mixGltf = await parseFile(mixamoOut);
+    const retargeted = retargetClip(mixGltf.animations[0], laraGltf.scene, mixGltf.scene);
+    assert.ok(retargeted.tracks.length >= 20);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

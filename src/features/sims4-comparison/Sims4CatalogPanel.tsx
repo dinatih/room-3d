@@ -1,0 +1,208 @@
+import { useMemo, useState } from 'react';
+import {
+  SIMS4_PREFIX_LABELS,
+  type Sims4ActorPrefix,
+  type Sims4CatalogClip,
+} from './sims4Types';
+import { useSims4Catalog } from './useSims4Catalog';
+
+const PAGE_SIZE = 60;
+
+export interface Sims4CatalogPanelProps {
+  activeClipName: string | null;
+  onSelectClip: (clip: Sims4CatalogClip) => void;
+  compact?: boolean;
+}
+
+export function Sims4CatalogPanel({
+  activeClipName,
+  onSelectClip,
+  compact = false,
+}: Sims4CatalogPanelProps) {
+  const { clips, categories, prefixCounts, loading, error } = useSims4Catalog(true);
+  const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>('a');
+  const [category, setCategory] = useState<string>('all');
+  const [search, setSearch] = useState<string>('');
+  const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
+  const [page, setPage] = useState<number>(0);
+
+  const availableCategories = useMemo(() => {
+    if (prefix === 'all') return categories;
+    const counts = new Map<string, number>();
+    for (const c of clips) {
+      if (c.prefix !== prefix) continue;
+      if (hideShortPoses && c.ticks <= 5) continue;
+      counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({ name, count }));
+  }, [clips, categories, prefix, hideShortPoses]);
+
+  const filtered = useMemo(() => {
+    const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return clips.filter((c) => {
+      if (prefix !== 'all' && c.prefix !== prefix) return false;
+      if (category !== 'all' && c.category !== category) return false;
+      if (hideShortPoses && c.ticks <= 5) return false;
+      if (tokens.length > 0) {
+        const hay = c.name.toLowerCase();
+        if (!tokens.every((t) => hay.includes(t))) return false;
+      }
+      return true;
+    });
+  }, [clips, prefix, category, hideShortPoses, search]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageItems = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
+  if (loading) {
+    return (
+      <div className="p-3 text-center small text-secondary">
+        Chargement du catalogue Les Sims 4 (23 080 animations)…
+      </div>
+    );
+  }
+
+  if (error) {
+    return <div className="alert alert-warning small mb-0">{error}</div>;
+  }
+
+  const visiblePrefixes = (['all', 'a', 'a2a', 'a2o', 'a2c', 'a2i', 'a2p'] as const).filter(
+    (p) => p === 'all' || (prefixCounts[p] ?? 0) > 0
+  );
+
+  return (
+    <div className="d-flex flex-column gap-2">
+      <div className="d-flex flex-wrap gap-1 align-items-center">
+        {visiblePrefixes.map((p) => (
+          <button
+            key={p}
+            type="button"
+            className={`btn btn-sm ${prefix === p ? 'btn-success' : 'btn-outline-secondary'}`}
+            onClick={() => {
+              setPrefix(p);
+              setCategory('all');
+              setPage(0);
+            }}
+          >
+            {SIMS4_PREFIX_LABELS[p]}{' '}
+            <span className="badge text-bg-light text-dark ms-1">{prefixCounts[p]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="row g-2 align-items-center">
+        <div className={compact ? 'col-12 col-sm-6' : 'col-12 col-md-5'}>
+          <input
+            type="search"
+            className="form-control form-control-sm"
+            placeholder="Rechercher (ex: dance, walk, hug, guitar, cry)…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+          />
+        </div>
+        <div className={compact ? 'col-12 col-sm-6' : 'col-12 col-md-4'}>
+          <select
+            aria-label="Sous-catégorie Sims 4"
+            className="form-select form-select-sm"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="all">Toutes les sous-catégories ({availableCategories.length})</option>
+            {availableCategories.map((cat) => (
+              <option key={cat.name} value={cat.name}>
+                {cat.name} ({cat.count})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className={compact ? 'col-12' : 'col-12 col-md-3'}>
+          <label className="form-check-label small d-inline-flex align-items-center gap-1">
+            <input
+              type="checkbox"
+              className="form-check-input mt-0"
+              checked={hideShortPoses}
+              onChange={(e) => {
+                setHideShortPoses(e.target.checked);
+                setPage(0);
+              }}
+            />
+            Masquer poses ≤ 5 ticks
+          </label>
+        </div>
+      </div>
+
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-secondary">
+        <span>
+          <strong>{filtered.length.toLocaleString('fr-FR')}</strong> animation{filtered.length > 1 ? 's' : ''} affichée{filtered.length > 1 ? 's' : ''}
+        </span>
+        <div className="btn-group btn-group-sm">
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            disabled={safePage === 0}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            Préc.
+          </button>
+          <span className="btn btn-outline-secondary disabled font-monospace">
+            {safePage + 1} / {pageCount}
+          </span>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            disabled={safePage >= pageCount - 1}
+            onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+          >
+            Suiv.
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="list-group overflow-auto border rounded"
+        style={{ maxHeight: compact ? '34vh' : '220px' }}
+      >
+        {pageItems.length === 0 ? (
+          <div className="p-3 text-center small text-secondary">
+            Aucune animation ne correspond à ces filtres.
+          </div>
+        ) : (
+          pageItems.map((clip) => {
+            const active = activeClipName === clip.name;
+            return (
+              <button
+                key={clip.name}
+                type="button"
+                className={`list-group-item list-group-item-action py-1 px-2 d-flex justify-content-between align-items-center gap-2 small ${
+                  active ? 'active' : ''
+                }`}
+                onClick={() => onSelectClip(clip)}
+              >
+                <span className="font-monospace text-truncate" title={clip.name}>
+                  {clip.name}
+                </span>
+                <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+                  <span className={`badge ${active ? 'text-bg-light text-dark' : 'text-bg-secondary'}`}>
+                    {clip.category}
+                  </span>
+                  <span className={`badge font-monospace ${active ? 'text-bg-warning text-dark' : 'text-bg-dark'}`}>
+                    {clip.duration.toFixed(2)} s
+                  </span>
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

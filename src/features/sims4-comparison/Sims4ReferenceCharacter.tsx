@@ -3,7 +3,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { SIMS4_GLB_PATH, type Sims4LoadedInfo } from './sims4Types';
+import {
+  SIMS4_GLB_PATH,
+  getSims4CacheAurigUrl,
+  type Sims4LoadedInfo,
+} from './sims4Types';
 
 export interface Sims4PlaybackState {
   time: number;
@@ -25,6 +29,7 @@ export interface Sims4ReferenceCharacterProps {
   showSkeleton?: boolean;
   playbackRef?: React.MutableRefObject<Sims4PlaybackState>;
   onLoaded?: (info: Sims4LoadedInfo) => void;
+  onClipLoading?: (loading: boolean) => void;
   onError?: (message: string) => void;
 }
 
@@ -42,6 +47,7 @@ export function Sims4ReferenceCharacter({
   showSkeleton = false,
   playbackRef,
   onLoaded,
+  onClipLoading,
   onError,
 }: Sims4ReferenceCharacterProps) {
   const { invalidate } = useThree();
@@ -54,8 +60,10 @@ export function Sims4ReferenceCharacter({
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const onLoadedRef = useRef(onLoaded);
+  const onClipLoadingRef = useRef(onClipLoading);
   const onErrorRef = useRef(onError);
   onLoadedRef.current = onLoaded;
+  onClipLoadingRef.current = onClipLoading;
   onErrorRef.current = onError;
 
   // Load GLB via GLTFLoader + configure THREE.AnimationMixer
@@ -172,35 +180,75 @@ export function Sims4ReferenceCharacter({
     };
   }, [glbPath, invalidate]);
 
-  // Switch active animation with smooth crossfade
+  // Switch active animation with smooth crossfade (supports on-demand .aurig.glb for full catalog)
   useEffect(() => {
     const actions = actionsRef.current;
-    if (!rootGroup || actions.size === 0) return;
+    const mixer = mixerRef.current;
+    if (!rootGroup || !mixer || actions.size === 0 || !animationName) return;
 
-    const target = actions.get(animationName) ?? actions.values().next().value ?? null;
-    if (!target) return;
+    let cancelled = false;
 
-    const prev = activeActionRef.current;
-    if (prev && prev !== target) {
-      if (playingRef.current) {
+    const activateAction = (target: THREE.AnimationAction) => {
+      if (cancelled) return;
+      const prev = activeActionRef.current;
+      if (prev && prev !== target) {
+        if (playingRef.current) {
+          target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          prev.crossFadeTo(target, 0.22, false);
+        } else {
+          prev.stop();
+          target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          mixer.update(0);
+        }
+      } else if (!prev) {
         target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-        prev.crossFadeTo(target, 0.22, false);
-      } else {
-        prev.stop();
-        target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-        mixerRef.current?.update(0);
+        mixer.update(0);
       }
-    } else if (!prev) {
-      target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-      mixerRef.current?.update(0);
-    }
-    activeActionRef.current = target;
+      activeActionRef.current = target;
 
-    if (playbackRef) {
-      playbackRef.current.time = target.time;
-      playbackRef.current.duration = target.getClip().duration;
+      if (playbackRef) {
+        playbackRef.current.time = target.time;
+        playbackRef.current.duration = target.getClip().duration;
+      }
+      invalidate();
+    };
+
+    const existing = actions.get(animationName);
+    if (existing) {
+      onClipLoadingRef.current?.(false);
+      activateAction(existing);
+      return;
     }
-    invalidate();
+
+    onClipLoadingRef.current?.(true);
+    const loader = new GLTFLoader();
+    loader.load(
+      getSims4CacheAurigUrl(animationName),
+      (gltf) => {
+        if (cancelled || mixerRef.current !== mixer) return;
+        onClipLoadingRef.current?.(false);
+        const clip = gltf.animations[0];
+        if (!clip) {
+          onErrorRef.current?.(`Aucune piste trouvée dans ${animationName}.aurig.glb`);
+          return;
+        }
+        const action = mixer.clipAction(clip);
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        actions.set(animationName, action);
+        activateAction(action);
+      },
+      undefined,
+      (err) => {
+        if (cancelled) return;
+        onClipLoadingRef.current?.(false);
+        const msg = err instanceof Error ? err.message : String(err);
+        onErrorRef.current?.(`Échec chargement animation Sims 4 "${animationName}" : ${msg}`);
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
   }, [rootGroup, animationName, playbackRef, invalidate]);
 
   // Manual timeline scrubbing

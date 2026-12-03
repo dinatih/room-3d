@@ -33,6 +33,51 @@ export interface Sims4LoadedInfo {
 
 export const SIMS4_GLB_PATH = '/models/sims4_reference_animations.glb';
 export const SIMS4_META_PATH = '/models/sims4_reference_animations.meta.json';
+export const SIMS4_CATALOG_PATH = '/animations/sims4/catalog.json';
+
+export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o' | 'a2c' | 'a2i' | 'a2p' | 'a2b';
+
+export interface Sims4CatalogClip {
+  name: string;
+  prefix: Sims4ActorPrefix;
+  category: string;
+  ticks: number;
+  duration: number;
+}
+
+export interface Sims4CatalogJson {
+  schemaVersion: number;
+  rig: {
+    name: string;
+    instanceHex: string;
+  };
+  prefixes: Sims4ActorPrefix[];
+  categories: string[];
+  categoryCounts: number[];
+  packages: string[];
+  clips: Array<[string, number, number, number, number, number, number, number, number]>;
+}
+
+export const SIMS4_PREFIX_LABELS: Record<Sims4ActorPrefix | 'all', string> = {
+  all: 'Tous (adultes)',
+  a: 'Solo (a_)',
+  a2a: 'Duo / Social (a2a_)',
+  a2o: 'Objets (a2o_)',
+  a2c: 'Adulte ↔ Enfant (a2c_)',
+  a2i: 'Adulte ↔ Bébé (a2i_)',
+  a2p: 'Adulte ↔ Bambin (a2p_)',
+  a2b: 'a2b_',
+};
+
+/** Path relative to public/ for on-demand Mixamo GLB loaded by useCharacterAnimations */
+export function getSims4CacheMixamoPath(clipName: string): string {
+  return `animations/sims4/cache/${clipName}.glb`;
+}
+
+/** URL for on-demand auRig animation-only GLB loaded by Sims4ReferenceCharacter */
+export function getSims4CacheAurigUrl(clipName: string): string {
+  return `/animations/sims4/cache/${encodeURIComponent(clipName)}.aurig.glb`;
+}
 
 export const SIMS4_CATEGORY_LABELS: Record<Sims4Category | 'all', string> = {
   all: 'Toutes',

@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""
+sims4_ondemand_worker.py — Persistent stdin/stdout JSON-line worker used by
+Vite dev middleware (`scripts/sims4-animation-plugin.ts`) to extract and convert
+any of the 23,080 Sims 4 adult animations on demand in ~5-15 ms per clip.
+
+Supported modes:
+  - "mixamo": canonical 52-bone Mixamo T-pose GLB for all room-3d characters
+  - "aurig":  165-bone auRig animation-only GLB for Sims4ReferenceCharacter
+
+Protocol (one JSON object per line on stdin -> one JSON object per line on stdout):
+  Request:  {"id": 1, "clip": "a_dance_robot_x", "mode": "mixamo", "out": "/abs/path/out.glb"}
+  Response: {"id": 1, "ok": true, "bytes": 123456}
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import struct
+import sys
+import zlib
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, parse_clip, parse_rig
+from export_sims4_mixamo_clips import (
+    build_canonical_mixamo_rest,
+    retarget_clip_to_mixamo,
+    sample_quat_track,
+    sample_vec_track,
+    write_mixamo_animation_glb,
+)
+
+
+def read_dbpf_blob(
+    pkg_handles: Dict[str, object],
+    sims4_dir: Path,
+    rel_pkg: str,
+    offset: int,
+    file_size: int,
+    compression: int,
+) -> bytes:
+    fh = pkg_handles.get(rel_pkg)
+    if fh is None:
+        fh = (sims4_dir / rel_pkg).open("rb")
+        pkg_handles[rel_pkg] = fh
+    fh.seek(offset)
+    raw = fh.read(file_size)
+    if len(raw) < file_size:
+        raise IOError(f"Truncated DBPF entry in {rel_pkg} @ {offset}")
+    if compression == COMP_NONE:
+        return raw
+    if compression == COMP_ZLIB:
+        return zlib.decompress(raw)
+    raise ValueError(f"Unsupported DBPF compression 0x{compression:04x} in {rel_pkg}")
+
+
+def write_aurig_animation_glb(out_path: Path, rig: Sims4Rig, clip: Sims4Clip) -> int:
+    """
+    Write a compact animation-only glTF 2.0 (.glb) targeting the 165-bone
+    Sims4_auRig node names (`b__ROOT__`, `b__ROOT_bind__`, etc.).
+    """
+    bin_buf = bytearray()
+    buffer_views: List[Dict] = []
+    accessors: List[Dict] = []
+
+    def append_bytes(raw: bytes) -> int:
+        while len(bin_buf) % 4 != 0:
+            bin_buf.append(0)
+        off = len(bin_buf)
+        bin_buf.extend(raw)
+        buffer_views.append({"buffer": 0, "byteOffset": off, "byteLength": len(raw)})
+        return len(buffer_views) - 1
+
+    def add_float_acc(values: Sequence[float], acc_type: str, comps: int, minmax: bool = False) -> int:
+        raw = struct.pack(f"<{len(values)}f", *values)
+        bv = append_bytes(raw)
+        count = len(values) // comps
+        acc: Dict = {"bufferView": bv, "componentType": 5126, "count": count, "type": acc_type}
+        if minmax and count > 0:
+            acc["min"] = [min(values[c::comps]) for c in range(comps)]
+            acc["max"] = [max(values[c::comps]) for c in range(comps)]
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    # Nodes: 0..N-1 matching auRig hierarchy so GLTFLoader builds valid tracks
+    children_of: Dict[int, List[int]] = {}
+    roots: List[int] = []
+    for b in rig.bones:
+        if b.parent < 0:
+            roots.append(b.index)
+        else:
+            children_of.setdefault(b.parent, []).append(b.index)
+
+    nodes: List[Dict] = []
+    for b in rig.bones:
+        node: Dict = {
+            "name": b.name,
+            "translation": [float(b.pos[0]), float(b.pos[1]), float(b.pos[2])],
+            "rotation": [float(b.quat[0]), float(b.quat[1]), float(b.quat[2]), float(b.quat[3])],
+        }
+        if b.index in children_of:
+            node["children"] = children_of[b.index]
+        nodes.append(node)
+
+    samplers: List[Dict] = []
+    channels: List[Dict] = []
+    time_cache: Dict[Tuple[int, ...], int] = {}
+
+    def get_time_acc(ticks: Sequence[int]) -> int:
+        key = tuple(ticks)
+        if key not in time_cache:
+            times = [t * clip.tick_duration for t in ticks]
+            time_cache[key] = add_float_acc(times, "SCALAR", 1, minmax=True)
+        return time_cache[key]
+
+    tick_last = max(1, clip.tick_count - 1)
+
+    for bone_hash, tr in clip.tracks.items():
+        b_idx = rig.index_by_hash.get(bone_hash)
+        if b_idx is None:
+            continue
+
+        if tr.positions:
+            pos_keys = sorted(tr.positions, key=lambda x: x[0])
+            ticks = [t for t, _ in pos_keys]
+            vals = [v for _, v in pos_keys]
+            if ticks[-1] < tick_last:
+                ticks.append(tick_last)
+                vals.append(vals[-1])
+            t_acc = get_time_acc(ticks)
+            v_flat = [float(c) for v in vals for c in v]
+            v_acc = add_float_acc(v_flat, "VEC3", 3)
+            samplers.append({"input": t_acc, "interpolation": "LINEAR", "output": v_acc})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": b_idx, "path": "translation"}})
+
+        if tr.rotations:
+            rot_keys = sorted(tr.rotations, key=lambda x: x[0])
+            ticks = [t for t, _ in rot_keys]
+            vals = [q for _, q in rot_keys]
+            if ticks[-1] < tick_last:
+                ticks.append(tick_last)
+                vals.append(vals[-1])
+            # Ensure hemisphere continuity along track
+            for k in range(1, len(vals)):
+                pa, pb = vals[k - 1], vals[k]
+                if pa[0] * pb[0] + pa[1] * pb[1] + pa[2] * pb[2] + pa[3] * pb[3] < 0.0:
+                    vals[k] = (-pb[0], -pb[1], -pb[2], -pb[3])
+            t_acc = get_time_acc(ticks)
+            q_flat = [float(c) for q in vals for c in q]
+            q_acc = add_float_acc(q_flat, "VEC4", 4)
+            samplers.append({"input": t_acc, "interpolation": "LINEAR", "output": q_acc})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": b_idx, "path": "rotation"}})
+
+    while len(bin_buf) % 4 != 0:
+        bin_buf.append(0)
+
+    gltf_json = {
+        "asset": {"version": "2.0", "generator": "room-3d Sims4 auRig on-demand"},
+        "scene": 0,
+        "scenes": [{"name": "Scene", "nodes": roots}],
+        "nodes": nodes,
+        "animations": [{"name": clip.name, "channels": channels, "samplers": samplers}],
+        "accessors": accessors,
+        "bufferViews": buffer_views,
+        "buffers": [{"byteLength": len(bin_buf)}],
+    }
+    json_bytes = json.dumps(gltf_json, separators=(",", ":")).encode("utf-8")
+    while len(json_bytes) % 4 != 0:
+        json_bytes += b" "
+
+    total_len = 12 + 8 + len(json_bytes) + 8 + len(bin_buf)
+    header = struct.pack("<4sII", b"glTF", 2, total_len)
+    json_chunk = struct.pack("<I4s", len(json_bytes), b"JSON") + json_bytes
+    bin_chunk = struct.pack("<I4s", len(bin_buf), b"BIN\x00") + bytes(bin_buf)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.with_suffix(".glb.tmp")
+    tmp_path.write_bytes(header + json_chunk + bin_chunk)
+    os.replace(tmp_path, out_path)
+    return total_len
+
+
+def main() -> int:
+    catalog_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("public/animations/sims4/catalog.json")
+    if not catalog_path.is_file():
+        print(json.dumps({"fatal": f"Catalog not found: {catalog_path}"}), flush=True)
+        return 2
+
+    sims4_dir, _ = discover_sims4_dir()
+    if sims4_dir is None:
+        print(json.dumps({"fatal": "The Sims 4 installation not found"}), flush=True)
+        return 2
+
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    packages: List[str] = catalog["packages"]
+    clip_lookup: Dict[str, Tuple[int, int, int, int]] = {}
+    for row in catalog["clips"]:
+        # [name, pIdx, cIdx, ticks, dur, pkgIdx, off, sz, comp]
+        clip_lookup[row[0]] = (row[5], row[6], row[7], row[8])
+
+    pkg_handles: Dict[str, object] = {}
+    rig_meta = catalog["rig"]
+    rig_bytes = read_dbpf_blob(
+        pkg_handles,
+        sims4_dir,
+        rig_meta["pkg"],
+        rig_meta["offset"],
+        rig_meta["fileSize"],
+        rig_meta["compression"],
+    )
+    rig = parse_rig(rig_bytes)
+    local_translations, tpose_world_rot, _ = build_canonical_mixamo_rest(rig)
+
+    print(json.dumps({"ready": True, "clips": len(clip_lookup)}), flush=True)
+
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        req_id = None
+        try:
+            req = json.loads(line)
+            req_id = req.get("id")
+            clip_name = req["clip"]
+            mode = req.get("mode", "mixamo")
+            out_path = Path(req["out"]).resolve()
+
+            entry = clip_lookup.get(clip_name)
+            if entry is None:
+                raise KeyError(f"Unknown Sims 4 clip: {clip_name}")
+
+            pkg_idx, off, sz, comp = entry
+            clip_bytes = read_dbpf_blob(pkg_handles, sims4_dir, packages[pkg_idx], off, sz, comp)
+            clip_obj = parse_clip(clip_bytes)
+
+            if mode == "aurig":
+                nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)
+            elif mode == "mixamo":
+                times, hips_pos, bone_rots = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
+                tmp_path = out_path.with_suffix(".glb.tmp")
+                nbytes = write_mixamo_animation_glb(tmp_path, clip_name, local_translations, times, hips_pos, bone_rots)
+                os.replace(tmp_path, out_path)
+            else:
+                raise ValueError(f"Invalid mode: {mode}")
+
+            print(json.dumps({"id": req_id, "ok": True, "bytes": nbytes}), flush=True)
+        except Exception as exc:
+            print(json.dumps({"id": req_id, "ok": False, "error": str(exc)}), flush=True)
+
+    for fh in pkg_handles.values():
+        fh.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

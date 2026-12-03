@@ -100,6 +100,7 @@ const Inventory = lazy(() => import('@features/inventory/Inventory').then(module
 const RaytracingPhotoModal = lazy(() => import('./photo/RaytracingPhotoModal').then(module => ({ default: module.RaytracingPhotoModal })));
 const Sims4ReferenceCharacter = lazy(() => import('@features/sims4-comparison/Sims4ReferenceCharacter').then(module => ({ default: module.Sims4ReferenceCharacter })));
 const Sims4StudioHud = lazy(() => import('@features/sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
+const Sims4CatalogModal = lazy(() => import('@features/sims4-comparison/Sims4CatalogModal').then(module => ({ default: module.Sims4CatalogModal })));
 
 
 import {
@@ -549,6 +550,7 @@ export function Studio() {
   const [sims4Anim, setSims4Anim] = useState('idle_standing');
   const [sims4Playing, setSims4Playing] = useState(true);
   const [sims4Skeleton, setSims4Skeleton] = useState(false);
+  const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
     return () => { cameraState.isInventoryOpen = false; };
@@ -1344,6 +1346,16 @@ export function Studio() {
                     <i className="bi bi-diamond-fill" aria-hidden="true" />
                     <span className="fw-semibold">Sims 4 (auRig) en scène</span>
                   </button>
+                  <button
+                    type="button"
+                    className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Catalog ? 'btn-warning text-dark' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
+                    onClick={() => setShowSims4Catalog(v => !v)}
+                    title="Explorer et lancer les 23 080 animations adultes Les Sims 4 sur nos personnages"
+                    aria-pressed={showSims4Catalog}
+                  >
+                    <i className="bi bi-collection-play" aria-hidden="true" />
+                    <span className="fw-semibold">Catalogue Sims 4 (23 080)</span>
+                  </button>
                   <a
                     className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100 text-decoration-none`}
                     href="/sims4-comparison.html"
@@ -1395,7 +1407,30 @@ export function Studio() {
             onSelectAnimation={setSims4Anim}
             onTogglePlaying={() => setSims4Playing(p => !p)}
             onToggleSkeleton={() => setSims4Skeleton(s => !s)}
+            onOpenCatalog={() => setShowSims4Catalog(v => !v)}
             onClose={() => setShowSims4Ref(false)}
+          />
+        </Suspense>
+      )}
+      {showSims4Catalog && !hideUI && (
+        <Suspense fallback={null}>
+          <Sims4CatalogModal
+            onSelectClip={(clip, mixamoPath) => {
+              setSims4Anim(clip.name);
+              const gridWasOff = !useSceneStore.getState().layers.characterGrid;
+              if (gridWasOff) {
+                useSceneStore.getState().toggleLayer('characterGrid');
+              }
+              const apply = () => {
+                setCharacterGridAnim(mixamoPath);
+                document.dispatchEvent(new CustomEvent('furniture-toggle', {
+                  detail: { key: 'character-anim-lara', value: mixamoPath },
+                }));
+              };
+              if (gridWasOff) window.setTimeout(apply, 60);
+              else apply();
+            }}
+            onClose={() => setShowSims4Catalog(false)}
           />
         </Suspense>
       )}

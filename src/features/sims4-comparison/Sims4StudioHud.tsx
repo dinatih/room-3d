@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { SIMS4_META_PATH, sims4ClipToProjectAnimId, type Sims4ClipMeta, type Sims4ReferenceMeta } from './sims4Types';
+import { useSceneStore } from '../scene/store/useSceneStore';
+import { SIMS4_META_PATH, getSims4CacheMixamoPath, sims4ClipToProjectAnimId, type Sims4ClipMeta, type Sims4ReferenceMeta } from './sims4Types';
 
 export interface Sims4StudioHudProps {
   animationName: string;
@@ -8,6 +9,7 @@ export interface Sims4StudioHudProps {
   onSelectAnimation: (name: string) => void;
   onTogglePlaying: () => void;
   onToggleSkeleton: () => void;
+  onOpenCatalog: () => void;
   onClose: () => void;
 }
 
@@ -18,6 +20,7 @@ export function Sims4StudioHud({
   onSelectAnimation,
   onTogglePlaying,
   onToggleSkeleton,
+  onOpenCatalog,
   onClose,
 }: Sims4StudioHudProps) {
   const [clips, setClips] = useState<Sims4ClipMeta[]>([]);
@@ -89,12 +92,25 @@ export function Sims4StudioHud({
         type="button"
         className="btn btn-sm btn-warning text-dark fw-semibold"
         onClick={() => {
-          const animId = sims4ClipToProjectAnimId(animationName);
-          document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'character-anim-lara', value: animId } }));
+          const isPreset = clips.some((c) => c.name === animationName);
+          const animId = isPreset ? sims4ClipToProjectAnimId(animationName) : getSims4CacheMixamoPath(animationName);
+          const gridWasOff = !useSceneStore.getState().layers.characterGrid;
+          if (gridWasOff) useSceneStore.getState().toggleLayer('characterGrid');
+          const apply = () => document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'character-anim-lara', value: animId } }));
+          if (gridWasOff) window.setTimeout(apply, 60);
+          else apply();
         }}
-        title="Jouer cette animation Sims 4 sur le personnage actif du studio"
+        title="Jouer cette animation Sims 4 sur nos personnages (active la Grille Personnages si besoin)"
       >
         Jouer sur nos persos
+      </button>
+      <button
+        type="button"
+        className="btn btn-sm btn-outline-warning"
+        onClick={onOpenCatalog}
+        title="Explorer les 23 080 animations adultes Les Sims 4"
+      >
+        Catalogue 23k
       </button>
       <a className="btn btn-sm btn-outline-success" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
         Comparateur

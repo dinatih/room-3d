@@ -9,11 +9,14 @@ import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
 import { CHARACTERS, LARA_ASTRA, findCharacter } from '../scene/characterConfig';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState } from './Sims4ReferenceCharacter';
+import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import {
   SIMS4_CATEGORY_LABELS,
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
+  getSims4CacheMixamoPath,
   sims4ClipToProjectAnimId,
+  type Sims4CatalogClip,
   type Sims4Category,
   type Sims4ClipMeta,
   type Sims4LoadedInfo,
@@ -151,9 +154,12 @@ export function Sims4Comparison() {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [clipLoading, setClipLoading] = useState<boolean>(false);
 
+  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('preset');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
   const [simsAnim, setSimsAnim] = useState<string>('idle_standing');
+  const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [projectCharId, setProjectCharId] = useState<string>('native');
   const [projectAnim, setProjectAnim] = useState<string>(() => sims4ClipToProjectAnimId('idle_standing'));
   const [syncSims4Anim, setSyncSims4Anim] = useState<boolean>(true);
@@ -258,6 +264,19 @@ export function Sims4Comparison() {
     [syncSims4Anim]
   );
 
+  const handleSelectCatalogClip = useCallback(
+    (clip: Sims4CatalogClip) => {
+      setCatalogClip(clip);
+      setSimsAnim(clip.name);
+      setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
+      projectTimeRef.current = 0;
+      if (syncSims4Anim) {
+        setProjectAnim(getSims4CacheMixamoPath(clip.name));
+      }
+    },
+    [syncSims4Anim]
+  );
+
   const stepSimsAnim = useCallback(
     (delta: number) => {
       const list = filteredClips.length > 0 ? filteredClips : allClips;
@@ -341,60 +360,101 @@ export function Sims4Comparison() {
       <section className="card mb-3">
         <div className="card-body d-flex flex-column gap-3">
           <div className="d-flex flex-wrap gap-2 align-items-center">
-            <span className="small fw-semibold text-secondary">Catégorie Sims 4 :</span>
-            <div className="btn-group btn-group-sm flex-wrap" role="group" aria-label="Filtre par catégorie">
-              {availableCategories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`btn ${categoryFilter === cat ? 'btn-success' : 'btn-outline-secondary'}`}
-                  onClick={() => {
-                    setCategoryFilter(cat);
-                    if (cat !== 'all') {
-                      const firstInCat = allClips.find((c) => c.category === cat);
-                      if (firstInCat) handleSelectSimsAnim(firstInCat.name);
-                    }
-                  }}
-                >
-                  {SIMS4_CATEGORY_LABELS[cat]}
-                </button>
-              ))}
-            </div>
-            <div className="ms-auto d-flex flex-wrap gap-2">
+            <div className="btn-group btn-group-sm" role="group" aria-label="Source Sims 4">
               <button
                 type="button"
-                className="btn btn-sm btn-outline-secondary"
-                onClick={() => stepSimsAnim(-1)}
-                title="Animation précédente (←)"
+                className={`btn ${sourceMode === 'preset' ? 'btn-primary' : 'btn-outline-primary'}`}
+                onClick={() => {
+                  setSourceMode('preset');
+                  if (catalogClip) {
+                    const fallback = allClips[0]?.name ?? 'idle_standing';
+                    handleSelectSimsAnim(fallback);
+                  }
+                }}
               >
-                <i className="bi bi-chevron-left" aria-hidden="true" /> Préc.
+                Lot essentiel ({allClips.length || 15})
               </button>
               <button
                 type="button"
-                className="btn btn-sm btn-outline-secondary"
-                onClick={() => stepSimsAnim(1)}
-                title="Animation suivante (→)"
+                className={`btn ${sourceMode === 'catalog' ? 'btn-primary' : 'btn-outline-primary'}`}
+                onClick={() => setSourceMode('catalog')}
               >
-                Suiv. <i className="bi bi-chevron-right" aria-hidden="true" />
+                Catalogue complet (23 080 adultes)
               </button>
             </div>
+
+            {sourceMode === 'preset' && (
+              <>
+                <span className="small fw-semibold text-secondary ms-2">Catégorie :</span>
+                <div className="btn-group btn-group-sm flex-wrap" role="group" aria-label="Filtre par catégorie">
+                  {availableCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`btn ${categoryFilter === cat ? 'btn-success' : 'btn-outline-secondary'}`}
+                      onClick={() => {
+                        setCategoryFilter(cat);
+                        if (cat !== 'all') {
+                          const firstInCat = allClips.find((c) => c.category === cat);
+                          if (firstInCat) handleSelectSimsAnim(firstInCat.name);
+                        }
+                      }}
+                    >
+                      {SIMS4_CATEGORY_LABELS[cat]}
+                    </button>
+                  ))}
+                </div>
+                <div className="ms-auto d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary"
+                    onClick={() => stepSimsAnim(-1)}
+                    title="Animation précédente (←)"
+                  >
+                    <i className="bi bi-chevron-left" aria-hidden="true" /> Préc.
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary"
+                    onClick={() => stepSimsAnim(1)}
+                    title="Animation suivante (→)"
+                  >
+                    Suiv. <i className="bi bi-chevron-right" aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
+          {sourceMode === 'catalog' && (
+            <Sims4CatalogPanel
+              activeClipName={simsAnim}
+              onSelectClip={handleSelectCatalogClip}
+            />
+          )}
+
           <div className="row g-2 align-items-end">
-            <div className="col-12 col-md-4 col-lg-3">
-              <label className="form-label small mb-1 fw-semibold">Animation Sims 4 ({filteredClips.length})</label>
-              <select
-                className="form-select form-select-sm"
-                value={simsAnim}
-                onChange={(e) => handleSelectSimsAnim(e.target.value)}
-              >
-                {filteredClips.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.label} ({c.duration.toFixed(2)} s)
-                  </option>
-                ))}
-              </select>
-            </div>
+            {sourceMode === 'preset' ? (
+              <div className="col-12 col-md-4 col-lg-3">
+                <label className="form-label small mb-1 fw-semibold">Animation Sims 4 ({filteredClips.length})</label>
+                <select
+                  className="form-select form-select-sm"
+                  value={simsAnim}
+                  onChange={(e) => handleSelectSimsAnim(e.target.value)}
+                >
+                  {filteredClips.map((c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.label} ({c.duration.toFixed(2)} s)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="col-12 col-md-4 col-lg-3">
+                <label className="form-label small mb-1 fw-semibold">Clip catalogue actif</label>
+                <input className="form-control form-control-sm font-monospace" readOnly value={simsAnim} />
+              </div>
+            )}
 
             <div className="col-6 col-md-3 col-lg-2">
               <label className="form-label small mb-1 fw-semibold">Personnage du studio</label>
@@ -483,8 +543,10 @@ export function Sims4Comparison() {
                     const next = e.target.checked;
                     setSyncSims4Anim(next);
                     if (next) {
-                      const mapped = sims4ClipToProjectAnimId(simsAnim);
-                      if (WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
+                      const mapped = sourceMode === 'catalog'
+                        ? getSims4CacheMixamoPath(simsAnim)
+                        : sims4ClipToProjectAnimId(simsAnim);
+                      if (sourceMode === 'catalog' || WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
                         setProjectAnim(mapped);
                         projectTimeRef.current = 0;
                       }
@@ -550,6 +612,9 @@ export function Sims4Comparison() {
         </div>
 
         <div className="d-flex flex-wrap gap-2 small">
+          {clipLoading && (
+            <span className="badge text-bg-info">Conversion Sims 4…</span>
+          )}
           <span
             className="badge text-bg-success font-monospace"
             title="Dans Les Sims 4, le squelette adulte auRig mesure nativement ~184,3 cm (yeux à 174,5 cm, bassin à 101,2 cm dans le repère métrique EA conçu pour la grille 1 m)."
@@ -559,9 +624,9 @@ export function Sims4Comparison() {
           <span className="badge text-bg-warning text-dark font-monospace">
             {projectChar.name} : {projectChar.height} cm
           </span>
-          {activeClipMeta && (
+          {(sourceMode === 'catalog' || activeClipMeta) && (
             <span className="badge text-bg-dark font-monospace" title="Nom CLIP Sims 4 source">
-              {activeClipMeta.sourceClip}
+              {sourceMode === 'catalog' ? simsAnim : activeClipMeta!.sourceClip}
             </span>
           )}
         </div>
@@ -623,6 +688,7 @@ export function Sims4Comparison() {
                     setSimsAnim((prev) => (info.clipNames.includes(prev) ? prev : info.clipNames[0]));
                   }
                 }}
+                onClipLoading={setClipLoading}
                 onError={setLoadError}
               />
             </ViewportErrorBoundary>

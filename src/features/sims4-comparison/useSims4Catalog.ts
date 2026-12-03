@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import {
+  SIMS4_CATALOG_PATH,
+  type Sims4ActorPrefix,
+  type Sims4CatalogClip,
+  type Sims4CatalogJson,
+} from './sims4Types';
+
+export interface Sims4CatalogState {
+  clips: Sims4CatalogClip[];
+  categories: Array<{ name: string; count: number }>;
+  prefixCounts: Record<Sims4ActorPrefix | 'all', number>;
+  loading: boolean;
+  error: string | null;
+}
+
+let cachedCatalogPromise: Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> | null = null;
+
+function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> {
+  if (cachedCatalogPromise) return cachedCatalogPromise;
+  cachedCatalogPromise = fetch(SIMS4_CATALOG_PATH)
+    .then(async (res) => {
+      if (!res.ok) {
+        throw new Error(
+          `Catalogue introuvable (${res.status}). Générez-le via : python3 scripts/sims4_pipeline/build_sims4_catalog.py`
+        );
+      }
+      const raw = (await res.json()) as Sims4CatalogJson;
+      const prefixCounts: Record<Sims4ActorPrefix | 'all', number> = {
+        all: raw.clips.length,
+        a: 0,
+        a2a: 0,
+        a2o: 0,
+        a2c: 0,
+        a2i: 0,
+        a2p: 0,
+        a2b: 0,
+      };
+      const clips: Sims4CatalogClip[] = raw.clips.map((row) => {
+        const prefix = raw.prefixes[row[1]] ?? 'a';
+        const category = raw.categories[row[2]] ?? 'other';
+        prefixCounts[prefix] = (prefixCounts[prefix] ?? 0) + 1;
+        return {
+          name: row[0],
+          prefix,
+          category,
+          ticks: row[3],
+          duration: row[4],
+        };
+      });
+      const categories = raw.categories.map((name, idx) => ({
+        name,
+        count: raw.categoryCounts[idx] ?? 0,
+      }));
+      return { clips, categories, prefixCounts };
+    })
+    .catch((err) => {
+      cachedCatalogPromise = null;
+      throw err;
+    });
+  return cachedCatalogPromise;
+}
+
+export function useSims4Catalog(enabled = true): Sims4CatalogState {
+  const [state, setState] = useState<Sims4CatalogState>({
+    clips: [],
+    categories: [],
+    prefixCounts: { all: 0, a: 0, a2a: 0, a2o: 0, a2c: 0, a2i: 0, a2p: 0, a2b: 0 },
+    loading: enabled,
+    error: null,
+  });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    loadSims4Catalog()
+      .then((data) => {
+        if (!alive) return;
+        setState({ ...data, loading: false, error: null });
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setState((prev) => ({
+          ...prev,
+          loading: false,
+          error: err instanceof Error ? err.message : String(err),
+        }));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+
+  return state;
+}

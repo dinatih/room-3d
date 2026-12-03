@@ -1,0 +1,166 @@
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { access, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import readline from 'node:readline';
+import type { Plugin } from 'vite';
+
+const CACHE_PREFIX = '/animations/sims4/cache/';
+const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
+
+interface WorkerJob {
+  resolve: (bytes: number) => void;
+  reject: (err: Error) => void;
+}
+
+class Sims4PythonWorker {
+  private proc: ChildProcessWithoutNullStreams | null = null;
+  private readyPromise: Promise<void> | null = null;
+  private jobs = new Map<number, WorkerJob>();
+  private nextId = 1;
+  private readonly scriptPath: string;
+  private readonly catalogPath: string;
+
+  constructor(rootDir: string, publicDir: string) {
+    this.scriptPath = path.join(rootDir, 'scripts/sims4_pipeline/sims4_ondemand_worker.py');
+    this.catalogPath = path.join(publicDir, 'animations/sims4/catalog.json');
+  }
+
+  private ensureStarted(): Promise<void> {
+    if (this.readyPromise) return this.readyPromise;
+
+    this.readyPromise = new Promise<void>((resolveReady, rejectReady) => {
+      const proc = spawn('python3', [this.scriptPath, this.catalogPath], {
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      this.proc = proc;
+
+      let settledReady = false;
+      const rl = readline.createInterface({ input: proc.stdout });
+
+      rl.on('line', (line) => {
+        let msg: any;
+        try {
+          msg = JSON.parse(line);
+        } catch {
+          return;
+        }
+        if (!settledReady) {
+          settledReady = true;
+          if (msg.ready) {
+            resolveReady();
+          } else {
+            rejectReady(new Error(msg.fatal || 'Sims 4 worker failed to initialize'));
+            this.reset(new Error(msg.fatal || 'Sims 4 worker initialization failed'));
+          }
+          return;
+        }
+        const job = this.jobs.get(msg.id);
+        if (!job) return;
+        this.jobs.delete(msg.id);
+        if (msg.ok) {
+          job.resolve(msg.bytes);
+        } else {
+          job.reject(new Error(msg.error || 'Sims 4 conversion failed'));
+        }
+      });
+
+      proc.stderr.on('data', (chunk) => {
+        const text = chunk.toString().trim();
+        if (text) console.error('[sims4-worker]', text);
+      });
+
+      proc.on('exit', (code) => {
+        const err = new Error(`Sims 4 worker exited with code ${code}`);
+        if (!settledReady) {
+          settledReady = true;
+          rejectReady(err);
+        }
+        this.reset(err);
+      });
+    });
+
+    return this.readyPromise;
+  }
+
+  private reset(err: Error) {
+    for (const job of this.jobs.values()) job.reject(err);
+    this.jobs.clear();
+    this.proc = null;
+    this.readyPromise = null;
+  }
+
+  async convert(clip: string, mode: 'mixamo' | 'aurig', outPath: string): Promise<number> {
+    await this.ensureStarted();
+    const proc = this.proc;
+    if (!proc) throw new Error('Sims 4 worker unavailable');
+    const id = this.nextId++;
+    return new Promise<number>((resolve, reject) => {
+      this.jobs.set(id, { resolve, reject });
+      proc.stdin.write(JSON.stringify({ id, clip, mode, out: outPath }) + '\n');
+    });
+  }
+
+  dispose() {
+    this.proc?.kill();
+    this.reset(new Error('Sims 4 worker disposed'));
+  }
+}
+
+export function sims4AnimationPlugin(): Plugin {
+  let worker: Sims4PythonWorker | null = null;
+  const inflight = new Map<string, Promise<void>>();
+
+  return {
+    name: 'room-sims4-animations',
+    apply: 'serve',
+    configureServer(server) {
+      const publicDir = server.config.publicDir;
+      const cacheDir = path.join(publicDir, 'animations/sims4/cache');
+      worker = new Sims4PythonWorker(server.config.root, publicDir);
+
+      server.httpServer?.once('close', () => {
+        worker?.dispose();
+        worker = null;
+      });
+
+      server.middlewares.use(CACHE_PREFIX, async (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+        const urlPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
+        const match = SAFE_CLIP_FILE_RE.exec(urlPath);
+        if (!match) return next();
+
+        const clipName = match[1];
+        const mode: 'mixamo' | 'aurig' = match[2] === '.aurig' ? 'aurig' : 'mixamo';
+        const outPath = path.join(cacheDir, urlPath);
+
+        try {
+          await access(outPath);
+          return next();
+        } catch {
+          // Cache miss -> generate on demand
+        }
+
+        let job = inflight.get(outPath);
+        if (!job) {
+          job = (async () => {
+            await mkdir(cacheDir, { recursive: true });
+            await worker!.convert(clipName, mode, outPath);
+          })().finally(() => {
+            inflight.delete(outPath);
+          });
+          inflight.set(outPath, job);
+        }
+
+        try {
+          await job;
+          return next();
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          const status = message.includes('Unknown Sims 4 clip') ? 404 : 500;
+          res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: message }));
+        }
+      });
+    },
+  };
+}
