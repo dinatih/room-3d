@@ -242,6 +242,7 @@ export function Character({
       ...scene.userData,
       name: charLabel,
       itemName: charLabel,
+      matchSourceFingerPose: isMakeHumanLara,
     };
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -254,7 +255,7 @@ export function Character({
         child.raycast = () => {};
       }
     });
-  }, [scene, charLabel]);
+  }, [scene, charLabel, isMakeHumanLara]);
 
   // Libération propre des ressources GPU (textures, matériaux, géométries), cache GLTF et retargeting au démontage
   useEffect(() => {

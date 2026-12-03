@@ -3,19 +3,17 @@ import { BONE_SYNONYMS } from './boneMappings';
 
 export function resolveTargetFingerBoneName(targetInstance: THREE.Object3D, side: string, type: string, segment: string): string | null {
   const sideChar = side.charAt(0).toLowerCase();
-  const segmentIndex = parseInt(segment, 10) - 1;
-  const segmentLetter = ['a', 'b', 'c'][segmentIndex] || 'a';
-
+  const segmentLetter = ['a', 'b', 'c'][Number(segment) - 1];
+  const fingerNumber = ['thumb', 'index', 'middle', 'ring', 'pinky'].indexOf(type) + 1;
   const candidates = [
-    new RegExp(`^${type}${segment}_${sideChar}$`, 'i'),
-    new RegExp(`arm.*${side}.*finger.*${type === 'thumb' ? 1 : type === 'index' ? 2 : type === 'middle' ? 3 : type === 'ring' ? 4 : 5}${segmentLetter}`, 'i'),
-    new RegExp(`${type}_0${segment}_${sideChar}`, 'i'),
-    new RegExp(`${type === 'thumb' ? 'thumb' : 'f_' + type}\\.0${segment}\\.${sideChar}`, 'i'),
-    new RegExp(`${sideChar}.*hand.*${type}.*${segmentIndex}`, 'i'),
-    new RegExp(`mixamorig.*${side}.*hand.*${type}.*${segment}`, 'i'),
-    new RegExp(`mixamorig_${side}_hand_${type}_${segment}`, 'i'),
-    new RegExp(`${side}_hand_${type}_${segment}`, 'i')
+    new RegExp(`^(?:mixamorig[:_]?)?${side}_?hand_?${type}_?${segment}(?:_\\d+)?$`, 'i'),
+    new RegExp(`^(?:CC_Base_)?${sideChar}_${type}${segment}$`, 'i'),
+    new RegExp(`^${type}(?:${segment}|_0${segment})_${sideChar}$`, 'i'),
+    new RegExp(`^${type === 'thumb' ? 'thumb' : 'f_' + type}\\.0${segment}\\.${sideChar}$`, 'i'),
   ];
+  if (segmentLetter) {
+    candidates.push(new RegExp(`^(?:mixamorig[:_]?)?arm_${side}_finger_${fingerNumber}${segmentLetter}$`, 'i'));
+  }
 
   let foundName: string | null = null;
   targetInstance.traverse(node => {

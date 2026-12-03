@@ -14,6 +14,7 @@ import {
   findCharacter,
   type CharacterConfig,
 } from '../scene/characterConfig';
+import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
@@ -32,12 +33,7 @@ import {
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
-  SIMS4_PETITE_HEIGHT_RATIO,
-  SIMS4_REAL_SIM_CURVY_GLB_PATH,
-  SIMS4_REAL_SIM_FIT_GLB_PATH,
   SIMS4_REAL_SIM_GLB_PATH,
-  SIMS4_REAL_SIM_PETITE_GLB_PATH,
-  SIMS4_REAL_SIM_THIN_GLB_PATH,
   getSims4CacheMixamoPath,
   getSims4CacheOutfitUrl,
   resolveSims4DuoPartnerClip,
@@ -48,7 +44,6 @@ import {
   type Sims4ClipMeta,
   type Sims4ClothingIndexJson,
   type Sims4LoadedInfo,
-  type Sims4MorphId,
   type Sims4ObjectsIndexJson,
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
@@ -72,68 +67,6 @@ const COMPARE_CHARACTER_IDS = [
 const MAKEHUMAN_CARDS: readonly { id: string; label: string; badge: string; model: CharacterConfig }[] = [
   { id: 'mha-astra', label: LARA_ASTRA.name, badge: 'MakeHuman', model: LARA_ASTRA },
   { id: 'mha-gemini', label: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, badge: 'MakeHuman', model: LARA_GEMINI_4_NEON_XHIGHT_MKA },
-];
-
-const SIMS4_REAL_VARIANTS: readonly {
-  id: Sims4MorphId;
-  title: string;
-  badge: string;
-  badgeClass: string;
-  glbPath: string;
-  fileName: string;
-  heightRatio: number;
-  breastIntensity: number;
-}[] = [
-  {
-    id: 'standard',
-    title: 'Sims 4 · Vrai Sim Texturé',
-    badge: 'Standard',
-    badgeClass: 'text-bg-success',
-    glbPath: SIMS4_REAL_SIM_GLB_PATH,
-    fileName: 'sims4_real_sim.glb',
-    heightRatio: 1,
-    breastIntensity: 1,
-  },
-  {
-    id: 'curvy',
-    title: 'Sims 4 · Vrai Sim Volumineux',
-    badge: 'Curvy Max',
-    badgeClass: 'text-bg-danger',
-    glbPath: SIMS4_REAL_SIM_CURVY_GLB_PATH,
-    fileName: 'sims4_real_sim_curvy.glb',
-    heightRatio: 1,
-    breastIntensity: 1.65,
-  },
-  {
-    id: 'thin',
-    title: 'Sims 4 · Femme la plus maigre',
-    badge: 'Maigre Max',
-    badgeClass: 'text-bg-secondary',
-    glbPath: SIMS4_REAL_SIM_THIN_GLB_PATH,
-    fileName: 'sims4_real_sim_thin.glb',
-    heightRatio: 1,
-    breastIntensity: 0.65,
-  },
-  {
-    id: 'fit',
-    title: 'Sims 4 · Femme Fit / Sportive',
-    badge: 'Fit / Sport',
-    badgeClass: 'text-bg-primary',
-    glbPath: SIMS4_REAL_SIM_FIT_GLB_PATH,
-    fileName: 'sims4_real_sim_fit.glb',
-    heightRatio: 1,
-    breastIntensity: 0.95,
-  },
-  {
-    id: 'petite',
-    title: 'Sims 4 · Plus Petite Adulte',
-    badge: 'Petite ~154 cm',
-    badgeClass: 'text-bg-warning text-dark',
-    glbPath: SIMS4_REAL_SIM_PETITE_GLB_PATH,
-    fileName: 'sims4_real_sim_petite.glb',
-    heightRatio: SIMS4_PETITE_HEIGHT_RATIO,
-    breastIntensity: 0.85,
-  },
 ];
 
 const ANGLE_PRESETS: readonly [string, number][] = [

@@ -53,7 +53,7 @@ export interface Sims4PlaybackState {
 
 export interface Sims4ReferenceCharacterProps {
   glbPath?: string;
-  animationName: string;
+  animationName: string | null;
   playing?: boolean;
   speed?: number;
   seekTime?: number | null;
@@ -279,7 +279,14 @@ export function Sims4ReferenceCharacter({
   useEffect(() => {
     const actions = actionsRef.current;
     const mixer = mixerRef.current;
-    if (!rootGroup || !mixer || !animationName) return;
+    if (!rootGroup || !mixer) return;
+    if (animationName === null) {
+      activeActionRef.current?.stop();
+      activeActionRef.current = null;
+      onClipLoadingRef.current?.(false);
+      invalidate();
+      return;
+    }
 
     let cancelled = false;
 
