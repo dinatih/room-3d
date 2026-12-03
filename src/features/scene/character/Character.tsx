@@ -21,6 +21,7 @@ import { Wig, HAIR_COLORS } from '../items/Wig';
 import { CharacterPendant, type CharacterPendantHandle } from './CharacterPendant';
 import { CharacterBaseballCap } from './CharacterBaseballCap';
 import { CharacterClothing } from './CharacterClothing';
+import { CharacterNativeHeadSwap, getNativeHeadWigOffset } from './CharacterNativeHeadSwap';
 import { RedPlate } from '../items/RedPlate';
 import { resolveLaraGarmentGlbPath } from './laraOutfits';
 import { applyLaraVariantStyles, disposeLaraVariantMaterials, applyLaraRealisticTextures } from '../LaraVariants';
@@ -170,6 +171,7 @@ export function Character({
   isPaused = false,
   previewHaircut,
   previewHairColor,
+  useNativeHead = false,
   variant,
   isNPC = false,
   npcPosition = [0, 0, 0],
@@ -1547,6 +1549,17 @@ export function Character({
         ) : null
       ))}
 
+      {isMakeHumanLara && useNativeHead && (
+        <Suspense fallback={null}>
+          <CharacterNativeHeadSwap
+            laraScene={scene}
+            shadows={characterShadows}
+            showWallhack={showWallhack}
+            wireframe={characterWireframe}
+          />
+        </Suspense>
+      )}
+
       {headBone && !pajamas && !debugWig && (variant === 'vivida' || id === 'vivida') && (
         <CharacterBaseballCap attachTo={headBone} />
       )}
@@ -1556,8 +1569,18 @@ export function Character({
           <Wig
             id={haircut.replace('hair_', '')}
             color={debugWig ? 'rouge' : hairColor}
-            offset={isMakeHumanLara && haircut === 'hair_lara_native' ? [0, -0.012, id === 'lara-mha' ? 0.016 : 0.014] : undefined}
-            scale={isMakeHumanLara && haircut === 'hair_lara_native' ? (id === 'lara-mha' ? 1.02 : 1.03) : 1}
+            offset={
+              isMakeHumanLara
+                ? (useNativeHead
+                    ? getNativeHeadWigOffset(id)
+                    : (haircut === 'hair_lara_native' ? [0, -0.012, id === 'lara-mha' ? 0.016 : 0.014] : undefined))
+                : undefined
+            }
+            scale={
+              isMakeHumanLara && !useNativeHead && haircut === 'hair_lara_native'
+                ? (id === 'lara-mha' ? 1.02 : 1.03)
+                : 1
+            }
             onBonesExtracted={setWigBones}
             attachTo={headRefBone}
             fitToLara

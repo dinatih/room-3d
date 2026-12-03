@@ -1,6 +1,7 @@
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls, Grid } from '@react-three/drei';
+import { Html, OrbitControls, Grid, PerspectiveCamera, OrthographicCamera } from '@react-three/drei';
+import type * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { WIGS_ITEMS } from '../inventory/inventoryData';
 import type { LaraTopId, LaraBottomId } from '../scene/character/laraOutfits';
@@ -85,6 +86,10 @@ const FULL_BODY_TARGET: [number, number, number] = [0, 88, 0];
 const BUST_TARGET: [number, number, number] = [0, 132, 0];
 const FULL_BODY_DISTANCE = 430;
 const BUST_DISTANCE = 175;
+const MODEL_CAMERA_FOV = 28;
+const TAN_HALF_MODEL_FOV = Math.tan((MODEL_CAMERA_FOV / 2) * (Math.PI / 180));
+const ORTHO_MIN_DISTANCE = 500;
+type CameraProjection = 'persp' | 'ortho';
 
 function createCameraSyncBus(): CameraSyncBus {
   const bus: CameraSyncBus = {
@@ -103,11 +108,13 @@ function createCameraSyncBus(): CameraSyncBus {
   return bus;
 }
 
-function SyncedModelCamera({ bus }: { bus: CameraSyncBus }) {
-  const { camera } = useThree();
+function SyncedModelCamera({ bus, projection }: { bus: CameraSyncBus; projection: CameraProjection }) {
+  const { camera, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   const applying = useRef(false);
   const peerRef = useRef<SyncedCameraPeer | null>(null);
+  const heightRef = useRef(size.height);
+  heightRef.current = size.height;
 
   useEffect(() => {
     camera.layers.enableAll();
@@ -120,11 +127,26 @@ function SyncedModelCamera({ bus }: { bus: CameraSyncBus }) {
         if (!orbit) return;
         applying.current = true;
         orbit.target.set(pose.target[0], pose.target[1], pose.target[2]);
-        camera.position.set(
-          pose.target[0] + pose.offset[0],
-          pose.target[1] + pose.offset[1],
-          pose.target[2] + pose.offset[2],
-        );
+        const dist = Math.max(10, Math.hypot(pose.offset[0], pose.offset[1], pose.offset[2]));
+        if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+          const ortho = camera as THREE.OrthographicCamera;
+          const placeDist = Math.max(dist, ORTHO_MIN_DISTANCE);
+          const scale = placeDist / dist;
+          ortho.position.set(
+            pose.target[0] + pose.offset[0] * scale,
+            pose.target[1] + pose.offset[1] * scale,
+            pose.target[2] + pose.offset[2] * scale,
+          );
+          const visibleHeight = 2 * dist * TAN_HALF_MODEL_FOV;
+          ortho.zoom = Math.max(0.05, heightRef.current / visibleHeight);
+          ortho.updateProjectionMatrix();
+        } else {
+          camera.position.set(
+            pose.target[0] + pose.offset[0],
+            pose.target[1] + pose.offset[1],
+            pose.target[2] + pose.offset[2],
+          );
+        }
         orbit.update();
         applying.current = false;
       },
@@ -136,26 +158,41 @@ function SyncedModelCamera({ bus }: { bus: CameraSyncBus }) {
       bus.peers.delete(peer);
       if (peerRef.current === peer) peerRef.current = null;
     };
-  }, [bus, camera]);
+  }, [bus, camera, projection, size.height]);
 
   return (
-    <OrbitControls
-      ref={controls}
-      makeDefault
-      enableDamping={false}
-      onChange={() => {
-        if (applying.current || !controls.current) return;
-        const target = controls.current.target;
-        const offset = camera.position.clone().sub(target);
-        bus.broadcast(
-          {
-            target: [target.x, target.y, target.z],
-            offset: [offset.x, offset.y, offset.z],
-          },
-          peerRef.current ?? undefined,
-        );
-      }}
-    />
+    <>
+      {projection === 'ortho' ? (
+        <OrthographicCamera makeDefault near={1} far={10000} />
+      ) : (
+        <PerspectiveCamera makeDefault fov={MODEL_CAMERA_FOV} near={1} far={10000} />
+      )}
+      <OrbitControls
+        key={projection}
+        ref={controls}
+        makeDefault
+        enableDamping={false}
+        onChange={() => {
+          if (applying.current || !controls.current) return;
+          const target = controls.current.target;
+          const offset = camera.position.clone().sub(target);
+          if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+            const ortho = camera as THREE.OrthographicCamera;
+            const visibleHeight = heightRef.current / Math.max(0.05, ortho.zoom);
+            const equivDist = Math.max(10, visibleHeight / (2 * TAN_HALF_MODEL_FOV));
+            const len = offset.length();
+            if (len > 1e-4) offset.multiplyScalar(equivDist / len);
+          }
+          bus.broadcast(
+            {
+              target: [target.x, target.y, target.z],
+              offset: [offset.x, offset.y, offset.z],
+            },
+            peerRef.current ?? undefined,
+          );
+        }}
+      />
+    </>
   );
 }
 
@@ -208,14 +245,24 @@ function Timeline({ playback, seek }: { playback: PreviewPlayback; seek: (t: num
   }, [playback]);
   return <div className="w-100 d-flex gap-3 align-items-center"><input aria-label="Temps de l’animation" className="form-range" type="range" min="0" max={duration || 0} step={1 / 30} value={time} onChange={e => { const value = Number(e.target.value); seek(value); setPosition({ time: value, duration: playback.duration }); }} /><span className="text-nowrap small font-monospace">{time.toFixed(2)} / {duration.toFixed(2)} s</span></div>;
 }
-function CameraLayers({ width, rows, framing, centerY }: { width: number; rows: number; framing: number; centerY: number }) {
+function CameraLayers({ width, rows, framing, centerY, projection }: { width: number; rows: number; framing: number; centerY: number; projection: CameraProjection }) {
   const { camera, size } = useThree();
   useEffect(() => {
     camera.layers.enableAll();
     const fov = 'fov' in camera && typeof camera.fov === 'number' ? camera.fov : 50;
-    const distance = Math.max(rows * framing, width / (size.width / size.height)) / (2 * Math.tan((fov / 2) * Math.PI / 180));
-    camera.position.set(0, centerY, distance * 1.15); camera.lookAt(0, centerY, 0);
-  }, [camera, width, rows, framing, centerY, size.width, size.height]);
+    const neededHeight = Math.max(rows * framing, width / (size.width / size.height)) * 1.15;
+    const distance = neededHeight / (2 * Math.tan((fov / 2) * Math.PI / 180));
+    if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
+      const ortho = camera as THREE.OrthographicCamera;
+      ortho.zoom = Math.max(0.05, size.height / neededHeight);
+      ortho.position.set(0, centerY, Math.max(distance, 1200));
+      ortho.lookAt(0, centerY, 0);
+      ortho.updateProjectionMatrix();
+    } else {
+      camera.position.set(0, centerY, distance);
+      camera.lookAt(0, centerY, 0);
+    }
+  }, [camera, width, rows, framing, centerY, size.width, size.height, projection]);
   return null;
 }
 function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly { id: string; label: string }[]; onChange: (s: string) => void }) {
@@ -226,16 +273,10 @@ export function LaraOutfitComparison() {
   const [selected, setSelected] = useState(outfits[0].id);
   const compareModels = new URLSearchParams(location.search).get('models') === '1';
   const [animation, setAnimation] = useState(compareModels ? 't-pose' : 'idle'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState(1), [wireframe, setWireframe] = useState(false), [showSkeleton, setShowSkeleton] = useState(() => new URLSearchParams(location.search).get('skeleton') === '1'), [selectedBone, setSelectedBone] = useState<string | null>(null), [angle, setAngle] = useState(0), [search, setSearch] = useState('');
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'k' || event.ctrlKey || event.metaKey || event.altKey) return;
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      setShowSkeleton(prev => !prev);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  const [projection, setProjection] = useState<CameraProjection>(() => new URLSearchParams(location.search).get('proj') === 'ortho' ? 'ortho' : 'persp');
+  const [useNativeHead, setUseNativeHead] = useState(() => new URLSearchParams(location.search).get('nativeHead') === '1');
+  const [modelHaircut, setModelHaircut] = useState<string>('original');
+  const [modelHairColor, setModelHairColor] = useState<string>('naturel');
   const [mhaClassic, setMhaClassic] = useState(0);
   const [g4nClassic, setG4nClassic] = useState(0);
   const [chestView, setChestView] = useState(false);
@@ -248,6 +289,11 @@ export function LaraOutfitComparison() {
   const activeModelTopSpec = MODEL_GLB_TOP_SPECS.find(spec => spec.id === modelClothing.laraTop);
   const isModelNude = modelClothing.laraTop === 'none' && modelClothing.laraBottom === 'none' && !modelClothing.laraSneakers && !modelClothing.laraSocks;
   const updateModelClothing = (change: Partial<PreviewOutfit>) => setModelClothing(prev => ({ ...prev, ...change }));
+  const hairColorIds = useMemo(() => Object.keys(HAIR_COLORS), []);
+  const modelHaircutOptions = useMemo(
+    () => [{ id: 'original', label: 'Origine (Lara Native)' }, ...wigs.map(w => ({ id: w.id, label: w.name }))],
+    [],
+  );
   const mhaMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: mhaClassic }), [mhaClassic]);
   const g4nMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: g4nClassic }), [g4nClassic]);
   const morphByModelId: Record<string, { name: string; value: number }> = {
@@ -261,8 +307,15 @@ export function LaraOutfitComparison() {
   const time = useRef(0), playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: true }), [animation]);
   const current = outfits.find(o => o.id === selected)!;
   const displayed = useMemo(
-    () => (compareModels ? bodyReferences.map(ref => ({ ...ref, clothing: modelClothing })) : outfits),
-    [compareModels, modelClothing, outfits],
+    () => (compareModels
+      ? bodyReferences.map(ref => ({
+          ...ref,
+          hair: modelHaircut === 'original' ? ref.hair : modelHaircut,
+          color: modelHairColor,
+          clothing: modelClothing,
+        }))
+      : outfits),
+    [compareModels, modelClothing, modelHaircut, modelHairColor, outfits],
   );
   const columns = compareModels ? displayed.length : Math.ceil(Math.sqrt(displayed.length));
   const rows = Math.ceil(displayed.length / columns);
@@ -315,6 +368,154 @@ export function LaraOutfitComparison() {
     if (!pool.length) return;
     selectAnimation(pickRandomItem(pool).value);
   };
+  const pickRandomHair = () => {
+    const allHaircuts = ['original', ...wigs.map(w => w.id)];
+    const currentHair = compareModels ? modelHaircut : current.hair;
+    const currentColor = compareModels ? modelHairColor : current.color;
+    const hairPool = allHaircuts.filter(h => h !== currentHair);
+    const colorPool = hairColorIds.filter(c => c !== currentColor);
+    const nextHair = hairPool.length ? pickRandomItem(hairPool) : currentHair;
+    const nextColor = colorPool.length ? pickRandomItem(colorPool) : currentColor;
+    if (compareModels) {
+      setModelHaircut(nextHair);
+      setModelHairColor(nextColor);
+    } else {
+      update({ hair: nextHair, color: nextColor });
+    }
+  };
+  const randomizeOutfitAction = () => {
+    if (compareModels) {
+      setModelClothing(prev => pickRandomModelClothing(prev));
+    } else {
+      update({ clothing: pickRandomModelClothing(current.clothing) });
+    }
+  };
+  const toggleNudeAction = () => {
+    if (compareModels) {
+      setModelClothing(prev => (
+        prev.laraTop === 'none' && prev.laraBottom === 'none' && !prev.laraSneakers && !prev.laraSocks
+          ? pickRandomModelClothing(prev)
+          : NUDE_MODEL_CLOTHING
+      ));
+    } else {
+      const isNude = current.clothing.laraTop === 'none' && current.clothing.laraBottom === 'none';
+      clothing({ laraTop: isNude ? 'native' : 'none', laraBottom: isNude ? 'native' : 'none' });
+    }
+  };
+  const toggleTopAction = () => {
+    if (compareModels) {
+      setModelClothing(prev => ({
+        ...prev,
+        laraTop: prev.laraTop === 'none' ? pickRandomItem(MODEL_GLB_TOP_SPECS).id : 'none',
+      }));
+    } else {
+      clothing({ laraTop: current.clothing.laraTop === 'none' ? 'native' : 'none' });
+    }
+  };
+  const toggleBottomAction = () => {
+    if (compareModels) {
+      setModelClothing(prev => ({
+        ...prev,
+        laraBottom: prev.laraBottom === 'none' ? pickRandomItem(MODEL_GLB_BOTTOM_SPECS).id : 'none',
+      }));
+    } else {
+      clothing({ laraBottom: current.clothing.laraBottom === 'none' ? 'native' : 'none' });
+    }
+  };
+
+  const shortcutHandlersRef = useRef({
+    pickRandomAnimation,
+    pickRandomHair,
+    randomizeOutfitAction,
+    toggleNudeAction,
+    toggleTopAction,
+    toggleBottomAction,
+    seek,
+  });
+  shortcutHandlersRef.current = {
+    pickRandomAnimation,
+    pickRandomHair,
+    randomizeOutfitAction,
+    toggleNudeAction,
+    toggleTopAction,
+    toggleBottomAction,
+    seek,
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isTextInput = Boolean(
+        target && (
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable ||
+          (tag === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset'].includes((target as HTMLInputElement).type))
+        ),
+      );
+      if (isTextInput) return;
+      if (event.ctrlKey || event.metaKey) return;
+      const k = event.key.toLowerCase();
+
+      // Raccourcis Alt+<touche> (identiques à room-3d Studio.tsx)
+      if (event.altKey) {
+        if (event.repeat) return;
+        if (k === 'r') { event.preventDefault(); shortcutHandlersRef.current.randomizeOutfitAction(); return; }
+        if (k === 'x') { event.preventDefault(); shortcutHandlersRef.current.toggleNudeAction(); return; }
+        if (k === 'z') { event.preventDefault(); shortcutHandlersRef.current.toggleTopAction(); return; }
+        if (k === 'c') { event.preventDefault(); shortcutHandlersRef.current.toggleBottomAction(); return; }
+        return;
+      }
+
+      if (event.code === 'Space') {
+        if (tag === 'BUTTON' || tag === 'INPUT') return;
+        event.preventDefault();
+        if (!event.repeat) setPlaying(prev => !prev);
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const step = (event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 5 : 1);
+        shortcutHandlersRef.current.seek(time.current + step / 30);
+        return;
+      }
+      if (event.key === 'Home' || event.key === '0') {
+        event.preventDefault();
+        shortcutHandlersRef.current.seek(0);
+        return;
+      }
+      if (event.shiftKey) return;
+      if (event.repeat) return;
+
+      if (k === 'd') { event.preventDefault(); shortcutHandlersRef.current.pickRandomAnimation(); return; }
+      if (k === 'c') { event.preventDefault(); shortcutHandlersRef.current.pickRandomHair(); return; }
+      if (k === 'o' || k === 'p' || event.code === 'Numpad5') {
+        event.preventDefault();
+        if (event.code === 'Numpad5') {
+          setProjection(prev => (prev === 'ortho' ? 'persp' : 'ortho'));
+        } else {
+          const requested: CameraProjection = k === 'o' ? 'ortho' : 'persp';
+          setProjection(prev => (prev === requested ? (requested === 'ortho' ? 'persp' : 'ortho') : requested));
+        }
+        return;
+      }
+      if (k === 'k') {
+        event.preventDefault();
+        setShowSkeleton(prev => {
+          if (prev) setSelectedBone(null);
+          return !prev;
+        });
+        return;
+      }
+      if (k === 'w') {
+        event.preventDefault();
+        setWireframe(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   return <main className="container-fluid p-3 lara-comparison">
     <header className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <div>
@@ -345,16 +546,27 @@ export function LaraOutfitComparison() {
           </button>
         ))}
       </div>
-      <button type="button" className="btn btn-outline-primary btn-sm" onClick={pickRandomAnimation}>Animation au hasard</button>
-      <button className="btn btn-primary btn-sm" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Lecture'}</button>
-      <button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button><button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
+      <button type="button" className="btn btn-outline-primary btn-sm" title="Animation aléatoire (D)" onClick={pickRandomAnimation}>Animation au hasard <kbd className="ms-1 small">D</kbd></button>
+      <button className="btn btn-primary btn-sm" title="Lecture / Pause (Espace)" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Lecture'}</button>
+      <button className="btn btn-outline-secondary btn-sm" title="Image précédente (←)" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button><button className="btn btn-outline-secondary btn-sm" title="Image suivante (→)" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
       <Select label="Vitesse" value={String(speed)} options={[.25, .5, 1, 2].map(s => ({ id: String(s), label: `${s}×` }))} onChange={s => setSpeed(Number(s))} />
-      <label className="small"><input type="checkbox" className="form-check-input me-2" checked={wireframe} onChange={e => setWireframe(e.target.checked)} />Filaire</label>
+      <label className="small" title="Mode filaire (touche W)"><input type="checkbox" className="form-check-input me-2" checked={wireframe} onChange={e => setWireframe(e.target.checked)} />Filaire</label>
       <label className="small" title="Afficher ou masquer les squelettes (touche K)"><input type="checkbox" className="form-check-input me-2" checked={showSkeleton} onChange={e => { setShowSkeleton(e.target.checked); if (!e.target.checked) setSelectedBone(null); }} />Squelettes</label>
       {compareModels && (
         <div className="w-100 d-flex flex-wrap gap-2 align-items-end pt-2 border-top">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setModelClothing(prev => pickRandomModelClothing(prev))}>Tenue au hasard</button>
-          <button type="button" className="btn btn-outline-secondary btn-sm" disabled={isModelNude} onClick={() => setModelClothing(NUDE_MODEL_CLOTHING)}>Nu</button>
+          <div className="form-check form-switch mb-1 me-2" title="Interchanger la tête MakeHuman de lara-mha et lara-gemini-4-neon-xhight-mka avec la tête de Lara Native">
+            <input
+              id="toggle-native-head"
+              type="checkbox"
+              role="switch"
+              className="form-check-input"
+              checked={useNativeHead}
+              onChange={e => setUseNativeHead(e.target.checked)}
+            />
+            <label className="form-check-label small fw-semibold" htmlFor="toggle-native-head">Tête Lara Native</label>
+          </div>
+          <button type="button" className="btn btn-primary btn-sm" title="Tenue aléatoire (Alt+R)" onClick={randomizeOutfitAction}>Tenue au hasard <kbd className="ms-1 small">Alt+R</kbd></button>
+          <button type="button" className="btn btn-outline-secondary btn-sm" title="Déshabiller / rhabiller (Alt+X)" disabled={isModelNude} onClick={() => setModelClothing(NUDE_MODEL_CLOTHING)}>Nu</button>
           <Select
             label="Haut commun"
             value={modelClothing.laraTop ?? 'none'}
@@ -380,6 +592,10 @@ export function LaraOutfitComparison() {
           )}
           <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSocks)} onChange={e => updateModelClothing({ laraSocks: e.target.checked })} />Chaussettes</label>
           <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSneakers)} onChange={e => updateModelClothing({ laraSneakers: e.target.checked })} />Baskets</label>
+          <div className="vr d-none d-md-block mx-1 align-self-stretch" />
+          <button type="button" className="btn btn-outline-primary btn-sm" title="Coupe et couleur aléatoires (C)" onClick={pickRandomHair}>Coupe au hasard <kbd className="ms-1 small">C</kbd></button>
+          <Select label="Coiffure" value={modelHaircut} options={modelHaircutOptions} onChange={setModelHaircut} />
+          <Select label="Couleur" value={modelHairColor} options={hairColorIds.map(id => ({ id, label: id }))} onChange={setModelHairColor} />
         </div>
       )}
       <Timeline playback={playback} seek={seek} />
@@ -492,9 +708,29 @@ export function LaraOutfitComparison() {
             <button type="button" className="btn btn-sm btn-outline-secondary" onClick={resetModelCamera}>Recadrer</button>
           </>
         )}
+        <div className="btn-group btn-group-sm" role="group" aria-label="Projection caméra" title="Basculer Perspective / Orthographique (O / P / Num 5)">
+          <button
+            type="button"
+            className={`btn ${projection === 'persp' ? 'btn-primary' : 'btn-outline-secondary'}`}
+            aria-pressed={projection === 'persp'}
+            onClick={() => setProjection('persp')}
+          >
+            Persp
+          </button>
+          <button
+            type="button"
+            className={`btn ${projection === 'ortho' ? 'btn-primary' : 'btn-outline-secondary'}`}
+            aria-pressed={projection === 'ortho'}
+            onClick={() => setProjection('ortho')}
+          >
+            Ortho
+          </button>
+        </div>
         {showSkeleton && selectedBone && <span className="badge text-bg-info align-self-center font-monospace">Os : {selectedBone}</span>}
         <span className="small text-secondary align-self-center">
-          {compareModels ? 'Caméras liées · souris : tourner · clic droit : déplacer · molette : zoom' : 'Souris : tourner · molette : zoom · cliquer sur un nom pour modifier'}
+          {compareModels
+            ? 'Caméras liées · O/P : Ortho/Persp · D : anim · C : coupe · Alt+R : tenue · Espace : pause · ←/→ : images · K : squelettes · W : filaire'
+            : 'O/P : Ortho/Persp · D : anim · C : coupe · Alt+R : tenue · souris : tourner · molette : zoom'}
         </span>
       </div>
       {compareModels ? (
@@ -511,12 +747,12 @@ export function LaraOutfitComparison() {
                     <span className="badge text-bg-light border text-secondary">{galbeControl ? 'MakeHuman' : 'Référence'}</span>
                   </div>
                   <div className="lara-model-card-viewport">
-                    <Canvas camera={{ position: [0, FULL_BODY_TARGET[1], FULL_BODY_DISTANCE], fov: 28, near: 1, far: 10000 }} dpr={[1, 1.5]}>
+                    <Canvas dpr={[1, 1.5]}>
                       <color attach="background" args={['#202735']} />
                       <ambientLight intensity={1.6} />
                       <directionalLight position={[300, 500, 400]} intensity={2.5} />
                       <directionalLight position={[-300, 200, -300]} intensity={1.5} />
-                      <SyncedModelCamera bus={cameraBus} />
+                      <SyncedModelCamera bus={cameraBus} projection={projection} />
                       <Grid args={[160, 160]} cellSize={20} sectionSize={100} fadeDistance={10000} />
                       <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
                       <NavigationEnabledContext.Provider value={false}>
@@ -539,6 +775,7 @@ export function LaraOutfitComparison() {
                                 previewOutfit={modelPreviewOutfit}
                                 previewHaircut={o.hair}
                                 previewHairColor={o.color}
+                                useNativeHead={useNativeHead}
                                 previewMorph={morphByModelId[model.id]}
                                 previewPosition={[0, 0, 0]}
                                 previewRotationY={0}
@@ -579,9 +816,14 @@ export function LaraOutfitComparison() {
           </div>
         </>
       ) : (
-        <div className="lara-outfit-viewport rounded border"><Canvas camera={{ position: [0, 450, 700], near: 1, far: 20000 }}>
-          <CameraLayers width={cameraWidth} rows={rows} framing={framing} centerY={centerY} /><color attach="background" args={['#202735']} /><ambientLight intensity={1.6} /><directionalLight position={[300, 500, 400]} intensity={2.5} /><directionalLight position={[-300, 200, -300]} intensity={1.5} />
-          <OrbitControls makeDefault target={[0, centerY, 0]} />
+        <div className="lara-outfit-viewport rounded border"><Canvas>
+          {projection === 'ortho' ? (
+            <OrthographicCamera makeDefault near={1} far={20000} />
+          ) : (
+            <PerspectiveCamera makeDefault position={[0, 450, 700]} near={1} far={20000} />
+          )}
+          <CameraLayers width={cameraWidth} rows={rows} framing={framing} centerY={centerY} projection={projection} /><color attach="background" args={['#202735']} /><ambientLight intensity={1.6} /><directionalLight position={[300, 500, 400]} intensity={2.5} /><directionalLight position={[-300, 200, -300]} intensity={1.5} />
+          <OrbitControls key={projection} makeDefault target={[0, centerY, 0]} />
           <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
           <Clock playback={playback} playing={playing} speed={speed} time={time} />
           <NavigationEnabledContext.Provider value={false}><CharacterRuntimeProvider isPreview>{displayed.map((o, i) => {

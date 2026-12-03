@@ -17,6 +17,7 @@ export interface CharacterGroupProps {
   previewCharacterId?: string;
   previewHaircut?: string;
   previewHairColor?: string;
+  useNativeHead?: boolean;
   characterIndex?: number;
   characterAnim?: string;
   isPaused?: boolean;
