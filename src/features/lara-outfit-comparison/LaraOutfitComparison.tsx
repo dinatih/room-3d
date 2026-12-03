@@ -12,7 +12,7 @@ import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationConte
 import { LARA_TOP_SPECS, LARA_BOTTOM_SPECS, LARA_HOODIE_ZIP_OPTIONS, isOnePieceTop } from '../scene/character/laraOutfits';
 import { HAIR_COLORS } from '../scene/items/Wig';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
-import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_MHA } from '../scene/characterConfig';
+import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_MHA, type CharacterConfig } from '../scene/characterConfig';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import './comparison.css';
 
@@ -20,6 +20,57 @@ type Outfit = { id: string; name: string; hair: string; color: string; clothing:
 const makeOutfit = (top: LaraTopId = 'native', bottom: LaraBottomId = 'native'): Outfit => ({ id: crypto.randomUUID(), name: 'Tenue', hair: 'original', color: 'naturel', clothing: { laraTop: top, laraBottom: bottom, laraHoodieZip: 'closed', laraShoes: true, laraSocks: false, laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: true } });
 const nativeModel = findCharacter('native')!;
 const makeHumanModels = [LARA_MHA, LARA_GEMINI_4_NEON_XHIGHT_MKA] as const;
+
+interface ModelComparisonCardSpec {
+  id: string;
+  label: string;
+  badge: string;
+  model: CharacterConfig;
+  isLaraStyle: boolean;
+  defaultHair: string;
+}
+
+interface ModelComparisonRow {
+  id: string;
+  title: string;
+  cards: readonly ModelComparisonCardSpec[];
+}
+
+function requireCharacter(id: string): CharacterConfig {
+  const found = findCharacter(id);
+  if (!found) throw new Error(`Unknown character "${id}" in model comparison`);
+  return found;
+}
+
+const MODEL_COMPARISON_ROWS: readonly ModelComparisonRow[] = [
+  {
+    id: 'laras',
+    title: 'Laras · Référence & MakeHuman',
+    cards: [
+      { id: 'body-native', label: 'Lara Native', badge: 'Référence', model: nativeModel, isLaraStyle: true, defaultHair: 'original' },
+      { id: LARA_MHA.id, label: LARA_MHA.name, badge: 'MakeHuman', model: LARA_MHA, isLaraStyle: true, defaultHair: 'hair_lara_native' },
+      { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, label: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, badge: 'MakeHuman', model: LARA_GEMINI_4_NEON_XHIGHT_MKA, isLaraStyle: true, defaultHair: 'hair_lara_native' },
+    ],
+  },
+  {
+    id: 'rigs-and-female',
+    title: 'Rigs de référence & Lucia habillée',
+    cards: [
+      { id: 'xbot', label: 'Xbot', badge: 'Mixamo', model: requireCharacter('xbot'), isLaraStyle: false, defaultHair: 'original' },
+      { id: 'mannequin', label: 'Mannequin', badge: 'Mixamo', model: requireCharacter('mannequin'), isLaraStyle: false, defaultHair: 'original' },
+      { id: 'lucia', label: 'Lucia habillée', badge: 'GTA VI', model: requireCharacter('lucia'), isLaraStyle: false, defaultHair: 'original' },
+    ],
+  },
+  {
+    id: 'male-characters',
+    title: 'Personnages masculins',
+    cards: [
+      { id: 'james', label: 'James', badge: 'Mixamo', model: requireCharacter('james'), isLaraStyle: false, defaultHair: 'original' },
+      { id: 'david', label: 'David', badge: 'Mixamo', model: requireCharacter('david'), isLaraStyle: false, defaultHair: 'original' },
+      { id: 'alex', label: 'Alex', badge: 'Mixamo', model: requireCharacter('alex'), isLaraStyle: false, defaultHair: 'original' },
+    ],
+  },
+];
 const NUDE_MODEL_CLOTHING: PreviewOutfit = {
   laraTop: 'none', laraBottom: 'none', laraHoodieZip: 'closed', laraShoes: false, laraSocks: false,
   laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: false,
@@ -286,6 +337,10 @@ export function LaraOutfitComparison() {
     () => ({ ...modelClothing, characterWireframe: wireframe }),
     [modelClothing, wireframe],
   );
+  const nonLaraPreviewOutfit = useMemo<PreviewOutfit>(
+    () => ({ characterWireframe: wireframe }),
+    [wireframe],
+  );
   const activeModelTopSpec = MODEL_GLB_TOP_SPECS.find(spec => spec.id === modelClothing.laraTop);
   const isModelNude = modelClothing.laraTop === 'none' && modelClothing.laraBottom === 'none' && !modelClothing.laraSneakers && !modelClothing.laraSocks;
   const updateModelClothing = (change: Partial<PreviewOutfit>) => setModelClothing(prev => ({ ...prev, ...change }));
@@ -530,76 +585,87 @@ export function LaraOutfitComparison() {
         <a className="btn btn-outline-secondary" href="/">Retour au studio</a>
       </div>
     </header>
-    <section className="card mb-3"><div className="card-body d-flex flex-wrap gap-3 align-items-end">
-      <label className="small">Rechercher une animation<input className="form-control form-control-sm" value={search} onChange={e => setSearch(e.target.value)} /></label>
-      <Select label="Animation commune" value={animation} options={WALKER_ANIM_OPTIONS.filter(o => o.value === animation || o.label.toLowerCase().includes(search.toLowerCase())).map(o => ({ id: o.value, label: o.label }))} onChange={selectAnimation} />
-      <div className="btn-group btn-group-sm" role="group" aria-label="Animations rapides">
-        {QUICK_ANIM_PRESETS.map(preset => (
-          <button
-            key={preset.id}
-            type="button"
-            className={`btn ${animation === preset.id ? 'btn-primary' : 'btn-outline-secondary'}`}
-            aria-pressed={animation === preset.id}
-            onClick={() => selectAnimation(preset.id)}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-      <button type="button" className="btn btn-outline-primary btn-sm" title="Animation aléatoire (D)" onClick={pickRandomAnimation}>Animation au hasard <kbd className="ms-1 small">D</kbd></button>
-      <button className="btn btn-primary btn-sm" title="Lecture / Pause (Espace)" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Lecture'}</button>
-      <button className="btn btn-outline-secondary btn-sm" title="Image précédente (←)" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button><button className="btn btn-outline-secondary btn-sm" title="Image suivante (→)" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
-      <Select label="Vitesse" value={String(speed)} options={[.25, .5, 1, 2].map(s => ({ id: String(s), label: `${s}×` }))} onChange={s => setSpeed(Number(s))} />
-      <label className="small" title="Mode filaire (touche W)"><input type="checkbox" className="form-check-input me-2" checked={wireframe} onChange={e => setWireframe(e.target.checked)} />Filaire</label>
-      <label className="small" title="Afficher ou masquer les squelettes (touche K)"><input type="checkbox" className="form-check-input me-2" checked={showSkeleton} onChange={e => { setShowSkeleton(e.target.checked); if (!e.target.checked) setSelectedBone(null); }} />Squelettes</label>
-      {compareModels && (
-        <div className="w-100 d-flex flex-wrap gap-2 align-items-end pt-2 border-top">
-          <div className="form-check form-switch mb-1 me-2" title="Interchanger la tête MakeHuman de lara-mha et lara-gemini-4-neon-xhight-mka avec la tête de Lara Native">
-            <input
-              id="toggle-native-head"
-              type="checkbox"
-              role="switch"
-              className="form-check-input"
-              checked={useNativeHead}
-              onChange={e => setUseNativeHead(e.target.checked)}
-            />
-            <label className="form-check-label small fw-semibold" htmlFor="toggle-native-head">Tête Lara Native</label>
-          </div>
-          <button type="button" className="btn btn-primary btn-sm" title="Tenue aléatoire (Alt+R)" onClick={randomizeOutfitAction}>Tenue au hasard <kbd className="ms-1 small">Alt+R</kbd></button>
-          <button type="button" className="btn btn-outline-secondary btn-sm" title="Déshabiller / rhabiller (Alt+X)" disabled={isModelNude} onClick={() => setModelClothing(NUDE_MODEL_CLOTHING)}>Nu</button>
-          <Select
-            label="Haut commun"
-            value={modelClothing.laraTop ?? 'none'}
-            options={MODEL_TOP_OPTIONS}
-            onChange={s => updateModelClothing({
-              laraTop: s as LaraTopId,
-              ...(isOnePieceTop(s as LaraTopId) && s !== 'body-native-red' ? { laraBottom: 'none' } : {}),
-            })}
-          />
-          <Select
-            label="Bas commun"
-            value={modelClothing.laraBottom ?? 'none'}
-            options={MODEL_BOTTOM_OPTIONS}
-            onChange={s => updateModelClothing({ laraBottom: s as LaraBottomId })}
-          />
-          {activeModelTopSpec?.hasZipStates && (
-            <Select
-              label="Fermeture"
-              value={modelClothing.laraHoodieZip ?? 'closed'}
-              options={LARA_HOODIE_ZIP_OPTIONS}
-              onChange={s => updateModelClothing({ laraHoodieZip: s as PreviewOutfit['laraHoodieZip'] })}
-            />
-          )}
-          <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSocks)} onChange={e => updateModelClothing({ laraSocks: e.target.checked })} />Chaussettes</label>
-          <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSneakers)} onChange={e => updateModelClothing({ laraSneakers: e.target.checked })} />Baskets</label>
-          <div className="vr d-none d-md-block mx-1 align-self-stretch" />
-          <button type="button" className="btn btn-outline-primary btn-sm" title="Coupe et couleur aléatoires (C)" onClick={pickRandomHair}>Coupe au hasard <kbd className="ms-1 small">C</kbd></button>
-          <Select label="Coiffure" value={modelHaircut} options={modelHaircutOptions} onChange={setModelHaircut} />
-          <Select label="Couleur" value={modelHairColor} options={hairColorIds.map(id => ({ id, label: id }))} onChange={setModelHairColor} />
+    <section className="card mb-2"><div className="card-body py-2 d-flex flex-column gap-2">
+      <div className="d-flex flex-wrap gap-2 align-items-end">
+        <label className="small">Rechercher une animation<input className="form-control form-control-sm" value={search} onChange={e => setSearch(e.target.value)} /></label>
+        <Select label="Animation commune" value={animation} options={WALKER_ANIM_OPTIONS.filter(o => o.value === animation || o.label.toLowerCase().includes(search.toLowerCase())).map(o => ({ id: o.value, label: o.label }))} onChange={selectAnimation} />
+        <div className="btn-group btn-group-sm" role="group" aria-label="Animations rapides">
+          {QUICK_ANIM_PRESETS.map(preset => (
+            <button
+              key={preset.id}
+              type="button"
+              className={`btn ${animation === preset.id ? 'btn-primary' : 'btn-outline-secondary'}`}
+              aria-pressed={animation === preset.id}
+              onClick={() => selectAnimation(preset.id)}
+            >
+              {preset.label}
+            </button>
+          ))}
         </div>
-      )}
+        <button type="button" className="btn btn-outline-primary btn-sm" title="Animation aléatoire (D)" onClick={pickRandomAnimation}>Animation au hasard <kbd className="ms-1 small">D</kbd></button>
+      </div>
+      <div className="d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" className="btn btn-primary btn-sm" title="Lecture / Pause (Espace)" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Lecture'}</button>
+        <button type="button" className="btn btn-outline-secondary btn-sm" title="Image précédente (←)" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button>
+        <button type="button" className="btn btn-outline-secondary btn-sm" title="Image suivante (→)" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
+        <label className="d-flex align-items-center gap-1 small mb-0">
+          Vitesse
+          <select className="form-select form-select-sm w-auto" value={String(speed)} onChange={e => setSpeed(Number(e.target.value))}>
+            {[.25, .5, 1, 2].map(s => <option key={s} value={String(s)}>{s}×</option>)}
+          </select>
+        </label>
+        <label className="small mb-0 ms-1" title="Mode filaire (touche W)"><input type="checkbox" className="form-check-input me-2" checked={wireframe} onChange={e => setWireframe(e.target.checked)} />Filaire</label>
+        <label className="small mb-0" title="Afficher ou masquer les squelettes (touche K)"><input type="checkbox" className="form-check-input me-2" checked={showSkeleton} onChange={e => { setShowSkeleton(e.target.checked); if (!e.target.checked) setSelectedBone(null); }} />Squelettes</label>
+      </div>
       <Timeline playback={playback} seek={seek} />
     </div></section>
+    {compareModels && (
+      <section className="card mb-3"><div className="card-body py-2 d-flex flex-wrap gap-2 align-items-end">
+        <span className="small fw-semibold text-secondary align-self-center me-1">Style Lara :</span>
+        <div className="form-check form-switch mb-1 me-2" title="Interchanger la tête MakeHuman de lara-mha et lara-gemini-4-neon-xhight-mka avec la tête de Lara Native">
+          <input
+            id="toggle-native-head"
+            type="checkbox"
+            role="switch"
+            className="form-check-input"
+            checked={useNativeHead}
+            onChange={e => setUseNativeHead(e.target.checked)}
+          />
+          <label className="form-check-label small fw-semibold" htmlFor="toggle-native-head">Tête Lara Native</label>
+        </div>
+        <button type="button" className="btn btn-primary btn-sm" title="Tenue aléatoire (Alt+R)" onClick={randomizeOutfitAction}>Tenue au hasard <kbd className="ms-1 small">Alt+R</kbd></button>
+        <button type="button" className="btn btn-outline-secondary btn-sm" title="Déshabiller / rhabiller (Alt+X)" disabled={isModelNude} onClick={() => setModelClothing(NUDE_MODEL_CLOTHING)}>Nu</button>
+        <Select
+          label="Haut commun"
+          value={modelClothing.laraTop ?? 'none'}
+          options={MODEL_TOP_OPTIONS}
+          onChange={s => updateModelClothing({
+            laraTop: s as LaraTopId,
+            ...(isOnePieceTop(s as LaraTopId) && s !== 'body-native-red' ? { laraBottom: 'none' } : {}),
+          })}
+        />
+        <Select
+          label="Bas commun"
+          value={modelClothing.laraBottom ?? 'none'}
+          options={MODEL_BOTTOM_OPTIONS}
+          onChange={s => updateModelClothing({ laraBottom: s as LaraBottomId })}
+        />
+        {activeModelTopSpec?.hasZipStates && (
+          <Select
+            label="Fermeture"
+            value={modelClothing.laraHoodieZip ?? 'closed'}
+            options={LARA_HOODIE_ZIP_OPTIONS}
+            onChange={s => updateModelClothing({ laraHoodieZip: s as PreviewOutfit['laraHoodieZip'] })}
+          />
+        )}
+        <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSocks)} onChange={e => updateModelClothing({ laraSocks: e.target.checked })} />Chaussettes</label>
+        <label className="small mb-1"><input type="checkbox" className="form-check-input me-2" checked={Boolean(modelClothing.laraSneakers)} onChange={e => updateModelClothing({ laraSneakers: e.target.checked })} />Baskets</label>
+        <div className="vr d-none d-md-block mx-1 align-self-stretch" />
+        <button type="button" className="btn btn-outline-primary btn-sm" title="Coupe et couleur aléatoires (C)" onClick={pickRandomHair}>Coupe au hasard <kbd className="ms-1 small">C</kbd></button>
+        <Select label="Coiffure" value={modelHaircut} options={modelHaircutOptions} onChange={setModelHaircut} />
+        <Select label="Couleur" value={modelHairColor} options={hairColorIds.map(id => ({ id, label: id }))} onChange={setModelHairColor} />
+      </div></section>
+    )}
     <div className="row g-3">{!compareModels && <aside className="col-12 col-xl-3"><section className="card"><div className="card-body d-flex flex-column gap-3">
       <h2 className="h5 mb-0">{outfits.length} tenues sur la grille</h2>
       <Select label="Tenue à modifier" value={selected} options={outfits.map((o, i) => ({ id: o.id, label: `${i + 1}. ${o.name}` }))} onChange={setSelected} />
@@ -736,83 +802,97 @@ export function LaraOutfitComparison() {
       {compareModels ? (
         <>
           <SharedModelClock playback={playback} playing={playing} speed={speed} time={time} />
-          <div className="lara-model-grid">
-            {displayed.map(o => {
-              const model = makeHumanModels.find(candidate => candidate.id === o.id) ?? nativeModel;
-              const galbeControl = galbeControls.find(entry => entry.model.id === model.id);
-              return (
-                <section key={o.id} className="card overflow-hidden" aria-label={o.name} data-model={model.id}>
-                  <div className="card-header d-flex justify-content-between align-items-center gap-2 py-2">
-                    <strong className="small text-truncate">{o.name}</strong>
-                    <span className="badge text-bg-light border text-secondary">{galbeControl ? 'MakeHuman' : 'Référence'}</span>
-                  </div>
-                  <div className="lara-model-card-viewport">
-                    <Canvas dpr={[1, 1.5]}>
-                      <color attach="background" args={['#202735']} />
-                      <ambientLight intensity={1.6} />
-                      <directionalLight position={[300, 500, 400]} intensity={2.5} />
-                      <directionalLight position={[-300, 200, -300]} intensity={1.5} />
-                      <SyncedModelCamera bus={cameraBus} projection={projection} />
-                      <Grid args={[160, 160]} cellSize={20} sectionSize={100} fadeDistance={10000} />
-                      <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
-                      <NavigationEnabledContext.Provider value={false}>
-                        <CharacterRuntimeProvider isPreview>
-                          <ModelError>
-                            <Suspense fallback={null}>
-                              <Character
-                                id={model.id}
-                                variant={model.variant}
-                                name={o.name}
-                                modelPath={model.path}
-                                isLara={model.isLara !== false}
-                                targetHeight={model.height}
-                                isActive={false}
-                                isPreview
-                                isGridPartner
-                                instanceId={o.id}
-                                characterAnim={animation}
-                                previewPlayback={playback}
-                                previewOutfit={modelPreviewOutfit}
-                                previewHaircut={o.hair}
-                                previewHairColor={o.color}
-                                useNativeHead={useNativeHead}
-                                previewMorph={morphByModelId[model.id]}
-                                previewPosition={[0, 0, 0]}
-                                previewRotationY={0}
+          <div className="d-flex flex-column gap-3">
+            {MODEL_COMPARISON_ROWS.map(row => (
+              <div key={row.id} className="d-flex flex-column gap-2">
+                <h2 className="h6 text-secondary mb-0">{row.title}</h2>
+                <div className="lara-model-grid">
+                  {row.cards.map(card => {
+                    const { model } = card;
+                    const galbeControl = galbeControls.find(entry => entry.model.id === model.id);
+                    const cardHair = card.isLaraStyle
+                      ? (modelHaircut === 'original' ? card.defaultHair : modelHaircut)
+                      : 'original';
+                    const cardHairColor = card.isLaraStyle ? modelHairColor : 'naturel';
+                    const cardHeightLabel = `${model.height.toFixed(1).replace('.', ',')} cm`;
+                    return (
+                      <section key={card.id} className="card overflow-hidden" aria-label={card.label} data-model={model.id}>
+                        <div className="card-header d-flex justify-content-between align-items-center gap-2 py-2">
+                          <strong className="small text-truncate">{card.label}</strong>
+                          <span className="badge text-bg-light border text-secondary">{card.badge}</span>
+                        </div>
+                        <div className="lara-model-card-viewport">
+                          <Canvas dpr={[1, 1.5]}>
+                            <color attach="background" args={['#202735']} />
+                            <ambientLight intensity={1.6} />
+                            <directionalLight position={[300, 500, 400]} intensity={2.5} />
+                            <directionalLight position={[-300, 200, -300]} intensity={1.5} />
+                            <SyncedModelCamera bus={cameraBus} projection={projection} />
+                            <Grid args={[160, 160]} cellSize={20} sectionSize={100} fadeDistance={10000} />
+                            <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
+                            <NavigationEnabledContext.Provider value={false}>
+                              <CharacterRuntimeProvider isPreview>
+                                <ModelError>
+                                  <Suspense fallback={null}>
+                                    <Character
+                                      id={model.id}
+                                      variant={model.variant}
+                                      name={card.label}
+                                      modelPath={model.path}
+                                      isLara={model.isLara !== false}
+                                      targetHeight={model.height}
+                                      isActive={false}
+                                      isPreview
+                                      isGridPartner
+                                      instanceId={card.id}
+                                      characterAnim={animation}
+                                      previewPlayback={playback}
+                                      previewOutfit={card.isLaraStyle ? modelPreviewOutfit : nonLaraPreviewOutfit}
+                                      previewHaircut={cardHair}
+                                      previewHairColor={cardHairColor}
+                                      useNativeHead={card.isLaraStyle && useNativeHead}
+                                      previewMorph={morphByModelId[model.id]}
+                                      previewPosition={[0, 0, 0]}
+                                      previewRotationY={0}
+                                    />
+                                  </Suspense>
+                                </ModelError>
+                              </CharacterRuntimeProvider>
+                            </NavigationEnabledContext.Provider>
+                          </Canvas>
+                        </div>
+                        <div className="card-footer py-2">
+                          {galbeControl ? (
+                            <label className="small d-flex flex-column gap-1 mb-0">
+                              <span className="d-flex justify-content-between">
+                                <span>Galbe</span>
+                                <span className="text-secondary">{galbeControl.value === 0 ? 'Naturel' : galbeControl.value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(galbeControl.value * 100)} %`}</span>
+                              </span>
+                              <input
+                                aria-label={`Galbe ${galbeControl.model.name}`}
+                                aria-valuetext={galbeControl.value === 0 ? 'Naturel' : galbeControl.value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(galbeControl.value * 100)} %`}
+                                className="form-range mb-0"
+                                type="range"
+                                min={0}
+                                max={1}
+                                step={0.01}
+                                value={galbeControl.value}
+                                onChange={e => galbeControl.onChange(Number(e.target.value))}
                               />
-                            </Suspense>
-                          </ModelError>
-                        </CharacterRuntimeProvider>
-                      </NavigationEnabledContext.Provider>
-                    </Canvas>
-                  </div>
-                  <div className="card-footer py-2">
-                    {galbeControl ? (
-                      <label className="small d-flex flex-column gap-1 mb-0">
-                        <span className="d-flex justify-content-between">
-                          <span>Galbe</span>
-                          <span className="text-secondary">{galbeControl.value === 0 ? 'Naturel' : galbeControl.value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(galbeControl.value * 100)} %`}</span>
-                        </span>
-                        <input
-                          aria-label={`Galbe ${galbeControl.model.name}`}
-                          aria-valuetext={galbeControl.value === 0 ? 'Naturel' : galbeControl.value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(galbeControl.value * 100)} %`}
-                          className="form-range mb-0"
-                          type="range"
-                          min={0}
-                          max={1}
-                          step={0.01}
-                          value={galbeControl.value}
-                          onChange={e => galbeControl.onChange(Number(e.target.value))}
-                        />
-                        <span className="d-flex justify-content-between text-secondary"><span>Naturel</span><span>Classic 2</span></span>
-                      </label>
-                    ) : (
-                      <span className="small text-secondary">Silhouette de référence · 173,4 cm</span>
-                    )}
-                  </div>
-                </section>
-              );
-            })}
+                              <span className="d-flex justify-content-between text-secondary"><span>Naturel</span><span>Classic 2</span></span>
+                            </label>
+                          ) : (
+                            <span className="small text-secondary">
+                              {card.id === 'body-native' ? `Silhouette de référence · ${cardHeightLabel}` : `${cardHeightLabel} · ${model.path.split('/').pop()}`}
+                            </span>
+                          )}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </>
       ) : (
