@@ -393,7 +393,7 @@ export function LaraOutfitComparison() {
   const compareModels = new URLSearchParams(location.search).get('models') === '1';
   const [animation, setAnimation] = useState(compareModels ? 't-pose' : 'idle'), [playing, setPlaying] = useState(true), [speed, setSpeed] = useState(1), [wireframe, setWireframe] = useState(false), [showSkeleton, setShowSkeleton] = useState(() => new URLSearchParams(location.search).get('skeleton') === '1'), [selectedBone, setSelectedBone] = useState<string | null>(null), [angle, setAngle] = useState(0), [search, setSearch] = useState('');
   const [projection, setProjection] = useState<CameraProjection>(() => new URLSearchParams(location.search).get('proj') === 'ortho' ? 'ortho' : 'persp');
-  const [useNativeHead, setUseNativeHead] = useState(() => new URLSearchParams(location.search).get('nativeHead') === '1');
+  const [useNativeHead, setUseNativeHead] = useState(() => new URLSearchParams(location.search).get('nativeHead') !== '0');
   const [modelHaircut, setModelHaircut] = useState<string>('original');
   const [modelHairColor, setModelHairColor] = useState<string>('naturel');
   const [astraClassic, setAstraClassic] = useState(0);
