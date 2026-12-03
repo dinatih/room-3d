@@ -1,6 +1,7 @@
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, Grid } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { WIGS_ITEMS } from '../inventory/inventoryData';
 import type { LaraTopId, LaraBottomId } from '../scene/character/laraOutfits';
 import { Character } from '../scene/character/Character';
@@ -56,6 +57,89 @@ function pickRandomModelClothing(previous: PreviewOutfit): PreviewOutfit {
     laraSneakers,
     laraSocks,
   };
+}
+
+const QUICK_ANIM_PRESETS = [
+  { id: 't-pose', label: 'T-Pose' },
+  { id: 'a-pose', label: 'A-Pose' },
+  { id: 'idle', label: 'Idle' },
+  { id: 'skinning-test', label: 'Skinning Test' },
+] as const;
+
+type ModelCameraPose = {
+  target: [number, number, number];
+  offset: [number, number, number];
+};
+
+const FULL_BODY_TARGET: [number, number, number] = [0, 88, 0];
+const BUST_TARGET: [number, number, number] = [0, 132, 0];
+const FULL_BODY_DISTANCE = 430;
+const BUST_DISTANCE = 175;
+const INITIAL_MODEL_CAMERA: ModelCameraPose = {
+  target: [...FULL_BODY_TARGET],
+  offset: [0, 0, FULL_BODY_DISTANCE],
+};
+
+function SyncedModelCamera({ pose, onChange }: { pose: ModelCameraPose; onChange: (pose: ModelCameraPose) => void }) {
+  const { camera } = useThree();
+  const controls = useRef<OrbitControlsImpl>(null);
+  const applying = useRef(false);
+
+  useEffect(() => {
+    camera.layers.enableAll();
+  }, [camera]);
+
+  useLayoutEffect(() => {
+    const orbit = controls.current;
+    if (!orbit) return;
+    applying.current = true;
+    orbit.target.set(...pose.target);
+    camera.position.set(
+      pose.target[0] + pose.offset[0],
+      pose.target[1] + pose.offset[1],
+      pose.target[2] + pose.offset[2],
+    );
+    camera.lookAt(orbit.target);
+    orbit.update();
+    applying.current = false;
+  }, [pose, camera]);
+
+  return (
+    <OrbitControls
+      ref={controls}
+      makeDefault
+      enableDamping={false}
+      onChange={() => {
+        if (applying.current || !controls.current) return;
+        const target = controls.current.target;
+        const offset = camera.position.clone().sub(target);
+        onChange({
+          target: [target.x, target.y, target.z],
+          offset: [offset.x, offset.y, offset.z],
+        });
+      }}
+    />
+  );
+}
+
+function SharedModelClock({ playback, playing, speed, time }: { playback: PreviewPlayback; playing: boolean; speed: number; time: { current: number } }) {
+  useEffect(() => {
+    let previous = performance.now();
+    let frameId = 0;
+    const step = (now: number) => {
+      const delta = Math.min((now - previous) / 1000, 0.1);
+      previous = now;
+      if (playing && playback.ready && playback.duration > 0) {
+        time.current = (time.current + delta * speed) % playback.duration;
+      }
+      playback.time = time.current;
+      playback.playing = playing;
+      frameId = requestAnimationFrame(step);
+    };
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  }, [playback, playing, speed, time]);
+  return null;
 }
 
 const bodyReferences: Outfit[] = [
@@ -118,6 +202,7 @@ export function LaraOutfitComparison() {
   const [mhaClassic, setMhaClassic] = useState(0);
   const [g4nClassic, setG4nClassic] = useState(0);
   const [chestView, setChestView] = useState(false);
+  const [cameraPose, setCameraPose] = useState<ModelCameraPose>(INITIAL_MODEL_CAMERA);
   const [modelClothing, setModelClothing] = useState<PreviewOutfit>(NUDE_MODEL_CLOTHING);
   const activeModelTopSpec = MODEL_GLB_TOP_SPECS.find(spec => spec.id === modelClothing.laraTop);
   const isModelNude = modelClothing.laraTop === 'none' && modelClothing.laraBottom === 'none' && !modelClothing.laraSneakers && !modelClothing.laraSocks;
@@ -152,14 +237,44 @@ export function LaraOutfitComparison() {
     () => WALKER_ANIM_OPTIONS.filter(o => o.label.toLowerCase().includes(search.toLowerCase())),
     [search],
   );
+  const selectAnimation = (id: string) => {
+    setAnimation(id);
+    time.current = 0;
+    setPlaying(true);
+  };
+  const setModelViewAngle = (radians: number) => {
+    setCameraPose(prev => {
+      const dist = Math.max(50, Math.hypot(...prev.offset));
+      return {
+        target: [...prev.target],
+        offset: [Math.sin(radians) * dist, 0, Math.cos(radians) * dist],
+      };
+    });
+  };
+  const toggleModelChestView = () => {
+    const next = !chestView;
+    setChestView(next);
+    setCameraPose(prev => {
+      const horiz = Math.hypot(prev.offset[0], prev.offset[2]);
+      const dirX = horiz > 1e-3 ? prev.offset[0] / horiz : 0;
+      const dirZ = horiz > 1e-3 ? prev.offset[2] / horiz : 1;
+      const dist = next ? BUST_DISTANCE : FULL_BODY_DISTANCE;
+      return {
+        target: [...(next ? BUST_TARGET : FULL_BODY_TARGET)],
+        offset: [dirX * dist, 0, dirZ * dist],
+      };
+    });
+  };
+  const resetModelCamera = () => {
+    setChestView(false);
+    setCameraPose({ target: [...FULL_BODY_TARGET], offset: [0, 0, FULL_BODY_DISTANCE] });
+  };
   const pickRandomAnimation = () => {
     const basePool = filteredAnimations.length ? filteredAnimations : WALKER_ANIM_OPTIONS;
     const dynamicPool = basePool.filter(o => o.value !== 't-pose' && o.value !== 'a-pose');
     const pool = (dynamicPool.length ? dynamicPool : basePool).filter(o => o.value !== animation);
     if (!pool.length) return;
-    setAnimation(pickRandomItem(pool).value);
-    time.current = 0;
-    setPlaying(true);
+    selectAnimation(pickRandomItem(pool).value);
   };
   return <main className="container-fluid p-3 lara-comparison">
     <header className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -177,30 +292,26 @@ export function LaraOutfitComparison() {
     </header>
     <section className="card mb-3"><div className="card-body d-flex flex-wrap gap-3 align-items-end">
       <label className="small">Rechercher une animation<input className="form-control form-control-sm" value={search} onChange={e => setSearch(e.target.value)} /></label>
-      <Select label="Animation commune" value={animation} options={WALKER_ANIM_OPTIONS.filter(o => o.value === animation || o.label.toLowerCase().includes(search.toLowerCase())).map(o => ({ id: o.value, label: o.label }))} onChange={s => { setAnimation(s); time.current = 0; }} />
+      <Select label="Animation commune" value={animation} options={WALKER_ANIM_OPTIONS.filter(o => o.value === animation || o.label.toLowerCase().includes(search.toLowerCase())).map(o => ({ id: o.value, label: o.label }))} onChange={selectAnimation} />
+      <div className="btn-group btn-group-sm" role="group" aria-label="Animations rapides">
+        {QUICK_ANIM_PRESETS.map(preset => (
+          <button
+            key={preset.id}
+            type="button"
+            className={`btn ${animation === preset.id ? 'btn-primary' : 'btn-outline-secondary'}`}
+            aria-pressed={animation === preset.id}
+            onClick={() => selectAnimation(preset.id)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
       <button type="button" className="btn btn-outline-primary btn-sm" onClick={pickRandomAnimation}>Animation au hasard</button>
       <button className="btn btn-primary btn-sm" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Lecture'}</button>
       <button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button><button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
       <Select label="Vitesse" value={String(speed)} options={[.25, .5, 1, 2].map(s => ({ id: String(s), label: `${s}×` }))} onChange={s => setSpeed(Number(s))} />
       <label className="small"><input type="checkbox" className="form-check-input me-2" checked={wireframe} onChange={e => setWireframe(e.target.checked)} />Filaire</label>
       <label className="small" title="Afficher ou masquer les squelettes (touche K)"><input type="checkbox" className="form-check-input me-2" checked={showSkeleton} onChange={e => { setShowSkeleton(e.target.checked); if (!e.target.checked) setSelectedBone(null); }} />Squelettes</label>
-      {compareModels && galbeControls.map(({ model, value, onChange }) => (
-        <label key={model.id} className="small d-flex flex-column gap-1">
-          Galbe {model.name}
-          <input
-            aria-label={`Galbe ${model.name}`}
-            aria-valuetext={value === 0 ? 'Naturel' : value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(value * 100)} %`}
-            className="form-range mb-0"
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={value}
-            onChange={e => onChange(Number(e.target.value))}
-          />
-          <span className="d-flex justify-content-between gap-3 text-secondary"><span>Naturel</span><span>Classic 2</span></span>
-        </label>
-      ))}
       {compareModels && (
         <div className="w-100 d-flex flex-wrap gap-2 align-items-end pt-2 border-top">
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setModelClothing(prev => pickRandomModelClothing(prev))}>Tenue au hasard</button>
@@ -326,33 +437,129 @@ export function LaraOutfitComparison() {
     </div></section></aside>}
     <section className={compareModels ? 'col-12' : 'col-12 col-xl-9'}>
       <div className="d-flex flex-wrap gap-2 mb-2">
-        {[['Face', 0], ['Profil', Math.PI / 2], ['Dos', Math.PI], ['Trois-quarts', Math.PI / 4]].map(([label, value]) => <button key={label} className="btn btn-sm btn-outline-secondary" onClick={() => setAngle(Number(value))}>{label}</button>)}
-        {compareModels && <button className={`btn btn-sm ${chestView ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={chestView} onClick={() => setChestView(!chestView)}>Bustes</button>}
+        {[['Face', 0], ['Profil', Math.PI / 2], ['Dos', Math.PI], ['Trois-quarts', Math.PI / 4]].map(([label, value]) => (
+          <button
+            key={label}
+            type="button"
+            className="btn btn-sm btn-outline-secondary"
+            onClick={() => (compareModels ? setModelViewAngle(Number(value)) : setAngle(Number(value)))}
+          >
+            {label}
+          </button>
+        ))}
+        {compareModels && (
+          <>
+            <button type="button" className={`btn btn-sm ${chestView ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={chestView} onClick={toggleModelChestView}>Bustes</button>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={resetModelCamera}>Recadrer</button>
+          </>
+        )}
         {showSkeleton && selectedBone && <span className="badge text-bg-info align-self-center font-monospace">Os : {selectedBone}</span>}
-        <span className="small text-secondary align-self-center">Souris : tourner · molette : zoom{compareModels ? '' : ' · cliquer sur un nom pour modifier'}</span>
+        <span className="small text-secondary align-self-center">
+          {compareModels ? 'Caméras liées · souris : tourner · clic droit : déplacer · molette : zoom' : 'Souris : tourner · molette : zoom · cliquer sur un nom pour modifier'}
+        </span>
       </div>
-      {compareModels && <div className="d-flex justify-content-around mb-2 small fw-semibold">
-        {bodyReferences.map(model => <span key={model.id}>{model.name}</span>)}
-      </div>}
-      <div className={`lara-outfit-viewport rounded border ${compareModels ? 'lara-model-viewport' : ''}`}><Canvas camera={{ position: [0, 450, 700], near: 1, far: 20000, ...(compareModels ? { fov: 16 } : {}) }}>
-        <CameraLayers width={cameraWidth} rows={rows} framing={framing} centerY={centerY} /><color attach="background" args={['#202735']} /><ambientLight intensity={1.6} /><directionalLight position={[300, 500, 400]} intensity={2.5} /><directionalLight position={[-300, 200, -300]} intensity={1.5} />
-        <OrbitControls makeDefault target={[0, centerY, 0]} />
-        <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
-        <Clock playback={playback} playing={playing} speed={speed} time={time} />
-        <NavigationEnabledContext.Provider value={false}><CharacterRuntimeProvider isPreview>{displayed.map((o, i) => {
-          const model = makeHumanModels.find(candidate => candidate.id === o.id) ?? nativeModel;
-          return <group key={o.id} position={[(i % columns - (columns - 1) / 2) * spacing, ((rows - 1) / 2 - Math.floor(i / columns)) * 240, 0]}>
-            <Grid args={[compareModels ? 170 : 200, 180]} cellSize={20} sectionSize={100} fadeDistance={10000} />
-            {!compareModels && <Html position={[0, 200, 0]} center><button className={`btn btn-sm text-nowrap ${selected === o.id ? 'btn-primary' : 'btn-light'}`} title={o.name} onClick={() => setSelected(o.id)}>{i + 1}. {o.name.split(' · ')[0].replace(/^Bas maillot /, '')}{o.name.includes(' · ') && <span className="d-block small">{o.name.split(' · ').slice(1).join(' · ')}</span>}</button></Html>}
-            <ModelError><Suspense fallback={compareModels ? null : <Html center><span className="badge bg-secondary">Chargement…</span></Html>}>
-              <Character id={model.id} variant={model.variant} name={o.name} modelPath={model.path} isLara={model.isLara !== false} targetHeight={model.height}
-                isActive={false} isPreview isGridPartner instanceId={o.id} characterAnim={animation} previewPlayback={playback}
-                previewOutfit={{ ...o.clothing, characterWireframe: wireframe }} previewHaircut={o.hair} previewHairColor={o.color}
-                previewMorph={morphByModelId[model.id]} previewPosition={[0, 0, 0]} previewRotationY={angle} />
-            </Suspense></ModelError>
-          </group>;
-        })}</CharacterRuntimeProvider></NavigationEnabledContext.Provider>
-      </Canvas></div>
+      {compareModels ? (
+        <>
+          <SharedModelClock playback={playback} playing={playing} speed={speed} time={time} />
+          <div className="lara-model-grid">
+            {displayed.map(o => {
+              const model = makeHumanModels.find(candidate => candidate.id === o.id) ?? nativeModel;
+              const galbeControl = galbeControls.find(entry => entry.model.id === model.id);
+              return (
+                <section key={o.id} className="card overflow-hidden" aria-label={o.name} data-model={model.id}>
+                  <div className="card-header d-flex justify-content-between align-items-center gap-2 py-2">
+                    <strong className="small text-truncate">{o.name}</strong>
+                    <span className="badge text-bg-light border text-secondary">{galbeControl ? 'MakeHuman' : 'Référence'}</span>
+                  </div>
+                  <div className="lara-model-card-viewport">
+                    <Canvas camera={{ position: [0, FULL_BODY_TARGET[1], FULL_BODY_DISTANCE], fov: 28, near: 1, far: 10000 }} dpr={[1, 1.5]}>
+                      <color attach="background" args={['#202735']} />
+                      <ambientLight intensity={1.6} />
+                      <directionalLight position={[300, 500, 400]} intensity={2.5} />
+                      <directionalLight position={[-300, 200, -300]} intensity={1.5} />
+                      <SyncedModelCamera pose={cameraPose} onChange={setCameraPose} />
+                      <Grid args={[160, 160]} cellSize={20} sectionSize={100} fadeDistance={10000} />
+                      <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
+                      <NavigationEnabledContext.Provider value={false}>
+                        <CharacterRuntimeProvider isPreview>
+                          <ModelError>
+                            <Suspense fallback={null}>
+                              <Character
+                                id={model.id}
+                                variant={model.variant}
+                                name={o.name}
+                                modelPath={model.path}
+                                isLara={model.isLara !== false}
+                                targetHeight={model.height}
+                                isActive={false}
+                                isPreview
+                                isGridPartner
+                                instanceId={o.id}
+                                characterAnim={animation}
+                                previewPlayback={playback}
+                                previewOutfit={{ ...o.clothing, characterWireframe: wireframe }}
+                                previewHaircut={o.hair}
+                                previewHairColor={o.color}
+                                previewMorph={morphByModelId[model.id]}
+                                previewPosition={[0, 0, 0]}
+                                previewRotationY={0}
+                              />
+                            </Suspense>
+                          </ModelError>
+                        </CharacterRuntimeProvider>
+                      </NavigationEnabledContext.Provider>
+                    </Canvas>
+                  </div>
+                  <div className="card-footer py-2">
+                    {galbeControl ? (
+                      <label className="small d-flex flex-column gap-1 mb-0">
+                        <span className="d-flex justify-content-between">
+                          <span>Galbe</span>
+                          <span className="text-secondary">{galbeControl.value === 0 ? 'Naturel' : galbeControl.value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(galbeControl.value * 100)} %`}</span>
+                        </span>
+                        <input
+                          aria-label={`Galbe ${galbeControl.model.name}`}
+                          aria-valuetext={galbeControl.value === 0 ? 'Naturel' : galbeControl.value === 1 ? 'Classic 2' : `Classic 2 · ${Math.round(galbeControl.value * 100)} %`}
+                          className="form-range mb-0"
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={galbeControl.value}
+                          onChange={e => galbeControl.onChange(Number(e.target.value))}
+                        />
+                        <span className="d-flex justify-content-between text-secondary"><span>Naturel</span><span>Classic 2</span></span>
+                      </label>
+                    ) : (
+                      <span className="small text-secondary">Silhouette de référence · 173,4 cm</span>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="lara-outfit-viewport rounded border"><Canvas camera={{ position: [0, 450, 700], near: 1, far: 20000 }}>
+          <CameraLayers width={cameraWidth} rows={rows} framing={framing} centerY={centerY} /><color attach="background" args={['#202735']} /><ambientLight intensity={1.6} /><directionalLight position={[300, 500, 400]} intensity={2.5} /><directionalLight position={[-300, 200, -300]} intensity={1.5} />
+          <OrbitControls makeDefault target={[0, centerY, 0]} />
+          <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
+          <Clock playback={playback} playing={playing} speed={speed} time={time} />
+          <NavigationEnabledContext.Provider value={false}><CharacterRuntimeProvider isPreview>{displayed.map((o, i) => {
+            const model = makeHumanModels.find(candidate => candidate.id === o.id) ?? nativeModel;
+            return <group key={o.id} position={[(i % columns - (columns - 1) / 2) * spacing, ((rows - 1) / 2 - Math.floor(i / columns)) * 240, 0]}>
+              <Grid args={[200, 180]} cellSize={20} sectionSize={100} fadeDistance={10000} />
+              <Html position={[0, 200, 0]} center><button className={`btn btn-sm text-nowrap ${selected === o.id ? 'btn-primary' : 'btn-light'}`} title={o.name} onClick={() => setSelected(o.id)}>{i + 1}. {o.name.split(' · ')[0].replace(/^Bas maillot /, '')}{o.name.includes(' · ') && <span className="d-block small">{o.name.split(' · ').slice(1).join(' · ')}</span>}</button></Html>
+              <ModelError><Suspense fallback={<Html center><span className="badge bg-secondary">Chargement…</span></Html>}>
+                <Character id={model.id} variant={model.variant} name={o.name} modelPath={model.path} isLara={model.isLara !== false} targetHeight={model.height}
+                  isActive={false} isPreview isGridPartner instanceId={o.id} characterAnim={animation} previewPlayback={playback}
+                  previewOutfit={{ ...o.clothing, characterWireframe: wireframe }} previewHaircut={o.hair} previewHairColor={o.color}
+                  previewMorph={morphByModelId[model.id]} previewPosition={[0, 0, 0]} previewRotationY={angle} />
+              </Suspense></ModelError>
+            </group>;
+          })}</CharacterRuntimeProvider></NavigationEnabledContext.Provider>
+        </Canvas></div>
+      )}
     </section></div>
   </main>;
 }
