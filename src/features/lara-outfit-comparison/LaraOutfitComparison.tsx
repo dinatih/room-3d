@@ -148,6 +148,19 @@ export function LaraOutfitComparison() {
   const clothing = (change: PreviewOutfit) => update({ clothing: { ...current.clothing, ...change } });
   const add = (items: Outfit[]) => { setOutfits(list => [...list, ...items]); if (items.length) setSelected(items[0].id); };
   const seek = (t: number) => { setPlaying(false); time.current = Math.max(0, Math.min(playback.duration, t)); playback.time = time.current; };
+  const filteredAnimations = useMemo(
+    () => WALKER_ANIM_OPTIONS.filter(o => o.label.toLowerCase().includes(search.toLowerCase())),
+    [search],
+  );
+  const pickRandomAnimation = () => {
+    const basePool = filteredAnimations.length ? filteredAnimations : WALKER_ANIM_OPTIONS;
+    const dynamicPool = basePool.filter(o => o.value !== 't-pose' && o.value !== 'a-pose');
+    const pool = (dynamicPool.length ? dynamicPool : basePool).filter(o => o.value !== animation);
+    if (!pool.length) return;
+    setAnimation(pickRandomItem(pool).value);
+    time.current = 0;
+    setPlaying(true);
+  };
   return <main className="container-fluid p-3 lara-comparison">
     <header className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <div>
@@ -165,6 +178,7 @@ export function LaraOutfitComparison() {
     <section className="card mb-3"><div className="card-body d-flex flex-wrap gap-3 align-items-end">
       <label className="small">Rechercher une animation<input className="form-control form-control-sm" value={search} onChange={e => setSearch(e.target.value)} /></label>
       <Select label="Animation commune" value={animation} options={WALKER_ANIM_OPTIONS.filter(o => o.value === animation || o.label.toLowerCase().includes(search.toLowerCase())).map(o => ({ id: o.value, label: o.label }))} onChange={s => { setAnimation(s); time.current = 0; }} />
+      <button type="button" className="btn btn-outline-primary btn-sm" onClick={pickRandomAnimation}>Animation au hasard</button>
       <button className="btn btn-primary btn-sm" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Lecture'}</button>
       <button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current - 1 / 30)}>Image précédente</button><button className="btn btn-outline-secondary btn-sm" onClick={() => seek(time.current + 1 / 30)}>Image suivante</button>
       <Select label="Vitesse" value={String(speed)} options={[.25, .5, 1, 2].map(s => ({ id: String(s), label: `${s}×` }))} onChange={s => setSpeed(Number(s))} />
