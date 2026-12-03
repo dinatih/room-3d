@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   SIMS4_PREFIX_LABELS,
+  resolveSims4DuoPartnerClip,
   type Sims4ActorPrefix,
   type Sims4CatalogClip,
 } from './sims4Types';
@@ -11,24 +12,28 @@ const PAGE_SIZE = 60;
 export interface Sims4CatalogPanelProps {
   activeClipName: string | null;
   onSelectClip: (clip: Sims4CatalogClip) => void;
+  onFilteredClipsChange?: (clips: Sims4CatalogClip[]) => void;
   hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
   compact?: boolean;
+  startOnBedDuos?: boolean;
   listMaxHeight?: string;
 }
 
 export function Sims4CatalogPanel({
   activeClipName,
   onSelectClip,
+  onFilteredClipsChange,
   hasObjectForClip,
   compact = false,
+  startOnBedDuos = false,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
-  const { clips, categories, prefixCounts, loading, error } = useSims4Catalog(true);
-  const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>('a');
-  const [category, setCategory] = useState<string>('all');
+  const { clips, clipNames, categories, prefixCounts, loading, error } = useSims4Catalog(true);
+  const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>(startOnBedDuos ? 'a2a' : 'a');
+  const [category, setCategory] = useState<string>(startOnBedDuos ? 'bed' : 'all');
   const [search, setSearch] = useState<string>('');
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
-  const [onlyWithObject, setOnlyWithObject] = useState<boolean>(false);
+  const [onlyWithObject, setOnlyWithObject] = useState<boolean>(startOnBedDuos);
   const [page, setPage] = useState<number>(0);
 
   const availableCategories = useMemo(() => {
@@ -50,6 +55,8 @@ export function Sims4CatalogPanel({
     return clips.filter((c) => {
       if (prefix !== 'all' && c.prefix !== prefix) return false;
       if (category !== 'all' && c.category !== category) return false;
+      if (prefix === 'a2a' && category === 'bed' &&
+          resolveSims4DuoPartnerClip(c.name, name => clipNames.has(name)) === c.name) return false;
       if (hideShortPoses && c.ticks <= 5) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (tokens.length > 0) {
@@ -58,7 +65,11 @@ export function Sims4CatalogPanel({
       }
       return true;
     });
-  }, [clips, prefix, category, hideShortPoses, onlyWithObject, hasObjectForClip, search]);
+  }, [clips, clipNames, prefix, category, hideShortPoses, onlyWithObject, hasObjectForClip, search]);
+
+  useEffect(() => {
+    onFilteredClipsChange?.(filtered);
+  }, [filtered, onFilteredClipsChange]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);

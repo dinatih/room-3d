@@ -313,7 +313,7 @@ def sample_quat_track(keys: Sequence[Tuple[int, Tuple[float, float, float, float
     return qslerp(q0, q1, a)
 
 
-def build_canonical_mixamo_rest(rig: Sims4Rig) -> Tuple[
+def build_canonical_mixamo_rest(rig: Sims4Rig, hips_source: str = "b__ROOT_bind__") -> Tuple[
     List[Tuple[float, float, float]],  # local translations in canonical T-pose (meters)
     Dict[str, Tuple[float, float, float, float]],  # Q_s4_tpose_world per Mixamo bone
     Dict[str, Tuple[float, float, float, float]],  # A_to_T rotations
@@ -340,6 +340,8 @@ def build_canonical_mixamo_rest(rig: Sims4Rig) -> Tuple[
     }
 
     for mix_name, _parent_name, s4_name, arm_side in MIXAMO_TO_SIMS4:
+        if mix_name == "mixamorig:Hips":
+            s4_name = hips_source
         bi = rig.index_by_name[s4_name]
         p = rest_wp[bi]
         r = rest_wr[bi]
@@ -365,6 +367,7 @@ def retarget_clip_to_mixamo(
     rig: Sims4Rig,
     clip: Sims4Clip,
     tpose_world_rot: Dict[str, Tuple[float, float, float, float]],
+    hips_source: str = "b__ROOT_bind__",
 ) -> Tuple[
     List[float],
     List[Tuple[float, float, float]],
@@ -395,7 +398,8 @@ def retarget_clip_to_mixamo(
 
     tpose_rot_inv = {name: qinv(q) for name, q in tpose_world_rot.items()}
     s4_idx_by_mix = {mix_name: rig.index_by_name[s4_name] for mix_name, _, s4_name, _ in MIXAMO_TO_SIMS4}
-    hips_idx = rig.index_by_name["b__ROOT_bind__"]
+    hips_idx = rig.index_by_name[hips_source]
+    s4_idx_by_mix["mixamorig:Hips"] = hips_idx
 
     # Rest local translations of facial bones in canonical parent frame (for motion threshold filtering)
     rest_wp, _ = compute_s4_fk(rig)

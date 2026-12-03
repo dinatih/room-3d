@@ -51,6 +51,13 @@ export interface Sims4PlaybackState {
   duration: number;
 }
 
+export interface Sims4PoseSample {
+  pelvisX: number;
+  forwardX: number;
+  torsoTop: number;
+  supportY: number;
+}
+
 export interface Sims4ReferenceCharacterProps {
   glbPath?: string;
   animationName: string | null;
@@ -70,7 +77,7 @@ export interface Sims4ReferenceCharacterProps {
   previewPlayback?: PreviewPlayback;
   onLoaded?: (info: Sims4LoadedInfo) => void;
   onClipLoading?: (loading: boolean) => void;
-  onPoseSample?: (sample: { pelvX: number; torsoFwdX: number }) => void;
+  onPoseSample?: (sample: Sims4PoseSample) => void;
   onError?: (message: string) => void;
 }
 
@@ -300,7 +307,7 @@ export function Sims4ReferenceCharacter({
       const dur = target.getClip().duration;
 
       if (onPoseSampleRef.current && rootGroup) {
-        // Sample mid-pose torso orientation once cleanly so dual-subroot bed clips align face-to-face
+        // Measure the authored pose in bed space, independently of the card's placement and scale.
         target.time = dur > 0 ? Math.min(0.6, dur * 0.4) : 0;
         mixer.update(0);
         rootGroup.updateMatrixWorld(true);
@@ -309,14 +316,24 @@ export function Sims4ReferenceCharacter({
         const head = rootGroup.getObjectByName('b__Head__');
         const pelv = rootGroup.getObjectByName('b__Pelvis__');
         if (lArm && rArm && head && pelv) {
-          lArm.getWorldPosition(_poseLArm);
-          rArm.getWorldPosition(_poseRArm);
-          head.getWorldPosition(_poseHead);
-          pelv.getWorldPosition(_posePelv);
+          rootGroup.worldToLocal(lArm.getWorldPosition(_poseLArm));
+          rootGroup.worldToLocal(rArm.getWorldPosition(_poseRArm));
+          rootGroup.worldToLocal(head.getWorldPosition(_poseHead));
+          rootGroup.worldToLocal(pelv.getWorldPosition(_posePelv));
           _poseRight.subVectors(_poseLArm, _poseRArm).normalize();
           _poseUp.subVectors(_poseHead, _posePelv).normalize();
           _poseFwd.crossVectors(_poseRight, _poseUp).normalize();
-          onPoseSampleRef.current({ pelvX: _posePelv.x, torsoFwdX: _poseFwd.x });
+          const supportY = Math.min(_poseLArm.y, _poseRArm.y, _poseHead.y, _posePelv.y,
+            ...['L_Calf', 'R_Calf', 'L_Foot', 'R_Foot'].map(name => {
+              const bone = rootGroup.getObjectByName(`b__${name}__`)!;
+              return rootGroup.worldToLocal(bone.getWorldPosition(new THREE.Vector3())).y;
+            }));
+          onPoseSampleRef.current({
+            pelvisX: _posePelv.x,
+            forwardX: _poseFwd.x,
+            torsoTop: Math.max(_poseLArm.y, _poseRArm.y, _poseHead.y, _posePelv.y),
+            supportY,
+          });
         }
       }
 

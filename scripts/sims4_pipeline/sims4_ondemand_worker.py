@@ -218,6 +218,8 @@ def main() -> int:
     )
     rig = parse_rig(rig_bytes)
     local_translations, tpose_world_rot, _ = build_canonical_mixamo_rest(rig)
+    bed_hips_source = "b__Pelvis__"
+    bed_translations, bed_tpose_rot, _ = build_canonical_mixamo_rest(rig, bed_hips_source)
 
     objects_idx_path = catalog_path.parent / "objects_index.json"
     objects_meta: Optional[Dict[str, Dict]] = None
@@ -283,9 +285,17 @@ def main() -> int:
                 if mode == "aurig":
                     nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)
                 elif mode == "mixamo":
-                    times, hips_pos, bone_rots, bone_pos = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
+                    if clip_name.startswith("a2a_bed_"):
+                        # The bed interaction rotates the anatomical pelvis independently of ROOT_bind.
+                        rest_positions = bed_translations
+                        times, hips_pos, bone_rots, bone_pos = retarget_clip_to_mixamo(
+                            rig, clip_obj, bed_tpose_rot, bed_hips_source
+                        )
+                    else:
+                        rest_positions = local_translations
+                        times, hips_pos, bone_rots, bone_pos = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
                     tmp_path = out_path.with_suffix(".glb.tmp")
-                    nbytes = write_mixamo_animation_glb(tmp_path, clip_name, local_translations, times, hips_pos, bone_rots, bone_pos)
+                    nbytes = write_mixamo_animation_glb(tmp_path, clip_name, rest_positions, times, hips_pos, bone_rots, bone_pos)
                     os.replace(tmp_path, out_path)
                 else:
                     raise ValueError(f"Invalid mode: {mode}")

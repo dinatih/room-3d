@@ -6,6 +6,7 @@ import type { Plugin } from 'vite';
 
 const CACHE_PREFIX = '/animations/sims4/cache/';
 const MIXAMO_CACHE_VERSION = 'mixamo-v2';
+const BED_DUO_CACHE_VERSION = 'mixamo-bed-v1';
 const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_[tf]\d+_-?\d+_\d+_\d+)\.glb$/;
@@ -142,7 +143,8 @@ export function sims4AnimationPlugin(): Plugin {
             : clipMatch![2] === '.aurig'
               ? 'aurig'
               : 'mixamo';
-        const outputDir = mode === 'mixamo' ? path.join(cacheDir, MIXAMO_CACHE_VERSION) : cacheDir;
+        const mixamoCache = targetKey.startsWith('a2a_bed_') ? BED_DUO_CACHE_VERSION : MIXAMO_CACHE_VERSION;
+        const outputDir = mode === 'mixamo' ? path.join(cacheDir, mixamoCache) : cacheDir;
         const outPath = path.join(outputDir, urlPath);
 
         let cacheHit = false;

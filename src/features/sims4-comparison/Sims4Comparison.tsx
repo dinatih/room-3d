@@ -15,7 +15,7 @@ import {
   type CharacterConfig,
 } from '../scene/characterConfig';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
-import { Sims4ReferenceCharacter, type Sims4PlaybackState } from './Sims4ReferenceCharacter';
+import { Sims4ReferenceCharacter, type Sims4PlaybackState, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { useSims4Catalog } from './useSims4Catalog';
@@ -26,6 +26,7 @@ import {
   createCameraSyncBus,
   type CameraProjection,
   type CameraSyncBus,
+  type SyncedCameraPose,
 } from './SyncedCardCamera';
 import {
   SIMS4_CATEGORY_LABELS,
@@ -49,6 +50,12 @@ import {
   type Sims4ReferenceMeta,
 } from './sims4Types';
 import './sims4Comparison.css';
+
+const DEFAULT_BED_DUO = 'a2a_bed_cuddle_asleep_loop1_x';
+const BED_CAMERA_POSE: SyncedCameraPose = { target: [0, 60, 0], offset: [390, 285, 390] };
+// bedDoubleC_01_set1 RIG: b__subroot__0/1 and the base of the pillow (_bind_DB_OpacityPanel_).
+const DOUBLE_BED_SIDE_CM = 38.6;
+const DOUBLE_BED_MATTRESS_CM = 53.7;
 
 const COMPARE_CHARACTER_IDS = [
   'native',
@@ -279,7 +286,7 @@ function StudioCardBody({
   partnerAnim,
   duoDistanceCm = 55,
   duoHasObject = false,
-  duoBedSubrootShift = false,
+  bedPlacement,
   objectKey = null,
   objectScale = 100,
 }: {
@@ -294,7 +301,7 @@ function StudioCardBody({
   partnerAnim?: string | null;
   duoDistanceCm?: number;
   duoHasObject?: boolean;
-  duoBedSubrootShift?: boolean;
+  bedPlacement?: { leadX: number; liftY: number };
   objectKey?: string | null;
   objectScale?: number;
 }) {
@@ -306,17 +313,12 @@ function StudioCardBody({
 
   const isDuo = Boolean(partnerModel && partnerAnim);
   const separateDuo = isDuo && !duoHasObject;
-  const bedShiftCm = duoBedSubrootShift ? 38.6 * (objectScale / 100) : 0;
   const leadPos: [number, number, number] = separateDuo
     ? [0, 0, -duoDistanceCm / 2]
-    : bedShiftCm
-      ? [-bedShiftCm, 0, 0]
-      : [0, 0, 0];
+    : [bedPlacement?.leadX ?? 0, bedPlacement?.liftY ?? 0, 0];
   const partnerPos: [number, number, number] = separateDuo
     ? [0, 0, duoDistanceCm / 2]
-    : bedShiftCm
-      ? [bedShiftCm, 0, 0]
-      : [0, 0, 0];
+    : [-(bedPlacement?.leadX ?? 0), bedPlacement?.liftY ?? 0, 0];
   const partnerRotY = separateDuo ? Math.PI : 0;
 
   return (
@@ -389,8 +391,8 @@ export function Sims4Comparison() {
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
-  const [leadPoseSample, setLeadPoseSample] = useState<{ pelvX: number; torsoFwdX: number } | null>(null);
-  const [partnerPoseSample, setPartnerPoseSample] = useState<{ pelvX: number; torsoFwdX: number } | null>(null);
+  const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
+  const [partnerPoseSample, setPartnerPoseSample] = useState<Sims4PoseSample | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clipLoading, setClipLoading] = useState<boolean>(false);
@@ -399,16 +401,17 @@ export function Sims4Comparison() {
     error: null,
   });
 
-  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('preset');
+  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
-  const [simsAnim, setSimsAnim] = useState<string>('idle_standing');
+  const [simsAnim, setSimsAnim] = useState(DEFAULT_BED_DUO);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
+  const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
   const [projectCharId, setProjectCharId] = useState<string>('native');
-  const [projectAnim, setProjectAnim] = useState<string>(() => sims4ClipToProjectAnimId('idle_standing'));
+  const [projectAnim, setProjectAnim] = useState(() => getSims4CacheMixamoPath(DEFAULT_BED_DUO));
 
   const [playing, setPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1);
-  const [activeAngle, setActiveAngle] = useState<number>(0);
+  const [activeAngle, setActiveAngle] = useState(Math.PI / 4);
   const [projection, setProjection] = useState<CameraProjection>('ortho');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
@@ -417,14 +420,18 @@ export function Sims4Comparison() {
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
   const [scaleMode, setScaleMode] = useState<'real' | 'normalized'>('real');
   const catalogState = useSims4Catalog(true);
-  const [showRuler, setShowRuler] = useState<boolean>(true);
+  const [showRuler, setShowRuler] = useState(false);
   const [showObjects, setShowObjects] = useState<boolean>(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState<boolean>(true);
   const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('marissa');
   const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
 
-  const cameraBus = useMemo(() => createCameraSyncBus(), []);
+  const cameraBus = useMemo(() => {
+    const bus = createCameraSyncBus();
+    bus.pose = BED_CAMERA_POSE;
+    return bus;
+  }, []);
   const [seekState, setSeekState] = useState<{ time: number | null; version: number }>({ time: null, version: 0 });
   const simsPlaybackRef = useRef<Sims4PlaybackState>({ time: 0, duration: 0 });
   const projectTimeRef = useRef<number>(0);
@@ -441,9 +448,6 @@ export function Sims4Comparison() {
       .then((data: Sims4ReferenceMeta | null) => {
         if (!alive || !data) return;
         setMeta(data);
-        if (data.clips.length > 0) {
-          setSimsAnim((prev) => (data.clips.some((c) => c.name === prev) ? prev : data.clips[0].name));
-        }
       })
       .catch(() => {});
 
@@ -488,7 +492,7 @@ export function Sims4Comparison() {
   );
 
   const activeClipMeta = useMemo(
-    () => allClips.find((c) => c.name === simsAnim) ?? allClips[0] ?? null,
+    () => allClips.find((c) => c.name === simsAnim) ?? null,
     [allClips, simsAnim]
   );
 
@@ -539,27 +543,29 @@ export function Sims4Comparison() {
   const displayedSimsHeightCm = scaleMode === 'normalized' ? projectChar.height : restHeightCm;
 
   const duoUsesSharedObject = Boolean(activeObjectCategory);
-  // EA DoubleBed subroot auto-detection: when _x faces +X and _y faces -X at (0,0,0), EA authored them on b__subroot__0 (-38.6cm) & b__subroot__1 (+38.6cm)
-  const duoBedSubrootShift = Boolean(
-    duoUsesSharedObject &&
-      partnerSimsAnim &&
-      leadPoseSample &&
-      partnerPoseSample &&
-      leadPoseSample.torsoFwdX > 0.2 &&
-      partnerPoseSample.torsoFwdX < -0.2
-  );
+  const isBedDuo = activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_');
+  const bedPlacement = { leadX: 0, liftY: 0 };
+  if (isBedDuo && leadPoseSample) {
+    const poses = partnerSimsAnim && partnerPoseSample ? [leadPoseSample, partnerPoseSample] : [leadPoseSample];
+    if (poses.every(pose => pose.torsoTop * 100 < DOUBLE_BED_MATTRESS_CM)) {
+      bedPlacement.liftY = DOUBLE_BED_MATTRESS_CM - Math.min(...poses.map(pose => pose.supportY * 100));
+    }
+    if (partnerSimsAnim && partnerPoseSample &&
+        Math.round(leadPoseSample.pelvisX * 100) === Math.round(partnerPoseSample.pelvisX * 100)) {
+      const faceToFace = Math.abs(leadPoseSample.forwardX) > 0.2 && Math.abs(partnerPoseSample.forwardX) > 0.2
+        && leadPoseSample.forwardX * partnerPoseSample.forwardX < 0;
+      const leadOnRight = faceToFace ? leadPoseSample.forwardX < 0 : simsAnim.endsWith('_y');
+      bedPlacement.leadX = leadOnRight ? DOUBLE_BED_SIDE_CM : -DOUBLE_BED_SIDE_CM;
+    }
+  }
   const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject;
-  const simsBedShiftCm = duoBedSubrootShift ? 38.6 * (effectiveSimsScale / 100) : 0;
+  const simsBedScale = effectiveSimsScale / 100;
   const simsLeadPos: [number, number, number] = separateDuo
     ? [0, 0, -duoDistanceCm / 2]
-    : simsBedShiftCm
-      ? [-simsBedShiftCm, 0, 0]
-      : [0, 0, 0];
+    : [bedPlacement.leadX * simsBedScale, bedPlacement.liftY * simsBedScale, 0];
   const simsPartnerPos: [number, number, number] = separateDuo
     ? [0, 0, duoDistanceCm / 2]
-    : simsBedShiftCm
-      ? [simsBedShiftCm, 0, 0]
-      : [0, 0, 0];
+    : [-bedPlacement.leadX * simsBedScale, bedPlacement.liftY * simsBedScale, 0];
   const simsPartnerRotY = separateDuo ? Math.PI : 0;
 
   const hasObjectForCatalogClip = useCallback(
@@ -584,12 +590,17 @@ export function Sims4Comparison() {
   );
 
   const resetSyncedCamera = useCallback(() => {
+    if (isBedDuo) {
+      setActiveAngle(Math.PI / 4);
+      cameraBus.broadcast(BED_CAMERA_POSE);
+      return;
+    }
     setActiveAngle(0);
     cameraBus.broadcast({
       target: [...SIMS4_DEFAULT_TARGET],
       offset: [0, 0, SIMS4_DEFAULT_DISTANCE],
     });
-  }, [cameraBus]);
+  }, [cameraBus, isBedDuo]);
 
   const handleSelectSimsAnim = useCallback((name: string) => {
     setCatalogClip(null);
@@ -616,13 +627,21 @@ export function Sims4Comparison() {
 
   const stepSimsAnim = useCallback(
     (delta: number) => {
+      if (sourceMode === 'catalog') {
+        if (filteredCatalogClips.length === 0) return;
+        const index = filteredCatalogClips.findIndex((clip) => clip.name === simsAnim);
+        const next = index < 0 ? (delta > 0 ? 0 : filteredCatalogClips.length - 1)
+          : (index + delta + filteredCatalogClips.length) % filteredCatalogClips.length;
+        handleSelectCatalogClip(filteredCatalogClips[next]);
+        return;
+      }
       const list = filteredClips.length > 0 ? filteredClips : allClips;
       if (list.length === 0) return;
       const idx = list.findIndex((c) => c.name === simsAnim);
       const nextIdx = (idx + delta + list.length) % list.length;
       handleSelectSimsAnim(list[nextIdx].name);
     },
-    [filteredClips, allClips, simsAnim, handleSelectSimsAnim]
+    [sourceMode, filteredCatalogClips, filteredClips, allClips, simsAnim, handleSelectCatalogClip, handleSelectSimsAnim]
   );
 
   const handleSeek = useCallback(
@@ -676,18 +695,17 @@ export function Sims4Comparison() {
   }, [clothingIndex]);
 
   const pickRandomSimsAnim = useCallback(() => {
-    if (sourceMode === 'catalog' && catalogState.clips.length > 0) {
-      const pool = catalogState.clips.filter((c) => c.ticks > 5);
-      const list = pool.length > 0 ? pool : catalogState.clips;
-      const pick = list[Math.floor(Math.random() * list.length)];
-      handleSelectCatalogClip(pick);
+    if (sourceMode === 'catalog') {
+      if (filteredCatalogClips.length > 0) {
+        handleSelectCatalogClip(filteredCatalogClips[Math.floor(Math.random() * filteredCatalogClips.length)]);
+      }
       return;
     }
     const list = filteredClips.length > 0 ? filteredClips : allClips;
     if (list.length === 0) return;
     const pick = list[Math.floor(Math.random() * list.length)];
     handleSelectSimsAnim(pick.name);
-  }, [sourceMode, catalogState.clips, filteredClips, allClips, handleSelectCatalogClip, handleSelectSimsAnim]);
+  }, [sourceMode, filteredCatalogClips, filteredClips, allClips, handleSelectCatalogClip, handleSelectSimsAnim]);
 
   // Raccourcis clavier alignés avec room-3d (Studio / LaraOutfitComparison)
   useEffect(() => {
@@ -839,10 +857,7 @@ export function Sims4Comparison() {
                   className={`btn ${sourceMode === 'preset' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => {
                     setSourceMode('preset');
-                    if (catalogClip) {
-                      const fallback = allClips[0]?.name ?? 'idle_standing';
-                      handleSelectSimsAnim(fallback);
-                    }
+                    if (sourceMode === 'catalog') handleSelectSimsAnim(allClips[0]?.name ?? 'idle_standing');
                   }}
                 >
                   Lot essentiel ({allClips.length || 15})
@@ -910,10 +925,12 @@ export function Sims4Comparison() {
               ) : (
                 <Sims4CatalogPanel
                   compact
+                  startOnBedDuos
                   listMaxHeight="32vh"
                   activeClipName={simsAnim}
                   hasObjectForClip={hasObjectForCatalogClip}
                   onSelectClip={handleSelectCatalogClip}
+                  onFilteredClipsChange={setFilteredCatalogClips}
                 />
               )}
             </div>
@@ -1233,9 +1250,6 @@ export function Sims4Comparison() {
                 onLoaded={(info) => {
                   setLoadedInfo(info);
                   setLoadError(null);
-                  if (info.clipNames.length > 0) {
-                    setSimsAnim((prev) => (info.clipNames.includes(prev) ? prev : info.clipNames[0]));
-                  }
                 }}
                 onClipLoading={setClipLoading}
                 onPoseSample={setLeadPoseSample}
@@ -1368,9 +1382,9 @@ export function Sims4Comparison() {
                 partnerAnim={partnerProjectAnim}
                 duoDistanceCm={duoDistanceCm}
                 duoHasObject={duoUsesSharedObject}
-                duoBedSubrootShift={duoBedSubrootShift}
+                bedPlacement={bedPlacement}
                 objectKey={visibleObjectKey}
-                objectScale={restHeightCm > 0 ? (projectChar.height / restHeightCm) * 100 : 100}
+                objectScale={isBedDuo ? 100 : (projectChar.height / restHeightCm) * 100}
               />
             </ComparisonCard>
             {MAKEHUMAN_CARDS.map((card) => (
@@ -1400,8 +1414,9 @@ export function Sims4Comparison() {
                   partnerAnim={partnerProjectAnim}
                   duoDistanceCm={duoDistanceCm}
                   duoHasObject={duoUsesSharedObject}
+                  bedPlacement={bedPlacement}
                   objectKey={visibleObjectKey}
-                  objectScale={restHeightCm > 0 ? (card.model.height / restHeightCm) * 100 : 100}
+                  objectScale={isBedDuo ? 100 : (card.model.height / restHeightCm) * 100}
                 />
               </ComparisonCard>
             ))}

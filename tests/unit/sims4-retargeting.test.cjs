@@ -155,6 +155,10 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     const aurigOut = path.join(tmpDir, `${testClip}.aurig.glb`);
     const objOut = path.join(tmpDir, 'obj_bed.glb');
     const outfitOut = path.join(tmpDir, 'outfit_curvy_t0_0_0_0.glb');
+    const bedRoles = ['x', 'y'].map(role => {
+      const name = `a2a_bed_cuddle_asleep_loop1_${role}`;
+      return { name, mixamo: path.join(tmpDir, `${name}.glb`), aurig: path.join(tmpDir, `${name}.aurig.glb`) };
+    });
     const clothingIdxPath = path.resolve('public/animations/sims4/clothing_index.json');
     assert.ok(fs.existsSync(clothingIdxPath), 'Missing clothing_index.json');
     const clothingIdx = JSON.parse(fs.readFileSync(clothingIdxPath, 'utf8'));
@@ -164,6 +168,10 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
       JSON.stringify({ id: 2, clip: testClip, mode: 'aurig', out: aurigOut }),
       JSON.stringify({ id: 3, clip: 'bed', mode: 'object', out: objOut }),
       JSON.stringify({ id: 4, clip: 'curvy_t0_0_0_0', mode: 'outfit', out: outfitOut }),
+      ...bedRoles.flatMap((role, i) => [
+        JSON.stringify({ id: 5 + i * 2, clip: role.name, mode: 'mixamo', out: role.mixamo }),
+        JSON.stringify({ id: 6 + i * 2, clip: role.name, mode: 'aurig', out: role.aurig }),
+      ]),
     ].join('\n') + '\n';
 
     const stdout = execFileSync('python3', ['scripts/sims4_pipeline/sims4_ondemand_worker.py', catalogPath], {
@@ -172,10 +180,8 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     });
     const lines = stdout.trim().split('\n').map(l => JSON.parse(l));
     assert.equal(lines[0].ready, true);
-    assert.equal(lines[1].ok, true);
-    assert.equal(lines[2].ok, true);
-    assert.equal(lines[3].ok, true);
-    assert.equal(lines[4].ok, true);
+    assert.equal(lines.length, 9);
+    for (const result of lines.slice(1)) assert.equal(result.ok, true, result.error);
     assert.ok(fs.statSync(objOut).size > 10000, 'Expected non-empty extracted bed GLB');
     assert.ok(fs.statSync(outfitOut).size > 50000, 'Expected non-empty extracted custom outfit GLB');
 
@@ -234,6 +240,36 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     assert.ok(mixTracks.some(track => /Face.+\.(position|quaternion)$/.test(track.name)));
     const retargeted = retargetClip(mixGltf.animations[0], laraGltf.scene, mixGltf.scene);
     assert.ok(retargeted.tracks.length >= 20);
+
+    for (const role of bedRoles) {
+      const aurig = await parseFile(role.aurig);
+      const mixamo = await parseFile(role.mixamo);
+      const source = await parseFile(path.resolve('public/models/sims4_reference_animations.glb'));
+      const sourceMixer = new THREE.AnimationMixer(source.scene);
+      sourceMixer.clipAction(aurig.animations[0]).play();
+
+      for (const model of ['lara_native', 'lara-GPT-6.2-Astra xhigh', 'lara-gemini-4-neon-xhight-mka']) {
+        const { scene } = await loadGlb(`characters/lara/${model}.glb`);
+        scene.scale.setScalar(100);
+        prepRig(scene);
+        const target = restoreAnimationRig(captureAnimationRig(scene));
+        const targetMixer = new THREE.AnimationMixer(target);
+        const clip = retargetClip(mixamo.animations[0], target, mixamo.scene);
+        targetMixer.clipAction(clip).play();
+        for (const time of [0, clip.duration / 2]) {
+          sourceMixer.setTime(time);
+          targetMixer.setTime(time);
+          const pelvis = source.scene.getObjectByName('b__Pelvis__').getWorldPosition(new THREE.Vector3());
+          assert.ok(worldPos(target, 'Hips').distanceTo(pelvis.multiplyScalar(100)) < 0.01,
+            `${model} doit conserver la position du bassin de ${role.name}`);
+          const thigh = source.scene.getObjectByName('b__L_Thigh__').getWorldPosition(new THREE.Vector3());
+          const calf = source.scene.getObjectByName('b__L_Calf__').getWorldPosition(new THREE.Vector3());
+          const laraThigh = worldPos(target, 'LeftLeg').sub(worldPos(target, 'LeftUpLeg'));
+          assert.ok(laraThigh.angleTo(calf.sub(thigh)) < THREE.MathUtils.degToRad(1),
+            `${model} doit conserver l’axe de cuisse de ${role.name}`);
+        }
+      }
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
