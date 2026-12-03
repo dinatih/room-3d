@@ -47,7 +47,7 @@ const MODEL_COMPARISON_ROWS: readonly ModelComparisonRow[] = [
     id: 'laras',
     title: 'Laras · Référence & MakeHuman',
     cards: [
-      { id: 'body-native', label: 'Lara Native', badge: 'Référence', model: nativeModel, isLaraStyle: true, defaultHair: 'original' },
+      { id: 'body-native', label: 'Lara Native', badge: 'Référence', model: nativeModel, isLaraStyle: true, defaultHair: 'hair_lara_native' },
       { id: LARA_MHA.id, label: LARA_MHA.name, badge: 'MakeHuman', model: LARA_MHA, isLaraStyle: true, defaultHair: 'hair_lara_native' },
       { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, label: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, badge: 'MakeHuman', model: LARA_GEMINI_4_NEON_XHIGHT_MKA, isLaraStyle: true, defaultHair: 'hair_lara_native' },
     ],

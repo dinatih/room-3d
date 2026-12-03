@@ -24,13 +24,24 @@ function isNativeHeadPart(mesh: THREE.SkinnedMesh): boolean {
 }
 
 /**
- * Ratio vertical (en fraction de la hauteur totale) de la couture cou :
- * - On conserve le cou + occiput de Lara Native au-dessus de 84,9 % (~1,472 m), qui rejoint le visage et couvre toute la nuque.
- * - On masque la tête MakeHuman au-dessus de 86,2 % (~1,495 m, juste sous la mâchoire MakeHuman).
- * Le chevauchement de ~2,3 cm au milieu du cou garantit une jonction continue sans fissure en flexion/rotation.
+ * Couture cou/tête sans marche ni dents de scie :
+ * - On conforme doucement le cou MakeHuman (83,2 % -> 86,1 %) vers la section exacte du cou Lara Native
+ *   et on aplatit proprement son bord supérieur à 86,1 % (~1,493 m), rentré de ~1,4 mm sous le manchon natif.
+ * - On conserve le manchon cou + occiput de Lara Native au-dessus de 84,5 % (~1,465 m) avec un fondu
+ *   d'opacité (vertex RGBA alpha 0 -> 1 de 1,468 m à 1,491 m) pour une transition continue de teinte et d'ombre.
  */
-const NATIVE_NECK_KEEP_RATIO = 0.849;
-const TARGET_HEAD_CUT_RATIO = 0.862;
+const NATIVE_NECK_KEEP_RATIO = 0.845;
+const TARGET_HEAD_CUT_RATIO = 0.861;
+const TARGET_NECK_BLEND_START_RATIO = 0.832;
+const NATIVE_NECK_CENTER_X = 0.0020;
+const NATIVE_NECK_CENTER_Z = -0.0098;
+const NATIVE_NECK_RADIUS_X = 0.0405;
+const NATIVE_NECK_RADIUS_Z = 0.0389;
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
 /**
  * Position de repos de l'os head_neck_upper de Lara Native (mètres, Y-up, +Z avant).
@@ -146,7 +157,97 @@ function computeBindYBounds(geometry: THREE.BufferGeometry, bindMatrix: THREE.Ma
   return { minY, maxY };
 }
 
-function normalizeNativeHeadMaterial(meshName: string, mat: THREE.Material, wireframe: boolean, showWallhack: boolean) {
+function conformTargetNeckToNative(
+  geometry: THREE.BufferGeometry,
+  bindMatrix: THREE.Matrix4,
+  minY: number,
+  height: number,
+  cutY: number,
+) {
+  const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute;
+  const invBind = bindMatrix.clone().invert();
+  const v = new THREE.Vector3();
+  const startY = minY + height * TARGET_NECK_BLEND_START_RATIO;
+  const fullY = minY + height * 0.858;
+  const tuckStartY = minY + height * 0.852;
+  const scaleFactor = height / 1.734;
+  const cx = NATIVE_NECK_CENTER_X * scaleFactor;
+  const cz = NATIVE_NECK_CENTER_Z * scaleFactor;
+  const rx = NATIVE_NECK_RADIUS_X * scaleFactor;
+  const rz = NATIVE_NECK_RADIUS_Z * scaleFactor;
+  let modified = false;
+
+  for (let i = 0; i < posAttr.count; i++) {
+    v.fromBufferAttribute(posAttr, i).applyMatrix4(bindMatrix);
+    if (v.y < startY) continue;
+    const dx = v.x - cx;
+    const dz = v.z - cz;
+    if (Math.abs(dx) > 0.085 * scaleFactor || Math.abs(dz) > 0.085 * scaleFactor) continue;
+
+    // Aplatit les sommets au-dessus de cutY (triangles à cheval) sur un anneau horizontal propre
+    if (v.y > cutY) {
+      v.y = cutY;
+    }
+
+    const t = smoothstep(startY, fullY, v.y);
+    const rEll = Math.hypot(dx / rx, dz / rz);
+    if (rEll > 0.25) {
+      const tuck = 1.0 - 0.04 * smoothstep(tuckStartY, cutY, v.y);
+      const scale = (1 - t) + t * (tuck / rEll);
+      v.x = cx + dx * scale;
+      v.z = cz + dz * scale;
+    }
+
+    v.applyMatrix4(invBind);
+    posAttr.setXYZ(i, v.x, v.y, v.z);
+    modified = true;
+  }
+
+  if (modified) {
+    posAttr.needsUpdate = true;
+    geometry.computeVertexNormals();
+  }
+}
+
+function applyNativeNeckFeatherSleeve(
+  geometry: THREE.BufferGeometry,
+  bindMatrix: THREE.Matrix4,
+) {
+  const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute;
+  const invBind = bindMatrix.clone().invert();
+  const v = new THREE.Vector3();
+  const colors = new Float32Array(posAttr.count * 4);
+  const fadeStartY = 1.468;
+  const fadeEndY = 1.491;
+
+  for (let i = 0; i < posAttr.count; i++) {
+    v.fromBufferAttribute(posAttr, i).applyMatrix4(bindMatrix);
+    const alpha = smoothstep(fadeStartY, fadeEndY, v.y);
+    colors[i * 4] = 1;
+    colors[i * 4 + 1] = 1;
+    colors[i * 4 + 2] = 1;
+    colors[i * 4 + 3] = alpha;
+
+    // Micro-décalage radial (+0,7 mm dans la bande de fondu) pour éliminer tout z-fighting sur le cou
+    if (v.y >= 1.460 && v.y < fadeEndY) {
+      const dx = v.x - NATIVE_NECK_CENTER_X;
+      const dz = v.z - NATIVE_NECK_CENTER_Z;
+      const len = Math.hypot(dx, dz);
+      if (len > 1e-4) {
+        const lift = 0.0007 * (1 - smoothstep(1.482, fadeEndY, v.y));
+        v.x += (dx / len) * lift;
+        v.z += (dz / len) * lift;
+        v.applyMatrix4(invBind);
+        posAttr.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+  }
+
+  posAttr.needsUpdate = true;
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+}
+
+function normalizeNativeHeadMaterial(meshName: string, mat: THREE.Material, wireframe: boolean, showWallhack: boolean, isFeatheredNeck = false) {
   const m = mat as THREE.MeshStandardMaterial;
   const matName = (m.name || '').toLowerCase();
   const mName = meshName.toLowerCase();
@@ -163,19 +264,26 @@ function normalizeNativeHeadMaterial(meshName: string, mat: THREE.Material, wire
     m.transparent = true;
     m.depthWrite = false;
     m.alphaTest = 0;
+    m.color.setHex(0xffffff);
+    m.emissive.setHex(0x000000);
     m.metalness = 0;
     m.roughness = 0.05;
+    if ('transmission' in m) (m as THREE.MeshPhysicalMaterial).transmission = 0;
   } else if (mName.includes('eye') || matName.includes('eye')) {
     m.visible = true;
     m.transparent = false;
     m.depthWrite = !showWallhack;
     m.alphaTest = 0;
+    m.color.setHex(0xffffff);
+    m.emissive.setHex(0x000000);
     m.metalness = 0;
     m.roughness = 0.3;
   } else {
-    m.transparent = false;
+    m.transparent = isFeatheredNeck && !wireframe;
+    m.vertexColors = isFeatheredNeck && !wireframe;
     m.alphaTest = 0;
-    m.depthWrite = !showWallhack;
+    m.depthWrite = isFeatheredNeck && !wireframe ? false : !showWallhack;
+    m.side = THREE.FrontSide;
     m.metalness = 0;
     m.metalnessMap = null;
     m.roughness = 0.65;
@@ -240,11 +348,7 @@ export function CharacterNativeHeadSwap({
     };
 
     // 2. Mask MakeHuman head triangles above mid-neck cut plane (non-destructive index swap)
-    const maskedTargets: Array<{
-      geometry: THREE.BufferGeometry;
-      origIndex: THREE.BufferAttribute | null;
-      origGroups: Array<{ start: number; count: number; materialIndex?: number }>;
-    }> = [];
+    const maskedTargets: Array<{ mesh: THREE.SkinnedMesh; original: THREE.BufferGeometry }> = [];
 
     laraScene.traverse((obj) => {
       const skinned = obj as THREE.SkinnedMesh;
@@ -256,15 +360,14 @@ export function CharacterNativeHeadSwap({
       if (height < 0.5) return;
 
       const cutY = minY + height * TARGET_HEAD_CUT_RATIO;
-      const origIndex = geom.getIndex();
-      const origGroups = geom.groups.map(g => ({ ...g }));
       const filtered = buildFilteredIndex(geom, skinned.bindMatrix, (cy) => cy < cutY);
-      geom.setIndex(filtered.index);
-      geom.clearGroups();
-      for (const g of filtered.groups) {
-        geom.addGroup(g.start, g.count, g.materialIndex);
-      }
-      maskedTargets.push({ geometry: geom, origIndex, origGroups });
+      const masked = geom.clone();
+      masked.setIndex(filtered.index);
+      masked.clearGroups();
+      for (const g of filtered.groups) masked.addGroup(g.start, g.count, g.materialIndex);
+      conformTargetNeckToNative(masked, skinned.bindMatrix, minY, height, cutY);
+      maskedTargets.push({ mesh: skinned, original: geom });
+      skinned.geometry = masked;
     });
 
     // 3. Extract and rebind Lara Native head meshes (face, eyes, eye2, lashes + upper neck/occiput of body_nude_torso)
@@ -273,11 +376,11 @@ export function CharacterNativeHeadSwap({
     container.name = containerName;
     container.userData.isNativeHeadSwapRoot = true;
 
-    const nativeMeshes: Array<{ mesh: THREE.SkinnedMesh; origParent: THREE.Object3D | null }> = [];
+    const nativeMeshes: Array<{ mesh: THREE.SkinnedMesh; origParent: THREE.Object3D | null; originalRig: THREE.Skeleton }> = [];
     nativeScene.traverse((obj) => {
       const skinned = obj as THREE.SkinnedMesh;
       if (skinned.isSkinnedMesh && isNativeHeadPart(skinned)) {
-        nativeMeshes.push({ mesh: skinned, origParent: skinned.parent });
+        nativeMeshes.push({ mesh: skinned, origParent: skinned.parent, originalRig: skinned.skeleton });
       }
     });
 
@@ -289,7 +392,8 @@ export function CharacterNativeHeadSwap({
     const nativeNeckKeepY = 1.734 * NATIVE_NECK_KEEP_RATIO;
 
     for (const { mesh } of nativeMeshes) {
-      if (isNativeTorsoPart(mesh)) {
+      const featheredNeck = isNativeTorsoPart(mesh);
+      if (featheredNeck) {
         const origGeom = mesh.geometry;
         const clonedGeom = origGeom.clone();
         const filtered = buildFilteredIndex(clonedGeom, mesh.bindMatrix, (cy) => cy >= nativeNeckKeepY);
@@ -302,6 +406,7 @@ export function CharacterNativeHeadSwap({
         for (const g of filtered.groups) {
           clonedGeom.addGroup(g.start, g.count, g.materialIndex);
         }
+        applyNativeNeckFeatherSleeve(clonedGeom, mesh.bindMatrix);
         mesh.geometry = clonedGeom;
         replacedGeometries.push({ mesh, orig: origGeom, clone: clonedGeom });
       }
@@ -331,9 +436,10 @@ export function CharacterNativeHeadSwap({
       mesh.frustumCulled = true;
       enableAnimatedFrustumCulling(mesh);
 
+      mesh.userData.isFeatheredNeckSleeve = featheredNeck;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const mat of mats) {
-        if (mat) normalizeNativeHeadMaterial(mesh.name, mat, wireframe, showWallhack);
+        if (mat) normalizeNativeHeadMaterial(mesh.name, mat, wireframe, showWallhack, featheredNeck);
       }
 
       container.add(mesh);
@@ -343,8 +449,9 @@ export function CharacterNativeHeadSwap({
 
     return () => {
       targetParent.remove(container);
-      for (const { mesh, origParent } of nativeMeshes) {
+      for (const { mesh, origParent, originalRig } of nativeMeshes) {
         if (mesh.parent === container) {
+          mesh.skeleton = originalRig;
           container.remove(mesh);
           origParent?.add(mesh);
         }
@@ -356,12 +463,9 @@ export function CharacterNativeHeadSwap({
       for (const skel of createdSkeletons) {
         skel.dispose();
       }
-      for (const target of maskedTargets) {
-        target.geometry.setIndex(target.origIndex);
-        target.geometry.clearGroups();
-        for (const g of target.origGroups) {
-          target.geometry.addGroup(g.start, g.count, g.materialIndex);
-        }
+      for (const { mesh, original } of maskedTargets) {
+        mesh.geometry.dispose();
+        mesh.geometry = original;
       }
     };
   }, [nativeScene, laraScene, containerName]);
@@ -375,9 +479,10 @@ export function CharacterNativeHeadSwap({
       if (!mesh.isMesh) return;
       mesh.castShadow = shadows;
       mesh.receiveShadow = shadows;
+      const featheredNeck = Boolean(mesh.userData?.isFeatheredNeckSleeve);
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const mat of mats) {
-        if (mat) normalizeNativeHeadMaterial(mesh.name, mat, wireframe, showWallhack);
+        if (mat) normalizeNativeHeadMaterial(mesh.name, mat, wireframe, showWallhack, featheredNeck);
       }
     });
   }, [laraScene, containerName, shadows, showWallhack, wireframe]);

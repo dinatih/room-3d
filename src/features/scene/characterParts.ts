@@ -447,6 +447,7 @@ export function normalizeNonLaraCharacterMaterials(scene: THREE.Object3D, charac
   scene.traverse(node => {
     const mesh = node as THREE.Mesh;
     if (!mesh.isMesh) return;
+    if (mesh.userData?.isNativeHeadSwap || mesh.userData?.isCustomClothing) return;
 
     const meshName = (mesh.name || '').toLowerCase();
     const mat = mesh.material;
