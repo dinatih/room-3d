@@ -719,7 +719,7 @@ Commandes & Suivi :
 
 ];
 
-import { CHARACTERS, UNITREE_H2 } from '@features/scene/characterConfig';
+import { CHARACTERS, LARA_ASTRA, UNITREE_H2 } from '@features/scene/characterConfig';
 
 const sortedCharacters = [
   ...CHARACTERS.filter(char => char.isLara !== false),
@@ -731,7 +731,7 @@ const CHARACTER_BRANDS: Record<string, string> = {
   xbot_studio: 'Mixamo',
   skeleton: 'Anatomy',
   curious_skeleton: 'Skeleton',
-  'lara-mha': 'MakeHuman',
+  [LARA_ASTRA.id]: 'MakeHuman',
   'lara-gemini-4-neon-xhight-mka': 'MakeHuman',
   valby: 'The First Descendant',
   lucia: 'GTA VI',
@@ -742,7 +742,7 @@ const CHARACTER_BRANDS: Record<string, string> = {
 const CHARACTER_NOTES: Record<string, string> = {
   skeleton: 'Personnage animé : Squelette anatomique complet avec organes internes et cage thoracique.',
   curious_skeleton: 'Personnage animé : Squelette stylisé Curious Skeleton en T-pose anatomique calibrée.',
-  'lara-mha': 'Mannequin MakeHuman de Lara, calibré à 173,4 cm et animé avec un rig Mixamo.',
+  [LARA_ASTRA.id]: 'Mannequin adulte MPFB2 de 173,4 cm avec rig Mixamo et deux galbes du buste, Naturel et Classic 2.',
   'lara-gemini-4-neon-xhight-mka': 'Mannequin MakeHuman indépendant de Lara, calibré à 173,4 cm avec galbes Naturel et Classic 2 sur rig Mixamo.',
   valby: 'Personnage animé : Valby en combinaison nano body suit avec casque et physique de buste dynamique.',
   lucia: 'Personnage animé : Lucia Caminos (GTA VI) en sweat à capuche court et short en jean.',

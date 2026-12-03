@@ -27,7 +27,7 @@ import type { SkeletonGroup } from '@features/scene/utils/skeletonTypes';
 import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
-import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
+import { CHARACTERS, LARA_ASTRA, isExtraCharacter } from '@features/scene/characterConfig';
 import { SkySphere } from '@features/scene/SkySphere';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import { AnimationHeatmapPreview } from './AnimationHeatmapPreview';
@@ -1030,7 +1030,7 @@ export function InventoryPreview({
         {isHumanCharacter && CHARACTERS.some(c => c.id === item?.id && c.isLara !== false) && (
           <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html">Comparer les tenues de Lara</a>
         )}
-        {isHumanCharacter && (item.id === 'native' || item.id === 'lara-mha' || item.id === 'lara-gemini-4-neon-xhight-mka') && (
+        {isHumanCharacter && (item.id === 'native' || item.id === LARA_ASTRA.id || item.id === 'lara-gemini-4-neon-xhight-mka') && (
           <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html?models=1">Comparer les modèles de Lara</a>
         )}
         {item && ['animated-pitbull-dog', 'ushiro', 'shiba-inu', 'dachshund-sculpt'].includes(item.id) && (

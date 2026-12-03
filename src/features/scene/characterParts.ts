@@ -3,6 +3,21 @@ import * as THREE from 'three';
 import { ACCESSORIES_MESH_NAMES } from './characterConfig';
 import { resolveTargetBoneName, getDepth } from './retargeting/index';
 
+/** Garments and head grafts bind to the body rig, even after a rigged wig is attached. */
+export function bodyRigBonesByName(scene: THREE.Object3D): Map<string, THREE.Bone> {
+  const bones = new Map<string, THREE.Bone>();
+  scene.traverse(node => {
+    const mesh = node as THREE.SkinnedMesh;
+    if (!mesh.isSkinnedMesh || mesh.userData.isCustomHair || mesh.userData.isCustomClothing || mesh.userData.isNativeHeadSwap) return;
+    for (const bone of mesh.skeleton.bones) {
+      bones.set(bone.name, bone);
+      const original = bone.userData.originalBoneName;
+      if (typeof original === 'string' && original) bones.set(original, bone);
+    }
+  });
+  return bones;
+}
+
 export interface CharacterMeshPart {
   mesh: THREE.Mesh;
 }

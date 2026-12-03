@@ -1,6 +1,6 @@
 /**
  * CharacterNativeHeadSwap.tsx — Remplace à la volée la tête d'un modèle MakeHuman
- * (lara-mha, lara-gemini-4-neon-xhight-mka) par la tête complète de Lara Native
+ * (Astra ou Gemini) par la tête complète de Lara Native
  * (visage, yeux, cornée, cils, haut du cou / occiput), skinnée sur les os Neck/Head du rig cible.
  */
 import { useLayoutEffect } from 'react';
@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { LAYER_WALKER } from '@config';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
+import { bodyRigBonesByName } from '../characterParts';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 
 const NATIVE_LARA_PATH = 'characters/lara/lara_native.glb';
@@ -49,14 +50,9 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
  */
 export const NATIVE_HEAD_REST_POS: readonly [number, number, number] = [0.0022, 1.5054, -0.0011];
 
-export function getNativeHeadWigOffset(characterId: string): [number, number, number] {
-  if (characterId === 'lara-mha') {
-    return [NATIVE_HEAD_REST_POS[0] - 0.0003, NATIVE_HEAD_REST_POS[1] - 1.5338, NATIVE_HEAD_REST_POS[2] - (-0.0178)];
-  }
-  if (characterId === 'lara-gemini-4-neon-xhight-mka') {
-    return [NATIVE_HEAD_REST_POS[0], NATIVE_HEAD_REST_POS[1] - 1.5300, NATIVE_HEAD_REST_POS[2] - (-0.0012)];
-  }
-  return [0, 0, 0];
+export function getNativeHeadWigOffset(head: THREE.Object3D, root: THREE.Object3D): [number, number, number] {
+  const rest = computeRestMatrixInRoot(head, root);
+  return new THREE.Vector3(...NATIVE_HEAD_REST_POS).applyMatrix4(rest.invert()).toArray();
 }
 
 type RestBoneNode = THREE.Object3D & {
@@ -317,16 +313,7 @@ export function CharacterNativeHeadSwap({
     if (!nativeScene || !laraScene) return;
 
     // 1. Collect target skeleton bones on the MakeHuman character
-    const targetBonesByName = new Map<string, THREE.Bone>();
-    laraScene.traverse((obj) => {
-      if ((obj as THREE.Bone).isBone && obj.name) {
-        targetBonesByName.set(obj.name, obj as THREE.Bone);
-        const orig = obj.userData?.originalBoneName;
-        if (typeof orig === 'string' && orig) {
-          targetBonesByName.set(orig, obj as THREE.Bone);
-        }
-      }
-    });
+    const targetBonesByName = bodyRigBonesByName(laraScene);
 
     const resolveTargetBone = (mixamoBase: string): THREE.Bone => {
       const resolved = resolveTargetBoneName(laraScene, mixamoBase);
@@ -353,7 +340,7 @@ export function CharacterNativeHeadSwap({
     laraScene.traverse((obj) => {
       const skinned = obj as THREE.SkinnedMesh;
       if (!skinned.isSkinnedMesh) return;
-      if (skinned.userData?.isCustomClothing || skinned.userData?.isNativeHeadSwap || skinned.userData?.isWigRoot) return;
+      if (skinned.userData?.isCustomClothing || skinned.userData?.isNativeHeadSwap || skinned.userData?.isCustomHair) return;
       const geom = skinned.geometry;
       const { minY, maxY } = computeBindYBounds(geom, skinned.bindMatrix);
       const height = maxY - minY;
@@ -371,7 +358,7 @@ export function CharacterNativeHeadSwap({
     });
 
     // 3. Extract and rebind Lara Native head meshes (face, eyes, eye2, lashes + upper neck/occiput of body_nude_torso)
-    const targetParent = laraScene.getObjectByName('Armature') ?? laraScene;
+    const targetParent = laraScene.children.find(child => child.name === 'Armature') ?? laraScene;
     const container = new THREE.Group();
     container.name = containerName;
     container.userData.isNativeHeadSwapRoot = true;

@@ -12,14 +12,14 @@ import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationConte
 import { LARA_TOP_SPECS, LARA_BOTTOM_SPECS, LARA_HOODIE_ZIP_OPTIONS, isOnePieceTop } from '../scene/character/laraOutfits';
 import { HAIR_COLORS } from '../scene/items/Wig';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
-import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_MHA, type CharacterConfig } from '../scene/characterConfig';
+import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_ASTRA, type CharacterConfig } from '../scene/characterConfig';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import './comparison.css';
 
 type Outfit = { id: string; name: string; hair: string; color: string; clothing: PreviewOutfit };
 const makeOutfit = (top: LaraTopId = 'native', bottom: LaraBottomId = 'native'): Outfit => ({ id: crypto.randomUUID(), name: 'Tenue', hair: 'original', color: 'naturel', clothing: { laraTop: top, laraBottom: bottom, laraHoodieZip: 'closed', laraShoes: true, laraSocks: false, laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: true } });
 const nativeModel = findCharacter('native')!;
-const makeHumanModels = [LARA_MHA, LARA_GEMINI_4_NEON_XHIGHT_MKA] as const;
+const makeHumanModels = [LARA_ASTRA, LARA_GEMINI_4_NEON_XHIGHT_MKA] as const;
 
 interface ModelComparisonCardSpec {
   id: string;
@@ -48,7 +48,7 @@ const MODEL_COMPARISON_ROWS: readonly ModelComparisonRow[] = [
     title: 'Laras · Référence & MakeHuman',
     cards: [
       { id: 'body-native', label: 'Lara Native', badge: 'Référence', model: nativeModel, isLaraStyle: true, defaultHair: 'hair_lara_native' },
-      { id: LARA_MHA.id, label: LARA_MHA.name, badge: 'MakeHuman', model: LARA_MHA, isLaraStyle: true, defaultHair: 'hair_lara_native' },
+      { id: LARA_ASTRA.id, label: LARA_ASTRA.name, badge: 'MakeHuman', model: LARA_ASTRA, isLaraStyle: true, defaultHair: 'hair_lara_native' },
       { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, label: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, badge: 'MakeHuman', model: LARA_GEMINI_4_NEON_XHIGHT_MKA, isLaraStyle: true, defaultHair: 'hair_lara_native' },
     ],
   },
@@ -269,7 +269,7 @@ function SharedModelClock({ playback, playing, speed, time }: { playback: Previe
 
 const bodyReferences: Outfit[] = [
   { id: 'body-native', name: 'Lara Native', hair: 'original', color: 'naturel', clothing: NUDE_MODEL_CLOTHING },
-  { id: LARA_MHA.id, name: LARA_MHA.name, hair: 'hair_lara_native', color: 'naturel', clothing: NUDE_MODEL_CLOTHING },
+  { id: LARA_ASTRA.id, name: LARA_ASTRA.name, hair: 'hair_lara_native', color: 'naturel', clothing: NUDE_MODEL_CLOTHING },
   { id: LARA_GEMINI_4_NEON_XHIGHT_MKA.id, name: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, hair: 'hair_lara_native', color: 'naturel', clothing: NUDE_MODEL_CLOTHING },
 ];
 const wigs = WIGS_ITEMS.filter(w => Boolean(w.glbPath));
@@ -328,7 +328,7 @@ export function LaraOutfitComparison() {
   const [useNativeHead, setUseNativeHead] = useState(() => new URLSearchParams(location.search).get('nativeHead') === '1');
   const [modelHaircut, setModelHaircut] = useState<string>('original');
   const [modelHairColor, setModelHairColor] = useState<string>('naturel');
-  const [mhaClassic, setMhaClassic] = useState(0);
+  const [astraClassic, setAstraClassic] = useState(0);
   const [g4nClassic, setG4nClassic] = useState(0);
   const [chestView, setChestView] = useState(false);
   const cameraBus = useMemo(() => createCameraSyncBus(), []);
@@ -349,14 +349,14 @@ export function LaraOutfitComparison() {
     () => [{ id: 'original', label: 'Origine (Lara Native)' }, ...wigs.map(w => ({ id: w.id, label: w.name }))],
     [],
   );
-  const mhaMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: mhaClassic }), [mhaClassic]);
+  const astraMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: astraClassic }), [astraClassic]);
   const g4nMorph = useMemo(() => ({ name: 'Galbe Classic 2', value: g4nClassic }), [g4nClassic]);
   const morphByModelId: Record<string, { name: string; value: number }> = {
-    [LARA_MHA.id]: mhaMorph,
+    [LARA_ASTRA.id]: astraMorph,
     [LARA_GEMINI_4_NEON_XHIGHT_MKA.id]: g4nMorph,
   };
   const galbeControls = [
-    { model: LARA_MHA, value: mhaClassic, onChange: setMhaClassic },
+    { model: LARA_ASTRA, value: astraClassic, onChange: setAstraClassic },
     { model: LARA_GEMINI_4_NEON_XHIGHT_MKA, value: g4nClassic, onChange: setG4nClassic },
   ];
   const time = useRef(0), playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: true }), [animation]);
@@ -622,7 +622,7 @@ export function LaraOutfitComparison() {
     {compareModels && (
       <section className="card mb-3"><div className="card-body py-2 d-flex flex-wrap gap-2 align-items-end">
         <span className="small fw-semibold text-secondary align-self-center me-1">Style Lara :</span>
-        <div className="form-check form-switch mb-1 me-2" title="Interchanger la tête MakeHuman de lara-mha et lara-gemini-4-neon-xhight-mka avec la tête de Lara Native">
+        <div className="form-check form-switch mb-1 me-2" title="Interchanger la tête MakeHuman d’Astra et de Gemini avec la tête de Lara Native">
           <input
             id="toggle-native-head"
             type="checkbox"

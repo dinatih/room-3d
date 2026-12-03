@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { LAYER_WALKER } from '@config';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
+import { fitAstraGarment } from './fitAstraGarment';
+import { bodyRigBonesByName } from '../characterParts';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import {
   type LaraClothing,
@@ -97,6 +99,8 @@ interface CharacterClothingProps {
   wireframe: boolean;
   visible?: boolean;
   bottomId?: LaraClothing;
+  fitBody?: THREE.SkinnedMesh;
+  classic?: number;
 }
 
 export function CharacterClothing({
@@ -108,6 +112,8 @@ export function CharacterClothing({
   wireframe,
   visible = true,
   bottomId,
+  fitBody,
+  classic = 0,
 }: CharacterClothingProps) {
   const modelPath = resolveLaraGarmentGlbPath(clothingId, hoodieZip);
   if (!modelPath) {
@@ -119,18 +125,9 @@ export function CharacterClothing({
   useLayoutEffect(() => {
     if (!garmentScene || !laraScene) return;
 
-    const laraBonesByName = new Map<string, THREE.Bone>();
-    laraScene.traverse((obj) => {
-      if ((obj as THREE.Bone).isBone && obj.name) {
-        laraBonesByName.set(obj.name, obj as THREE.Bone);
-        const originalName = obj.userData?.originalBoneName;
-        if (typeof originalName === 'string' && originalName) {
-          laraBonesByName.set(originalName, obj as THREE.Bone);
-        }
-      }
-    });
+    const laraBonesByName = bodyRigBonesByName(laraScene);
 
-    const targetParent = laraScene.getObjectByName('Armature') ?? laraScene;
+    const targetParent = laraScene.children.find(child => child.name === 'Armature') ?? laraScene;
     const container = new THREE.Group();
     container.name = containerName;
     container.userData.isCustomClothingRoot = true;
@@ -142,6 +139,7 @@ export function CharacterClothing({
     );
 
     const boundSkeletons = new Map<THREE.Skeleton, THREE.Skeleton>();
+    const originals = new Map<THREE.SkinnedMesh, { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton }>();
     const createdSkeletons: THREE.Skeleton[] = [];
     const restInverseCache = new Map<THREE.Bone, THREE.Matrix4>();
 
@@ -159,7 +157,12 @@ export function CharacterClothing({
         if ((node as THREE.SkinnedMesh).isSkinnedMesh) {
           const skinned = node as THREE.SkinnedMesh;
           const oldSkeleton = skinned.skeleton;
-          let bound = boundSkeletons.get(oldSkeleton);
+          originals.set(skinned, { geometry: skinned.geometry, skeleton: oldSkeleton });
+          if (fitBody) {
+            skinned.geometry = fitAstraGarment(skinned, fitBody);
+            skinned.updateMorphTargets();
+          }
+          let bound = fitBody?.skeleton ?? boundSkeletons.get(oldSkeleton);
           if (!bound) {
             const mappedBones: THREE.Bone[] = [];
             const mappedInverses: THREE.Matrix4[] = [];
@@ -217,11 +220,27 @@ export function CharacterClothing({
         container.remove(attachment);
         garmentArmature.add(attachment);
       }
+      for (const [mesh, source] of originals) {
+        mesh.skeleton = source.skeleton;
+        if (mesh.geometry !== source.geometry) {
+          mesh.geometry.dispose();
+          mesh.geometry = source.geometry;
+          mesh.updateMorphTargets();
+        }
+      }
       for (const skel of createdSkeletons) {
         skel.dispose();
       }
     };
-  }, [garmentScene, laraScene, clothingId, containerName, visible]);
+  }, [garmentScene, laraScene, clothingId, containerName, visible, fitBody]);
+
+  useLayoutEffect(() => {
+    if (!fitBody) return;
+    laraScene.getObjectByName(containerName)?.traverse(node => {
+      const mesh = node as THREE.SkinnedMesh;
+      if (mesh.isSkinnedMesh && mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = classic;
+    });
+  }, [fitBody, laraScene, containerName, garmentScene, classic, visible]);
 
   // Mettre à jour les propriétés de rendu (ombres, wallhack, wireframe) sans ré-attacher le squelette
   useLayoutEffect(() => {

@@ -25,7 +25,7 @@ import { CharacterNativeHeadSwap, getNativeHeadWigOffset } from './CharacterNati
 import { RedPlate } from '../items/RedPlate';
 import { resolveLaraGarmentGlbPath } from './laraOutfits';
 import { applyLaraVariantStyles, disposeLaraVariantMaterials, applyLaraRealisticTextures } from '../LaraVariants';
-import { isCharacterVisibleInMode, AUTONOMOUS_NPC_IDS, isExtraCharacter, findCharacter } from '../characterConfig';
+import { isCharacterVisibleInMode, AUTONOMOUS_NPC_IDS, LARA_ASTRA, isExtraCharacter, findCharacter } from '../characterConfig';
 import { disposeCharacterResources } from './characterDisposal';
 import { buildHairChain, resolveTargetBoneName } from '../retargeting/index';
 import {
@@ -184,7 +184,7 @@ export function Character({
   isGridPartner = false,
   isAnimationMaster,
 }: CharacterProps) {
-  const isMakeHumanLara = id === 'lara-mha' || id === 'lara-gemini-4-neon-xhight-mka';
+  const isMakeHumanLara = id === LARA_ASTRA.id || id === 'lara-gemini-4-neon-xhight-mka';
   const canWearLaraClothing = isLara || isMakeHumanLara;
   const [localHaircut, setLocalHaircut] = useState<string>(
     variant === 'helena' || id === 'helena'
@@ -282,6 +282,12 @@ export function Character({
     if (isLara) mergeLaraPairs(scene);
     return extractCharacterParts(scene);
   }, [scene, isLara]);
+  const astraBody = useMemo(() => {
+    if (id !== LARA_ASTRA.id) return;
+    const body = parts.allRenderMeshes.find(({ mesh }) => mesh.morphTargetDictionary?.['Galbe Classic 2'] !== undefined)?.mesh;
+    if (!(body instanceof THREE.SkinnedMesh)) throw new Error('Corps skinné Astra introuvable');
+    return body;
+  }, [id, parts]);
   const pendantTorso = useMemo(
     () => [...parts.torsoClothed, ...parts.torsoNude].map(part => part.mesh),
     [parts],
@@ -1506,6 +1512,8 @@ export function Character({
       {canWearLaraClothing && resolveLaraGarmentGlbPath(laraTop, laraHoodieZip) && (
         <Suspense fallback={null}>
           <CharacterClothing
+            fitBody={astraBody}
+            classic={previewMorph?.value}
             clothingId={laraTop}
             bottomId={laraBottom}
             hoodieZip={laraHoodieZip}
@@ -1520,6 +1528,8 @@ export function Character({
       {canWearLaraClothing && resolveLaraGarmentGlbPath(laraBottom) && (
         <Suspense fallback={null}>
           <CharacterClothing
+            fitBody={astraBody}
+            classic={previewMorph?.value}
             clothingId={laraBottom}
             laraScene={scene}
             shadows={characterShadows}
@@ -1538,6 +1548,8 @@ export function Character({
         active ? (
           <Suspense key={extraId} fallback={null}>
             <CharacterClothing
+              fitBody={astraBody}
+              classic={previewMorph?.value}
               clothingId={extraId}
               laraScene={scene}
               shadows={characterShadows}
@@ -1572,13 +1584,13 @@ export function Character({
             offset={
               isMakeHumanLara
                 ? (useNativeHead
-                    ? getNativeHeadWigOffset(id)
-                    : (haircut === 'hair_lara_native' ? [0, -0.012, id === 'lara-mha' ? 0.016 : 0.014] : undefined))
+                    ? getNativeHeadWigOffset(headRefBone, scene)
+                    : (haircut === 'hair_lara_native' ? [0, -0.012, 0.014] : undefined))
                 : undefined
             }
             scale={
               isMakeHumanLara && !useNativeHead && haircut === 'hair_lara_native'
-                ? (id === 'lara-mha' ? 1.02 : 1.03)
+                ? 1.03
                 : 1
             }
             onBonesExtracted={setWigBones}
