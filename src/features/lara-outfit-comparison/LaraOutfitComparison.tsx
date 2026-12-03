@@ -71,38 +71,72 @@ type ModelCameraPose = {
   offset: [number, number, number];
 };
 
+type SyncedCameraPeer = {
+  apply: (pose: ModelCameraPose) => void;
+};
+
+interface CameraSyncBus {
+  pose: ModelCameraPose;
+  peers: Set<SyncedCameraPeer>;
+  broadcast: (next: ModelCameraPose, source?: SyncedCameraPeer) => void;
+}
+
 const FULL_BODY_TARGET: [number, number, number] = [0, 88, 0];
 const BUST_TARGET: [number, number, number] = [0, 132, 0];
 const FULL_BODY_DISTANCE = 430;
 const BUST_DISTANCE = 175;
-const INITIAL_MODEL_CAMERA: ModelCameraPose = {
-  target: [...FULL_BODY_TARGET],
-  offset: [0, 0, FULL_BODY_DISTANCE],
-};
 
-function SyncedModelCamera({ pose, onChange }: { pose: ModelCameraPose; onChange: (pose: ModelCameraPose) => void }) {
+function createCameraSyncBus(): CameraSyncBus {
+  const bus: CameraSyncBus = {
+    pose: {
+      target: [...FULL_BODY_TARGET],
+      offset: [0, 0, FULL_BODY_DISTANCE],
+    },
+    peers: new Set(),
+    broadcast(next, source) {
+      bus.pose = next;
+      for (const peer of bus.peers) {
+        if (peer !== source) peer.apply(next);
+      }
+    },
+  };
+  return bus;
+}
+
+function SyncedModelCamera({ bus }: { bus: CameraSyncBus }) {
   const { camera } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   const applying = useRef(false);
+  const peerRef = useRef<SyncedCameraPeer | null>(null);
 
   useEffect(() => {
     camera.layers.enableAll();
   }, [camera]);
 
   useLayoutEffect(() => {
-    const orbit = controls.current;
-    if (!orbit) return;
-    applying.current = true;
-    orbit.target.set(...pose.target);
-    camera.position.set(
-      pose.target[0] + pose.offset[0],
-      pose.target[1] + pose.offset[1],
-      pose.target[2] + pose.offset[2],
-    );
-    camera.lookAt(orbit.target);
-    orbit.update();
-    applying.current = false;
-  }, [pose, camera]);
+    const peer: SyncedCameraPeer = {
+      apply(pose) {
+        const orbit = controls.current;
+        if (!orbit) return;
+        applying.current = true;
+        orbit.target.set(pose.target[0], pose.target[1], pose.target[2]);
+        camera.position.set(
+          pose.target[0] + pose.offset[0],
+          pose.target[1] + pose.offset[1],
+          pose.target[2] + pose.offset[2],
+        );
+        orbit.update();
+        applying.current = false;
+      },
+    };
+    peerRef.current = peer;
+    bus.peers.add(peer);
+    peer.apply(bus.pose);
+    return () => {
+      bus.peers.delete(peer);
+      if (peerRef.current === peer) peerRef.current = null;
+    };
+  }, [bus, camera]);
 
   return (
     <OrbitControls
@@ -113,10 +147,13 @@ function SyncedModelCamera({ pose, onChange }: { pose: ModelCameraPose; onChange
         if (applying.current || !controls.current) return;
         const target = controls.current.target;
         const offset = camera.position.clone().sub(target);
-        onChange({
-          target: [target.x, target.y, target.z],
-          offset: [offset.x, offset.y, offset.z],
-        });
+        bus.broadcast(
+          {
+            target: [target.x, target.y, target.z],
+            offset: [offset.x, offset.y, offset.z],
+          },
+          peerRef.current ?? undefined,
+        );
       }}
     />
   );
@@ -202,8 +239,12 @@ export function LaraOutfitComparison() {
   const [mhaClassic, setMhaClassic] = useState(0);
   const [g4nClassic, setG4nClassic] = useState(0);
   const [chestView, setChestView] = useState(false);
-  const [cameraPose, setCameraPose] = useState<ModelCameraPose>(INITIAL_MODEL_CAMERA);
+  const cameraBus = useMemo(() => createCameraSyncBus(), []);
   const [modelClothing, setModelClothing] = useState<PreviewOutfit>(NUDE_MODEL_CLOTHING);
+  const modelPreviewOutfit = useMemo<PreviewOutfit>(
+    () => ({ ...modelClothing, characterWireframe: wireframe }),
+    [modelClothing, wireframe],
+  );
   const activeModelTopSpec = MODEL_GLB_TOP_SPECS.find(spec => spec.id === modelClothing.laraTop);
   const isModelNude = modelClothing.laraTop === 'none' && modelClothing.laraBottom === 'none' && !modelClothing.laraSneakers && !modelClothing.laraSocks;
   const updateModelClothing = (change: Partial<PreviewOutfit>) => setModelClothing(prev => ({ ...prev, ...change }));
@@ -243,31 +284,29 @@ export function LaraOutfitComparison() {
     setPlaying(true);
   };
   const setModelViewAngle = (radians: number) => {
-    setCameraPose(prev => {
-      const dist = Math.max(50, Math.hypot(...prev.offset));
-      return {
-        target: [...prev.target],
-        offset: [Math.sin(radians) * dist, 0, Math.cos(radians) * dist],
-      };
+    const prev = cameraBus.pose;
+    const dist = Math.max(50, Math.hypot(...prev.offset));
+    cameraBus.broadcast({
+      target: [...prev.target],
+      offset: [Math.sin(radians) * dist, 0, Math.cos(radians) * dist],
     });
   };
   const toggleModelChestView = () => {
     const next = !chestView;
     setChestView(next);
-    setCameraPose(prev => {
-      const horiz = Math.hypot(prev.offset[0], prev.offset[2]);
-      const dirX = horiz > 1e-3 ? prev.offset[0] / horiz : 0;
-      const dirZ = horiz > 1e-3 ? prev.offset[2] / horiz : 1;
-      const dist = next ? BUST_DISTANCE : FULL_BODY_DISTANCE;
-      return {
-        target: [...(next ? BUST_TARGET : FULL_BODY_TARGET)],
-        offset: [dirX * dist, 0, dirZ * dist],
-      };
+    const prev = cameraBus.pose;
+    const horiz = Math.hypot(prev.offset[0], prev.offset[2]);
+    const dirX = horiz > 1e-3 ? prev.offset[0] / horiz : 0;
+    const dirZ = horiz > 1e-3 ? prev.offset[2] / horiz : 1;
+    const dist = next ? BUST_DISTANCE : FULL_BODY_DISTANCE;
+    cameraBus.broadcast({
+      target: [...(next ? BUST_TARGET : FULL_BODY_TARGET)],
+      offset: [dirX * dist, 0, dirZ * dist],
     });
   };
   const resetModelCamera = () => {
     setChestView(false);
-    setCameraPose({ target: [...FULL_BODY_TARGET], offset: [0, 0, FULL_BODY_DISTANCE] });
+    cameraBus.broadcast({ target: [...FULL_BODY_TARGET], offset: [0, 0, FULL_BODY_DISTANCE] });
   };
   const pickRandomAnimation = () => {
     const basePool = filteredAnimations.length ? filteredAnimations : WALKER_ANIM_OPTIONS;
@@ -477,7 +516,7 @@ export function LaraOutfitComparison() {
                       <ambientLight intensity={1.6} />
                       <directionalLight position={[300, 500, 400]} intensity={2.5} />
                       <directionalLight position={[-300, 200, -300]} intensity={1.5} />
-                      <SyncedModelCamera pose={cameraPose} onChange={setCameraPose} />
+                      <SyncedModelCamera bus={cameraBus} />
                       <Grid args={[160, 160]} cellSize={20} sectionSize={100} fadeDistance={10000} />
                       <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
                       <NavigationEnabledContext.Provider value={false}>
@@ -497,7 +536,7 @@ export function LaraOutfitComparison() {
                                 instanceId={o.id}
                                 characterAnim={animation}
                                 previewPlayback={playback}
-                                previewOutfit={{ ...o.clothing, characterWireframe: wireframe }}
+                                previewOutfit={modelPreviewOutfit}
                                 previewHaircut={o.hair}
                                 previewHairColor={o.color}
                                 previewMorph={morphByModelId[model.id]}
