@@ -265,6 +265,7 @@ function StudioCardBody({
   playback,
   wireframe,
   haircut = 'original',
+  useNativeHead = false,
 }: {
   model: CharacterConfig;
   instanceId: string;
@@ -272,6 +273,7 @@ function StudioCardBody({
   playback: PreviewPlayback;
   wireframe: boolean;
   haircut?: string;
+  useNativeHead?: boolean;
 }) {
   const outfit = useMemo<PreviewOutfit>(
     () => ({ characterWireframe: wireframe }),
@@ -298,6 +300,7 @@ function StudioCardBody({
             previewOutfit={outfit}
             previewHaircut={haircut}
             previewHairColor="naturel"
+            useNativeHead={useNativeHead}
             previewPosition={[0, 0, 0]}
             previewRotationY={0}
           />
@@ -324,7 +327,6 @@ export function Sims4Comparison() {
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [projectCharId, setProjectCharId] = useState<string>('native');
   const [projectAnim, setProjectAnim] = useState<string>(() => sims4ClipToProjectAnimId('idle_standing'));
-  const [syncSims4Anim, setSyncSims4Anim] = useState<boolean>(true);
 
   const [playing, setPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1);
@@ -457,34 +459,24 @@ export function Sims4Comparison() {
     });
   }, [cameraBus]);
 
-  const handleSelectSimsAnim = useCallback(
-    (name: string) => {
-      setCatalogClip(null);
-      setSimsAnim(name);
-      setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
-      projectTimeRef.current = 0;
-      if (syncSims4Anim) {
-        const mapped = sims4ClipToProjectAnimId(name);
-        if (WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
-          setProjectAnim(mapped);
-        }
-      }
-    },
-    [syncSims4Anim]
-  );
+  const handleSelectSimsAnim = useCallback((name: string) => {
+    setCatalogClip(null);
+    setSimsAnim(name);
+    setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
+    projectTimeRef.current = 0;
+    const mapped = sims4ClipToProjectAnimId(name);
+    if (WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
+      setProjectAnim(mapped);
+    }
+  }, []);
 
-  const handleSelectCatalogClip = useCallback(
-    (clip: Sims4CatalogClip) => {
-      setCatalogClip(clip);
-      setSimsAnim(clip.name);
-      setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
-      projectTimeRef.current = 0;
-      if (syncSims4Anim) {
-        setProjectAnim(getSims4CacheMixamoPath(clip.name));
-      }
-    },
-    [syncSims4Anim]
-  );
+  const handleSelectCatalogClip = useCallback((clip: Sims4CatalogClip) => {
+    setCatalogClip(clip);
+    setSimsAnim(clip.name);
+    setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
+    projectTimeRef.current = 0;
+    setProjectAnim(getSims4CacheMixamoPath(clip.name));
+  }, []);
 
   const stepSimsAnim = useCallback(
     (delta: number) => {
@@ -673,7 +665,7 @@ export function Sims4Comparison() {
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               <div className="row g-2">
-                <div className="col-6">
+                <div className="col-5">
                   <label className="form-label small mb-1 fw-semibold">Personnage du studio</label>
                   <select
                     className="form-select form-select-sm"
@@ -688,7 +680,7 @@ export function Sims4Comparison() {
                   </select>
                 </div>
 
-                <div className="col-6">
+                <div className="col-4">
                   <label className="form-label small mb-1 fw-semibold">Échelle Sims 4</label>
                   <select
                     className="form-select form-select-sm"
@@ -700,25 +692,7 @@ export function Sims4Comparison() {
                   </select>
                 </div>
 
-                <div className="col-8">
-                  <label className="form-label small mb-1 fw-semibold">Animation studio</label>
-                  <select
-                    className="form-select form-select-sm"
-                    value={projectAnim}
-                    onChange={(e) => {
-                      setProjectAnim(e.target.value);
-                      projectTimeRef.current = 0;
-                    }}
-                  >
-                    {WALKER_ANIM_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="col-4">
+                <div className="col-3">
                   <label className="form-label small mb-1 fw-semibold">Vitesse</label>
                   <select
                     className="form-select form-select-sm"
@@ -752,30 +726,6 @@ export function Sims4Comparison() {
               </div>
 
               <div className="d-flex flex-wrap align-items-center gap-3 small pt-1 border-top">
-                <label
-                  className="form-check-label d-inline-flex align-items-center gap-1"
-                  title="Appliquer automatiquement la même animation Sims 4 retargetée sur les personnages du studio et MakeHuman"
-                >
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={syncSims4Anim}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      setSyncSims4Anim(next);
-                      if (next) {
-                        const mapped = sourceMode === 'catalog'
-                          ? getSims4CacheMixamoPath(simsAnim)
-                          : sims4ClipToProjectAnimId(simsAnim);
-                        if (sourceMode === 'catalog' || WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
-                          setProjectAnim(mapped);
-                          projectTimeRef.current = 0;
-                        }
-                      }
-                    }}
-                  />
-                  Même anim Sims 4
-                </label>
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
                   title="Extraire et afficher l’objet Sims 4 associé aux animations a2o_ (uniquement dans ce comparateur)"
@@ -1004,18 +954,21 @@ export function Sims4Comparison() {
                     ? 'hair_lara_native'
                     : 'original'
                 }
+                useNativeHead={
+                  projectChar.id === LARA_ASTRA.id || projectChar.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                }
               />
             </ComparisonCard>
           </div>
 
-          {/* Ligne 2 : Les 2 modèles MakeHuman en dessous */}
+          {/* Ligne 2 : Les 2 modèles MakeHuman en dessous (avec tête Lara Native) */}
           <div className="sims4-card-grid-bottom">
             {MAKEHUMAN_CARDS.map((card) => (
               <ComparisonCard
                 key={card.id}
                 title={card.label}
                 badge={card.badge}
-                footer={`${card.model.height} cm · ${card.model.path.split('/').pop()}`}
+                footer={`${card.model.height} cm · Tête Lara Native`}
                 cameraBus={cameraBus}
                 projection={projection}
                 showSkeleton={showSkeleton}
@@ -1032,6 +985,7 @@ export function Sims4Comparison() {
                   playback={projectPlayback}
                   wireframe={wireframe}
                   haircut="hair_lara_native"
+                  useNativeHead
                 />
               </ComparisonCard>
             ))}
