@@ -1,0 +1,568 @@
+#!/usr/bin/env python3
+"""
+sims4_objects.py — Sims 4 object catalog matcher and on-demand MODL/MLOD -> GLB extractor.
+Used strictly by `/sims4-comparison.html` (via `sims4_ondemand_worker.py`) to display the
+interactive prop alongside `a2o_<category>_...` object animations. Never touches the main
+apartment scene.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import struct
+import sys
+import zlib
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from sims4_formats import COMP_NONE, COMP_ZLIB, DBPFArchive, discover_sims4_dir
+from sims4_textures import decode_dst_rgba, rgba_to_png_bytes
+
+TYPE_OBJD = 0xC0DB5AE7
+TYPE_MODL = 0x01661233
+TYPE_MLOD = 0x01D10F34
+TYPE_DST  = 0x00B2D882
+
+PARAM_DIFFUSE_MAP = 0x6CC0FD85
+PARAM_UV_SCALES   = 0x420520E9
+PARAM_UV_SCALE2   = 0xB95C43EB
+PARAM_DIFFUSE_COL = 0x637DAA05
+
+# Clean semantic hints mapping Sims 4 animation category names -> OBJD name prefixes/keywords
+CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
+    "bathtub": ("bathtub", "tub"),
+    "showertub": ("showertub", "bathtub", "shower"),
+    "shower": ("shower",),
+    "bed": ("beddouble", "bedsingle", "bed"),
+    "bedsleep": ("beddouble", "bed"),
+    "book": ("bookthin", "book", "bookshelf"),
+    "bookthin": ("bookthin", "book"),
+    "bowl": ("bowl", "mixingbowl"),
+    "mixingbowl": ("mixingbowl", "bowl"),
+    "cuttingboard": ("cuttingboard", "counter"),
+    "chair": ("sitliving", "sitdining"),
+    "sit": ("sitliving", "sitdining"),
+    "loungechair": ("sitlounge", "loungechair"),
+    "sofa": ("sitsofa", "sofa"),
+    "couch": ("sitsofa", "sofa"),
+    "loveseat": ("sitloveseat", "sitsofa"),
+    "toilet": ("toilet",),
+    "sink": ("sinkcounter", "sinkpedestal", "sink"),
+    "computer": ("computerdesktop", "computerlaptop", "computer"),
+    "laptop": ("computerlaptop", "computer"),
+    "tv": ("television", "tv"),
+    "television": ("television", "tv"),
+    "stereo": ("audio", "stereo"),
+    "guitar": ("musicguitar", "guitar"),
+    "violin": ("musicviolin", "violin"),
+    "piano": ("musicpiano", "piano"),
+    "keyboard": ("musickeyboard", "piano"),
+    "microphone": ("microphone", "mic"),
+    "easel": ("paintingeasel", "easel"),
+    "podium": ("podium", "lectern"),
+    "bar": ("bardrink", "bar"),
+    "fridge": ("appliancefridge", "fridge"),
+    "stove": ("appliancestove", "stove"),
+    "microwave": ("appliancemicrowave", "microwave"),
+    "coffee": ("appliancetea", "appliancecoffee", "coffee"),
+    "grill": ("appliancegrill", "grill"),
+    "mirror": ("mirror",),
+    "dresser": ("dresser",),
+    "desk": ("desk",),
+    "table": ("tabledining", "tablecoffee", "table"),
+    "counter": ("counter",),
+    "trash": ("trash", "dumpster"),
+    "dumpster": ("dumpster", "trash"),
+    "treadmill": ("athletictreadmill", "treadmill"),
+    "treadmillrockclimbingwall": ("rockclimbing", "athletictreadmill"),
+    "workoutmachine": ("athleticweight", "workout", "punchingbag"),
+    "punchingbag": ("punchingbag", "athletic"),
+    "floatlounger": ("floatlounger", "poolfloat"),
+    "chess": ("tablechess", "chess"),
+    "phone": ("cellphone", "phone"),
+    "plate": ("plate", "dish"),
+    "pottedplants": ("sculptplant", "plant"),
+    "gardening": ("gardenplanter", "planter", "plant"),
+    "fabricator": ("fabricator",),
+    "workbench": ("workbench",),
+    "gaming": ("videogame", "motiongaming", "arcade"),
+    "motiongaming": ("motiongaming", "videogame"),
+    "rocket": ("rocketship", "rocket"),
+    "telescope": ("observatory", "telescope"),
+    "microscope": ("microscope",),
+    "piano": ("musicpiano",),
+    "mailbox": ("mailbox",),
+    "campfire": ("campfire", "bonfire"),
+    "fireplace": ("fireplace",),
+    "hottub": ("hottub",),
+    "swing": ("swing",),
+    "dollhouse": ("dollhouse",),
+    "tent": ("tent",),
+    "fishinghole": ("fishing",),
+    "fishingspot": ("fishing",),
+    "pond": ("pond",),
+    "islandcanoe": ("canoe",),
+}
+
+
+def build_asset_lookup(s4_dir: Path, types: Sequence[int]) -> Dict[Tuple[int, int], Tuple[str, int, int, int]]:
+    """Scan ClientFullBuild + ClientDeltaBuild DBPF headers for `(type_id, instance_id) -> (rel_pkg, off, sz, comp)`."""
+    want_types = set(types)
+    client_dir = s4_dir / "Data" / "Client"
+    # Process Full first, Delta second so updates overwrite base resources
+    pkgs = sorted(client_dir.glob("ClientFullBuild*.package")) + sorted(client_dir.glob("ClientDeltaBuild*.package"))
+    lookup: Dict[Tuple[int, int], Tuple[str, int, int, int]] = {}
+    for p in pkgs:
+        rel = p.relative_to(s4_dir).as_posix()
+        with DBPFArchive(p) as arc:
+            for e in arc.entries:
+                if e.type_id in want_types:
+                    lookup[(e.type_id, e.instance_id)] = (rel, e.offset, e.file_size, e.compression)
+    return lookup
+
+
+def read_blob(pkg_handles: Dict[str, object], s4_dir: Path, loc: Tuple[str, int, int, int]) -> bytes:
+    rel_pkg, off, sz, comp = loc
+    fh = pkg_handles.get(rel_pkg)
+    if fh is None:
+        fh = (s4_dir / rel_pkg).open("rb")
+        pkg_handles[rel_pkg] = fh
+    fh.seek(off)
+    raw = fh.read(sz)
+    if comp == COMP_NONE:
+        return raw
+    if comp == COMP_ZLIB:
+        return zlib.decompress(raw)
+    raise ValueError(f"Unsupported DBPF compression 0x{comp:04x} in {rel_pkg}")
+
+
+def _objd_score(name: str) -> Tuple[int, int, str]:
+    low = name.lower()
+    is_set1 = 0 if "_set1" in low else 1
+    bad = 1 if any(b in low for b in ("debug", "fx", "vfx", "spawn", "jig", "prop_")) else 0
+    return (bad, is_set1, len(name), low)
+
+
+def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dict:
+    cat = json.loads(catalog_path.read_text(encoding="utf-8"))
+    cats: List[str] = cat["categories"]
+    a2o_cat_indices = {row[2] for row in cat["clips"] if row[1] == 2}
+    a2o_categories = sorted(cats[i] for i in a2o_cat_indices)
+
+    client_dir = s4_dir / "Data" / "Client"
+    modl_lookup = build_asset_lookup(s4_dir, (TYPE_MODL,))
+
+    # Collect OBJD -> MODL instance mapping from ClientFullBuild0 + DeltaBuild0
+    objds: List[Tuple[str, int]] = []
+    for p in [client_dir / "ClientFullBuild0.package", client_dir / "ClientDeltaBuild0.package"]:
+        if not p.is_file():
+            continue
+        with DBPFArchive(p) as arc:
+            for e in arc.entries:
+                if e.type_id != TYPE_OBJD:
+                    continue
+                d = arc.read_entry(e)
+                if len(d) < 20:
+                    continue
+                nl, = struct.unpack_from("<I", d, 6)
+                if 10 + nl > len(d):
+                    continue
+                nm = d[10 : 10 + nl].decode("utf-8", errors="ignore")
+                if not nm or "tuning" in nm.lower():
+                    continue
+                for off in range(10 + nl, len(d) - 15):
+                    if struct.unpack_from("<I", d, off + 8)[0] == TYPE_MODL:
+                        lo, hi = struct.unpack_from("<II", d, off)
+                        cand = (lo << 32) | hi
+                        if (TYPE_MODL, cand) in modl_lookup:
+                            objds.append((nm, cand))
+                            break
+
+    # Tokenize object names for clean lookup
+    objds.sort(key=lambda item: _objd_score(item[0]))
+    by_lower: List[Tuple[str, str, int]] = [(nm.lower(), nm, inst) for nm, inst in objds]
+
+    cat_map: Dict[str, Dict] = {}
+    for c in a2o_categories:
+        clow = c.lower()
+        hints = CATEGORY_OBJD_HINTS.get(clow, (clow,))
+        match = None
+        # First pass: prefix match on non-bad objects
+        for h in hints:
+            for nm_low, nm, inst in by_lower:
+                if nm_low.startswith(h) and "_set1" in nm_low:
+                    match = (nm, inst)
+                    break
+            if match:
+                break
+        # Second pass: prefix match any set
+        if not match:
+            for h in hints:
+                for nm_low, nm, inst in by_lower:
+                    if nm_low.startswith(h):
+                        match = (nm, inst)
+                        break
+                if match:
+                    break
+        # Third pass: substring match with min length >= 4
+        if not match:
+            for h in hints:
+                if len(h) < 4:
+                    continue
+                for nm_low, nm, inst in by_lower:
+                    if h in nm_low and not any(b in nm_low for b in ("debug", "spawn", "jig")):
+                        match = (nm, inst)
+                        break
+                if match:
+                    break
+
+        if match:
+            nm, inst = match
+            rel, off, sz, comp = modl_lookup[(TYPE_MODL, inst)]
+            cat_map[c] = {
+                "name": nm,
+                "inst": f"0x{inst:016x}",
+                "pkg": rel,
+                "offset": off,
+                "fileSize": sz,
+                "compression": comp,
+            }
+
+    payload = {
+        "totalA2oCategories": len(a2o_categories),
+        "matchedCategories": len(cat_map),
+        "categories": cat_map,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    os.replace(tmp, out_path)
+    return payload
+
+
+def _read_rcol(buf: bytes) -> Tuple[List[Tuple[int, int, int]], List[Tuple[int, int, int]], List[bytes]]:
+    _, _, _, ext_cnt, int_cnt = struct.unpack_from("<IIIII", buf, 0)
+    pos = 20
+    int_tgis = [struct.unpack_from("<QII", buf, pos + i * 16) for i in range(int_cnt)]
+    pos += int_cnt * 16
+    ext_tgis = [struct.unpack_from("<QII", buf, pos + i * 16) for i in range(ext_cnt)]
+    pos += ext_cnt * 16
+    chunks = [buf[o : o + s] for o, s in (struct.unpack_from("<II", buf, pos + i * 8) for i in range(int_cnt))]
+    return int_tgis, ext_tgis, chunks
+
+
+def _resolve_chunk(chunks: List[bytes], ref: int, is_modl_root: bool) -> Optional[bytes]:
+    if ref < 0x10000000:
+        return None
+    idx = ref & 0x0FFFFFFF
+    if is_modl_root:
+        idx += 1
+    return chunks[idx] if 0 <= idx < len(chunks) else None
+
+
+def _parse_matd_info(matd: bytes) -> Tuple[Optional[int], Tuple[float, float, float, float], Tuple[float, float, float, float]]:
+    """Return (diffuse_dst_inst, uv_scales_xyoff, diffuse_rgba)."""
+    uv_scales = (1.0 / 32767.0, 1.0 / 32767.0, 0.0, 0.0)
+    diffuse_col = (0.85, 0.85, 0.85, 1.0)
+    diffuse_inst: Optional[int] = None
+
+    m_off = matd.find(b"MTRL")
+    if m_off < 0:
+        return diffuse_inst, uv_scales, diffuse_col
+    _, _, cnt = struct.unpack_from("<III", matd, m_off + 4)
+    for i in range(cnt):
+        ph, dt, dc, p_off = struct.unpack_from("<IIII", matd, m_off + 16 + i * 16)
+        voff = m_off + p_off
+        if ph == PARAM_DIFFUSE_MAP and dt in (4, 65540) and dc >= 4 and voff + 12 <= len(matd):
+            inst, typ = struct.unpack_from("<QI", matd, voff)
+            if typ == TYPE_DST and inst != 0:
+                diffuse_inst = inst
+        elif ph == PARAM_UV_SCALES and dt == 1 and dc >= 2 and voff + dc * 4 <= len(matd):
+            vals = struct.unpack_from(f"<{dc}f", matd, voff)
+            uv_scales = (
+                vals[0] if len(vals) > 0 and abs(vals[0]) > 1e-8 else uv_scales[0],
+                vals[1] if len(vals) > 1 and abs(vals[1]) > 1e-8 else uv_scales[1],
+                vals[2] if len(vals) > 2 else 0.0,
+                vals[3] if len(vals) > 3 else 0.0,
+            )
+        elif ph == PARAM_DIFFUSE_COL and dt == 1 and dc >= 3 and voff + dc * 4 <= len(matd):
+            vals = struct.unpack_from(f"<{dc}f", matd, voff)
+            diffuse_col = (
+                float(vals[0]),
+                float(vals[1]),
+                float(vals[2]),
+                float(vals[3]) if len(vals) > 3 else 1.0,
+            )
+    return diffuse_inst, uv_scales, diffuse_col
+
+
+def _decode_ibuf(ib: bytes) -> np.ndarray:
+    _, ver, flags, _ = struct.unpack_from("<4sIII", ib, 0)
+    if (flags & 1) != 0:
+        raw = np.frombuffer(ib[16:], dtype="<i2")
+        return np.cumsum(raw, dtype=np.int64).astype(np.uint32)
+    stride = 2 if ver <= 2 else 4
+    dt = "<u2" if stride == 2 else "<u4"
+    return np.frombuffer(ib[16:], dtype=dt).astype(np.uint32)
+
+
+def export_modl_to_glb(
+    s4_dir: Path,
+    pkg_handles: Dict[str, object],
+    asset_lookup: Dict[Tuple[int, int], Tuple[str, int, int, int]],
+    modl_loc: Tuple[str, int, int, int],
+    out_path: Path,
+) -> int:
+    modl_buf = read_blob(pkg_handles, s4_dir, modl_loc)
+    _, ext_tgis, chunks = _read_rcol(modl_buf)
+    is_modl_root = chunks[0][:4] == b"MODL"
+
+    mlod = next((c for c in chunks if c[:4] == b"MLOD"), None)
+    if mlod is None:
+        # Fallback to external LOD0 MLOD
+        for inst, grp, u2 in ext_tgis:
+            if (TYPE_MLOD, inst) in asset_lookup:
+                mlod_buf = read_blob(pkg_handles, s4_dir, asset_lookup[(TYPE_MLOD, inst)])
+                _, _, chunks = _read_rcol(mlod_buf)
+                is_modl_root = chunks[0][:4] == b"MODL"
+                mlod = next((c for c in chunks if c[:4] == b"MLOD"), None)
+                if mlod is not None:
+                    break
+    if mlod is None:
+        raise ValueError("MODL has no MLOD mesh chunk")
+
+    _, mesh_count = struct.unpack_from("<II", mlod, 4)
+    off = 12
+
+    decoded_ibufs: Dict[int, np.ndarray] = {}
+    primitives_data: List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[int], Tuple[float, float, float, float]]] = []
+    # Keep track of unique diffuse DST textures
+    png_cache: Dict[int, int] = {}
+    images_png: List[bytes] = []
+
+    def get_image_idx(dst_inst: Optional[int]) -> Optional[int]:
+        if dst_inst is None:
+            return None
+        if dst_inst in png_cache:
+            return png_cache[dst_inst]
+        loc = asset_lookup.get((TYPE_DST, dst_inst))
+        if loc is None:
+            return None
+        rgba = decode_dst_rgba(read_blob(pkg_handles, s4_dir, loc))
+        if rgba is None:
+            return None
+        idx = len(images_png)
+        images_png.append(rgba_to_png_bytes(rgba, max_dim=512))
+        png_cache[dst_inst] = idx
+        return idx
+
+    for _ in range(mesh_count):
+        sl, = struct.unpack_from("<I", mlod, off)
+        _, mat_ref, vr_ref, vb_ref, ib_ref, flg, strm, _sv_u, sidx, _mvi, vc, pc = struct.unpack_from("<12I", mlod, off + 4)
+        off += 4 + sl
+
+        # Skip floor drop-shadow planes (flag lacks visible render bit 0x1000) or empty submeshes
+        if (flg & 0x1000) == 0 or vc == 0 or pc == 0:
+            continue
+
+        vr = _resolve_chunk(chunks, vr_ref, is_modl_root)
+        vb = _resolve_chunk(chunks, vb_ref, is_modl_root)
+        ib = _resolve_chunk(chunks, ib_ref, is_modl_root)
+        mat_chunk = _resolve_chunk(chunks, mat_ref, is_modl_root)
+        if vr is None or vb is None or ib is None or vr[:4] != b"VRTF":
+            continue
+
+        matd: Optional[bytes] = None
+        if mat_chunk is not None:
+            if mat_chunk[:4] == b"MTST":
+                # MTST entries start at +20 (12 bytes each: matd_ref, state_hash, flags)
+                if len(mat_chunk) >= 24:
+                    var_ref, = struct.unpack_from("<I", mat_chunk, 20)
+                    cand_mat = _resolve_chunk(chunks, var_ref, is_modl_root)
+                    if cand_mat is not None and cand_mat[:4] == b"MATD":
+                        matd = cand_mat
+            elif mat_chunk[:4] == b"MATD":
+                matd = mat_chunk
+
+        diffuse_inst, uv_scales, diffuse_col = _parse_matd_info(matd) if matd else (None, (1.0 / 32767.0, 1.0 / 32767.0, 0.0, 0.0), (0.85, 0.85, 0.85, 1.0))
+
+        stride, fcnt = struct.unpack_from("<II", vr, 8)
+        if 16 + strm + vc * stride > len(vb):
+            continue
+
+        fields = [struct.unpack_from("<BBBB", vr, 16 + k * 4) for k in range(fcnt)]
+        vraw = np.frombuffer(vb[16 + strm : 16 + strm + vc * stride], dtype=np.uint8).reshape(vc, stride)
+
+        pos = np.zeros((vc, 3), dtype=np.float32)
+        nrm = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (vc, 1))
+        uv0 = np.zeros((vc, 2), dtype=np.float32)
+
+        pos_done = False
+        uv_done = False
+        for usage, _uidx, fmt, foff in fields:
+            if usage == 0 and fmt == 7 and not pos_done and foff + 8 <= stride:
+                p4 = np.frombuffer(np.ascontiguousarray(vraw[:, foff : foff + 8]).tobytes(), dtype="<i2").reshape(vc, 4)
+                pw = np.where(p4[:, 3:4] > 0, p4[:, 3:4].astype(np.float32) + 1.0, 32768.0)
+                pos = p4[:, :3].astype(np.float32) / pw
+                pos_done = True
+            elif usage == 0 and fmt == 2 and not pos_done and foff + 12 <= stride:
+                pos = np.frombuffer(np.ascontiguousarray(vraw[:, foff : foff + 12]).tobytes(), dtype="<f4").reshape(vc, 3).copy()
+                pos_done = True
+            elif usage == 1 and fmt == 8 and foff + 4 <= stride:
+                n_u8 = vraw[:, foff : foff + 3].astype(np.float32)
+                n_vec = (n_u8 - 127.5) / 127.5
+                n_len = np.linalg.norm(n_vec, axis=1, keepdims=True)
+                nrm = np.where(n_len > 1e-6, n_vec / np.maximum(n_len, 1e-6), nrm)
+            elif usage == 2 and fmt == 6 and not uv_done and foff + 4 <= stride:
+                uv_i16 = np.frombuffer(np.ascontiguousarray(vraw[:, foff : foff + 4]).tobytes(), dtype="<i2").reshape(vc, 2).astype(np.float32)
+                uv0[:, 0] = uv_i16[:, 0] * uv_scales[0] + uv_scales[2]
+                uv0[:, 1] = uv_i16[:, 1] * uv_scales[1] + uv_scales[3]
+                uv_done = True
+
+        if not pos_done:
+            continue
+
+        if ib_ref not in decoded_ibufs:
+            decoded_ibufs[ib_ref] = _decode_ibuf(ib)
+        full_idx = decoded_ibufs[ib_ref]
+        n_idx = pc * 3
+        if sidx + n_idx > len(full_idx):
+            continue
+        sub_idx = full_idx[sidx : sidx + n_idx]
+        if len(sub_idx) == 0 or int(sub_idx.max()) >= vc:
+            continue
+
+        img_idx = get_image_idx(diffuse_inst)
+        primitives_data.append((pos, nrm, uv0, sub_idx.copy(), img_idx, diffuse_col))
+
+    if not primitives_data:
+        raise ValueError("MODL yielded 0 visible mesh primitives")
+
+    # Assemble glTF 2.0 binary
+    bin_buf = bytearray()
+    buffer_views: List[Dict] = []
+    accessors: List[Dict] = []
+    materials: List[Dict] = []
+    primitives: List[Dict] = []
+
+    def append_bytes(raw: bytes, target: Optional[int] = None) -> int:
+        while len(bin_buf) % 4 != 0:
+            bin_buf.append(0)
+        boff = len(bin_buf)
+        bin_buf.extend(raw)
+        bv: Dict = {"buffer": 0, "byteOffset": boff, "byteLength": len(raw)}
+        if target is not None:
+            bv["target"] = target
+        buffer_views.append(bv)
+        return len(buffer_views) - 1
+
+    gltf_images = [{"bufferView": append_bytes(png), "mimeType": "image/png"} for png in images_png]
+
+    for pos, nrm, uv0, sub_idx, img_idx, diff_col in primitives_data:
+        p_acc = len(accessors)
+        accessors.append({
+            "bufferView": append_bytes(pos.astype("<f4").tobytes(), 34962),
+            "componentType": 5126,
+            "count": len(pos),
+            "type": "VEC3",
+            "min": pos.min(axis=0).astype(float).tolist(),
+            "max": pos.max(axis=0).astype(float).tolist(),
+        })
+        n_acc = len(accessors)
+        accessors.append({
+            "bufferView": append_bytes(nrm.astype("<f4").tobytes(), 34962),
+            "componentType": 5126,
+            "count": len(nrm),
+            "type": "VEC3",
+        })
+        u_acc = len(accessors)
+        accessors.append({
+            "bufferView": append_bytes(uv0.astype("<f4").tobytes(), 34962),
+            "componentType": 5126,
+            "count": len(uv0),
+            "type": "VEC2",
+        })
+        if int(sub_idx.max()) < 65536:
+            ib_bytes, ic_type = sub_idx.astype("<u2").tobytes(), 5123
+        else:
+            ib_bytes, ic_type = sub_idx.astype("<u4").tobytes(), 5125
+        i_acc = len(accessors)
+        accessors.append({
+            "bufferView": append_bytes(ib_bytes, 34963),
+            "componentType": ic_type,
+            "count": len(sub_idx),
+            "type": "SCALAR",
+        })
+
+        mat_idx = len(materials)
+        pbr: Dict = {"metallicFactor": 0.05, "roughnessFactor": 0.65}
+        if img_idx is not None:
+            pbr["baseColorTexture"] = {"index": img_idx}
+        else:
+            pbr["baseColorFactor"] = list(diff_col)
+        materials.append({"name": f"ObjMat_{mat_idx}", "pbrMetallicRoughness": pbr})
+
+        primitives.append({
+            "attributes": {"POSITION": p_acc, "NORMAL": n_acc, "TEXCOORD_0": u_acc},
+            "indices": i_acc,
+            "material": mat_idx,
+            "mode": 4,
+        })
+
+    while len(bin_buf) % 4 != 0:
+        bin_buf.append(0)
+
+    gltf_json: Dict = {
+        "asset": {"version": "2.0", "generator": "room-3d Sims4 object extractor"},
+        "scene": 0,
+        "scenes": [{"name": "Scene", "nodes": [0]}],
+        "nodes": [{"name": "Sims4_Object", "mesh": 0}],
+        "meshes": [{"name": "Sims4_Object", "primitives": primitives}],
+        "materials": materials,
+        "accessors": accessors,
+        "bufferViews": buffer_views,
+        "buffers": [{"byteLength": len(bin_buf)}],
+    }
+    if gltf_images:
+        gltf_json["images"] = gltf_images
+        gltf_json["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
+        gltf_json["textures"] = [{"sampler": 0, "source": i} for i in range(len(gltf_images))]
+
+    json_bytes = json.dumps(gltf_json, separators=(",", ":")).encode("utf-8")
+    while len(json_bytes) % 4 != 0:
+        json_bytes += b" "
+
+    total_len = 12 + 8 + len(json_bytes) + 8 + len(bin_buf)
+    header = struct.pack("<4sII", b"glTF", 2, total_len)
+    json_chunk = struct.pack("<I4s", len(json_bytes), b"JSON") + json_bytes
+    bin_chunk = struct.pack("<I4s", len(bin_buf), b"BIN\x00") + bytes(bin_buf)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".glb.tmp")
+    tmp.write_bytes(header + json_chunk + bin_chunk)
+    os.replace(tmp, out_path)
+    return total_len
+
+
+def main() -> int:
+    s4_dir, _ = discover_sims4_dir()
+    if s4_dir is None:
+        print("The Sims 4 installation not found", file=sys.stderr)
+        return 2
+    cat_path = Path("public/animations/sims4/catalog.json")
+    out_idx = Path("public/animations/sims4/objects_index.json")
+    payload = build_objects_index(s4_dir, cat_path, out_idx)
+    print(f"Indexed {payload['matchedCategories']}/{payload['totalA2oCategories']} a2o categories -> {out_idx}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

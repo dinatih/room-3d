@@ -71,7 +71,7 @@ export function Sims4CatalogPanel({
     return <div className="alert alert-warning small mb-0">{error}</div>;
   }
 
-  const visiblePrefixes = (['all', 'a', 'a2a', 'a2o', 'a2c', 'a2i', 'a2p'] as const).filter(
+  const visiblePrefixes = (['all', 'a', 'a2a', 'a2o'] as const).filter(
     (p) => p === 'all' || (prefixCounts[p] ?? 0) > 0
   );
 
@@ -146,7 +146,22 @@ export function Sims4CatalogPanel({
         <span>
           <strong>{filtered.length.toLocaleString('fr-FR')}</strong> animation{filtered.length > 1 ? 's' : ''} affichée{filtered.length > 1 ? 's' : ''}
         </span>
-        <div className="btn-group btn-group-sm">
+        <div className="d-flex align-items-center gap-1">
+          <button
+            type="button"
+            className="btn btn-sm btn-warning text-dark fw-semibold"
+            disabled={filtered.length === 0}
+            onClick={() => {
+              if (filtered.length === 0) return;
+              const pick = filtered[Math.floor(Math.random() * filtered.length)];
+              onSelectClip(pick);
+            }}
+            title="Choisir une animation aléatoire parmi la sélection"
+          >
+            <i className="bi bi-shuffle me-1" aria-hidden="true" />
+            Aléatoire
+          </button>
+          <div className="btn-group btn-group-sm">
           <button
             type="button"
             className="btn btn-outline-secondary"
@@ -166,6 +181,7 @@ export function Sims4CatalogPanel({
           >
             Suiv.
           </button>
+          </div>
         </div>
       </div>
 

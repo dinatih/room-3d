@@ -1,31 +1,62 @@
-.sims4-comparison .sims4-viewport {
-  height: 60vh;
-  min-height: 420px;
+.sims4-page {
+  min-height: 100vh;
+}
+
+.sims4-catalog-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.sims4-card-grid-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sims4-card-grid-bottom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sims4-card-viewport {
+  height: clamp(230px, 34vh, 360px);
+  background: radial-gradient(circle at 50% 35%, #273145 0%, #161b26 100%);
+}
+
+.sims4-card-viewport canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 @media (min-width: 992px) {
-  .sims4-comparison {
+  .sims4-page {
     height: 100vh;
     overflow: hidden;
   }
 
-  .sims4-comparison .sims4-split-row {
+  .sims4-split-row {
     min-height: 0;
+    flex: 1 1 auto;
   }
 
-  .sims4-comparison .sims4-sidebar {
+  .sims4-sidebar,
+  .sims4-stage {
     height: 100%;
-    min-height: 0;
     overflow-y: auto;
   }
+}
 
-  .sims4-comparison .sims4-stage {
-    height: 100%;
-    min-height: 0;
+@media (max-width: 1199px) {
+  .sims4-card-grid-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .sims4-comparison .sims4-viewport {
-    height: auto;
-    min-height: 0;
+@media (max-width: 767px) {
+  .sims4-card-grid-top,
+  .sims4-card-grid-bottom {
+    grid-template-columns: 1fr;
   }
 }

@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""
+extract_sims4_real_sim.py — Extract a real textured, auRig-skinned female young adult
+Sim directly from The Sims 4 ClientFullBuild*.package archives into
+`public/models/sims4_real_sim.glb`.
+
+Wait-free & pure Python/NumPy: reuses exact Sims4Rig 165-bone hierarchy so every
+embedded clip and on-demand .aurig.glb animation deforms identically to the mannequin.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import struct
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from sims4_formats import DBPFArchive, Sims4Rig, discover_sims4_dir, parse_rig
+from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
+
+TYPE_CASP = 0x034AEECB
+TYPE_GEOM = 0x015A1849
+TYPE_RLE2 = 0x3453CF95
+TYPE_RIG  = 0x8EAF13DE
+AURIG_INSTANCE = 0xD057FCC534C1BCBB
+
+
+@dataclass
+class GeomMesh:
+    positions: np.ndarray   # (N, 3) float32
+    normals: np.ndarray     # (N, 3) float32
+    uvs: np.ndarray         # (N, 2) float32
+    joints: np.ndarray      # (N, 4) uint16 (rig bone indices)
+    weights: np.ndarray     # (N, 4) float32 (normalized sum=1)
+    indices: np.ndarray     # (M,) uint16/uint32
+
+
+def read_rcol_first_chunk(buf: bytes) -> bytes:
+    _, _, _, ext_cnt, int_cnt = struct.unpack_from("<IIIII", buf, 0)
+    pos = 20 + int_cnt * 16 + ext_cnt * 16
+    off, sz = struct.unpack_from("<II", buf, pos)
+    return buf[off : off + sz]
+
+
+def parse_geom_skinned(buf: bytes, rig: Sims4Rig) -> GeomMesh:
+    g = read_rcol_first_chunk(buf)
+    magic, ver, tgi_off, _ = struct.unpack_from("<4sIII", g, 0)
+    if magic != b"GEOM":
+        raise ValueError(f"Expected GEOM magic, got {magic!r}")
+    pos = 16
+    _, mtnf_sz = struct.unpack_from("<II", g, pos)
+    pos += 8 + mtnf_sz
+    _, _, num_verts, num_vfmt = struct.unpack_from("<IIII", g, pos)
+    pos += 16
+
+    vfmts: List[Tuple[int, int, int, int]] = []
+    stride = 0
+    for _ in range(num_vfmt):
+        usage, dtype, sz = struct.unpack_from("<IIB", g, pos)
+        pos += 9
+        vfmts.append((usage, dtype, sz, stride))
+        stride += sz
+
+    vraw = g[pos : pos + num_verts * stride]
+    pos += num_verts * stride
+    _, = struct.unpack_from("<I", g, pos)
+    pos += 4
+    bpe = g[pos]
+    pos += 1
+    num_idx, = struct.unpack_from("<I", g, pos)
+    pos += 4
+    iraw = g[pos : pos + num_idx * bpe]
+
+    tgi_start = 12 + tgi_off
+    # Immediately preceding tgi_start (or before a 4-8 byte ver>=15 suffix):
+    # num_bones (u32) + num_bones * bone_hash (u32)
+    bone_hashes: List[int] = []
+    for end_off in (tgi_start, tgi_start - 4, tgi_start - 8, tgi_start - 12):
+        if bone_hashes or end_off <= pos:
+            continue
+        for cand_off in range(end_off - 4, max(pos - 1, end_off - 1024), -4):
+            cnt, = struct.unpack_from("<I", g, cand_off)
+            if 1 <= cnt <= 200 and cand_off + 4 + cnt * 4 == end_off:
+                hashes = list(struct.unpack_from(f"<{cnt}I", g, cand_off + 4))
+                if sum(1 for h in hashes if h in rig.index_by_hash) >= max(1, cnt // 2):
+                    bone_hashes = hashes
+                    break
+    if not bone_hashes:
+        raise ValueError(f"Failed to locate GEOM bone hash table (ver={ver})")
+
+    local_to_rig = np.array(
+        [rig.index_by_hash.get(h, 0) for h in bone_hashes], dtype=np.uint16
+    )
+
+    arr_u8 = np.frombuffer(vraw, dtype=np.uint8).reshape(num_verts, stride)
+
+    def read_f32(off: int, comps: int) -> np.ndarray:
+        return np.frombuffer(
+            np.ascontiguousarray(arr_u8[:, off : off + comps * 4]).tobytes(),
+            dtype="<f4",
+        ).reshape(num_verts, comps)
+
+    positions = np.zeros((num_verts, 3), dtype=np.float32)
+    normals = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (num_verts, 1))
+    uv0 = np.zeros((num_verts, 2), dtype=np.float32)
+    joints = np.zeros((num_verts, 4), dtype=np.uint16)
+    weights = np.zeros((num_verts, 4), dtype=np.float32)
+    weights[:, 0] = 1.0
+
+    uv_seen = False
+    for usage, dtype, sz, off in vfmts:
+        if usage == 1 and sz == 12:
+            positions = read_f32(off, 3)
+        elif usage == 2 and sz == 12:
+            normals = read_f32(off, 3)
+        elif usage == 3 and sz == 8 and not uv_seen:
+            uv0 = read_f32(off, 2)
+            uv_seen = True
+        elif usage == 4 and sz == 4:
+            j_local = arr_u8[:, off : off + 4].astype(np.intp)
+            j_local = np.clip(j_local, 0, len(local_to_rig) - 1)
+            joints = local_to_rig[j_local]
+        elif usage == 5 and sz == 4:
+            w = arr_u8[:, off : off + 4].astype(np.float32) / 255.0
+            w_sum = np.sum(w, axis=1, keepdims=True)
+            weights = np.where(w_sum > 1e-6, w / np.maximum(w_sum, 1e-6), weights)
+
+    # Zero-weight joints should point to bone 0 cleanly
+    joints = np.where(weights > 0.0, joints, np.uint16(0))
+    idx_dtype = "<u2" if bpe == 2 else "<u4"
+    indices = np.frombuffer(iraw, dtype=idx_dtype).astype(np.uint32)
+
+    return GeomMesh(
+        positions=positions,
+        normals=normals,
+        uvs=uv0,
+        joints=joints,
+        weights=weights,
+        indices=indices,
+    )
+
+
+def quat_to_mat4(q_xyzw: Sequence[float], pos: Sequence[float], scale: Sequence[float] = (1.0, 1.0, 1.0)) -> np.ndarray:
+    x, y, z, w = q_xyzw
+    n = math.sqrt(x * x + y * y + z * z + w * w)
+    if n > 1e-12:
+        x /= n; y /= n; z /= n; w /= n
+    else:
+        x = y = z = 0.0; w = 1.0
+    xx, yy, zz = x * x, y * y, z * z
+    xy, xz, yz = x * y, x * z, y * z
+    wx, wy, wz = w * x, w * y, w * z
+    sx, sy, sz = scale
+    m = np.eye(4, dtype=np.float32)
+    m[0, 0] = (1.0 - 2.0 * (yy + zz)) * sx
+    m[0, 1] = (2.0 * (xy - wz)) * sy
+    m[0, 2] = (2.0 * (xz + wy)) * sz
+    m[1, 0] = (2.0 * (xy + wz)) * sx
+    m[1, 1] = (1.0 - 2.0 * (xx + zz)) * sy
+    m[1, 2] = (2.0 * (yz - wx)) * sz
+    m[2, 0] = (2.0 * (xz - wy)) * sx
+    m[2, 1] = (2.0 * (yz + wx)) * sy
+    m[2, 2] = (1.0 - 2.0 * (xx + yy)) * sz
+    m[0, 3] = pos[0]
+    m[1, 3] = pos[1]
+    m[2, 3] = pos[2]
+    return m
+
+
+def read_casp_tgis(buf: bytes) -> List[Tuple[int, int, int]]:
+    _, off_tgi, _ = struct.unpack_from("<III", buf, 0)
+    pos = off_tgi + 8
+    cnt = buf[pos]
+    pos += 1
+    return [struct.unpack_from("<QII", buf, pos + i * 16) for i in range(cnt)]
+
+
+def find_casps(pkgs: Sequence[Path], names: Sequence[str]):
+    want = set(names)
+    found: Dict[str, Tuple[Path, bytes]] = {}
+    by_tgi: Dict[Tuple[int, int, int], Tuple[Path, object]] = {}
+    by_ti: Dict[Tuple[int, int], Tuple[Path, object]] = {}
+    rig_bytes: Optional[bytes] = None
+
+    for p in pkgs:
+        with DBPFArchive(p) as arc:
+            for e in arc.entries:
+                if e.type_id in (TYPE_GEOM, TYPE_RLE2):
+                    by_tgi[(e.type_id, e.group_id, e.instance_id)] = (p, e)
+                    by_ti[(e.type_id, e.instance_id)] = (p, e)
+                elif e.type_id == TYPE_RIG and e.instance_id == AURIG_INSTANCE and rig_bytes is None:
+                    rig_bytes = arc.read_entry(e)
+                elif e.type_id == TYPE_CASP and len(found) < len(want):
+                    d = arc.read_entry(e)
+                    nlen = d[12]
+                    if nlen < 80:
+                        pname = d[13 : 13 + nlen].decode("utf-16-be", errors="ignore")
+                        if pname in want and pname not in found:
+                            found[pname] = (p, d)
+    return found, by_tgi, by_ti, rig_bytes
+
+
+def read_from(pkg_cache: Dict[Path, DBPFArchive], loc: Tuple[Path, object]) -> bytes:
+    p, e = loc
+    arc = pkg_cache.get(p)
+    if arc is None:
+        arc = DBPFArchive(p)
+        pkg_cache[p] = arc
+    return arc.read_entry(e)
+
+
+def write_real_sim_glb(
+    out_path: Path,
+    rig: Sims4Rig,
+    primitives: List[Tuple[str, GeomMesh, int]],  # (name, geom, material_idx)
+    materials_spec: List[Dict],
+    images_png: List[bytes],
+) -> int:
+    bin_buf = bytearray()
+    buffer_views: List[Dict] = []
+    accessors: List[Dict] = []
+
+    def append_bytes(raw: bytes, target: Optional[int] = None) -> int:
+        while len(bin_buf) % 4 != 0:
+            bin_buf.append(0)
+        off = len(bin_buf)
+        bin_buf.extend(raw)
+        bv: Dict = {"buffer": 0, "byteOffset": off, "byteLength": len(raw)}
+        if target is not None:
+            bv["target"] = target
+        buffer_views.append(bv)
+        return len(buffer_views) - 1
+
+    # 1. Embed PNG images
+    gltf_images: List[Dict] = []
+    for png in images_png:
+        bv = append_bytes(png)
+        gltf_images.append({"bufferView": bv, "mimeType": "image/png"})
+
+    # 2. Rig hierarchy (nodes 0..len(rig.bones)-1), then Skinned Mesh node
+    children_of: Dict[int, List[int]] = {}
+    roots: List[int] = []
+    world_mats: List[np.ndarray] = [np.eye(4, dtype=np.float32)] * len(rig.bones)
+    for b in rig.bones:
+        ml = quat_to_mat4(b.quat, b.pos, b.scale)
+        if b.parent < 0:
+            roots.append(b.index)
+            world_mats[b.index] = ml
+        else:
+            children_of.setdefault(b.parent, []).append(b.index)
+            world_mats[b.index] = world_mats[b.parent] @ ml
+
+    nodes: List[Dict] = []
+    for b in rig.bones:
+        node: Dict = {
+            "name": b.name,
+            "translation": [float(b.pos[0]), float(b.pos[1]), float(b.pos[2])],
+            "rotation": [float(b.quat[0]), float(b.quat[1]), float(b.quat[2]), float(b.quat[3])],
+        }
+        if b.index in children_of:
+            node["children"] = children_of[b.index]
+        nodes.append(node)
+
+    # Inverse bind matrices in column-major glTF MAT4 layout
+    ibm_cols = np.stack([np.linalg.inv(m).T for m in world_mats], axis=0).astype("<f4")
+    ibm_bv = append_bytes(ibm_cols.tobytes())
+    accessors.append({
+        "bufferView": ibm_bv,
+        "componentType": 5126,
+        "count": len(rig.bones),
+        "type": "MAT4",
+    })
+    ibm_acc = len(accessors) - 1
+
+    # 3. Mesh primitives
+    gltf_primitives: List[Dict] = []
+    for pname, geom, mat_idx in primitives:
+        pos_bv = append_bytes(geom.positions.astype("<f4").tobytes(), 34962)
+        pos_acc = len(accessors)
+        accessors.append({
+            "bufferView": pos_bv,
+            "componentType": 5126,
+            "count": len(geom.positions),
+            "type": "VEC3",
+            "min": geom.positions.min(axis=0).astype(float).tolist(),
+            "max": geom.positions.max(axis=0).astype(float).tolist(),
+        })
+
+        nrm_bv = append_bytes(geom.normals.astype("<f4").tobytes(), 34962)
+        nrm_acc = len(accessors)
+        accessors.append({"bufferView": nrm_bv, "componentType": 5126, "count": len(geom.normals), "type": "VEC3"})
+
+        uv_bv = append_bytes(geom.uvs.astype("<f4").tobytes(), 34962)
+        uv_acc = len(accessors)
+        accessors.append({"bufferView": uv_bv, "componentType": 5126, "count": len(geom.uvs), "type": "VEC2"})
+
+        jnt_bv = append_bytes(geom.joints.astype("<u2").tobytes(), 34962)
+        jnt_acc = len(accessors)
+        accessors.append({"bufferView": jnt_bv, "componentType": 5123, "count": len(geom.joints), "type": "VEC4"})
+
+        wgt_bv = append_bytes(geom.weights.astype("<f4").tobytes(), 34962)
+        wgt_acc = len(accessors)
+        accessors.append({"bufferView": wgt_bv, "componentType": 5126, "count": len(geom.weights), "type": "VEC4"})
+
+        if int(geom.indices.max()) < 65536:
+            idx_bytes = geom.indices.astype("<u2").tobytes()
+            idx_ctype = 5123
+        else:
+            idx_bytes = geom.indices.astype("<u4").tobytes()
+            idx_ctype = 5125
+        idx_bv = append_bytes(idx_bytes, 34963)
+        idx_acc = len(accessors)
+        accessors.append({"bufferView": idx_bv, "componentType": idx_ctype, "count": len(geom.indices), "type": "SCALAR"})
+
+        gltf_primitives.append({
+            "attributes": {
+                "POSITION": pos_acc,
+                "NORMAL": nrm_acc,
+                "TEXCOORD_0": uv_acc,
+                "JOINTS_0": jnt_acc,
+                "WEIGHTS_0": wgt_acc,
+            },
+            "indices": idx_acc,
+            "material": mat_idx,
+            "mode": 4,
+        })
+
+    mesh_node_idx = len(nodes)
+    nodes.append({"name": "Sims4_RealSim_Mesh", "mesh": 0, "skin": 0})
+    scene_roots = roots + [mesh_node_idx]
+
+    while len(bin_buf) % 4 != 0:
+        bin_buf.append(0)
+
+    gltf_json = {
+        "asset": {"version": "2.0", "generator": "room-3d Sims4 RealSim extractor"},
+        "scene": 0,
+        "scenes": [{"name": "Scene", "nodes": scene_roots}],
+        "nodes": nodes,
+        "meshes": [{"name": "Sims4_RealSim", "primitives": gltf_primitives}],
+        "skins": [{
+            "name": "auRig",
+            "inverseBindMatrices": ibm_acc,
+            "skeleton": roots[0],
+            "joints": [b.index for b in rig.bones],
+        }],
+        "textures": [{"sampler": 0, "source": i} for i in range(len(gltf_images))],
+        "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
+        "images": gltf_images,
+        "materials": materials_spec,
+        "accessors": accessors,
+        "bufferViews": buffer_views,
+        "buffers": [{"byteLength": len(bin_buf)}],
+    }
+
+    json_bytes = json.dumps(gltf_json, separators=(",", ":")).encode("utf-8")
+    while len(json_bytes) % 4 != 0:
+        json_bytes += b" "
+
+    total_len = 12 + 8 + len(json_bytes) + 8 + len(bin_buf)
+    header = struct.pack("<4sII", b"glTF", 2, total_len)
+    json_chunk = struct.pack("<I4s", len(json_bytes), b"JSON") + json_bytes
+    bin_chunk = struct.pack("<I4s", len(bin_buf), b"BIN\x00") + bytes(bin_buf)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.with_suffix(".glb.tmp")
+    tmp_path.write_bytes(header + json_chunk + bin_chunk)
+    os.replace(tmp_path, out_path)
+    return total_len
+
+
+def main() -> int:
+    s4_dir, _ = discover_sims4_dir()
+    if s4_dir is None:
+        print("The Sims 4 installation not found", file=sys.stderr)
+        return 2
+
+    client_dir = s4_dir / "Data" / "Client"
+    pkgs = sorted(client_dir.glob("ClientFullBuild*.package")) + sorted(client_dir.glob("ClientDeltaBuild*.package"))
+
+    part_names = (
+        "yfHead",
+        "yfTop_TshirtRolled_WhiteNavy",
+        "yfBottom_SkinnyLeather_Black",
+        "yfShoes_AnklePixie_Black",
+        "yfHair_PonyMidBraid_Brown",
+    )
+    found, by_tgi, by_ti, rig_bytes = find_casps(pkgs, part_names)
+    if rig_bytes is None:
+        print("auRig not found in Sims 4 archives", file=sys.stderr)
+        return 2
+    for name in part_names:
+        if name not in found:
+            print(f"Missing CASP {name}", file=sys.stderr)
+            return 2
+
+    rig = parse_rig(rig_bytes)
+    pkg_cache: Dict[Path, DBPFArchive] = {}
+
+    def load_geom(tgi: Tuple[int, int, int]) -> GeomMesh:
+        inst, grp, typ = tgi
+        loc = by_tgi.get((typ, grp, inst)) or by_ti[(typ, inst)]
+        return parse_geom_skinned(read_from(pkg_cache, loc), rig)
+
+    def load_rle_rgba(tgi: Tuple[int, int, int]) -> np.ndarray:
+        inst, grp, typ = tgi
+        loc = by_tgi.get((typ, grp, inst)) or by_ti[(typ, inst)]
+        img = decode_rle2_rgba(read_from(pkg_cache, loc))
+        if img is None:
+            raise ValueError(f"Failed decoding RLE2 0x{inst:016x}")
+        return img
+
+    head_tgis = read_casp_tgis(found["yfHead"][1])
+    top_tgis = read_casp_tgis(found["yfTop_TshirtRolled_WhiteNavy"][1])
+    bot_tgis = read_casp_tgis(found["yfBottom_SkinnyLeather_Black"][1])
+    shoe_tgis = read_casp_tgis(found["yfShoes_AnklePixie_Black"][1])
+    hair_tgis = read_casp_tgis(found["yfHair_PonyMidBraid_Brown"][1])
+
+    # Pick diffuse RLE2 (first RLE2 entry in each CASP)
+    def first_rle(tgis: Sequence[Tuple[int, int, int]]) -> np.ndarray:
+        for tgi in tgis:
+            if tgi[2] == TYPE_RLE2:
+                return load_rle_rgba(tgi)
+        raise ValueError("CASP has no RLE2 texture")
+
+    # Build combined skin + clothes atlas (1024x2048): head base -> shoes -> bottom -> top
+    body_tex = first_rle(head_tgis)
+    for part_tgis in (shoe_tgis, bot_tgis, top_tgis):
+        body_tex = composite_rgba(body_tex, first_rle(part_tgis))
+    hair_tex = first_rle(hair_tgis)
+
+    # Select LOD0 GEOMs by polycount / region:
+    # - yfHead: highest vertex GEOM (LOD0 head), skip eyelash-only mesh if opaque or test
+    head_geoms = [t for t in head_tgis if t[2] == TYPE_GEOM]
+    top_geoms = [t for t in top_tgis if t[2] == TYPE_GEOM]
+    bot_geoms = [t for t in bot_tgis if t[2] == TYPE_GEOM]
+    shoe_geoms = [t for t in shoe_tgis if t[2] == TYPE_GEOM]
+    hair_geoms = [t for t in hair_tgis if t[2] == TYPE_GEOM]
+
+    # Load candidates and pick LOD0 cleanly
+    head_loaded = [(load_geom(t), t) for t in head_geoms]
+    head_lod0 = max(head_loaded, key=lambda x: len(x[0].positions))[0]
+
+    top_loaded = [(load_geom(t), t) for t in top_geoms]
+    top_lod0 = max(top_loaded, key=lambda x: len(x[0].positions))[0]
+
+    shoe_loaded = [(load_geom(t), t) for t in shoe_geoms]
+    shoe_lod0 = max(shoe_loaded, key=lambda x: len(x[0].positions))[0]
+
+    # Bottom LOD0 consists of its 4 height slices (Group 0x00ee679a ankle, 0x0058de95..97 calf..hips).
+    # Keep calf + knee + pelvis slices (Y max > 0.185m) matching LOD0 vertices cleanly without ankle poke-through.
+    bot_loaded = [load_geom(t) for t in bot_geoms]
+    # First 4 entries in CASP for yfBottom are LOD0 slices (total 92+66+88+515 = highest poly group)
+    bot_slices = [g for g in bot_loaded[:4] if float(g.positions[:, 1].max()) > 0.185]
+
+    # Hair: pick highest-vertex full-head LOD0 mesh (un-hat-chopped)
+    hair_loaded = [load_geom(t) for t in hair_geoms]
+    hair_lod0 = max(hair_loaded, key=lambda x: len(x.positions))
+
+    primitives: List[Tuple[str, GeomMesh, int]] = [
+        ("Head", head_lod0, 0),
+        ("Top", top_lod0, 0),
+        ("Shoes", shoe_lod0, 0),
+    ]
+    for idx, bslice in enumerate(bot_slices):
+        primitives.append((f"Bottom_{idx}", bslice, 0))
+    primitives.append(("Hair", hair_lod0, 1))
+
+    materials_spec = [
+        {
+            "name": "Sims4_Body_Mat",
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0},
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.78,
+            },
+        },
+        {
+            "name": "Sims4_Hair_Mat",
+            "alphaMode": "MASK",
+            "alphaCutoff": 0.4,
+            "doubleSided": True,
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 1},
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.65,
+            },
+        },
+    ]
+
+    # Keep crisp 1024px height on PNGs so textures stay fast & compact
+    images_png = [
+        rgba_to_png_bytes(body_tex, max_dim=1024),
+        rgba_to_png_bytes(hair_tex, max_dim=1024),
+    ]
+
+    out_path = Path("public/models/sims4_real_sim.glb")
+    total_len = write_real_sim_glb(out_path, rig, primitives, materials_spec, images_png)
+    for arc in pkg_cache.values():
+        arc.__exit__(None, None, None)
+
+    print(f"Exported {out_path} ({total_len / 1024:.1f} KiB, {len(primitives)} primitives, {len(rig.bones)} bones)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

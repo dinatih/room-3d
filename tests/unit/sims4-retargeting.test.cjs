@@ -129,7 +129,7 @@ it('retargete les animations Sims 4 proprement sur Lara Native, Xbot, MakeHuman 
   }
 });
 
-it('génère à la demande (.glb Mixamo et .aurig.glb) depuis le catalogue 23k et lie proprement sur auRig et Lara Native', async () => {
+it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le catalogue adulte et lie sur auRig + sims4_real_sim', async () => {
   const { execFileSync } = require('node:child_process');
   const os = require('node:os');
   const path = require('node:path');
@@ -137,15 +137,27 @@ it('génère à la demande (.glb Mixamo et .aurig.glb) depuis le catalogue 23k e
   assert.ok(fs.existsSync(catalogPath), 'Missing catalog.json');
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
   assert.ok(catalog.clips.length > 20000, `Expected >20000 adult clips, got ${catalog.clips.length}`);
+  assert.deepEqual(catalog.prefixes, ['a', 'a2a', 'a2o']);
+  assert.ok(
+    !catalog.clips.some(([n]) => /^(a2c|a2i|a2p|a2b)_/i.test(n)),
+    'Adult catalog must not contain child/baby/toddler clips'
+  );
+
+  const objIndexPath = path.resolve('public/animations/sims4/objects_index.json');
+  assert.ok(fs.existsSync(objIndexPath), 'Missing objects_index.json');
+  const objIndex = JSON.parse(fs.readFileSync(objIndexPath, 'utf8'));
+  assert.ok(objIndex.categories.bed && objIndex.categories.guitar, 'Expected bed and guitar in objects_index.json');
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sims4-ondemand-'));
   try {
     const testClip = 'a_dance_headBobBounce_x';
     const mixamoOut = path.join(tmpDir, `${testClip}.glb`);
     const aurigOut = path.join(tmpDir, `${testClip}.aurig.glb`);
+    const objOut = path.join(tmpDir, 'obj_bed.glb');
     const inputPayload = [
       JSON.stringify({ id: 1, clip: testClip, mode: 'mixamo', out: mixamoOut }),
       JSON.stringify({ id: 2, clip: testClip, mode: 'aurig', out: aurigOut }),
+      JSON.stringify({ id: 3, clip: 'bed', mode: 'object', out: objOut }),
     ].join('\n') + '\n';
 
     const stdout = execFileSync('python3', ['scripts/sims4_pipeline/sims4_ondemand_worker.py', catalogPath], {
@@ -156,6 +168,8 @@ it('génère à la demande (.glb Mixamo et .aurig.glb) depuis le catalogue 23k e
     assert.equal(lines[0].ready, true);
     assert.equal(lines[1].ok, true);
     assert.equal(lines[2].ok, true);
+    assert.equal(lines[3].ok, true);
+    assert.ok(fs.statSync(objOut).size > 10000, 'Expected non-empty extracted bed GLB');
 
     const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();
@@ -168,21 +182,24 @@ it('génère à la demande (.glb Mixamo et .aurig.glb) depuis le catalogue 23k e
     };
 
     const refGltf = await parseFile(path.resolve('public/models/sims4_reference_animations.glb'));
+    const realSimGltf = await parseFile(path.resolve('public/models/sims4_real_sim.glb'));
     const aurigGltf = await parseFile(aurigOut);
     assert.equal(aurigGltf.animations.length, 1);
 
-    // Bind external .aurig.glb clip onto Sims4_auRig reference skeleton
-    const refMixer = new THREE.AnimationMixer(refGltf.scene);
-    const refAction = refMixer.clipAction(aurigGltf.animations[0]);
-    refAction.play();
-    refMixer.setTime(0.5);
-    refGltf.scene.updateMatrixWorld(true);
-    const headBone = refGltf.scene.getObjectByName('b__Head__');
-    assert.ok(headBone, 'Missing b__Head__ in reference GLB');
-    const headPos = headBone.getWorldPosition(new THREE.Vector3());
-    assert.ok(headPos.y > 1.4 && headPos.y < 1.9, `Unexpected auRig head Y=${headPos.y}`);
-    refMixer.stopAllAction();
-    refMixer.uncacheRoot(refGltf.scene);
+    // Bind external .aurig.glb clip onto both Sims4_auRig reference skeleton and sims4_real_sim.glb
+    for (const [label, gltfRoot] of [['reference', refGltf], ['real_sim', realSimGltf]]) {
+      const refMixer = new THREE.AnimationMixer(gltfRoot.scene);
+      const refAction = refMixer.clipAction(aurigGltf.animations[0]);
+      refAction.play();
+      refMixer.setTime(0.5);
+      gltfRoot.scene.updateMatrixWorld(true);
+      const headBone = gltfRoot.scene.getObjectByName('b__Head__');
+      assert.ok(headBone, `Missing b__Head__ in ${label} GLB`);
+      const headPos = headBone.getWorldPosition(new THREE.Vector3());
+      assert.ok(headPos.y > 1.4 && headPos.y < 1.9, `Unexpected ${label} auRig head Y=${headPos.y}`);
+      refMixer.stopAllAction();
+      refMixer.uncacheRoot(gltfRoot.scene);
+    }
 
     // Retarget on-demand Mixamo GLB onto Lara Native
     const laraGltf = await loadGlb('characters/lara/lara_native.glb');

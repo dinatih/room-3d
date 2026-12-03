@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import type { PreviewPlayback } from '../scene/character/characterTypes';
 import {
   SIMS4_GLB_PATH,
   getSims4CacheAurigUrl,
@@ -28,6 +29,7 @@ export interface Sims4ReferenceCharacterProps {
   wireframe?: boolean;
   showSkeleton?: boolean;
   playbackRef?: React.MutableRefObject<Sims4PlaybackState>;
+  previewPlayback?: PreviewPlayback;
   onLoaded?: (info: Sims4LoadedInfo) => void;
   onClipLoading?: (loading: boolean) => void;
   onError?: (message: string) => void;
@@ -46,6 +48,7 @@ export function Sims4ReferenceCharacter({
   wireframe = false,
   showSkeleton = false,
   playbackRef,
+  previewPlayback,
   onLoaded,
   onClipLoading,
   onError,
@@ -80,7 +83,7 @@ export function Sims4ReferenceCharacter({
 
     loader.load(
       glbPath,
-      (gltf) => {
+      async (gltf) => {
         if (cancelled) {
           draco.dispose();
           return;
@@ -105,12 +108,23 @@ export function Sims4ReferenceCharacter({
         const box = new THREE.Box3().setFromObject(bodyMesh);
         const rawHeightMeters = Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843;
 
+        let sourceClips = gltf.animations;
+        if (sourceClips.length === 0 && glbPath !== SIMS4_GLB_PATH) {
+          try {
+            const refGltf = await loader.loadAsync(SIMS4_GLB_PATH);
+            if (cancelled) return;
+            sourceClips = refGltf.animations;
+          } catch {
+            // Leave sourceClips empty; on-demand .aurig.glb clips still load cleanly
+          }
+        }
+
         localMixer = new THREE.AnimationMixer(loadedScene);
         const actionMap = new Map<string, THREE.AnimationAction>();
         const clipDurations: Record<string, number> = {};
         const clipNames: string[] = [];
 
-        for (const clip of gltf.animations) {
+        for (const clip of sourceClips) {
           const action = localMixer.clipAction(clip);
           action.setLoop(THREE.LoopRepeat, Infinity);
           actionMap.set(clip.name, action);
@@ -184,7 +198,7 @@ export function Sims4ReferenceCharacter({
   useEffect(() => {
     const actions = actionsRef.current;
     const mixer = mixerRef.current;
-    if (!rootGroup || !mixer || actions.size === 0 || !animationName) return;
+    if (!rootGroup || !mixer || !animationName) return;
 
     let cancelled = false;
 
@@ -284,18 +298,21 @@ export function Sims4ReferenceCharacter({
     invalidate();
   }, [rootGroup, wireframe, invalidate]);
 
-  // Advance AnimationMixer each frame
+  // Advance AnimationMixer each frame (locked to shared previewPlayback clock when provided)
   useFrame((_, delta) => {
     const mixer = mixerRef.current;
     const action = activeActionRef.current;
     if (!mixer || !action) return;
-    if (playing) {
+    const dur = action.getClip().duration || 0;
+    if (previewPlayback && previewPlayback.ready && dur > 0) {
+      action.time = previewPlayback.time % dur;
+      mixer.update(0);
+    } else if (playing) {
       const clampedDelta = Math.min(delta, 0.1);
       mixer.update(clampedDelta * speed);
       invalidate();
     }
     if (playbackRef) {
-      const dur = action.getClip().duration || 0;
       playbackRef.current.duration = dur;
       playbackRef.current.time = dur > 0 ? action.time % dur : 0;
     }

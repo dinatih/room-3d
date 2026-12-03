@@ -31,10 +31,6 @@ function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'
         a: 0,
         a2a: 0,
         a2o: 0,
-        a2c: 0,
-        a2i: 0,
-        a2p: 0,
-        a2b: 0,
       };
       const clips: Sims4CatalogClip[] = raw.clips.map((row) => {
         const prefix = raw.prefixes[row[1]] ?? 'a';
@@ -65,7 +61,7 @@ export function useSims4Catalog(enabled = true): Sims4CatalogState {
   const [state, setState] = useState<Sims4CatalogState>({
     clips: [],
     categories: [],
-    prefixCounts: { all: 0, a: 0, a2a: 0, a2o: 0, a2c: 0, a2i: 0, a2p: 0, a2b: 0 },
+    prefixCounts: { all: 0, a: 0, a2a: 0, a2o: 0 },
     loading: enabled,
     error: null,
   });

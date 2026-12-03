@@ -1,25 +1,43 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Grid, Html, Line, OrbitControls } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
+import { Grid, Html, Line } from '@react-three/drei';
 import { Character } from '../scene/character/Character';
 import { CharacterRuntimeProvider } from '../scene/character/CharacterRuntimeProvider';
-import type { PreviewPlayback } from '../scene/character/characterTypes';
+import type { PreviewOutfit, PreviewPlayback } from '../scene/character/characterTypes';
 import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationContext';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
-import { CHARACTERS, LARA_ASTRA, findCharacter } from '../scene/characterConfig';
+import {
+  CHARACTERS,
+  LARA_ASTRA,
+  LARA_GEMINI_4_NEON_XHIGHT_MKA,
+  findCharacter,
+  type CharacterConfig,
+} from '../scene/characterConfig';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
+import { Sims4ObjectProp } from './Sims4ObjectProp';
+import {
+  SIMS4_DEFAULT_DISTANCE,
+  SIMS4_DEFAULT_TARGET,
+  SyncedCardCamera,
+  createCameraSyncBus,
+  type CameraProjection,
+  type CameraSyncBus,
+} from './SyncedCardCamera';
 import {
   SIMS4_CATEGORY_LABELS,
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
+  SIMS4_OBJECTS_INDEX_PATH,
+  SIMS4_REAL_SIM_GLB_PATH,
   getSims4CacheMixamoPath,
   sims4ClipToProjectAnimId,
   type Sims4CatalogClip,
   type Sims4Category,
   type Sims4ClipMeta,
   type Sims4LoadedInfo,
+  type Sims4ObjectsIndexJson,
   type Sims4ReferenceMeta,
 } from './sims4Types';
 import './sims4Comparison.css';
@@ -30,12 +48,24 @@ const COMPARE_CHARACTER_IDS = [
   'ybot',
   'mannequin',
   LARA_ASTRA.id,
-  'lara-gemini-4-neon-xhight-mka',
+  LARA_GEMINI_4_NEON_XHIGHT_MKA.id,
   'david',
   'alex',
   'james',
   'ivy',
 ] as const;
+
+const MAKEHUMAN_CARDS: readonly { id: string; label: string; badge: string; model: CharacterConfig }[] = [
+  { id: 'mha-astra', label: LARA_ASTRA.name, badge: 'MakeHuman', model: LARA_ASTRA },
+  { id: 'mha-gemini', label: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, badge: 'MakeHuman', model: LARA_GEMINI_4_NEON_XHIGHT_MKA },
+];
+
+const ANGLE_PRESETS: readonly [string, number][] = [
+  ['Face', 0],
+  ['Trois-quarts', Math.PI / 4],
+  ['Profil', Math.PI / 2],
+  ['Dos', Math.PI],
+];
 
 class ViewportErrorBoundary extends Component<{ children: ReactNode }, { error: string }> {
   state = { error: '' };
@@ -54,54 +84,60 @@ class ViewportErrorBoundary extends Component<{ children: ReactNode }, { error: 
   }
 }
 
-function ProjectClock({
+function SharedModelClock({
   playback,
+  fallbackDurationRef,
   playing,
   speed,
   timeRef,
 }: {
   playback: PreviewPlayback;
+  fallbackDurationRef: React.MutableRefObject<Sims4PlaybackState>;
   playing: boolean;
   speed: number;
   timeRef: React.MutableRefObject<number>;
 }) {
-  useFrame((_, delta) => {
-    if (playing && playback.ready && playback.duration > 0) {
-      timeRef.current = (timeRef.current + Math.min(delta, 0.1) * speed) % playback.duration;
-    }
-    playback.time = timeRef.current;
-    playback.playing = playing;
-  }, -1);
-  return null;
-}
-
-function CameraInit() {
-  const { camera } = useThree();
   useEffect(() => {
-    camera.layers.enableAll();
-    camera.position.set(0, 145, 440);
-    camera.lookAt(0, 95, 0);
-  }, [camera]);
+    let previous = performance.now();
+    let frameId = 0;
+    const step = (now: number) => {
+      const delta = Math.min((now - previous) / 1000, 0.1);
+      previous = now;
+      const activeDur = playback.duration > 0 ? playback.duration : fallbackDurationRef.current.duration;
+      if (activeDur > 0 && playback.duration <= 0) {
+        playback.duration = activeDur;
+        playback.ready = true;
+      }
+      if (playing && playback.ready && playback.duration > 0) {
+        timeRef.current = (timeRef.current + delta * speed) % playback.duration;
+      }
+      playback.time = timeRef.current;
+      playback.playing = playing;
+      frameId = requestAnimationFrame(step);
+    };
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  }, [playback, fallbackDurationRef, playing, speed, timeRef]);
   return null;
 }
 
 function HeightRuler({ targetHeightCm, simsHeightCm }: { targetHeightCm: number; simsHeightCm: number }) {
-  const marks = useMemo(() => {
-    const raw = [
+  const marks = useMemo(
+    () => [
       { y: 100, label: '100 cm', color: '#94a3b8' },
-      { y: targetHeightCm, label: `${targetHeightCm.toFixed(1)} cm (Projet)`, color: '#f59e0b' },
-      { y: simsHeightCm, label: `${simsHeightCm.toFixed(1)} cm (Sims 4)`, color: '#22d3ee' },
-    ];
-    return raw;
-  }, [targetHeightCm, simsHeightCm]);
+      { y: targetHeightCm, label: `${targetHeightCm.toFixed(1)} cm`, color: '#f59e0b' },
+      { y: simsHeightCm, label: `${simsHeightCm.toFixed(1)} cm`, color: '#22d3ee' },
+    ],
+    [targetHeightCm, simsHeightCm]
+  );
 
   return (
-    <group position={[0, 0, -55]}>
+    <group position={[0, 0, -48]}>
       <Line points={[[0, 0, 0], [0, 210, 0]]} color="#64748b" lineWidth={1.5} />
       {marks.map((m) => (
-        <group key={`${m.label}-${m.y}`}>
-          <Line points={[[-150, m.y, 0], [150, m.y, 0]]} color={m.color} lineWidth={1} dashed dashSize={4} gapSize={4} />
-          <Html position={[0, m.y, 0]} center>
+        <group key={`${m.label}-${m.color}`}>
+          <Line points={[[-70, m.y, 0], [70, m.y, 0]]} color={m.color} lineWidth={1} dashed dashSize={4} gapSize={4} />
+          <Html position={[-76, m.y, 0]} center>
             <span className="badge bg-dark bg-opacity-75 text-light border border-secondary font-monospace small text-nowrap">
               {m.label}
             </span>
@@ -112,20 +148,92 @@ function HeightRuler({ targetHeightCm, simsHeightCm }: { targetHeightCm: number;
   );
 }
 
+function ComparisonCard({
+  title,
+  badge,
+  badgeClass = 'text-bg-light border text-secondary',
+  footer,
+  cameraBus,
+  projection,
+  showSkeleton,
+  selectedBone,
+  onSelectBone,
+  showRuler,
+  rulerTargetHeightCm,
+  rulerSimsHeightCm,
+  children,
+}: {
+  title: string;
+  badge: string;
+  badgeClass?: string;
+  footer: string;
+  cameraBus: CameraSyncBus;
+  projection: CameraProjection;
+  showSkeleton: boolean;
+  selectedBone: string | null;
+  onSelectBone: (bone: string | null) => void;
+  showRuler: boolean;
+  rulerTargetHeightCm: number;
+  rulerSimsHeightCm: number;
+  children: ReactNode;
+}) {
+  return (
+    <section className="card overflow-hidden" aria-label={title}>
+      <div className="card-header d-flex justify-content-between align-items-center gap-2 py-2">
+        <strong className="small text-truncate">{title}</strong>
+        <span className={`badge ${badgeClass} text-nowrap`}>{badge}</span>
+      </div>
+      <div className="sims4-card-viewport">
+        <Canvas shadows dpr={[1, 1.5]}>
+          <color attach="background" args={['#1b2230']} />
+          <ambientLight intensity={1.45} />
+          <directionalLight position={[260, 420, 320]} intensity={2.3} castShadow />
+          <directionalLight position={[-260, 180, -240]} intensity={1.25} />
+          <SyncedCardCamera bus={cameraBus} projection={projection} />
+          <Grid
+            args={[260, 260]}
+            cellSize={20}
+            cellThickness={0.6}
+            cellColor="#334155"
+            sectionSize={100}
+            sectionThickness={1.2}
+            sectionColor="#64748b"
+            fadeDistance={4000}
+          />
+          {showRuler && (
+            <HeightRuler targetHeightCm={rulerTargetHeightCm} simsHeightCm={rulerSimsHeightCm} />
+          )}
+          <GlobalSkeletonHelpers
+            show={showSkeleton}
+            selectedBoneName={selectedBone}
+            onSelectBoneName={onSelectBone}
+          />
+          <ViewportErrorBoundary>{children}</ViewportErrorBoundary>
+        </Canvas>
+      </div>
+      <div className="card-footer py-1 px-2 small text-secondary text-truncate">{footer}</div>
+    </section>
+  );
+}
+
 function Sims4Timeline({
-  playbackRef,
+  playback,
+  fallbackRef,
   onSeek,
 }: {
-  playbackRef: React.MutableRefObject<Sims4PlaybackState>;
+  playback: PreviewPlayback;
+  fallbackRef: React.MutableRefObject<Sims4PlaybackState>;
   onSeek: (t: number) => void;
 }) {
   const [pos, setPos] = useState({ time: 0, duration: 0 });
   useEffect(() => {
     const id = window.setInterval(() => {
-      setPos({ time: playbackRef.current.time, duration: playbackRef.current.duration });
+      const dur = playback.duration > 0 ? playback.duration : fallbackRef.current.duration;
+      const tm = playback.duration > 0 ? playback.time : fallbackRef.current.time;
+      setPos({ time: tm, duration: dur });
     }, 80);
     return () => window.clearInterval(id);
-  }, [playbackRef]);
+  }, [playback, fallbackRef]);
 
   return (
     <div className="d-flex align-items-center gap-2 flex-grow-1">
@@ -150,11 +258,65 @@ function Sims4Timeline({
   );
 }
 
+function StudioCardBody({
+  model,
+  instanceId,
+  characterAnim,
+  playback,
+  wireframe,
+  haircut = 'original',
+}: {
+  model: CharacterConfig;
+  instanceId: string;
+  characterAnim: string;
+  playback: PreviewPlayback;
+  wireframe: boolean;
+  haircut?: string;
+}) {
+  const outfit = useMemo<PreviewOutfit>(
+    () => ({ characterWireframe: wireframe }),
+    [wireframe]
+  );
+
+  return (
+    <NavigationEnabledContext.Provider value={false}>
+      <CharacterRuntimeProvider isPreview>
+        <Suspense fallback={null}>
+          <Character
+            id={model.id}
+            variant={model.variant}
+            name={model.name}
+            modelPath={model.path}
+            isLara={model.isLara !== false}
+            targetHeight={model.height}
+            isActive={false}
+            isPreview
+            isGridPartner
+            instanceId={instanceId}
+            characterAnim={characterAnim}
+            previewPlayback={playback}
+            previewOutfit={outfit}
+            previewHaircut={haircut}
+            previewHairColor="naturel"
+            previewPosition={[0, 0, 0]}
+            previewRotationY={0}
+          />
+        </Suspense>
+      </CharacterRuntimeProvider>
+    </NavigationEnabledContext.Provider>
+  );
+}
+
 export function Sims4Comparison() {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
+  const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clipLoading, setClipLoading] = useState<boolean>(false);
+  const [objectStatus, setObjectStatus] = useState<{ loading: boolean; error: string | null }>({
+    loading: false,
+    error: null,
+  });
 
   const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('preset');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
@@ -166,7 +328,8 @@ export function Sims4Comparison() {
 
   const [playing, setPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1);
-  const [angle, setAngle] = useState<number>(0);
+  const [activeAngle, setActiveAngle] = useState<number>(0);
+  const [projection, setProjection] = useState<CameraProjection>('ortho');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('skeleton') === '1'
@@ -174,7 +337,9 @@ export function Sims4Comparison() {
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
   const [scaleMode, setScaleMode] = useState<'real' | 'normalized'>('real');
   const [showRuler, setShowRuler] = useState<boolean>(true);
+  const [showObjects, setShowObjects] = useState<boolean>(true);
 
+  const cameraBus = useMemo(() => createCameraSyncBus(), []);
   const [seekState, setSeekState] = useState<{ time: number | null; version: number }>({ time: null, version: 0 });
   const simsPlaybackRef = useRef<Sims4PlaybackState>({ time: 0, duration: 0 });
   const projectTimeRef = useRef<number>(0);
@@ -183,7 +348,7 @@ export function Sims4Comparison() {
     [projectAnim]
   );
 
-  // Load companion metadata JSON if present
+  // Load companion metadata & Sims 4 objects lookup JSON
   useEffect(() => {
     let alive = true;
     fetch(SIMS4_META_PATH)
@@ -196,12 +361,19 @@ export function Sims4Comparison() {
         }
       })
       .catch(() => {});
+
+    fetch(SIMS4_OBJECTS_INDEX_PATH)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Sims4ObjectsIndexJson | null) => {
+        if (alive && data) setObjectsIndex(data);
+      })
+      .catch(() => {});
+
     return () => {
       alive = false;
     };
   }, []);
 
-  // Build unified clip list from metadata + loaded GLB
   const allClips = useMemo<Sims4ClipMeta[]>(() => {
     if (meta && meta.clips.length > 0) return meta.clips;
     if (!loadedInfo) return [];
@@ -249,8 +421,45 @@ export function Sims4Comparison() {
     [projectCharId]
   );
 
+  // Match active a2o_ object category strictly inside Sims4Comparison
+  const activeObjectCategory = useMemo(() => {
+    if (!objectsIndex) return null;
+    const cat =
+      catalogClip?.prefix === 'a2o'
+        ? catalogClip.category
+        : simsAnim.startsWith('a2o_')
+          ? simsAnim.split('_')[1]?.toLowerCase() ?? ''
+          : '';
+    return cat && objectsIndex.categories[cat] ? cat : null;
+  }, [objectsIndex, catalogClip, simsAnim]);
+
+  const activeObjectEntry = activeObjectCategory ? objectsIndex?.categories[activeObjectCategory] ?? null : null;
+  const visibleObjectKey = showObjects ? activeObjectCategory : null;
+
+  const setSyncedViewAngle = useCallback(
+    (yaw: number) => {
+      setActiveAngle(yaw);
+      const cur = cameraBus.pose.offset;
+      const dist = Math.max(40, Math.hypot(cur[0], cur[1], cur[2]) || SIMS4_DEFAULT_DISTANCE);
+      cameraBus.broadcast({
+        target: [...SIMS4_DEFAULT_TARGET],
+        offset: [Math.sin(yaw) * dist, cur[1] * 0.35, Math.cos(yaw) * dist],
+      });
+    },
+    [cameraBus]
+  );
+
+  const resetSyncedCamera = useCallback(() => {
+    setActiveAngle(0);
+    cameraBus.broadcast({
+      target: [...SIMS4_DEFAULT_TARGET],
+      offset: [0, 0, SIMS4_DEFAULT_DISTANCE],
+    });
+  }, [cameraBus]);
+
   const handleSelectSimsAnim = useCallback(
     (name: string) => {
+      setCatalogClip(null);
       setSimsAnim(name);
       setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
       projectTimeRef.current = 0;
@@ -288,14 +497,18 @@ export function Sims4Comparison() {
     [filteredClips, allClips, simsAnim, handleSelectSimsAnim]
   );
 
-  const handleSeek = useCallback((t: number) => {
-    setPlaying(false);
-    setSeekState((prev) => ({ time: t, version: prev.version + 1 }));
-    if (projectPlayback.duration > 0) {
-      projectTimeRef.current = t % projectPlayback.duration;
-      projectPlayback.time = projectTimeRef.current;
-    }
-  }, [projectPlayback]);
+  const handleSeek = useCallback(
+    (t: number) => {
+      setPlaying(false);
+      setSeekState((prev) => ({ time: t, version: prev.version + 1 }));
+      const dur = projectPlayback.duration > 0 ? projectPlayback.duration : simsPlaybackRef.current.duration;
+      if (dur > 0) {
+        projectTimeRef.current = t % dur;
+        projectPlayback.time = projectTimeRef.current;
+      }
+    },
+    [projectPlayback]
+  );
 
   // Keyboard shortcuts: Space (play/pause), Left/Right (prev/next clip), K (skeletons)
   useEffect(() => {
@@ -327,7 +540,15 @@ export function Sims4Comparison() {
   const displayedSimsHeightCm = scaleMode === 'normalized' ? projectChar.height : restHeightCm;
 
   return (
-    <main className="container-fluid p-2 p-lg-3 d-flex flex-column sims4-comparison">
+    <main className="container-fluid p-2 p-lg-3 d-flex flex-column sims4-page">
+      <SharedModelClock
+        playback={projectPlayback}
+        fallbackDurationRef={simsPlaybackRef}
+        playing={playing}
+        speed={speed}
+        timeRef={projectTimeRef}
+      />
+
       <header className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 flex-shrink-0">
         <div className="d-flex flex-wrap align-items-baseline gap-2">
           <h1 className="h5 mb-0">
@@ -335,7 +556,7 @@ export function Sims4Comparison() {
             Les Sims 4 (<code className="small">auRig</code>) · Comparateur 3D
           </h1>
           <span className="text-secondary small d-none d-xl-inline">
-            1 unité = 1 cm · Y-up · face +Z
+            Caméras liées · 1 unité = 1 cm · Y-up · face +Z
           </span>
         </div>
         <div className="d-flex flex-wrap gap-2">
@@ -383,7 +604,7 @@ export function Sims4Comparison() {
                   className={`btn ${sourceMode === 'catalog' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setSourceMode('catalog')}
                 >
-                  Catalogue complet (23 080)
+                  Catalogue complet (21 825 adultes)
                 </button>
               </div>
 
@@ -523,13 +744,17 @@ export function Sims4Comparison() {
                   <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'} me-1`} aria-hidden="true" />
                   {playing ? 'Pause' : 'Lecture'}
                 </button>
-                <Sims4Timeline playbackRef={simsPlaybackRef} onSeek={handleSeek} />
+                <Sims4Timeline
+                  playback={projectPlayback}
+                  fallbackRef={simsPlaybackRef}
+                  onSeek={handleSeek}
+                />
               </div>
 
               <div className="d-flex flex-wrap align-items-center gap-3 small pt-1 border-top">
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
-                  title="Appliquer automatiquement la même animation Sims 4 retargetée sur le personnage du studio"
+                  title="Appliquer automatiquement la même animation Sims 4 retargetée sur les personnages du studio et MakeHuman"
                 >
                   <input
                     type="checkbox"
@@ -549,7 +774,19 @@ export function Sims4Comparison() {
                       }
                     }}
                   />
-                  Même anim Sims 4 sur notre perso
+                  Même anim Sims 4
+                </label>
+                <label
+                  className="form-check-label d-inline-flex align-items-center gap-1"
+                  title="Extraire et afficher l’objet Sims 4 associé aux animations a2o_ (uniquement dans ce comparateur)"
+                >
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={showObjects}
+                    onChange={(e) => setShowObjects(e.target.checked)}
+                  />
+                  Objets Sims 4
                 </label>
                 <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
                   <input
@@ -587,44 +824,63 @@ export function Sims4Comparison() {
           </footer>
         </aside>
 
-        {/* Colonne droite : viewport 3D plein cadre */}
-        <section className="col-12 col-lg-7 col-xl-8 d-flex flex-column sims4-stage">
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 flex-shrink-0">
+        {/* Colonne droite : cartes synchronisées (ligne haute + 2 modèles MHA dessous) */}
+        <section className="col-12 col-lg-7 col-xl-8 d-flex flex-column gap-2 sims4-stage">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 flex-shrink-0">
             <div className="d-flex flex-wrap gap-1 align-items-center">
-              {(
-                [
-                  ['Face', 0],
-                  ['Trois-quarts', Math.PI / 4],
-                  ['Profil', Math.PI / 2],
-                  ['Dos', Math.PI],
-                ] as const
-              ).map(([label, val]) => (
+              {ANGLE_PRESETS.map(([label, val]) => (
                 <button
                   key={label}
                   type="button"
-                  className={`btn btn-sm ${Math.abs(angle - val) < 0.01 ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                  onClick={() => setAngle(val)}
+                  className={`btn btn-sm ${Math.abs(activeAngle - val) < 0.01 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+                  onClick={() => setSyncedViewAngle(val)}
                 >
                   {label}
                 </button>
               ))}
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                onClick={resetSyncedCamera}
+              >
+                Recadrer
+              </button>
+              <div className="btn-group btn-group-sm ms-1" role="group" aria-label="Projection caméra">
+                <button
+                  type="button"
+                  className={`btn ${projection === 'persp' ? 'btn-primary' : 'btn-outline-secondary'}`}
+                  aria-pressed={projection === 'persp'}
+                  onClick={() => setProjection('persp')}
+                >
+                  Persp
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${projection === 'ortho' ? 'btn-primary' : 'btn-outline-secondary'}`}
+                  aria-pressed={projection === 'ortho'}
+                  onClick={() => setProjection('ortho')}
+                >
+                  Ortho
+                </button>
+              </div>
               {showSkeleton && selectedBone && (
-                <span className="badge text-bg-info font-monospace ms-2">Os : {selectedBone}</span>
+                <span className="badge text-bg-info font-monospace ms-1">Os : {selectedBone}</span>
               )}
             </div>
 
             <div className="d-flex flex-wrap gap-2 small">
-              {clipLoading && (
-                <span className="badge text-bg-info">Conversion Sims 4…</span>
+              {(clipLoading || objectStatus.loading) && (
+                <span className="badge text-bg-info">
+                  {objectStatus.loading ? 'Extraction objet Sims 4…' : 'Conversion Sims 4…'}
+                </span>
               )}
-              <span
-                className="badge text-bg-success font-monospace"
-                title="Dans Les Sims 4, le squelette adulte auRig mesure nativement ~184,3 cm (yeux à 174,5 cm, bassin à 101,2 cm dans le repère métrique EA conçu pour la grille 1 m)."
-              >
-                Sims 4 (auRig) : {displayedSimsHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
-              </span>
-              <span className="badge text-bg-warning text-dark font-monospace">
-                {projectChar.name} : {projectChar.height} cm
+              {activeObjectEntry && (
+                <span className="badge text-bg-primary font-monospace" title="Objet Sims 4 chargé uniquement ici">
+                  Objet : {activeObjectEntry.name}
+                </span>
+              )}
+              <span className="badge text-bg-success font-monospace">
+                Sims 4 : {displayedSimsHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
               </span>
               {(sourceMode === 'catalog' || activeClipMeta) && (
                 <span className="badge text-bg-dark font-monospace" title="Nom CLIP Sims 4 source">
@@ -634,102 +890,151 @@ export function Sims4Comparison() {
             </div>
           </div>
 
-          <div className="sims4-viewport flex-grow-1 rounded border overflow-hidden">
-            <Canvas shadows camera={{ position: [0, 145, 440], fov: 35, near: 1, far: 15000 }}>
-              <CameraInit />
-              <color attach="background" args={['#1b2230']} />
-              <ambientLight intensity={1.35} />
-              <directionalLight position={[260, 420, 320]} intensity={2.3} castShadow />
-              <directionalLight position={[-260, 180, -240]} intensity={1.2} />
-              <OrbitControls makeDefault target={[0, 95, 0]} />
+          {objectStatus.error && (
+            <div className="alert alert-secondary py-1 px-2 small mb-0">
+              Objet Sims 4 indisponible : {objectStatus.error}
+            </div>
+          )}
 
-              <Grid
-                args={[500, 360]}
-                cellSize={20}
-                cellThickness={0.6}
-                cellColor="#334155"
-                sectionSize={100}
-                sectionThickness={1.2}
-                sectionColor="#64748b"
-                fadeDistance={6000}
+          {/* Ligne 1 : Mannequin Bleu + Vrai Sim Texturé + Personnage Studio */}
+          <div className="sims4-card-grid-top">
+            <ComparisonCard
+              title="Sims 4 · Mannequin Bleu"
+              badge="auRig"
+              badgeClass="text-bg-info text-dark"
+              footer={`${displayedSimsHeightCm.toFixed(1)} cm · ${activeClipMeta?.label ?? simsAnim}`}
+              cameraBus={cameraBus}
+              projection={projection}
+              showSkeleton={showSkeleton}
+              selectedBone={selectedBone}
+              onSelectBone={setSelectedBone}
+              showRuler={showRuler}
+              rulerTargetHeightCm={projectChar.height}
+              rulerSimsHeightCm={displayedSimsHeightCm}
+            >
+              <Sims4ReferenceCharacter
+                glbPath={SIMS4_GLB_PATH}
+                animationName={simsAnim}
+                playing={playing}
+                speed={speed}
+                seekTime={seekState.time}
+                seekVersion={seekState.version}
+                scale={effectiveSimsScale}
+                wireframe={wireframe}
+                showSkeleton={showSkeleton}
+                playbackRef={simsPlaybackRef}
+                previewPlayback={projectPlayback}
+                onLoaded={(info) => {
+                  setLoadedInfo(info);
+                  setLoadError(null);
+                  if (info.clipNames.length > 0) {
+                    setSimsAnim((prev) => (info.clipNames.includes(prev) ? prev : info.clipNames[0]));
+                  }
+                }}
+                onClipLoading={setClipLoading}
+                onError={setLoadError}
               />
+              {visibleObjectKey && (
+                <Sims4ObjectProp
+                  objectKey={visibleObjectKey}
+                  scale={effectiveSimsScale}
+                  wireframe={wireframe}
+                  onStatus={setObjectStatus}
+                />
+              )}
+            </ComparisonCard>
 
-              {showRuler && <HeightRuler targetHeightCm={projectChar.height} simsHeightCm={displayedSimsHeightCm} />}
-
-              <GlobalSkeletonHelpers
-                show={showSkeleton}
-                selectedBoneName={selectedBone}
-                onSelectBoneName={setSelectedBone}
+            <ComparisonCard
+              title="Sims 4 · Vrai Sim Texturé"
+              badge="CASP / GEOM"
+              badgeClass="text-bg-success"
+              footer={`${displayedSimsHeightCm.toFixed(1)} cm · sims4_real_sim.glb`}
+              cameraBus={cameraBus}
+              projection={projection}
+              showSkeleton={showSkeleton}
+              selectedBone={selectedBone}
+              onSelectBone={setSelectedBone}
+              showRuler={showRuler}
+              rulerTargetHeightCm={projectChar.height}
+              rulerSimsHeightCm={displayedSimsHeightCm}
+            >
+              <Sims4ReferenceCharacter
+                glbPath={SIMS4_REAL_SIM_GLB_PATH}
+                animationName={simsAnim}
+                playing={playing}
+                speed={speed}
+                seekTime={seekState.time}
+                seekVersion={seekState.version}
+                scale={effectiveSimsScale}
+                wireframe={wireframe}
+                showSkeleton={showSkeleton}
+                previewPlayback={projectPlayback}
               />
-              <ProjectClock playback={projectPlayback} playing={playing} speed={speed} timeRef={projectTimeRef} />
+              {visibleObjectKey && (
+                <Sims4ObjectProp
+                  objectKey={visibleObjectKey}
+                  scale={effectiveSimsScale}
+                  wireframe={wireframe}
+                />
+              )}
+            </ComparisonCard>
 
-              {/* Left: Sims 4 Reference Character (auRig + AnimationMixer) */}
-              <group position={[-75, 0, 0]}>
-                <Html position={[0, displayedSimsHeightCm + 42, 0]} center>
-                  <div className="badge bg-success text-white text-nowrap shadow-sm">
-                    Sims 4 · {activeClipMeta?.label ?? simsAnim}
-                  </div>
-                </Html>
-                <ViewportErrorBoundary>
-                  <Sims4ReferenceCharacter
-                    glbPath={SIMS4_GLB_PATH}
-                    animationName={simsAnim}
-                    playing={playing}
-                    speed={speed}
-                    seekTime={seekState.time}
-                    seekVersion={seekState.version}
-                    scale={effectiveSimsScale}
-                    rotationY={angle}
-                    wireframe={wireframe}
-                    showSkeleton={showSkeleton}
-                    playbackRef={simsPlaybackRef}
-                    onLoaded={(info) => {
-                      setLoadedInfo(info);
-                      setLoadError(null);
-                      if (info.clipNames.length > 0) {
-                        setSimsAnim((prev) => (info.clipNames.includes(prev) ? prev : info.clipNames[0]));
-                      }
-                    }}
-                    onClipLoading={setClipLoading}
-                    onError={setLoadError}
-                  />
-                </ViewportErrorBoundary>
-              </group>
+            <ComparisonCard
+              title={`Studio · ${projectChar.name}`}
+              badge="Mixamo"
+              badgeClass="text-bg-warning text-dark"
+              footer={`${projectChar.height} cm · ${projectAnim}`}
+              cameraBus={cameraBus}
+              projection={projection}
+              showSkeleton={showSkeleton}
+              selectedBone={selectedBone}
+              onSelectBone={setSelectedBone}
+              showRuler={showRuler}
+              rulerTargetHeightCm={projectChar.height}
+              rulerSimsHeightCm={displayedSimsHeightCm}
+            >
+              <StudioCardBody
+                model={projectChar}
+                instanceId={`sims4-compare-studio-${projectChar.id}`}
+                characterAnim={projectAnim}
+                playback={projectPlayback}
+                wireframe={wireframe}
+                haircut={
+                  projectChar.id === LARA_ASTRA.id || projectChar.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                    ? 'hair_lara_native'
+                    : 'original'
+                }
+              />
+            </ComparisonCard>
+          </div>
 
-              {/* Right: Project Reference Character */}
-              <group position={[75, 0, 0]}>
-                <Html position={[0, projectChar.height + 22, 0]} center>
-                  <div className="badge bg-warning text-dark text-nowrap shadow-sm">
-                    {projectChar.emoji} {projectChar.name} · {projectAnim}
-                  </div>
-                </Html>
-                <ViewportErrorBoundary>
-                  <NavigationEnabledContext.Provider value={false}>
-                    <CharacterRuntimeProvider isPreview>
-                      <Suspense fallback={null}>
-                        <Character
-                          id={projectChar.id}
-                          variant={projectChar.variant}
-                          name={projectChar.name}
-                          modelPath={projectChar.path}
-                          isLara={projectChar.isLara !== false}
-                          targetHeight={projectChar.height}
-                          isActive={false}
-                          isPreview
-                          isGridPartner
-                          instanceId={`sims4-compare-${projectChar.id}`}
-                          characterAnim={projectAnim}
-                          previewPlayback={projectPlayback}
-                          previewOutfit={{ characterWireframe: wireframe }}
-                          previewPosition={[0, 0, 0]}
-                          previewRotationY={angle}
-                        />
-                      </Suspense>
-                    </CharacterRuntimeProvider>
-                  </NavigationEnabledContext.Provider>
-                </ViewportErrorBoundary>
-              </group>
-            </Canvas>
+          {/* Ligne 2 : Les 2 modèles MakeHuman en dessous */}
+          <div className="sims4-card-grid-bottom">
+            {MAKEHUMAN_CARDS.map((card) => (
+              <ComparisonCard
+                key={card.id}
+                title={card.label}
+                badge={card.badge}
+                footer={`${card.model.height} cm · ${card.model.path.split('/').pop()}`}
+                cameraBus={cameraBus}
+                projection={projection}
+                showSkeleton={showSkeleton}
+                selectedBone={selectedBone}
+                onSelectBone={setSelectedBone}
+                showRuler={showRuler}
+                rulerTargetHeightCm={card.model.height}
+                rulerSimsHeightCm={displayedSimsHeightCm}
+              >
+                <StudioCardBody
+                  model={card.model}
+                  instanceId={`sims4-compare-${card.id}`}
+                  characterAnim={projectAnim}
+                  playback={projectPlayback}
+                  wireframe={wireframe}
+                  haircut="hair_lara_native"
+                />
+              </ComparisonCard>
+            ))}
           </div>
         </section>
       </div>

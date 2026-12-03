@@ -28,6 +28,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, parse_clip, parse_rig
+from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
 from export_sims4_mixamo_clips import (
     build_canonical_mixamo_rest,
     retarget_clip_to_mixamo,
@@ -217,6 +218,10 @@ def main() -> int:
     rig = parse_rig(rig_bytes)
     local_translations, tpose_world_rot, _ = build_canonical_mixamo_rest(rig)
 
+    objects_idx_path = catalog_path.parent / "objects_index.json"
+    objects_meta: Optional[Dict[str, Dict]] = None
+    object_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None
+
     print(json.dumps({"ready": True, "clips": len(clip_lookup)}), flush=True)
 
     for line in sys.stdin:
@@ -227,27 +232,46 @@ def main() -> int:
         try:
             req = json.loads(line)
             req_id = req.get("id")
-            clip_name = req["clip"]
             mode = req.get("mode", "mixamo")
             out_path = Path(req["out"]).resolve()
 
-            entry = clip_lookup.get(clip_name)
-            if entry is None:
-                raise KeyError(f"Unknown Sims 4 clip: {clip_name}")
-
-            pkg_idx, off, sz, comp = entry
-            clip_bytes = read_dbpf_blob(pkg_handles, sims4_dir, packages[pkg_idx], off, sz, comp)
-            clip_obj = parse_clip(clip_bytes)
-
-            if mode == "aurig":
-                nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)
-            elif mode == "mixamo":
-                times, hips_pos, bone_rots = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
-                tmp_path = out_path.with_suffix(".glb.tmp")
-                nbytes = write_mixamo_animation_glb(tmp_path, clip_name, local_translations, times, hips_pos, bone_rots)
-                os.replace(tmp_path, out_path)
+            if mode == "object":
+                obj_key = req.get("object") or req["clip"]
+                if objects_meta is None:
+                    if not objects_idx_path.is_file():
+                        raise FileNotFoundError(f"Objects index missing: {objects_idx_path}")
+                    objects_meta = json.loads(objects_idx_path.read_text(encoding="utf-8")).get("categories", {})
+                if object_asset_lookup is None:
+                    object_asset_lookup = build_asset_lookup(sims4_dir, (TYPE_MLOD, TYPE_DST))
+                meta = objects_meta.get(obj_key)
+                if meta is None:
+                    raise KeyError(f"No Sims 4 object indexed for category: {obj_key}")
+                nbytes = export_modl_to_glb(
+                    sims4_dir,
+                    pkg_handles,
+                    object_asset_lookup,
+                    (meta["pkg"], meta["offset"], meta["fileSize"], meta["compression"]),
+                    out_path,
+                )
             else:
-                raise ValueError(f"Invalid mode: {mode}")
+                clip_name = req["clip"]
+                entry = clip_lookup.get(clip_name)
+                if entry is None:
+                    raise KeyError(f"Unknown Sims 4 clip: {clip_name}")
+
+                pkg_idx, off, sz, comp = entry
+                clip_bytes = read_dbpf_blob(pkg_handles, sims4_dir, packages[pkg_idx], off, sz, comp)
+                clip_obj = parse_clip(clip_bytes)
+
+                if mode == "aurig":
+                    nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)
+                elif mode == "mixamo":
+                    times, hips_pos, bone_rots = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
+                    tmp_path = out_path.with_suffix(".glb.tmp")
+                    nbytes = write_mixamo_animation_glb(tmp_path, clip_name, local_translations, times, hips_pos, bone_rots)
+                    os.replace(tmp_path, out_path)
+                else:
+                    raise ValueError(f"Invalid mode: {mode}")
 
             print(json.dumps({"id": req_id, "ok": True, "bytes": nbytes}), flush=True)
         except Exception as exc:

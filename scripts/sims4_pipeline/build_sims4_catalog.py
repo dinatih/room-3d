@@ -35,7 +35,7 @@ from sims4_formats import (
     peek_s3clip_header,
 )
 
-ADULT_PREFIXES = ("a", "a2a", "a2o", "a2c", "a2i", "a2p", "a2b")
+ADULT_PREFIXES = ("a", "a2a", "a2o")
 
 
 def package_priority_key(rel_path: str) -> Tuple[int, str]:

@@ -6,6 +6,7 @@ import type { Plugin } from 'vite';
 
 const CACHE_PREFIX = '/animations/sims4/cache/';
 const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
+const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 
 interface WorkerJob {
   resolve: (bytes: number) => void;
@@ -89,7 +90,7 @@ class Sims4PythonWorker {
     this.readyPromise = null;
   }
 
-  async convert(clip: string, mode: 'mixamo' | 'aurig', outPath: string): Promise<number> {
+  async convert(clip: string, mode: 'mixamo' | 'aurig' | 'object', outPath: string): Promise<number> {
     await this.ensureStarted();
     const proc = this.proc;
     if (!proc) throw new Error('Sims 4 worker unavailable');
@@ -126,11 +127,16 @@ export function sims4AnimationPlugin(): Plugin {
       server.middlewares.use(CACHE_PREFIX, async (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         const urlPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
-        const match = SAFE_CLIP_FILE_RE.exec(urlPath);
-        if (!match) return next();
+        const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
+        const clipMatch = objMatch ? null : SAFE_CLIP_FILE_RE.exec(urlPath);
+        if (!objMatch && !clipMatch) return next();
 
-        const clipName = match[1];
-        const mode: 'mixamo' | 'aurig' = match[2] === '.aurig' ? 'aurig' : 'mixamo';
+        const targetKey = objMatch ? objMatch[1] : clipMatch![1];
+        const mode: 'mixamo' | 'aurig' | 'object' = objMatch
+          ? 'object'
+          : clipMatch![2] === '.aurig'
+            ? 'aurig'
+            : 'mixamo';
         const outPath = path.join(cacheDir, urlPath);
 
         let cacheHit = false;
@@ -146,7 +152,7 @@ export function sims4AnimationPlugin(): Plugin {
           if (!job) {
             job = (async () => {
               await mkdir(cacheDir, { recursive: true });
-              await worker!.convert(clipName, mode, outPath);
+              await worker!.convert(targetKey, mode, outPath);
             })().finally(() => {
               inflight.delete(outPath);
             });
@@ -157,8 +163,8 @@ export function sims4AnimationPlugin(): Plugin {
             await job;
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            const status = message.includes('Unknown Sims 4 clip') ? 404 : 500;
-            res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+            const isMissing = message.includes('Unknown Sims 4 clip') || message.includes('No Sims 4 object indexed');
+            res.writeHead(isMissing ? 404 : 500, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify({ error: message }));
             return;
           }
