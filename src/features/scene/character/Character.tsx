@@ -349,6 +349,8 @@ export function Character({
   const animationEquipmentRef = useRef<'dual-pistols' | 'holstered' | 'shower' | undefined>(undefined);
 
   const { invalidate } = useThree();
+  const [rigVersion, setRigVersion] = useState(0);
+  const handleRigChanged = useCallback(() => setRigVersion(v => v + 1), []);
 
   // Sous-systèmes Animations & Physique
   const {
@@ -360,6 +362,7 @@ export function Character({
   } = useCharacterAnimations({
     id: renderId,
     scene,
+    rigVersion,
     invalidate,
     onRelease: animationId => postureClipsRef.current.delete(animationId),
   });
@@ -691,7 +694,7 @@ export function Character({
       return;
     }
     loadAndPlayClip(characterAnim);
-  }, [characterAnim, isPreview, characterGrid, loadAndPlayClip, invalidate]);
+  }, [characterAnim, isPreview, characterGrid, loadAndPlayClip, invalidate, rigVersion]);
 
   // Écouteurs de commandes utilisateur & UI (couleur, coupe, équipements, positions)
   useEffect(() => {
@@ -1568,6 +1571,7 @@ export function Character({
             shadows={characterShadows}
             showWallhack={showWallhack}
             wireframe={characterWireframe}
+            onRigChanged={handleRigChanged}
           />
         </Suspense>
       )}

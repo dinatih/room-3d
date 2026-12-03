@@ -33,6 +33,10 @@ export function resolveTargetFingerBoneName(targetInstance: THREE.Object3D, side
 
 const _targetBoneNameCache = new WeakMap<THREE.Object3D, Map<string, string | null>>();
 
+export function clearTargetBoneNameCache(targetInstance: THREE.Object3D): void {
+  _targetBoneNameCache.delete(targetInstance);
+}
+
 export function resolveTargetBoneName(targetInstance: THREE.Object3D, baseName: string, sourceHairMap: Map<string, string> | null = null): string | null {
   let instanceCache = _targetBoneNameCache.get(targetInstance);
   if (!instanceCache) {

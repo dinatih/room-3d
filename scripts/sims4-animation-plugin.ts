@@ -5,6 +5,7 @@ import readline from 'node:readline';
 import type { Plugin } from 'vite';
 
 const CACHE_PREFIX = '/animations/sims4/cache/';
+const MIXAMO_CACHE_VERSION = 'mixamo-v2';
 const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_[tf]\d+_-?\d+_\d+_\d+)\.glb$/;
@@ -141,7 +142,8 @@ export function sims4AnimationPlugin(): Plugin {
             : clipMatch![2] === '.aurig'
               ? 'aurig'
               : 'mixamo';
-        const outPath = path.join(cacheDir, urlPath);
+        const outputDir = mode === 'mixamo' ? path.join(cacheDir, MIXAMO_CACHE_VERSION) : cacheDir;
+        const outPath = path.join(outputDir, urlPath);
 
         let cacheHit = false;
         try {
@@ -155,7 +157,7 @@ export function sims4AnimationPlugin(): Plugin {
           let job = inflight.get(outPath);
           if (!job) {
             job = (async () => {
-              await mkdir(cacheDir, { recursive: true });
+              await mkdir(outputDir, { recursive: true });
               await worker!.convert(targetKey, mode, outPath);
             })().finally(() => {
               inflight.delete(outPath);

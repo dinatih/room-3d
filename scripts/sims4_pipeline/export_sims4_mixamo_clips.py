@@ -101,7 +101,44 @@ MIXAMO_TO_SIMS4: List[Tuple[str, Optional[str], str, Optional[str]]] = [
     ("mixamorig:RightLeg", "mixamorig:RightUpLeg", "b__R_Calf__", None),
     ("mixamorig:RightFoot", "mixamorig:RightLeg", "b__R_Foot__", None),
     ("mixamorig:RightToeBase", "mixamorig:RightFoot", "b__R_Toe__", None),
+    # Anatomical twist bones (6) — shoulder, forearm & thigh
+    ("mixamorig:LeftArmTwist", "mixamorig:LeftArm", "b__L_ShoulderTwist__", "L"),
+    ("mixamorig:RightArmTwist", "mixamorig:RightArm", "b__R_ShoulderTwist__", "R"),
+    ("mixamorig:LeftForeArmTwist", "mixamorig:LeftForeArm", "b__L_ForearmTwist__", "L"),
+    ("mixamorig:RightForeArmTwist", "mixamorig:RightForeArm", "b__R_ForearmTwist__", "R"),
+    ("mixamorig:LeftUpLegTwist", "mixamorig:LeftUpLeg", "b__L_ThighTwist__", None),
+    ("mixamorig:RightUpLegTwist", "mixamorig:RightUpLeg", "b__R_ThighTwist__", None),
+    # Facial expression bones (25) — rotational (jaw, eyes, eyelids) + translational (brows, cheeks, lips)
+    ("mixamorig:FaceJaw", "mixamorig:Head", "b__Jaw__", None),
+    ("mixamorig:FaceLeftEye", "mixamorig:Head", "b__L_Eye__", None),
+    ("mixamorig:FaceRightEye", "mixamorig:Head", "b__R_Eye__", None),
+    ("mixamorig:FaceLeftUpLid", "mixamorig:Head", "b__L_UpLid__", None),
+    ("mixamorig:FaceLeftLoLid", "mixamorig:Head", "b__L_LoLid__", None),
+    ("mixamorig:FaceRightUpLid", "mixamorig:Head", "b__R_UpLid__", None),
+    ("mixamorig:FaceRightLoLid", "mixamorig:Head", "b__R_LoLid__", None),
+    ("mixamorig:FaceLeftInBrow", "mixamorig:Head", "b__L_InBrow__", None),
+    ("mixamorig:FaceLeftMidBrow", "mixamorig:Head", "b__L_MidBrow__", None),
+    ("mixamorig:FaceLeftOutBrow", "mixamorig:Head", "b__L_OutBrow__", None),
+    ("mixamorig:FaceRightInBrow", "mixamorig:Head", "b__R_InBrow__", None),
+    ("mixamorig:FaceRightMidBrow", "mixamorig:Head", "b__R_MidBrow__", None),
+    ("mixamorig:FaceRightOutBrow", "mixamorig:Head", "b__R_OutBrow__", None),
+    ("mixamorig:FaceLeftCheek", "mixamorig:Head", "b__L_Cheek__", None),
+    ("mixamorig:FaceRightCheek", "mixamorig:Head", "b__R_Cheek__", None),
+    ("mixamorig:FaceLeftSquint", "mixamorig:Head", "b__L_Squint__", None),
+    ("mixamorig:FaceRightSquint", "mixamorig:Head", "b__R_Squint__", None),
+    ("mixamorig:FaceUpLip", "mixamorig:Head", "b__UpLip__", None),
+    ("mixamorig:FaceLeftUpLip", "mixamorig:Head", "b__L_UpLip__", None),
+    ("mixamorig:FaceRightUpLip", "mixamorig:Head", "b__R_UpLip__", None),
+    ("mixamorig:FaceLeftMouth", "mixamorig:Head", "b__L_Mouth__", None),
+    ("mixamorig:FaceRightMouth", "mixamorig:Head", "b__R_Mouth__", None),
+    ("mixamorig:FaceLoLip", "mixamorig:FaceJaw", "b__LoLip__", None),
+    ("mixamorig:FaceLeftLoLip", "mixamorig:FaceJaw", "b__L_LoLip__", None),
+    ("mixamorig:FaceRightLoLip", "mixamorig:FaceJaw", "b__R_LoLip__", None),
 ]
+
+FACIAL_BONE_NAMES = frozenset(
+    mix_name for mix_name, _, _, _ in MIXAMO_TO_SIMS4 if mix_name.startswith("mixamorig:Face")
+)
 
 CATEGORY_TO_REGISTRY: Dict[str, str] = {
     "idle": "poses_idles",
@@ -328,12 +365,18 @@ def retarget_clip_to_mixamo(
     rig: Sims4Rig,
     clip: Sims4Clip,
     tpose_world_rot: Dict[str, Tuple[float, float, float, float]],
-) -> Tuple[List[float], List[Tuple[float, float, float]], Dict[str, List[Tuple[float, float, float, float]]]]:
+) -> Tuple[
+    List[float],
+    List[Tuple[float, float, float]],
+    Dict[str, List[Tuple[float, float, float, float]]],
+    Dict[str, List[Tuple[float, float, float]]],
+]:
     """
     Evaluate Sims4Clip across all ticks and produce:
       - times: [0.0, tick_dur, 2*tick_dur, ...]
       - hips_positions: world-space meters for mixamorig:Hips
       - bone_rotations: {mixamo_name: [(x,y,z,w), ...]} local rotations in canonical T-pose
+      - bone_positions: {face_mixamo_name: [(x,y,z), ...]} local positions in canonical parent frame (meters)
     """
     tick_count = max(2, clip.tick_count)
     times = [t * clip.tick_duration for t in range(tick_count)]
@@ -351,11 +394,22 @@ def retarget_clip_to_mixamo(
             rot_tracks[b_idx] = sorted(tr.rotations, key=lambda x: x[0])
 
     tpose_rot_inv = {name: qinv(q) for name, q in tpose_world_rot.items()}
+    s4_idx_by_mix = {mix_name: rig.index_by_name[s4_name] for mix_name, _, s4_name, _ in MIXAMO_TO_SIMS4}
     hips_idx = rig.index_by_name["b__ROOT_bind__"]
+
+    # Rest local translations of facial bones in canonical parent frame (for motion threshold filtering)
+    rest_wp, _ = compute_s4_fk(rig)
+    face_rest_rel: Dict[str, Tuple[float, float, float]] = {}
+    for mix_name, parent_name, s4_name, _ in MIXAMO_TO_SIMS4:
+        if mix_name in FACIAL_BONE_NAMES and parent_name is not None:
+            face_rest_rel[mix_name] = vsub(rest_wp[s4_idx_by_mix[mix_name]], rest_wp[s4_idx_by_mix[parent_name]])
 
     hips_positions: List[Tuple[float, float, float]] = []
     bone_rotations: Dict[str, List[Tuple[float, float, float, float]]] = {
         mix_name: [] for mix_name, _, _, _ in MIXAMO_TO_SIMS4
+    }
+    raw_face_positions: Dict[str, List[Tuple[float, float, float]]] = {
+        mix_name: [] for mix_name in face_rest_rel
     }
     prev_local: Dict[str, Tuple[float, float, float, float]] = {}
 
@@ -375,8 +429,8 @@ def retarget_clip_to_mixamo(
         hips_positions.append(anim_wp[hips_idx])
 
         delta_world: Dict[str, Tuple[float, float, float, float]] = {}
-        for mix_name, _parent_name, s4_name, _arm_side in MIXAMO_TO_SIMS4:
-            bi = rig.index_by_name[s4_name]
+        for mix_name, _parent_name, _s4_name, _arm_side in MIXAMO_TO_SIMS4:
+            bi = s4_idx_by_mix[mix_name]
             delta_world[mix_name] = qnorm(qmul(anim_wr[bi], tpose_rot_inv[mix_name]))
 
         for mix_name, parent_name, _s4_name, _arm_side in MIXAMO_TO_SIMS4:
@@ -390,7 +444,28 @@ def retarget_clip_to_mixamo(
             prev_local[mix_name] = q_loc
             bone_rotations[mix_name].append(q_loc)
 
-    return times, hips_positions, bone_rotations
+            if mix_name in raw_face_positions and parent_name is not None:
+                bi = s4_idx_by_mix[mix_name]
+                pi = s4_idx_by_mix[parent_name]
+                rel_world = vsub(anim_wp[bi], anim_wp[pi])
+                rel_local = qrot(qinv(delta_world[parent_name]), rel_world)
+                raw_face_positions[mix_name].append(rel_local)
+
+    # Keep only facial position tracks that actually move (> 0.01 mm) and facial rotation tracks that rotate (> 0.01°)
+    bone_positions: Dict[str, List[Tuple[float, float, float]]] = {}
+    for mix_name, seq in raw_face_positions.items():
+        rx, ry, rz = face_rest_rel[mix_name]
+        max_d2 = max((p[0] - rx) ** 2 + (p[1] - ry) ** 2 + (p[2] - rz) ** 2 for p in seq)
+        if max_d2 > 1e-10:
+            bone_positions[mix_name] = seq
+
+    for mix_name in FACIAL_BONE_NAMES:
+        rot_seq = bone_rotations[mix_name]
+        max_sin_half = max(math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]) for q in rot_seq)
+        if max_sin_half < 1e-4:
+            del bone_rotations[mix_name]
+
+    return times, hips_positions, bone_rotations, bone_positions
 
 
 # ── Minimal, Spec-Compliant Binary glTF 2.0 (.glb) Writer ────────────────────
@@ -402,6 +477,7 @@ def write_mixamo_animation_glb(
     times: List[float],
     hips_positions: List[Tuple[float, float, float]],
     bone_rotations: Dict[str, List[Tuple[float, float, float, float]]],
+    bone_positions: Optional[Dict[str, List[Tuple[float, float, float]]]] = None,
 ) -> int:
     """
     Write a self-contained binary glTF 2.0 (.glb) with:
@@ -519,13 +595,26 @@ def write_mixamo_animation_glb(
     samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": hips_pos_acc})
     channels.append({"sampler": len(samplers) - 1, "target": {"node": name_to_node["mixamorig:Hips"], "path": "translation"}})
 
-    # Bone rotation tracks
+    # Bone rotation tracks (52 core + 6 twist + animated facial rotational bones)
     for mix_name, _, _, _ in MIXAMO_TO_SIMS4:
-        rot_seq = bone_rotations[mix_name]
+        rot_seq = bone_rotations.get(mix_name)
+        if not rot_seq:
+            continue
         rot_flat = [c for q in rot_seq for c in q]
         rot_acc = add_float_accessor(rot_flat, "VEC4", 4)
         samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": rot_acc})
         channels.append({"sampler": len(samplers) - 1, "target": {"node": name_to_node[mix_name], "path": "rotation"}})
+
+    # Animated facial translation tracks (canonical parent frame, meters)
+    if bone_positions:
+        for mix_name, _, _, _ in MIXAMO_TO_SIMS4:
+            pos_seq = bone_positions.get(mix_name)
+            if not pos_seq:
+                continue
+            pos_flat = [c for v in pos_seq for c in v]
+            pos_acc_f = add_float_accessor(pos_flat, "VEC3", 3)
+            samplers.append({"input": time_acc, "interpolation": "LINEAR", "output": pos_acc_f})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": name_to_node[mix_name], "path": "translation"}})
 
     while len(bin_buf) % 4 != 0:
         bin_buf.append(0)
@@ -639,8 +728,8 @@ def main() -> int:
         glb_name = f"{kebab_id}.glb"
         glb_path = out_dir / glb_name
 
-        times, hips_pos, bone_rots = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
-        nbytes = write_mixamo_animation_glb(glb_path, kebab_id, local_translations, times, hips_pos, bone_rots)
+        times, hips_pos, bone_rots, bone_pos = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
+        nbytes = write_mixamo_animation_glb(glb_path, kebab_id, local_translations, times, hips_pos, bone_rots, bone_pos)
         total_bytes += nbytes
 
         reg_cat = CATEGORY_TO_REGISTRY.get(category, "emotes_gestures")

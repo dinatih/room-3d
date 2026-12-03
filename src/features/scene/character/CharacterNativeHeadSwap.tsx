@@ -9,7 +9,7 @@ import { LAYER_WALKER } from '@config';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
 import { bodyRigBonesByName } from '../characterParts';
-import { resolveTargetBoneName } from '../retargeting/boneResolver';
+import { clearTargetBoneNameCache, resolveTargetBoneName } from '../retargeting/boneResolver';
 
 const NATIVE_LARA_PATH = 'characters/lara/lara_native.glb';
 const NATIVE_HEAD_MESH_NAMES = new Set(['face', 'eyes', 'eye2', 'lashes']);
@@ -79,6 +79,13 @@ function computeRestMatrixInRoot(node: THREE.Object3D, root: THREE.Object3D): TH
     world.multiply(local);
   }
   return world;
+}
+
+function isNativeFacialBone(boneName: string): boolean {
+  if (!boneName.startsWith('head_')) return false;
+  if (boneName === 'head_neck_upper' || boneName === 'head_neck_lower') return false;
+  if (boneName.includes('hair') || boneName.includes('ponytail')) return false;
+  return true;
 }
 
 function mapNativeHeadBoneToMixamo(boneName: string): string {
@@ -298,6 +305,7 @@ interface CharacterNativeHeadSwapProps {
   shadows: boolean;
   showWallhack: boolean;
   wireframe: boolean;
+  onRigChanged?: () => void;
 }
 
 export function CharacterNativeHeadSwap({
@@ -305,6 +313,7 @@ export function CharacterNativeHeadSwap({
   shadows,
   showWallhack,
   wireframe,
+  onRigChanged,
 }: CharacterNativeHeadSwapProps) {
   const { scene: nativeScene } = useGLTFClone(NATIVE_LARA_PATH, true);
   const containerName = 'lara_native_head_swap';
@@ -333,6 +342,73 @@ export function CharacterNativeHeadSwap({
       }
       return inv.clone();
     };
+
+    // 1b. Clone Lara Native's rigged facial bone subtree (eyes, eyelids, eyebrows, jaw, cheeks, lips)
+    // and mount it under target mixamorig:Head so Sims 4 facial expressions animate the swapped face.
+    nativeScene.updateMatrixWorld(true);
+    laraScene.updateMatrixWorld(true);
+    const targetHead = resolveTargetBone('Head') as THREE.Bone & {
+      restWorldQuaternion?: THREE.Quaternion;
+    };
+    const nativeHeadBone = nativeScene.getObjectByName('head_neck_upper');
+    const nativeRootInv = nativeScene.matrixWorld.clone().invert();
+    const clonedFacialBones = new Map<string, THREE.Bone>();
+    const mountedTopFacialBones: THREE.Bone[] = [];
+
+    if (nativeHeadBone) {
+      const targetHeadRestMat = computeRestMatrixInRoot(targetHead, laraScene);
+      const targetHeadRestWorldQ = targetHead.restWorldQuaternion
+        ? targetHead.restWorldQuaternion.clone()
+        : targetHead.getWorldQuaternion(new THREE.Quaternion());
+
+      const mountFacialSubtree = (
+        srcNode: THREE.Object3D,
+        targetParentBone: THREE.Bone,
+        parentRestMatInRoot: THREE.Matrix4,
+        parentRestWorldQ: THREE.Quaternion,
+      ) => {
+        for (const child of srcNode.children) {
+          if (!(child as THREE.Bone).isBone || !isNativeFacialBone(child.name)) continue;
+          const srcRestMatInRoot = nativeRootInv.clone().multiply(child.matrixWorld);
+          const localMat = parentRestMatInRoot.clone().invert().multiply(srcRestMatInRoot);
+          const pos = new THREE.Vector3();
+          const quat = new THREE.Quaternion();
+          const scale = new THREE.Vector3();
+          localMat.decompose(pos, quat, scale);
+
+          const cloned = new THREE.Bone() as THREE.Bone & {
+            defaultPosition?: THREE.Vector3;
+            restLocalQuaternion?: THREE.Quaternion;
+            restWorldQuaternion?: THREE.Quaternion;
+            restWorldPosition?: THREE.Vector3;
+          };
+          cloned.name = child.name;
+          cloned.position.copy(pos);
+          cloned.quaternion.copy(quat);
+          cloned.scale.copy(scale);
+          cloned.defaultPosition = pos.clone();
+          cloned.restLocalQuaternion = quat.clone();
+          cloned.restWorldQuaternion = parentRestWorldQ.clone().multiply(quat).normalize();
+          cloned.restWorldPosition = new THREE.Vector3()
+            .setFromMatrixPosition(srcRestMatInRoot)
+            .applyMatrix4(laraScene.matrixWorld);
+          cloned.userData.restPos = pos.clone();
+          cloned.userData.restQuat = quat.clone();
+          cloned.userData.restScale = scale.clone();
+
+          targetParentBone.add(cloned);
+          if (targetParentBone === targetHead) {
+            mountedTopFacialBones.push(cloned);
+          }
+          clonedFacialBones.set(cloned.name, cloned);
+          restInverseCache.set(cloned, srcRestMatInRoot.clone().invert());
+
+          mountFacialSubtree(child, cloned, srcRestMatInRoot, cloned.restWorldQuaternion);
+        }
+      };
+
+      mountFacialSubtree(nativeHeadBone, targetHead, targetHeadRestMat, targetHeadRestWorldQ);
+    }
 
     // 2. Mask MakeHuman head triangles above mid-neck cut plane (non-destructive index swap)
     const maskedTargets: Array<{ mesh: THREE.SkinnedMesh; original: THREE.BufferGeometry }> = [];
@@ -404,6 +480,12 @@ export function CharacterNativeHeadSwap({
         const mappedBones: THREE.Bone[] = [];
         const mappedInverses: THREE.Matrix4[] = [];
         oldSkeleton.bones.forEach((bone) => {
+          const facialBone = clonedFacialBones.get(bone.name);
+          if (facialBone) {
+            mappedBones.push(facialBone);
+            mappedInverses.push(getRestInverse(facialBone));
+            return;
+          }
           const mixamoBase = mapNativeHeadBoneToMixamo(bone.name);
           const targetBone = resolveTargetBone(mixamoBase);
           mappedBones.push(targetBone);
@@ -433,9 +515,20 @@ export function CharacterNativeHeadSwap({
     }
 
     targetParent.add(container);
+    if (mountedTopFacialBones.length > 0) {
+      clearTargetBoneNameCache(laraScene);
+      onRigChanged?.();
+    }
 
     return () => {
       targetParent.remove(container);
+      for (const bone of mountedTopFacialBones) {
+        bone.parent?.remove(bone);
+      }
+      if (mountedTopFacialBones.length > 0) {
+        clearTargetBoneNameCache(laraScene);
+        onRigChanged?.();
+      }
       for (const { mesh, origParent, originalRig } of nativeMeshes) {
         if (mesh.parent === container) {
           mesh.skeleton = originalRig;
@@ -455,7 +548,7 @@ export function CharacterNativeHeadSwap({
         mesh.geometry = original;
       }
     };
-  }, [nativeScene, laraScene, containerName]);
+  }, [nativeScene, laraScene, containerName, onRigChanged]);
 
   // Update shadows / wallhack / wireframe live without rebinding skeleton
   useLayoutEffect(() => {

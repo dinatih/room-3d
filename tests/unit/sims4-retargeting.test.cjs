@@ -229,9 +229,100 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     const laraGltf = await loadGlb('characters/lara/lara_native.glb');
     prepRig(laraGltf.scene);
     const mixGltf = await parseFile(mixamoOut);
+    const mixTracks = mixGltf.animations[0].tracks;
+    assert.equal(mixTracks.filter(track => /Twist\.quaternion$/.test(track.name)).length, 6);
+    assert.ok(mixTracks.some(track => /Face.+\.(position|quaternion)$/.test(track.name)));
     const retargeted = retargetClip(mixGltf.animations[0], laraGltf.scene, mixGltf.scene);
     assert.ok(retargeted.tracks.length >= 20);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+it('retargete les 6 twist bones (Sims 4 explicites + swing-twist procedural Mixamo) et les expressions faciales Sims 4 avec parite Worker', async () => {
+  // 1. Sims 4 explicit twist tracks on canonical 73-bone lara-gemini-4-neon-xhight-mka
+  const g4nGltf = await loadGlb('characters/lara/lara-gemini-4-neon-xhight-mka.glb');
+  const g4n = g4nGltf.scene;
+  prepRig(g4n);
+
+  const robotGltf = await loadGlb('animations/sims4/sims4-dance-robot.glb');
+  const g4nMain = retargetClip(robotGltf.animations[0], g4n, robotGltf.scene);
+  const g4nWorker = retargetClip(
+    robotGltf.animations[0],
+    restoreAnimationRig(captureAnimationRig(g4n)),
+    restoreAnimationRig(captureAnimationRig(robotGltf.scene)),
+  );
+  assert.equal(g4nWorker.tracks.length, g4nMain.tracks.length, 'twist worker track count parity');
+
+  const twistBases = [
+    'LeftArmTwist', 'RightArmTwist',
+    'LeftForeArmTwist', 'RightForeArmTwist',
+    'LeftUpLegTwist', 'RightUpLegTwist',
+  ];
+  for (const base of twistBases) {
+    const bName = resolveTargetBoneName(g4n, base);
+    assert.ok(bName, `Missing twist bone ${base} on lara-gemini-4-neon-xhight-mka`);
+    const mTr = g4nMain.tracks.find(t => t.name === `${bName}.quaternion`);
+    const wTr = g4nWorker.tracks.find(t => t.name === `${bName}.quaternion`);
+    assert.ok(mTr && wTr, `Missing retargeted twist track ${bName}.quaternion`);
+    assert.deepEqual([...wTr.values], [...mTr.values], `Worker parity on twist bone ${base}`);
+  }
+  // Verify LeftForeArmTwist actually twists non-trivially during dance-robot
+  const lFaTwistName = resolveTargetBoneName(g4n, 'LeftForeArmTwist');
+  const lFaBone = g4n.getObjectByName(lFaTwistName);
+  const lFaTrack = g4nMain.tracks.find(t => t.name === `${lFaTwistName}.quaternion`);
+  let maxTwistAngleDeg = 0;
+  for (let i = 0; i < lFaTrack.times.length; i++) {
+    const q = new THREE.Quaternion(lFaTrack.values[4 * i], lFaTrack.values[4 * i + 1], lFaTrack.values[4 * i + 2], lFaTrack.values[4 * i + 3]);
+    const deg = THREE.MathUtils.radToDeg(lFaBone.restLocalQuaternion.angleTo(q));
+    if (deg > maxTwistAngleDeg) maxTwistAngleDeg = deg;
+  }
+  assert.ok(maxTwistAngleDeg > 10, `Expected LeftForeArmTwist > 10° in dance-robot, got ${maxTwistAngleDeg.toFixed(2)}°`);
+
+  // 2. Procedural swing-twist fallback when source clip has NO twist tracks (synthetic Mixamo-style hand pronation)
+  const strippedTracks = robotGltf.animations[0].tracks.filter(t => !/Twist/i.test(t.name));
+  const strippedClip = new THREE.AnimationClip('mixamo-no-twist', robotGltf.animations[0].duration, strippedTracks);
+  const procMain = retargetClip(strippedClip, g4n, robotGltf.scene);
+  const procWorker = retargetClip(
+    strippedClip,
+    restoreAnimationRig(captureAnimationRig(g4n)),
+    restoreAnimationRig(captureAnimationRig(robotGltf.scene)),
+  );
+  assert.equal(procWorker.tracks.length, procMain.tracks.length, 'procedural twist worker parity');
+  for (const base of twistBases) {
+    const bName = resolveTargetBoneName(g4n, base);
+    const mTr = procMain.tracks.find(t => t.name === `${bName}.quaternion`);
+    const wTr = procWorker.tracks.find(t => t.name === `${bName}.quaternion`);
+    assert.ok(mTr && wTr, `Procedural twist fallback missing ${bName}.quaternion`);
+    assert.deepEqual([...wTr.values], [...mTr.values], `Procedural twist worker parity on ${base}`);
+  }
+
+  // 3. Sims 4 facial expressions (rotations + translations + lower mouth corner sync) on Lara Native
+  const laraGltf = await loadGlb('characters/lara/lara_native.glb');
+  const lara = laraGltf.scene;
+  prepRig(lara);
+  const cuteGltf = await loadGlb('animations/sims4/sims4-wave-cute.glb');
+  const faceMain = retargetClip(cuteGltf.animations[0], lara, cuteGltf.scene);
+  const faceWorker = retargetClip(
+    cuteGltf.animations[0],
+    restoreAnimationRig(captureAnimationRig(lara)),
+    restoreAnimationRig(captureAnimationRig(cuteGltf.scene)),
+  );
+  assert.equal(faceWorker.tracks.length, faceMain.tracks.length, 'facial worker track count parity');
+
+  for (const reqTrack of [
+    'head_jaw.quaternion',
+    'head_eyeball_left.quaternion',
+    'head_eyelid_left_upper.quaternion',
+    'head_eyebrow_left_1.position',
+    'head_cheek_left.position',
+    'head_lip_upper_left_2.position',
+    'head_lip_lower_left_2.position',
+    'head_lip_lower_middle.position',
+  ]) {
+    const mTr = faceMain.tracks.find(t => t.name === reqTrack);
+    const wTr = faceWorker.tracks.find(t => t.name === reqTrack);
+    assert.ok(mTr && wTr, `Missing facial track ${reqTrack} on Lara Native`);
+    assert.deepEqual([...wTr.values], [...mTr.values], `Worker parity on facial track ${reqTrack}`);
   }
 });

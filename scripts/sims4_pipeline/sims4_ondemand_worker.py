@@ -283,9 +283,9 @@ def main() -> int:
                 if mode == "aurig":
                     nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)
                 elif mode == "mixamo":
-                    times, hips_pos, bone_rots = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
+                    times, hips_pos, bone_rots, bone_pos = retarget_clip_to_mixamo(rig, clip_obj, tpose_world_rot)
                     tmp_path = out_path.with_suffix(".glb.tmp")
-                    nbytes = write_mixamo_animation_glb(tmp_path, clip_name, local_translations, times, hips_pos, bone_rots)
+                    nbytes = write_mixamo_animation_glb(tmp_path, clip_name, local_translations, times, hips_pos, bone_rots, bone_pos)
                     os.replace(tmp_path, out_path)
                 else:
                     raise ValueError(f"Invalid mode: {mode}")

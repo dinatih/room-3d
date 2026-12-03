@@ -60,6 +60,7 @@ export function cacheDynamicGLTF(path: string): Promise<AnimationSource> {
 export interface UseCharacterAnimationsProps {
   id: string;
   scene: THREE.Group;
+  rigVersion?: number;
   animations?: THREE.AnimationClip[];
   sittingScene?: THREE.Group;
   invalidate: () => void;
@@ -69,6 +70,7 @@ export interface UseCharacterAnimationsProps {
 export function useCharacterAnimations({
   id,
   scene,
+  rigVersion = 0,
   invalidate, onRelease
 }: UseCharacterAnimationsProps) {
   const libraryRef = useRef<ReturnType<typeof acquireAnimationLibrary> | null>(null);
@@ -203,9 +205,11 @@ export function useCharacterAnimations({
       })
       .then(clip => { if (clip) handleClip(clip); })
       .catch((err) => {
+        if (mixerRef.current !== requestedMixer) return;
         pendingLoadsRef.current.delete(loadKey);
         failedLoadsRef.current.add(loadKey);
-        if (mixerRef.current === requestedMixer) { setError(err instanceof Error ? err : new Error(String(err))); invalidate(); }
+        setError(err instanceof Error ? err : new Error(String(err)));
+        invalidate();
       });
   }, [id, scene, invalidate]);
 
@@ -243,11 +247,12 @@ export function useCharacterAnimations({
       mixer.uncacheRoot(scene);
       mixerRef.current = null;
       actionsRef.current = {};
+      activeActionName.current = '';
       retired.current.clear();
       pendingLoadsRef.current.clear();
       failedLoadsRef.current.clear();
     };
-  }, [scene, loadAndPlayClip]);
+  }, [scene, loadAndPlayClip, rigVersion]);
 
   // Écouteur global pour character-anim-finished
   useEffect(() => {

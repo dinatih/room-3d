@@ -98,6 +98,148 @@ function subsampleTrackTo30Fps(track: THREE.KeyframeTrack): THREE.KeyframeTrack 
   return cl;
 }
 
+// Anatomical swing-twist ratios matching the empirical Sims 4 auRig twist curves
+// (used to synthesize smooth anti-candy-wrapper twist tracks on Mixamo/Inter-X/CC4 clips
+// that do not author explicit twist channels).
+const PROCEDURAL_TWIST_SPECS: ReadonlyArray<{
+  twistBase: string;
+  driverBase: string;
+  axisChildBase: string;
+  mode: 'parent' | 'child';
+  ratio: number;
+}> = [
+  { twistBase: 'LeftArmTwist',      driverBase: 'LeftArm',     axisChildBase: 'LeftForeArm', mode: 'parent', ratio: -0.65 },
+  { twistBase: 'RightArmTwist',     driverBase: 'RightArm',    axisChildBase: 'RightForeArm', mode: 'parent', ratio: -0.65 },
+  { twistBase: 'LeftForeArmTwist',  driverBase: 'LeftHand',    axisChildBase: 'LeftHand',    mode: 'child',  ratio:  0.50 },
+  { twistBase: 'RightForeArmTwist', driverBase: 'RightHand',   axisChildBase: 'RightHand',   mode: 'child',  ratio:  0.50 },
+  { twistBase: 'LeftUpLegTwist',    driverBase: 'LeftUpLeg',   axisChildBase: 'LeftLeg',     mode: 'parent', ratio: -0.75 },
+  { twistBase: 'RightUpLegTwist',   driverBase: 'RightUpLeg',  axisChildBase: 'RightLeg',    mode: 'parent', ratio: -0.75 },
+];
+
+const FACIAL_MOUTH_CORNER_MIRROR: Record<string, string> = {
+  FaceLeftMouth: 'head_lip_lower_left_2',
+  FaceRightMouth: 'head_lip_lower_right_2',
+};
+
+// Skin-surface displacement conservation ratio (w_sims4 / w_lara_native) measured on
+// sims4_real_sim.glb vs lara_native.glb: Sims 4 auRig distributes facial weights diffusely
+// across multiple CAS bones (max_w 0.30–0.51 on brows/cheeks), whereas Lara Native binds
+// facial vertices more tightly (max_w 0.60–0.94).
+const FACIAL_SKIN_WEIGHT_RATIO: Record<string, number> = {
+  FaceLeftInBrow: 0.40,
+  FaceRightInBrow: 0.40,
+  FaceLeftMidBrow: 0.41,
+  FaceRightMidBrow: 0.41,
+  FaceLeftOutBrow: 0.55,
+  FaceRightOutBrow: 0.55,
+  FaceLeftCheek: 0.45,
+  FaceRightCheek: 0.45,
+  FaceUpLip: 0.55,
+  FaceLeftUpLip: 0.55,
+  FaceRightUpLip: 0.55,
+  FaceLeftMouth: 0.78,
+  FaceRightMouth: 0.78,
+  FaceLoLip: 0.77,
+  FaceLeftLoLip: 0.77,
+  FaceRightLoLip: 0.77,
+};
+
+function extractSignedTwistAngle(qDelta: THREE.Quaternion, unitAxis: THREE.Vector3): number {
+  const proj = qDelta.x * unitAxis.x + qDelta.y * unitAxis.y + qDelta.z * unitAxis.z;
+  const w = qDelta.w;
+  const norm = Math.hypot(proj, w);
+  if (norm < 1e-8) return 0;
+  let angle = 2 * Math.atan2(proj / norm, w / norm);
+  if (angle > Math.PI) angle -= 2 * Math.PI;
+  if (angle < -Math.PI) angle += 2 * Math.PI;
+  return angle;
+}
+
+function synthesizeProceduralTwistTracks(
+  targetInstance: THREE.Object3D,
+  tracks: THREE.KeyframeTrack[],
+  sourceHairMap: Map<string, string>,
+): void {
+  const existingNames = new Set(tracks.map(t => t.name));
+  for (const spec of PROCEDURAL_TWIST_SPECS) {
+    const twistName = resolveTargetBoneName(targetInstance, spec.twistBase, sourceHairMap);
+    if (!twistName || existingNames.has(`${twistName}.quaternion`)) continue;
+
+    const twistBone = targetInstance.getObjectByName(twistName) as any;
+    const driverName = resolveTargetBoneName(targetInstance, spec.driverBase, sourceHairMap);
+    const axisChildName = resolveTargetBoneName(targetInstance, spec.axisChildBase, sourceHairMap);
+    if (!twistBone?.restLocalQuaternion || !driverName || !axisChildName) continue;
+
+    const driverTrack = tracks.find(t => t.name === `${driverName}.quaternion`);
+    if (!driverTrack) continue;
+
+    const driverBone = targetInstance.getObjectByName(driverName) as any;
+    const axisChildBone = targetInstance.getObjectByName(axisChildName) as any;
+    if (!driverBone?.restLocalQuaternion || !axisChildBone) continue;
+
+    // Limb axis in the twist bone's parent frame (i.e. LeftArm / LeftForeArm / LeftUpLeg local frame)
+    const axisVec: THREE.Vector3 = (axisChildBone.defaultPosition ?? axisChildBone.position).clone();
+    if (axisVec.lengthSq() < 1e-10) continue;
+    const axisInTwistParent = axisVec.normalize();
+
+    // Driver bone twist axis in driver's local rest frame
+    const driverRestInv = driverBone.restLocalQuaternion.clone().invert();
+    const axisInDriverLocal = spec.mode === 'parent'
+      ? axisInTwistParent.clone()
+      : axisInTwistParent.clone().applyQuaternion(driverRestInv).normalize();
+
+    // Twist axis in the twist bone's own local rest frame
+    const twistRestLocal: THREE.Quaternion = twistBone.restLocalQuaternion.clone();
+    const axisInTwistLocal = axisInTwistParent.clone().applyQuaternion(twistRestLocal.clone().invert()).normalize();
+
+    const frameCount = driverTrack.times.length;
+    const values = new Float32Array(frameCount * 4);
+    const qDriver = new THREE.Quaternion();
+    const qDelta = new THREE.Quaternion();
+    const qAxial = new THREE.Quaternion();
+    const qOut = new THREE.Quaternion();
+    const fullTurn = 2 * Math.PI;
+    let previousTwist = 0;
+
+    for (let j = 0; j < frameCount; j++) {
+      qDriver.set(
+        driverTrack.values[4 * j],
+        driverTrack.values[4 * j + 1],
+        driverTrack.values[4 * j + 2],
+        driverTrack.values[4 * j + 3],
+      );
+      qDelta.copy(driverRestInv).multiply(qDriver).normalize();
+      const signedTwist = extractSignedTwistAngle(qDelta, axisInDriverLocal);
+      // Keep consecutive samples on the same angular branch before scaling the twist.
+      const twist = signedTwist + fullTurn * Math.round((previousTwist - signedTwist) / fullTurn);
+      previousTwist = twist;
+      qAxial.setFromAxisAngle(axisInTwistLocal, twist * spec.ratio);
+      qOut.copy(twistRestLocal).multiply(qAxial).normalize();
+
+      if (j > 0) {
+        const dot =
+          values[4 * (j - 1)] * qOut.x +
+          values[4 * (j - 1) + 1] * qOut.y +
+          values[4 * (j - 1) + 2] * qOut.z +
+          values[4 * (j - 1) + 3] * qOut.w;
+        if (dot < 0) {
+          qOut.x = -qOut.x;
+          qOut.y = -qOut.y;
+          qOut.z = -qOut.z;
+          qOut.w = -qOut.w;
+        }
+      }
+      values[4 * j] = qOut.x;
+      values[4 * j + 1] = qOut.y;
+      values[4 * j + 2] = qOut.z;
+      values[4 * j + 3] = qOut.w;
+    }
+
+    tracks.push(new THREE.QuaternionKeyframeTrack(`${twistName}.quaternion`, new Float32Array(driverTrack.times), values));
+    existingNames.add(`${twistName}.quaternion`);
+  }
+}
+
 export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE.Object3D, animScene: THREE.Object3D | undefined, rootMotionSpace?: 'world-meters' | 'rest-meters', supportBone: 'ToeBase' | 'Foot' = 'ToeBase'): THREE.AnimationClip {
   if (targetInstance.getObjectByName('H2')?.userData.h2MotionDriver) {
     return retargetH2Clip(rawClip, targetInstance, animScene, rootMotionSpace, retargetClip);
@@ -406,6 +548,60 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
 
   const tracks: THREE.KeyframeTrack[] = [];
 
+  // Cache source facial world displacement deltas (meters) per target bone name so nested
+  // facial children (e.g. head_lip_upper_left_1 under head_lip_upper_middle) subtract their
+  // parent's displacement instead of double-stacking it.
+  const facialWorldDeltasByTarget = new Map<string, { times: Float32Array; deltas: Float32Array }>();
+  const evaluateVec3At = (times: Float32Array, values: Float32Array, t: number, out: THREE.Vector3): THREE.Vector3 => {
+    const n = times.length;
+    if (n === 0) return out.set(0, 0, 0);
+    if (t <= times[0] || n === 1) return out.set(values[0], values[1], values[2]);
+    if (t >= times[n - 1]) {
+      const idx = (n - 1) * 3;
+      return out.set(values[idx], values[idx + 1], values[idx + 2]);
+    }
+    let lo = 0;
+    let hi = n - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (times[mid] <= t) lo = mid;
+      else hi = mid;
+    }
+    const span = times[hi] - times[lo];
+    const alpha = span > 1e-8 ? (t - times[lo]) / span : 0;
+    const i0 = lo * 3;
+    const i1 = hi * 3;
+    return out.set(
+      values[i0] + (values[i1] - values[i0]) * alpha,
+      values[i0 + 1] + (values[i1 + 1] - values[i0 + 1]) * alpha,
+      values[i0 + 2] + (values[i1 + 2] - values[i0 + 2]) * alpha,
+    );
+  };
+  for (const tr of workingClip.tracks) {
+    const [bFull, pName] = tr.name.split('.');
+    if (pName !== 'position') continue;
+    const m = bFull.match(/mixamorig[:_]?(.+)/i);
+    if (!m || !m[1].startsWith('Face')) continue;
+    const fBase = m[1];
+    const tgtName = resolveTargetBoneName(targetInstance, fBase, sourceHairMap);
+    if (!tgtName || !animBones[fBase]) continue;
+    const P_src: THREE.Quaternion = animBones[fBase].parentRestWorldQuaternion;
+    const srcRest: THREE.Vector3 = animBones[fBase].defaultPosition;
+    const skinGain = tgtName.startsWith('head_') ? FACIAL_SKIN_WEIGHT_RATIO[fBase] ?? 1 : 1;
+    const frameCount = tr.times.length;
+    const deltas = new Float32Array(frameCount * 3);
+    const tmp = new THREE.Vector3();
+    for (let j = 0; j < frameCount; j++) {
+      tmp.set(tr.values[3 * j] - srcRest.x, tr.values[3 * j + 1] - srcRest.y, tr.values[3 * j + 2] - srcRest.z)
+        .multiplyScalar(skinGain)
+        .applyQuaternion(P_src);
+      deltas[3 * j] = tmp.x;
+      deltas[3 * j + 1] = tmp.y;
+      deltas[3 * j + 2] = tmp.z;
+    }
+    facialWorldDeltasByTarget.set(tgtName, { times: tr.times as Float32Array, deltas });
+  }
+
   // Cache existence checks once for the entire clip
   const targetHasLeftClavicle = Boolean(resolveTargetBoneName(targetInstance, 'LeftShoulder', sourceHairMap));
   const targetHasRightClavicle = Boolean(resolveTargetBoneName(targetInstance, 'RightShoulder', sourceHairMap));
@@ -474,10 +670,72 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
 
     if (prop === 'scale') continue;
     const isHips = targetBoneName.toLowerCase().endsWith('hips') || targetBoneName.toLowerCase().includes('pelvis');
-    if (prop === 'position' && !isHips) continue;
+    const isFacial = baseName.startsWith('Face');
+    if (prop === 'position' && !isHips && !isFacial) continue;
 
     const clone = tr.clone();
     clone.name = `${targetBoneName}.${prop}`;
+
+    // Retarget facial translation deltas (canonical parent frame meters -> target parent bone local frame)
+    if (prop === 'position' && isFacial) {
+      const bone = targetInstance.getObjectByName(targetBoneName) as any;
+      const srcDeltaData = facialWorldDeltasByTarget.get(targetBoneName);
+      if (bone?.defaultPosition && srcDeltaData) {
+        const P_tgt: THREE.Quaternion = (bone.parent && bone.parent.restWorldQuaternion)
+          ? bone.parent.restWorldQuaternion
+          : new THREE.Quaternion();
+        const P_tgt_inv = P_tgt.clone().invert();
+        const parentFacialDelta = bone.parent ? facialWorldDeltasByTarget.get(bone.parent.name) : undefined;
+        const deltaWorld = new THREE.Vector3();
+        const parentWorld = new THREE.Vector3();
+        const localOffset = new THREE.Vector3();
+        const frameCount = clone.times.length;
+
+        for (let j = 0; j < frameCount; j++) {
+          deltaWorld.set(
+            srcDeltaData.deltas[3 * j],
+            srcDeltaData.deltas[3 * j + 1],
+            srcDeltaData.deltas[3 * j + 2],
+          );
+          if (parentFacialDelta) {
+            evaluateVec3At(parentFacialDelta.times, parentFacialDelta.deltas, clone.times[j], parentWorld);
+            deltaWorld.sub(parentWorld);
+          }
+          localOffset.copy(deltaWorld).multiplyScalar(computedHipsRatio).applyQuaternion(P_tgt_inv);
+          clone.values[3 * j] = bone.defaultPosition.x + localOffset.x;
+          clone.values[3 * j + 1] = bone.defaultPosition.y + localOffset.y;
+          clone.values[3 * j + 2] = bone.defaultPosition.z + localOffset.z;
+        }
+        tracks.push(clone);
+
+        // Synchronize split lower mouth corner bone (head_lip_lower_left_2 / right_2 on Lara Native)
+        // with the upper mouth corner track so smiling/frowning keeps the lip commissure sealed.
+        const mirrorLowerCornerName = FACIAL_MOUTH_CORNER_MIRROR[baseName];
+        if (mirrorLowerCornerName) {
+          const lowerCorner = targetInstance.getObjectByName(mirrorLowerCornerName) as any;
+          if (lowerCorner?.defaultPosition) {
+            const lowerPTgt: THREE.Quaternion = (lowerCorner.parent && lowerCorner.parent.restWorldQuaternion)
+              ? lowerCorner.parent.restWorldQuaternion
+              : new THREE.Quaternion();
+            const lowerPTgtInv = lowerPTgt.clone().invert();
+            const mirrorValues = new Float32Array(frameCount * 3);
+            for (let j = 0; j < frameCount; j++) {
+              deltaWorld.set(
+                srcDeltaData.deltas[3 * j],
+                srcDeltaData.deltas[3 * j + 1],
+                srcDeltaData.deltas[3 * j + 2],
+              );
+              localOffset.copy(deltaWorld).multiplyScalar(computedHipsRatio).applyQuaternion(lowerPTgtInv);
+              mirrorValues[3 * j] = lowerCorner.defaultPosition.x + localOffset.x;
+              mirrorValues[3 * j + 1] = lowerCorner.defaultPosition.y + localOffset.y;
+              mirrorValues[3 * j + 2] = lowerCorner.defaultPosition.z + localOffset.z;
+            }
+            tracks.push(new THREE.VectorKeyframeTrack(`${mirrorLowerCornerName}.position`, new Float32Array(clone.times), mirrorValues));
+          }
+        }
+      }
+      continue;
+    }
 
     // Retarget position for hips
     if (prop === 'position' && isHips) {
@@ -687,7 +945,7 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
           if (B_src && P_src) {
             let B_tgt = bone.restWorldQuaternion;
             if (baseName === 'LeftArm' || baseName === 'RightArm') {
-              const childBone = bone.children.find((c: any) => c.isBone);
+              const childBone = bone.children.find((c: any) => c.isBone && !/twist/i.test(c.name));
               if (childBone) {
                 const boneWorldPos = bone.restWorldPosition || bone.getWorldPosition(new THREE.Vector3());
                 const childWorldPos = childBone.restWorldPosition || childBone.getWorldPosition(new THREE.Vector3());
@@ -805,6 +1063,8 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
 
     tracks.push(clone);
   }
+
+  synthesizeProceduralTwistTracks(targetInstance, tracks, sourceHairMap);
 
   const result = new THREE.AnimationClip(`${workingClip.name}_retargeted`, workingClip.duration, tracks);
   if (isSeatedInterXClip(rawClip.name)) {
