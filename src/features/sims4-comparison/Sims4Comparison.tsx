@@ -351,9 +351,9 @@ export function Sims4Comparison() {
 
       {loadError && (
         <div className="alert alert-warning d-flex flex-column gap-1 mb-3">
-          <strong>Modèle Sims 4 non généré ou introuvable</strong>
+          <strong>{loadedInfo ? 'Erreur de chargement d’animation Sims 4' : 'Modèle Sims 4 non généré ou introuvable'}</strong>
           <span className="small">{loadError}</span>
-          <code className="small">python3 scripts/sims4_pipeline/run_sims4_pipeline.py</code>
+          {!loadedInfo && <code className="small">python3 scripts/sims4_pipeline/run_sims4_pipeline.py</code>}
         </div>
       )}
 

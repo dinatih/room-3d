@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { access, mkdir } from 'node:fs/promises';
+import { access, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import readline from 'node:readline';
 import type { Plugin } from 'vite';
@@ -133,31 +133,50 @@ export function sims4AnimationPlugin(): Plugin {
         const mode: 'mixamo' | 'aurig' = match[2] === '.aurig' ? 'aurig' : 'mixamo';
         const outPath = path.join(cacheDir, urlPath);
 
+        let cacheHit = false;
         try {
           await access(outPath);
-          return next();
+          cacheHit = true;
         } catch {
           // Cache miss -> generate on demand
         }
 
-        let job = inflight.get(outPath);
-        if (!job) {
-          job = (async () => {
-            await mkdir(cacheDir, { recursive: true });
-            await worker!.convert(clipName, mode, outPath);
-          })().finally(() => {
-            inflight.delete(outPath);
-          });
-          inflight.set(outPath, job);
+        if (!cacheHit) {
+          let job = inflight.get(outPath);
+          if (!job) {
+            job = (async () => {
+              await mkdir(cacheDir, { recursive: true });
+              await worker!.convert(clipName, mode, outPath);
+            })().finally(() => {
+              inflight.delete(outPath);
+            });
+            inflight.set(outPath, job);
+          }
+
+          try {
+            await job;
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            const status = message.includes('Unknown Sims 4 clip') ? 404 : 500;
+            res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ error: message }));
+            return;
+          }
         }
 
+        // Serve directly instead of calling next() because Vite's sirv public
+        // middleware misses files newly created during the same request.
         try {
-          await job;
-          return next();
+          const bytes = await readFile(outPath);
+          res.writeHead(200, {
+            'Content-Type': 'model/gltf-binary',
+            'Content-Length': String(bytes.byteLength),
+            'Cache-Control': 'no-cache',
+          });
+          res.end(req.method === 'HEAD' ? undefined : bytes);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          const status = message.includes('Unknown Sims 4 clip') ? 404 : 500;
-          res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ error: message }));
         }
       });
