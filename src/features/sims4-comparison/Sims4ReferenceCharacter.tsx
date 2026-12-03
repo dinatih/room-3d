@@ -62,6 +62,8 @@ export function Sims4ReferenceCharacter({
   const activeActionRef = useRef<THREE.AnimationAction | null>(null);
   const playingRef = useRef(playing);
   playingRef.current = playing;
+  const previewPlaybackRef = useRef(previewPlayback);
+  previewPlaybackRef.current = previewPlayback;
   const onLoadedRef = useRef(onLoaded);
   const onClipLoadingRef = useRef(onClipLoading);
   const onErrorRef = useRef(onError);
@@ -206,18 +208,14 @@ export function Sims4ReferenceCharacter({
       if (cancelled) return;
       const prev = activeActionRef.current;
       if (prev && prev !== target) {
-        if (playingRef.current) {
-          target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-          prev.crossFadeTo(target, 0.22, false);
-        } else {
-          prev.stop();
-          target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-          mixer.update(0);
-        }
-      } else if (!prev) {
-        target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-        mixer.update(0);
+        prev.stop();
       }
+      target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+      const pb = previewPlaybackRef.current;
+      if (pb && pb.ready && target.getClip().duration > 0) {
+        target.time = pb.time % target.getClip().duration;
+      }
+      mixer.update(0);
       activeActionRef.current = target;
 
       if (playbackRef) {
