@@ -7,13 +7,13 @@ import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationContext';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
-import { CHARACTERS, findCharacter } from '../scene/characterConfig';
+import { CHARACTERS, LARA_ASTRA, findCharacter } from '../scene/characterConfig';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState } from './Sims4ReferenceCharacter';
 import {
   SIMS4_CATEGORY_LABELS,
-  SIMS4_CATEGORY_TO_PROJECT_ANIM,
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
+  sims4ClipToProjectAnimId,
   type Sims4Category,
   type Sims4ClipMeta,
   type Sims4LoadedInfo,
@@ -26,7 +26,7 @@ const COMPARE_CHARACTER_IDS = [
   'xbot',
   'ybot',
   'mannequin',
-  'lara-mha',
+  LARA_ASTRA.id,
   'lara-gemini-4-neon-xhight-mka',
   'david',
   'alex',
@@ -155,8 +155,8 @@ export function Sims4Comparison() {
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
   const [simsAnim, setSimsAnim] = useState<string>('idle_standing');
   const [projectCharId, setProjectCharId] = useState<string>('native');
-  const [projectAnim, setProjectAnim] = useState<string>('idle');
-  const [syncCategory, setSyncCategory] = useState<boolean>(true);
+  const [projectAnim, setProjectAnim] = useState<string>(() => sims4ClipToProjectAnimId('idle_standing'));
+  const [syncSims4Anim, setSyncSims4Anim] = useState<boolean>(true);
 
   const [playing, setPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1);
@@ -248,17 +248,14 @@ export function Sims4Comparison() {
       setSimsAnim(name);
       setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
       projectTimeRef.current = 0;
-      if (syncCategory) {
-        const found = allClips.find((c) => c.name === name);
-        if (found) {
-          const suggested = SIMS4_CATEGORY_TO_PROJECT_ANIM[found.category];
-          if (suggested && WALKER_ANIM_OPTIONS.some((o) => o.value === suggested)) {
-            setProjectAnim(suggested);
-          }
+      if (syncSims4Anim) {
+        const mapped = sims4ClipToProjectAnimId(name);
+        if (WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
+          setProjectAnim(mapped);
         }
       }
     },
-    [allClips, syncCategory]
+    [syncSims4Anim]
   );
 
   const stepSimsAnim = useCallback(
@@ -306,7 +303,7 @@ export function Sims4Comparison() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [stepSimsAnim]);
 
-  const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184;
+  const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const effectiveSimsScale = scaleMode === 'normalized' ? (projectChar.height / restHeightCm) * 100 : 100;
   const displayedSimsHeightCm = scaleMode === 'normalized' ? projectChar.height : restHeightCm;
 
@@ -474,14 +471,27 @@ export function Sims4Comparison() {
             <Sims4Timeline playbackRef={simsPlaybackRef} onSeek={handleSeek} />
 
             <div className="d-flex flex-wrap align-items-center gap-3 small">
-              <label className="form-check-label d-inline-flex align-items-center gap-1">
+              <label
+                className="form-check-label d-inline-flex align-items-center gap-1"
+                title="Appliquer automatiquement la même animation Sims 4 retargetée sur le personnage du studio"
+              >
                 <input
                   type="checkbox"
                   className="form-check-input mt-0"
-                  checked={syncCategory}
-                  onChange={(e) => setSyncCategory(e.target.checked)}
+                  checked={syncSims4Anim}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setSyncSims4Anim(next);
+                    if (next) {
+                      const mapped = sims4ClipToProjectAnimId(simsAnim);
+                      if (WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
+                        setProjectAnim(mapped);
+                        projectTimeRef.current = 0;
+                      }
+                    }
+                  }}
                 />
-                Sync catégorie
+                Même anim Sims 4 sur notre perso
               </label>
               <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
                 <input
@@ -540,8 +550,11 @@ export function Sims4Comparison() {
         </div>
 
         <div className="d-flex flex-wrap gap-2 small">
-          <span className="badge text-bg-success font-monospace">
-            Sims 4 : {displayedSimsHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
+          <span
+            className="badge text-bg-success font-monospace"
+            title="Dans Les Sims 4, le squelette adulte auRig mesure nativement ~184,3 cm (yeux à 174,5 cm, bassin à 101,2 cm dans le repère métrique EA conçu pour la grille 1 m)."
+          >
+            Sims 4 (auRig) : {displayedSimsHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
           </span>
           <span className="badge text-bg-warning text-dark font-monospace">
             {projectChar.name} : {projectChar.height} cm

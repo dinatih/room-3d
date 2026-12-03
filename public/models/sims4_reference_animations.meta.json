@@ -2,10 +2,10 @@
   "rigName": "auRig",
   "rigInstance": "0xd057fcc534c1bcbb",
   "boneCount": 165,
-  "restHeightMeters": 1.871,
-  "restHeightCm": 187.1,
+  "restHeightMeters": 1.8431,
+  "restHeightCm": 184.3,
   "coordinateSystem": "glTF Y-up, +Z forward, meters (scale x100 for room-3d cm)",
-  "glbSizeBytes": 4131144,
+  "glbSizeBytes": 4131220,
   "clips": [
     {
       "id": "idle_standing",

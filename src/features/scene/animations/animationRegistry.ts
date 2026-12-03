@@ -9,6 +9,7 @@ import { INTERX_ANIMATION_DEFINITIONS } from './interxManifest';
 import { FAB_ANIMATION_DEFINITIONS } from './fabManifest';
 import { KIT_ANIMATION_DEFINITIONS } from './kitManifest';
 import { ACCAD_ANIMATION_DEFINITIONS } from './accadManifest';
+import { SIMS4_ANIMATION_DEFINITIONS } from './sims4Manifest';
 
 import customCuts from './customCuts.json';
 
@@ -64,6 +65,7 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...FAB_ANIMATION_DEFINITIONS,
   ...KIT_ANIMATION_DEFINITIONS,
   ...ACCAD_ANIMATION_DEFINITIONS,
+  ...SIMS4_ANIMATION_DEFINITIONS,
   // ── ANIMATIONS SIGNATURES DES PERSONNAGES ───────────────────────────────────
   {
     id: 'inyeong-nitro-intro',

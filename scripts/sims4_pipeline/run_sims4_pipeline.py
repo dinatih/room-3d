@@ -81,9 +81,24 @@ def main() -> int:
         if args.render_preview:
             convert_cmd.extend(["--render-preview", str(Path(args.render_preview).resolve())])
 
-        print(f"[sims4-pipeline] Étape 2/2 : Conversion Blender CLI -> {args.output}")
+        print(f"[sims4-pipeline] Étape 2/3 : Conversion Blender CLI -> {args.output}")
         r2 = subprocess.run(convert_cmd, check=False)
-        return r2.returncode
+        if r2.returncode != 0:
+            return r2.returncode
+
+        mixamo_cmd = [
+            sys.executable,
+            str(SCRIPT_DIR / "export_sims4_mixamo_clips.py"),
+            "--input",
+            str(work_dir),
+            "--out-dir",
+            str(REPO_ROOT / "public/animations/sims4"),
+            "--manifest-ts",
+            str(REPO_ROOT / "src/features/scene/animations/sims4Manifest.ts"),
+        ]
+        print("[sims4-pipeline] Étape 3/3 : Export retargeté Mixamo (public/animations/sims4/ + sims4Manifest.ts)")
+        r3 = subprocess.run(mixamo_cmd, check=False)
+        return r3.returncode
     finally:
         if temp_ctx is not None:
             temp_ctx.cleanup()

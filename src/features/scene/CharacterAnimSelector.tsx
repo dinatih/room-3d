@@ -10,7 +10,7 @@ import type { AnimationCategory } from './animations/animationRegistry';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { useAnimPreviewStore } from '@features/inventory/useAnimPreviewStore';
 
-type AnimationSource = 'custom' | 'miley' | 'mixamo' | 'npz' | 'others' | 'fab' | 'interx' | 'kit' | 'accad' | 'cmu' | 'dancedb' | 'moyo' | 'ssm';
+type AnimationSource = 'custom' | 'miley' | 'mixamo' | 'npz' | 'others' | 'fab' | 'interx' | 'kit' | 'accad' | 'cmu' | 'dancedb' | 'moyo' | 'ssm' | 'sims4';
 
 export const ANIM_CATEGORIES = [
   { key: 'combat', label: 'Combat', icon: 'bi-shield-shaded' },
@@ -34,6 +34,7 @@ export const ANIM_CATEGORIES = [
   { key: 'dancedb', label: 'DanceDB', icon: 'bi-folder' },
   { key: 'moyo', label: 'MOYO (Yoga)', icon: 'bi-folder' },
   { key: 'ssm', label: 'SSM', icon: 'bi-folder' },
+  { key: 'sims4', label: 'Les Sims 4', icon: 'bi-diamond-fill' },
 ] as const satisfies ReadonlyArray<{ key: AnimationCategory | AnimationSource; label: string; icon: string }>;
 
 export function getAnimCategory(val: string): string {

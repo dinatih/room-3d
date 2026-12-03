@@ -1,0 +1,130 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+require('../support/load-ts.cjs');
+const THREE = require('three');
+const { retargetClip } = require('../../src/features/scene/retargeting/retargetClip.ts');
+const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
+const { captureAnimationRig, restoreAnimationRig } = require('../../src/features/scene/character/animationSerialization.ts');
+
+async function loadGlb(relPath) {
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  loader.setDRACOLoader({ preload() {} });
+  loader.register(() => ({ name: 'SkeletonOnly', loadMesh: () => Promise.resolve(new THREE.Group()) }));
+  const bytes = fs.readFileSync(`public/${relPath}`);
+  return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+}
+
+function prepRig(scene) {
+  scene.updateMatrixWorld(true);
+  scene.traverse(node => {
+    node.defaultPosition = node.position.clone();
+    node.restLocalQuaternion = node.quaternion.clone();
+    node.restWorldQuaternion = node.getWorldQuaternion(new THREE.Quaternion());
+    node.restWorldPosition = node.getWorldPosition(new THREE.Vector3());
+  });
+}
+
+function worldPos(scene, baseName) {
+  const name = resolveTargetBoneName(scene, baseName);
+  assert.ok(name, `Missing target bone ${baseName}`);
+  return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+}
+
+it('retargete les animations Sims 4 proprement sur Lara Native, Xbot, MakeHuman et David avec parité Worker', async () => {
+  const targets = [
+    { path: 'characters/lara/lara_native.glb', minTracks: 20 },
+    { path: 'characters/xbot/Xbot_official.glb', minTracks: 45 },
+    { path: 'characters/lara/lara-gemini-4-neon-xhight-mka.glb', minTracks: 45 },
+    { path: 'characters/david/david.glb', minTracks: 45 },
+  ];
+
+  const clipsToCheck = [
+    'animations/sims4/sims4-idle-standing.glb',
+    'animations/sims4/sims4-walk-default.glb',
+    'animations/sims4/sims4-dance-arm-swing.glb',
+    'animations/sims4/sims4-wave-friendly.glb',
+  ];
+
+  const sources = [];
+  for (const clipPath of clipsToCheck) {
+    const gltf = await loadGlb(clipPath);
+    assert.equal(gltf.animations.length, 1, `${clipPath} should have 1 animation`);
+    sources.push({ clipPath, gltf });
+  }
+
+  for (const { path: targetPath, minTracks } of targets) {
+    const targetGltf = await loadGlb(targetPath);
+    const target = targetGltf.scene;
+    prepRig(target);
+
+    const restHeadY = worldPos(target, 'Head').y;
+    const restHipsY = worldPos(target, 'Hips').y;
+    const restFootY = Math.min(worldPos(target, 'LeftFoot').y, worldPos(target, 'RightFoot').y);
+    const scaleHint = restHeadY - restFootY; // ~1.6 m or ~160 cm
+
+    for (const { clipPath, gltf } of sources) {
+      const workerSrc = restoreAnimationRig(captureAnimationRig(gltf.scene));
+      const workerTgt = restoreAnimationRig(captureAnimationRig(target));
+
+      const mainClip = retargetClip(gltf.animations[0], target, gltf.scene);
+      const workerClip = retargetClip(gltf.animations[0], workerTgt, workerSrc);
+
+      assert.ok(mainClip.tracks.length >= minTracks, `${targetPath} <- ${clipPath}: expected >= ${minTracks} tracks, got ${mainClip.tracks.length}`);
+      assert.equal(workerClip.tracks.length, mainClip.tracks.length, `${targetPath} <- ${clipPath}: worker track count`);
+
+      for (const tr of mainClip.tracks) {
+        for (let i = 0; i < tr.values.length; i++) {
+          assert.ok(Number.isFinite(tr.values[i]), `${targetPath} <- ${clipPath} ${tr.name} has non-finite value`);
+        }
+      }
+
+      // Verify exact worker parity on Hips, Spine2, LeftArm, RightArm, LeftUpLeg, RightUpLeg
+      for (const base of ['Hips', 'Spine2', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg']) {
+        const bName = resolveTargetBoneName(target, base);
+        const mTr = mainClip.tracks.find(t => t.name === `${bName}.quaternion`);
+        const wTr = workerClip.tracks.find(t => t.name === `${bName}.quaternion`);
+        assert.ok(mTr && wTr, `${targetPath} <- ${clipPath} missing ${bName}.quaternion`);
+        assert.deepEqual([...wTr.values], [...mTr.values], `${targetPath} <- ${clipPath} worker parity on ${bName}`);
+      }
+
+      // Pose sanity check via AnimationMixer
+      const mixer = new THREE.AnimationMixer(target);
+      mixer.clipAction(mainClip).play();
+      mixer.setTime(0);
+      target.updateMatrixWorld(true);
+
+      const head = worldPos(target, 'Head');
+      const hips = worldPos(target, 'Hips');
+      const lHand = worldPos(target, 'LeftHand');
+      const rHand = worldPos(target, 'RightHand');
+      const lFoot = worldPos(target, 'LeftFoot');
+      const rFoot = worldPos(target, 'RightFoot');
+
+      // Character must stay upright (head well above hips, hips well above lowest foot)
+      assert.ok(head.y > hips.y + scaleHint * 0.25, `${targetPath} <- ${clipPath}: head not upright (${head.y.toFixed(3)} vs hips ${hips.y.toFixed(3)})`);
+      assert.ok(hips.y > Math.min(lFoot.y, rFoot.y) + scaleHint * 0.35, `${targetPath} <- ${clipPath}: hips collapsed (${hips.y.toFixed(3)})`);
+
+      // During standing idle / walk, hands must hang below head (not stuck upright in T-pose or inverted above head)
+      if (clipPath.includes('idle-standing') || clipPath.includes('walk-default')) {
+        assert.ok(lHand.y < head.y - scaleHint * 0.25, `${targetPath} <- ${clipPath}: LeftHand too high (${lHand.y.toFixed(3)} vs head ${head.y.toFixed(3)})`);
+        assert.ok(rHand.y < head.y - scaleHint * 0.25, `${targetPath} <- ${clipPath}: RightHand too high (${rHand.y.toFixed(3)} vs head ${head.y.toFixed(3)})`);
+      }
+
+      // During walk frame 0, one foot is lifted higher than the planted foot
+      if (clipPath.includes('walk-default')) {
+        assert.ok(lFoot.y > rFoot.y + scaleHint * 0.03, `${targetPath} <- ${clipPath}: expected LeftFoot lifted at t=0 (${lFoot.y.toFixed(3)} vs ${rFoot.y.toFixed(3)})`);
+      }
+
+      mixer.stopAllAction();
+      mixer.uncacheRoot(target);
+      // Restore rest pose before next clip
+      target.traverse(node => {
+        if (node.defaultPosition) node.position.copy(node.defaultPosition);
+        if (node.restLocalQuaternion) node.quaternion.copy(node.restLocalQuaternion);
+      });
+      target.updateMatrixWorld(true);
+    }
+  }
+});

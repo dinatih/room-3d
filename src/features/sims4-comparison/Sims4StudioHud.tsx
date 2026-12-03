@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SIMS4_META_PATH, type Sims4ClipMeta, type Sims4ReferenceMeta } from './sims4Types';
+import { SIMS4_META_PATH, sims4ClipToProjectAnimId, type Sims4ClipMeta, type Sims4ReferenceMeta } from './sims4Types';
 
 export interface Sims4StudioHudProps {
   animationName: string;
@@ -84,6 +84,17 @@ export function Sims4StudioHud({
         title="Afficher le squelette auRig"
       >
         Os
+      </button>
+      <button
+        type="button"
+        className="btn btn-sm btn-warning text-dark fw-semibold"
+        onClick={() => {
+          const animId = sims4ClipToProjectAnimId(animationName);
+          document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'character-anim-lara', value: animId } }));
+        }}
+        title="Jouer cette animation Sims 4 sur le personnage actif du studio"
+      >
+        Jouer sur nos persos
       </button>
       <a className="btn btn-sm btn-outline-success" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
         Comparateur

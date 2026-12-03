@@ -45,7 +45,12 @@ export const SIMS4_CATEGORY_LABELS: Record<Sims4Category | 'all', string> = {
   custom: 'Autres',
 };
 
-/** Suggested matching project animation id when switching Sims 4 category */
+/** Convert a Sims 4 GLB animation name (e.g. 'dance_arm_swing') to the registered room-3d animation ID ('sims4-dance-arm-swing'). */
+export function sims4ClipToProjectAnimId(clipName: string): string {
+  return `sims4-${clipName.replace(/_/g, '-').toLowerCase()}`;
+}
+
+/** Suggested matching non-Sims4 project animation id by category */
 export const SIMS4_CATEGORY_TO_PROJECT_ANIM: Record<Sims4Category, string> = {
   idle: 'idle',
   walk: 'walking',

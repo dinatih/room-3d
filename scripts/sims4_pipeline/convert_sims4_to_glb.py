@@ -383,28 +383,49 @@ def build_reference_mannequin(
             palm_center = hand_p + direction * 0.065
             _add_ellipsoid(bm, palm_center, (0.038, 0.022, 0.045), 0, hand_i, dvert_layer, segments=10, ring_count=8)
 
-    # Head + forward-facing visor cue (-Y in Blender -> +Z in glTF) + Sims Plumbob
+    # Head aligned to auRig real eye height (b__L_Eye__ at Z=1.745m in Blender)
+    # Real adult Sims 4 mesh crown sits ~10cm above eye line (~1.843m).
     head_p = bpos("b__Head__")
+    eye_p = bpos("b__L_Eye__")
     head_i = bidx("b__Head__")
-    crown_z = 1.84
+    crown_z = 1.843
     if head_p is not None and head_i is not None:
-        head_center = head_p + Vector((0.0, -0.01, 0.085))
-        _add_ellipsoid(bm, head_center, (0.082, 0.095, 0.112), 0, head_i, dvert_layer, segments=16, ring_count=12)
-        crown_z = head_center.z + 0.112
-        # Forward visor strip & nose bridge clearly showing facing direction (-Y in Blender = +Z in glTF)
-        visor_center = head_center + Vector((0.0, -0.082, 0.012))
-        _add_ellipsoid(bm, visor_center, (0.060, 0.024, 0.022), 2, head_i, dvert_layer, segments=12, ring_count=8)
-        # Floating Sims Plumbob above head
-        plumbob_center = Vector((head_center.x, head_center.y, crown_z + 0.24))
-        _add_plumbob(bm, plumbob_center, radius=0.055, half_height=0.115, mat_idx=3, bone_idx=head_i, dvert_layer=dvert_layer)
+        eye_z = eye_p.z if eye_p is not None else (head_p.z + 0.071)
+        head_center = Vector((head_p.x, head_p.y - 0.01, eye_z))
+        head_rz = 0.098
+        _add_ellipsoid(bm, head_center, (0.078, 0.092, head_rz), 0, head_i, dvert_layer, segments=16, ring_count=12)
+        crown_z = head_center.z + head_rz
+        # Forward visor strip right on the real Sims 4 eye line (-Y in Blender = +Z in glTF)
+        visor_center = Vector((head_center.x, head_center.y - 0.080, eye_z))
+        _add_ellipsoid(bm, visor_center, (0.058, 0.022, 0.018), 2, head_i, dvert_layer, segments=12, ring_count=8)
 
     bm.to_mesh(mesh_data)
     bm.free()
 
-    # Bind mesh to Armature
+    # Bind body mannequin mesh to Armature
     mesh_obj.parent = arm_obj
     mod = mesh_obj.modifiers.new(name="Armature", type="ARMATURE")
     mod.object = arm_obj
+
+    # Build floating Sims Plumbob as a separate skinned mesh so body bounding-box
+    # height measurements exclude the floating diamond marker.
+    if head_p is not None and head_i is not None:
+        pb_data = bpy.data.meshes.new("Sims4_Plumbob")
+        pb_obj = bpy.data.objects.new("Sims4_Plumbob", pb_data)
+        bpy.context.scene.collection.objects.link(pb_obj)
+        pb_data.materials.append(mat_plumbob)
+        for b in rig.bones:
+            pb_obj.vertex_groups.new(name=b.name)
+        pbm = bmesh.new()
+        p_dvert = pbm.verts.layers.deform.new()
+        plumbob_center = Vector((head_p.x, head_p.y - 0.01, crown_z + 0.24))
+        _add_plumbob(pbm, plumbob_center, radius=0.052, half_height=0.11, mat_idx=0, bone_idx=head_i, dvert_layer=p_dvert)
+        pbm.to_mesh(pb_data)
+        pbm.free()
+        pb_obj.parent = arm_obj
+        pb_mod = pb_obj.modifiers.new(name="Armature", type="ARMATURE")
+        pb_mod.object = arm_obj
+
     return mesh_obj, crown_z
 
 

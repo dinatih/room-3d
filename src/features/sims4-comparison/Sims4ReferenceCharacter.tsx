@@ -92,8 +92,10 @@ export function Sims4ReferenceCharacter({
         });
 
         loadedScene.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(loadedScene);
-        const rawHeightMeters = Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.84;
+        // Measure body mannequin height excluding the floating plumbob marker
+        const bodyMesh = loadedScene.getObjectByName('Sims4_ReferenceMannequin') ?? loadedScene;
+        const box = new THREE.Box3().setFromObject(bodyMesh);
+        const rawHeightMeters = Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843;
 
         localMixer = new THREE.AnimationMixer(loadedScene);
         const actionMap = new Map<string, THREE.AnimationAction>();
