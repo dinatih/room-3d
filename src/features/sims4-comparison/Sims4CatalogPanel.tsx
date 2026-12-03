@@ -11,6 +11,7 @@ const PAGE_SIZE = 60;
 export interface Sims4CatalogPanelProps {
   activeClipName: string | null;
   onSelectClip: (clip: Sims4CatalogClip) => void;
+  hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
   compact?: boolean;
   listMaxHeight?: string;
 }
@@ -18,6 +19,7 @@ export interface Sims4CatalogPanelProps {
 export function Sims4CatalogPanel({
   activeClipName,
   onSelectClip,
+  hasObjectForClip,
   compact = false,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
@@ -26,6 +28,7 @@ export function Sims4CatalogPanel({
   const [category, setCategory] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
+  const [onlyWithObject, setOnlyWithObject] = useState<boolean>(false);
   const [page, setPage] = useState<number>(0);
 
   const availableCategories = useMemo(() => {
@@ -34,12 +37,13 @@ export function Sims4CatalogPanel({
     for (const c of clips) {
       if (c.prefix !== prefix) continue;
       if (hideShortPoses && c.ticks <= 5) continue;
+      if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
       counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, categories, prefix, hideShortPoses]);
+  }, [clips, categories, prefix, hideShortPoses, onlyWithObject, hasObjectForClip]);
 
   const filtered = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -47,13 +51,14 @@ export function Sims4CatalogPanel({
       if (prefix !== 'all' && c.prefix !== prefix) return false;
       if (category !== 'all' && c.category !== category) return false;
       if (hideShortPoses && c.ticks <= 5) return false;
+      if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (tokens.length > 0) {
         const hay = c.name.toLowerCase();
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       return true;
     });
-  }, [clips, prefix, category, hideShortPoses, search]);
+  }, [clips, prefix, category, hideShortPoses, onlyWithObject, hasObjectForClip, search]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
@@ -126,7 +131,7 @@ export function Sims4CatalogPanel({
             ))}
           </select>
         </div>
-        <div className={compact ? 'col-12' : 'col-12 col-md-3'}>
+        <div className={compact ? 'col-12 d-flex flex-wrap gap-3' : 'col-12 col-md-3 d-flex flex-wrap gap-3'}>
           <label className="form-check-label small d-inline-flex align-items-center gap-1">
             <input
               type="checkbox"
@@ -139,6 +144,23 @@ export function Sims4CatalogPanel({
             />
             Masquer poses ≤ 5 ticks
           </label>
+          {hasObjectForClip && (
+            <label
+              className="form-check-label small d-inline-flex align-items-center gap-1"
+              title="Filtrer uniquement les animations ayant un objet 3D extrait (lit, guitare, douche, piano…)"
+            >
+              <input
+                type="checkbox"
+                className="form-check-input mt-0"
+                checked={onlyWithObject}
+                onChange={(e) => {
+                  setOnlyWithObject(e.target.checked);
+                  setPage(0);
+                }}
+              />
+              Avec objet 3D
+            </label>
+          )}
         </div>
       </div>
 
@@ -196,6 +218,7 @@ export function Sims4CatalogPanel({
         ) : (
           pageItems.map((clip) => {
             const active = activeClipName === clip.name;
+            const hasObj = hasObjectForClip ? hasObjectForClip(clip) : false;
             return (
               <button
                 key={clip.name}
@@ -209,6 +232,14 @@ export function Sims4CatalogPanel({
                   {clip.name}
                 </span>
                 <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+                  {hasObj && (
+                    <span
+                      className={`badge ${active ? 'text-bg-success' : 'text-bg-info text-dark'}`}
+                      title="Objet 3D Sims 4 disponible"
+                    >
+                      3D
+                    </span>
+                  )}
                   <span className={`badge ${active ? 'text-bg-light text-dark' : 'text-bg-secondary'}`}>
                     {clip.category}
                   </span>

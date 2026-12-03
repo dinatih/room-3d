@@ -9,7 +9,7 @@
 
 .sims4-card-grid-top {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -17,6 +17,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
+}
+
+@media (max-width: 1399px) {
+  .sims4-card-grid-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .sims4-card-viewport {
@@ -45,12 +51,6 @@
   .sims4-stage {
     height: 100%;
     overflow-y: auto;
-  }
-}
-
-@media (max-width: 1199px) {
-  .sims4-card-grid-top {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

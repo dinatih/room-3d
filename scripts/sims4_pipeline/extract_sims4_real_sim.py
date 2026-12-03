@@ -379,6 +379,159 @@ def write_real_sim_glb(
     return total_len
 
 
+def enhance_breast_rig_weights(geom: GeomMesh, rig: Sims4Rig, boost: float = 1.45, max_w: float = 0.88) -> GeomMesh:
+    """Boost b__CAS_L_Breast__ / b__CAS_R_Breast__ skinning influence smoothly so breast physics drives the full bust."""
+    l_idx = rig.index_by_name.get("b__CAS_L_Breast__")
+    r_idx = rig.index_by_name.get("b__CAS_R_Breast__")
+    if l_idx is None and r_idx is None:
+        return geom
+
+    joints = geom.joints.copy()
+    weights = geom.weights.copy()
+    for target in (l_idx, r_idx):
+        if target is None:
+            continue
+        mask = joints == target
+        has_bone = np.any(mask, axis=1)
+        if not np.any(has_bone):
+            continue
+        cur_w = np.where(mask, weights, 0.0).sum(axis=1)
+        new_w = np.clip(cur_w * boost, 0.0, max_w)
+        other_old = np.maximum(1.0 - cur_w, 1e-6)
+        other_scale = np.where(has_bone, (1.0 - new_w) / other_old, 1.0)
+        for v_i in np.flatnonzero(has_bone):
+            for k in range(4):
+                if joints[v_i, k] == target:
+                    weights[v_i, k] = new_w[v_i] * (weights[v_i, k] / max(cur_w[v_i], 1e-6))
+                else:
+                    weights[v_i, k] *= other_scale[v_i]
+        row_sums = weights.sum(axis=1, keepdims=True)
+        weights = np.where(row_sums > 1e-6, weights / np.maximum(row_sums, 1e-6), weights)
+
+    return GeomMesh(
+        positions=geom.positions,
+        normals=geom.normals,
+        uvs=geom.uvs,
+        joints=joints,
+        weights=weights,
+        indices=geom.indices,
+    )
+
+
+def recompute_smooth_normals(positions: np.ndarray, indices: np.ndarray, fallback_normals: np.ndarray) -> np.ndarray:
+    """Recompute seam-welded area-weighted smooth vertex normals after volumetric morphing."""
+    tris = indices.reshape(-1, 3)
+    v0 = positions[tris[:, 0]]
+    v1 = positions[tris[:, 1]]
+    v2 = positions[tris[:, 2]]
+    fn = np.cross(v1 - v0, v2 - v0)
+
+    v_norm = np.zeros_like(positions, dtype=np.float64)
+    np.add.at(v_norm, tris[:, 0], fn)
+    np.add.at(v_norm, tris[:, 1], fn)
+    np.add.at(v_norm, tris[:, 2], fn)
+
+    # Weld normals across identical vertex coordinates (e.g. UV seams)
+    acc_by_pos: Dict[Tuple[int, int, int], np.ndarray] = {}
+    keys = [
+        (int(round(p[0] * 10000)), int(round(p[1] * 10000)), int(round(p[2] * 10000)))
+        for p in positions
+    ]
+    for i, key in enumerate(keys):
+        if key in acc_by_pos:
+            acc_by_pos[key] += v_norm[i]
+        else:
+            acc_by_pos[key] = v_norm[i].copy()
+    for i, key in enumerate(keys):
+        v_norm[i] = acc_by_pos[key]
+
+    lens = np.linalg.norm(v_norm, axis=1, keepdims=True)
+    out = np.where(lens > 1e-10, v_norm / np.maximum(lens, 1e-10), fallback_normals).astype(np.float32)
+    return out
+
+
+def morph_voluminous_curvy(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
+    """Apply smooth anatomical volumetric morph (bust, glutes, hips, thighs, torso) preserving seams & skinning."""
+    pos = geom.positions.copy()
+    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+
+    # Strictly exclude A-pose arms, wrists, hands and fingers both by bone weight and lateral X bounds
+    arm_hashes = {
+        idx
+        for idx, b in enumerate(rig.bones)
+        if any(
+            tok in b.name.lower()
+            for tok in ("arm", "hand", "wrist", "thumb", "index", "mid", "ring", "pinky", "finger", "clavicle", "shoulder")
+        )
+    }
+    arm_w = np.zeros(len(pos), dtype=np.float32)
+    for k in range(4):
+        is_arm = np.isin(geom.joints[:, k], list(arm_hashes))
+        arm_w += np.where(is_arm, geom.weights[:, k], 0.0)
+    torso_bone_mask = np.clip(1.0 - arm_w * 1.5, 0.0, 1.0)
+    # Lateral guard so A-pose hands/forearms around Y~0.95..1.25 never enter hip/thigh fields
+    lateral_guard = np.clip((0.23 - np.abs(x)) / 0.05, 0.0, 1.0)
+    torso_mask = torso_bone_mask * lateral_guard
+
+    # Smooth boot/ankle taper so footwear stays crisp at Y <= 0.20m
+    foot_taper = np.clip((y - 0.20) / 0.20, 0.0, 1.0)
+    mask = torso_mask * foot_taper
+
+    dx = np.zeros_like(x)
+    dy = np.zeros_like(y)
+    dz = np.zeros_like(z)
+
+    # 1. Hips / Pelvis / Thighs / Curvy Torso smooth radial scaling
+    hip_bell = np.exp(-((y - 0.90) / 0.20) ** 2)
+    thigh_bell = np.exp(-((y - 0.65) / 0.22) ** 2)
+    waist_bell = np.exp(-((y - 1.16) / 0.14) ** 2)
+    rib_bell = np.exp(-((y - 1.36) / 0.15) ** 2)
+
+    width_factor = 0.28 * hip_bell + 0.24 * thigh_bell + 0.08 * waist_bell + 0.10 * rib_bell
+    depth_factor = 0.20 * hip_bell + 0.22 * thigh_bell + 0.08 * waist_bell + 0.08 * rib_bell
+    dx += x * width_factor * mask
+    dz += z * depth_factor * mask
+
+    # 2. Voluminous Glutes (broad smooth C2 hemisphere centered around Y=0.90, X=+-0.078, Z=-0.045)
+    rear_gate = np.clip((-z + 0.02) / 0.09, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        bx = sign_x * 0.078
+        by = 0.905
+        bz = -0.045
+        dist2 = ((x - bx) / 0.145) ** 2 + ((y - by) / 0.175) ** 2 + ((z - bz) / 0.145) ** 2
+        glute_w = np.exp(-dist2) * rear_gate * mask
+        dz -= 0.088 * glute_w
+        dx += sign_x * 0.030 * glute_w
+        dy -= 0.012 * glute_w
+
+    # 3. Voluminous Bust (smooth rounded dome centered around L/R chest without under-bust crease)
+    front_gate = np.clip((z + 0.01) / 0.08, 0.0, 1.0)
+    for sign_x in (-1.0, 1.0):
+        bx = sign_x * 0.068
+        by = 1.375
+        bz = 0.065
+        dist2 = ((x - bx) / 0.118) ** 2 + ((y - by) / 0.122) ** 2 + ((z - bz) / 0.125) ** 2
+        side_gate = np.clip((x * sign_x + 0.020) / 0.055, 0.0, 1.0)
+        bw = np.exp(-dist2) * front_gate * side_gate * mask
+        dz += 0.086 * bw
+        dx += sign_x * 0.032 * bw
+        dy -= 0.008 * bw
+
+    pos[:, 0] += dx
+    pos[:, 1] += dy
+    pos[:, 2] += dz
+
+    smooth_nrm = recompute_smooth_normals(pos, geom.indices, geom.normals)
+    return GeomMesh(
+        positions=pos,
+        normals=smooth_nrm,
+        uvs=geom.uvs,
+        joints=geom.joints,
+        weights=geom.weights,
+        indices=geom.indices,
+    )
+
+
 def main() -> int:
     s4_dir, _ = discover_sims4_dir()
     if s4_dir is None:
@@ -469,7 +622,7 @@ def main() -> int:
 
     primitives: List[Tuple[str, GeomMesh, int]] = [
         ("Head", head_lod0, 0),
-        ("Top", top_lod0, 0),
+        ("Top", enhance_breast_rig_weights(top_lod0, rig), 0),
         ("Shoes", shoe_lod0, 0),
     ]
     for idx, bslice in enumerate(bot_slices):
@@ -506,10 +659,19 @@ def main() -> int:
 
     out_path = Path("public/models/sims4_real_sim.glb")
     total_len = write_real_sim_glb(out_path, rig, primitives, materials_spec, images_png)
+    print(f"Exported {out_path} ({total_len / 1024:.1f} KiB, {len(primitives)} primitives, {len(rig.bones)} bones)")
+
+    curvy_primitives: List[Tuple[str, GeomMesh, int]] = [
+        (pname, geom if pname in ("Head", "Hair") else morph_voluminous_curvy(geom, rig), midx)
+        for pname, geom, midx in primitives
+    ]
+    out_curvy = Path("public/models/sims4_real_sim_curvy.glb")
+    total_curvy = write_real_sim_glb(out_curvy, rig, curvy_primitives, materials_spec, images_png)
+    print(f"Exported {out_curvy} ({total_curvy / 1024:.1f} KiB, {len(curvy_primitives)} primitives, {len(rig.bones)} bones)")
+
     for arc in pkg_cache.values():
         arc.__exit__(None, None, None)
 
-    print(f"Exported {out_path} ({total_len / 1024:.1f} KiB, {len(primitives)} primitives, {len(rig.bones)} bones)")
     return 0
 
 

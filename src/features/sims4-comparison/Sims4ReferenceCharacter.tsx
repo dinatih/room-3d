@@ -10,6 +10,21 @@ import {
   type Sims4LoadedInfo,
 } from './sims4Types';
 
+const _spineWorldPos = new THREE.Vector3();
+const _spineDeltaVel = new THREE.Vector3();
+const _parentWorldQInv = new THREE.Quaternion();
+const _localAccel = new THREE.Vector3();
+const _localGrav = new THREE.Vector3();
+const _breastEuler = new THREE.Euler(0, 0, 0, 'ZXY');
+const _breastQ = new THREE.Quaternion();
+
+interface BreastBoneState {
+  bone: THREE.Bone;
+  restPos: THREE.Vector3;
+  restQuat: THREE.Quaternion;
+  restScale: THREE.Vector3;
+}
+
 export interface Sims4PlaybackState {
   time: number;
   duration: number;
@@ -28,6 +43,8 @@ export interface Sims4ReferenceCharacterProps {
   rotationY?: number;
   wireframe?: boolean;
   showSkeleton?: boolean;
+  breastPhysics?: boolean;
+  breastIntensity?: number;
   playbackRef?: React.MutableRefObject<Sims4PlaybackState>;
   previewPlayback?: PreviewPlayback;
   onLoaded?: (info: Sims4LoadedInfo) => void;
@@ -47,6 +64,8 @@ export function Sims4ReferenceCharacter({
   rotationY = 0,
   wireframe = false,
   showSkeleton = false,
+  breastPhysics = true,
+  breastIntensity = 1,
   playbackRef,
   previewPlayback,
   onLoaded,
@@ -60,6 +79,12 @@ export function Sims4ReferenceCharacter({
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
   const activeActionRef = useRef<THREE.AnimationAction | null>(null);
+  const spineBoneRef = useRef<THREE.Bone | null>(null);
+  const breastBonesRef = useRef<BreastBoneState[]>([]);
+  const prevSpinePosRef = useRef<THREE.Vector3 | null>(null);
+  const prevSpineVelRef = useRef<THREE.Vector3>(new THREE.Vector3());
+  const breastDispRef = useRef<THREE.Vector3>(new THREE.Vector3());
+  const breastVelRef = useRef<THREE.Vector3>(new THREE.Vector3());
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const previewPlaybackRef = useRef(previewPlayback);
@@ -138,6 +163,24 @@ export function Sims4ReferenceCharacter({
         actionsRef.current = actionMap;
         activeActionRef.current = null;
 
+        const spineBone =
+          bones.find((b) => b.name === 'b__Spine2__') ??
+          bones.find((b) => b.name === 'b__Spine1__') ??
+          null;
+        spineBoneRef.current = spineBone;
+        breastBonesRef.current = bones
+          .filter((b) => b.name === 'b__CAS_L_Breast__' || b.name === 'b__CAS_R_Breast__')
+          .map((bone) => ({
+            bone,
+            restPos: bone.position.clone(),
+            restQuat: bone.quaternion.clone(),
+            restScale: bone.scale.clone(),
+          }));
+        prevSpinePosRef.current = null;
+        prevSpineVelRef.current.set(0, 0, 0);
+        breastDispRef.current.set(0, 0, 0);
+        breastVelRef.current.set(0, 0, 0);
+
         helper = new THREE.SkeletonHelper(loadedScene);
         const mat = helper.material as THREE.LineBasicMaterial;
         mat.color.set('#22d3ee');
@@ -177,6 +220,9 @@ export function Sims4ReferenceCharacter({
       mixerRef.current = null;
       actionsRef.current = new Map();
       activeActionRef.current = null;
+      spineBoneRef.current = null;
+      breastBonesRef.current = [];
+      prevSpinePosRef.current = null;
       if (helper) {
         helper.geometry.dispose();
         (helper.material as THREE.Material).dispose();
@@ -296,14 +342,15 @@ export function Sims4ReferenceCharacter({
     invalidate();
   }, [rootGroup, wireframe, invalidate]);
 
-  // Advance AnimationMixer each frame (locked to shared previewPlayback clock when provided)
+  // Advance AnimationMixer + breast spring physics each frame (locked to shared previewPlayback clock when provided)
   useFrame((_, delta) => {
     const mixer = mixerRef.current;
     const action = activeActionRef.current;
     if (!mixer || !action) return;
     const dur = action.getClip().duration || 0;
-    if (previewPlayback && previewPlayback.ready && dur > 0) {
-      action.time = previewPlayback.time % dur;
+    const pb = previewPlaybackRef.current;
+    if (pb && pb.ready && dur > 0) {
+      action.time = pb.time % dur;
       mixer.update(0);
     } else if (playing) {
       const clampedDelta = Math.min(delta, 0.1);
@@ -313,6 +360,74 @@ export function Sims4ReferenceCharacter({
     if (playbackRef) {
       playbackRef.current.duration = dur;
       playbackRef.current.time = dur > 0 ? action.time % dur : 0;
+    }
+
+    // Damped spring physics + gravity response on Sims 4 CAS breast bones (b__CAS_L/R_Breast__)
+    const breastStates = breastBonesRef.current;
+    const spineBone = spineBoneRef.current;
+    if (breastStates.length > 0 && spineBone && breastPhysics && breastIntensity > 0) {
+      spineBone.updateMatrixWorld(true);
+      spineBone.getWorldPosition(_spineWorldPos);
+      const dt = Math.min(delta, 0.04);
+      if (prevSpinePosRef.current && dt > 1e-4) {
+        _spineDeltaVel
+          .subVectors(_spineWorldPos, prevSpinePosRef.current)
+          .divideScalar(dt)
+          .clampLength(0, 600);
+        // Acceleration in cm/s^2 converted to m/s^2
+        _localAccel.subVectors(_spineDeltaVel, prevSpineVelRef.current).divideScalar(dt * 100);
+        prevSpineVelRef.current.copy(_spineDeltaVel);
+        if (spineBone.parent) {
+          spineBone.parent.getWorldQuaternion(_parentWorldQInv).invert();
+          _localAccel.applyQuaternion(_parentWorldQInv);
+        }
+        // Damped spring integration against local torso acceleration
+        const stiffness = 68;
+        const damping = 9.0;
+        const accelX = -_localAccel.x * 0.012 * breastIntensity - stiffness * breastDispRef.current.x - damping * breastVelRef.current.x;
+        const accelY = -_localAccel.y * 0.012 * breastIntensity - stiffness * breastDispRef.current.y - damping * breastVelRef.current.y;
+        const accelZ = -_localAccel.z * 0.012 * breastIntensity - stiffness * breastDispRef.current.z - damping * breastVelRef.current.z;
+        breastVelRef.current.x += accelX * dt;
+        breastVelRef.current.y += accelY * dt;
+        breastVelRef.current.z += accelZ * dt;
+        breastDispRef.current.addScaledVector(breastVelRef.current, dt).clampLength(0, 0.035 * breastIntensity);
+      } else {
+        prevSpinePosRef.current = _spineWorldPos.clone();
+      }
+      prevSpinePosRef.current.copy(_spineWorldPos);
+
+      for (let i = 0; i < breastStates.length; i++) {
+        const st = breastStates[i];
+        const parent = st.bone.parent;
+        _localGrav.set(0, -1, 0);
+        if (parent) {
+          parent.getWorldQuaternion(_parentWorldQInv).invert();
+          _localGrav.applyQuaternion(_parentWorldQInv);
+        }
+        // In auRig Spine1 space: +X is spine up, +Y is anterior (+Z world), +-Z is left/right
+        const sagY = Math.max(-0.018, Math.min(0.018, _localGrav.y * 0.010 * breastIntensity + breastDispRef.current.y));
+        const sagX = Math.max(-0.022, Math.min(0.022, _localGrav.x * 0.012 * breastIntensity + breastDispRef.current.x));
+        const sagZ = Math.max(-0.015, Math.min(0.015, _localGrav.z * 0.008 * breastIntensity + breastDispRef.current.z));
+
+        st.bone.position.set(st.restPos.x + sagX, st.restPos.y + sagY, st.restPos.z + sagZ);
+        _breastEuler.set(sagZ * 6.0, sagX * 4.0, sagY * 5.0, 'ZXY');
+        _breastQ.setFromEuler(_breastEuler);
+        st.bone.quaternion.copy(st.restQuat).multiply(_breastQ);
+
+        const squash = 1.0 + Math.max(-0.18, Math.min(0.18, breastDispRef.current.x * 4.5));
+        const volumeInv = 1.0 / Math.sqrt(Math.max(0.5, squash));
+        st.bone.scale.set(st.restScale.x * squash, st.restScale.y * volumeInv, st.restScale.z * volumeInv);
+      }
+    } else if (breastStates.length > 0) {
+      for (let i = 0; i < breastStates.length; i++) {
+        const st = breastStates[i];
+        st.bone.position.copy(st.restPos);
+        st.bone.quaternion.copy(st.restQuat);
+        st.bone.scale.copy(st.restScale);
+      }
+      prevSpinePosRef.current = null;
+      breastDispRef.current.set(0, 0, 0);
+      breastVelRef.current.set(0, 0, 0);
     }
   });
 

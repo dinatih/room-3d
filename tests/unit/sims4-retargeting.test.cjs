@@ -183,11 +183,16 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
 
     const refGltf = await parseFile(path.resolve('public/models/sims4_reference_animations.glb'));
     const realSimGltf = await parseFile(path.resolve('public/models/sims4_real_sim.glb'));
+    const curvySimGltf = await parseFile(path.resolve('public/models/sims4_real_sim_curvy.glb'));
     const aurigGltf = await parseFile(aurigOut);
     assert.equal(aurigGltf.animations.length, 1);
 
-    // Bind external .aurig.glb clip onto both Sims4_auRig reference skeleton and sims4_real_sim.glb
-    for (const [label, gltfRoot] of [['reference', refGltf], ['real_sim', realSimGltf]]) {
+    // Bind external .aurig.glb clip onto reference skeleton, sims4_real_sim.glb, and sims4_real_sim_curvy.glb
+    for (const [label, gltfRoot] of [
+      ['reference', refGltf],
+      ['real_sim', realSimGltf],
+      ['real_sim_curvy', curvySimGltf],
+    ]) {
       const refMixer = new THREE.AnimationMixer(gltfRoot.scene);
       const refAction = refMixer.clipAction(aurigGltf.animations[0]);
       refAction.play();
@@ -195,6 +200,10 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
       gltfRoot.scene.updateMatrixWorld(true);
       const headBone = gltfRoot.scene.getObjectByName('b__Head__');
       assert.ok(headBone, `Missing b__Head__ in ${label} GLB`);
+      if (label !== 'reference') {
+        assert.ok(gltfRoot.scene.getObjectByName('b__CAS_L_Breast__'), `Missing b__CAS_L_Breast__ in ${label} GLB`);
+        assert.ok(gltfRoot.scene.getObjectByName('b__CAS_R_Breast__'), `Missing b__CAS_R_Breast__ in ${label} GLB`);
+      }
       const headPos = headBone.getWorldPosition(new THREE.Vector3());
       assert.ok(headPos.y > 1.4 && headPos.y < 1.9, `Unexpected ${label} auRig head Y=${headPos.y}`);
       refMixer.stopAllAction();

@@ -33,6 +33,7 @@ export interface Sims4LoadedInfo {
 
 export const SIMS4_GLB_PATH = '/models/sims4_reference_animations.glb';
 export const SIMS4_REAL_SIM_GLB_PATH = '/models/sims4_real_sim.glb';
+export const SIMS4_REAL_SIM_CURVY_GLB_PATH = '/models/sims4_real_sim_curvy.glb';
 export const SIMS4_META_PATH = '/models/sims4_reference_animations.meta.json';
 export const SIMS4_CATALOG_PATH = '/animations/sims4/catalog.json';
 export const SIMS4_OBJECTS_INDEX_PATH = '/animations/sims4/objects_index.json';
@@ -102,6 +103,71 @@ export const SIMS4_CATEGORY_LABELS: Record<Sims4Category | 'all', string> = {
 /** Convert a Sims 4 GLB animation name (e.g. 'dance_arm_swing') to the registered room-3d animation ID ('sims4-dance-arm-swing'). */
 export function sims4ClipToProjectAnimId(clipName: string): string {
   return `sims4-${clipName.replace(/_/g, '-').toLowerCase()}`;
+}
+
+/** Resolve the paired partner clip name for a Sims 4 `a2a_` duo animation (`_x` <-> `_y`, `_a` <-> `_b`, `_0` <-> `_1`). */
+export function resolveSims4DuoPartnerClip(
+  clipName: string,
+  hasClip: (name: string) => boolean
+): string | null {
+  if (!clipName.startsWith('a2a_')) return null;
+  const swaps: ReadonlyArray<[RegExp, string]> = [
+    [/_x$/, '_y'],
+    [/_y$/, '_x'],
+    [/_a$/, '_b'],
+    [/_b$/, '_a'],
+    [/_0$/, '_1'],
+    [/_1$/, '_0'],
+  ];
+  for (const [pattern, replacement] of swaps) {
+    if (pattern.test(clipName)) {
+      const candidate = clipName.replace(pattern, replacement);
+      if (hasClip(candidate)) return candidate;
+    }
+  }
+  return clipName;
+}
+
+const OBJECT_CATEGORY_ALIASES: Record<string, string> = {
+  bedsleep: 'bed',
+  chair: 'sit',
+  couch: 'sofa',
+  loveseat: 'sofa',
+  diningchair: 'sit',
+  laptop: 'computer',
+  keyboard: 'piano',
+  television: 'tv',
+  mixingbowl: 'bowl',
+  fishinghole: 'pond',
+  rockclimbing: 'treadmill',
+};
+
+const A2A_NON_OBJECT_CATEGORIES = new Set([
+  'trait',
+  'template',
+  'ghost',
+  'werewolf',
+  'retail',
+  'butler',
+]);
+
+/** Resolve an indexed Sims 4 3D object category for `a2o_` and object-based `a2a_` (e.g. `a2a_bed_*`) clips. */
+export function resolveSims4ObjectCategory(
+  clipName: string,
+  catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category'> | null,
+  objectsIndex: Sims4ObjectsIndexJson | null
+): string | null {
+  if (!objectsIndex) return null;
+  const isA2o = catalogClip?.prefix === 'a2o' || clipName.startsWith('a2o_');
+  const isA2a = catalogClip?.prefix === 'a2a' || clipName.startsWith('a2a_');
+  if (!isA2o && !isA2a) return null;
+
+  const rawCat = (catalogClip?.category || clipName.split('_')[1] || '').toLowerCase();
+  if (!rawCat) return null;
+  if (isA2a && A2A_NON_OBJECT_CATEGORIES.has(rawCat)) return null;
+
+  const mapped = OBJECT_CATEGORY_ALIASES[rawCat] ?? rawCat;
+  return objectsIndex.categories[mapped] ? mapped : null;
 }
 
 /** Suggested matching non-Sims4 project animation id by category */

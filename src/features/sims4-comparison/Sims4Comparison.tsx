@@ -17,6 +17,7 @@ import {
 import { Sims4ReferenceCharacter, type Sims4PlaybackState } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
+import { useSims4Catalog } from './useSims4Catalog';
 import {
   SIMS4_DEFAULT_DISTANCE,
   SIMS4_DEFAULT_TARGET,
@@ -30,8 +31,11 @@ import {
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
+  SIMS4_REAL_SIM_CURVY_GLB_PATH,
   SIMS4_REAL_SIM_GLB_PATH,
   getSims4CacheMixamoPath,
+  resolveSims4DuoPartnerClip,
+  resolveSims4ObjectCategory,
   sims4ClipToProjectAnimId,
   type Sims4CatalogClip,
   type Sims4Category,
@@ -266,6 +270,12 @@ function StudioCardBody({
   wireframe,
   haircut = 'original',
   useNativeHead = false,
+  partnerModel,
+  partnerAnim,
+  duoDistanceCm = 70,
+  duoHasObject = false,
+  objectKey = null,
+  objectScale = 100,
 }: {
   model: CharacterConfig;
   instanceId: string;
@@ -274,11 +284,24 @@ function StudioCardBody({
   wireframe: boolean;
   haircut?: string;
   useNativeHead?: boolean;
+  partnerModel?: CharacterConfig | null;
+  partnerAnim?: string | null;
+  duoDistanceCm?: number;
+  duoHasObject?: boolean;
+  objectKey?: string | null;
+  objectScale?: number;
 }) {
+  // Hide Lara weapons/holsters cleanly so hand & finger animations are unobstructed
   const outfit = useMemo<PreviewOutfit>(
-    () => ({ characterWireframe: wireframe }),
+    () => ({ characterWireframe: wireframe, laraPistols: false, accessories: false }),
     [wireframe]
   );
+
+  const isDuo = Boolean(partnerModel && partnerAnim);
+  const separateDuo = isDuo && !duoHasObject;
+  const leadPos: [number, number, number] = separateDuo ? [0, 0, -duoDistanceCm / 2] : [0, 0, 0];
+  const partnerPos: [number, number, number] = separateDuo ? [0, 0, duoDistanceCm / 2] : [0, 0, 0];
+  const partnerRotY = separateDuo ? Math.PI : 0;
 
   return (
     <NavigationEnabledContext.Provider value={false}>
@@ -301,9 +324,44 @@ function StudioCardBody({
             previewHaircut={haircut}
             previewHairColor="naturel"
             useNativeHead={useNativeHead}
-            previewPosition={[0, 0, 0]}
+            previewPosition={leadPos}
             previewRotationY={0}
           />
+          {isDuo && partnerModel && partnerAnim && (
+            <Character
+              id={partnerModel.id}
+              variant={partnerModel.variant}
+              name={partnerModel.name}
+              modelPath={partnerModel.path}
+              isLara={partnerModel.isLara !== false}
+              targetHeight={partnerModel.height}
+              isActive={false}
+              isPreview
+              isGridPartner
+              instanceId={`${instanceId}-partner-${partnerModel.id}`}
+              characterAnim={partnerAnim}
+              previewPlayback={playback}
+              previewOutfit={outfit}
+              previewHaircut={
+                partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                  ? 'hair_lara_native'
+                  : 'original'
+              }
+              previewHairColor="naturel"
+              useNativeHead={
+                partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+              }
+              previewPosition={partnerPos}
+              previewRotationY={partnerRotY}
+            />
+          )}
+          {objectKey && (
+            <Sims4ObjectProp
+              objectKey={objectKey}
+              scale={objectScale}
+              wireframe={wireframe}
+            />
+          )}
         </Suspense>
       </CharacterRuntimeProvider>
     </NavigationEnabledContext.Provider>
@@ -338,8 +396,13 @@ export function Sims4Comparison() {
   );
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
   const [scaleMode, setScaleMode] = useState<'real' | 'normalized'>('real');
+  const catalogState = useSims4Catalog(true);
   const [showRuler, setShowRuler] = useState<boolean>(true);
   const [showObjects, setShowObjects] = useState<boolean>(true);
+  const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
+  const [showDuoPartner, setShowDuoPartner] = useState<boolean>(true);
+  const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('david');
+  const [duoDistanceCm, setDuoDistanceCm] = useState<number>(70);
 
   const cameraBus = useMemo(() => createCameraSyncBus(), []);
   const [seekState, setSeekState] = useState<{ time: number | null; version: number }>({ time: null, version: 0 });
@@ -423,17 +486,37 @@ export function Sims4Comparison() {
     [projectCharId]
   );
 
-  // Match active a2o_ object category strictly inside Sims4Comparison
-  const activeObjectCategory = useMemo(() => {
-    if (!objectsIndex) return null;
-    const cat =
-      catalogClip?.prefix === 'a2o'
-        ? catalogClip.category
-        : simsAnim.startsWith('a2o_')
-          ? simsAnim.split('_')[1]?.toLowerCase() ?? ''
-          : '';
-    return cat && objectsIndex.categories[cat] ? cat : null;
-  }, [objectsIndex, catalogClip, simsAnim]);
+  const duoPartnerChar = useMemo(
+    () => findCharacter(duoPartnerCharId) ?? findCharacter('native') ?? CHARACTERS[0],
+    [duoPartnerCharId]
+  );
+
+  const partnerSimsAnim = useMemo(() => {
+    if (!showDuoPartner) return null;
+    return resolveSims4DuoPartnerClip(simsAnim, (name) => catalogState.clipNames.has(name));
+  }, [showDuoPartner, simsAnim, catalogState.clipNames]);
+
+  const partnerProjectAnim = useMemo(
+    () => (partnerSimsAnim ? getSims4CacheMixamoPath(partnerSimsAnim) : null),
+    [partnerSimsAnim]
+  );
+
+  // Match active a2o_ or object-based a2a_ (e.g. a2a_bed_*) category strictly inside Sims4Comparison
+  const activeObjectCategory = useMemo(
+    () => resolveSims4ObjectCategory(simsAnim, catalogClip, objectsIndex),
+    [objectsIndex, catalogClip, simsAnim]
+  );
+
+  const duoUsesSharedObject = Boolean(activeObjectCategory);
+  const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject;
+  const simsLeadPos: [number, number, number] = separateDuo ? [0, 0, -duoDistanceCm / 2] : [0, 0, 0];
+  const simsPartnerPos: [number, number, number] = separateDuo ? [0, 0, duoDistanceCm / 2] : [0, 0, 0];
+  const simsPartnerRotY = separateDuo ? Math.PI : 0;
+
+  const hasObjectForCatalogClip = useCallback(
+    (clip: Sims4CatalogClip) => Boolean(resolveSims4ObjectCategory(clip.name, clip, objectsIndex)),
+    [objectsIndex]
+  );
 
   const activeObjectEntry = activeObjectCategory ? objectsIndex?.categories[activeObjectCategory] ?? null : null;
   const visibleObjectKey = showObjects ? activeObjectCategory : null;
@@ -656,6 +739,7 @@ export function Sims4Comparison() {
                   compact
                   listMaxHeight="32vh"
                   activeClipName={simsAnim}
+                  hasObjectForClip={hasObjectForCatalogClip}
                   onSelectClip={handleSelectCatalogClip}
                 />
               )}
@@ -738,6 +822,24 @@ export function Sims4Comparison() {
                   />
                   Objets Sims 4
                 </label>
+                <label className="form-check-label d-inline-flex align-items-center gap-1">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={breastPhysics}
+                    onChange={(e) => setBreastPhysics(e.target.checked)}
+                  />
+                  Poitrine riggée
+                </label>
+                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Appeler un second personnage pour les animations duo (a2a_)">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={showDuoPartner}
+                    onChange={(e) => setShowDuoPartner(e.target.checked)}
+                  />
+                  Duo (a2a_)
+                </label>
                 <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
                   <input
                     type="checkbox"
@@ -766,6 +868,41 @@ export function Sims4Comparison() {
                   Toise cm
                 </label>
               </div>
+
+              {partnerSimsAnim && (
+                <div className="row g-2 pt-2 border-top align-items-center">
+                  <div className="col-6">
+                    <label className="form-label small mb-1 fw-semibold">Partenaire Duo (Studio/MHA)</label>
+                    <select
+                      className="form-select form-select-sm"
+                      value={duoPartnerCharId}
+                      onChange={(e) => setDuoPartnerCharId(e.target.value)}
+                    >
+                      {compareCharacters.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.emoji} {c.name} ({c.height} cm)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-6">
+                    <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
+                      <span>Écart duo</span>
+                      <span className="font-monospace">{duoDistanceCm} cm</span>
+                    </label>
+                    <input
+                      aria-label="Distance entre partenaires duo"
+                      type="range"
+                      className="form-range mb-0"
+                      min={25}
+                      max={150}
+                      step={5}
+                      value={duoDistanceCm}
+                      onChange={(e) => setDuoDistanceCm(Number(e.target.value))}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 
@@ -829,6 +966,11 @@ export function Sims4Comparison() {
                   Objet : {activeObjectEntry.name}
                 </span>
               )}
+              {partnerSimsAnim && (
+                <span className="badge text-bg-danger font-monospace" title="Animation partenaire a2a_ chargée face à face">
+                  Duo : ↔ {partnerSimsAnim}
+                </span>
+              )}
               <span className="badge text-bg-success font-monospace">
                 Sims 4 : {displayedSimsHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
               </span>
@@ -846,7 +988,7 @@ export function Sims4Comparison() {
             </div>
           )}
 
-          {/* Ligne 1 : Mannequin Bleu + Vrai Sim Texturé + Personnage Studio */}
+          {/* Ligne 1 : Mannequin Bleu + Vrai Sim Texturé + Vrai Sim Volumineux + Personnage Studio */}
           <div className="sims4-card-grid-top">
             <ComparisonCard
               title="Sims 4 · Mannequin Bleu"
@@ -870,8 +1012,10 @@ export function Sims4Comparison() {
                 seekTime={seekState.time}
                 seekVersion={seekState.version}
                 scale={effectiveSimsScale}
+                position={simsLeadPos}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
+                breastPhysics={false}
                 playbackRef={simsPlaybackRef}
                 previewPlayback={projectPlayback}
                 onLoaded={(info) => {
@@ -884,6 +1028,23 @@ export function Sims4Comparison() {
                 onClipLoading={setClipLoading}
                 onError={setLoadError}
               />
+              {partnerSimsAnim && (
+                <Sims4ReferenceCharacter
+                  glbPath={SIMS4_GLB_PATH}
+                  animationName={partnerSimsAnim}
+                  playing={playing}
+                  speed={speed}
+                  seekTime={seekState.time}
+                  seekVersion={seekState.version}
+                  scale={effectiveSimsScale}
+                  position={simsPartnerPos}
+                  rotationY={simsPartnerRotY}
+                  wireframe={wireframe}
+                  showSkeleton={showSkeleton}
+                  breastPhysics={false}
+                  previewPlayback={projectPlayback}
+                />
+              )}
               {visibleObjectKey && (
                 <Sims4ObjectProp
                   objectKey={visibleObjectKey}
@@ -916,10 +1077,87 @@ export function Sims4Comparison() {
                 seekTime={seekState.time}
                 seekVersion={seekState.version}
                 scale={effectiveSimsScale}
+                position={simsLeadPos}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
+                breastPhysics={breastPhysics}
+                breastIntensity={1}
                 previewPlayback={projectPlayback}
               />
+              {partnerSimsAnim && (
+                <Sims4ReferenceCharacter
+                  glbPath={SIMS4_REAL_SIM_GLB_PATH}
+                  animationName={partnerSimsAnim}
+                  playing={playing}
+                  speed={speed}
+                  seekTime={seekState.time}
+                  seekVersion={seekState.version}
+                  scale={effectiveSimsScale}
+                  position={simsPartnerPos}
+                  rotationY={simsPartnerRotY}
+                  wireframe={wireframe}
+                  showSkeleton={showSkeleton}
+                  breastPhysics={breastPhysics}
+                  breastIntensity={1}
+                  previewPlayback={projectPlayback}
+                />
+              )}
+              {visibleObjectKey && (
+                <Sims4ObjectProp
+                  objectKey={visibleObjectKey}
+                  scale={effectiveSimsScale}
+                  wireframe={wireframe}
+                />
+              )}
+            </ComparisonCard>
+
+            <ComparisonCard
+              title="Sims 4 · Vrai Sim Volumineux"
+              badge="Curvy Max"
+              badgeClass="text-bg-danger"
+              footer={`${displayedSimsHeightCm.toFixed(1)} cm · sims4_real_sim_curvy.glb`}
+              cameraBus={cameraBus}
+              projection={projection}
+              showSkeleton={showSkeleton}
+              selectedBone={selectedBone}
+              onSelectBone={setSelectedBone}
+              showRuler={showRuler}
+              rulerTargetHeightCm={projectChar.height}
+              rulerSimsHeightCm={displayedSimsHeightCm}
+            >
+              <Sims4ReferenceCharacter
+                glbPath={SIMS4_REAL_SIM_CURVY_GLB_PATH}
+                animationName={simsAnim}
+                playing={playing}
+                speed={speed}
+                seekTime={seekState.time}
+                seekVersion={seekState.version}
+                scale={effectiveSimsScale}
+                position={simsLeadPos}
+                wireframe={wireframe}
+                showSkeleton={showSkeleton}
+                breastPhysics={breastPhysics}
+                breastIntensity={1.65}
+                previewPlayback={projectPlayback}
+              />
+              {partnerSimsAnim && (
+                <Sims4ReferenceCharacter
+                  glbPath={SIMS4_REAL_SIM_GLB_PATH}
+                  animationName={partnerSimsAnim}
+                  playing={playing}
+                  speed={speed}
+                  seekTime={seekState.time}
+                  seekVersion={seekState.version}
+                  scale={effectiveSimsScale}
+                  position={simsPartnerPos}
+                  rotationY={simsPartnerRotY}
+                  wireframe={wireframe}
+                  showSkeleton={showSkeleton}
+                  breastPhysics={breastPhysics}
+                  breastIntensity={1}
+                  previewPlayback={projectPlayback}
+                />
+              )}
               {visibleObjectKey && (
                 <Sims4ObjectProp
                   objectKey={visibleObjectKey}
@@ -957,6 +1195,12 @@ export function Sims4Comparison() {
                 useNativeHead={
                   projectChar.id === LARA_ASTRA.id || projectChar.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
                 }
+                partnerModel={partnerProjectAnim ? duoPartnerChar : null}
+                partnerAnim={partnerProjectAnim}
+                duoDistanceCm={duoDistanceCm}
+                duoHasObject={duoUsesSharedObject}
+                objectKey={visibleObjectKey}
+                objectScale={restHeightCm > 0 ? (projectChar.height / restHeightCm) * 100 : 100}
               />
             </ComparisonCard>
           </div>
@@ -986,6 +1230,12 @@ export function Sims4Comparison() {
                   wireframe={wireframe}
                   haircut="hair_lara_native"
                   useNativeHead
+                  partnerModel={partnerProjectAnim ? duoPartnerChar : null}
+                  partnerAnim={partnerProjectAnim}
+                  duoDistanceCm={duoDistanceCm}
+                  duoHasObject={duoUsesSharedObject}
+                  objectKey={visibleObjectKey}
+                  objectScale={restHeightCm > 0 ? (card.model.height / restHeightCm) * 100 : 100}
                 />
               </ComparisonCard>
             ))}
