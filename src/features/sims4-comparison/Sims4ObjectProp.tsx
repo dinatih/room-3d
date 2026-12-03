@@ -121,6 +121,7 @@ export interface Sims4ObjectPropProps {
   scale?: number;
   wireframe?: boolean;
   onStatus?: (status: { loading: boolean; error: string | null }) => void;
+  onLoaded?: (group: THREE.Group) => void;
 }
 
 export function Sims4ObjectProp({
@@ -128,6 +129,7 @@ export function Sims4ObjectProp({
   scale = 100,
   wireframe = false,
   onStatus,
+  onLoaded,
 }: Sims4ObjectPropProps) {
   const { invalidate } = useThree();
   const [group, setGroup] = useState<THREE.Group | null>(null);
@@ -137,6 +139,8 @@ export function Sims4ObjectProp({
   const bonesRef = useRef<ResolvedRigBones | null>(null);
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
+  const onLoadedRef = useRef(onLoaded);
+  onLoadedRef.current = onLoaded;
 
   const attachMode: PropAttachMode = (objectKey && PROP_MODES[objectKey.toLowerCase()]) || 'world';
 
@@ -178,6 +182,7 @@ export function Sims4ObjectProp({
         setLocalCenter([center.x, center.y, center.z]);
         setLocalSize([size.x, size.y, size.z]);
         setGroup(loaded);
+        onLoadedRef.current?.(loaded);
         onStatusRef.current?.({ loading: false, error: null });
         invalidate();
       },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   SIMS4_PREFIX_LABELS,
   resolveSims4DuoPartnerClip,
@@ -35,6 +35,8 @@ export function Sims4CatalogPanel({
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
   const [onlyWithObject, setOnlyWithObject] = useState<boolean>(startOnBedDuos);
   const [page, setPage] = useState<number>(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const activeRowRef = useRef<HTMLButtonElement>(null);
 
   const availableCategories = useMemo(() => {
     if (prefix === 'all') return categories;
@@ -74,6 +76,21 @@ export function Sims4CatalogPanel({
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageItems = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const activeIndex = filtered.findIndex(clip => clip.name === activeClipName);
+
+  useLayoutEffect(() => {
+    if (activeIndex >= 0) setPage(Math.floor(activeIndex / PAGE_SIZE));
+  }, [activeClipName, activeIndex]);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const row = activeRowRef.current;
+    if (!list || !row) return;
+    const area = list.getBoundingClientRect();
+    const item = row.getBoundingClientRect();
+    if (item.top < area.top) list.scrollTop += item.top - area.top;
+    if (item.bottom > area.bottom) list.scrollTop += item.bottom - area.bottom;
+  }, [activeClipName, activeIndex, safePage, loading]);
 
   if (loading) {
     return (
@@ -219,6 +236,7 @@ export function Sims4CatalogPanel({
       </div>
 
       <div
+        ref={listRef}
         className="list-group overflow-auto border rounded"
         style={{ maxHeight: listMaxHeight ?? (compact ? '34vh' : '220px') }}
       >
@@ -233,6 +251,8 @@ export function Sims4CatalogPanel({
             return (
               <button
                 key={clip.name}
+                ref={active ? activeRowRef : null}
+                aria-current={active ? 'true' : undefined}
                 type="button"
                 className={`list-group-item list-group-item-action py-1 px-2 d-flex justify-content-between align-items-center gap-2 small ${
                   active ? 'active' : ''

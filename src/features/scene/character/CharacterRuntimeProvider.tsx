@@ -10,7 +10,11 @@ import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 
 const RuntimeContext = createContext<CharacterRuntime<RootState> | null>(null);
 
-export function CharacterRuntimeProvider({ children, isPreview }: { children: ReactNode; isPreview?: boolean }) {
+export function CharacterRuntimeProvider({ children, isPreview, framePriority = 0 }: {
+  children: ReactNode;
+  isPreview?: boolean;
+  framePriority?: number;
+}) {
   const navigationEnabled = useNavigationEnabled();
   const secondary = isPreview || !navigationEnabled;
   const idle = useAppIdle();
@@ -35,7 +39,7 @@ export function CharacterRuntimeProvider({ children, isPreview }: { children: Re
   }, [secondary]);
   useFrame((frame, delta) => {
     if (!isAppIdle()) runtime.tick(frame, Math.min(delta, 0.1));
-  });
+  }, framePriority);
   return <RuntimeContext.Provider value={runtime}>{children}</RuntimeContext.Provider>;
 }
 

@@ -54,8 +54,8 @@ export interface Sims4PlaybackState {
 export interface Sims4PoseSample {
   pelvisX: number;
   forwardX: number;
-  torsoTop: number;
-  supportY: number;
+  headZ: number;
+  lying: boolean;
 }
 
 export interface Sims4ReferenceCharacterProps {
@@ -323,16 +323,11 @@ export function Sims4ReferenceCharacter({
           _poseRight.subVectors(_poseLArm, _poseRArm).normalize();
           _poseUp.subVectors(_poseHead, _posePelv).normalize();
           _poseFwd.crossVectors(_poseRight, _poseUp).normalize();
-          const supportY = Math.min(_poseLArm.y, _poseRArm.y, _poseHead.y, _posePelv.y,
-            ...['L_Calf', 'R_Calf', 'L_Foot', 'R_Foot'].map(name => {
-              const bone = rootGroup.getObjectByName(`b__${name}__`)!;
-              return rootGroup.worldToLocal(bone.getWorldPosition(new THREE.Vector3())).y;
-            }));
           onPoseSampleRef.current({
             pelvisX: _posePelv.x,
             forwardX: _poseFwd.x,
-            torsoTop: Math.max(_poseLArm.y, _poseRArm.y, _poseHead.y, _posePelv.y),
-            supportY,
+            headZ: _poseHead.z,
+            lying: Math.abs(_poseUp.y) < Math.SQRT1_2,
           });
         }
       }
@@ -507,7 +502,7 @@ export function Sims4ReferenceCharacter({
       breastDispRef.current.set(0, 0, 0);
       breastVelRef.current.set(0, 0, 0);
     }
-  });
+  }, -1);
 
   if (!rootGroup) return null;
 
