@@ -672,6 +672,174 @@ def morph_petite_adult(geom: GeomMesh, rig: Sims4Rig) -> GeomMesh:
     return GeomMesh(positions=pos, normals=smooth_nrm, uvs=geom.uvs, joints=geom.joints, weights=geom.weights, indices=geom.indices)
 
 
+DEFAULT_MATERIALS_SPEC = [
+    {
+        "name": "Sims4_Body_Mat",
+        "pbrMetallicRoughness": {
+            "baseColorTexture": {"index": 0},
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.78,
+        },
+    },
+    {
+        "name": "Sims4_Hair_Mat",
+        "alphaMode": "MASK",
+        "alphaCutoff": 0.4,
+        "doubleSided": True,
+        "pbrMetallicRoughness": {
+            "baseColorTexture": {"index": 1},
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.65,
+        },
+    },
+]
+
+MORPH_VARIANTS = {
+    "standard": (None, 1.0),
+    "curvy": (morph_voluminous_curvy, 1.0),
+    "thin": (morph_slender_thin, 1.0),
+    "fit": (morph_athletic_fit, 1.0),
+    "petite": (morph_petite_adult, 0.835),
+}
+
+
+_LAST_OUTFIT_BASE: Optional[Tuple[str, List[Tuple[str, GeomMesh, int]], List[bytes]]] = None
+
+
+def export_custom_outfit_glb(
+    sims4_dir: Path,
+    pkg_handles: Dict[str, object],
+    worker_index: Dict,
+    rig: Sims4Rig,
+    outfit_spec: str,
+    out_path: Path,
+) -> int:
+    """
+    Build any indexed adult female Sims 4 outfit + body morph on demand into a GLB.
+    outfit_spec format: `<morph>_<t|f><idx>_<bottomIdx|-1>_<shoesIdx>_<hairIdx>`
+    """
+    global _LAST_OUTFIT_BASE
+    import zlib
+    from sims4_formats import COMP_NONE, COMP_ZLIB
+
+    parts = outfit_spec.split("_")
+    if len(parts) != 5:
+        raise ValueError(f"Invalid Sims 4 outfit spec: {outfit_spec}")
+    morph_id, main_tok, bottom_tok, shoes_tok, hair_tok = parts
+    if morph_id not in MORPH_VARIANTS:
+        raise ValueError(f"Unknown morph variant: {morph_id}")
+    if not (main_tok.startswith("t") or main_tok.startswith("f")):
+        raise ValueError(f"Invalid outfit main token: {main_tok}")
+
+    base_key = f"{main_tok}_{bottom_tok}_{shoes_tok}_{hair_tok}"
+    if _LAST_OUTFIT_BASE is not None and _LAST_OUTFIT_BASE[0] == base_key:
+        base_primitives, images_png = _LAST_OUTFIT_BASE[1], _LAST_OUTFIT_BASE[2]
+    else:
+        packages: List[str] = worker_index["packages"]
+        assets: Dict[str, List] = worker_index["assets"]
+        items: Dict[str, List] = worker_index["items"]
+        head_entry = worker_index["head"]
+
+        def read_loc(pkg_idx: int, off: int, sz: int, comp: int) -> bytes:
+            rel_pkg = packages[pkg_idx]
+            fh = pkg_handles.get(rel_pkg)
+            if fh is None:
+                fh = (sims4_dir / rel_pkg).open("rb")
+                pkg_handles[rel_pkg] = fh
+            fh.seek(off)
+            raw = fh.read(sz)
+            if comp == COMP_NONE:
+                return raw
+            if comp == COMP_ZLIB:
+                return zlib.decompress(raw)
+            raise ValueError(f"Unsupported DBPF compression 0x{comp:04x}")
+
+        def read_asset(key: str) -> bytes:
+            pidx, off, sz, comp = assets[key]
+            return read_loc(pidx, off, sz, comp)
+
+        def load_rle(key: str) -> Optional[np.ndarray]:
+            return decode_rle2_rgba(read_asset(key))
+
+        def load_geoms(keys: Sequence[str]) -> List[GeomMesh]:
+            return [parse_geom_skinned(read_asset(k), rig) for k in keys]
+
+        head_rle_key, head_geom_keys = head_entry[5], head_entry[6]
+        body_tex = load_rle(head_rle_key)
+        if body_tex is None:
+            raise ValueError("Failed decoding yfHead base texture")
+        head_lod0 = max(load_geoms(head_geom_keys), key=lambda g: len(g.positions))
+
+        is_full_body = main_tok.startswith("f")
+        main_idx = int(main_tok[1:])
+        shoes_idx = int(shoes_tok)
+        hair_idx = int(hair_tok)
+
+        shoe_row = items["shoes"][shoes_idx]
+        hair_row = items["hair"][hair_idx]
+
+        shoe_tex = load_rle(shoe_row[5])
+        if shoe_tex is not None:
+            body_tex = composite_rgba(body_tex, shoe_tex)
+        shoe_lod0 = max(load_geoms(shoe_row[6]), key=lambda g: len(g.positions))
+
+        hair_tex = load_rle(hair_row[5])
+        if hair_tex is None:
+            hair_tex = np.full((64, 64, 4), 120, dtype=np.uint8)
+        hair_lod0 = max(load_geoms(hair_row[6]), key=lambda g: len(g.positions))
+
+        base_primitives = [("Head", head_lod0, 0)]
+
+        if is_full_body:
+            body_row = items["fullBody"][main_idx]
+            bt = load_rle(body_row[5])
+            if bt is not None:
+                body_tex = composite_rgba(body_tex, bt)
+            body_geoms = [g for g in load_geoms(body_row[6]) if len(g.positions) > 0]
+            filtered = [g for g in body_geoms if float(g.positions[:, 1].max()) > 0.185] or body_geoms
+            for i, bg in enumerate(filtered):
+                base_primitives.append((f"FullBody_{i}", enhance_breast_rig_weights(bg, rig), 0))
+        else:
+            top_row = items["top"][main_idx]
+            bot_row = items["bottom"][int(bottom_tok)]
+            bt_bot = load_rle(bot_row[5])
+            if bt_bot is not None:
+                body_tex = composite_rgba(body_tex, bt_bot)
+            bt_top = load_rle(top_row[5])
+            if bt_top is not None:
+                body_tex = composite_rgba(body_tex, bt_top)
+
+            top_geoms = [g for g in load_geoms(top_row[6]) if len(g.positions) > 0]
+            for i, tg in enumerate(top_geoms):
+                base_primitives.append((f"Top_{i}", enhance_breast_rig_weights(tg, rig), 0))
+
+            bot_geoms = [g for g in load_geoms(bot_row[6]) if len(g.positions) > 0]
+            bot_filtered = [g for g in bot_geoms if float(g.positions[:, 1].max()) > 0.185] or bot_geoms
+            for i, bg in enumerate(bot_filtered):
+                base_primitives.append((f"Bottom_{i}", bg, 0))
+
+        base_primitives.append(("Shoes", shoe_lod0, 0))
+        base_primitives.append(("Hair", hair_lod0, 1))
+
+        images_png = [
+            rgba_to_png_bytes(body_tex, max_dim=1024),
+            rgba_to_png_bytes(hair_tex, max_dim=1024),
+        ]
+        _LAST_OUTFIT_BASE = (base_key, base_primitives, images_png)
+
+    morph_fn, rig_scale = MORPH_VARIANTS[morph_id]
+    primitives = (
+        base_primitives
+        if morph_fn is None
+        else [
+            (pname, geom if pname in ("Head", "Hair") else morph_fn(geom, rig), midx)
+            for pname, geom, midx in base_primitives
+        ]
+    )
+
+    return write_real_sim_glb(out_path, rig, primitives, DEFAULT_MATERIALS_SPEC, images_png, rig_scale=rig_scale)
+
+
 def main() -> int:
     s4_dir, _ = discover_sims4_dir()
     if s4_dir is None:

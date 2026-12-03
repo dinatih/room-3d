@@ -2,6 +2,42 @@
   min-height: 100vh;
 }
 
+/* Barre de défilement épaisse et très lisible pour éviter de rester piégé sur les canvas 3D */
+.sims4-page,
+.sims4-page * {
+  scrollbar-width: auto;
+  scrollbar-color: #64748b #e2e8f0;
+}
+
+.sims4-page ::-webkit-scrollbar,
+.sims4-page::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+.sims4-page ::-webkit-scrollbar-track,
+.sims4-page::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-left: 1px solid #cbd5e1;
+}
+
+.sims4-page ::-webkit-scrollbar-thumb,
+.sims4-page::-webkit-scrollbar-thumb {
+  background: #64748b;
+  border-radius: 8px;
+  border: 3px solid #e2e8f0;
+  min-height: 44px;
+}
+
+.sims4-page ::-webkit-scrollbar-thumb:hover,
+.sims4-page::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+.sims4-stage {
+  padding-right: 0.75rem;
+}
+
 .sims4-catalog-list {
   max-height: 300px;
   overflow-y: auto;

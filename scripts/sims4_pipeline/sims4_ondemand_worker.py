@@ -28,6 +28,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, parse_clip, parse_rig
+from extract_sims4_real_sim import export_custom_outfit_glb
 from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
 from export_sims4_mixamo_clips import (
     build_canonical_mixamo_rest,
@@ -221,6 +222,8 @@ def main() -> int:
     objects_idx_path = catalog_path.parent / "objects_index.json"
     objects_meta: Optional[Dict[str, Dict]] = None
     object_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None
+    clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
+    clothing_worker_index: Optional[Dict] = None
 
     print(json.dumps({"ready": True, "clips": len(clip_lookup)}), flush=True)
 
@@ -251,6 +254,20 @@ def main() -> int:
                     pkg_handles,
                     object_asset_lookup,
                     (meta["pkg"], meta["offset"], meta["fileSize"], meta["compression"]),
+                    out_path,
+                )
+            elif mode == "outfit":
+                outfit_spec = req.get("outfit") or req["clip"]
+                if clothing_worker_index is None:
+                    if not clothing_idx_path.is_file():
+                        raise FileNotFoundError(f"Clothing index missing: {clothing_idx_path}")
+                    clothing_worker_index = json.loads(clothing_idx_path.read_text(encoding="utf-8"))
+                nbytes = export_custom_outfit_glb(
+                    sims4_dir,
+                    pkg_handles,
+                    clothing_worker_index,
+                    rig,
+                    outfit_spec,
                     out_path,
                 )
             else:

@@ -17,6 +17,13 @@ const _localAccel = new THREE.Vector3();
 const _localGrav = new THREE.Vector3();
 const _breastEuler = new THREE.Euler(0, 0, 0, 'ZXY');
 const _breastQ = new THREE.Quaternion();
+const _poseLArm = new THREE.Vector3();
+const _poseRArm = new THREE.Vector3();
+const _poseHead = new THREE.Vector3();
+const _posePelv = new THREE.Vector3();
+const _poseRight = new THREE.Vector3();
+const _poseUp = new THREE.Vector3();
+const _poseFwd = new THREE.Vector3();
 const SIMS4_AURIG_DEFAULT_ROOT_Y = 1.0122;
 
 function adaptClipToRootScale(clip: THREE.AnimationClip, rootScale: number): THREE.AnimationClip {
@@ -63,6 +70,7 @@ export interface Sims4ReferenceCharacterProps {
   previewPlayback?: PreviewPlayback;
   onLoaded?: (info: Sims4LoadedInfo) => void;
   onClipLoading?: (loading: boolean) => void;
+  onPoseSample?: (sample: { pelvX: number; torsoFwdX: number }) => void;
   onError?: (message: string) => void;
 }
 
@@ -84,6 +92,7 @@ export function Sims4ReferenceCharacter({
   previewPlayback,
   onLoaded,
   onClipLoading,
+  onPoseSample,
   onError,
 }: Sims4ReferenceCharacterProps) {
   const { invalidate } = useThree();
@@ -106,9 +115,11 @@ export function Sims4ReferenceCharacter({
   previewPlaybackRef.current = previewPlayback;
   const onLoadedRef = useRef(onLoaded);
   const onClipLoadingRef = useRef(onClipLoading);
+  const onPoseSampleRef = useRef(onPoseSample);
   const onErrorRef = useRef(onError);
   onLoadedRef.current = onLoaded;
   onClipLoadingRef.current = onClipLoading;
+  onPoseSampleRef.current = onPoseSample;
   onErrorRef.current = onError;
 
   // Load GLB via GLTFLoader + configure THREE.AnimationMixer
@@ -279,10 +290,31 @@ export function Sims4ReferenceCharacter({
         prev.stop();
       }
       target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-      const pb = previewPlaybackRef.current;
-      if (pb && pb.ready && target.getClip().duration > 0) {
-        target.time = pb.time % target.getClip().duration;
+      const dur = target.getClip().duration;
+
+      if (onPoseSampleRef.current && rootGroup) {
+        // Sample mid-pose torso orientation once cleanly so dual-subroot bed clips align face-to-face
+        target.time = dur > 0 ? Math.min(0.6, dur * 0.4) : 0;
+        mixer.update(0);
+        rootGroup.updateMatrixWorld(true);
+        const lArm = rootGroup.getObjectByName('b__L_UpperArm__');
+        const rArm = rootGroup.getObjectByName('b__R_UpperArm__');
+        const head = rootGroup.getObjectByName('b__Head__');
+        const pelv = rootGroup.getObjectByName('b__Pelvis__');
+        if (lArm && rArm && head && pelv) {
+          lArm.getWorldPosition(_poseLArm);
+          rArm.getWorldPosition(_poseRArm);
+          head.getWorldPosition(_poseHead);
+          pelv.getWorldPosition(_posePelv);
+          _poseRight.subVectors(_poseLArm, _poseRArm).normalize();
+          _poseUp.subVectors(_poseHead, _posePelv).normalize();
+          _poseFwd.crossVectors(_poseRight, _poseUp).normalize();
+          onPoseSampleRef.current({ pelvX: _posePelv.x, torsoFwdX: _poseFwd.x });
+        }
       }
+
+      const pb = previewPlaybackRef.current;
+      target.time = pb && pb.ready && dur > 0 ? pb.time % dur : 0;
       mixer.update(0);
       activeActionRef.current = target;
 

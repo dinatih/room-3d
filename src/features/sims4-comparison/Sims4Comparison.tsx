@@ -28,6 +28,7 @@ import {
 } from './SyncedCardCamera';
 import {
   SIMS4_CATEGORY_LABELS,
+  SIMS4_CLOTHING_INDEX_PATH,
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
@@ -38,14 +39,18 @@ import {
   SIMS4_REAL_SIM_PETITE_GLB_PATH,
   SIMS4_REAL_SIM_THIN_GLB_PATH,
   getSims4CacheMixamoPath,
+  getSims4CacheOutfitUrl,
   resolveSims4DuoPartnerClip,
   resolveSims4ObjectCategory,
   sims4ClipToProjectAnimId,
   type Sims4CatalogClip,
   type Sims4Category,
   type Sims4ClipMeta,
+  type Sims4ClothingIndexJson,
   type Sims4LoadedInfo,
+  type Sims4MorphId,
   type Sims4ObjectsIndexJson,
+  type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
 } from './sims4Types';
 import './sims4Comparison.css';
@@ -70,7 +75,7 @@ const MAKEHUMAN_CARDS: readonly { id: string; label: string; badge: string; mode
 ];
 
 const SIMS4_REAL_VARIANTS: readonly {
-  id: string;
+  id: Sims4MorphId;
   title: string;
   badge: string;
   badgeClass: string;
@@ -339,8 +344,9 @@ function StudioCardBody({
   useNativeHead = false,
   partnerModel,
   partnerAnim,
-  duoDistanceCm = 70,
+  duoDistanceCm = 55,
   duoHasObject = false,
+  duoBedSubrootShift = false,
   objectKey = null,
   objectScale = 100,
 }: {
@@ -355,6 +361,7 @@ function StudioCardBody({
   partnerAnim?: string | null;
   duoDistanceCm?: number;
   duoHasObject?: boolean;
+  duoBedSubrootShift?: boolean;
   objectKey?: string | null;
   objectScale?: number;
 }) {
@@ -366,8 +373,17 @@ function StudioCardBody({
 
   const isDuo = Boolean(partnerModel && partnerAnim);
   const separateDuo = isDuo && !duoHasObject;
-  const leadPos: [number, number, number] = separateDuo ? [0, 0, -duoDistanceCm / 2] : [0, 0, 0];
-  const partnerPos: [number, number, number] = separateDuo ? [0, 0, duoDistanceCm / 2] : [0, 0, 0];
+  const bedShiftCm = duoBedSubrootShift ? 38.6 * (objectScale / 100) : 0;
+  const leadPos: [number, number, number] = separateDuo
+    ? [0, 0, -duoDistanceCm / 2]
+    : bedShiftCm
+      ? [-bedShiftCm, 0, 0]
+      : [0, 0, 0];
+  const partnerPos: [number, number, number] = separateDuo
+    ? [0, 0, duoDistanceCm / 2]
+    : bedShiftCm
+      ? [bedShiftCm, 0, 0]
+      : [0, 0, 0];
   const partnerRotY = separateDuo ? Math.PI : 0;
 
   return (
@@ -438,6 +454,10 @@ function StudioCardBody({
 export function Sims4Comparison() {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
+  const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
+  const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
+  const [leadPoseSample, setLeadPoseSample] = useState<{ pelvX: number; torsoFwdX: number } | null>(null);
+  const [partnerPoseSample, setPartnerPoseSample] = useState<{ pelvX: number; torsoFwdX: number } | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clipLoading, setClipLoading] = useState<boolean>(false);
@@ -469,7 +489,7 @@ export function Sims4Comparison() {
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState<boolean>(true);
   const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('marissa');
-  const [duoDistanceCm, setDuoDistanceCm] = useState<number>(70);
+  const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
 
   const cameraBus = useMemo(() => createCameraSyncBus(), []);
   const [seekState, setSeekState] = useState<{ time: number | null; version: number }>({ time: null, version: 0 });
@@ -498,6 +518,13 @@ export function Sims4Comparison() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data: Sims4ObjectsIndexJson | null) => {
         if (alive && data) setObjectsIndex(data);
+      })
+      .catch(() => {});
+
+    fetch(SIMS4_CLOTHING_INDEX_PATH)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Sims4ClothingIndexJson | null) => {
+        if (alive && data) setClothingIndex(data);
       })
       .catch(() => {});
 
@@ -574,10 +601,32 @@ export function Sims4Comparison() {
     [objectsIndex, catalogClip, simsAnim]
   );
 
+  const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
+  const effectiveSimsScale = scaleMode === 'normalized' ? (projectChar.height / restHeightCm) * 100 : 100;
+  const displayedSimsHeightCm = scaleMode === 'normalized' ? projectChar.height : restHeightCm;
+
   const duoUsesSharedObject = Boolean(activeObjectCategory);
+  // EA DoubleBed subroot auto-detection: when _x faces +X and _y faces -X at (0,0,0), EA authored them on b__subroot__0 (-38.6cm) & b__subroot__1 (+38.6cm)
+  const duoBedSubrootShift = Boolean(
+    duoUsesSharedObject &&
+      partnerSimsAnim &&
+      leadPoseSample &&
+      partnerPoseSample &&
+      leadPoseSample.torsoFwdX > 0.2 &&
+      partnerPoseSample.torsoFwdX < -0.2
+  );
   const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject;
-  const simsLeadPos: [number, number, number] = separateDuo ? [0, 0, -duoDistanceCm / 2] : [0, 0, 0];
-  const simsPartnerPos: [number, number, number] = separateDuo ? [0, 0, duoDistanceCm / 2] : [0, 0, 0];
+  const simsBedShiftCm = duoBedSubrootShift ? 38.6 * (effectiveSimsScale / 100) : 0;
+  const simsLeadPos: [number, number, number] = separateDuo
+    ? [0, 0, -duoDistanceCm / 2]
+    : simsBedShiftCm
+      ? [-simsBedShiftCm, 0, 0]
+      : [0, 0, 0];
+  const simsPartnerPos: [number, number, number] = separateDuo
+    ? [0, 0, duoDistanceCm / 2]
+    : simsBedShiftCm
+      ? [simsBedShiftCm, 0, 0]
+      : [0, 0, 0];
   const simsPartnerRotY = separateDuo ? Math.PI : 0;
 
   const hasObjectForCatalogClip = useCallback(
@@ -611,6 +660,8 @@ export function Sims4Comparison() {
 
   const handleSelectSimsAnim = useCallback((name: string) => {
     setCatalogClip(null);
+    setLeadPoseSample(null);
+    setPartnerPoseSample(null);
     setSimsAnim(name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
@@ -622,6 +673,8 @@ export function Sims4Comparison() {
 
   const handleSelectCatalogClip = useCallback((clip: Sims4CatalogClip) => {
     setCatalogClip(clip);
+    setLeadPoseSample(null);
+    setPartnerPoseSample(null);
     setSimsAnim(clip.name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
@@ -652,34 +705,154 @@ export function Sims4Comparison() {
     [projectPlayback]
   );
 
-  // Keyboard shortcuts: Space (play/pause), Left/Right (prev/next clip), K (skeletons)
+  const randomizeSims4Outfit = useCallback(() => {
+    if (!clothingIndex) return;
+    const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
+    if (shoes.length === 0 || hair.length === 0) return;
+    const useFullBody = fullBody.length > 0 && (top.length === 0 || bottom.length === 0 || Math.random() < 0.38);
+    const shoesIdx = Math.floor(Math.random() * shoes.length);
+    const hairIdx = Math.floor(Math.random() * hair.length);
+    if (useFullBody) {
+      const mainIdx = Math.floor(Math.random() * fullBody.length);
+      setCustomOutfit({
+        mainType: 'f',
+        mainIdx,
+        bottomIdx: -1,
+        shoesIdx,
+        hairIdx,
+        mainName: fullBody[mainIdx],
+        bottomName: null,
+        shoesName: shoes[shoesIdx],
+        hairName: hair[hairIdx],
+      });
+    } else {
+      const mainIdx = Math.floor(Math.random() * top.length);
+      const bottomIdx = Math.floor(Math.random() * bottom.length);
+      setCustomOutfit({
+        mainType: 't',
+        mainIdx,
+        bottomIdx,
+        shoesIdx,
+        hairIdx,
+        mainName: top[mainIdx],
+        bottomName: bottom[bottomIdx],
+        shoesName: shoes[shoesIdx],
+        hairName: hair[hairIdx],
+      });
+    }
+  }, [clothingIndex]);
+
+  const pickRandomSimsAnim = useCallback(() => {
+    if (sourceMode === 'catalog' && catalogState.clips.length > 0) {
+      const pool = catalogState.clips.filter((c) => c.ticks > 5);
+      const list = pool.length > 0 ? pool : catalogState.clips;
+      const pick = list[Math.floor(Math.random() * list.length)];
+      handleSelectCatalogClip(pick);
+      return;
+    }
+    const list = filteredClips.length > 0 ? filteredClips : allClips;
+    if (list.length === 0) return;
+    const pick = list[Math.floor(Math.random() * list.length)];
+    handleSelectSimsAnim(pick.name);
+  }, [sourceMode, catalogState.clips, filteredClips, allClips, handleSelectCatalogClip, handleSelectSimsAnim]);
+
+  // Raccourcis clavier alignés avec room-3d (Studio / LaraOutfitComparison)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isTextInput = Boolean(
+        target && (
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable ||
+          (tag === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset'].includes((target as HTMLInputElement).type))
+        )
+      );
+      if (isTextInput) return;
+      if (event.ctrlKey || event.metaKey) return;
+      const k = event.key.toLowerCase();
+
+      // Alt+R : Tenue Sims 4 aléatoire (comme Alt+R dans room-3d)
+      if (event.altKey) {
+        if (event.repeat) return;
+        if (k === 'r') {
+          event.preventDefault();
+          randomizeSims4Outfit();
+        }
+        return;
+      }
 
       if (event.code === 'Space') {
+        if (tag === 'BUTTON' || tag === 'INPUT') return;
         event.preventDefault();
-        setPlaying((p) => !p);
-      } else if (event.key === 'ArrowRight') {
+        if (!event.repeat) setPlaying((p) => !p);
+        return;
+      }
+      if (event.key === 'ArrowRight') {
         event.preventDefault();
         stepSimsAnim(1);
-      } else if (event.key === 'ArrowLeft') {
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
         event.preventDefault();
         stepSimsAnim(-1);
-      } else if (event.key.toLowerCase() === 'k') {
+        return;
+      }
+      if (event.key === 'Home' || event.key === '0') {
         event.preventDefault();
-        setShowSkeleton((s) => !s);
+        handleSeek(0);
+        return;
+      }
+      if (event.shiftKey || event.repeat) return;
+
+      if (k === 'd') {
+        event.preventDefault();
+        pickRandomSimsAnim();
+        return;
+      }
+      if (k === 'r') {
+        event.preventDefault();
+        randomizeSims4Outfit();
+        return;
+      }
+      if (k === 'o' || k === 'p' || event.code === 'Numpad5') {
+        event.preventDefault();
+        if (event.code === 'Numpad5') {
+          setProjection((prev) => (prev === 'ortho' ? 'persp' : 'ortho'));
+        } else {
+          const requested: CameraProjection = k === 'o' ? 'ortho' : 'persp';
+          setProjection((prev) => (prev === requested ? (requested === 'ortho' ? 'persp' : 'ortho') : requested));
+        }
+        return;
+      }
+      if (k === 'k') {
+        event.preventDefault();
+        setShowSkeleton((s) => {
+          if (s) setSelectedBone(null);
+          return !s;
+        });
+        return;
+      }
+      if (k === 'w') {
+        event.preventDefault();
+        setWireframe((w) => !w);
+        return;
+      }
+      if (k === 'h') {
+        event.preventDefault();
+        resetSyncedCamera();
+        return;
+      }
+      if (k === '1' || k === '2' || k === '3' || k === '4') {
+        event.preventDefault();
+        const preset = ANGLE_PRESETS[Number(k) - 1];
+        if (preset) setSyncedViewAngle(preset[1]);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stepSimsAnim]);
-
-  const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
-  const effectiveSimsScale = scaleMode === 'normalized' ? (projectChar.height / restHeightCm) * 100 : 100;
-  const displayedSimsHeightCm = scaleMode === 'normalized' ? projectChar.height : restHeightCm;
+  }, [stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
   return (
     <main className="container-fluid p-2 p-lg-3 d-flex flex-column sims4-page">
@@ -936,6 +1109,45 @@ export function Sims4Comparison() {
                 </label>
               </div>
 
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+                <div className="d-flex flex-wrap align-items-center gap-1">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-success"
+                    disabled={!clothingIndex}
+                    onClick={randomizeSims4Outfit}
+                    title="Tirer une tenue complète Les Sims 4 au hasard (R ou Alt+R)"
+                  >
+                    <i className="bi bi-shuffle me-1" aria-hidden="true" />
+                    Tenue Sims 4 aléatoire <kbd className="ms-1 small">Alt+R</kbd>
+                  </button>
+                  {customOutfit && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      onClick={() => setCustomOutfit(null)}
+                      title="Revenir à la tenue Sims 4 par défaut"
+                    >
+                      Défaut
+                    </button>
+                  )}
+                </div>
+                {clothingIndex && (
+                  <span
+                    className="small text-secondary"
+                    title="Items féminins adultes complets (GEOM + RLE2) disponibles localement"
+                  >
+                    <strong>{clothingIndex.counts.total.toLocaleString('fr-FR')}</strong> items ({clothingIndex.counts.top} hauts · {clothingIndex.counts.bottom} bas · {clothingIndex.counts.fullBody} tenues · {clothingIndex.counts.shoes} chauss. · {clothingIndex.counts.hair} coiff.)
+                  </span>
+                )}
+              </div>
+
+              {customOutfit && (
+                <div className="small text-secondary font-monospace text-truncate" title={`${customOutfit.mainName}${customOutfit.bottomName ? ' + ' + customOutfit.bottomName : ''} · ${customOutfit.shoesName} · ${customOutfit.hairName}`}>
+                  Tenue : {customOutfit.mainName}{customOutfit.bottomName ? ` + ${customOutfit.bottomName}` : ''} · {customOutfit.hairName}
+                </div>
+              )}
+
               {partnerSimsAnim && (
                 <div className="row g-2 pt-2 border-top align-items-center">
                   <div className="col-6">
@@ -974,7 +1186,7 @@ export function Sims4Comparison() {
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>Espace</kbd> lecture/pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>K</kbd> squelettes
+            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue Sims 4 · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
@@ -1093,6 +1305,7 @@ export function Sims4Comparison() {
                   }
                 }}
                 onClipLoading={setClipLoading}
+                onPoseSample={setLeadPoseSample}
                 onError={setLoadError}
               />
               {partnerSimsAnim && (
@@ -1110,6 +1323,7 @@ export function Sims4Comparison() {
                   showSkeleton={showSkeleton}
                   breastPhysics={false}
                   previewPlayback={projectPlayback}
+                  onPoseSample={setPartnerPoseSample}
                 />
               )}
               {visibleObjectKey && (
@@ -1124,13 +1338,15 @@ export function Sims4Comparison() {
 
             {SIMS4_REAL_VARIANTS.map((variant) => {
               const variantHeightCm = displayedSimsHeightCm * variant.heightRatio;
+              const activeGlbPath = customOutfit ? getSims4CacheOutfitUrl(variant.id, customOutfit) : variant.glbPath;
+              const partnerGlbPath = customOutfit ? getSims4CacheOutfitUrl('standard', customOutfit) : SIMS4_REAL_SIM_GLB_PATH;
               return (
                 <ComparisonCard
                   key={variant.id}
                   title={variant.title}
                   badge={variant.badge}
                   badgeClass={variant.badgeClass}
-                  footer={`${variantHeightCm.toFixed(1)} cm · ${variant.fileName}`}
+                  footer={`${variantHeightCm.toFixed(1)} cm · ${customOutfit ? customOutfit.mainName : variant.fileName}`}
                   cameraBus={cameraBus}
                   projection={projection}
                   showSkeleton={showSkeleton}
@@ -1141,7 +1357,7 @@ export function Sims4Comparison() {
                   rulerSimsHeightCm={displayedSimsHeightCm}
                 >
                   <Sims4ReferenceCharacter
-                    glbPath={variant.glbPath}
+                    glbPath={activeGlbPath}
                     animationName={simsAnim}
                     playing={playing}
                     speed={speed}
@@ -1157,7 +1373,7 @@ export function Sims4Comparison() {
                   />
                   {partnerSimsAnim && (
                     <Sims4ReferenceCharacter
-                      glbPath={SIMS4_REAL_SIM_GLB_PATH}
+                      glbPath={partnerGlbPath}
                       animationName={partnerSimsAnim}
                       playing={playing}
                       speed={speed}
@@ -1219,6 +1435,7 @@ export function Sims4Comparison() {
                 partnerAnim={partnerProjectAnim}
                 duoDistanceCm={duoDistanceCm}
                 duoHasObject={duoUsesSharedObject}
+                duoBedSubrootShift={duoBedSubrootShift}
                 objectKey={visibleObjectKey}
                 objectScale={restHeightCm > 0 ? (projectChar.height / restHeightCm) * 100 : 100}
               />

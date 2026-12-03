@@ -7,6 +7,7 @@ import type { Plugin } from 'vite';
 const CACHE_PREFIX = '/animations/sims4/cache/';
 const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
+const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_[tf]\d+_-?\d+_\d+_\d+)\.glb$/;
 
 interface WorkerJob {
   resolve: (bytes: number) => void;
@@ -90,7 +91,7 @@ class Sims4PythonWorker {
     this.readyPromise = null;
   }
 
-  async convert(clip: string, mode: 'mixamo' | 'aurig' | 'object', outPath: string): Promise<number> {
+  async convert(clip: string, mode: 'mixamo' | 'aurig' | 'object' | 'outfit', outPath: string): Promise<number> {
     await this.ensureStarted();
     const proc = this.proc;
     if (!proc) throw new Error('Sims 4 worker unavailable');
@@ -128,15 +129,18 @@ export function sims4AnimationPlugin(): Plugin {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         const urlPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
-        const clipMatch = objMatch ? null : SAFE_CLIP_FILE_RE.exec(urlPath);
-        if (!objMatch && !clipMatch) return next();
+        const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath);
+        const clipMatch = objMatch || outfitMatch ? null : SAFE_CLIP_FILE_RE.exec(urlPath);
+        if (!objMatch && !outfitMatch && !clipMatch) return next();
 
-        const targetKey = objMatch ? objMatch[1] : clipMatch![1];
-        const mode: 'mixamo' | 'aurig' | 'object' = objMatch
+        const targetKey = objMatch ? objMatch[1] : outfitMatch ? outfitMatch[1] : clipMatch![1];
+        const mode: 'mixamo' | 'aurig' | 'object' | 'outfit' = objMatch
           ? 'object'
-          : clipMatch![2] === '.aurig'
-            ? 'aurig'
-            : 'mixamo';
+          : outfitMatch
+            ? 'outfit'
+            : clipMatch![2] === '.aurig'
+              ? 'aurig'
+              : 'mixamo';
         const outPath = path.join(cacheDir, urlPath);
 
         let cacheHit = false;

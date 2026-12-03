@@ -41,6 +41,39 @@ export const SIMS4_PETITE_HEIGHT_RATIO = 0.835;
 export const SIMS4_META_PATH = '/models/sims4_reference_animations.meta.json';
 export const SIMS4_CATALOG_PATH = '/animations/sims4/catalog.json';
 export const SIMS4_OBJECTS_INDEX_PATH = '/animations/sims4/objects_index.json';
+export const SIMS4_CLOTHING_INDEX_PATH = '/animations/sims4/clothing_index.json';
+
+export interface Sims4ClothingIndexJson {
+  counts: {
+    top: number;
+    bottom: number;
+    fullBody: number;
+    shoes: number;
+    hair: number;
+    total: number;
+  };
+  categories: {
+    top: string[];
+    bottom: string[];
+    fullBody: string[];
+    shoes: string[];
+    hair: string[];
+  };
+}
+
+export interface Sims4OutfitSelection {
+  mainType: 't' | 'f';
+  mainIdx: number;
+  bottomIdx: number;
+  shoesIdx: number;
+  hairIdx: number;
+  mainName: string;
+  bottomName: string | null;
+  shoesName: string;
+  hairName: string;
+}
+
+export type Sims4MorphId = 'standard' | 'curvy' | 'thin' | 'fit' | 'petite';
 
 export interface Sims4ObjectsIndexJson {
   totalA2oCategories: number;
@@ -91,6 +124,11 @@ export function getSims4CacheAurigUrl(clipName: string): string {
 /** URL for on-demand Sims 4 object prop GLB loaded strictly inside Sims4Comparison */
 export function getSims4CacheObjectUrl(category: string): string {
   return `/animations/sims4/cache/obj_${encodeURIComponent(category)}.glb`;
+}
+
+/** URL for on-demand custom Sims 4 outfit + body morph GLB loaded strictly inside Sims4Comparison */
+export function getSims4CacheOutfitUrl(morphId: Sims4MorphId, outfit: Sims4OutfitSelection): string {
+  return `/animations/sims4/cache/outfit_${morphId}_${outfit.mainType}${outfit.mainIdx}_${outfit.bottomIdx}_${outfit.shoesIdx}_${outfit.hairIdx}.glb`;
 }
 
 export const SIMS4_CATEGORY_LABELS: Record<Sims4Category | 'all', string> = {

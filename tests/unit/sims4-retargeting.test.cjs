@@ -154,10 +154,16 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     const mixamoOut = path.join(tmpDir, `${testClip}.glb`);
     const aurigOut = path.join(tmpDir, `${testClip}.aurig.glb`);
     const objOut = path.join(tmpDir, 'obj_bed.glb');
+    const outfitOut = path.join(tmpDir, 'outfit_curvy_t0_0_0_0.glb');
+    const clothingIdxPath = path.resolve('public/animations/sims4/clothing_index.json');
+    assert.ok(fs.existsSync(clothingIdxPath), 'Missing clothing_index.json');
+    const clothingIdx = JSON.parse(fs.readFileSync(clothingIdxPath, 'utf8'));
+    assert.ok(clothingIdx.counts.total > 5000, `Expected >5000 extractable clothing items, got ${clothingIdx.counts.total}`);
     const inputPayload = [
       JSON.stringify({ id: 1, clip: testClip, mode: 'mixamo', out: mixamoOut }),
       JSON.stringify({ id: 2, clip: testClip, mode: 'aurig', out: aurigOut }),
       JSON.stringify({ id: 3, clip: 'bed', mode: 'object', out: objOut }),
+      JSON.stringify({ id: 4, clip: 'curvy_t0_0_0_0', mode: 'outfit', out: outfitOut }),
     ].join('\n') + '\n';
 
     const stdout = execFileSync('python3', ['scripts/sims4_pipeline/sims4_ondemand_worker.py', catalogPath], {
@@ -169,7 +175,9 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     assert.equal(lines[1].ok, true);
     assert.equal(lines[2].ok, true);
     assert.equal(lines[3].ok, true);
+    assert.equal(lines[4].ok, true);
     assert.ok(fs.statSync(objOut).size > 10000, 'Expected non-empty extracted bed GLB');
+    assert.ok(fs.statSync(outfitOut).size > 50000, 'Expected non-empty extracted custom outfit GLB');
 
     const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();
