@@ -57,12 +57,16 @@ export function buildFingerRestFrames(
         const from = sourceJoint(name);
         const to = targetJoint(name);
         if (!from || !to) break;
-        // These phalanges point along local +Y in the MPFB rigs. Use geometric
-        // source axes when the next joint is present (e.g. Mixamo end joints).
         const next = sourceJoint(`${hand}${finger}${segment + 1}`);
+        const previous = sourceJoint(`${hand}${finger}${segment - 1}`);
+        // A terminal joint has no child to describe its forward axis. Carry
+        // the preceding phalanx's local axis into this joint's rest frame.
         const fromDir = next
           ? next.position.sub(from.position).normalize()
-          : new THREE.Vector3(0, 1, 0).applyQuaternion(from.rotation);
+          : previous && from.position.clone().sub(previous.position).normalize()
+            .applyQuaternion(previous.rotation.clone().invert())
+            .applyQuaternion(from.rotation);
+        if (!fromDir) break;
         const toDir = new THREE.Vector3(0, 1, 0).applyQuaternion(to.rotation);
         const swing = new THREE.Quaternion().setFromUnitVectors(toDir, fromDir.applyQuaternion(sourceToTarget));
         const boneRest = swing.multiply(to.rotation);

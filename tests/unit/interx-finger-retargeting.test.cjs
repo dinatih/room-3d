@@ -72,3 +72,29 @@ it('conserve la flexion Inter-X sur les doigts MakeHuman et ignore les extrémit
     }
   }
 });
+
+it('reconstruit l’axe distal quand le clip Sims 4 ne fournit pas de bout de doigt', async () => {
+  const source = await loadRig('animations/sims4/sims4-walk-female.glb');
+  const { scene: target } = await loadRig('characters/lara/lara-GPT-6.2-Astra xhigh.glb');
+  const sourceClip = source.animations[0];
+  target.userData.matchSourceFingerPose = true;
+  const findJoint = (root, name) => root.getObjectByName(resolveTargetBoneName(root, name));
+  const sourceTip = findJoint(source.scene, 'LeftHandIndex3');
+  const sourceAxis = sourceTip.position.clone().normalize();
+  assert.equal(resolveTargetBoneName(source.scene, 'LeftHandIndex4'), null);
+  const targetTip = findJoint(target, 'LeftHandIndex3');
+  const bindAngle = (tip, axis) => {
+    const parentQ = tip.parent.getWorldQuaternion(new THREE.Quaternion());
+    const tipQ = tip.getWorldQuaternion(new THREE.Quaternion());
+    return axis.clone().applyQuaternion(parentQ).angleTo(axis.clone().applyQuaternion(tipQ));
+  };
+  const retargeted = retargetClip(sourceClip, target, source.scene);
+  const sourceMixer = mixerFor(source.scene, sourceClip);
+  const targetMixer = mixerFor(target, retargeted);
+  for (const time of [0, 0.4, 0.7]) {
+    sourceMixer.setTime(time);
+    targetMixer.setTime(time);
+    const error = Math.abs(bindAngle(sourceTip, sourceAxis) - bindAngle(targetTip, new THREE.Vector3(0, 1, 0)));
+    assert.ok(error < THREE.MathUtils.degToRad(1), `Index distal à ${time}s : écart de ${THREE.MathUtils.radToDeg(error).toFixed(2)}°`);
+  }
+});
