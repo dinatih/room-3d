@@ -68,7 +68,6 @@ Le champ `<Modèle>` doit contenir le **nom complet et exact du modèle réellem
 
 ## Directives de communication avec l'utilisateur
 
-- **Aperçus d’images dans Codex sous Ghostty** — Pour chaque capture, rendu ou aperçu local présenté à l’utilisateur, afficher l’image directement dans la conversation Codex via le rendu d’image intégré. Dans la même réponse, donner son chemin absolu et la commande prête à copier `xdg-open '/chemin/absolu/image.png'`. Garder les fichiers d’aperçu en dehors de l’application et du site.
 - **Format des liens de code pour Zed** : Ne JAMAIS utiliser la syntaxe d'ancre `#L<num>` (comme `file:///path#L96`), car Zed tente de créer un fichier inexistant `path#L96`. Pour ouvrir un fichier à une ligne précise dans Zed, TOUJOURS utiliser le schéma natif avec un libellé propre : `[NomFichier.tsx:Ligne](zed://file/chemin/absolu:Ligne)`.
 - **Chemins complets des `.glb`** : Lorsqu’un fichier `.glb` est créé, modifié ou mentionné pour inspection, toujours afficher son chemin absolu complet sur disque (en texte clair et cliquable `file:///chemin/absolu.glb`, ex. `/home/dinatih/Projects/room-3d/public/characters/clothing/lara_hoodie_zip.glb`) pour permettre son ouverture directe.
 - **Validation** : Toujours lancer `npx tsc --noEmit` après avoir modifié du code pour garantir l'absence d'erreurs de typage.
