@@ -60,6 +60,7 @@ export interface Sims4PoseSample {
 
 export interface Sims4ReferenceCharacterProps {
   glbPath?: string;
+  redMannequin?: boolean;
   animationName: string | null;
   playing?: boolean;
   speed?: number;
@@ -84,6 +85,7 @@ export interface Sims4ReferenceCharacterProps {
 
 export function Sims4ReferenceCharacter({
   glbPath = SIMS4_GLB_PATH,
+  redMannequin = false,
   animationName,
   playing = true,
   speed = 1,
@@ -157,12 +159,23 @@ export function Sims4ReferenceCharacter({
         }
         loadedScene = gltf.scene;
         const bones: THREE.Bone[] = [];
+        const tinted = new Set<THREE.Material>();
+        const red = new THREE.Color('#ff414b');
         loadedScene.traverse((obj) => {
           if ((obj as THREE.Bone).isBone) {
             bones.push(obj as THREE.Bone);
           }
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
+            if (redMannequin) {
+              for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+                if (material instanceof THREE.MeshStandardMaterial && !tinted.has(material)) {
+                  const brightness = Math.max(material.color.r, material.color.g, material.color.b);
+                  material.color.copy(red).multiplyScalar(brightness);
+                  tinted.add(material);
+                }
+              }
+            }
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             mesh.frustumCulled = false;
@@ -287,7 +300,7 @@ export function Sims4ReferenceCharacter({
       setSkeletonHelper(null);
       setRootGroup(null);
     };
-  }, [glbPath, invalidate]);
+  }, [glbPath, invalidate, redMannequin]);
 
   // Switch active animation with smooth crossfade (supports on-demand .aurig.glb for full catalog)
   useEffect(() => {

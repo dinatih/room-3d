@@ -4,15 +4,16 @@ import * as THREE from 'three';
 import { acquireAnimationLibrary } from '../scene/character/animationLibrary';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { fitSims4BedSupport, makeSims4BedSurface, type Sims4BedSurface } from './Sims4BedSupport';
-import { SIM_ROLES, type CuddlePlayer, type SimRole } from './sims4Asm';
-import { CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
+import { SIM_ROLES, type SimRole } from './sims4Asm';
+import { CuddleActorPose, type CuddlePose } from './sims4CuddlePose';
+import type { DuoPlayback } from './sims4Duos';
 import { getSims4CacheMixamoPath } from './sims4Types';
 
 export type RegisterRigs = Record<SimRole, (rig: THREE.Object3D | null) => void>;
 
 export interface CuddleCardProps {
-  player: CuddlePlayer;
-  pose: CuddlePose;
+  player: DuoPlayback;
+  pose?: CuddlePose;
 }
 
 export function Sims4CuddleCard({
@@ -36,7 +37,8 @@ export function Sims4CuddleCard({
   const status = useRef<(typeof player)['frame'] | null>(null);
   const bedFrame = useRef<(typeof player)['frame'] | null>(null);
   const fitted = useRef(false);
-  const calibrate = fitBed && player.variants.some(variant => variant.bedTrack.status !== 'available');
+  const support = pose?.support;
+  const calibrate = fitBed && Boolean(pose);
   const loadBed = showBed || calibrate;
   useEffect(() => {
     if (!loadBed) bed.current = null;
@@ -81,7 +83,7 @@ export function Sims4CuddleCard({
     const pair = actors.current;
     group.visible = Boolean(pair);
     if (!pair) return;
-    if (status.current !== player.frame || group.scale.x !== mirror || fitted.current !== pose.support.ready ||
+    if (status.current !== player.frame || group.scale.x !== mirror || fitted.current !== Boolean(support?.ready) ||
         (bed.current && bedFrame.current !== player.frame)) {
       // Evaluate all IK in the unreflected bed frame. The shared scene reflection
       // changes the bed and both actors together, including their solved contacts.
@@ -89,17 +91,20 @@ export function Sims4CuddleCard({
       castGroup.position.set(0, 0, 0);
       castGroup.quaternion.identity();
       group.updateWorldMatrix(true, true);
-      const samplePair = (frame = player.frame) => {
-        const placement = pose.sample(frame);
+      const samplePair = (calibration = false) => {
+        const frame = calibration && pose ? pose.previewFrame : player.frame;
+        const placement = pose?.sample(calibration ? pose.previewFrame : undefined);
         for (const role of SIM_ROLES) {
           pair[role].sample(role, frame);
-          pair[role].placePelvis(placement[role].pelvis, placement[role].rotation);
-          pair[role].reach(placement[role].targets);
+          if (placement) {
+            pair[role].placePelvis(placement[role].pelvis, placement[role].rotation);
+            pair[role].reach(placement[role].targets);
+          }
         }
       };
-      if (calibrate && bedSurface.current && !pose.support.ready) {
+      if (calibrate && bedSurface.current && support && !support.ready) {
         castGroup.visible = true;
-        samplePair(pose.previewFrame);
+        samplePair(true);
         const pivot = new THREE.Vector3();
         const head = new THREE.Vector3();
         const point = new THREE.Vector3();
@@ -111,23 +116,25 @@ export function Sims4CuddleCard({
           legs.add(pair[role].rig.getObjectByName('b__R_Thigh__')!);
         }
         fitSims4BedSupport(castGroup, bedSurface.current, pivot.multiplyScalar(0.5), head.multiplyScalar(0.5), legs);
-        pose.support.position.copy(castGroup.position);
-        pose.support.rotation.copy(castGroup.quaternion);
-        pose.support.ready = true;
+        support.position.copy(castGroup.position);
+        support.rotation.copy(castGroup.quaternion);
+        support.ready = true;
         castGroup.position.set(0, 0, 0);
         castGroup.quaternion.identity();
         castGroup.updateWorldMatrix(true, true);
       }
       if (bed.current) {
-        sampleCuddleBed(bed.current, player);
+        pose?.updateBed(bed.current);
         bedFrame.current = player.frame;
       }
       samplePair();
-      const weight = pose.previewWeight();
-      castGroup.visible = weight === 0 || pose.support.ready;
-      castGroup.position.copy(pose.support.position).multiplyScalar(weight);
-      castGroup.quaternion.slerp(pose.support.rotation, weight);
-      fitted.current = pose.support.ready;
+      const weight = pose?.previewWeight() ?? 0;
+      castGroup.visible = weight === 0 || Boolean(support?.ready);
+      if (support) {
+        castGroup.position.copy(support.position).multiplyScalar(weight);
+        castGroup.quaternion.slerp(support.rotation, weight);
+      }
+      fitted.current = Boolean(support?.ready);
       status.current = player.frame;
       group.scale.x = mirror;
       group.updateWorldMatrix(true, true);
@@ -137,7 +144,7 @@ export function Sims4CuddleCard({
   if (error) throw error;
 
   return (
-    <group ref={stage} name="Bed_Cuddle_Asleep_Idle" visible={false}>
+    <group ref={stage} name={pose ? 'Bed_Cuddle_Asleep_Idle' : 'Sims4Duo'} visible={false}>
       <group ref={cast} name="CuddleActors">{children(register)}</group>
       {loadBed && (
         <group visible={showBed}>
@@ -145,7 +152,7 @@ export function Sims4CuddleCard({
             onLoaded={group => {
               bed.current = group;
               bedFrame.current = null;
-              if (calibrate && !pose.support.ready) bedSurface.current = makeSims4BedSurface(group);
+              if (calibrate && !support?.ready) bedSurface.current = makeSims4BedSurface(group);
             }}
             onStatus={status => { if (status.error) setError(new Error(status.error)); }} />
         </group>

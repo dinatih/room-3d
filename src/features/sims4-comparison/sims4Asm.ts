@@ -5,6 +5,7 @@ import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { getSims4CacheAurigUrl, getSims4CacheMixamoPath } from './sims4Types';
 
 export const CUDDLE_CLIP = /^a2a_bed_cuddle_asleep_(?:start|idle|loop1|loop2|stop)_[xy]$/;
+export const CUDDLE_DUO = 'a2a_bed_cuddle_asleep';
 export const SIM_ROLES = ['x', 'y'] as const;
 export type SimRole = (typeof SIM_ROLES)[number];
 export type Vec3 = [number, number, number];
@@ -20,7 +21,7 @@ export interface Contact {
   rotations: Keys<Quat>;
 }
 
-interface Controller {
+export interface Controller {
   clip: string;
   duration: number;
   tickDuration: number;
@@ -67,11 +68,14 @@ interface Sims4Asm {
   bedIKRef: { actor: 'bed'; bone: string };
 }
 
-export interface CuddleAssets {
-  asm: Sims4Asm;
+export interface ClipAssets {
   aurig: Record<string, THREE.AnimationClip>;
   aurigRig: THREE.Object3D;
   mixamo: Record<string, ReturnType<typeof extractAnimationSource>>;
+}
+
+export interface CuddleAssets extends ClipAssets {
+  asm: Sims4Asm;
 }
 
 export async function loadCuddle(signal: AbortSignal): Promise<CuddleAssets> {
@@ -86,6 +90,10 @@ export async function loadCuddle(signal: AbortSignal): Promise<CuddleAssets> {
   const asm: Sims4Asm = await response.json();
   const names = Object.values(asm.states).flatMap(state =>
     state.variants.flatMap(variant => SIM_ROLES.map(role => variant.controllers[role].clip)));
+  return { asm, ...await loadDuoClips(names) };
+}
+
+export async function loadDuoClips(names: string[]): Promise<ClipAssets> {
   const loader = new GLTFLoader().register(animationSourcePlugin);
   const loaded = await Promise.all(names.map(async name => {
     const [aurig, mixamo] = await Promise.all([
@@ -96,18 +104,24 @@ export async function loadCuddle(signal: AbortSignal): Promise<CuddleAssets> {
     return { name, aurig, mixamo };
   }));
   return {
-    asm,
     aurig: Object.fromEntries(loaded.map(({ name, aurig }) => [name, aurig.animations[0]])),
     aurigRig: loaded[0].aurig.scene,
     mixamo: Object.fromEntries(loaded.map(({ name, mixamo }) => [name, extractAnimationSource(mixamo)])),
   };
 }
 
-export interface AsmFrame {
-  variant: Variant;
+export interface ActorVariant {
+  id: string;
+  controllers: Record<SimRole, Controller>;
+}
+
+export interface DuoFrame<V extends ActorVariant = ActorVariant> {
+  variant: V;
   time: number;
   weight: number;
 }
+
+export type AsmFrame = DuoFrame<Variant>;
 
 export function clipTime(controller: Controller, time: number, duration: number) {
   const start = controller.startFrame * controller.tickDuration;
@@ -118,7 +132,7 @@ export function clipTime(controller: Controller, time: number, duration: number)
   return Math.min(local, end);
 }
 
-function variantDuration(variant: Variant) {
+export function variantDuration(variant: Variant) {
   const controllers = variant.controllers;
   const duration = (controller: Controller, length: number) =>
     (length - (controller.startFrame + controller.endFrame) * controller.tickDuration) * controller.loops / controller.speed;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { resolveTargetBoneName } from '../scene/retargeting/boneResolver';
-import { clipTime, SIM_ROLES, type AsmFrame, type CuddlePlayer, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
+import { clipTime, SIM_ROLES, type AsmFrame, type CuddlePlayer, type DuoFrame, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
+
+type CuddlePlayback = Pick<CuddlePlayer, 'assets' | 'frame'>;
 
 const CM_PER_METRE = 100;
 const CHAINS = [
@@ -161,7 +163,7 @@ export class CuddleActorPose {
     }
   }
 
-  sample(role: SimRole, frame: AsmFrame[]) {
+  sample(role: SimRole, frame: DuoFrame[]) {
     this.restoreRigOrigin();
     const layers = frame.map(layer => {
       const controller = layer.variant.controllers[role];
@@ -198,7 +200,7 @@ export class CuddleActorPose {
   }
 }
 
-function applyBedPose(root: THREE.Object3D, player: CuddlePlayer, frame = player.frame) {
+function applyBedPose(root: THREE.Object3D, player: CuddlePlayback, frame = player.frame) {
   for (const rest of player.assets.asm.bed.bones) {
     if (!frame.some(({ variant }) => variant.bedTrack.status === 'available' && variant.bedTrack.tracks[rest.name])) continue;
     const pos = new THREE.Vector3(...rest.pos);
@@ -238,7 +240,7 @@ export class CuddlePose {
   private frame: AsmFrame[] | undefined;
   private placements?: Record<SimRole, Placement>;
 
-  constructor(private readonly player: CuddlePlayer) {
+  constructor(private readonly player: CuddlePlayback) {
     const nodes = player.assets.asm.bed.bones.map(bone => {
       const node = new THREE.Bone();
       node.name = bone.name;
@@ -269,6 +271,10 @@ export class CuddlePose {
 
   previewWeight(frame = this.player.frame) {
     return frame.reduce((weight, layer) => weight + (layer.variant.bedTrack.status === 'available' ? 0 : layer.weight), 0);
+  }
+
+  updateBed(bed: THREE.Object3D) {
+    sampleCuddleBed(bed, this.player);
   }
 
   sample(frame = this.player.frame) {
@@ -353,7 +359,7 @@ export class CuddlePose {
   }
 }
 
-function resetBedPose(bed: THREE.Object3D, player: CuddlePlayer) {
+function resetBedPose(bed: THREE.Object3D, player: CuddlePlayback) {
   for (const rest of player.assets.asm.bed.bones) {
     const node = getBone(bed, rest.name);
     node.position.fromArray(rest.pos);
@@ -362,7 +368,7 @@ function resetBedPose(bed: THREE.Object3D, player: CuddlePlayer) {
   }
 }
 
-export function sampleCuddleBed(bed: THREE.Object3D, player: CuddlePlayer) {
+export function sampleCuddleBed(bed: THREE.Object3D, player: CuddlePlayback) {
   resetBedPose(bed, player);
   applyBedPose(bed, player);
 }
