@@ -459,7 +459,7 @@ function StudioCardBody({
   );
 }
 
-export function Sims4Comparison({ duoPage = false, debugControls }: { duoPage?: boolean; debugControls?: ReactNode }) {
+export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugControls }: { duoPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
@@ -482,7 +482,7 @@ export function Sims4Comparison({ duoPage = false, debugControls }: { duoPage?: 
   const [projectCharId, setProjectCharId] = useState<string>('native');
   const [projectAnim, setProjectAnim] = useState(() => getSims4CacheMixamoPath(DEFAULT_BED_DUO));
 
-  const [playing, setPlaying] = useState(!duoPage);
+  const [playing, setPlaying] = useState(autoPlay);
   const [speed, setSpeed] = useState<number>(1);
   const cuddle = useCuddleInteraction(simsAnim, playing, speed, setPlaying);
   const cuddlePlayer = cuddle.interaction?.player;
@@ -745,8 +745,8 @@ export function Sims4Comparison({ duoPage = false, debugControls }: { duoPage?: 
 
   const handleDuoSelect = useCallback((loop: Sims4DuoLoop) => {
     handleSelectCatalogClip(loop.x);
-    setPlaying(false);
-  }, [handleSelectCatalogClip]);
+    setPlaying(autoPlay);
+  }, [autoPlay, handleSelectCatalogClip]);
 
   const handleDuoCategory = (category: string) => {
     setDuoCategory(category);

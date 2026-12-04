@@ -12,7 +12,7 @@ function AstraDuoPage() {
   const [targets, setTargets] = useState(false);
   return (
     <AstraDuoContext.Provider value={{ adapt, targets }}>
-      <Sims4Comparison duoPage debugControls={<>
+      <Sims4Comparison duoPage autoPlay debugControls={<>
         <label className="form-check-label d-flex align-items-center gap-1">
           <input type="checkbox" className="form-check-input m-0" checked={adapt}
             onChange={event => setAdapt(event.target.checked)} /> Adapter les corps · Cuddle
