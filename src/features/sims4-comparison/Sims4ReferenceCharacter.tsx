@@ -141,22 +141,23 @@ export function Sims4ReferenceCharacter({
   // Load GLB via GLTFLoader + configure THREE.AnimationMixer
   useEffect(() => {
     let cancelled = false;
-    const loader = new GLTFLoader();
-    const draco = new DRACOLoader();
-    draco.setDecoderPath('/draco/');
-    loader.setDRACOLoader(draco);
+    const loadGLTF = async (path: string) => {
+      const draco = new DRACOLoader().setDecoderPath('/draco/');
+      const loader = new GLTFLoader().setDRACOLoader(draco);
+      try {
+        return await loader.loadAsync(path);
+      } finally {
+        draco.dispose();
+      }
+    };
 
     let loadedScene: THREE.Group | null = null;
     let localMixer: THREE.AnimationMixer | null = null;
     let helper: THREE.SkeletonHelper | null = null;
 
-    loader.load(
-      glbPath,
+    void loadGLTF(glbPath).then(
       async (gltf) => {
-        if (cancelled) {
-          draco.dispose();
-          return;
-        }
+        if (cancelled) return;
         loadedScene = gltf.scene;
         const bones: THREE.Bone[] = [];
         const tinted = new Set<THREE.Material>();
@@ -191,7 +192,7 @@ export function Sims4ReferenceCharacter({
         let sourceClips = gltf.animations;
         if (sourceClips.length === 0 && glbPath !== SIMS4_GLB_PATH) {
           try {
-            const refGltf = await loader.loadAsync(SIMS4_GLB_PATH);
+            const refGltf = await loadGLTF(SIMS4_GLB_PATH);
             if (cancelled) return;
             sourceClips = refGltf.animations;
           } catch {
@@ -260,19 +261,16 @@ export function Sims4ReferenceCharacter({
         });
         invalidate();
       },
-      undefined,
-      (err) => {
-        if (cancelled) return;
-        const msg = err instanceof Error ? err.message : String(err);
-        onErrorRef.current?.(
-          `Impossible de charger ${glbPath} (${msg}). Lancez : python3 scripts/sims4_pipeline/run_sims4_pipeline.py`
-        );
-      }
-    );
+    ).catch((err) => {
+      if (cancelled) return;
+      const msg = err instanceof Error ? err.message : String(err);
+      onErrorRef.current?.(
+        `Impossible de charger ${glbPath} (${msg}). Lancez : python3 scripts/sims4_pipeline/run_sims4_pipeline.py`
+      );
+    });
 
     return () => {
       cancelled = true;
-      draco.dispose();
       if (localMixer) {
         localMixer.stopAllAction();
         if (loadedScene) localMixer.uncacheRoot(loadedScene);

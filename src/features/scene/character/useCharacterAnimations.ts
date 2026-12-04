@@ -9,8 +9,6 @@ import { animationSourcePlugin, extractAnimationSource, type AnimationSource } f
 const silentManager = new THREE.LoadingManager();
 export const ANIMATION_LOADING_IDLE = resolveAnimationId('thinking');
 
-const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath('/draco/');
 const MAX_DYNAMIC_GLTF_CACHE = 64;
 const RESERVED_WALK_ANIMATIONS = ['walking', 'female-walk'];
 const reservedWalkPaths = new Set(RESERVED_WALK_ANIMATIONS.map(resolveAnimationPath));
@@ -30,6 +28,7 @@ export function cacheDynamicGLTF(path: string): Promise<AnimationSource> {
     cache.set(path, cached);
     return cached;
   }
+  const dracoLoader = new DRACOLoader().setDecoderPath('/draco/');
   const pending = new Promise<AnimationSource>((resolve, reject) => {
     const loader = new GLTFLoader(silentManager);
     loader.setDRACOLoader(dracoLoader);
@@ -42,7 +41,7 @@ export function cacheDynamicGLTF(path: string): Promise<AnimationSource> {
       reject(Object.assign(new Error(msg), { cause: err }));
     });
   });
-  const shared = pending.then(source => {
+  const shared = pending.finally(() => dracoLoader.dispose()).then(source => {
     pendingGLTFLoads.delete(path);
     cache.set(path, shared);
     while (globalGLTFCache.size > MAX_DYNAMIC_GLTF_CACHE) {

@@ -18,10 +18,11 @@ import { enableAnimatedFrustumCulling } from './utils/animatedFrustumCulling';
 import { shareSkeletons } from './utils/shareSkeletons';
 import { sceneModelPath } from './sceneModelPaths';
 import { disposeModelResources } from './utils/disposeModelResources';
+import { configureSceneDraco } from './utils/sceneDracoLoader';
 
 export const SceneModelContext = createContext(false);
 export function preloadSceneGLTF(path: string): void {
-  useGLTF.preload(sceneModelPath(path));
+  useGLTF.preload(sceneModelPath(path), false, true, configureSceneDraco);
 }
 
 const mountedClones = new Map<string, number>();
@@ -45,7 +46,7 @@ export function hasMountedGLTFClones(path: string): boolean {
 
 export function useGLTFClone(path: string, ownMaterials = false, prepareSource?: (scene: THREE.Group) => THREE.Group): { scene: THREE.Group; animations: THREE.AnimationClip[] } {
   const sourcePath = useContext(SceneModelContext) ? sceneModelPath(path) : path;
-  const gltf = useGLTF(sourcePath);
+  const gltf = useGLTF(sourcePath, false, true, configureSceneDraco);
   // Loading is complete; clones need the scenes and clips, not the parser's
   // cached binary buffers, decoded intermediates and extension graph.
   delete (gltf as { parser?: unknown }).parser;
