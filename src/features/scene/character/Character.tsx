@@ -276,13 +276,14 @@ export function Character({
           }
         });
       }
-      if (isExtraCharacter(id) && !hasMountedGLTFClones(modelPath)) {
+      // Comparison actors can remount when switching playback modes and reuse this source.
+      if (!isPreview && isExtraCharacter(id) && !hasMountedGLTFClones(modelPath)) {
         resetAgentDeployment(renderId);
         disposeCharacterResources(scene);
         useGLTF.clear(modelPath);
       }
     };
-  }, [id, modelPath, scene, renderId, isGridPartner]);
+  }, [id, isPreview, modelPath, scene, renderId, isGridPartner]);
 
   // Extraction structurée des maillages et des os
   const parts = useMemo(() => {
