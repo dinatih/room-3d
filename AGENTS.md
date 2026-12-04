@@ -68,6 +68,7 @@ Le champ `<Modèle>` doit contenir le **nom complet et exact du modèle réellem
 
 ## Directives de communication avec l'utilisateur
 
+- **Lien local en fin de réponse** : terminer chaque réponse finale sur le projet par un lien Markdown vers la page locale concernée. Pour le comparateur Sims 4, utiliser `http://localhost:5173/sims4-comparison.html` ou l’adresse réellement utilisée si le serveur tourne sur un autre port.
 - **Format des liens de code pour Zed** : Ne JAMAIS utiliser la syntaxe d'ancre `#L<num>` (comme `file:///path#L96`), car Zed tente de créer un fichier inexistant `path#L96`. Pour ouvrir un fichier à une ligne précise dans Zed, TOUJOURS utiliser le schéma natif avec un libellé propre : `[NomFichier.tsx:Ligne](zed://file/chemin/absolu:Ligne)`.
 - **Chemins complets des `.glb`** : Lorsqu’un fichier `.glb` est créé, modifié ou mentionné pour inspection, toujours afficher son chemin absolu complet sur disque (en texte clair et cliquable `file:///chemin/absolu.glb`, ex. `/home/dinatih/Projects/room-3d/public/characters/clothing/lara_hoodie_zip.glb`) pour permettre son ouverture directe.
 - **Validation** : Toujours lancer `npx tsc --noEmit` après avoir modifié du code pour garantir l'absence d'erreurs de typage.

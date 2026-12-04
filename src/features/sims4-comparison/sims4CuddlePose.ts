@@ -234,7 +234,7 @@ export class CuddlePose {
   readonly support = { position: new THREE.Vector3(), rotation: new THREE.Quaternion(), ready: false };
   private readonly bed = new THREE.Group();
   private readonly source: Record<SimRole, CuddleActorPose>;
-  private readonly previewOffset: Record<SimRole, THREE.Vector3>;
+  private readonly pillowOffset: number;
   private frame: AsmFrame[] | undefined;
   private placements?: Record<SimRole, Placement>;
 
@@ -258,26 +258,13 @@ export class CuddlePose {
     };
     this.source = { x: makeActor(), y: makeActor() };
 
-    // The local archives can lack the runtime bedding pose. Fit the unmirrored
-    // idle to the model's sleep slots once and keep each role there across variants.
     const idle = player.assets.asm.states.Asleep_Idle.variants[0];
     this.previewFrame = [{ variant: { ...idle, bedTrack: { status: 'missing', duration: null } }, time: 0, weight: 1 }];
     for (const role of SIM_ROLES) this.source[role].sample(role, this.previewFrame);
-    const hipX = this.source.x.pelvis.getWorldPosition(new THREE.Vector3()).x;
-    const hipY = this.source.y.pelvis.getWorldPosition(new THREE.Vector3()).x;
-    const left = getBone(this.bed, 'b__subroot__0').getWorldPosition(new THREE.Vector3());
-    const right = getBone(this.bed, 'b__subroot__1').getWorldPosition(new THREE.Vector3());
-    const center = (left.x + right.x - hipX - hipY) / 2;
     const headZ = (role: SimRole) => getBone(this.source[role].rig, 'b__Head__').getWorldPosition(new THREE.Vector3()).z;
     const pillowZ = (getBone(this.bed, '_bind_DB_Pillow_trans_L_').getWorldPosition(new THREE.Vector3()).z +
       getBone(this.bed, '_bind_DB_Pillow_trans_R_').getWorldPosition(new THREE.Vector3()).z) / 2;
-    const z = pillowZ - (headZ('x') + headZ('y')) / 2;
-    // x faces +X and y faces -X. Keep their authored separation with x on
-    // the left of the bed and y on the right so their torsos face inward.
-    this.previewOffset = {
-      x: new THREE.Vector3(center + hipY - hipX, 0, z),
-      y: new THREE.Vector3(center + hipX - hipY, 0, z),
-    };
+    this.pillowOffset = pillowZ - (headZ('x') + headZ('y')) / 2;
   }
 
   previewWeight(frame = this.player.frame) {
@@ -291,6 +278,11 @@ export class CuddlePose {
     resetBedPose(this.bed, player);
     applyBedPose(this.bed, player, frame);
     const bedRef = getBone(this.bed, player.assets.asm.bedIKRef.bone);
+    // Both clips use the authored left-slot frame. Moving y to the other
+    // sleep slot aligns x's left-hand bed target with y's encoded torso target.
+    const left = getBone(this.bed, 'b__subroot__0').getWorldPosition(new THREE.Vector3());
+    const right = getBone(this.bed, 'b__subroot__1').getWorldPosition(new THREE.Vector3());
+    const slotOffset = { x: new THREE.Vector3(), y: right.sub(left) };
 
     const rawPelvis = {} as Record<SimRole, THREE.Quaternion>;
     for (const role of SIM_ROLES) {
@@ -305,7 +297,8 @@ export class CuddlePose {
         rig.quaternion.slerp(bedRef.getWorldQuaternion(new THREE.Quaternion()).multiply(
           new THREE.Quaternion(...controller.offsetRotation).normalize()), weight);
       }
-      rig.position.addScaledVector(this.previewOffset[role], this.previewWeight(frame));
+      rig.position.add(slotOffset[role]);
+      rig.position.z += this.pillowOffset * this.previewWeight(frame);
       this.source[role].sample(role, this.frame);
       rawPelvis[role] = rig.quaternion.clone().invert().multiply(
         this.source[role].pelvis.getWorldQuaternion(new THREE.Quaternion()),
@@ -324,8 +317,9 @@ export class CuddlePose {
           const parent = contact.actor === 'bedIKRef' ? getBone(this.bed, contact.bone) :
             getBone(this.source[contact.actor].rig, contact.bone);
           const position = parent.localToWorld(sample(contact.positions, tick, linear));
-          if (contact.actor === 'bedIKRef' && layer.variant.bedTrack.status !== 'available') {
-            position.add(this.previewOffset[role]);
+          if (contact.actor === 'bedIKRef') {
+            position.add(slotOffset[role]);
+            if (layer.variant.bedTrack.status !== 'available') position.z += this.pillowOffset;
           }
           const rotation = parent.getWorldQuaternion(new THREE.Quaternion()).multiply(sample(contact.rotations, tick, slerp));
           const existing = targets.get(contact.chain);
