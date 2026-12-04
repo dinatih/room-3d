@@ -1,29 +1,36 @@
 import { useState } from 'react';
-import { CUDDLE_DUO } from './sims4Asm';
-import type { Sims4Duo } from './sims4Duos';
+import type { Sims4DuoLoop } from './sims4Duos';
 
-export function Sims4DuoPicker({ duos, selected, onSelect }: {
-  duos: Sims4Duo[];
-  selected: Sims4Duo;
-  onSelect: (duo: Sims4Duo) => void;
+export function Sims4DuoPicker({ loops, categories, category, activeClip, onCategory, onSelect }: {
+  loops: Sims4DuoLoop[];
+  categories: string[];
+  category: string;
+  activeClip: string;
+  onCategory: (category: string) => void;
+  onSelect: (loop: Sims4DuoLoop) => void;
 }) {
   const [query, setQuery] = useState('');
-  const matching = duos.filter(duo => duo === selected || duo.id.toLowerCase().includes(query.trim().toLowerCase()));
+  const search = query.trim().toLowerCase();
+  const matching = loops.filter(loop => loop.label.toLowerCase().includes(search) || loop.x.name.toLowerCase().includes(search));
   return (
     <>
-      <input type="search" className="form-control form-control-sm" aria-label="Rechercher un duo"
-        placeholder="Rechercher un duo" value={query} onChange={event => setQuery(event.target.value)} />
-      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo">Interaction</label>
-      <select id="sims4-duo" className="form-select form-select-sm" value={selected.id} onChange={event => {
-        const duo = duos.find(duo => duo.id === event.target.value);
-        if (duo) onSelect(duo);
-      }}>
-        {matching.map(duo => (
-          <option key={duo.id} value={duo.id}>
-            {duo.id === CUDDLE_DUO ? 'Cuddle endormi au lit' : duo.id.slice('a2a_'.length).replace(/_/g, ' ')}
-            {duo.phases.length > 1 ? ` · ${duo.phases.length} phases` : ''}
-          </option>
-        ))}
+      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo-category">Catégorie</label>
+      <select id="sims4-duo-category" className="form-select form-select-sm" value={category}
+        onChange={event => onCategory(event.target.value)}>
+        <option value="all">Toutes</option>
+        {categories.map(name => <option key={name} value={name}>{name === 'bed' ? 'Lit' : name}</option>)}
+      </select>
+      <input type="search" className="form-control form-control-sm" aria-label="Rechercher une boucle"
+        placeholder="Rechercher une boucle" value={query} onChange={event => setQuery(event.target.value)} />
+      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo">Boucle du duo</label>
+      <select id="sims4-duo" className="form-select form-select-sm"
+        value={matching.some(loop => loop.x.name === activeClip) ? activeClip : ''}
+        disabled={matching.length === 0} onChange={event => {
+          const loop = matching.find(loop => loop.x.name === event.target.value);
+          if (loop) onSelect(loop);
+        }}>
+        <option value="" disabled>{matching.length ? 'Choisir une boucle' : 'Aucune boucle trouvée'}</option>
+        {matching.map(loop => <option key={loop.x.name} value={loop.x.name}>{loop.label}</option>)}
       </select>
     </>
   );

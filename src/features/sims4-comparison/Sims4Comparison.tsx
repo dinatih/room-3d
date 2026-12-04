@@ -21,10 +21,8 @@ import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
-import { CUDDLE_DUO } from './sims4Asm';
-import { groupSims4Duos, type Sims4Duo } from './sims4Duos';
+import { listSims4DuoLoops, type Sims4DuoLoop } from './sims4Duos';
 import { Sims4DuoPicker } from './Sims4DuoPicker';
-import { useSims4Duo } from './useSims4Duo';
 import { makeSims4BedSurface, Sims4BedSupport, type Sims4BedSurface } from './Sims4BedSupport';
 import { useSims4Catalog } from './useSims4Catalog';
 import {
@@ -303,7 +301,7 @@ function ComparisonActors({
   if (!cuddleActive) return children();
   if (!cuddle) return null;
   return (
-    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed && Boolean(cuddle.pose)} aurig={aurig} fitBed={fitBed}>
+    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} aurig={aurig} fitBed={fitBed}>
       {children}
     </Sims4CuddleCard>
   );
@@ -462,27 +460,27 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
 
   const [playing, setPlaying] = useState(!duoPage);
   const [speed, setSpeed] = useState<number>(1);
-  const cuddle = useCuddleInteraction(duoPage ? '' : simsAnim, playing, speed, setPlaying);
+  const cuddle = useCuddleInteraction(simsAnim, playing, speed, setPlaying);
   const cuddlePlayer = cuddle.interaction?.player;
   const cuddleVariant = cuddlePlayer?.variant;
   const [activeAngle, setActiveAngle] = useState(Math.PI / 4);
   const [projection, setProjection] = useState<CameraProjection>('ortho');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
-    () => new URLSearchParams(window.location.search).get('skeleton') === '1'
+    () => !duoPage && new URLSearchParams(window.location.search).get('skeleton') === '1'
   );
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
   const [bedSurface, setBedSurface] = useState<Sims4BedSurface | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
-  const duos = useMemo(() => duoPage ? groupSims4Duos(catalogState.clips) : [], [duoPage, catalogState.clips]);
-  const [duoId, setDuoId] = useState(CUDDLE_DUO);
-  const selectedDuo = duos.find(duo => duo.id === duoId) ?? duos[0];
-  const duoResult = useSims4Duo(selectedDuo, playing, speed, setPlaying);
-  const sequence = duoResult?.value?.player;
-  const sharedActors = duoPage ? duoResult?.value ?? null : cuddle.interaction;
-  const sharedActorsActive = duoPage || cuddle.active;
-  const hasCuddlePose = Boolean(sharedActors?.pose) || cuddle.active || (duoPage && duoId === CUDDLE_DUO);
+  const allDuoLoops = useMemo(() => duoPage ? listSims4DuoLoops(catalogState.clips) : [], [duoPage, catalogState.clips]);
+  const [duoCategory, setDuoCategory] = useState('bed');
+  const duoCategories = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.category))].sort(), [allDuoLoops]);
+  const duoLoops = useMemo(
+    () => allDuoLoops.filter(loop => duoCategory === 'all' || loop.x.category === duoCategory),
+    [allDuoLoops, duoCategory]
+  );
+  const selectedLoop = duoLoops.find(loop => loop.x.name === simsAnim);
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState<boolean>(true);
@@ -587,11 +585,11 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
   );
 
   const partnerSimsAnim = useMemo(() => {
-    if (duoPage && selectedDuo) return selectedDuo.phases[0].y.name;
+    if (selectedLoop) return selectedLoop.y.name;
     if (cuddleVariant) return cuddleVariant.controllers.y.clip;
     if (!showDuoPartner) return null;
     return resolveSims4DuoPartnerClip(simsAnim, (name) => catalogState.clipNames.has(name));
-  }, [duoPage, selectedDuo, cuddleVariant, showDuoPartner, simsAnim, catalogState.clipNames]);
+  }, [selectedLoop, cuddleVariant, showDuoPartner, simsAnim, catalogState.clipNames]);
 
   const partnerProjectAnim = useMemo(
     () => (partnerSimsAnim ? getSims4CacheMixamoPath(partnerSimsAnim) : null),
@@ -606,7 +604,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const selectedRole = simsAnim.endsWith('_y') ? 'y' : 'x';
-  const currentClipName = selectedDuo?.id ?? cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
+  const currentClipName = cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
   const copyCurrentClip = async () => {
     try {
       await navigator.clipboard.writeText(currentClipName);
@@ -617,10 +615,10 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
   };
 
   const duoUsesSharedObject = cuddle.active || Boolean(activeObjectCategory);
-  const isBedDuo = hasCuddlePose || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
-  const contactSurface = isBedDuo && !hasCuddlePose ? bedSurface : null;
+  const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
+  const contactSurface = isBedDuo && !cuddle.active ? bedSurface : null;
   const bedPlacement = { centerX: 0, leadX: 0, z: 0 };
-  if (isBedDuo && !hasCuddlePose && leadPoseSample) {
+  if (isBedDuo && !cuddle.active && leadPoseSample) {
     const poses = partnerSimsAnim && partnerPoseSample ? [leadPoseSample, partnerPoseSample] : [leadPoseSample];
     if (poses.every(pose => pose.lying && pose.headZ < 0)) {
       // Move the pair together, preserving the clip's spacing and motion.
@@ -655,7 +653,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
   );
 
   const activeObjectEntry = activeObjectCategory ? objectsIndex?.categories[activeObjectCategory] ?? null : null;
-  const visibleObjectKey = showObjects ? (hasCuddlePose ? 'bed' : activeObjectCategory) : null;
+  const visibleObjectKey = showObjects ? (cuddle.active ? 'bed' : activeObjectCategory) : null;
 
   const setSyncedViewAngle = useCallback(
     (yaw: number) => {
@@ -683,6 +681,10 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
     });
   }, [cameraBus, isBedDuo]);
 
+  useEffect(() => {
+    if (duoPage) resetSyncedCamera();
+  }, [duoPage, resetSyncedCamera]);
+
   const handleSelectSimsAnim = useCallback((name: string) => {
     setCatalogClip(null);
     setLeadPoseSample(null);
@@ -706,16 +708,22 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
     setProjectAnim(getSims4CacheMixamoPath(clip.name));
   }, []);
 
-  const handleDuoSelect = useCallback((duo: Sims4Duo) => {
-    setDuoId(duo.id);
-    handleSelectCatalogClip(duo.phases[0].x);
+  const handleDuoSelect = useCallback((loop: Sims4DuoLoop) => {
+    handleSelectCatalogClip(loop.x);
     setPlaying(false);
   }, [handleSelectCatalogClip]);
+
+  const handleDuoCategory = (category: string) => {
+    setDuoCategory(category);
+    if (category === 'all' || selectedLoop?.x.category === category) return;
+    const first = allDuoLoops.find(loop => loop.x.category === category);
+    if (first) handleDuoSelect(first);
+  };
 
   const stepSimsAnim = useCallback(
     (delta: number) => {
       if (duoPage) {
-        if (selectedDuo) handleDuoSelect(duos[(duos.indexOf(selectedDuo) + delta + duos.length) % duos.length]);
+        if (selectedLoop) handleDuoSelect(duoLoops[(duoLoops.indexOf(selectedLoop) + delta + duoLoops.length) % duoLoops.length]);
         return;
       }
       if (sourceMode === 'catalog') {
@@ -732,15 +740,14 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
       const nextIdx = (idx + delta + list.length) % list.length;
       handleSelectSimsAnim(list[nextIdx].name);
     },
-    [duoPage, selectedDuo, duos, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, simsAnim, handleSelectCatalogClip, handleSelectSimsAnim]
+    [duoPage, selectedLoop, duoLoops, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, simsAnim, handleSelectCatalogClip, handleSelectSimsAnim]
   );
 
   const handleSeek = useCallback(
     (t: number) => {
       setPlaying(false);
-      const player = sequence ?? cuddlePlayer;
-      if (player) {
-        player.seek(t);
+      if (cuddlePlayer) {
+        cuddlePlayer.seek(t);
         return;
       }
       setSeekState((prev) => ({ time: t, version: prev.version + 1 }));
@@ -750,7 +757,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
         projectPlayback.time = projectTimeRef.current;
       }
     },
-    [sequence, cuddlePlayer, projectPlayback]
+    [cuddlePlayer, projectPlayback]
   );
 
   const partnerOutfit = useMemo<Sims4OutfitSelection | null>(() => {
@@ -805,7 +812,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
 
   const pickRandomSimsAnim = useCallback(() => {
     if (duoPage) {
-      if (duos.length) handleDuoSelect(duos[Math.floor(Math.random() * duos.length)]);
+      if (duoLoops.length) handleDuoSelect(duoLoops[Math.floor(Math.random() * duoLoops.length)]);
       return;
     }
     if (sourceMode === 'catalog') {
@@ -818,7 +825,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
     if (list.length === 0) return;
     const pick = list[Math.floor(Math.random() * list.length)];
     handleSelectSimsAnim(pick.name);
-  }, [duoPage, duos, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, handleSelectCatalogClip, handleSelectSimsAnim]);
+  }, [duoPage, duoLoops, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, handleSelectCatalogClip, handleSelectSimsAnim]);
 
   // Raccourcis clavier alignés avec room-3d (Studio / LaraOutfitComparison)
   useEffect(() => {
@@ -853,7 +860,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
         if (!event.repeat) setPlaying((p) => !p);
         return;
       }
-      if (target?.getAttribute('aria-label') === 'Position temporelle Sims 4' &&
+      if (target instanceof HTMLInputElement && target.type === 'range' &&
           (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
@@ -892,7 +899,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
         }
         return;
       }
-      if (k === 'k') {
+      if (k === 'k' && !duoPage) {
         event.preventDefault();
         setShowSkeleton((s) => {
           if (s) setSelectedBone(null);
@@ -918,11 +925,11 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
+  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
   return (
     <main className="container-fluid p-2 p-lg-3 d-flex flex-column sims4-page">
-      {!sharedActorsActive && <SharedModelClock
+      {!cuddle.active && <SharedModelClock
         playback={projectPlayback}
         fallbackDurationRef={simsPlaybackRef}
         playing={playing}
@@ -970,8 +977,10 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               {duoPage ? (
-                selectedDuo ? <Sims4DuoPicker duos={duos} selected={selectedDuo} onSelect={handleDuoSelect} />
-                  : <span role="status">{catalogState.error ?? 'Chargement des duos…'}</span>
+                catalogState.error || catalogState.loading
+                  ? <span role="status">{catalogState.error ?? 'Chargement des boucles…'}</span>
+                  : <Sims4DuoPicker loops={duoLoops} categories={duoCategories} category={duoCategory}
+                      activeClip={simsAnim} onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
               ) : <>
               <div className="btn-group btn-group-sm w-100" role="group" aria-label="Source Sims 4">
                 <button
@@ -1062,7 +1071,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               <div>
-                <label className="form-label small mb-1 fw-semibold" htmlFor="sims4-current-clip">{duoPage ? 'Interaction en cours' : 'Animation en cours'}</label>
+                <label className="form-label small mb-1 fw-semibold" htmlFor="sims4-current-clip">{duoPage ? 'Boucle en cours' : 'Animation en cours'}</label>
                 <div className="input-group input-group-sm">
                   <input id="sims4-current-clip" className="form-control font-monospace" readOnly
                     value={currentClipName} onFocus={event => event.currentTarget.select()} />
@@ -1110,51 +1119,30 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                 <button
                   type="button"
                   className="btn btn-sm btn-primary flex-shrink-0"
-                  onClick={() => {
-                    if (sequence && sequence.clock.time === sequence.clock.duration) sequence.seek(0);
-                    setPlaying(p => !p);
-                  }}
+                  onClick={() => setPlaying(p => !p)}
                   title="Lecture / Pause (Espace)"
                 >
                   <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'} me-1`} aria-hidden="true" />
                   {playing ? 'Pause' : 'Lecture'}
                 </button>
                 <Sims4Timeline
-                  playback={sequence?.clock ?? cuddlePlayer?.clock ?? projectPlayback}
-                  disabled={duoPage ? !sequence : cuddle.active && !cuddlePlayer}
+                  playback={cuddlePlayer?.clock ?? projectPlayback}
+                  disabled={cuddle.active && !cuddlePlayer}
                   fallbackRef={simsPlaybackRef}
                   onSeek={handleSeek}
                 />
               </div>
 
-              {duoPage && (
-                <div className="d-flex flex-wrap gap-1 align-items-center" aria-label="Phases du duo">
-                  {duoResult?.error && <span role="alert" className="text-danger small">{duoResult.error}</span>}
-                  {selectedDuo && !duoResult && <span role="status" className="small">Chargement de l’interaction…</span>}
-                  {sequence?.variants.map((variant, index) => (
-                    <button key={variant.controllers.x.clip} type="button" className="btn btn-sm btn-outline-secondary"
-                      onClick={() => handleSeek(sequence.starts[index])}>
-                      {selectedDuo?.phases[index]?.name ?? variant.id}
-                    </button>
-                  ))}
-                  {duoResult?.value?.pose && sequence && (
-                    <label className="form-check-label d-inline-flex align-items-center gap-1 small ms-1">
-                      <input type="checkbox" className="form-check-input m-0"
-                        onChange={event => { sequence.mirrored = event.target.checked; }} />
-                      Miroir
-                    </label>
-                  )}
-                </div>
-              )}
-
               {cuddle.active && (
                 <div className="d-flex flex-wrap align-items-center gap-2 small" aria-label="Interaction Cuddle">
-                  <button type="button" className="btn btn-sm btn-outline-primary" disabled={!cuddlePlayer || cuddlePlayer.running} onClick={cuddle.play}>
-                    Jouer l’interaction
-                  </button>
-                  <button type="button" className="btn btn-sm btn-outline-secondary" disabled={!cuddlePlayer?.running || cuddlePlayer.state === 'Stop'} onClick={cuddle.stop}>
-                    Terminer
-                  </button>
+                  {!duoPage && <>
+                    <button type="button" className="btn btn-sm btn-outline-primary" disabled={!cuddlePlayer || cuddlePlayer.running} onClick={cuddle.play}>
+                      Jouer l’interaction
+                    </button>
+                    <button type="button" className="btn btn-sm btn-outline-secondary" disabled={!cuddlePlayer?.running || cuddlePlayer.state === 'Stop'} onClick={cuddle.stop}>
+                      Terminer
+                    </button>
+                  </>}
                   {cuddlePlayer && (
                     <label className="form-check-label d-inline-flex align-items-center gap-1">
                       <input type="checkbox" className="form-check-input m-0" checked={cuddlePlayer.mirrored}
@@ -1162,10 +1150,10 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                       Miroir
                     </label>
                   )}
-                  {cuddleVariant && (
+                  {cuddleVariant && (!duoPage || cuddleVariant.bedTrack.status !== 'available') && (
                     <span role="status" className="text-secondary">
-                      {cuddlePlayer.state} · {cuddleVariant.controllers.x.clip}
-                      {cuddleVariant.bedTrack.status !== 'available' && ' · Piste du lit indisponible'}
+                      {!duoPage && <>{cuddlePlayer.state} · {cuddleVariant.controllers.x.clip}</>}
+                      {cuddleVariant.bedTrack.status !== 'available' && (duoPage ? 'Piste du lit indisponible' : ' · Piste du lit indisponible')}
                     </span>
                   )}
                   {cuddleVariant && cuddleVariant.bedTrack.status !== 'available' && (
@@ -1198,34 +1186,36 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                   />
                   Objets Sims 4
                 </label>
-                <label className="form-check-label d-inline-flex align-items-center gap-1">
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={breastPhysics}
-                    onChange={(e) => setBreastPhysics(e.target.checked)}
-                  />
-                  Poitrine riggée
-                </label>
-                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Appeler un second personnage pour les animations duo (a2a_)">
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={sharedActorsActive || showDuoPartner}
-                    disabled={sharedActorsActive}
-                    onChange={(e) => setShowDuoPartner(e.target.checked)}
-                  />
-                  Duo (a2a_)
-                </label>
-                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={showSkeleton}
-                    onChange={(e) => setShowSkeleton(e.target.checked)}
-                  />
-                  Squelettes (K)
-                </label>
+                {!duoPage && <>
+                  <label className="form-check-label d-inline-flex align-items-center gap-1">
+                    <input
+                      type="checkbox"
+                      className="form-check-input mt-0"
+                      checked={breastPhysics}
+                      onChange={(e) => setBreastPhysics(e.target.checked)}
+                    />
+                    Poitrine riggée
+                  </label>
+                  <label className="form-check-label d-inline-flex align-items-center gap-1" title="Appeler un second personnage pour les animations duo (a2a_)">
+                    <input
+                      type="checkbox"
+                      className="form-check-input mt-0"
+                      checked={cuddle.active || showDuoPartner}
+                      disabled={cuddle.active}
+                      onChange={(e) => setShowDuoPartner(e.target.checked)}
+                    />
+                    Duo (a2a_)
+                  </label>
+                  <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
+                    <input
+                      type="checkbox"
+                      className="form-check-input mt-0"
+                      checked={showSkeleton}
+                      onChange={(e) => setShowSkeleton(e.target.checked)}
+                    />
+                    Squelettes (K)
+                  </label>
+                </>}
                 <label className="form-check-label d-inline-flex align-items-center gap-1">
                   <input
                     type="checkbox"
@@ -1235,15 +1225,17 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                   />
                   Filaire
                 </label>
-                <label className="form-check-label d-inline-flex align-items-center gap-1">
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={showRuler}
-                    onChange={(e) => setShowRuler(e.target.checked)}
-                  />
-                  Toise cm
-                </label>
+                {!duoPage && (
+                  <label className="form-check-label d-inline-flex align-items-center gap-1">
+                    <input
+                      type="checkbox"
+                      className="form-check-input mt-0"
+                      checked={showRuler}
+                      onChange={(e) => setShowRuler(e.target.checked)}
+                    />
+                    Toise cm
+                  </label>
+                )}
               </div>
 
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
@@ -1301,29 +1293,33 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                       ))}
                     </select>
                   </div>
-                  <div className="col-6">
-                    <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
-                      <span>Écart duo</span>
-                      <span className="font-monospace">{duoDistanceCm} cm</span>
-                    </label>
-                    <input
-                      aria-label="Distance entre partenaires duo"
-                      type="range"
-                      className="form-range mb-0"
-                      min={25}
-                      max={150}
-                      step={5}
-                      value={duoDistanceCm}
-                      onChange={(e) => setDuoDistanceCm(Number(e.target.value))}
-                    />
-                  </div>
+                  {duoPage && duoUsesSharedObject ? (
+                    <div className="col-6 small text-secondary">Écart défini par {isBedDuo ? 'le lit' : 'l’objet'}</div>
+                  ) : (
+                    <div className="col-6">
+                      <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
+                        <span>Écart duo</span>
+                        <span className="font-monospace">{duoDistanceCm} cm</span>
+                      </label>
+                      <input
+                        aria-label="Distance entre partenaires duo"
+                        type="range"
+                        className="form-range mb-0"
+                        min={25}
+                        max={150}
+                        step={5}
+                        value={duoDistanceCm}
+                        onChange={(e) => setDuoDistanceCm(Number(e.target.value))}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue Sims 4 · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue Sims 4 · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · {!duoPage && <><kbd>K</kbd> os · </>}<kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
@@ -1415,7 +1411,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
               rulerTargetHeightCm={projectChar.height}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors aurig fitBed cuddleActive={sharedActorsActive} cuddle={sharedActors} wireframe={wireframe} showBed={showObjects}>
+              <ComparisonActors aurig fitBed cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
                 {register => <>
                   <Sims4BedSupport surface={contactSurface}>
                     <Sims4ReferenceCharacter
@@ -1462,7 +1458,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                       />
                     </Sims4BedSupport>
                   )}
-                  {!hasCuddlePose && visibleObjectKey && (
+                  {!cuddle.active && visibleObjectKey && (
                     <Sims4ObjectProp
                       objectKey={visibleObjectKey}
                       wireframe={wireframe}
@@ -1495,7 +1491,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                   rulerTargetHeightCm={projectChar.height}
                   rulerSimsHeightCm={restHeightCm}
                 >
-                  <ComparisonActors aurig cuddleActive={sharedActorsActive} cuddle={sharedActors} wireframe={wireframe} showBed={showObjects}>
+                  <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
                     {register => <>
                       <Sims4BedSupport surface={contactSurface}>
                         <Sims4ReferenceCharacter
@@ -1534,7 +1530,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                           />
                         </Sims4BedSupport>
                       )}
-                      {!hasCuddlePose && visibleObjectKey && (
+                      {!cuddle.active && visibleObjectKey && (
                         <Sims4ObjectProp
                           objectKey={visibleObjectKey}
                           wireframe={wireframe}
@@ -1583,8 +1579,8 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                 duoHasObject={duoUsesSharedObject}
                 bedPlacement={bedPlacement}
                 bedSurface={contactSurface}
-                cuddleActive={sharedActorsActive}
-                cuddle={sharedActors}
+                cuddleActive={cuddle.active}
+                cuddle={cuddle.interaction}
                 objectKey={visibleObjectKey}
                 objectScale={isBedDuo ? 100 : (projectChar.height / restHeightCm) * 100}
               />
@@ -1618,8 +1614,8 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                   duoHasObject={duoUsesSharedObject}
                   bedPlacement={bedPlacement}
                   bedSurface={contactSurface}
-                  cuddleActive={sharedActorsActive}
-                  cuddle={sharedActors}
+                  cuddleActive={cuddle.active}
+                  cuddle={cuddle.interaction}
                   objectKey={visibleObjectKey}
                   objectScale={isBedDuo ? 100 : (card.model.height / restHeightCm) * 100}
                 />

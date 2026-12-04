@@ -32,7 +32,7 @@ python3 scripts/sims4_pipeline/run_sims4_pipeline.py
 
 Dans le comparateur, sélectionner un clip `a2a_bed_cuddle_asleep_…_x` ou `_y` ouvre la même variante pour les deux rôles. **Jouer l’interaction** passe par `Start` et `Asleep_Idle`. **Terminer** joue `Stop`. Le worker Vite lit l’ASM, les cibles IK et le rig de `bedDoubleC_01_set1` depuis l’installation locale. Le comparateur lie le repère virtuel `bedIKRef` à `b__ROOT__` du modèle du lit. Lorsque seul le `CLIP_HEADER` existe, sa durée participe à l’horloge et le lit garde sa pose de repos. Dans ce cas, un placement de prévisualisation commun aux cartes ajuste le duo aux repères du lit et à la surface du matelas.
 
-La page `http://localhost:5173/sims4-duo-comparison.html` sélectionne l’interaction entière et permet de parcourir ses phases sur une timeline unique. Cuddle utilise les clips et transitions de son ASM en parcourant chaque variante de l’idle une fois. Les autres interactions sont regroupées par le nom de leurs clips et contiennent les phases ayant une piste pour chacun des deux rôles.
+La page `http://localhost:5173/sims4-duo-comparison.html` filtre le catalogue par catégorie et joue en continu les boucles qui possèdent une piste pour chacun des deux rôles. Cuddle conserve son placement lié au lit. Le réglage de distance est disponible pour les duos sans objet partagé.
 
 ```bash
 python3 -m unittest discover -s tests/assets -p test_sims4_cuddle.py
