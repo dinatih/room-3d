@@ -340,12 +340,28 @@ class BoneTrack:
 
 
 @dataclass
+class IKAssignment:
+    chain: int
+    slot: int
+    namespace: str
+    bone: str
+    weights: List[Tuple[int, float]] = field(default_factory=list)
+    positions: List[Tuple[int, Tuple[float, float, float]]] = field(default_factory=list)
+    rotations: List[Tuple[int, Tuple[float, float, float, float]]] = field(default_factory=list)
+
+
+@dataclass
 class Sims4Clip:
     name: str
     source_name: str
     tick_duration: float
     tick_count: int
     tracks: Dict[int, BoneTrack]  # keyed by bone FNV32 hash
+    ik_assignments: List[IKAssignment] = field(default_factory=list)
+    reference_namespace: int = 0
+    initial_position: Tuple[float, float, float] = (0, 0, 0)
+    initial_rotation: Tuple[float, float, float, float] = (0, 0, 0, 1)
+    clip_duration: float = 0
 
     @property
     def fps(self) -> float:
@@ -363,7 +379,7 @@ def _quat_normalize(q: Tuple[float, float, float, float]) -> Tuple[float, float,
     return (q[0] / n, q[1] / n, q[2] / n, q[3] / n)
 
 
-def parse_clip(data: bytes) -> Sims4Clip:
+def parse_clip(data: bytes, *, include_ik: bool = False) -> Sims4Clip:
     """
     Parse Sims 4 CLIP resource (0x6B20C4F3) by decoding its embedded _pilC3S_
     (S3Clip v2) skeletal animation block.
@@ -417,18 +433,70 @@ def parse_clip(data: bytes) -> Sims4Clip:
     ]
 
     tracks: Dict[int, BoneTrack] = {}
+    # IK streams reuse the vector/quaternion codecs with slot-indexed subtypes.
+    # CLIP wrapper layout: https://github.com/thepancake1/_s4animtools/blob/rewrite/clip_processing/clip_header.py
+    chains = ("b__L_Hand__", "b__R_Hand__", "b__L_Foot__", "b__R_Foot__", "b__ROOT_bind__")
+    ik_tracks: Dict[Tuple[int, int], IKAssignment] = {}
+    metadata = {}
+    if include_ik:
+        version, _, duration, *offset, reference = struct.unpack_from("<IIf7fI", data)
+        if not 11 <= version <= 18:
+            raise ValueError(f"{clip_name}: unsupported CLIP wrapper version {version}")
+        pos = 56
+
+        def uint():
+            nonlocal pos
+            value, = struct.unpack_from("<I", data, pos)
+            pos += 4
+            return value
+
+        def string():
+            nonlocal pos
+            length = uint()
+            value = data[pos:pos + length].decode("utf-8")
+            pos += length
+            return value
+
+        string()  # CLIP name
+        string()  # Actor namespace
+        for _ in range(uint()):
+            string()  # Explicit namespace
+        for _ in range(uint()):
+            chain, slot = struct.unpack_from("<HH", data, pos)
+            pos += 4
+            ik_tracks[fnv32(chains[chain]), slot] = IKAssignment(chain, slot, string(), string())
+        metadata = dict(ik_assignments=list(ik_tracks.values()), reference_namespace=reference,
+                        initial_rotation=tuple(offset[:4]), initial_position=tuple(offset[4:]),
+                        clip_duration=duration)
+
     for i, ch in enumerate(channels):
         data_off, target_hash, f_off, f_scale, f_cnt, ctype, stype = ch
-        # stype 1 = position, 2 = rotation quaternion, 3 = scale
-        if stype not in (1, 2, 3):
+        raw = memoryview(s3)[data_off:]
+        if stype in (1, 2, 3):
+            track = tracks.setdefault(target_hash, BoneTrack(bone_hash=target_hash))
+        elif include_ik and 14 <= stype < 25:
+            assignment = ik_tracks.get((target_hash, stype - 14))
+            if assignment:
+                if ctype == 9:
+                    assignment.weights.append((0, f_off))
+                elif ctype == 5:
+                    for fi in range(f_cnt):
+                        tick, flags, value = struct.unpack_from("<HHB", raw, fi * 6)
+                        sign = -1 if flags & 1 else 1
+                        assignment.weights.append((tick, f_off + sign * value / 255 * f_scale))
+                else:
+                    raise ValueError(f"{clip_name}: unsupported IK weight codec {ctype:#x}")
             continue
-        next_off = channels[i + 1][0] if i + 1 < len(channels) else len(s3)
-        raw = s3[data_off:next_off]
-
-        track = tracks.get(target_hash)
-        if track is None:
-            track = BoneTrack(bone_hash=target_hash)
-            tracks[target_hash] = track
+        elif include_ik and stype >= 25:
+            slot, rotation = divmod(stype - 25, 2)
+            track = ik_tracks.get((target_hash, slot))
+            if track is None:
+                continue  # Codec reserves streams for unbound slots.
+            stype = 2 if rotation else 1
+            if ctype not in ((0x14, 0x0C, 0x11) if rotation else (0x03, 0x12, 0x0B)):
+                raise ValueError(f"{clip_name}: unsupported IK transform codec {ctype:#x}")
+        else:
+            continue
 
         if stype in (1, 3):
             dest = track.positions if stype == 1 else track.scales
@@ -471,6 +539,7 @@ def parse_clip(data: bytes) -> Sims4Clip:
         tick_duration=tick_dur,
         tick_count=tick_cnt,
         tracks=tracks,
+        **metadata,
     )
 
 

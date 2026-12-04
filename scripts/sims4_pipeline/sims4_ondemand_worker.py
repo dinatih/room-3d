@@ -30,6 +30,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, parse_clip, parse_rig
 from extract_sims4_real_sim import export_custom_outfit_glb
 from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
+from sims4_asm import BED_NAME, extract_cuddle, load_bed_rig
 from export_sims4_mixamo_clips import (
     build_canonical_mixamo_rest,
     retarget_clip_to_mixamo,
@@ -217,6 +218,13 @@ def main() -> int:
         rig_meta["compression"],
     )
     rig = parse_rig(rig_bytes)
+
+    def read_sim_clip(name: str) -> bytes:
+        if name not in clip_lookup:
+            raise KeyError(f"Unknown Sims 4 clip: {name}")
+        pkg_idx, off, size, compression = clip_lookup[name]
+        return read_dbpf_blob(pkg_handles, sims4_dir, packages[pkg_idx], off, size, compression)
+
     local_translations, tpose_world_rot, _ = build_canonical_mixamo_rest(rig)
     bed_hips_source = "b__Pelvis__"
     bed_translations, bed_tpose_rot, _ = build_canonical_mixamo_rest(rig, bed_hips_source)
@@ -224,6 +232,7 @@ def main() -> int:
     objects_idx_path = catalog_path.parent / "objects_index.json"
     objects_meta: Optional[Dict[str, Dict]] = None
     object_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None
+    cuddle_bed_rig = None
     clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
     clothing_worker_index: Optional[Dict] = None
 
@@ -240,7 +249,9 @@ def main() -> int:
             mode = req.get("mode", "mixamo")
             out_path = Path(req["out"]).resolve()
 
-            if mode == "object":
+            if mode == "cuddle":
+                nbytes = extract_cuddle(sims4_dir, pkg_handles, read_sim_clip, rig, out_path)
+            elif mode == "object":
                 obj_key = req.get("object") or req["clip"]
                 if objects_meta is None:
                     if not objects_idx_path.is_file():
@@ -248,15 +259,21 @@ def main() -> int:
                     objects_meta = json.loads(objects_idx_path.read_text(encoding="utf-8")).get("categories", {})
                 if object_asset_lookup is None:
                     object_asset_lookup = build_asset_lookup(sims4_dir, (TYPE_MLOD, TYPE_DST))
-                meta = objects_meta.get(obj_key)
+                is_cuddle_bed = obj_key == "bed_cuddle"
+                meta = objects_meta.get("bed" if is_cuddle_bed else obj_key)
                 if meta is None:
                     raise KeyError(f"No Sims 4 object indexed for category: {obj_key}")
+                if is_cuddle_bed and cuddle_bed_rig is None:
+                    if meta["name"] != BED_NAME:
+                        raise ValueError(f"Cuddle needs {BED_NAME}, found {meta['name']}")
+                    _, cuddle_bed_rig = load_bed_rig(sims4_dir, pkg_handles)
                 nbytes = export_modl_to_glb(
                     sims4_dir,
                     pkg_handles,
                     object_asset_lookup,
                     (meta["pkg"], meta["offset"], meta["fileSize"], meta["compression"]),
                     out_path,
+                    rig=cuddle_bed_rig if is_cuddle_bed else None,
                 )
             elif mode == "outfit":
                 outfit_spec = req.get("outfit") or req["clip"]
@@ -274,13 +291,7 @@ def main() -> int:
                 )
             else:
                 clip_name = req["clip"]
-                entry = clip_lookup.get(clip_name)
-                if entry is None:
-                    raise KeyError(f"Unknown Sims 4 clip: {clip_name}")
-
-                pkg_idx, off, sz, comp = entry
-                clip_bytes = read_dbpf_blob(pkg_handles, sims4_dir, packages[pkg_idx], off, sz, comp)
-                clip_obj = parse_clip(clip_bytes)
+                clip_obj = parse_clip(read_sim_clip(clip_name))
 
                 if mode == "aurig":
                     nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)

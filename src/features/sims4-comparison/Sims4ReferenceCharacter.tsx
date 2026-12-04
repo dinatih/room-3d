@@ -75,6 +75,7 @@ export interface Sims4ReferenceCharacterProps {
   breastIntensity?: number;
   playbackRef?: React.MutableRefObject<Sims4PlaybackState>;
   previewPlayback?: PreviewPlayback;
+  previewRig?: (rig: THREE.Object3D | null) => void;
   onLoaded?: (info: Sims4LoadedInfo) => void;
   onClipLoading?: (loading: boolean) => void;
   onPoseSample?: (sample: Sims4PoseSample) => void;
@@ -97,6 +98,7 @@ export function Sims4ReferenceCharacter({
   breastIntensity = 1,
   playbackRef,
   previewPlayback,
+  previewRig,
   onLoaded,
   onClipLoading,
   onPoseSample,
@@ -104,6 +106,11 @@ export function Sims4ReferenceCharacter({
 }: Sims4ReferenceCharacterProps) {
   const { invalidate } = useThree();
   const [rootGroup, setRootGroup] = useState<THREE.Group | null>(null);
+  useEffect(() => {
+    if (!previewRig || !rootGroup) return;
+    previewRig(rootGroup);
+    return () => previewRig(null);
+  }, [previewRig, rootGroup]);
   const [skeletonHelper, setSkeletonHelper] = useState<THREE.SkeletonHelper | null>(null);
 
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);

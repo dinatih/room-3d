@@ -1,0 +1,328 @@
+import * as THREE from 'three';
+import { resolveTargetBoneName } from '../scene/retargeting/boneResolver';
+import { clipTime, SIM_ROLES, type AsmFrame, type CuddlePlayer, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
+
+const CM_PER_METRE = 100;
+const CHAINS = [
+  [['b__L_UpperArm__', 'b__L_Forearm__', 'b__L_Hand__'], ['LeftArm', 'LeftForeArm', 'LeftHand']],
+  [['b__R_UpperArm__', 'b__R_Forearm__', 'b__R_Hand__'], ['RightArm', 'RightForeArm', 'RightHand']],
+  [['b__L_Thigh__', 'b__L_Calf__', 'b__L_Foot__'], ['LeftUpLeg', 'LeftLeg', 'LeftFoot']],
+  [['b__R_Thigh__', 'b__R_Calf__', 'b__R_Foot__'], ['RightUpLeg', 'RightLeg', 'RightFoot']],
+] as const;
+type Limb = [THREE.Object3D, THREE.Object3D, THREE.Object3D];
+
+export interface Target {
+  position: THREE.Vector3;
+  rotation: THREE.Quaternion;
+  weight: number;
+  sourceRotation?: THREE.Quaternion;
+}
+
+export function sample<T, U>(keys: Keys<T>, tick: number, mix: (a: T, b: T, fraction: number) => U): U {
+  let lo = 0;
+  let hi = keys.length - 1;
+  while (hi > lo + 1) {
+    const mid = (lo + hi) >> 1;
+    if (keys[mid][0] <= tick) lo = mid;
+    else hi = mid;
+  }
+  const [a, av] = keys[lo];
+  const [b, bv] = keys[hi];
+  return mix(av, bv, b === a ? 0 : THREE.MathUtils.clamp((tick - a) / (b - a), 0, 1));
+}
+
+const linear = (a: Vec3, b: Vec3, t: number) => new THREE.Vector3(...a).lerp(new THREE.Vector3(...b), t);
+const slerp = (a: Quat, b: Quat, t: number) => new THREE.Quaternion(...a).slerp(new THREE.Quaternion(...b), t);
+
+function getBone(rig: THREE.Object3D, name: string) {
+  const bone = rig.getObjectByName(name);
+  if (!bone) throw new Error(`Repère Sims 4 introuvable : ${name}`);
+  return bone;
+}
+
+function rotateWorld(bone: THREE.Object3D, worldRotation: THREE.Quaternion) {
+  bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(worldRotation));
+  bone.updateWorldMatrix(false, true);
+}
+
+function placeWorld(bone: THREE.Object3D, position: THREE.Vector3) {
+  bone.position.copy(bone.parent!.worldToLocal(position.clone()));
+  bone.updateWorldMatrix(false, true);
+}
+
+/** Preserve segment lengths and the sampled bend direction while reaching the weighted endpoint. */
+export function solveLimb([upper, lower, end]: Limb, target: Target, useSourceAxes: boolean) {
+  const base = upper.getWorldPosition(new THREE.Vector3());
+  const joint = lower.getWorldPosition(new THREE.Vector3());
+  const tip = end.getWorldPosition(new THREE.Vector3());
+  const upperLength = base.distanceTo(joint);
+  const lowerLength = joint.distanceTo(tip);
+  const goal = tip.clone().lerp(target.position, target.weight);
+  const direction = goal.sub(base);
+  if (!direction.lengthSq()) direction.copy(tip).sub(base);
+  const distance = THREE.MathUtils.clamp(direction.length(), Math.abs(upperLength - lowerLength), upperLength + lowerLength);
+  if (!distance || !upperLength || !lowerLength) return;
+  direction.normalize();
+  const along = (upperLength ** 2 + distance ** 2 - lowerLength ** 2) / (2 * distance);
+  const height = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
+  const bend = joint.clone().sub(base);
+  bend.addScaledVector(direction, -bend.dot(direction));
+  if (bend.lengthSq() <= Number.EPSILON) {
+    bend.crossVectors(direction, Math.abs(direction.y) < Math.SQRT1_2 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0));
+  }
+  const newJoint = base.clone().addScaledVector(direction, along).addScaledVector(bend.normalize(), height);
+  const newTip = base.clone().addScaledVector(direction, distance);
+  const endRotation = end.getWorldQuaternion(new THREE.Quaternion());
+  const goalRotation = !useSourceAxes && target.sourceRotation
+    ? target.rotation.clone().multiply(target.sourceRotation.clone().invert()).multiply(endRotation)
+    : target.rotation;
+  endRotation.slerp(goalRotation, target.weight);
+  const delta = new THREE.Quaternion().setFromUnitVectors(joint.sub(base).normalize(), newJoint.clone().sub(base).normalize());
+  rotateWorld(upper, delta.multiply(upper.getWorldQuaternion(new THREE.Quaternion())));
+  const mid = lower.getWorldPosition(new THREE.Vector3());
+  delta.setFromUnitVectors(end.getWorldPosition(new THREE.Vector3()).sub(mid).normalize(), newTip.sub(mid).normalize());
+  rotateWorld(lower, delta.multiply(lower.getWorldQuaternion(new THREE.Quaternion())));
+  rotateWorld(end, endRotation);
+}
+
+interface PoseLayer {
+  clip: string;
+  time: number;
+  weight: number;
+}
+
+function bindTrack(rig: THREE.Object3D, path: string, tracks: Map<string, THREE.KeyframeTrack>) {
+  const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(path);
+  const bone = rig.getObjectByName(nodeName);
+  if (!bone) return; // A model can omit optional facial bones present in the source clip.
+  const interpolants = new Map(Array.from(tracks, ([name, track]) => [name, track.InterpolantFactoryMethodLinear()]));
+  if (propertyName === 'quaternion') {
+    const rest = bone.quaternion.toArray();
+    const next = new THREE.Quaternion();
+    return (layers: PoseLayer[]) => {
+      const first = layers[0];
+      bone.quaternion.fromArray(interpolants.get(first.clip)?.evaluate(first.time) ?? rest);
+      const second = layers[1];
+      if (second) bone.quaternion.slerp(next.fromArray(interpolants.get(second.clip)?.evaluate(second.time) ?? rest), second.weight);
+    };
+  }
+  if (propertyName === 'position' || propertyName === 'scale') {
+    const property = bone[propertyName];
+    const rest = property.toArray();
+    const next = new THREE.Vector3();
+    return (layers: PoseLayer[]) => {
+      const first = layers[0];
+      property.fromArray(interpolants.get(first.clip)?.evaluate(first.time) ?? rest);
+      const second = layers[1];
+      if (second) property.lerp(next.fromArray(interpolants.get(second.clip)?.evaluate(second.time) ?? rest), second.weight);
+    };
+  }
+  throw new Error(`Propriété de piste ASM non prise en charge : ${path}`);
+}
+
+export class CuddleActorPose {
+  readonly pelvis: THREE.Object3D;
+  private readonly limbs: Limb[];
+  private readonly bindings: ((layers: PoseLayer[]) => void)[];
+
+  constructor(readonly rig: THREE.Object3D, private readonly clips: Record<string, THREE.AnimationClip>, private readonly isAurig: boolean) {
+    const bone = (name: string) => isAurig ? name : resolveTargetBoneName(rig, name) ?? name;
+    this.pelvis = getBone(rig, bone(isAurig ? 'b__Pelvis__' : 'Hips'));
+    this.limbs = CHAINS.map(([sims, mixamo]) => (isAurig ? sims : mixamo).map(name => getBone(rig, bone(name))) as Limb);
+    const tracks = new Map<string, Map<string, THREE.KeyframeTrack>>();
+    for (const [clipName, clip] of Object.entries(clips)) {
+      for (const track of clip.tracks) {
+        let binding = tracks.get(track.name);
+        if (!binding) {
+          binding = new Map();
+          tracks.set(track.name, binding);
+        }
+        binding.set(clipName, track);
+      }
+    }
+    const adjustedBones = [this.pelvis, ...this.limbs.flat()];
+    if (isAurig) adjustedBones.push(getBone(rig, 'b__ROOT_bind__'));
+    // IK can modify an axis that lacks a track. Include its rest value in the next sample.
+    for (const bone of adjustedBones) {
+      for (const property of ['position', 'quaternion']) {
+        const path = `${bone.name}.${property}`;
+        if (!tracks.has(path)) tracks.set(path, new Map());
+      }
+    }
+    this.bindings = Array.from(tracks, ([path, binding]) => bindTrack(rig, path, binding))
+      .filter(binding => binding !== undefined);
+  }
+
+  sample(role: SimRole, frame: AsmFrame[]) {
+    const layers = frame.map(layer => {
+      const controller = layer.variant.controllers[role];
+      return {
+        clip: controller.clip,
+        time: clipTime(controller, layer.time, this.clips[controller.clip].duration),
+        weight: layer.weight,
+      };
+    });
+    for (const write of this.bindings) write(layers);
+    this.rig.updateWorldMatrix(true, true);
+  }
+
+  placePelvis(position: THREE.Vector3, rotation: THREE.Quaternion) {
+    placeWorld(this.pelvis, position);
+    rotateWorld(this.pelvis, rotation.clone().multiply(this.pelvis.getWorldQuaternion(new THREE.Quaternion())));
+  }
+
+  reach(targets: Map<number, Target>) {
+    for (const [chain, target] of targets) {
+      solveLimb(this.limbs[chain], target, this.isAurig);
+    }
+  }
+
+  captureEndRotations(targets: Map<number, Target>) {
+    for (const [chain, target] of targets) {
+      target.sourceRotation = this.limbs[chain][2].getWorldQuaternion(new THREE.Quaternion());
+    }
+  }
+}
+
+function applyBedPose(root: THREE.Object3D, player: CuddlePlayer) {
+  for (const rest of player.assets.asm.bed.bones) {
+    if (!player.frame.some(({ variant }) => variant.bedTrack.status === 'available' && variant.bedTrack.tracks[rest.name])) continue;
+    const pos = new THREE.Vector3(...rest.pos);
+    const rot = new THREE.Quaternion(...rest.quat);
+    const scale = new THREE.Vector3(...rest.scale);
+    // There are at most two layers, with the older sampled pose first.
+    for (const layer of player.frame) {
+      const track = layer.variant.bedTrack;
+      const keys = track.status === 'available' ? track.tracks[rest.name] : undefined;
+      const duration = track.duration ?? 0;
+      const tick = track.status === 'available' ? clipTime(layer.variant.controllers.bed, layer.time, duration) / track.tickDuration : 0;
+      const weight = layer === player.frame[0] ? 1 : layer.weight;
+      pos.lerp(keys?.positions.length ? sample(keys.positions, tick, linear) : new THREE.Vector3(...rest.pos), weight);
+      rot.slerp(keys?.rotations.length ? sample(keys.rotations, tick, slerp) : new THREE.Quaternion(...rest.quat), weight);
+      scale.lerp(keys?.scales.length ? sample(keys.scales, tick, linear) : new THREE.Vector3(...rest.scale), weight);
+    }
+    const node = getBone(root, rest.name);
+    node.position.copy(pos);
+    node.quaternion.copy(rot);
+    node.scale.copy(scale);
+  }
+  root.updateWorldMatrix(true, true);
+}
+
+interface Placement {
+  pelvis: THREE.Vector3;
+  rotation: THREE.Quaternion;
+  targets: Map<number, Target>;
+}
+
+export class CuddlePose {
+  private readonly bed = new THREE.Group();
+  private readonly source: Record<SimRole, CuddleActorPose>;
+  private frame: AsmFrame[] | undefined;
+  private placements?: Record<SimRole, Placement>;
+
+  constructor(private readonly player: CuddlePlayer) {
+    const nodes = player.assets.asm.bed.bones.map(bone => {
+      const node = new THREE.Bone();
+      node.name = bone.name;
+      node.position.fromArray(bone.pos);
+      node.quaternion.fromArray(bone.quat);
+      node.scale.fromArray(bone.scale);
+      return node;
+    });
+    player.assets.asm.bed.bones.forEach((bone, index) => {
+      (nodes[bone.parent] ?? this.bed).add(nodes[index]);
+    });
+    this.bed.scale.setScalar(CM_PER_METRE);
+    const makeActor = () => {
+      const rig = player.assets.aurigRig.clone();
+      rig.scale.setScalar(CM_PER_METRE);
+      return new CuddleActorPose(rig, player.assets.aurig, true);
+    };
+    this.source = { x: makeActor(), y: makeActor() };
+  }
+
+  sample() {
+    const player = this.player;
+    if (this.frame === player.frame && this.placements) return this.placements;
+    this.frame = player.frame;
+    resetBedPose(this.bed, player);
+    applyBedPose(this.bed, player);
+    const bedRef = getBone(this.bed, player.assets.asm.bedIKRef.bone);
+
+    const rawPelvis = {} as Record<SimRole, THREE.Quaternion>;
+    for (const role of SIM_ROLES) {
+      const rig = this.source[role].rig;
+      // The CLIP header describes the Sim's origin relative to the ASM namespace.
+      rig.position.set(0, 0, 0);
+      rig.quaternion.identity();
+      for (const [index, layer] of this.frame.entries()) {
+        const controller = layer.variant.controllers[role];
+        const weight = index === 0 ? 1 : layer.weight;
+        rig.position.lerp(bedRef.localToWorld(new THREE.Vector3(...controller.offsetPosition)), weight);
+        rig.quaternion.slerp(bedRef.getWorldQuaternion(new THREE.Quaternion()).multiply(
+          new THREE.Quaternion(...controller.offsetRotation).normalize()), weight);
+      }
+      this.source[role].sample(role, this.frame);
+      rawPelvis[role] = rig.quaternion.clone().invert().multiply(
+        this.source[role].pelvis.getWorldQuaternion(new THREE.Quaternion()),
+      );
+    }
+
+    const readTargets = (role: SimRole, rootOnly: boolean) => {
+      const targets = new Map<number, Target>();
+      for (const layer of player.frame) {
+        const controller = layer.variant.controllers[role];
+        const tick = clipTime(controller, layer.time, controller.duration) / controller.tickDuration;
+        for (const contact of controller.contacts) {
+          if ((contact.chain === 4) !== rootOnly || !contact.weights.length) continue;
+          const weight = sample(contact.weights, tick, THREE.MathUtils.lerp) * layer.weight;
+          if (weight <= 0) continue;
+          const parent = contact.actor === 'bedIKRef' ? getBone(this.bed, contact.bone) :
+            getBone(this.source[contact.actor].rig, contact.bone);
+          const position = parent.localToWorld(sample(contact.positions, tick, linear));
+          const rotation = parent.getWorldQuaternion(new THREE.Quaternion()).multiply(sample(contact.rotations, tick, slerp));
+          const existing = targets.get(contact.chain);
+          if (existing) {
+            existing.weight += weight;
+            existing.position.lerp(position, weight / existing.weight);
+            existing.rotation.slerp(rotation, weight / existing.weight);
+          } else targets.set(contact.chain, { position, rotation, weight });
+        }
+      }
+      for (const target of targets.values()) target.weight = Math.min(1, target.weight);
+      return targets;
+    };
+
+    for (const role of SIM_ROLES) {
+      const target = readTargets(role, true).get(4);
+      if (!target) continue;
+      const bind = getBone(this.source[role].rig, 'b__ROOT_bind__');
+      placeWorld(bind, bind.getWorldPosition(new THREE.Vector3()).lerp(target.position, target.weight));
+      rotateWorld(bind, bind.getWorldQuaternion(new THREE.Quaternion()).slerp(target.rotation, target.weight));
+    }
+
+    const place = (role: SimRole) => ({
+      pelvis: this.source[role].pelvis.getWorldPosition(new THREE.Vector3()),
+      rotation: this.source[role].pelvis.getWorldQuaternion(new THREE.Quaternion()).multiply(rawPelvis[role].invert()),
+      targets: readTargets(role, false),
+    });
+    this.placements = { x: place('x'), y: place('y') };
+    for (const role of SIM_ROLES) this.source[role].captureEndRotations(this.placements[role].targets);
+    return this.placements;
+  }
+}
+
+function resetBedPose(bed: THREE.Object3D, player: CuddlePlayer) {
+  for (const rest of player.assets.asm.bed.bones) {
+    const node = getBone(bed, rest.name);
+    node.position.fromArray(rest.pos);
+    node.quaternion.fromArray(rest.quat);
+    node.scale.fromArray(rest.scale);
+  }
+}
+
+export function sampleCuddleBed(bed: THREE.Object3D, player: CuddlePlayer) {
+  resetBedPose(bed, player);
+  applyBedPose(bed, player);
+}

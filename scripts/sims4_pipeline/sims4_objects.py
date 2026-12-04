@@ -23,7 +23,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from sims4_formats import COMP_NONE, COMP_ZLIB, DBPFArchive, discover_sims4_dir
+from sims4_formats import COMP_NONE, COMP_ZLIB, DBPFArchive, Sims4Rig, discover_sims4_dir
 from sims4_textures import decode_dst_rgba, rgba_to_png_bytes
 
 TYPE_OBJD = 0xC0DB5AE7
@@ -320,6 +320,7 @@ def export_modl_to_glb(
     asset_lookup: Dict[Tuple[int, int], Tuple[str, int, int, int]],
     modl_loc: Tuple[str, int, int, int],
     out_path: Path,
+    rig: Optional[Sims4Rig] = None,
 ) -> int:
     modl_buf = read_blob(pkg_handles, s4_dir, modl_loc)
     _, ext_tgis, chunks = _read_rcol(modl_buf)
@@ -344,6 +345,7 @@ def export_modl_to_glb(
 
     decoded_ibufs: Dict[int, np.ndarray] = {}
     primitives_data: List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[int], Tuple[float, float, float, float]]] = []
+    skin_data = []
     # Keep track of unique diffuse DST textures
     png_cache: Dict[int, int] = {}
     images_png: List[bytes] = []
@@ -365,6 +367,7 @@ def export_modl_to_glb(
         return idx
 
     for _ in range(mesh_count):
+        subset = off + 4
         sl, = struct.unpack_from("<I", mlod, off)
         _, mat_ref, vr_ref, vb_ref, ib_ref, flg, strm, _sv_u, sidx, _mvi, vc, pc = struct.unpack_from("<12I", mlod, off + 4)
         off += 4 + sl
@@ -442,6 +445,25 @@ def export_modl_to_glb(
 
         img_idx = get_image_idx(diffuse_inst)
         primitives_data.append((pos, nrm, uv0, sub_idx.copy(), img_idx, diffuse_col))
+        if rig is not None:
+            joint_count, = struct.unpack_from("<I", mlod, subset + 76)
+            if joint_count:
+                # The MLOD subset stores its own palette of RIG bone hashes.
+                hashes = struct.unpack_from(f"<{joint_count}I", mlod, subset + 80)
+                index_offset, = (foff for usage, _, fmt, foff in fields if usage == 3 and fmt == 4)
+                weight_offset, = (foff for usage, _, fmt, foff in fields if usage == 4 and fmt == 8)
+                palette = np.array([rig.index_by_hash[h] for h in hashes], dtype="<u2")
+                weights = vraw[:, weight_offset:weight_offset + 4].astype(np.float32)
+                joints = palette[vraw[:, index_offset:index_offset + 4]]
+                totals = weights.sum(axis=1, keepdims=True)
+                if np.any(totals == 0):
+                    raise ValueError("MLOD skin vertex has no joint weight")
+                weights /= totals
+            else:
+                joints = np.full((vc, 4), rig.index_by_name["b__ROOT__"], dtype="<u2")
+                weights = np.zeros((vc, 4), dtype=np.float32)
+                weights[:, 0] = 1
+            skin_data.append((joints, weights))
 
     if not primitives_data:
         raise ValueError("MODL yielded 0 visible mesh primitives")
@@ -466,7 +488,7 @@ def export_modl_to_glb(
 
     gltf_images = [{"bufferView": append_bytes(png), "mimeType": "image/png"} for png in images_png]
 
-    for pos, nrm, uv0, sub_idx, img_idx, diff_col in primitives_data:
+    for primitive_index, (pos, nrm, uv0, sub_idx, img_idx, diff_col) in enumerate(primitives_data):
         p_acc = len(accessors)
         accessors.append({
             "bufferView": append_bytes(pos.astype("<f4").tobytes(), 34962),
@@ -516,6 +538,40 @@ def export_modl_to_glb(
             "material": mat_idx,
             "mode": 4,
         })
+        if rig is not None:
+            joints, weights = skin_data[primitive_index]
+            for name, array, component in (("JOINTS_0", joints, 5123), ("WEIGHTS_0", weights, 5126)):
+                primitives[-1]["attributes"][name] = len(accessors)
+                accessors.append({"bufferView": append_bytes(array.tobytes(), 34962),
+                                  "componentType": component, "count": len(pos), "type": "VEC4"})
+
+    nodes = [{"name": "Sims4_Object", "mesh": 0}]
+    roots = [0]
+    skins = []
+    if rig is not None:
+        # SKIN contains inverse bind matrices as three rows of four floats.
+        skin_chunk, = (chunk for chunk in chunks if chunk[:4] == b"SKIN")
+        count, = struct.unpack_from("<I", skin_chunk, 8)
+        hashes = struct.unpack_from(f"<{count}I", skin_chunk, 12)
+        inverse_binds = np.repeat(np.eye(4, dtype="<f4")[None, :, :], len(rig.bones), axis=0)
+        for i, bone_hash in enumerate(hashes):
+            bone_index = rig.index_by_hash.get(bone_hash)
+            if bone_index is None:
+                # The shared SKIN table contains slots unused by this model's vertex palettes.
+                continue
+            inverse_binds[bone_index, :3] = np.frombuffer(
+                skin_chunk, dtype="<f4", count=12, offset=12 + count * 4 + i * 48,
+            ).reshape(3, 4)
+        for bone in rig.bones:
+            nodes.append({"name": bone.name, "translation": bone.pos, "rotation": bone.quat, "scale": bone.scale})
+            if bone.parent == -1:
+                roots.append(bone.index + 1)
+            else:
+                nodes[bone.parent + 1].setdefault("children", []).append(bone.index + 1)
+        skins.append({"joints": list(range(1, len(nodes))), "inverseBindMatrices": len(accessors)})
+        nodes[0]["skin"] = 0
+        accessors.append({"bufferView": append_bytes(inverse_binds.transpose(0, 2, 1).tobytes()),
+                          "componentType": 5126, "count": len(rig.bones), "type": "MAT4"})
 
     while len(bin_buf) % 4 != 0:
         bin_buf.append(0)
@@ -523,14 +579,16 @@ def export_modl_to_glb(
     gltf_json: Dict = {
         "asset": {"version": "2.0", "generator": "room-3d Sims4 object extractor"},
         "scene": 0,
-        "scenes": [{"name": "Scene", "nodes": [0]}],
-        "nodes": [{"name": "Sims4_Object", "mesh": 0}],
+        "scenes": [{"name": "Scene", "nodes": roots}],
+        "nodes": nodes,
         "meshes": [{"name": "Sims4_Object", "primitives": primitives}],
         "materials": materials,
         "accessors": accessors,
         "bufferViews": buffer_views,
         "buffers": [{"byteLength": len(bin_buf)}],
     }
+    if skins:
+        gltf_json["skins"] = skins
     if gltf_images:
         gltf_json["images"] = gltf_images
         gltf_json["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]

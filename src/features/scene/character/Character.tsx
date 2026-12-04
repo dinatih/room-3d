@@ -163,6 +163,7 @@ export function Character({
   isActive,
   isPreview = false,
   previewPlayback,
+  previewRig,
   previewMorph,
   previewOutfit,
   characterIndex = 0,
@@ -233,6 +234,11 @@ export function Character({
   const navigationEnabled = useNavigationEnabled();
   const renderId = instanceId ?? (isPreview ? `${id}:preview` : !navigationEnabled ? `${id}:zone-preview` : id);
   const { scene } = useGLTFClone(modelPath, isGridPartner);
+  useEffect(() => {
+    if (!isPreview || !previewRig) return;
+    previewRig(scene);
+    return () => previewRig(null);
+  }, [isPreview, previewRig, scene]);
   const charLabel = name || (isNPC ? `PNJ (${id})` : `Personnage (${id})`);
 
   useLayoutEffect(() => {
@@ -915,6 +921,7 @@ export function Character({
       if (navigationEnabled && !isPreview) delete cameraState.headPositions[id];
       return;
     }
+    if (isPreview && previewRig) return;
 
     // Effet dynamique LGBT+
     if (variant === 'lgbta' && parts.lgbtaHairMaterials.length > 0) {
