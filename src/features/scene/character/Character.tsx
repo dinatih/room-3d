@@ -164,6 +164,7 @@ export function Character({
   isPreview = false,
   previewPlayback,
   previewRig,
+  renderPreviewSkin,
   previewMorph,
   previewOutfit,
   characterIndex = 0,
@@ -1497,7 +1498,9 @@ export function Character({
       )}
 
       <group ref={animOriginRef}>
-        <primitive ref={modelRef} object={scene} />
+        <primitive ref={modelRef} object={scene}>
+          {isPreview && renderPreviewSkin?.(scene)}
+        </primitive>
       </group>
 
       {agentEnabled && laundryBag !== 'hook' && <Suspense fallback={null}>
@@ -1589,7 +1592,7 @@ export function Character({
         <CharacterBaseballCap attachTo={headBone} />
       )}
 
-      {headRefBone && haircut !== 'original' && (
+      {!renderPreviewSkin && headRefBone && haircut !== 'original' && (
         <Suspense fallback={null}>
           <Wig
             id={haircut.replace('hair_', '')}

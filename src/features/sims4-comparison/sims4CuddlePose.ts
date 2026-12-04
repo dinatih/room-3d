@@ -20,6 +20,7 @@ export interface Target {
   rotation: THREE.Quaternion;
   weight: number;
   sourceRotation?: THREE.Quaternion;
+  bend?: THREE.Vector3;
 }
 
 export function sample<T, U>(keys: Keys<T>, tick: number, mix: (a: T, b: T, fraction: number) => U): U {
@@ -69,8 +70,12 @@ export function solveLimb([upper, lower, end]: Limb, target: Target, useSourceAx
   direction.normalize();
   const along = (upperLength ** 2 + distance ** 2 - lowerLength ** 2) / (2 * distance);
   const height = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
-  const bend = joint.clone().sub(base);
+  const bend = target.bend?.clone() ?? joint.clone().sub(base);
   bend.addScaledVector(direction, -bend.dot(direction));
+  if (target.bend && bend.lengthSq() <= Number.EPSILON) {
+    bend.copy(joint).sub(base);
+    bend.addScaledVector(direction, -bend.dot(direction));
+  }
   if (bend.lengthSq() <= Number.EPSILON) {
     bend.crossVectors(direction, Math.abs(direction.y) < Math.SQRT1_2 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0));
   }
@@ -131,7 +136,7 @@ export class CuddleActorPose {
   private readonly restAxes = new Map<string, THREE.Quaternion>();
   private rigOrigin?: { position: THREE.Vector3; rotation: THREE.Quaternion };
 
-  constructor(readonly rig: THREE.Object3D, private readonly clips: Record<string, THREE.AnimationClip>, private readonly isAurig: boolean) {
+  constructor(readonly rig: THREE.Object3D, private readonly clips: Record<string, THREE.AnimationClip>, readonly isAurig: boolean) {
     const bone = (name: string) => isAurig ? name : resolveTargetBoneName(rig, name) ?? name;
     this.pelvis = getBone(rig, bone(isAurig ? 'b__Pelvis__' : 'Hips'));
     this.limbs = CHAINS.map(([sims, mixamo]) => (isAurig ? sims : mixamo).map(name => getBone(rig, bone(name))) as Limb);
@@ -201,9 +206,19 @@ export class CuddleActorPose {
     }
   }
 
-  captureEndRotations(targets: Map<number, Target>) {
+  captureLimbAxes(targets: Map<number, Target>, sourceTargets: Map<number, Target>) {
     for (const [chain, target] of targets) {
-      target.sourceRotation = this.limbs[chain][2].getWorldQuaternion(new THREE.Quaternion());
+      const [upper, lower, end] = this.limbs[chain];
+      target.sourceRotation = end.getWorldQuaternion(new THREE.Quaternion());
+      const sourceTarget = sourceTargets.get(chain);
+      if (chain >= 2 || !sourceTarget) continue;
+      // Use the source elbow plane for the embrace. A retargeted FK elbow
+      // can otherwise keep the wrist on target while taking the wrong route.
+      const shoulder = upper.getWorldPosition(new THREE.Vector3());
+      const wrist = end.getWorldPosition(new THREE.Vector3()).lerp(sourceTarget.position, sourceTarget.weight);
+      const axis = wrist.sub(shoulder).normalize();
+      const bend = lower.getWorldPosition(new THREE.Vector3()).sub(shoulder);
+      target.bend = bend.addScaledVector(axis, -bend.dot(axis));
     }
   }
 
@@ -356,7 +371,7 @@ export class CuddlePose {
             if (layer.variant.bedTrack.status !== 'available') position.z += this.pillowOffset;
           }
           const rotation = parent.getWorldQuaternion(new THREE.Quaternion()).multiply(sample(contact.rotations, tick, slerp));
-          if (actors && contact.actor !== 'bedIKRef') {
+          if (actors && contact.actor !== 'bedIKRef' && !actors[contact.actor].isAurig) {
             actors[contact.actor].transferContact(this.source[contact.actor], parent, position, rotation);
           }
           const existing = targets.get(contact.chain);
@@ -389,7 +404,7 @@ export class CuddlePose {
         targets: actors => {
           if (!actors) return sourceTargets;
           const targets = readTargets(role, false, actors);
-          source.captureEndRotations(targets);
+          if (!actors[role].isAurig) source.captureLimbAxes(targets, sourceTargets);
           return targets;
         },
       };

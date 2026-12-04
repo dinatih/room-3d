@@ -20,7 +20,7 @@ export function Sims4CuddleCard({
 }: CuddleCardProps & {
   wireframe: boolean;
   showBed: boolean;
-  aurig: boolean;
+  aurig: boolean | 'y';
   fitBed?: boolean;
   children: (register: RegisterRigs) => ReactNode;
 }) {
@@ -45,13 +45,17 @@ export function Sims4CuddleCard({
   useEffect(() => {
     if (!x || !y) return;
     let active = true;
-    const libraries = aurig ? null : { x: acquireAnimationLibrary(x), y: acquireAnimationLibrary(y) };
+    const libraries = {
+      x: aurig === true ? null : acquireAnimationLibrary(x),
+      y: aurig ? null : acquireAnimationLibrary(y),
+    };
     const prepare = async (role: SimRole, rig: THREE.Object3D) => {
-      if (!libraries) return new CuddleActorPose(rig, player.assets.aurig, true);
+      const library = libraries[role];
+      if (!library) return new CuddleActorPose(rig, player.assets.aurig, true);
       const clips = await Promise.all(player.variants.map(async variant => {
         const name = variant.controllers[role].clip;
         const path = getSims4CacheMixamoPath(name);
-        const clip = await libraries[role].prepare(path, path, player.assets.mixamo[name]);
+        const clip = await library.prepare(path, path, player.assets.mixamo[name]);
         return [name, clip] as const;
       }));
       return new CuddleActorPose(rig, Object.fromEntries(clips), false);
@@ -67,7 +71,7 @@ export function Sims4CuddleCard({
       active = false;
       for (const role of SIM_ROLES) {
         actors.current?.[role].restoreRigOrigin();
-        libraries?.[role].release();
+        libraries[role]?.release();
       }
       actors.current = null;
     };
@@ -94,9 +98,9 @@ export function Sims4CuddleCard({
         for (const role of SIM_ROLES) {
           pair[role].sample(role, frame);
           const { pelvis, rootBind, rotation } = placement[role];
-          pair[role].placePelvis(aurig ? pelvis : rootBind, rotation);
+          pair[role].placePelvis(pair[role].isAurig ? pelvis : rootBind, rotation);
         }
-        const targets = SIM_ROLES.map(role => placement[role].targets(aurig ? undefined : pair));
+        const targets = SIM_ROLES.map(role => placement[role].targets(aurig === true ? undefined : pair));
         for (const [index, role] of SIM_ROLES.entries()) {
           pair[role].reach(targets[index]);
         }

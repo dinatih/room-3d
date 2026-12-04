@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type * as THREE from 'three';
 import type { LaraVariant } from '../LaraVariants';
 import type { CharacterConfig } from '../characterConfig';
@@ -33,6 +34,7 @@ export interface CharacterGroupProps {
 }
 
 export interface CharacterProps extends CharacterGroupProps {
+  renderPreviewSkin?: (rig: THREE.Object3D) => ReactNode;
   gridPosition?: { x: number; y: number; z: number };
   id: string;
   name: string;

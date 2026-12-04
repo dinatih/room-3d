@@ -17,6 +17,7 @@ import {
 } from '../scene/characterConfig';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState, type Sims4PoseSample } from './Sims4ReferenceCharacter';
+import { Sims4StudioSkin } from './Sims4StudioSkin';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
@@ -294,7 +295,7 @@ function ComparisonActors({
   cuddle: CuddleCardProps | null;
   wireframe: boolean;
   showBed: boolean;
-  aurig?: boolean;
+  aurig?: boolean | 'y';
   fitBed?: boolean;
   children: (register?: RegisterRigs) => ReactNode;
 }) {
@@ -325,6 +326,8 @@ function StudioCardBody({
   cuddle,
   objectKey = null,
   objectScale = 100,
+  simsSkins,
+  simsPartner,
 }: {
   model: CharacterConfig;
   instanceId: string;
@@ -343,6 +346,9 @@ function StudioCardBody({
   cuddle: CuddleCardProps | null;
   objectKey?: string | null;
   objectScale?: number;
+  simsSkins?: { x: string; y: string };
+  simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
+    'glbPath' | 'animationName' | 'playing' | 'speed' | 'seekTime' | 'seekVersion' | 'showSkeleton'>;
 }) {
   // Hide Lara weapons/holsters cleanly so hand & finger animations are unobstructed
   const outfit = useMemo<PreviewOutfit>(
@@ -350,7 +356,7 @@ function StudioCardBody({
     [wireframe]
   );
 
-  const isDuo = Boolean(partnerModel && partnerAnim);
+  const isDuo = Boolean(simsPartner || (partnerModel && partnerAnim));
   const separateDuo = isDuo && !duoHasObject;
   const leadPos: [number, number, number] = separateDuo
     ? [0, 0, -duoDistanceCm / 2]
@@ -364,7 +370,7 @@ function StudioCardBody({
     <NavigationEnabledContext.Provider value={false}>
       <CharacterRuntimeProvider isPreview framePriority={-1}>
         <Suspense fallback={null}>
-          <ComparisonActors cuddleActive={cuddleActive} cuddle={cuddle} wireframe={wireframe} showBed={Boolean(objectKey)}>
+          <ComparisonActors cuddleActive={cuddleActive} cuddle={cuddle} wireframe={wireframe} showBed={Boolean(objectKey)} aurig={simsPartner ? 'y' : undefined}>
             {register => <>
               <Sims4BedSupport surface={bedSurface}>
                 <Character
@@ -372,13 +378,14 @@ function StudioCardBody({
                   variant={model.variant}
                   name={model.name}
                   modelPath={model.path}
-                  isLara={model.isLara !== false}
+                  isLara={!simsSkins && model.isLara !== false}
                   targetHeight={model.height}
                   isActive={false}
                   isPreview
                   isGridPartner
                   instanceId={instanceId}
                   previewRig={register?.x}
+                  renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.x} rig={rig} wireframe={wireframe} />)}
                   characterAnim={register ? undefined : characterAnim}
                   previewPlayback={playback}
                   previewOutfit={outfit}
@@ -389,14 +396,27 @@ function StudioCardBody({
                   previewRotationY={0}
                 />
               </Sims4BedSupport>
-              {isDuo && partnerModel && partnerAnim && (
+              {simsPartner ? (
+                <Sims4BedSupport surface={bedSurface}>
+                  <Sims4ReferenceCharacter
+                    {...simsPartner}
+                    animationName={register ? null : simsPartner.animationName}
+                    previewRig={register?.y}
+                    previewPlayback={playback}
+                    position={partnerPos}
+                    rotationY={partnerRotY}
+                    wireframe={wireframe}
+                    breastPhysics={false}
+                  />
+                </Sims4BedSupport>
+              ) : partnerModel && partnerAnim && (
                 <Sims4BedSupport surface={bedSurface}>
                   <Character
                     id={partnerModel.id}
                     variant={partnerModel.variant}
                     name={partnerModel.name}
                     modelPath={partnerModel.path}
-                    isLara={partnerModel.isLara !== false}
+                    isLara={!simsSkins && partnerModel.isLara !== false}
                     targetHeight={partnerModel.height}
                     isActive={false}
                     isPreview
@@ -404,6 +424,7 @@ function StudioCardBody({
                     instanceId={`${instanceId}-partner-${partnerModel.id}`}
                     characterAnim={register ? undefined : partnerAnim}
                     previewRig={register?.y}
+                    renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.y} rig={rig} wireframe={wireframe} />)}
                     previewPlayback={playback}
                     previewOutfit={outfit}
                     previewHaircut={
@@ -1619,6 +1640,51 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                 />
               </ComparisonCard>
             ))}
+            {duoPage && partnerSimsAnim && partnerProjectAnim && [false, true].map(mixed => {
+              const native = CHARACTERS[0];
+              const variant = SIMS4_REAL_VARIANTS[0];
+              const simsX = customOutfit ? getSims4CacheOutfitUrl(variant.id, customOutfit) : variant.glbPath;
+              const simsY = partnerOutfit ? getSims4CacheOutfitUrl(variant.id, partnerOutfit) : variant.glbPath;
+              return (
+                <ComparisonCard
+                  key={String(mixed)}
+                  title={mixed ? 'Lara Native × Sims 4 Standard' : 'Sims 4 Standard × Sims 4 Standard'}
+                  badge={mixed ? 'Native + auRig' : 'Native rig ×2'}
+                  footer={mixed ? 'X · Lara Native / Y · Sims 4 auRig' : 'X / Y · maillages Sims 4 sur le squelette Native'}
+                  cameraBus={cameraBus}
+                  projection={projection}
+                  showSkeleton={showSkeleton}
+                  selectedBone={selectedBone}
+                  onSelectBone={setSelectedBone}
+                  showRuler={false}
+                  rulerTargetHeightCm={native.height}
+                  rulerSimsHeightCm={restHeightCm}
+                >
+                  <StudioCardBody
+                    model={native}
+                    instanceId={mixed ? 'sims4-duo-mixed' : 'sims4-duo-native-skins'}
+                    characterAnim={projectAnim}
+                    playback={projectPlayback}
+                    wireframe={wireframe}
+                    partnerModel={mixed ? null : native}
+                    partnerAnim={partnerProjectAnim}
+                    simsSkins={mixed ? undefined : { x: simsX, y: simsY }}
+                    simsPartner={mixed ? {
+                      glbPath: simsY,
+                      animationName: partnerSimsAnim,
+                      playing, speed, seekTime: seekState.time, seekVersion: seekState.version, showSkeleton: false,
+                    } : undefined}
+                    duoDistanceCm={duoDistanceCm}
+                    duoHasObject={duoUsesSharedObject}
+                    bedPlacement={bedPlacement}
+                    bedSurface={contactSurface}
+                    cuddleActive={cuddle.active}
+                    cuddle={cuddle.interaction}
+                    objectKey={visibleObjectKey}
+                  />
+                </ComparisonCard>
+              );
+            })}
           </div>
         </section>
       </div>
