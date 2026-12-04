@@ -568,12 +568,18 @@ export function Sims4Comparison() {
       bedPlacement.centerX = -100 * poses.reduce((sum, pose) => sum + pose.pelvisX, 0) / poses.length;
       bedPlacement.z = DOUBLE_BED_PILLOW_Z_CM - 100 * poses.reduce((sum, pose) => sum + pose.headZ, 0) / poses.length;
     }
-    if (partnerSimsAnim && partnerPoseSample &&
-        Math.round(leadPoseSample.pelvisX * 100) === Math.round(partnerPoseSample.pelvisX * 100)) {
-      const faceToFace = Math.abs(leadPoseSample.forwardX) > 0.2 && Math.abs(partnerPoseSample.forwardX) > 0.2
-        && leadPoseSample.forwardX * partnerPoseSample.forwardX < 0;
-      const leadOnRight = faceToFace ? leadPoseSample.forwardX < 0 : simsAnim.endsWith('_y');
-      bedPlacement.leadX = leadOnRight ? DOUBLE_BED_SIDE_CM : -DOUBLE_BED_SIDE_CM;
+    if (partnerSimsAnim && partnerPoseSample) {
+      const leadX = leadPoseSample.pelvisX * 100;
+      const partnerX = partnerPoseSample.pelvisX * 100;
+      if (Math.round(leadX) === Math.round(partnerX)) {
+        const faceToFace = Math.abs(leadPoseSample.forwardX) > 0.2 && Math.abs(partnerPoseSample.forwardX) > 0.2
+          && leadPoseSample.forwardX * partnerPoseSample.forwardX < 0;
+        const leadOnRight = faceToFace ? leadPoseSample.forwardX < 0 : simsAnim.endsWith('_y');
+        bedPlacement.leadX = leadOnRight ? DOUBLE_BED_SIDE_CM : -DOUBLE_BED_SIDE_CM;
+      } else if (simsAnim.startsWith('a2a_bed_cuddle_')) {
+        // Exchange the authored bed sides so cuddle partners turn toward each other.
+        bedPlacement.leadX = partnerX - leadX;
+      }
     }
   }
   const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject;
