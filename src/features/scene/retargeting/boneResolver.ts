@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BONE_SYNONYMS } from './boneMappings';
+import { SIMS4_BONE_NAMES } from './sims4BoneNames';
 
 export function resolveTargetFingerBoneName(targetInstance: THREE.Object3D, side: string, type: string, segment: string): string | null {
   const sideChar = side.charAt(0).toLowerCase();
@@ -55,6 +56,12 @@ export function resolveTargetBoneName(targetInstance: THREE.Object3D, baseName: 
     if ((node as THREE.Bone).isBone && node.name.replace(/^mixamorig[:_]?/i, '').toLowerCase() === baseName.toLowerCase()) exact = node.name;
   });
   if (exact) { instanceCache.set(cacheKey, exact); return exact; }
+
+  const sims4Bone = SIMS4_BONE_NAMES[baseName];
+  if (sims4Bone && (targetInstance.getObjectByName(sims4Bone) as THREE.Bone | undefined)?.isBone) {
+    instanceCache.set(cacheKey, sims4Bone);
+    return sims4Bone;
+  }
 
   const baseNameLower = baseName.toLowerCase();
   if (baseNameLower.includes('hair') || baseNameLower.includes('ponytail')) {

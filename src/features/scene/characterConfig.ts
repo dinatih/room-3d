@@ -22,6 +22,11 @@ const astraName = 'lara-GPT-6.2-Astra xhigh';
 export const LARA_ASTRA: CharacterConfig = { id: astraName, name: astraName, emoji: '🧍‍♀️', color: '#be8c70', path: `characters/lara/${astraName}.glb`, pos: [0, 0, 0], rot: 0, height: 173.4, isLara: false };
 export const LARA_GEMINI_4_NEON_XHIGHT_MKA: CharacterConfig = { id: 'lara-gemini-4-neon-xhight-mka', name: 'lara-gemini-4-neon-xhight-mka', emoji: '🧍‍♀️', color: '#d49a79', path: 'characters/lara/lara-gemini-4-neon-xhight-mka.glb', pos: [0, 0, 0], rot: 0, height: 173.4, isLara: false };
 
+export const SIMS4_STANDARD: CharacterConfig = {
+  id: 'sims4-standard', name: 'Sims 4 Standard', emoji: '💎', color: '#22c55e',
+  path: 'models/sims4_real_sim.glb', pos: [0, 0, 0], rot: 0, height: 184.3, isLara: false,
+};
+
 export const CHARACTERS: CharacterConfig[] = [
   // 12 stylized Laras (positions et animations gérées par l'IA sur leur zone d'action)
   { id: 'native',   name: 'Native',   emoji: '🥇', color: '#aaaaaa',  path: 'characters/lara/lara_native.glb', pos: [0, 0, 0], rot: 0, variant: 'native',   height: 173.4 },
@@ -47,6 +52,7 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'curious_skeleton',  name: 'Skeleton bis',      emoji: '🦴', color: '#dcdde1', path: 'characters/curious_skeleton/curious_skeleton.glb',   pos: [0, 0, 0], rot: 0, variant: 'native', height: 175.0, isLara: false },
   { id: 'skeleton',          name: 'Skeleton',              emoji: '💀', color: '#e0e0e0', path: 'characters/skeleton/skeleton.glb',                   pos: [0, 0, 0], rot: 0, variant: 'native', height: 175.0, isLara: false },
   { id: 'mannequin', name: 'Mannequin',             emoji: '🧍', color: '#888888', path: 'characters/mannequin/mannequin.glb', pos: [0, 0, 0], rot: 0, variant: 'native', height: 176.9, isLara: false },
+  SIMS4_STANDARD,
   LARA_ASTRA,
   LARA_GEMINI_4_NEON_XHIGHT_MKA,
   { id: 'alex',      name: 'Alex',                  emoji: '🧢', color: '#4a90e2', path: 'characters/alex/alex.glb',           pos: [0, 0, 0], rot: 0, variant: 'native', height: 177.7, isLara: false },

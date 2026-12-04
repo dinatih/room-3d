@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { resolveTargetBoneName } from '../scene/retargeting/boneResolver';
+import { SIMS4_BONE_NAMES } from '../scene/retargeting/sims4BoneNames';
 import { clipTime, SIM_ROLES, type AsmFrame, type CuddlePlayer, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
 
 const CM_PER_METRE = 100;
@@ -10,6 +11,9 @@ const CHAINS = [
   [['b__R_Thigh__', 'b__R_Calf__', 'b__R_Foot__'], ['RightUpLeg', 'RightLeg', 'RightFoot']],
 ] as const;
 type Limb = [THREE.Object3D, THREE.Object3D, THREE.Object3D];
+const CONTACT_ANCHORS = new Map(
+  ['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'Head'].map(name => [SIMS4_BONE_NAMES[name], name]),
+);
 
 export interface Target {
   position: THREE.Vector3;
@@ -124,12 +128,18 @@ export class CuddleActorPose {
   readonly pelvis: THREE.Object3D;
   private readonly limbs: Limb[];
   private readonly bindings: ((layers: PoseLayer[]) => void)[];
+  private readonly restAxes = new Map<string, THREE.Quaternion>();
   private rigOrigin?: { position: THREE.Vector3; rotation: THREE.Quaternion };
 
   constructor(readonly rig: THREE.Object3D, private readonly clips: Record<string, THREE.AnimationClip>, private readonly isAurig: boolean) {
     const bone = (name: string) => isAurig ? name : resolveTargetBoneName(rig, name) ?? name;
     this.pelvis = getBone(rig, bone(isAurig ? 'b__Pelvis__' : 'Hips'));
     this.limbs = CHAINS.map(([sims, mixamo]) => (isAurig ? sims : mixamo).map(name => getBone(rig, bone(name))) as Limb);
+    const inverseRoot = rig.getWorldQuaternion(new THREE.Quaternion()).invert();
+    for (const [sims, mixamo] of CONTACT_ANCHORS) {
+      const joint = rig.getObjectByName(isAurig ? sims : bone(mixamo));
+      if (joint) this.restAxes.set(joint.name, inverseRoot.clone().multiply(joint.getWorldQuaternion(new THREE.Quaternion())));
+    }
     const tracks = new Map<string, Map<string, THREE.KeyframeTrack>>();
     for (const [clipName, clip] of Object.entries(clips)) {
       for (const track of clip.tracks) {
@@ -196,6 +206,29 @@ export class CuddleActorPose {
       target.sourceRotation = this.limbs[chain][2].getWorldQuaternion(new THREE.Quaternion());
     }
   }
+
+  transferContact(source: CuddleActorPose, slot: THREE.Object3D, position: THREE.Vector3, rotation: THREE.Quaternion) {
+    // On rigs without a clavicle, anchor its shoulder slot to the upper spine.
+    for (let anchor = slot.parent; anchor; anchor = anchor.parent) {
+      const name = CONTACT_ANCHORS.get(anchor.name);
+      if (!name) continue;
+      const targetName = resolveTargetBoneName(this.rig, name);
+      if (!targetName) continue;
+      const target = getBone(this.rig, targetName);
+      const sourceAxes = source.restAxes.get(anchor.name)!;
+      const targetAxes = this.restAxes.get(target.name)!;
+      // Preserve the authored offset while converting the two rigs' bind axes.
+      const correction = target.getWorldQuaternion(new THREE.Quaternion())
+        .multiply(targetAxes.clone().invert())
+        .multiply(sourceAxes)
+        .multiply(anchor.getWorldQuaternion(new THREE.Quaternion()).invert());
+      position.sub(anchor.getWorldPosition(new THREE.Vector3())).applyQuaternion(correction)
+        .add(target.getWorldPosition(new THREE.Vector3()));
+      rotation.premultiply(correction);
+      return;
+    }
+    throw new Error(`Missing anatomical anchor for Sims 4 contact ${slot.name}`);
+  }
 }
 
 function applyBedPose(root: THREE.Object3D, player: CuddlePlayer, frame = player.frame) {
@@ -225,8 +258,9 @@ function applyBedPose(root: THREE.Object3D, player: CuddlePlayer, frame = player
 
 interface Placement {
   pelvis: THREE.Vector3;
+  rootBind: THREE.Vector3;
   rotation: THREE.Quaternion;
-  targets: Map<number, Target>;
+  targets: (actors?: Record<SimRole, CuddleActorPose>) => Map<number, Target>;
 }
 
 export class CuddlePose {
@@ -305,7 +339,7 @@ export class CuddlePose {
       );
     }
 
-    const readTargets = (role: SimRole, rootOnly: boolean) => {
+    const readTargets = (role: SimRole, rootOnly: boolean, actors?: Record<SimRole, CuddleActorPose>) => {
       const targets = new Map<number, Target>();
       for (const layer of frame) {
         const controller = layer.variant.controllers[role];
@@ -322,6 +356,9 @@ export class CuddlePose {
             if (layer.variant.bedTrack.status !== 'available') position.z += this.pillowOffset;
           }
           const rotation = parent.getWorldQuaternion(new THREE.Quaternion()).multiply(sample(contact.rotations, tick, slerp));
+          if (actors && contact.actor !== 'bedIKRef') {
+            actors[contact.actor].transferContact(this.source[contact.actor], parent, position, rotation);
+          }
           const existing = targets.get(contact.chain);
           if (existing) {
             existing.weight += weight;
@@ -342,13 +379,22 @@ export class CuddlePose {
       rotateWorld(bind, bind.getWorldQuaternion(new THREE.Quaternion()).slerp(target.rotation, target.weight));
     }
 
-    const place = (role: SimRole) => ({
-      pelvis: this.source[role].pelvis.getWorldPosition(new THREE.Vector3()),
-      rotation: this.source[role].pelvis.getWorldQuaternion(new THREE.Quaternion()).multiply(rawPelvis[role].invert()),
-      targets: readTargets(role, false),
-    });
+    const place = (role: SimRole): Placement => {
+      const source = this.source[role];
+      const sourceTargets = readTargets(role, false);
+      return {
+        pelvis: source.pelvis.getWorldPosition(new THREE.Vector3()),
+        rootBind: getBone(source.rig, 'b__ROOT_bind__').getWorldPosition(new THREE.Vector3()),
+        rotation: source.pelvis.getWorldQuaternion(new THREE.Quaternion()).multiply(rawPelvis[role].invert()),
+        targets: actors => {
+          if (!actors) return sourceTargets;
+          const targets = readTargets(role, false, actors);
+          source.captureEndRotations(targets);
+          return targets;
+        },
+      };
+    };
     this.placements = { x: place('x'), y: place('y') };
-    for (const role of SIM_ROLES) this.source[role].captureEndRotations(this.placements[role].targets);
     return this.placements;
   }
 }

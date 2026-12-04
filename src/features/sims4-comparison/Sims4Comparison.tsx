@@ -467,7 +467,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
   const [projection, setProjection] = useState<CameraProjection>('ortho');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
-    () => !duoPage && new URLSearchParams(window.location.search).get('skeleton') === '1'
+    () => new URLSearchParams(window.location.search).get('skeleton') === '1'
   );
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
   const [bedSurface, setBedSurface] = useState<Sims4BedSurface | null>(null);
@@ -899,7 +899,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
         }
         return;
       }
-      if (k === 'k' && !duoPage) {
+      if (k === 'k') {
         event.preventDefault();
         setShowSkeleton((s) => {
           if (s) setSelectedBone(null);
@@ -1153,7 +1153,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                   {cuddleVariant && (!duoPage || cuddleVariant.bedTrack.status !== 'available') && (
                     <span role="status" className="text-secondary">
                       {!duoPage && <>{cuddlePlayer.state} · {cuddleVariant.controllers.x.clip}</>}
-                      {cuddleVariant.bedTrack.status !== 'available' && (duoPage ? 'Piste du lit indisponible' : ' · Piste du lit indisponible')}
+                      {cuddleVariant.bedTrack.status !== 'available' && (duoPage ? 'Bed track unavailable' : ' · Bed track unavailable')}
                     </span>
                   )}
                   {cuddleVariant && cuddleVariant.bedTrack.status !== 'available' && (
@@ -1206,16 +1206,16 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                     />
                     Duo (a2a_)
                   </label>
-                  <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
-                    <input
-                      type="checkbox"
-                      className="form-check-input mt-0"
-                      checked={showSkeleton}
-                      onChange={(e) => setShowSkeleton(e.target.checked)}
-                    />
-                    Squelettes (K)
-                  </label>
                 </>}
+                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={showSkeleton}
+                    onChange={(e) => setShowSkeleton(e.target.checked)}
+                  />
+                  Squelettes (K)
+                </label>
                 <label className="form-check-label d-inline-flex align-items-center gap-1">
                   <input
                     type="checkbox"
@@ -1293,9 +1293,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                       ))}
                     </select>
                   </div>
-                  {duoPage && duoUsesSharedObject ? (
-                    <div className="col-6 small text-secondary">Écart défini par {isBedDuo ? 'le lit' : 'l’objet'}</div>
-                  ) : (
+                  {!(duoPage && duoUsesSharedObject) && (
                     <div className="col-6">
                       <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
                         <span>Écart duo</span>
@@ -1319,7 +1317,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue Sims 4 · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · {!duoPage && <><kbd>K</kbd> os · </>}<kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue Sims 4 · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 

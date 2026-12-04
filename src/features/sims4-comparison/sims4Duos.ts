@@ -15,8 +15,8 @@ export function listSims4DuoLoops(clips: Sims4CatalogClip[]): Sims4DuoLoop[] {
     const y = names.get(x.name.replace(/_x$/, '_y'));
     if (!y) continue;
     const [, interaction, number] = match;
-    const title = interaction === 'bed_cuddle_asleep' ? 'Cuddle endormi au lit' : interaction.replace(/_/g, ' ');
-    loops.push({ x, y, label: `${title} · Boucle${number ? ' ' + Number(number) : ''}` });
+    const title = interaction.replace(/_/g, ' ');
+    loops.push({ x, y, label: `${title} · Loop${number ? ' ' + Number(number) : ''}` });
   }
-  return loops.sort((a, b) => a.label.localeCompare(b.label, 'fr', { numeric: true }));
+  return loops.sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }));
 }

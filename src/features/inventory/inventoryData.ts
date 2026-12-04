@@ -719,7 +719,7 @@ Commandes & Suivi :
 
 ];
 
-import { CHARACTERS, LARA_ASTRA, UNITREE_H2 } from '@features/scene/characterConfig';
+import { CHARACTERS, LARA_ASTRA, SIMS4_STANDARD, UNITREE_H2 } from '@features/scene/characterConfig';
 
 const sortedCharacters = [
   ...CHARACTERS.filter(char => char.isLara !== false),
@@ -732,6 +732,7 @@ const CHARACTER_BRANDS: Record<string, string> = {
   skeleton: 'Anatomy',
   curious_skeleton: 'Skeleton',
   [LARA_ASTRA.id]: 'MakeHuman',
+  [SIMS4_STANDARD.id]: 'The Sims 4',
   'lara-gemini-4-neon-xhight-mka': 'MakeHuman',
   valby: 'The First Descendant',
   lucia: 'GTA VI',
@@ -742,6 +743,7 @@ const CHARACTER_BRANDS: Record<string, string> = {
 const CHARACTER_NOTES: Record<string, string> = {
   skeleton: 'Personnage animé : Squelette anatomique complet avec organes internes et cage thoracique.',
   curious_skeleton: 'Personnage animé : Squelette stylisé Curious Skeleton en T-pose anatomique calibrée.',
+  [SIMS4_STANDARD.id]: 'Sim standard texturé de 184,3 cm sur rig auRig.',
   [LARA_ASTRA.id]: 'Mannequin adulte MPFB2 de 173,4 cm avec rig Mixamo et deux galbes du buste, Naturel et Classic 2.',
   'lara-gemini-4-neon-xhight-mka': 'Mannequin MakeHuman indépendant de Lara, calibré à 173,4 cm avec galbes Naturel et Classic 2 sur rig Mixamo.',
   valby: 'Personnage animé : Valby en combinaison nano body suit avec casque et physique de buste dynamique.',
@@ -752,7 +754,7 @@ const CHARACTER_NOTES: Record<string, string> = {
 
 sortedCharacters.forEach(char => {
   if (!INVENTORY.some((item: InventoryItem) => item.id === char.id)) {
-    const photos = char.id === 'native'
+    const photos = char.id === SIMS4_STANDARD.id ? undefined : char.id === 'native'
       ? [
         ...['anterior', 'lateral', 'posterior', 'dorsal'].map(view => `references/xray/lara-native-${view}.png`),
         'references/xray/lara-native-anatomical-xray.png',

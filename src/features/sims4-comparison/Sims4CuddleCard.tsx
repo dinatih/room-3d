@@ -93,8 +93,12 @@ export function Sims4CuddleCard({
         const placement = pose.sample(frame);
         for (const role of SIM_ROLES) {
           pair[role].sample(role, frame);
-          pair[role].placePelvis(placement[role].pelvis, placement[role].rotation);
-          pair[role].reach(placement[role].targets);
+          const { pelvis, rootBind, rotation } = placement[role];
+          pair[role].placePelvis(aurig ? pelvis : rootBind, rotation);
+        }
+        const targets = SIM_ROLES.map(role => placement[role].targets(aurig ? undefined : pair));
+        for (const [index, role] of SIM_ROLES.entries()) {
+          pair[role].reach(targets[index]);
         }
       };
       if (calibrate && bedSurface.current && !pose.support.ready) {

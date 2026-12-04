@@ -18,7 +18,7 @@ export function Sims4DuoPicker({ loops, categories, category, activeClip, onCate
       <select id="sims4-duo-category" className="form-select form-select-sm" value={category}
         onChange={event => onCategory(event.target.value)}>
         <option value="all">Toutes</option>
-        {categories.map(name => <option key={name} value={name}>{name === 'bed' ? 'Lit' : name}</option>)}
+        {categories.map(name => <option key={name} value={name}>{name}</option>)}
       </select>
       <input type="search" className="form-control form-control-sm" aria-label="Rechercher une boucle"
         placeholder="Rechercher une boucle" value={query} onChange={event => setQuery(event.target.value)} />

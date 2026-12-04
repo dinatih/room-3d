@@ -52,8 +52,9 @@ it('déplace tout auRig quand le Cuddle aligne le bassin sur le lit', async () =
     'La colonne et le bassin doivent suivre la même transformation rigide');
 });
 
-it('retargete les animations Sims 4 proprement sur Lara Native, Xbot, MakeHuman et David avec parité Worker', async () => {
+it('retargete les animations Sims 4 sur le Sim standard, Lara Native, Xbot, MakeHuman et David avec parité Worker', async () => {
   const targets = [
+    { path: 'models/sims4_real_sim.glb', minTracks: 45 },
     { path: 'characters/lara/lara_native.glb', minTracks: 20 },
     { path: 'characters/xbot/Xbot_official.glb', minTracks: 45 },
     { path: 'characters/lara/lara-gemini-4-neon-xhight-mka.glb', minTracks: 45 },
