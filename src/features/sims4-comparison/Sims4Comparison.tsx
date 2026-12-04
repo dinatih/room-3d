@@ -1,5 +1,6 @@
+import { ComparisonCanvas } from '../scene/ComparisonCanvas';
+import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
 import { Grid, Html, Line } from '@react-three/drei';
 import { Character } from '../scene/character/Character';
 import { CharacterRuntimeProvider } from '../scene/character/CharacterRuntimeProvider';
@@ -121,11 +122,8 @@ function SharedModelClock({
   timeRef: React.MutableRefObject<number>;
 }) {
   useEffect(() => {
-    let previous = performance.now();
-    let frameId = 0;
-    const step = (now: number) => {
-      const delta = Math.min((now - previous) / 1000, 0.1);
-      previous = now;
+    return runVisibleFrames(elapsed => {
+      const delta = Math.min(elapsed, 0.1);
       const activeDur = playback.duration > 0 ? playback.duration : fallbackDurationRef.current.duration;
       if (activeDur > 0 && playback.duration <= 0) {
         playback.duration = activeDur;
@@ -136,10 +134,7 @@ function SharedModelClock({
       }
       playback.time = timeRef.current;
       playback.playing = playing;
-      frameId = requestAnimationFrame(step);
-    };
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
+    });
   }, [playback, fallbackDurationRef, playing, speed, timeRef]);
   return null;
 }
@@ -207,7 +202,7 @@ function ComparisonCard({
         <span className={`badge ${badgeClass} text-nowrap`}>{badge}</span>
       </div>
       <div className="sims4-card-viewport">
-        <Canvas shadows dpr={[1, 1.5]}>
+        <ComparisonCanvas shadows dpr={[1, 1.5]}>
           <color attach="background" args={['#1b2230']} />
           <ambientLight intensity={1.45} />
           <directionalLight position={[260, 420, 320]} intensity={2.3} castShadow />
@@ -232,7 +227,7 @@ function ComparisonCard({
             onSelectBoneName={onSelectBone}
           />
           <ViewportErrorBoundary>{children}</ViewportErrorBoundary>
-        </Canvas>
+        </ComparisonCanvas>
       </div>
       <div className="card-footer py-1 px-2 small text-secondary text-truncate">{footer}</div>
     </section>
@@ -254,8 +249,7 @@ function Sims4Timeline({
   const label = useRef<HTMLSpanElement>(null);
   const getPosition = () => playback.duration > 0 ? playback : fallbackRef.current;
   useEffect(() => {
-    let frame = 0;
-    const update = () => {
+    return runVisibleFrames(() => {
       const { time, duration } = playback.duration > 0 ? playback : fallbackRef.current;
       if (range.current && duration > 0) {
         const max = String(duration);
@@ -265,10 +259,7 @@ function Sims4Timeline({
       }
       const text = `${time.toFixed(2)} / ${duration.toFixed(2)} s`;
       if (label.current && label.current.textContent !== text) label.current.textContent = text;
-      frame = requestAnimationFrame(update);
-    };
-    update();
-    return () => cancelAnimationFrame(frame);
+    });
   }, [playback, fallbackRef]);
 
   return (

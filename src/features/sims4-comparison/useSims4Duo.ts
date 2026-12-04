@@ -1,3 +1,4 @@
+import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { useEffect, useState } from 'react';
 import { loadDuoSequence, type Sims4Duo } from './sims4Duos';
 
@@ -20,16 +21,13 @@ export function useSims4Duo(duo: Sims4Duo | undefined, playing: boolean, speed: 
     if (!player) return;
     player.clock.playing = playing;
     if (!playing) return;
-    let previous = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      player.seek(player.clock.time + (now - previous) / 1000 * speed);
-      previous = now;
-      if (player.clock.time === player.clock.duration) setPlaying(false);
-      else frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return runVisibleFrames(delta => {
+      player.seek(player.clock.time + delta * speed);
+      if (player.clock.time === player.clock.duration) {
+        setPlaying(false);
+        return false;
+      }
+    });
   }, [player, playing, speed, setPlaying]);
   return result;
 }

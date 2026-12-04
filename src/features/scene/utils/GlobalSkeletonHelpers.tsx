@@ -384,6 +384,7 @@ export function GlobalSkeletonHelpers({
     }
 
     const interval = setInterval(() => {
+      if (document.hidden) return;
       const currentTopBones = new Set<THREE.Bone>();
 
       scene.traverse((child) => {

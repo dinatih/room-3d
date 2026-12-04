@@ -1,5 +1,7 @@
+import { ComparisonCanvas } from '../scene/ComparisonCanvas';
+import { runVisibleFrames, usePageVisible } from '../../hooks/pageVisibility';
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, Grid, PerspectiveCamera, OrthographicCamera } from '@react-three/drei';
 import type * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -263,20 +265,14 @@ function ModelCardScene({ bus, projection }: { bus: CameraSyncBus; projection: C
 
 function SharedModelClock({ playback, playing, speed, time }: { playback: PreviewPlayback; playing: boolean; speed: number; time: { current: number } }) {
   useEffect(() => {
-    let previous = performance.now();
-    let frameId = 0;
-    const step = (now: number) => {
-      const delta = Math.min((now - previous) / 1000, 0.1);
-      previous = now;
+    return runVisibleFrames(elapsed => {
+      const delta = Math.min(elapsed, 0.1);
       if (playing && playback.ready && playback.duration > 0) {
         time.current = (time.current + delta * speed) % playback.duration;
       }
       playback.time = time.current;
       playback.playing = playing;
-      frameId = requestAnimationFrame(step);
-    };
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
+    });
   }, [playback, playing, speed, time]);
   return null;
 }
@@ -302,12 +298,14 @@ function Clock({ playback, playing, speed, time }: { playback: PreviewPlayback; 
 }
 function Timeline({ playback, seek }: { playback: PreviewPlayback; seek: (t: number) => void }) {
   const [{ time, duration }, setPosition] = useState({ time: playback.time, duration: playback.duration });
+  const visible = usePageVisible();
   useEffect(() => {
+    if (!visible) return;
     const refresh = () => setPosition({ time: playback.time, duration: playback.duration });
     refresh();
     const timer = window.setInterval(refresh, 100);
     return () => window.clearInterval(timer);
-  }, [playback]);
+  }, [playback, visible]);
   return <div className="w-100 d-flex gap-3 align-items-center"><input aria-label="Temps de l’animation" className="form-range" type="range" min="0" max={duration || 0} step={1 / 30} value={time} onChange={e => { const value = Number(e.target.value); seek(value); setPosition({ time: value, duration: playback.duration }); }} /><span className="text-nowrap small font-monospace">{time.toFixed(2)} / {duration.toFixed(2)} s</span></div>;
 }
 function CameraLayers({ width, rows, framing, centerY, projection }: { width: number; rows: number; framing: number; centerY: number; projection: CameraProjection }) {
@@ -836,7 +834,7 @@ export function LaraOutfitComparison() {
                           <span className="badge text-bg-light border text-secondary">{card.badge}</span>
                         </div>
                         <div className="lara-model-card-viewport">
-                          <Canvas dpr={[1, 1.5]}>
+                          <ComparisonCanvas dpr={[1, 1.5]}>
                             <ModelCardScene bus={cameraBus} projection={projection} />
                             <GlobalSkeletonHelpers show={showSkeleton} selectedBoneName={selectedBone} onSelectBoneName={setSelectedBone} />
                             <NavigationEnabledContext.Provider value={false}>
@@ -868,7 +866,7 @@ export function LaraOutfitComparison() {
                                 </ModelError>
                               </CharacterRuntimeProvider>
                             </NavigationEnabledContext.Provider>
-                          </Canvas>
+                          </ComparisonCanvas>
                         </div>
                         <div className="card-footer py-2">
                           {galbeControl ? (
@@ -905,7 +903,7 @@ export function LaraOutfitComparison() {
           </div>
         </>
       ) : (
-        <div className="lara-outfit-viewport rounded border"><Canvas>
+        <div className="lara-outfit-viewport rounded border"><ComparisonCanvas>
           {projection === 'ortho' ? (
             <OrthographicCamera makeDefault near={1} far={20000} />
           ) : (
@@ -928,7 +926,7 @@ export function LaraOutfitComparison() {
               </Suspense></ModelError>
             </group>;
           })}</CharacterRuntimeProvider></NavigationEnabledContext.Provider>
-        </Canvas></div>
+        </ComparisonCanvas></div>
       )}
     </section></div>
   </main>;

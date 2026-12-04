@@ -1,3 +1,4 @@
+import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react';
 import { CuddlePlayer, CUDDLE_CLIP, loadCuddle, type CuddleAssets } from './sims4Asm';
 import { CuddlePose } from './sims4CuddlePose';
@@ -36,26 +37,15 @@ export function useCuddleInteraction(clip: string, playing: boolean, speed: numb
 
   useEffect(() => {
     if (!player) return;
-    let previous = performance.now();
-    const resetTime = () => { previous = performance.now(); };
-    let frameId = 0;
-    const step = (now: number) => {
+    return runVisibleFrames(delta => {
       const variant = player.variant;
-      player.tick(Math.max(0, (now - previous) / 1000) * speed, playing);
-      previous = now;
+      player.tick(delta * speed, playing);
       if (variant !== player.variant) refresh();
       if (player.finished && playing) {
         setPlaying(false);
         refresh();
       }
-      frameId = requestAnimationFrame(step);
-    };
-    document.addEventListener('visibilitychange', resetTime);
-    frameId = requestAnimationFrame(step);
-    return () => {
-      document.removeEventListener('visibilitychange', resetTime);
-      cancelAnimationFrame(frameId);
-    };
+    });
   }, [player, playing, speed, setPlaying]);
 
   return {

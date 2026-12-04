@@ -1,6 +1,8 @@
+import { ComparisonCanvas } from '../scene/ComparisonCanvas';
+import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { GroundDatumLines } from '@features/inventory/GroundDatumLines';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -35,15 +37,9 @@ function urlParam(key: string, value: string | null) {
 
 /** The only clock. The three mixers read this phase and never advance it. */
 function ComparisonClock() {
-  useEffect(() => {
-    let previous = performance.now(), handle: number;
-    const frame = (now: number) => {
-      useAnimPreviewStore.getState().tick((now - previous) / 1000);
-      previous = now; handle = requestAnimationFrame(frame);
-    };
-    handle = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(handle);
-  }, []);
+  useEffect(() => runVisibleFrames(delta => {
+    useAnimPreviewStore.getState().tick(delta);
+  }), []);
   return null;
 }
 function Playback() {
@@ -157,7 +153,7 @@ function DogPanel({ model, clip, equalHeight, referencePose, pose, onCamera, ext
       <button className="btn btn-sm btn-outline-secondary text-dark" onClick={() => { if (!tree && !skeleton) useSceneStore.getState().toggleLayer('skeleton'); setTree(value => !value); }} aria-expanded={tree}>Os {metadata ? `(${metadata.bones})` : '…'}</button>
     </div>
     <div className="dog-comparison-viewport" data-model={model.id}>
-      <Canvas orthographic camera={{ position: [500, 50, 0], near: .1, far: 10000 }} dpr={[1, 1.5]}>
+      <ComparisonCanvas orthographic camera={{ position: [500, 50, 0], near: .1, far: 10000 }} dpr={[1, 1.5]}>
         <color attach="background" args={['#e4e8ed']} />
         <hemisphereLight args={['#ffffff', '#7b8190', 2]} /><directionalLight position={[100, 200, 150]} intensity={2.5} />
         <SyncedCamera pose={pose} onChange={onCamera} extent={extent} />
@@ -167,7 +163,7 @@ function DogPanel({ model, clip, equalHeight, referencePose, pose, onCamera, ext
           <DogModel model={model} clipName={clip} height={equalHeight ? NORMALIZED_HEIGHT : model.height} referencePose={referencePose} onMetadata={onMetadata} />
         </Suspense>
         <GlobalSkeletonHelpers show={skeleton} selectedBoneName={selected} onSelectBoneName={setSelected} onSkeletonGroupsChange={setGroups} />
-      </Canvas>
+      </ComparisonCanvas>
     </div>
     <div className="card-body p-2 small text-body-secondary">{metadata ? `${metadata.bones} os · ${metadata.vertices.toLocaleString('fr-FR')} sommets · ${metadata.duration.toFixed(2)} s` : 'Lecture du modèle…'}</div>
     {tree && <div className="dog-comparison-bone-tree"><SkeletonHierarchyPanel skeletons={groups} selectedBoneName={selected} onSelectBoneName={setSelected} onClose={() => setTree(false)} /></div>}
