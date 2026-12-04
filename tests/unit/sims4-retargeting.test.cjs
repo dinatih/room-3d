@@ -6,6 +6,7 @@ const THREE = require('three');
 const { retargetClip } = require('../../src/features/scene/retargeting/retargetClip.ts');
 const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
 const { captureAnimationRig, restoreAnimationRig } = require('../../src/features/scene/character/animationSerialization.ts');
+const { CuddleActorPose } = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
 
 async function loadGlb(relPath) {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
@@ -31,6 +32,25 @@ function worldPos(scene, baseName) {
   assert.ok(name, `Missing target bone ${baseName}`);
   return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 }
+
+it('déplace tout auRig quand le Cuddle aligne le bassin sur le lit', async () => {
+  const { scene } = await loadGlb('models/sims4_reference_animations.glb');
+  new THREE.Group().add(scene);
+  scene.scale.setScalar(100);
+  const actor = new CuddleActorPose(scene, {}, true);
+  const head = scene.getObjectByName('b__Head__');
+  const headFromPelvis = head.getWorldPosition(new THREE.Vector3())
+    .sub(actor.pelvis.getWorldPosition(new THREE.Vector3()));
+  const position = new THREE.Vector3(-24, 78, -48);
+  const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 12);
+
+  actor.placePelvis(position, rotation);
+
+  assert.ok(actor.pelvis.getWorldPosition(new THREE.Vector3()).distanceTo(position) < 1e-6);
+  const actual = head.getWorldPosition(new THREE.Vector3()).sub(position);
+  assert.ok(actual.distanceTo(headFromPelvis.applyQuaternion(rotation)) < 1e-6,
+    'La colonne et le bassin doivent suivre la même transformation rigide');
+});
 
 it('retargete les animations Sims 4 proprement sur Lara Native, Xbot, MakeHuman et David avec parité Worker', async () => {
   const targets = [

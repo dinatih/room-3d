@@ -54,6 +54,7 @@ import {
 } from './sims4Types';
 import './sims4Comparison.css';
 
+const SIMS4_TIMELINE_FPS = 30;
 const DEFAULT_BED_DUO = 'a2a_bed_cuddle_asleep_loop1_x';
 const BED_CAMERA_POSE: SyncedCameraPose = { target: [0, 60, 0], offset: [390, 285, 390] };
 // bedDoubleC_01_set1 RIG: b__subroot__0/1 and _bind_DB_Pillow_trans_.
@@ -246,54 +247,69 @@ function Sims4Timeline({
   onSeek: (t: number) => void;
   disabled?: boolean;
 }) {
-  const [pos, setPos] = useState({ time: 0, duration: 0 });
+  const range = useRef<HTMLInputElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const getPosition = () => playback.duration > 0 ? playback : fallbackRef.current;
   useEffect(() => {
-    const id = window.setInterval(() => {
-      const dur = playback.duration > 0 ? playback.duration : fallbackRef.current.duration;
-      const tm = playback.duration > 0 ? playback.time : fallbackRef.current.time;
-      setPos({ time: tm, duration: dur });
-    }, 80);
-    return () => window.clearInterval(id);
+    let frame = 0;
+    const update = () => {
+      const { time, duration } = playback.duration > 0 ? playback : fallbackRef.current;
+      if (range.current && duration > 0) {
+        const max = String(duration);
+        if (range.current.max !== max) range.current.max = max;
+        const value = String(Math.min(time, duration));
+        if (range.current.value !== value) range.current.value = value;
+      }
+      const text = `${time.toFixed(2)} / ${duration.toFixed(2)} s`;
+      if (label.current && label.current.textContent !== text) label.current.textContent = text;
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    return () => cancelAnimationFrame(frame);
   }, [playback, fallbackRef]);
 
   return (
     <div className="d-flex align-items-center gap-2 flex-grow-1">
       <input
+        ref={range}
         aria-label="Position temporelle Sims 4"
         disabled={disabled}
         type="range"
         className="form-range mb-0"
         min={0}
-        max={pos.duration || 0}
-        step={1 / 30}
-        value={Math.min(pos.time, pos.duration || 0)}
-        onChange={(e) => {
-          const t = Number(e.target.value);
-          onSeek(t);
-          setPos({ time: t, duration: pos.duration });
+        max={getPosition().duration}
+        step="any"
+        defaultValue={0}
+        onChange={event => onSeek(Number(event.target.value))}
+        onKeyDown={event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          const { time, duration } = getPosition();
+          const direction = event.key === 'ArrowRight' ? 1 : -1;
+          const frame = Math.round(time * SIMS4_TIMELINE_FPS) + direction;
+          onSeek(Math.max(0, Math.min(duration, frame / SIMS4_TIMELINE_FPS)));
         }}
       />
-      <span className="small font-monospace text-nowrap">
-        {pos.time.toFixed(2)} / {pos.duration.toFixed(2)} s
-      </span>
+      <span ref={label} className="small font-monospace text-nowrap">0.00 / 0.00 s</span>
     </div>
   );
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, aurig = false, children,
+  cuddleActive, cuddle, wireframe, showBed, aurig = false, fitBed = false, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
   wireframe: boolean;
   showBed: boolean;
   aurig?: boolean;
+  fitBed?: boolean;
   children: (register?: RegisterRigs) => ReactNode;
 }) {
   if (!cuddleActive) return children();
   if (!cuddle) return null;
   return (
-    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} aurig={aurig}>
+    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} aurig={aurig} fitBed={fitBed}>
       {children}
     </Sims4CuddleCard>
   );
@@ -466,6 +482,7 @@ export function Sims4Comparison() {
   const [copyStatus, setCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
   const [showRuler, setShowRuler] = useState(false);
+  const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState<boolean>(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState<boolean>(true);
@@ -1089,7 +1106,9 @@ export function Sims4Comparison() {
                       {cuddleVariant.bedTrack.status !== 'available' && ' · Piste du lit indisponible'}
                     </span>
                   )}
-                  {cuddlePlayer && <span className="text-secondary">bedIKRef lié à la racine du modèle du lit</span>}
+                  {cuddleVariant && cuddleVariant.bedTrack.status !== 'available' && (
+                    <span className="text-secondary">Placement de prévisualisation sur le matelas</span>
+                  )}
                   {cuddle.loading && <span role="status">Extraction de l’interaction Sims 4…</span>}
                   {cuddle.error && <span role="alert" className="text-danger">Interaction Sims 4 indisponible · {cuddle.error}</span>}
                   {cuddleVariant?.unresolved.map(message => (
@@ -1097,6 +1116,12 @@ export function Sims4Comparison() {
                   ))}
                 </div>
               )}
+
+              <label className="form-check-label d-inline-flex align-items-center gap-2 small">
+                <input type="checkbox" className="form-check-input m-0" checked={showExtraCards}
+                  onChange={event => setShowExtraCards(event.target.checked)} />
+                Cartes supplémentaires (Gemini, Curvy, Maigre, Fit, Petite)
+              </label>
 
               <div className="d-flex flex-wrap align-items-center gap-3 small pt-1 border-top">
                 <label
@@ -1328,7 +1353,7 @@ export function Sims4Comparison() {
               rulerTargetHeightCm={projectChar.height}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
+              <ComparisonActors aurig fitBed cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
                 {register => <>
                   <Sims4BedSupport surface={contactSurface}>
                     <Sims4ReferenceCharacter
@@ -1386,7 +1411,7 @@ export function Sims4Comparison() {
               </ComparisonActors>
             </ComparisonCard>
 
-            {SIMS4_REAL_VARIANTS.map((variant) => {
+            {SIMS4_REAL_VARIANTS.filter(variant => showExtraCards || variant.id === 'standard').map((variant) => {
               const variantHeightCm = restHeightCm * variant.heightRatio;
               const activeGlbPath = customOutfit ? getSims4CacheOutfitUrl(variant.id, customOutfit) : variant.glbPath;
               const partnerGlbPath = customOutfit ? getSims4CacheOutfitUrl('standard', customOutfit) : SIMS4_REAL_SIM_GLB_PATH;
@@ -1500,7 +1525,7 @@ export function Sims4Comparison() {
                 objectScale={isBedDuo ? 100 : (projectChar.height / restHeightCm) * 100}
               />
             </ComparisonCard>
-            {MAKEHUMAN_CARDS.map((card) => (
+            {MAKEHUMAN_CARDS.filter(card => showExtraCards || card.model.id === LARA_ASTRA.id).map((card) => (
               <ComparisonCard
                 key={card.id}
                 title={card.label}

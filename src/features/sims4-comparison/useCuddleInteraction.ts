@@ -37,10 +37,11 @@ export function useCuddleInteraction(clip: string, playing: boolean, speed: numb
   useEffect(() => {
     if (!player) return;
     let previous = performance.now();
+    const resetTime = () => { previous = performance.now(); };
     let frameId = 0;
     const step = (now: number) => {
       const variant = player.variant;
-      player.tick(Math.min((now - previous) / 1000, 0.1) * speed, playing);
+      player.tick(Math.max(0, (now - previous) / 1000) * speed, playing);
       previous = now;
       if (variant !== player.variant) refresh();
       if (player.finished && playing) {
@@ -49,8 +50,12 @@ export function useCuddleInteraction(clip: string, playing: boolean, speed: numb
       }
       frameId = requestAnimationFrame(step);
     };
+    document.addEventListener('visibilitychange', resetTime);
     frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      document.removeEventListener('visibilitychange', resetTime);
+      cancelAnimationFrame(frameId);
+    };
   }, [player, playing, speed, setPlaying]);
 
   return {

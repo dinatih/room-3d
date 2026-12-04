@@ -108,6 +108,74 @@ function isBodySurface(mesh: THREE.SkinnedMesh): boolean {
     materials.some(material => !/hair|braid|ponytail|wig/i.test(material.name));
 }
 
+/** Fit one rigid group, using the deepest upper and lower body contacts with the mattress. */
+export function fitSims4BedSupport(
+  group: THREE.Group, surface: Sims4BedSurface, pivot: THREE.Vector3,
+  head: THREE.Vector3 | undefined, legs: Set<THREE.Object3D>,
+) {
+  const point = new THREE.Vector3();
+  group.updateWorldMatrix(true, true);
+  if (!Number.isFinite(surface.heightAt(pivot.x, pivot.z))) return;
+
+  const meshes: THREE.SkinnedMesh[] = [];
+  group.traverseVisible(node => {
+    if (node instanceof THREE.SkinnedMesh && isBodySurface(node)) meshes.push(node);
+  });
+
+  const headAxis = head?.clone().sub(pivot).normalize();
+  if (headAxis && Math.abs(headAxis.y) < Math.SQRT1_2) {
+    const upper = new THREE.Vector3();
+    const lower = new THREE.Vector3();
+    let upperDepth = -Infinity;
+    let lowerDepth = -Infinity;
+    const legByJoint = new Map<THREE.Object3D, boolean>();
+    for (const mesh of meshes) {
+      for (const { index, joint } of getSupportVertices(mesh.geometry)) {
+        const bone = mesh.skeleton.bones[joint];
+        let inLeg = legByJoint.get(bone);
+        if (inLeg === undefined) {
+          let ancestor: THREE.Object3D | null = bone;
+          while (ancestor && !legs.has(ancestor)) ancestor = ancestor.parent;
+          inLeg = ancestor !== null;
+          legByJoint.set(bone, inLeg);
+        }
+        mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
+        const depth = surface.heightAt(point.x, point.z) - point.y;
+        if (inLeg && depth > lowerDepth) {
+          lowerDepth = depth;
+          lower.copy(point);
+        } else if (!inLeg && depth > upperDepth) {
+          upperDepth = depth;
+          upper.copy(point);
+        }
+      }
+    }
+    if (Number.isFinite(upperDepth) && Number.isFinite(lowerDepth) && Math.max(upperDepth, lowerDepth) > 0) {
+      const contactLine = lower.sub(upper);
+      const horizontal = contactLine.clone().setY(0);
+      const length = contactLine.length();
+      if (horizontal.lengthSq() > 0) {
+        // Keep the skeleton rigid while matching the height difference between its two supports.
+        const axis = horizontal.normalize().cross(new THREE.Vector3(0, 1, 0));
+        const targetRise = contactLine.y + lowerDepth - upperDepth;
+        const angle = Math.asin(THREE.MathUtils.clamp(targetRise / length, -1, 1)) - Math.asin(contactLine.y / length);
+        group.quaternion.setFromAxisAngle(axis, angle);
+        group.position.copy(pivot).sub(point.copy(pivot).applyQuaternion(group.quaternion));
+        group.updateMatrixWorld(true);
+      }
+    }
+  }
+
+  let lift = 0;
+  for (const mesh of meshes) {
+    for (const { index } of getSupportVertices(mesh.geometry)) {
+      mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
+      lift = Math.max(lift, surface.heightAt(point.x, point.z) - point.y);
+    }
+  }
+  group.position.y += lift;
+}
+
 export function Sims4BedSupport({ surface, children }: { surface: Sims4BedSurface | null; children: ReactNode }) {
   const actor = useRef<THREE.Group>(null);
   const rig = useRef<{ pelvis: THREE.Object3D; head?: THREE.Object3D; legs: Set<THREE.Object3D> } | null>(null);
@@ -132,68 +200,8 @@ export function Sims4BedSupport({ surface, children }: { surface: Sims4BedSurfac
         .filter((bone): bone is THREE.Object3D => Boolean(bone)));
       rig.current = { pelvis, head: findBone('Head', 'b__Head__'), legs };
     }
-    group.updateMatrixWorld(true);
     const { pelvis, head, legs } = rig.current;
-    const pivot = pelvis.getWorldPosition(new THREE.Vector3());
-    if (!Number.isFinite(surface.heightAt(pivot.x, pivot.z))) return;
-
-    const meshes: THREE.SkinnedMesh[] = [];
-    group.traverseVisible(node => {
-      if (node instanceof THREE.SkinnedMesh && isBodySurface(node)) meshes.push(node);
-    });
-
-    const headAxis = head?.getWorldPosition(new THREE.Vector3()).sub(pivot).normalize();
-    if (headAxis && Math.abs(headAxis.y) < Math.SQRT1_2) {
-      const upper = new THREE.Vector3();
-      const lower = new THREE.Vector3();
-      let upperDepth = -Infinity;
-      let lowerDepth = -Infinity;
-      const legByJoint = new Map<THREE.Object3D, boolean>();
-      for (const mesh of meshes) {
-        for (const { index, joint } of getSupportVertices(mesh.geometry)) {
-          const bone = mesh.skeleton.bones[joint];
-          let inLeg = legByJoint.get(bone);
-          if (inLeg === undefined) {
-            let ancestor: THREE.Object3D | null = bone;
-            while (ancestor && !legs.has(ancestor)) ancestor = ancestor.parent;
-            inLeg = ancestor !== null;
-            legByJoint.set(bone, inLeg);
-          }
-          mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
-          const depth = surface.heightAt(point.x, point.z) - point.y;
-          if (inLeg && depth > lowerDepth) {
-            lowerDepth = depth;
-            lower.copy(point);
-          } else if (!inLeg && depth > upperDepth) {
-            upperDepth = depth;
-            upper.copy(point);
-          }
-        }
-      }
-      if (Number.isFinite(upperDepth) && Number.isFinite(lowerDepth) && Math.max(upperDepth, lowerDepth) > 0) {
-        const contactLine = lower.sub(upper);
-        const horizontal = contactLine.clone().setY(0);
-        const length = contactLine.length();
-        if (horizontal.lengthSq() > 0) {
-          // Keep the skeleton rigid while matching the height difference between its two supports.
-          const axis = horizontal.normalize().cross(new THREE.Vector3(0, 1, 0));
-          const targetRise = contactLine.y + lowerDepth - upperDepth;
-          const angle = Math.asin(THREE.MathUtils.clamp(targetRise / length, -1, 1)) - Math.asin(contactLine.y / length);
-          group.quaternion.setFromAxisAngle(axis, angle);
-          group.position.copy(pivot).sub(point.copy(pivot).applyQuaternion(group.quaternion));
-          group.updateMatrixWorld(true);
-        }
-      }
-    }
-
-    let lift = 0;
-    for (const mesh of meshes) {
-      for (const { index } of getSupportVertices(mesh.geometry)) {
-        mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
-        lift = Math.max(lift, surface.heightAt(point.x, point.z) - point.y);
-      }
-    }
-    group.position.y += lift;
+    fitSims4BedSupport(group, surface, pelvis.getWorldPosition(point), head?.getWorldPosition(new THREE.Vector3()), legs);
   });
   return <group ref={actor}>{children}</group>;
 }

@@ -30,7 +30,7 @@ python3 scripts/sims4_pipeline/run_sims4_pipeline.py
 - **Comparateur dédié côte à côte** : `http://localhost:5173/sims4-comparison.html` (onglet **Lot essentiel** ou **Catalogue complet 23 080 adultes**, Sims 4 `auRig` à gauche, personnage du studio au choix à droite, toise cm, squelettes touche `K`, lecture/pause `Espace`).
 - **Dans le Studio principal** : ouvrir `http://localhost:5173/?sims4=1` ou le menu `+` → **Catalogue Sims 4 (23 080)** / **Sims 4 (`auRig`) en scène**.
 
-Dans le comparateur, sélectionner un clip `a2a_bed_cuddle_asleep_…_x` ou `_y` ouvre la même variante pour les deux rôles. **Jouer l’interaction** passe par `Start` et `Asleep_Idle`. **Terminer** joue `Stop`. Le worker Vite lit l’ASM, les cibles IK et le rig de `bedDoubleC_01_set1` depuis l’installation locale. Le comparateur lie le repère virtuel `bedIKRef` à `b__ROOT__` du modèle du lit. Lorsque seul le `CLIP_HEADER` existe, sa durée participe à l’horloge et le lit garde sa pose de repos.
+Dans le comparateur, sélectionner un clip `a2a_bed_cuddle_asleep_…_x` ou `_y` ouvre la même variante pour les deux rôles. **Jouer l’interaction** passe par `Start` et `Asleep_Idle`. **Terminer** joue `Stop`. Le worker Vite lit l’ASM, les cibles IK et le rig de `bedDoubleC_01_set1` depuis l’installation locale. Le comparateur lie le repère virtuel `bedIKRef` à `b__ROOT__` du modèle du lit. Lorsque seul le `CLIP_HEADER` existe, sa durée participe à l’horloge et le lit garde sa pose de repos. Dans ce cas, un placement de prévisualisation commun aux cartes ajuste le duo aux repères du lit et à la surface du matelas.
 
 ```bash
 python3 -m unittest discover -s tests/assets -p test_sims4_cuddle.py
