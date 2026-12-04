@@ -381,7 +381,9 @@ function FrameloopController({ isIdle, showInventory, isCvModalOpen, isPhotoMode
   useLayoutEffect(() => {
     const updateLoop = (event?: Event | { type: string }) => {
       const isXRActive = cameraState.isXR || gl.xr.isPresenting;
-      const loop = isXRActive || cameraState.isIntroRunning || event?.type === 'start-camera-intro' ? 'always'
+      const loop = isXRActive ? 'always'
+        : document.hidden ? 'never'
+        : cameraState.isIntroRunning || event?.type === 'start-camera-intro' ? 'always'
         : (showInventory || isCvModalOpen || isPhotoModeOpen || isIdle) ? 'never'
         : (isOrbiting || isFisheyeModalOpen) ? 'always' : 'demand';
       // Discard queued frames before 'never' interprets their RAF timestamps as manual time.
@@ -393,17 +395,19 @@ function FrameloopController({ isIdle, showInventory, isCvModalOpen, isPhotoMode
       internal.frames = 0;
       setFrameloop('never');
     };
-    const events = ['start-camera-intro', 'vr-state-change', 'immersive-state-change'];
+    const events = ['visibilitychange', 'start-camera-intro', 'vr-state-change', 'immersive-state-change'];
     updateLoop();
     events.forEach(event => document.addEventListener(event, updateLoop));
     gl.xr.addEventListener('sessionend', updateLoop);
     window.addEventListener('camera-intro-finished', updateLoop);
     window.addEventListener('pagehide', stopLoop);
+    window.addEventListener('pageshow', updateLoop);
     return () => {
       events.forEach(event => document.removeEventListener(event, updateLoop));
       gl.xr.removeEventListener('sessionend', updateLoop);
       window.removeEventListener('camera-intro-finished', updateLoop);
       window.removeEventListener('pagehide', stopLoop);
+      window.removeEventListener('pageshow', updateLoop);
     };
   }, [isIdle, showInventory, isCvModalOpen, isPhotoModeOpen, isFisheyeModalOpen, isOrbiting, setFrameloop, invalidate, gl, internal]);
 
@@ -960,7 +964,7 @@ export function Studio() {
       <Canvas
         style={{ width: '100%', height: '100%' }}
         dpr={isHaView ? 1 : [1, Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.5)]}
-        frameloop={cameraState.isXR || cameraState.isIntroRunning ? 'always' : showInventory || isCvModalOpen || isPhotoModeOpen || isIdle ? 'never' : (cameraMovement === 'orbit' || isFisheyeModalOpen ? 'always' : 'demand')}
+        frameloop={cameraState.isXR ? 'always' : document.hidden ? 'never' : cameraState.isIntroRunning ? 'always' : showInventory || isCvModalOpen || isPhotoModeOpen || isIdle ? 'never' : (cameraMovement === 'orbit' || isFisheyeModalOpen ? 'always' : 'demand')}
         /*
          * ── Placement & configuration initiale de la caméra 3D ───────────────
          * - fov: 50° (champ de vision vertical naturel)
