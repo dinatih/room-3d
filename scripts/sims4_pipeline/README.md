@@ -37,3 +37,15 @@ La page `http://localhost:5173/sims4-duo-comparison.html` filtre le catalogue pa
 ```bash
 python3 -m unittest discover -s tests/assets -p test_sims4_cuddle.py
 ```
+
+## Duos Astra et packs WickedWhims
+
+Ouvrir http://localhost:5173/sims4-duo-astra.html pour comparer six couples à la même image. Sur les deux boucles Bed Cuddle Asleep, « Adapter les corps » applique la correction de portée aux rigs du Studio. « Cibles des poignets » affiche les cibles des rôles X et Y.
+
+Avec le catalogue Sims 4 et le jeu installés, importer les fichiers de tuning et de clips ensemble. Chaque appel remplace le catalogue local avec les scènes des fichiers indiqués.
+
+```bash
+python3 scripts/sims4_pipeline/import_wickedwhims.py sources_backup/wickedwhims/*.package
+```
+
+La catégorie WickedWhims liste les scènes à deux acteurs. Le manifeste local `public/animations/sims4/cache/ww/scenes.json` associe les clips par identifiant de rôle, avec la position en centimètres, la rotation en radians et la durée commune en secondes. Il conserve les emplacements compatibles, les étapes et les références aux accessoires et aux pistes d’objet. Le comparateur joue les pistes des acteurs. Les fichiers sources et le cache généré restent locaux.

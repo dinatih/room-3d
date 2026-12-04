@@ -113,12 +113,12 @@ export const SIMS4_PREFIX_LABELS: Record<Sims4ActorPrefix | 'all', string> = {
 
 /** Path relative to public/ for on-demand Mixamo GLB loaded by useCharacterAnimations */
 export function getSims4CacheMixamoPath(clipName: string): string {
-  return `animations/sims4/cache/${clipName}.glb`;
+  return `animations/sims4/cache/${clipName.startsWith('ww-') ? 'ww/' : ''}${clipName}.glb`;
 }
 
 /** URL for on-demand auRig animation-only GLB loaded by Sims4ReferenceCharacter */
 export function getSims4CacheAurigUrl(clipName: string): string {
-  return `/animations/sims4/cache/${encodeURIComponent(clipName)}.aurig.glb`;
+  return `/animations/sims4/cache/${clipName.startsWith('ww-') ? 'ww/' : ''}${encodeURIComponent(clipName)}.aurig.glb`;
 }
 
 /** URL for on-demand Sims 4 object prop GLB loaded strictly inside Sims4Comparison */

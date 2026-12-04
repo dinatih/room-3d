@@ -1166,11 +1166,11 @@ export function Character({
       const action = actions[activeActionName.current];
       if (action && !isTemporaryLoadingFallback && target === resolveAnimationId(characterAnim)) {
         previewPlayback.ready = true;
-        previewPlayback.duration = action.getClip().duration;
+        previewPlayback.duration = previewPlayback.sceneDuration ?? action.getClip().duration;
         action.enabled = true;
         action.setLoop(THREE.LoopOnce, 0);
         action.clampWhenFinished = true;
-        action.time = Math.min(previewPlayback.time, previewPlayback.duration);
+        action.time = Math.min(previewPlayback.time, action.getClip().duration);
         action.paused = true;
         mixer.update(previewPlayback.playing ? delta : 0);
         pendantDelta = previewPlayback.playing ? delta : 0;

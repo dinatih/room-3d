@@ -4,7 +4,7 @@ import type { LaraVariant } from '../LaraVariants';
 import type { CharacterConfig } from '../characterConfig';
 import type { DuoAnimationDef } from '../animations/duoAnimations';
 
-export interface PreviewPlayback { time: number; duration: number; ready: boolean; playing: boolean; }
+export interface PreviewPlayback { sceneDuration?: number; time: number; duration: number; ready: boolean; playing: boolean; }
 
 export type PreviewOutfit = Partial<Pick<import('../sidepanel/types').LayerState,
   'laraTop' | 'laraBottom' | 'laraHoodieZip' | 'laraShoes' | 'laraSocks' | 'laraSneakers' |

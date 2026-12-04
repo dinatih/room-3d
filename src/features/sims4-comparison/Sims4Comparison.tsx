@@ -1,3 +1,4 @@
+import { useWickedWhimsLoops, type LocalDuoScene } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -326,6 +327,7 @@ function StudioCardBody({
   cuddle,
   objectKey = null,
   objectScale = 100,
+  importedScene,
   simsSkins,
   simsPartner,
 }: {
@@ -346,6 +348,7 @@ function StudioCardBody({
   cuddle: CuddleCardProps | null;
   objectKey?: string | null;
   objectScale?: number;
+  importedScene?: LocalDuoScene;
   simsSkins?: { x: string; y: string };
   simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
     'glbPath' | 'animationName' | 'playing' | 'speed' | 'seekTime' | 'seekVersion' | 'showSkeleton'>;
@@ -358,13 +361,13 @@ function StudioCardBody({
 
   const isDuo = Boolean(simsPartner || (partnerModel && partnerAnim));
   const separateDuo = isDuo && !duoHasObject;
-  const leadPos: [number, number, number] = separateDuo
+  const leadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
     ? [0, 0, -duoDistanceCm / 2]
-    : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z];
-  const partnerPos: [number, number, number] = separateDuo
+    : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
+  const partnerPos: [number, number, number] = importedScene?.actors[1].position ?? (separateDuo
     ? [0, 0, duoDistanceCm / 2]
-    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
-  const partnerRotY = separateDuo ? Math.PI : 0;
+    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z]);
+  const partnerRotY = importedScene?.actors[1].yaw ?? (separateDuo ? Math.PI : 0);
 
   return (
     <NavigationEnabledContext.Provider value={false}>
@@ -393,7 +396,7 @@ function StudioCardBody({
                   previewHairColor="naturel"
                   useNativeHead={useNativeHead}
                   previewPosition={leadPos}
-                  previewRotationY={0}
+                  previewRotationY={importedScene?.actors[0].yaw ?? 0}
                 />
               </Sims4BedSupport>
               {simsPartner ? (
@@ -456,7 +459,7 @@ function StudioCardBody({
   );
 }
 
-export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
+export function Sims4Comparison({ duoPage = false, debugControls }: { duoPage?: boolean; debugControls?: ReactNode }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
@@ -494,7 +497,8 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
   const [bedSurface, setBedSurface] = useState<Sims4BedSurface | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
-  const allDuoLoops = useMemo(() => duoPage ? listSims4DuoLoops(catalogState.clips) : [], [duoPage, catalogState.clips]);
+  const imported = useWickedWhimsLoops(Boolean(debugControls));
+  const allDuoLoops = useMemo(() => duoPage ? [...listSims4DuoLoops(catalogState.clips), ...imported.loops] : [], [duoPage, catalogState.clips, imported.loops]);
   const [duoCategory, setDuoCategory] = useState('bed');
   const duoCategories = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.category))].sort(), [allDuoLoops]);
   const duoLoops = useMemo(
@@ -502,6 +506,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
     [allDuoLoops, duoCategory]
   );
   const selectedLoop = duoLoops.find(loop => loop.x.name === simsAnim);
+  const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState<boolean>(true);
@@ -519,8 +524,8 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
   const simsPlaybackRef = useRef<Sims4PlaybackState>({ time: 0, duration: 0 });
   const projectTimeRef = useRef<number>(0);
   const projectPlayback = useMemo<PreviewPlayback>(
-    () => ({ time: 0, duration: 0, ready: false, playing: true }),
-    [projectAnim]
+    () => ({ time: 0, duration: importedScene?.duration ?? 0, sceneDuration: importedScene?.duration, ready: Boolean(importedScene), playing: true }),
+    [projectAnim, importedScene]
   );
 
   // Load companion metadata & Sims 4 objects lookup JSON
@@ -619,13 +624,16 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
 
   // Match active a2o_ or object-based a2a_ (e.g. a2a_bed_*) category strictly inside Sims4Comparison
   const activeObjectCategory = useMemo(
-    () => resolveSims4ObjectCategory(simsAnim, catalogClip, objectsIndex),
-    [objectsIndex, catalogClip, simsAnim]
+    () => importedScene
+      ? importedScene.locations.map(location => location === 'DOUBLE_BED' ? 'bed' : location.toLowerCase())
+          .find(name => objectsIndex?.categories[name]) ?? null
+      : resolveSims4ObjectCategory(simsAnim, catalogClip, objectsIndex),
+    [objectsIndex, catalogClip, simsAnim, importedScene]
   );
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const selectedRole = simsAnim.endsWith('_y') ? 'y' : 'x';
-  const currentClipName = cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
+  const currentClipName = importedScene?.actors[0].clip ?? cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
   const copyCurrentClip = async () => {
     try {
       await navigator.clipboard.writeText(currentClipName);
@@ -635,7 +643,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
     }
   };
 
-  const duoUsesSharedObject = cuddle.active || Boolean(activeObjectCategory);
+  const duoUsesSharedObject = Boolean(importedScene) || cuddle.active || Boolean(activeObjectCategory);
   const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
   const contactSurface = isBedDuo && !cuddle.active ? bedSurface : null;
   const bedPlacement = { centerX: 0, leadX: 0, z: 0 };
@@ -660,13 +668,13 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
     }
   }
   const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject;
-  const simsLeadPos: [number, number, number] = separateDuo
+  const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
     ? [0, 0, -duoDistanceCm / 2]
-    : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z];
-  const simsPartnerPos: [number, number, number] = separateDuo
+    : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
+  const simsPartnerPos: [number, number, number] = importedScene?.actors[1].position ?? (separateDuo
     ? [0, 0, duoDistanceCm / 2]
-    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
-  const simsPartnerRotY = separateDuo ? Math.PI : 0;
+    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z]);
+  const simsPartnerRotY = importedScene?.actors[1].yaw ?? (separateDuo ? Math.PI : 0);
 
   const hasObjectForCatalogClip = useCallback(
     (clip: Sims4CatalogClip) => Boolean(resolveSims4ObjectCategory(clip.name, clip, objectsIndex)),
@@ -682,7 +690,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
       const cur = cameraBus.pose.offset;
       const dist = Math.max(40, Math.hypot(cur[0], cur[1], cur[2]) || SIMS4_DEFAULT_DISTANCE);
       cameraBus.broadcast({
-        target: [...SIMS4_DEFAULT_TARGET],
+        target: [...cameraBus.pose.target],
         offset: [Math.sin(yaw) * dist, cur[1] * 0.35, Math.cos(yaw) * dist],
       });
     },
@@ -690,17 +698,23 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
   );
 
   const resetSyncedCamera = useCallback(() => {
-    if (isBedDuo) {
+    if (isBedDuo || importedScene?.locations.includes('DOUBLE_BED')) {
       setActiveAngle(Math.PI / 4);
       cameraBus.broadcast(BED_CAMERA_POSE);
       return;
     }
     setActiveAngle(0);
+    const target: [number, number, number] = [...SIMS4_DEFAULT_TARGET];
+    if (importedScene) {
+      for (const actor of importedScene.actors) {
+        actor.position.forEach((value, axis) => { target[axis] += value / importedScene.actors.length; });
+      }
+    }
     cameraBus.broadcast({
-      target: [...SIMS4_DEFAULT_TARGET],
+      target,
       offset: [0, 0, SIMS4_DEFAULT_DISTANCE],
     });
-  }, [cameraBus, isBedDuo]);
+  }, [cameraBus, isBedDuo, importedScene]);
 
   useEffect(() => {
     if (duoPage) resetSyncedCamera();
@@ -774,7 +788,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
       setSeekState((prev) => ({ time: t, version: prev.version + 1 }));
       const dur = projectPlayback.duration > 0 ? projectPlayback.duration : simsPlaybackRef.current.duration;
       if (dur > 0) {
-        projectTimeRef.current = t % dur;
+        projectTimeRef.current = projectPlayback.sceneDuration ? Math.min(t, dur) : t % dur;
         projectPlayback.time = projectTimeRef.current;
       }
     },
@@ -962,13 +976,14 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
         <div className="d-flex flex-wrap align-items-baseline gap-2">
           <h1 className="h5 mb-0">
             <i className="bi bi-diamond-fill text-success me-2" aria-hidden="true" />
-            Les Sims 4 · {duoPage ? 'Comparateur de duos' : 'Comparateur 3D'}
+            Les Sims 4 · {debugControls ? 'Astra · Duo IK' : duoPage ? 'Comparateur de duos' : 'Comparateur 3D'}
           </h1>
           <span className="text-secondary small d-none d-xl-inline">
             Caméras liées · 1 unité = 1 cm · Y-up · face +Z
           </span>
         </div>
         <div className="d-flex flex-wrap gap-2">
+          {duoPage && !debugControls && <a className="btn btn-sm btn-outline-primary" href="/sims4-duo-astra.html">Astra · Duo IK</a>}
           <a className="btn btn-sm btn-outline-primary" href={duoPage ? "/sims4-comparison.html" : "/sims4-duo-comparison.html"}>
             {duoPage ? 'Comparer par clip' : 'Comparer les duos'}
           </a>
@@ -997,6 +1012,12 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
         <aside className="col-12 col-lg-5 col-xl-4 d-flex flex-column gap-2 sims4-sidebar">
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
+              {imported.error && <span role="alert">{imported.error}</span>}
+              {importedScene && <div className="small">
+                {importedScene.actors.map(actor => <div key={actor.id}>Acteur {actor.id} · {actor.clip}</div>)}
+                {importedScene.duration.toFixed(2)} s · {importedScene.locations.join(', ')}
+                {(importedScene.objectClip || importedScene.props.length > 0) && ' · Pistes d’objet et accessoires à résoudre'}
+              </div>}
               {duoPage ? (
                 catalogState.error || catalogState.loading
                   ? <span role="status">{catalogState.error ?? 'Chargement des boucles…'}</span>
@@ -1154,6 +1175,9 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                 />
               </div>
 
+              {cuddle.active && debugControls && <fieldset className="d-flex flex-wrap gap-2 small">
+                <legend className="small fw-semibold mb-0">Diagnostic Cuddle</legend>{debugControls}
+              </fieldset>}
               {cuddle.active && (
                 <div className="d-flex flex-wrap align-items-center gap-2 small" aria-label="Interaction Cuddle">
                   {!duoPage && <>
@@ -1441,6 +1465,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                       speed={speed}
                       seekTime={seekState.time}
                       seekVersion={seekState.version}
+                      rotationY={importedScene?.actors[0].yaw ?? 0}
                       position={simsLeadPos}
                       wireframe={wireframe}
                       showSkeleton={showSkeleton}
@@ -1521,6 +1546,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                           speed={speed}
                           seekTime={seekState.time}
                           seekVersion={seekState.version}
+                          rotationY={importedScene?.actors[0].yaw ?? 0}
                           position={simsLeadPos}
                           wireframe={wireframe}
                           showSkeleton={showSkeleton}
@@ -1595,13 +1621,14 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                 partnerModel={partnerProjectAnim ? duoPartnerChar : null}
                 partnerAnim={partnerProjectAnim}
                 duoDistanceCm={duoDistanceCm}
+                importedScene={importedScene}
                 duoHasObject={duoUsesSharedObject}
                 bedPlacement={bedPlacement}
                 bedSurface={contactSurface}
                 cuddleActive={cuddle.active}
                 cuddle={cuddle.interaction}
                 objectKey={visibleObjectKey}
-                objectScale={isBedDuo ? 100 : (projectChar.height / restHeightCm) * 100}
+                objectScale={isBedDuo || importedScene ? 100 : (projectChar.height / restHeightCm) * 100}
               />
             </ComparisonCard>
             {MAKEHUMAN_CARDS.filter(card => showExtraCards || card.model.id === LARA_ASTRA.id).map((card) => (
@@ -1630,13 +1657,14 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                   partnerModel={partnerProjectAnim ? duoPartnerChar : null}
                   partnerAnim={partnerProjectAnim}
                   duoDistanceCm={duoDistanceCm}
+                  importedScene={importedScene}
                   duoHasObject={duoUsesSharedObject}
                   bedPlacement={bedPlacement}
                   bedSurface={contactSurface}
                   cuddleActive={cuddle.active}
                   cuddle={cuddle.interaction}
                   objectKey={visibleObjectKey}
-                  objectScale={isBedDuo ? 100 : (card.model.height / restHeightCm) * 100}
+                  objectScale={isBedDuo || importedScene ? 100 : (card.model.height / restHeightCm) * 100}
                 />
               </ComparisonCard>
             ))}
@@ -1675,6 +1703,7 @@ export function Sims4Comparison({ duoPage = false }: { duoPage?: boolean }) {
                       playing, speed, seekTime: seekState.time, seekVersion: seekState.version, showSkeleton: false,
                     } : undefined}
                     duoDistanceCm={duoDistanceCm}
+                    importedScene={importedScene}
                     duoHasObject={duoUsesSharedObject}
                     bedPlacement={bedPlacement}
                     bedSurface={contactSurface}

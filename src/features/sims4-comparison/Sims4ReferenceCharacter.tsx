@@ -351,7 +351,13 @@ export function Sims4ReferenceCharacter({
       }
 
       const pb = previewPlaybackRef.current;
-      target.time = pb && pb.ready && dur > 0 ? pb.time % dur : 0;
+      if (pb?.sceneDuration !== undefined) {
+        target.setLoop(THREE.LoopOnce, 1);
+        target.clampWhenFinished = true;
+      }
+      target.time = pb?.ready && dur > 0
+        ? (pb.sceneDuration === undefined ? pb.time % dur : Math.min(pb.time, dur))
+        : 0;
       mixer.update(0);
       activeActionRef.current = target;
 
@@ -441,7 +447,7 @@ export function Sims4ReferenceCharacter({
     const dur = action.getClip().duration || 0;
     const pb = previewPlaybackRef.current;
     if (pb && pb.ready && dur > 0) {
-      action.time = pb.time % dur;
+      action.time = pb.sceneDuration === undefined ? pb.time % dur : Math.min(pb.time, dur);
       mixer.update(0);
     } else if (playing) {
       const clampedDelta = Math.min(delta, 0.1);

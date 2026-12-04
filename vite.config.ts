@@ -82,6 +82,7 @@ export default defineConfig({
         laraOutfitComparison: path.resolve(import.meta.dirname, 'lara-outfit-comparison.html'),
         dogComparison: path.resolve(import.meta.dirname, 'dog-comparison.html'),
         sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
+        sims4DuoAstra: path.resolve(import.meta.dirname, 'sims4-duo-astra.html'),
         sims4DuoComparison: path.resolve(import.meta.dirname, 'sims4-duo-comparison.html'),
       },
     },
