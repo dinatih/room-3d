@@ -14,10 +14,6 @@ import { HAIR_COLORS } from '../scene/items/Wig';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
 import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_ASTRA, type CharacterConfig } from '../scene/characterConfig';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
-import { Sims4ReferenceCharacter } from '../sims4-comparison/Sims4ReferenceCharacter';
-import { SIMS4_REAL_VARIANTS } from '../sims4-comparison/sims4Variants';
-import { SIMS4_GLB_PATH } from '../sims4-comparison/sims4Types';
-import { SIMS4_ANIMATION_DEFINITIONS } from '../scene/animations/sims4Manifest';
 import './comparison.css';
 
 type Outfit = { id: string; name: string; hair: string; color: string; clothing: PreviewOutfit };
@@ -252,15 +248,6 @@ function SyncedModelCamera({ bus, projection }: { bus: CameraSyncBus; projection
   );
 }
 
-const SIMS4_CARDS = [
-  { id: 'mannequin', title: 'Sims 4 · Mannequin Bleu', glbPath: SIMS4_GLB_PATH },
-  ...SIMS4_REAL_VARIANTS,
-];
-
-const SIMS4_COMMON_ANIMATIONS = new Map(
-  SIMS4_ANIMATION_DEFINITIONS.map(({ id }) => [id, id.slice('sims4-'.length).replace(/-/g, '_')]),
-);
-
 function ModelCardScene({ bus, projection }: { bus: CameraSyncBus; projection: CameraProjection }) {
   return (
     <>
@@ -271,47 +258,6 @@ function ModelCardScene({ bus, projection }: { bus: CameraSyncBus; projection: C
       <SyncedModelCamera bus={bus} projection={projection} />
       <Grid args={[160, 160]} cellSize={20} sectionSize={100} fadeDistance={10000} />
     </>
-  );
-}
-
-function Sims4ModelCard({ card, animationName, bus, projection, playback, wireframe, showSkeleton }: {
-  card: (typeof SIMS4_CARDS)[number];
-  animationName: string | null;
-  bus: CameraSyncBus;
-  projection: CameraProjection;
-  playback: PreviewPlayback;
-  wireframe: boolean;
-  showSkeleton: boolean;
-}) {
-  const [error, setError] = useState<string>();
-  const [ready, setReady] = useState(false);
-  return (
-    <section className="card overflow-hidden" aria-label={card.title} data-sims4-model={card.id}>
-      <div className="card-header py-2"><strong className="small">{card.title}</strong></div>
-      <div className="lara-model-card-viewport position-relative">
-        <Canvas dpr={[1, 1.5]} frameloop={animationName === null ? 'demand' : 'always'}>
-          <ModelCardScene bus={bus} projection={projection} />
-          <Sims4ReferenceCharacter
-            glbPath={card.glbPath}
-            animationName={animationName}
-            previewPlayback={playback}
-            playing={false}
-            wireframe={wireframe}
-            showSkeleton={showSkeleton}
-            breastPhysics={false}
-            onLoaded={() => setReady(true)}
-            onError={setError}
-          />
-        </Canvas>
-        {(!ready || error) && (
-          <div className="position-absolute top-50 start-50 translate-middle">
-            {error
-              ? <div role="alert" className="alert alert-danger small mb-0">{error}</div>
-              : <span role="status" className="badge text-bg-secondary">Chargement…</span>}
-          </div>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -428,7 +374,6 @@ export function LaraOutfitComparison() {
     { model: LARA_GEMINI_4_NEON_XHIGHT_MKA, value: g4nClassic, onChange: setG4nClassic },
   ];
   const time = useRef(0), playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: true }), [animation]);
-  const sims4Animation = SIMS4_COMMON_ANIMATIONS.get(animation) ?? null;
   const current = outfits.find(o => o.id === selected)!;
   const displayed = useMemo(
     () => (compareModels
@@ -955,35 +900,6 @@ export function LaraOutfitComparison() {
                     );
                   })}
                 </div>
-                {row.id === 'laras' && (
-                  <section className="d-flex flex-column gap-2" aria-labelledby="lara-sims4-heading">
-                    <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                      <h2 id="lara-sims4-heading" className="h6 text-secondary mb-0">Les Sims 4</h2>
-                      {sims4Animation === null && (
-                        <div className="d-flex align-items-center gap-2">
-                          <span className="small text-secondary">Pose de repos</span>
-                          <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => selectAnimation('sims4-idle-standing')}>
-                            Jouer une animation commune Sims 4
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    <div className="lara-model-grid">
-                      {SIMS4_CARDS.map(card => (
-                        <Sims4ModelCard
-                          key={card.id}
-                          card={card}
-                          animationName={sims4Animation}
-                          bus={cameraBus}
-                          projection={projection}
-                          playback={playback}
-                          wireframe={wireframe}
-                          showSkeleton={showSkeleton}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
               </div>
             ))}
           </div>
