@@ -1,4 +1,7 @@
 export const SIMS4_HOUSEHOLD = {
+  mirror: ['a2o_mirror_male_fussHair_x'],
+  lounge: ['a2o_loungeChair_posture_loop_x'],
+  relax: ['a2o_loungeChair_relax_loop_x'],
   teeth: ['a2o_sink_brushTeeth_start_x', 'a2o_sink_brushTeeth_loop_mild_x', 'a2o_sink_brushTeeth_stop_x'],
   toilet: ['a2o_toilet_seated_posture_x'],
   flush: ['a2o_toilet_flush_x'],

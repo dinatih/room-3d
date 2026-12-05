@@ -35,14 +35,14 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
     grip.getWorldQuaternion(held.quaternion);
   });
   return <>
-    <group ref={brush} name="SimsaToothbrush" visible={false}>
+    <group ref={brush} name={`${actorId}-toothbrush`} visible={false}>
       <group quaternion={BRUSH_TILT}>
         <group ref={brushHandle}>
           <OralBToothbrush onSize={size => { brushLength.current = size.y; }} />
         </group>
       </group>
     </group>
-    <group ref={plate} name="SimsaDish" visible={false}>
+    <group ref={plate} name={`${actorId}-dish`} visible={false}>
       <group position-y={PLATE_RADIUS} quaternion={PLATE_TILT}><RedPlate /></group>
     </group>
   </>;

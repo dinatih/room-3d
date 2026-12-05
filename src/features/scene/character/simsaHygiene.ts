@@ -6,6 +6,8 @@ import { buildSmartObjectInstructionSequence } from '../ai/smartObjectRegistry';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 
 const LOCATIONS = {
+  mirror: ['vasque-sdb', 'shave-makeup'],
+  lounge: ['sofa-garden-east', 'seat-1'],
   teeth: ['vasque-sdb', 'brush-teeth'],
   toilet: ['toilet', 'use'],
   shower: ['shower', 'take-shower-1'],
@@ -13,17 +15,19 @@ const LOCATIONS = {
 } as const;
 
 export type HygieneActivity = keyof typeof LOCATIONS;
-export type HygieneStatus = HygieneActivity | 'flush' | 'hands';
+export type HygieneStatus = HygieneActivity | 'relax' | 'flush' | 'hands';
 
-export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_TOILET_TRANSITIONS];
+export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_TOILET_TRANSITIONS,
+  'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
 export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean): AgentInstruction[] {
   const [object, slot] = LOCATIONS[activity];
+  const variant = activity === 'lounge' && Math.random() < 0.5 ? 'relax' : activity;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === object)) return [];
   if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
   return buildSmartObjectInstructionSequence(object, slot, actor).map(instruction => {
     if (instruction.type !== 'USE_OBJECT') return { ...instruction, skipWhenUnavailable: true };
-    const phase = instruction.slotId === 'flush' ? 'flush' : instruction.slotId === 'wash-hands' ? 'hands' : activity;
+    const phase = instruction.slotId === 'flush' ? 'flush' : instruction.slotId === 'wash-hands' ? 'hands' : variant;
     return {
       ...instruction,
       animation: SIMS4_HOUSEHOLD[phase][0],
