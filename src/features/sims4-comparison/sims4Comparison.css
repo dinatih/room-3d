@@ -43,23 +43,29 @@
   overflow-y: auto;
 }
 
-.sims4-card-grid-top {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.sims4-card-grid-bottom {
+.sims4-card-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 @media (max-width: 1199px) {
-  .sims4-card-grid-top,
-  .sims4-card-grid-bottom {
+  .sims4-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.sims4-stage-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Rail droit collé : reste visible pendant le défilement des cartes 3D */
+.sims4-right-rail {
+  position: sticky;
+  top: 0;
+  width: 8.5rem;
+  z-index: 5;
 }
 
 .sims4-card-viewport {
@@ -92,8 +98,7 @@
 }
 
 @media (max-width: 767px) {
-  .sims4-card-grid-top,
-  .sims4-card-grid-bottom {
+  .sims4-card-grid {
     grid-template-columns: 1fr;
   }
 }

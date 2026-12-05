@@ -728,7 +728,7 @@ def export_custom_outfit_glb(
     morph_id, main_tok, bottom_tok, shoes_tok, hair_tok = parts
     if morph_id not in MORPH_VARIANTS:
         raise ValueError(f"Unknown morph variant: {morph_id}")
-    if not (main_tok.startswith("t") or main_tok.startswith("f")):
+    if main_tok != "n" and not (main_tok.startswith("t") or main_tok.startswith("f")):
         raise ValueError(f"Invalid outfit main token: {main_tok}")
 
     base_key = f"{main_tok}_{bottom_tok}_{shoes_tok}_{hair_tok}"
@@ -770,12 +770,13 @@ def export_custom_outfit_glb(
             raise ValueError("Failed decoding yfHead base texture")
         head_lod0 = max(load_geoms(head_geom_keys), key=lambda g: len(g.positions))
 
+        is_nude = main_tok == "n"
         is_full_body = main_tok.startswith("f")
-        main_idx = int(main_tok[1:])
-        shoes_idx = int(shoes_tok)
+        main_idx = 0 if is_nude else int(main_tok[1:])
         hair_idx = int(hair_tok)
 
-        shoe_row = items["shoes"][shoes_idx]
+        nude_rows = worker_index["nude"]
+        shoe_row = nude_rows["shoes"] if is_nude else items["shoes"][int(shoes_tok)]
         hair_row = items["hair"][hair_idx]
 
         shoe_tex = load_rle(shoe_row[5])
@@ -800,8 +801,8 @@ def export_custom_outfit_glb(
             for i, bg in enumerate(filtered):
                 base_primitives.append((f"FullBody_{i}", enhance_breast_rig_weights(bg, rig), 0))
         else:
-            top_row = items["top"][main_idx]
-            bot_row = items["bottom"][int(bottom_tok)]
+            top_row = nude_rows["top"] if is_nude else items["top"][main_idx]
+            bot_row = nude_rows["bottom"] if is_nude else items["bottom"][int(bottom_tok)]
             bt_bot = load_rle(bot_row[5])
             if bt_bot is not None:
                 body_tex = composite_rgba(body_tex, bt_bot)

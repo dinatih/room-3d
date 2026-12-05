@@ -62,7 +62,7 @@ export interface Sims4ClothingIndexJson {
 }
 
 export interface Sims4OutfitSelection {
-  mainType: 't' | 'f';
+  mainType: 't' | 'f' | 'n';
   mainIdx: number;
   bottomIdx: number;
   shoesIdx: number;
@@ -128,7 +128,8 @@ export function getSims4CacheObjectUrl(category: string): string {
 
 /** URL for on-demand custom Sims 4 outfit + body morph GLB loaded strictly inside Sims4Comparison */
 export function getSims4CacheOutfitUrl(morphId: Sims4MorphId, outfit: Sims4OutfitSelection): string {
-  return `/animations/sims4/cache/outfit_${morphId}_${outfit.mainType}${outfit.mainIdx}_${outfit.bottomIdx}_${outfit.shoesIdx}_${outfit.hairIdx}.glb`;
+  const mainToken = outfit.mainType === 'n' ? 'n' : `${outfit.mainType}${outfit.mainIdx}`;
+  return `/animations/sims4/cache/outfit_${morphId}_${mainToken}_${outfit.bottomIdx}_${outfit.shoesIdx}_${outfit.hairIdx}.glb`;
 }
 
 export const SIMS4_CATEGORY_LABELS: Record<Sims4Category | 'all', string> = {

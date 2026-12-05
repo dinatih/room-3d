@@ -38,6 +38,7 @@ PREFIX_MAP = (
     ("yfshoes_", "shoes"),
     ("yfhair_", "hair"),
 )
+NUDE_NAMES = {"yftop_nude": "top", "yfbottom_nude": "bottom", "yfshoes_nude": "shoes"}
 SKIP_TOKENS = (
     "_acc", "earring", "ring", "bracelet", "necklace", "glasses",
     "makeup", "lip", "eye", "brow", "blush", "tattoo", "nail",
@@ -140,6 +141,7 @@ def main() -> int:
     asset_tgi_loc: Dict[Tuple[int, int, int], Tuple[str, int, int, int]] = {}
     asset_ti_loc: Dict[Tuple[int, int], Tuple[str, int, int, int]] = {}
     # Store raw candidate CASPs keyed by lower name so newer patch packages win cleanly
+    casp_nude: Dict[str, Tuple[str, str, str, int, int, int, bytes]] = {}
     casp_raw: Dict[str, Tuple[str, str, str, int, int, int, bytes]] = {}
     head_casp: Optional[Tuple[str, str, int, int, int, bytes]] = None
 
@@ -162,6 +164,9 @@ def main() -> int:
                     low = nm.lower()
                     if low == "yfhead":
                         head_casp = (nm, rel, e.offset, e.file_size, e.compression, d)
+                        continue
+                    if low in NUDE_NAMES:
+                        casp_nude[low] = (NUDE_NAMES[low], nm, rel, e.offset, e.file_size, e.compression, d)
                         continue
                     if not low.startswith("yf") or any(tok in low for tok in SKIP_TOKENS):
                         continue
@@ -204,33 +209,39 @@ def main() -> int:
     h_geom_keys = [gk for inst, grp, typ in (h_lods.get(0, []) if h_lods else h_tgis) if typ == TYPE_GEOM and (gk := resolve_tgi(inst, grp, typ))]
     h_rle_key = next((resolve_tgi(inst, grp, typ) for inst, grp, typ in h_tgis if typ == TYPE_RLE2), None)
 
-    for _, (cat, nm, rel, off, sz, comp, buf) in sorted(casp_raw.items()):
+    def build_row(nm: str, rel: str, off: int, sz: int, comp: int, buf: bytes) -> Optional[List]:
         lods = parse_casp_lod_tgis(buf)
         if not lods:
-            continue
+            return None
         lod0_geoms = [t for t in lods[0] if t[2] == TYPE_GEOM]
         if not lod0_geoms:
-            continue
+            return None
         rles = [t for t in read_casp_tgis(buf) if t[2] == TYPE_RLE2]
         if not rles:
-            continue
-
-        # Confirm first RLE2 and at least all LOD0 GEOMs exist on disk
+            return None
         rle_key = resolve_tgi(rles[0][0], rles[0][1], rles[0][2])
         if rle_key is None:
-            continue
+            return None
         geom_keys: List[str] = []
-        valid = True
         for inst, grp, typ in lod0_geoms:
             gk = resolve_tgi(inst, grp, typ)
             if gk is None:
-                valid = False
-                break
+                return None
             geom_keys.append(gk)
-        if not valid:
-            continue
+        return [nm, get_pkg_idx(rel), off, sz, comp, rle_key, geom_keys]
 
-        items_by_cat[cat].append([nm, get_pkg_idx(rel), off, sz, comp, rle_key, geom_keys])
+    for _, (cat, nm, rel, off, sz, comp, buf) in sorted(casp_raw.items()):
+        row = build_row(nm, rel, off, sz, comp, buf)
+        if row is not None:
+            items_by_cat[cat].append(row)
+
+    nude_rows: Dict[str, List] = {}
+    for _, (cat, nm, rel, off, sz, comp, buf) in casp_nude.items():
+        row = build_row(nm, rel, off, sz, comp, buf)
+        if row is not None:
+            nude_rows[cat] = row
+    if set(nude_rows) != {"top", "bottom", "shoes"}:
+        raise RuntimeError(f"Missing nude body parts, found: {sorted(nude_rows)}")
 
     counts = {cat: len(items_by_cat[cat]) for cat in CATEGORIES}
     counts["total"] = sum(counts.values())
@@ -247,6 +258,7 @@ def main() -> int:
         "head": [head_casp[0], get_pkg_idx(h_rel), h_off, h_sz, h_comp, h_rle_key, h_geom_keys],
         "assets": referenced_assets,
         "items": items_by_cat,
+        "nude": nude_rows,
     }
 
     out_dir = REPO_ROOT / "public/animations/sims4"

@@ -57,6 +57,7 @@ import {
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
 } from './sims4Types';
+import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../lara-outfit-comparison/modelClothing';
 import './sims4Comparison.css';
 
 const SIMS4_TIMELINE_FPS = 30;
@@ -328,6 +329,7 @@ function StudioCardBody({
   cuddle,
   objectKey = null,
   objectScale = 100,
+  clothing,
   importedScene,
   simsSkins,
   simsPartner,
@@ -349,6 +351,7 @@ function StudioCardBody({
   cuddle: CuddleCardProps | null;
   objectKey?: string | null;
   objectScale?: number;
+  clothing?: PreviewOutfit;
   importedScene?: LocalDuoScene;
   simsSkins?: { x: string; y: string };
   simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
@@ -356,8 +359,8 @@ function StudioCardBody({
 }) {
   // Hide Lara weapons/holsters cleanly so hand & finger animations are unobstructed
   const outfit = useMemo<PreviewOutfit>(
-    () => ({ characterWireframe: wireframe, laraPistols: false, accessories: false }),
-    [wireframe]
+    () => ({ ...clothing, characterWireframe: wireframe, laraPistols: false, accessories: false }),
+    [wireframe, clothing]
   );
 
   const isDuo = Boolean(simsPartner || (partnerModel && partnerAnim));
@@ -465,6 +468,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
+  const [nudeMode, setNudeMode] = useState<boolean>(false);
+  const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING));
   const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
   const [partnerPoseSample, setPartnerPoseSample] = useState<Sims4PoseSample | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
@@ -792,6 +797,26 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     [cuddlePlayer, projectPlayback]
   );
 
+  const nudeOutfit = useMemo<Sims4OutfitSelection | null>(() => {
+    if (!clothingIndex) return null;
+    const hairList = clothingIndex.categories.hair;
+    const defaultHair = hairList.indexOf('yfHair_PonyMidBraid_Brown');
+    const hairIdx = customOutfit?.hairIdx ?? (defaultHair >= 0 ? defaultHair : 0);
+    return {
+      mainType: 'n',
+      mainIdx: 0,
+      bottomIdx: -1,
+      shoesIdx: -1,
+      hairIdx,
+      mainName: 'Nu',
+      bottomName: null,
+      shoesName: 'Nu',
+      hairName: hairList[hairIdx] ?? '',
+    };
+  }, [clothingIndex, customOutfit]);
+  const activeSimsOutfit = nudeMode ? nudeOutfit : customOutfit;
+  const activeLaraClothing = nudeMode ? NUDE_MODEL_CLOTHING : laraClothing;
+
   const partnerOutfit = useMemo<Sims4OutfitSelection | null>(() => {
     if (!clothingIndex) return null;
     const { fullBody, shoes, hair } = clothingIndex.categories;
@@ -806,6 +831,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   }, [clothingIndex]);
 
   const randomizeSims4Outfit = useCallback(() => {
+    setNudeMode(false);
+    setLaraClothing((prev) => pickRandomModelClothing(prev));
     if (!clothingIndex) return;
     const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
     if (shoes.length === 0 || hair.length === 0) return;
@@ -882,6 +909,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
         if (k === 'r') {
           event.preventDefault();
           randomizeSims4Outfit();
+        } else if (k === 'x') {
+          event.preventDefault();
+          setNudeMode((n) => !n);
         }
         return;
       }
@@ -921,6 +951,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
         randomizeSims4Outfit();
         return;
       }
+      if (k === 'x') {
+        event.preventDefault();
+        setNudeMode((n) => !n);
+        return;
+      }
       if (k === 'o' || k === 'p' || event.code === 'Numpad5') {
         event.preventDefault();
         if (event.code === 'Numpad5') {
@@ -958,6 +993,79 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
+
+  const renderRealVariant = (variant: (typeof SIMS4_REAL_VARIANTS)[number]) => {
+    const variantHeightCm = restHeightCm * variant.heightRatio;
+    const activeGlbPath = activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
+    const duoOutfit = (nudeMode ? activeSimsOutfit : partnerOutfit);
+    const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
+    return (
+      <ComparisonCard
+        key={variant.id}
+        title={variant.title}
+        badge={variant.badge}
+        badgeClass={variant.badgeClass}
+        footer={`${variantHeightCm.toFixed(1)} cm · ${activeSimsOutfit ? activeSimsOutfit.mainName : variant.fileName}`}
+        cameraBus={cameraBus}
+        projection={projection}
+        showSkeleton={showSkeleton}
+        selectedBone={selectedBone}
+        onSelectBone={setSelectedBone}
+        showRuler={showRuler}
+        rulerTargetHeightCm={projectChar.height}
+        rulerSimsHeightCm={restHeightCm}
+      >
+        <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
+          {register => <>
+            <Sims4BedSupport surface={contactSurface}>
+              <Sims4ReferenceCharacter
+                glbPath={activeGlbPath}
+                animationName={register ? null : simsAnim}
+                previewRig={register?.x}
+                playing={playing}
+                speed={speed}
+                seekTime={seekState.time}
+                seekVersion={seekState.version}
+                rotationY={importedScene?.actors[0].yaw ?? 0}
+                position={simsLeadPos}
+                wireframe={wireframe}
+                showSkeleton={showSkeleton}
+                breastPhysics={breastPhysics}
+                breastIntensity={variant.breastIntensity}
+                previewPlayback={projectPlayback}
+              />
+            </Sims4BedSupport>
+            {partnerSimsAnim && (
+              <Sims4BedSupport surface={contactSurface}>
+                <Sims4ReferenceCharacter
+                  glbPath={partnerGlbPath}
+                  animationName={register ? null : partnerSimsAnim}
+                  previewRig={register?.y}
+                  playing={playing}
+                  speed={speed}
+                  seekTime={seekState.time}
+                  seekVersion={seekState.version}
+                  position={simsPartnerPos}
+                  rotationY={simsPartnerRotY}
+                  wireframe={wireframe}
+                  showSkeleton={showSkeleton}
+                  breastPhysics={breastPhysics}
+                  breastIntensity={1}
+                  previewPlayback={projectPlayback}
+                />
+              </Sims4BedSupport>
+            )}
+            {!cuddle.active && visibleObjectKey && (
+              <Sims4ObjectProp
+                objectKey={visibleObjectKey}
+                wireframe={wireframe}
+              />
+            )}
+          </>}
+        </ComparisonActors>
+      </ComparisonCard>
+    );
+  };
 
   return (
     <main className="container-fluid p-2 p-lg-3 d-flex flex-column sims4-page">
@@ -1359,84 +1467,21 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue Sims 4 · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
         {/* Colonne droite : cartes synchronisées (ligne haute + 2 modèles MHA dessous) */}
-        <section className="col-12 col-lg-7 col-xl-8 d-flex flex-column gap-2 sims4-stage">
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 flex-shrink-0">
-            <div className="d-flex flex-wrap gap-1 align-items-center">
-              {ANGLE_PRESETS.map(([label, val]) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`btn btn-sm ${Math.abs(activeAngle - val) < 0.01 ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                  onClick={() => setSyncedViewAngle(val)}
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary"
-                onClick={resetSyncedCamera}
-              >
-                Recadrer
-              </button>
-              <div className="btn-group btn-group-sm ms-1" role="group" aria-label="Projection caméra">
-                <button
-                  type="button"
-                  className={`btn ${projection === 'persp' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  aria-pressed={projection === 'persp'}
-                  onClick={() => setProjection('persp')}
-                >
-                  Persp
-                </button>
-                <button
-                  type="button"
-                  className={`btn ${projection === 'ortho' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  aria-pressed={projection === 'ortho'}
-                  onClick={() => setProjection('ortho')}
-                >
-                  Ortho
-                </button>
-              </div>
-              {showSkeleton && selectedBone && (
-                <span className="badge text-bg-info font-monospace ms-1">Os : {selectedBone}</span>
-              )}
-            </div>
-
-            <div className="d-flex flex-wrap gap-2 small">
-              {(clipLoading || objectStatus.loading) && (
-                <span className="badge text-bg-info">
-                  {objectStatus.loading ? 'Extraction objet Sims 4…' : 'Conversion Sims 4…'}
-                </span>
-              )}
-              {activeObjectEntry && (
-                <span className="badge text-bg-primary font-monospace" title="Objet Sims 4 chargé uniquement ici">
-                  Objet : {activeObjectEntry.name}
-                </span>
-              )}
-              {partnerSimsAnim && (
-                <span className="badge text-bg-danger font-monospace" title="Animation partenaire a2a_ chargée face à face">
-                  Duo : ↔ {partnerSimsAnim}
-                </span>
-              )}
-              <span className="badge text-bg-success font-monospace">
-                Sims 4 : {restHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
-              </span>
-            </div>
-          </div>
-
+        <section className="col-12 col-lg-7 col-xl-8 d-flex flex-row align-items-start gap-2 sims4-stage">
+          <div className="sims4-stage-main d-flex flex-column gap-2">
           {objectStatus.error && (
             <div className="alert alert-secondary py-1 px-2 small mb-0">
               Objet Sims 4 indisponible : {objectStatus.error}
             </div>
           )}
 
-          {/* Ligne haute (2×3) : Mannequin Bleu + 5 morphologies Vrais Sims 4 */}
-          <div className="sims4-card-grid-top">
+          {/* Grille unique : Mannequin, Vrai Sim Standard, cartes Lara, puis autres morphologies Sims 4 */}
+          <div className="sims4-card-grid">
             <ComparisonCard
               title="Sims 4 · Mannequin Bleu"
               badge="auRig"
@@ -1511,82 +1556,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               </ComparisonActors>
             </ComparisonCard>
 
-            {SIMS4_REAL_VARIANTS.filter(variant => showExtraCards || variant.id === 'standard').map((variant) => {
-              const variantHeightCm = restHeightCm * variant.heightRatio;
-              const activeGlbPath = customOutfit ? getSims4CacheOutfitUrl(variant.id, customOutfit) : variant.glbPath;
-              const duoOutfit = partnerOutfit;
-              const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
-              return (
-                <ComparisonCard
-                  key={variant.id}
-                  title={variant.title}
-                  badge={variant.badge}
-                  badgeClass={variant.badgeClass}
-                  footer={`${variantHeightCm.toFixed(1)} cm · ${customOutfit ? customOutfit.mainName : variant.fileName}`}
-                  cameraBus={cameraBus}
-                  projection={projection}
-                  showSkeleton={showSkeleton}
-                  selectedBone={selectedBone}
-                  onSelectBone={setSelectedBone}
-                  showRuler={showRuler}
-                  rulerTargetHeightCm={projectChar.height}
-                  rulerSimsHeightCm={restHeightCm}
-                >
-                  <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
-                    {register => <>
-                      <Sims4BedSupport surface={contactSurface}>
-                        <Sims4ReferenceCharacter
-                          glbPath={activeGlbPath}
-                          animationName={register ? null : simsAnim}
-                          previewRig={register?.x}
-                          playing={playing}
-                          speed={speed}
-                          seekTime={seekState.time}
-                          seekVersion={seekState.version}
-                          rotationY={importedScene?.actors[0].yaw ?? 0}
-                          position={simsLeadPos}
-                          wireframe={wireframe}
-                          showSkeleton={showSkeleton}
-                          breastPhysics={breastPhysics}
-                          breastIntensity={variant.breastIntensity}
-                          previewPlayback={projectPlayback}
-                        />
-                      </Sims4BedSupport>
-                      {partnerSimsAnim && (
-                        <Sims4BedSupport surface={contactSurface}>
-                          <Sims4ReferenceCharacter
-                            glbPath={partnerGlbPath}
-                            animationName={register ? null : partnerSimsAnim}
-                            previewRig={register?.y}
-                            playing={playing}
-                            speed={speed}
-                            seekTime={seekState.time}
-                            seekVersion={seekState.version}
-                            position={simsPartnerPos}
-                            rotationY={simsPartnerRotY}
-                            wireframe={wireframe}
-                            showSkeleton={showSkeleton}
-                            breastPhysics={breastPhysics}
-                            breastIntensity={1}
-                            previewPlayback={projectPlayback}
-                          />
-                        </Sims4BedSupport>
-                      )}
-                      {!cuddle.active && visibleObjectKey && (
-                        <Sims4ObjectProp
-                          objectKey={visibleObjectKey}
-                          wireframe={wireframe}
-                        />
-                      )}
-                    </>}
-                  </ComparisonActors>
-                </ComparisonCard>
-              );
-            })}
-          </div>
 
-          {/* Ligne basse (3 colonnes) : Personnage Studio + les 2 modèles MakeHuman */}
-          <div className="sims4-card-grid-bottom">
+            {renderRealVariant(SIMS4_REAL_VARIANTS[0])}
+
             {!duoPage && <ComparisonCard
               title="Sims 4 · Lara Sim"
               badge="auRig"
@@ -1631,6 +1603,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               rulerSimsHeightCm={restHeightCm}
             >
               <StudioCardBody
+                clothing={activeLaraClothing}
                 model={projectChar}
                 instanceId={`sims4-compare-studio-${projectChar.id}`}
                 characterAnim={projectAnim}
@@ -1673,6 +1646,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 rulerSimsHeightCm={restHeightCm}
               >
                 <StudioCardBody
+                  clothing={activeLaraClothing}
                   model={card.model}
                   instanceId={`sims4-compare-${card.id}`}
                   characterAnim={projectAnim}
@@ -1694,11 +1668,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 />
               </ComparisonCard>
             ))}
+
             {duoPage && partnerSimsAnim && partnerProjectAnim && [false, true].map(mixed => {
               const native = CHARACTERS[0];
               const variant = SIMS4_REAL_VARIANTS[0];
-              const simsX = customOutfit ? getSims4CacheOutfitUrl(variant.id, customOutfit) : variant.glbPath;
-              const simsY = partnerOutfit ? getSims4CacheOutfitUrl(variant.id, partnerOutfit) : variant.glbPath;
+              const outfit = nudeMode ? activeSimsOutfit : partnerOutfit;
+              const simsX = activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
+              const simsY = outfit ? getSims4CacheOutfitUrl(variant.id, outfit) : variant.glbPath;
               return (
                 <ComparisonCard
                   key={String(mixed)}
@@ -1720,6 +1696,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     characterAnim={projectAnim}
                     playback={projectPlayback}
                     wireframe={wireframe}
+                    clothing={activeLaraClothing}
                     partnerModel={mixed ? null : native}
                     partnerAnim={partnerProjectAnim}
                     simsSkins={mixed ? undefined : { x: simsX, y: simsY }}
@@ -1740,7 +1717,96 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 </ComparisonCard>
               );
             })}
+            {showExtraCards && SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
           </div>
+          </div>
+
+          {/* Barre latérale droite collée : toujours accessible sans remonter la page */}
+          <aside className="sims4-right-rail d-flex flex-column gap-2 flex-shrink-0">
+            <div className="d-grid gap-1">
+              {ANGLE_PRESETS.map(([label, val], idx) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={`btn btn-sm ${Math.abs(activeAngle - val) < 0.01 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+                  title={`${label} (${idx + 1})`}
+                  onClick={() => setSyncedViewAngle(val)}
+                >
+                  {label}
+                </button>
+              ))}
+              <button type="button" className="btn btn-sm btn-outline-secondary" title="Recadrer (H)" onClick={resetSyncedCamera}>
+                Recadrer
+              </button>
+            </div>
+            <div className="btn-group btn-group-sm w-100" role="group" aria-label="Projection caméra">
+              <button
+                type="button"
+                className={`btn ${projection === 'persp' ? 'btn-primary' : 'btn-outline-secondary'}`}
+                aria-pressed={projection === 'persp'}
+                title="Perspective (P)"
+                onClick={() => setProjection('persp')}
+              >
+                Persp
+              </button>
+              <button
+                type="button"
+                className={`btn ${projection === 'ortho' ? 'btn-primary' : 'btn-outline-secondary'}`}
+                aria-pressed={projection === 'ortho'}
+                title="Orthographique (O)"
+                onClick={() => setProjection('ortho')}
+              >
+                Ortho
+              </button>
+            </div>
+            <div className="d-grid gap-1 border-top pt-2">
+              <button type="button" className="btn btn-sm btn-warning text-dark fw-semibold" title="Animation aléatoire (D)" onClick={pickRandomSimsAnim}>
+                <i className="bi bi-shuffle me-1" aria-hidden="true" />
+                Anim <kbd className="small">D</kbd>
+              </button>
+              <button type="button" className="btn btn-sm btn-success" title="Tenue aléatoire (R / Alt+R)" disabled={!clothingIndex} onClick={randomizeSims4Outfit}>
+                <i className="bi bi-shuffle me-1" aria-hidden="true" />
+                Tenue <kbd className="small">R</kbd>
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${nudeMode ? 'btn-dark' : 'btn-outline-dark'}`}
+                aria-pressed={nudeMode}
+                title="Voir sans vêtements : Lara et Sims (X / Alt+X)"
+                onClick={() => setNudeMode((n) => !n)}
+              >
+                Nu <kbd className="small">X</kbd>
+              </button>
+              {customOutfit && (
+                <button type="button" className="btn btn-sm btn-outline-secondary" title="Revenir à la tenue Sims 4 par défaut" onClick={() => setCustomOutfit(null)}>
+                  Défaut
+                </button>
+              )}
+            </div>
+            <div className="d-flex flex-column gap-1 small border-top pt-2">
+              {showSkeleton && selectedBone && (
+                <span className="badge text-bg-info font-monospace text-wrap">Os : {selectedBone}</span>
+              )}
+              {(clipLoading || objectStatus.loading) && (
+                <span className="badge text-bg-info text-wrap">
+                  {objectStatus.loading ? 'Extraction objet Sims 4…' : 'Conversion Sims 4…'}
+                </span>
+              )}
+              {activeObjectEntry && (
+                <span className="badge text-bg-primary font-monospace text-wrap" title="Objet Sims 4 chargé uniquement ici">
+                  Objet : {activeObjectEntry.name}
+                </span>
+              )}
+              {partnerSimsAnim && (
+                <span className="badge text-bg-danger font-monospace text-wrap" title="Animation partenaire a2a_ chargée face à face">
+                  Duo : ↔ {partnerSimsAnim}
+                </span>
+              )}
+              <span className="badge text-bg-success font-monospace text-wrap">
+                Sims 4 : {restHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
+              </span>
+            </div>
+          </aside>
         </section>
       </div>
     </main>

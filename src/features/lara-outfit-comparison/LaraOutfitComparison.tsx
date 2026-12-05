@@ -16,6 +16,7 @@ import { HAIR_COLORS } from '../scene/items/Wig';
 import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
 import { findCharacter, LARA_GEMINI_4_NEON_XHIGHT_MKA, LARA_ASTRA, type CharacterConfig } from '../scene/characterConfig';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
+import { NUDE_MODEL_CLOTHING, MODEL_GLB_TOP_SPECS, MODEL_GLB_BOTTOM_SPECS, MODEL_TOP_OPTIONS, MODEL_BOTTOM_OPTIONS, pickRandomItem, pickRandomModelClothing } from './modelClothing';
 import './comparison.css';
 
 type Outfit = { id: string; name: string; hair: string; color: string; clothing: PreviewOutfit };
@@ -73,46 +74,6 @@ const MODEL_COMPARISON_ROWS: readonly ModelComparisonRow[] = [
     ],
   },
 ];
-const NUDE_MODEL_CLOTHING: PreviewOutfit = {
-  laraTop: 'none', laraBottom: 'none', laraHoodieZip: 'closed', laraShoes: false, laraSocks: false,
-  laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: false,
-};
-const MODEL_GLB_TOP_SPECS = LARA_TOP_SPECS.filter(spec => Boolean(spec.glbBasePath));
-const MODEL_GLB_BOTTOM_SPECS = LARA_BOTTOM_SPECS.filter(spec => Boolean(spec.glbBasePath));
-const MODEL_TOP_OPTIONS = [{ id: 'none', label: 'Aucun (nu)' }, ...MODEL_GLB_TOP_SPECS];
-const MODEL_BOTTOM_OPTIONS = [{ id: 'none', label: 'Aucun (nu)' }, ...MODEL_GLB_BOTTOM_SPECS];
-
-function pickRandomItem<T>(items: readonly T[]): T {
-  return items[Math.floor(Math.random() * items.length)];
-}
-
-function pickRandomModelClothing(previous: PreviewOutfit): PreviewOutfit {
-  let topSpec = pickRandomItem(MODEL_GLB_TOP_SPECS);
-  for (let attempt = 0; attempt < 6 && topSpec.id === previous.laraTop; attempt++) {
-    topSpec = pickRandomItem(MODEL_GLB_TOP_SPECS);
-  }
-  const isSwimwear = topSpec.id.startsWith('swim-') || topSpec.id === 'bikini-red' || topSpec.id.startsWith('onepiece');
-  let laraBottom: LaraBottomId = 'none';
-  if (!topSpec.isOnePiece) {
-    const matchingBottoms = isSwimwear
-      ? MODEL_GLB_BOTTOM_SPECS.filter(spec => spec.id.startsWith('swim-') || spec.id.startsWith('bikini-'))
-      : MODEL_GLB_BOTTOM_SPECS.filter(spec => !spec.id.startsWith('swim-') && !spec.id.startsWith('bikini-'));
-    const pool = matchingBottoms.length ? matchingBottoms : MODEL_GLB_BOTTOM_SPECS;
-    laraBottom = pickRandomItem(pool).id;
-  }
-  const laraHoodieZip = topSpec.hasZipStates ? pickRandomItem(LARA_HOODIE_ZIP_OPTIONS).id : 'closed';
-  const laraSneakers = !isSwimwear && Math.random() < 0.4;
-  const laraSocks = !isSwimwear && Math.random() < 0.35;
-  return {
-    ...NUDE_MODEL_CLOTHING,
-    laraTop: topSpec.id,
-    laraBottom,
-    laraHoodieZip,
-    laraSneakers,
-    laraSocks,
-  };
-}
-
 const QUICK_ANIM_PRESETS = [
   { id: 't-pose', label: 'T-Pose' },
   { id: 'a-pose', label: 'A-Pose' },

@@ -59,7 +59,7 @@ const WEST_BED_SOUTH_Z = KALLAX_NW_SOUTH_Z + BED_FRAME_LENGTH;
 const SMORKULL_WIDTH = 65;
 
 export const SMORKULL_POSITIONS: readonly FurnitureTransform[] = [
-  { x: 96,  z: WEST_BED_SOUTH_Z + SMORKULL_WIDTH / 2, ry: Math.PI / 2  }, // collée au sud du lit Ouest
+  { x: 96,  z: WEST_BED_SOUTH_Z + SMORKULL_WIDTH / 2, ry: Math.PI / 2 + (20 * Math.PI) / 180 }, // collée au sud du lit Ouest, tournée de 20° vers le centre du séjour
   { x: 150, z: 100, ry: Math.PI      },
   { x: 150, z: 300, ry: Math.PI      },
   { x: 240, z: 38,  ry: -Math.PI / 2 }, // devant KallaxNE
