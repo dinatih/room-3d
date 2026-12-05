@@ -15,6 +15,12 @@ import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
+import { Kejserlig90511501 } from './Kejserlig90511501';
+
+export const KITCHEN_CABINET_HINGE = 'KitchenCabinetHinge';
+export const KITCHEN_CUP_SHELF = 'KitchenCupShelf';
+export const KITCHEN_CUP = 'KitchenCup';
+export const KITCHEN_CABINET_OPEN_ANGLE = Math.PI / 2;
 
 const GLB        = 'items/metod39537986/Metod39537986.glb';
 const DOOR_GLB   = 'items/ringhult60327137/Ringhult60327137.glb';
@@ -25,6 +31,7 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
   const { scene: door }   = useGLTFClone(DOOR_GLB);
   const { scene: handle } = useGLTFClone(HANDLE_GLB);
   const pivotRef = useRef<THREE.Group>(null!);
+  const shelfRef = useRef<THREE.Group>(null);
   const open = useDoorOpen('cabinet', isPreview, actionState);
   const { invalidate } = useThree();
 
@@ -71,6 +78,13 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
     const hingeX = -cabHalfW;
     const pivot  = pivotRef.current;
     pivot.position.set(hingeX, 0, cabFrontZ);
+    // Fit a shelf between the side panels, in the front half of the cabinet.
+    const shelf = shelfRef.current;
+    if (shelf) {
+      const sideThickness = 1.8;
+      shelf.position.set(0, 55, cabFrontZ / 2);
+      shelf.getObjectByName('KitchenCupShelfBoard')!.scale.set(2 * (cabHalfW - sideThickness), sideThickness, -cabFrontZ);
+    }
 
     door.position.set(doorOrigX - hingeX,   doorOrigY,   doorOrigZ - cabFrontZ);
     handle.position.set(handleOrigX - hingeX, handleOrigY, handleOrigZ - cabFrontZ);
@@ -85,7 +99,7 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
   useFrame((_, delta) => {
     const pivot = pivotRef.current;
     if (!pivot) return;
-    const targetAngle = open ? Math.PI / 2 : 0;
+    const targetAngle = open ? KITCHEN_CABINET_OPEN_ANGLE : 0;
     if (pivot.rotation.y === targetAngle) return;
     const diff = targetAngle - pivot.rotation.y;
     if (Math.abs(diff) < 0.001) {
@@ -100,10 +114,19 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
   return (
     <>
       <primitive object={scene} />
-      <group ref={pivotRef}>
+      <group ref={pivotRef} name={isPreview ? undefined : KITCHEN_CABINET_HINGE}>
         <primitive object={door} />
         <primitive object={handle} />
       </group>
+      {!isPreview && (
+        <group ref={shelfRef} name={KITCHEN_CUP_SHELF}>
+          <mesh name="KitchenCupShelfBoard" position-y={-0.9} receiveShadow>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#eeeae1" />
+          </mesh>
+          <group name={KITCHEN_CUP}><Kejserlig90511501 /></group>
+        </group>
+      )}
     </>
   );
 }

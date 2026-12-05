@@ -34,6 +34,7 @@ from extract_sims4_real_sim import export_custom_outfit_glb
 from build_sims4_lara import export_lara_sim, read_accessories
 from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
 from sims4_asm import BED_NAME, extract_cuddle, extract_friendly_hug, load_bed_rig
+from sims4_domestic import extract_domestic
 from export_sims4_mixamo_clips import (
     build_canonical_mixamo_rest,
     retarget_clip_to_mixamo,
@@ -261,6 +262,8 @@ def main() -> int:
                 nbytes = extract_cuddle(sims4_dir, pkg_handles, read_sim_clip, rig, out_path)
             elif mode == "hug":
                 nbytes = extract_friendly_hug(read_sim_clip, rig, out_path)
+            elif mode == "domestic":
+                nbytes = extract_domestic(sims4_dir, read_sim_clip, rig, out_path)
             elif mode == "object":
                 obj_key = req.get("object") or req["clip"]
                 if objects_meta is None:

@@ -1268,9 +1268,13 @@ export function createAgentController(
         return state;
       }
       if (currentInstruction.smartObjectId && currentInstruction.type !== 'OBSERVE_OBJECT') {
-        if (currentInstruction.skipWhenUnavailable && ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === currentInstruction.smartObjectId)) {
-          advanceToNextStep(hasNavStep);
-          return state;
+        if (currentInstruction.skipWhenUnavailable) {
+          const slot = SMART_OBJECTS[currentInstruction.smartObjectId]?.slots.find(slot => slot.slotId === currentInstruction.slotId);
+          const owner = slot?.navigationOwner ?? currentInstruction.smartObjectId;
+          if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) {
+            advanceToNextStep(hasNavStep);
+            return state;
+          }
         }
         if (!OccupancyManager.canUseObject(currentInstruction.smartObjectId, _characterId)) {
           appLog(_characterId, `⚠️ Activité devenue indisponible : ${currentInstruction.smartObjectId}`, {

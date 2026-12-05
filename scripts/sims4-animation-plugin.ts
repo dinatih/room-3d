@@ -9,13 +9,14 @@ const MIXAMO_CACHE_VERSION = 'mixamo-v2';
 const BED_DUO_CACHE_VERSION = 'mixamo-bed-v1';
 const CUDDLE_MANIFEST = 'bed-cuddle-asm-v1.json';
 const HUG_MANIFEST = 'friendly-hug-contacts-v1.json';
+const DOMESTIC_MANIFEST = 'domestic-interactions-v2.json';
 const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
 const SAFE_WW_FILE_RE = /^ww\/(ww-[a-f0-9]{24})(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_(?:[tf]\d+|n)_-?\d+_-?\d+_\d+)\.glb$/;
 const SAFE_LARA_OUTFIT_FILE_RE = /^outfit_(lara_(?:standard|curvy|thin|fit)_(?:t\d+_\d+|f\d+_-1)_\d+_\d+_[01]_[01])\.glb$/;
 
-type ConversionMode = 'mixamo' | 'aurig' | 'object' | 'outfit' | 'cuddle' | 'hug';
+type ConversionMode = 'mixamo' | 'aurig' | 'object' | 'outfit' | 'cuddle' | 'hug' | 'domestic';
 
 interface WorkerJob {
   resolve: (bytes: number) => void;
@@ -144,7 +145,8 @@ export function sims4AnimationPlugin(): Plugin {
         const urlPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
         const isCuddleManifest = urlPath === CUDDLE_MANIFEST;
         const isHugManifest = urlPath === HUG_MANIFEST;
-        const isManifest = isCuddleManifest || isHugManifest;
+        const isDomesticManifest = urlPath === DOMESTIC_MANIFEST;
+        const isManifest = isCuddleManifest || isHugManifest || isDomesticManifest;
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
         const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath) ?? SAFE_LARA_OUTFIT_FILE_RE.exec(urlPath);
         const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
@@ -152,7 +154,7 @@ export function sims4AnimationPlugin(): Plugin {
         if (!isManifest && !objMatch && !outfitMatch && !clipMatch) return next();
 
         const targetKey = objMatch?.[1] ?? outfitMatch?.[1] ?? clipMatch?.[1] ?? urlPath;
-        const mode: ConversionMode = isHugManifest ? 'hug' : isCuddleManifest ? 'cuddle' : objMatch
+        const mode: ConversionMode = isDomesticManifest ? 'domestic' : isHugManifest ? 'hug' : isCuddleManifest ? 'cuddle' : objMatch
           ? 'object'
           : outfitMatch
             ? 'outfit'

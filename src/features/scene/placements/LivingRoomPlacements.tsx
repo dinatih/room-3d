@@ -212,13 +212,13 @@ export function Beds() {
     <>
       <PositionTransition furnitureKey="bed-west-position" x={westPos.x} z={westPos.z} ry={Math.PI / 2}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: westHoverActions } }}>
-          <NavigationObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'}><UtakerFrame upper hasTopper={!isDouble} /></NavigationObstacle>
+          <NavigationObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'}><UtakerFrame upper hasTopper={!isDouble} sleepSurface="BedWestSleepSurface" /></NavigationObstacle>
         </group>
       </PositionTransition>
 
       <PositionTransition furnitureKey="bed-east-position" x={eastPos.x} z={eastPos.z} ry={Math.PI / 2}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: eastHoverActions } }}>
-          <NavigationObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'}><UtakerFrame hasTopper={isDouble} /></NavigationObstacle>
+          <NavigationObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'}><UtakerFrame hasTopper={isDouble} sleepSurface="BedEastSleepSurface" /></NavigationObstacle>
         </group>
       </PositionTransition>
 

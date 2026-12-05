@@ -1,0 +1,282 @@
+import { Box3, Euler, LoopOnce, LoopRepeat, MathUtils, Object3D, Quaternion, Vector3 } from 'three';
+import type { AnimationClip, AnimationMixer } from 'three';
+import type { Contact, Quat, Vec3 } from '../../sims4-comparison/sims4Asm';
+import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from '../../sims4-comparison/sims4CuddlePose';
+import type { AgentInstruction } from '../ai/aiTypes';
+import { isAgentDestinationFree } from '../ai/agent/agentAvoidance';
+import { OccupancyManager } from '../ai/occupancyManager';
+import { getSmartObject } from '../ai/smartObjectRegistry';
+import { getWalkableGroundY } from '../ai/navigation/groundElevation';
+import type { Point } from '../ai/navigation/geometry';
+import type { NavigationGraph } from '../ai/navigation/pathfindingClient';
+import { KITCHEN_CABINET_HINGE, KITCHEN_CABINET_OPEN_ANGLE, KITCHEN_CUP, KITCHEN_CUP_SHELF } from '../items/KitchenCabinet';
+import { useSceneStore } from '../store/useSceneStore';
+
+export const DOMESTIC_MANIFEST = '/animations/sims4/cache/domestic-interactions-v2.json';
+export const DOMESTIC_WAIT = 'simsa-domestic';
+
+type SleepStage = {
+  state: string;
+  clip: string;
+  blend: number;
+  tickDuration: number;
+  offsetPosition: Vec3;
+  offsetRotation: Quat;
+  rootContacts: (Omit<Contact, 'actor'> & { namespace: 'bed' | 'x' })[];
+};
+export type DomesticManifest = {
+  cup: { clips: [string, string, string]; attach: number; release: number; grip: string };
+  sleep: [SleepStage, SleepStage, SleepStage];
+};
+export type DomesticStatus = 'opening-cabinet' | 'taking-cup' | 'drinking' | 'putting-cup-back' | 'closing-cabinet'
+  | 'lying-down' | 'sleeping' | 'waking-up';
+
+type Place = { objectId: string; slotId: string; position: [number, number, number]; yaw: number };
+type CupPlan = Place & { kind: 'cup'; shelf: Object3D; cup: Object3D; hinge: Object3D };
+type SleepPlan = Place & { kind: 'sleep'; surface: Object3D; bedYaw: number };
+export type DomesticPlan = CupPlan | SleepPlan;
+
+const CM_PER_METRE = 100;
+const SLEEP_CYCLES = 2;
+const HINGE_EPSILON = 0.001; // Same settled angle as KitchenCabinet.
+const CUP_STATUSES = ['taking-cup', 'drinking', 'putting-cup-back'] as const;
+const SLEEP_STATUSES = ['lying-down', 'sleeping', 'waking-up'] as const;
+
+function findBone(rig: Object3D, name: string) {
+  const bone = rig.getObjectByName(name);
+  if (!bone) throw new Error(`Repère auRig introuvable : ${name}`);
+  return bone;
+}
+
+export function domesticRoute(plan: DomesticPlan): AgentInstruction[] {
+  const target = { smartObjectId: plan.objectId, slotId: plan.slotId, targetPos: plan.position,
+    rotY: plan.yaw, skipWhenUnavailable: true };
+  return [{ ...target, type: 'MOVE_TO' }, { ...target, type: 'WAIT', animation: DOMESTIC_WAIT, duration: 1 }];
+}
+
+export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: AnimationMixer, manifest: DomesticManifest,
+  clips: AnimationClip[]) {
+  const clip = (name: string) => {
+    const result = clips.find(item => item.name === name);
+    if (!result) throw new Error(`Piste Sims 4 introuvable : ${name}`);
+    return result;
+  };
+  const oneShot = (name: string) => {
+    const action = mixer.clipAction(clip(name)).setLoop(LoopOnce, 1);
+    action.clampWhenFinished = true;
+    return action;
+  };
+  const [pick, drink, put] = manifest.cup.clips.map(oneShot);
+  const sleepActions = manifest.sleep.map(({ clip }) => oneShot(clip));
+  sleepActions[1].setLoop(LoopRepeat, SLEEP_CYCLES);
+  const grip = findBone(rig, manifest.cup.grip);
+  const root = findBone(rig, 'b__ROOT_bind__');
+  const arm: [Object3D, Object3D, Object3D] = [
+    findBone(rig, 'b__R_UpperArm__'), findBone(rig, 'b__R_Forearm__'), findBone(rig, 'b__R_Hand__'),
+  ];
+
+  const captureGrip = (action: typeof pick, time: number) => {
+    action.reset().play();
+    action.time = time;
+    mixer.update(0);
+    const offset = rig.worldToLocal(grip.getWorldPosition(new Vector3()));
+    const rotation = rig.getWorldQuaternion(new Quaternion()).invert().multiply(grip.getWorldQuaternion(new Quaternion()));
+    action.stop();
+    return { offset, rotation };
+  };
+  const pickGrip = captureGrip(pick, manifest.cup.attach);
+  const putGrip = captureGrip(put, manifest.cup.release);
+  sleepActions[1].reset().play();
+  mixer.update(0);
+  rig.updateWorldMatrix(true, true);
+  // SkinnedMesh refreshes its attached bind inverse in updateMatrixWorld.
+  rig.updateMatrixWorld(true);
+  const mattressHeight = new Box3().setFromObject(rig, true).min.y - rig.getWorldPosition(new Vector3()).y;
+  const supportLimit = root.getWorldPosition(new Vector3()).y - rig.getWorldPosition(new Vector3()).y;
+  if (!Number.isFinite(mattressHeight) || mattressHeight < 0 || mattressHeight > supportLimit) {
+    throw new Error('Surface d’appui du clip de sommeil invalide');
+  }
+  sleepActions[1].stop();
+
+  const up = new Vector3(0, 1, 0);
+  const bedFrame = new Object3D();
+  const standingFrame = new Object3D();
+  bedFrame.scale.setScalar(CM_PER_METRE);
+  standingFrame.scale.setScalar(CM_PER_METRE);
+  const standingOffset = new Vector3(...manifest.sleep[0].offsetPosition).multiplyScalar(CM_PER_METRE);
+  const standingYaw = new Euler().setFromQuaternion(new Quaternion(...manifest.sleep[0].offsetRotation).normalize(), 'YXZ').y;
+  let current: DomesticPlan | null = null;
+  let stage = 0;
+  let time = 0;
+  let wasOpen = false;
+
+  const placeAvailable = (plan: Place, actor: string, start: Point, graph: NavigationGraph) => {
+    const [x, , z] = plan.position;
+    return OccupancyManager.canUseObject(plan.objectId, actor)
+      && !OccupancyManager.isSlotOccupied(plan.objectId, plan.slotId, actor)
+      && isAgentDestinationFree(actor, { x, z }) && graph.canReach(start, { x, z });
+  };
+
+  const cupPlan = (actor: string, start: Point, graph: NavigationGraph): CupPlan | undefined => {
+    const shelf = world.getObjectByName(KITCHEN_CUP_SHELF);
+    const cup = shelf?.getObjectByName(KITCHEN_CUP);
+    const hinge = world.getObjectByName(KITCHEN_CABINET_HINGE);
+    if (!cup || !shelf || !hinge) return;
+    const origin = shelf.getWorldPosition(new Vector3());
+    const rotation = shelf.getWorldQuaternion(new Quaternion());
+    const offset = pickGrip.offset.clone().multiplyScalar(CM_PER_METRE).applyQuaternion(rotation);
+    const x = origin.x - offset.x, z = origin.z - offset.z;
+    const plan: CupPlan = {
+      kind: 'cup', objectId: 'simsa-cabinet', slotId: 'cup', shelf, cup, hinge,
+      position: [x, getWalkableGroundY(x, z), z], yaw: new Euler().setFromQuaternion(rotation, 'YXZ').y,
+    };
+    if (placeAvailable(plan, actor, start, graph)) return plan;
+  };
+
+  const sleepPlan = (actor: string, start: Point, graph: NavigationGraph): SleepPlan | undefined => {
+    const double = useSceneStore.getState().furniture.bedDouble;
+    const sides = double ? ['west', 'east'] as const : ['east', 'west'] as const;
+    for (const side of sides) {
+      const surface = world.getObjectByName(side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface');
+      if (!surface) continue;
+      const surfacePosition = surface.getWorldPosition(new Vector3());
+      const objectId = double ? 'bed-double' : `bed-${side}`;
+      const slots = getSmartObject(objectId)?.slots;
+      const slot = slots?.filter(slot => slot.slotId.startsWith('lie-down') && slot.offset)
+        .sort((a, b) => Math.abs(a.offset![0] - surfacePosition.x) - Math.abs(b.offset![0] - surfacePosition.x))[0];
+      if (!slot) continue;
+      const yaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y - Math.PI / 2;
+      // The entrance is on local -X. In double-bed layout use the outside edge of each half.
+      const preferredYaw = (double ? side === 'east' : side === 'west') ? yaw + Math.PI : yaw;
+      for (const bedYaw of double ? [preferredYaw] : [preferredYaw, preferredYaw + Math.PI]) {
+        const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
+        const plan: SleepPlan = {
+          kind: 'sleep', objectId, slotId: slot.slotId, surface, bedYaw,
+          position: [origin.x, getWalkableGroundY(origin.x, origin.z), origin.z], yaw: bedYaw + standingYaw,
+        };
+        if (placeAvailable(plan, actor, start, graph)) return plan;
+      }
+    }
+  };
+
+  const setStage = (index: number) => {
+    const previous = stage;
+    stage = index;
+    time = 0;
+    if (current?.kind === 'sleep' && index > previous && manifest.sleep[index].blend > 0) {
+      const next = sleepActions[index].reset().play();
+      sleepActions[previous].crossFadeTo(next, manifest.sleep[index].blend, false);
+      return;
+    }
+    mixer.stopAllAction();
+    const idle = mixer.clipAction(clip('idle_standing'));
+    const action = current?.kind === 'sleep' ? sleepActions[index] : [idle, pick, drink, put, idle][index];
+    action?.reset().play();
+  };
+
+  const start = (plan: DomesticPlan) => {
+    current = plan;
+    setStage(0);
+    if (plan.kind === 'cup') {
+      wasOpen = useSceneStore.getState().furniture.cabinet;
+      useSceneStore.getState().triggerAction('cabinet', true);
+    } else {
+      standingFrame.position.fromArray(plan.position);
+      standingFrame.quaternion.setFromAxisAngle(up, plan.yaw);
+      bedFrame.position.copy(plan.surface.getWorldPosition(new Vector3()));
+      bedFrame.position.y -= mattressHeight;
+      bedFrame.quaternion.setFromAxisAngle(up, plan.bedYaw);
+    }
+  };
+
+  const cupPose = ({ cup, shelf }: CupPlan, localGrip: typeof pickGrip, correction: number, held: boolean) => {
+    const shelfPosition = shelf.getWorldPosition(new Vector3());
+    if (correction > 0) {
+      const position = arm[2].getWorldPosition(new Vector3())
+        .add(shelfPosition.sub(rig.localToWorld(localGrip.offset.clone())).multiplyScalar(correction));
+      solveLimb(arm, { position, rotation: arm[2].getWorldQuaternion(new Quaternion()), weight: 1 }, true);
+    }
+    if (held) {
+      cup.position.copy(shelf.worldToLocal(grip.getWorldPosition(new Vector3())));
+      cup.quaternion.copy(shelf.getWorldQuaternion(new Quaternion()).invert()
+        .multiply(grip.getWorldQuaternion(new Quaternion())).multiply(pickGrip.rotation.clone().invert()));
+      if (stage === 3) cup.quaternion.slerp(new Quaternion(), correction);
+    } else {
+      cup.position.set(0, 0, 0);
+      cup.quaternion.identity();
+    }
+    cup.userData.held = held;
+  };
+
+  const applySleepRoot = (state: SleepStage, time: number) => {
+    const targets = new Map<number, Target>();
+    for (const contact of state.rootContacts) {
+      const frame = contact.namespace === 'bed' ? bedFrame : standingFrame;
+      const target = sampleContactTarget({ ...contact, actor: 'x' }, frame, time / state.tickDuration, 1);
+      if (target) mergeContactTarget(targets, contact.chain, target);
+    }
+    const target = targets.get(4);
+    if (!target || !root.parent) throw new Error(`Racine de sommeil introuvable pour ${state.clip}`);
+    root.position.copy(root.parent.worldToLocal(target.position));
+    root.quaternion.copy(root.parent.getWorldQuaternion(new Quaternion()).invert().multiply(target.rotation));
+    root.updateWorldMatrix(false, true);
+  };
+
+  const stop = (interrupted: boolean) => {
+    if (current?.kind === 'cup') {
+      current.cup.position.set(0, 0, 0);
+      current.cup.quaternion.identity();
+      current.cup.userData.held = false;
+      if (interrupted) useSceneStore.getState().triggerAction('cabinet', wasOpen);
+    }
+    current = null;
+    mixer.stopAllAction();
+  };
+
+  const update = (delta: number): { status: DomesticStatus; animation: string } | null => {
+    if (!current) return null;
+    time += delta;
+    if (current.kind === 'sleep') {
+      const action = sleepActions[stage];
+      const spec = manifest.sleep[stage];
+      const duration = action.getClip().duration;
+      const stageDuration = duration * (stage === 1 ? SLEEP_CYCLES : 1);
+      mixer.update(Math.max(0, delta - Math.max(0, time - stageDuration)));
+      const localTime = stage === 1 && time < stageDuration ? time % duration : Math.min(time, duration);
+      applySleepRoot(spec, localTime);
+      if (time >= stageDuration) {
+        if (stage === 2) { stop(false); return null; }
+        setStage(stage + 1);
+        mixer.update(0);
+        applySleepRoot(manifest.sleep[stage], 0);
+      }
+      return { status: SLEEP_STATUSES[stage], animation: manifest.sleep[stage].clip };
+    }
+
+    if (stage === 0 || stage === 4) {
+      const angle = stage === 0 ? KITCHEN_CABINET_OPEN_ANGLE : 0;
+      if (Math.abs(current.hinge.rotation.y - angle) > HINGE_EPSILON) {
+        mixer.update(delta);
+        return { status: stage === 0 ? 'opening-cabinet' : 'closing-cabinet', animation: 'idle_standing' };
+      }
+      if (stage === 4) { stop(false); return null; }
+      setStage(1);
+    }
+    const action = [pick, drink, put][stage - 1];
+    mixer.update(delta);
+    const sampleTime = action.time;
+    const held = stage === 1 ? sampleTime >= manifest.cup.attach : stage === 2 || sampleTime < manifest.cup.release;
+    const correction = stage === 1
+      ? 1 - MathUtils.smoothstep(Math.abs(sampleTime - manifest.cup.attach), 0, manifest.cup.attach)
+      : stage === 3 ? 1 - MathUtils.smoothstep(Math.abs(sampleTime - manifest.cup.release), 0, manifest.cup.release) : 0;
+    cupPose(current, stage === 3 ? putGrip : pickGrip, correction, held);
+    const frame = { status: CUP_STATUSES[stage - 1], animation: action.getClip().name };
+    if (sampleTime >= action.getClip().duration) {
+      setStage(stage + 1);
+      if (stage === 4) useSceneStore.getState().triggerAction('cabinet', false);
+    }
+    return frame;
+  };
+
+  return { cupPlan, sleepPlan, start, update, stop };
+}

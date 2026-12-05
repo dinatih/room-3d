@@ -362,6 +362,7 @@ class Sims4Clip:
     initial_position: Tuple[float, float, float] = (0, 0, 0)
     initial_rotation: Tuple[float, float, float, float] = (0, 0, 0, 1)
     clip_duration: float = 0
+    parent_events: List[Tuple[float, int, int, int]] = field(default_factory=list)
 
     @property
     def fps(self) -> float:
@@ -379,7 +380,7 @@ def _quat_normalize(q: Tuple[float, float, float, float]) -> Tuple[float, float,
     return (q[0] / n, q[1] / n, q[2] / n, q[3] / n)
 
 
-def parse_clip(data: bytes, *, include_ik: bool = False) -> Sims4Clip:
+def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = False) -> Sims4Clip:
     """
     Parse Sims 4 CLIP resource (0x6B20C4F3) by decoding its embedded _pilC3S_
     (S3Clip v2) skeletal animation block.
@@ -438,7 +439,7 @@ def parse_clip(data: bytes, *, include_ik: bool = False) -> Sims4Clip:
     chains = ("b__L_Hand__", "b__R_Hand__", "b__L_Foot__", "b__R_Foot__", "b__ROOT_bind__")
     ik_tracks: Dict[Tuple[int, int], IKAssignment] = {}
     metadata = {}
-    if include_ik:
+    if include_ik or include_events:
         version, _, duration, *offset, reference = struct.unpack_from("<IIf7fI", data)
         if not 11 <= version <= 18:
             raise ValueError(f"{clip_name}: unsupported CLIP wrapper version {version}")
@@ -468,6 +469,19 @@ def parse_clip(data: bytes, *, include_ik: bool = False) -> Sims4Clip:
         metadata = dict(ik_assignments=list(ik_tracks.values()), reference_namespace=reference,
                         initial_rotation=tuple(offset[:4]), initial_position=tuple(offset[4:]),
                         clip_duration=duration)
+        if include_events:
+            events = []
+            # CLIP wrapper events consist of a type, a payload size and the payload.
+            for _ in range(uint()):
+                event_type, size = uint(), uint()
+                if pos + size > idx:
+                    raise ValueError(f"{clip_name}: truncated CLIP event")
+                if event_type == 1:
+                    if size < 24:
+                        raise ValueError(f"{clip_name}: truncated parent event")
+                    events.append(struct.unpack_from("<fIII", data, pos + 8))
+                pos += size
+            metadata["parent_events"] = events
 
     for i, ch in enumerate(channels):
         data_off, target_hash, f_off, f_scale, f_cnt, ctype, stype = ch

@@ -76,9 +76,10 @@ function Cadre({ glbPath }: { glbPath: string }) {
 interface UtakerFrameProps extends SceneModelProps {
   upper?: boolean;
   hasTopper?: boolean;
+  sleepSurface?: string;
 }
 
-export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explicitTopper }: UtakerFrameProps) {
+export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explicitTopper, sleepSurface }: UtakerFrameProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const glbPath  = isUpper ? HAUT_GLB : BAS_GLB;
 
@@ -113,6 +114,7 @@ export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explici
       </group>
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} zOffset={isUpper ? -26 : 26} />
+      {sleepSurface && <group name={sleepSurface} position-y={topY} />}
     </group>
   );
 }

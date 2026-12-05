@@ -14,6 +14,14 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   meeting: 'Lara Sim rejoint Simsa',
   'meeting-blocked': 'Le trajet de Lara Sim est bloqué',
   hugging: 'Câlin au jardin',
+  'opening-cabinet': 'Ouvre le placard',
+  'taking-cup': 'Prend la tasse',
+  drinking: 'Boit',
+  'putting-cup-back': 'Range la tasse',
+  'closing-cabinet': 'Ferme le placard',
+  'lying-down': 'Se couche',
+  sleeping: 'Dort',
+  'waking-up': 'Se lève du lit',
 };
 
 export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose }: {

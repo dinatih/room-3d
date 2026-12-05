@@ -123,7 +123,7 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
       {/* Meuble sous évier */}
       <group userData={{ sceneItemRoot: true }}>
         <group position={[CABINET_W / 2, 10, KIT_D / 2]}>
-          <KitchenCabinet />
+          <KitchenCabinet isPreview={isPreview} />
         </group>
       </group>
 
