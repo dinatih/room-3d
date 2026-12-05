@@ -14,15 +14,17 @@ const LOCATIONS = {
   dishes: ['cuisine-group', 'wash-dishes'],
 } as const;
 
+const SOFA_VARIANTS = ['lounge', 'relax', 'nap', 'sunbathe', 'sunbatheLegUp'] as const;
+
 export type HygieneActivity = keyof typeof LOCATIONS;
-export type HygieneStatus = HygieneActivity | 'relax' | 'flush' | 'hands';
+export type HygieneStatus = HygieneActivity | 'nap' | 'sunbathe' | 'flush' | 'hands';
 
 export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_TOILET_TRANSITIONS,
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
 export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean): AgentInstruction[] {
   const [object, slot] = LOCATIONS[activity];
-  const variant = activity === 'lounge' && Math.random() < 0.5 ? 'relax' : activity;
+  const variant = activity === 'lounge' ? SOFA_VARIANTS[Math.floor(Math.random() * SOFA_VARIANTS.length)] : activity;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === object)) return [];
   if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
   return buildSmartObjectInstructionSequence(object, slot, actor).map(instruction => {
@@ -46,7 +48,7 @@ export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationCli
     return clip;
   };
   const sequences = new Map(Object.entries(SIMS4_HOUSEHOLD).map(([name, sequence]) => [
-    sequence[0] as string, { status: name as HygieneStatus, actions: sequence.map(clip => {
+    sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name) as HygieneStatus, actions: sequence.map(clip => {
       const action = mixer.clipAction(getClip(clip));
       if (name !== 'toilet') {
         action.setLoop(LoopOnce, 1);
