@@ -56,6 +56,7 @@ const GARDEN: AgentInstruction[] = [
   { type: 'WAIT', animation: GARDEN_IDLE, duration: PAUSE_SECONDS },
 ];
 const ACTIVITY_INTERVALS = {
+  bath: 175, cleanSink: 125, cleanBasin: 135, cleanCounter: 145, oven: 155, freezer: 170, fridge: 165,
   cup: 45, mirror: 130, lounge: 60, teeth: 150, toilet: 100, shower: 180, dishes: 120, sleep: 90, chair: 25, social: 50, garden: 30,
 };
 const ACTIVITIES = Object.keys(ACTIVITY_INTERVALS) as (keyof typeof ACTIVITY_INTERVALS)[];
@@ -76,11 +77,16 @@ function measureSimHeight(rig: Object3D, scale: number) {
 // the raised armrest at the +Z end of the east sofa.
 const LOUNGE_YAW_OFFSET = -Math.PI / 2;
 
-function loungeYawOffset(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
-  if (seated) return LOUNGE_YAW_OFFSET;
+// Upholstery top in cm. The calibrated auRig posture rests at 0.332 m
+// above the floor on the source rig, before either avatar is scaled.
+const SOFA_CUSHION_TOP = 48.4;
+const LOUNGE_SUPPORT_Y = 0.332;
+
+function loungeWeight(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
+  if (seated) return 1;
   if (!entry && !exit) return 0;
   const progress = Math.min(1, action.time / action.getClip().duration);
-  return LOUNGE_YAW_OFFSET * (entry ? progress : 1 - progress);
+  return entry ? progress : 1 - progress;
 }
 
 function bindFollowView(id: string, rig: Object3D, body: Group, height: number) {
@@ -234,7 +240,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
     const first = START.map(step => ({ ...step }));
     const agent = createAgentController(ID, first, false, () => ({
       x: body.visible ? body.position.x : spawn.x,
-      y: body.position.y,
+      y: cameraState.positions[ID]?.y ?? 0,
       z: body.visible ? body.position.z : spawn.z,
       rotY: body.rotation.y,
     }),
@@ -255,7 +261,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
     const homeRoute: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: PARTNER_HOME_ZONE }];
     const partnerAgent = createAgentController(PARTNER_ID, homeRoute, false, () => ({
       x: partnerBody.visible ? partnerBody.position.x : home.x,
-      y: partnerBody.position.y,
+      y: cameraState.positions[PARTNER_ID]?.y ?? 0,
       z: partnerBody.visible ? partnerBody.position.z : home.z,
       rotY: cameraState.positions[PARTNER_ID]?.yaw ?? 0,
     }), undefined, 0, false, undefined, true, { animation: PARTNER_WALK, speed: partnerSpeed });
@@ -274,7 +280,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
     onStatus(lastStatus);
 
     let elapsed = 0;
-    const due = { cup: 0, mirror: 0, lounge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, sleep: 0, chair: 0, social: ACTIVITY_INTERVALS.social, garden: 0 };
+    const due = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, cup: 0, mirror: 0, lounge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, sleep: 0, chair: 0, social: ACTIVITY_INTERVALS.social, garden: 0 };
     let domesticPlan: DomesticPlan | undefined;
     let playingDomestic = false;
     let wantsCompany = false;
@@ -286,7 +292,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
       && OccupancyManager.canUseObject(CHAIR, id) && !OccupancyManager.isSlotOccupied(CHAIR, 'sit', id);
     const chairRoute = (): AgentInstruction[] => [{ type: 'USE_OBJECT', smartObjectId: CHAIR, slotId: 'sit', animation: SEATED,
       duration: 5, skipWhenUnavailable: true }];
-    const partnerDue: Record<HygieneActivity, number> = { teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, lounge: 0 };
+    const partnerDue: Record<HygieneActivity, number> = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, lounge: 0 };
     const choosePartnerActivity = () => {
       const activities = (Object.keys(partnerDue) as HygieneActivity[])
         .filter(activity => partnerDue[activity] <= elapsed).sort((a, b) => partnerDue[a] - partnerDue[b]);
@@ -322,10 +328,13 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
       }
       partnerRetryAt = elapsed + PAUSE_SECONDS;
     };
+    const partnerCanFinishRoute = () => partnerAgent.getStatus() === 'FINISHED' || partnerAgent.getStatus() === 'BLOCKED';
     const partnerAvailable = () => partnerAgent.hasResolvedSpawn
       && partnerAgent.getStatus() !== 'TRANSITIONING' && partnerAgent.state.animation !== SEATED
       && !(partnerUsingSofa && partnerAgent.getStatus() === 'INTERACTING') && !Object.values(SIMS4_HOUSEHOLD).some(clips => clips.some(clip => clip === partnerAgent.state.animation))
-      && !(partnerUsingToilet && partnerAgent.getStatus() !== 'FINISHED' && partnerAgent.getStatus() !== 'BLOCKED');
+      && (partnerCanFinishRoute() || (!partnerUsingToilet && !partnerRoutine.some(step =>
+        step.smartObjectId === 'bathtub-garden' || step.triggerEventKey === 'ninja'
+        || step.triggerEventKey === 'freezer' || step.triggerEventKey === 'fridge')));
 
     const chooseActivity = () => {
       const manual = pendingRequest.current !== null && pendingRequest.current !== servedRequest;
@@ -388,8 +397,9 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
         partnerAgent.reportAnimationPlayback(state.animation, duration > 0 ? Math.min(1, action.time / duration) : 1,
           action.time >= duration && (!frame || frame.final));
       }
-      partnerBody.position.set(state.x, state.y, state.z);
-      const yaw = state.rotY + (partnerUsingSofa ? loungeYawOffset(action, entry, exit, Boolean(frame)) : 0);
+      const sofaWeight = partnerUsingSofa ? loungeWeight(action, entry, exit, Boolean(frame)) : 0;
+      partnerBody.position.set(state.x, state.y + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * SIMS4_LARA_SCALE), state.z);
+      const yaw = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET;
       partnerBody.rotation.set(0, yaw, 0);
       partnerBody.visible = true;
       cameraState.positions[PARTNER_ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };
@@ -520,8 +530,9 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
         const progress = duration > 0 ? Math.min(1, action.time / duration) : 1;
         agent.reportAnimationPlayback(state.animation, progress, progress === 1 && (!hygieneFrame || hygieneFrame.final));
       }
-      body.position.set(state.x, state.y, state.z);
-      const yaw = state.rotY + (usingSofa ? loungeYawOffset(action, isEntry, isExit, Boolean(hygieneFrame)) : 0);
+      const sofaWeight = usingSofa ? loungeWeight(action, isEntry, isExit, Boolean(hygieneFrame)) : 0;
+      body.position.set(state.x, state.y + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * CENTIMETRES_PER_METRE), state.z);
+      const yaw = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET;
       body.rotation.y = yaw;
       body.visible = true;
       cameraState.positions[ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };

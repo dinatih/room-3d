@@ -8,6 +8,13 @@ import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-compariso
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 
 const LOCATIONS = {
+  bath: ['bathtub-garden', 'native-bath'],
+  cleanSink: ['cuisine-group', 'clean-sink'],
+  cleanBasin: ['vasque-sdb', 'clean'],
+  cleanCounter: ['cuisine-group', 'clean-counter'],
+  oven: ['cuisine-group', 'cook-oven'],
+  freezer: ['freezer', 'open-pick'],
+  fridge: ['fridge', 'open-pick'],
   mirror: ['vasque-sdb', 'shave-makeup'],
   lounge: ['sofa-garden-east', 'lounge'],
   teeth: ['vasque-sdb', 'brush-teeth'],
@@ -30,20 +37,31 @@ export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNG
 
 export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean): AgentInstruction[] {
   const [object, slot] = LOCATIONS[activity];
+  const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
   const sofaClip = activity === 'lounge' ? SOFA_VARIANTS[Math.floor(Math.random() * SOFA_VARIANTS.length)] : undefined;
-  if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === object)) return [];
+  if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
   if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
-  return buildSmartObjectInstructionSequence(object, slot, actor).map(instruction => {
-    if (instruction.type !== 'USE_OBJECT') return { ...instruction, skipWhenUnavailable: true };
-    const phase = instruction.slotId === 'flush' ? 'flush' : instruction.slotId === 'wash-hands' ? 'hands' : activity;
-    return {
+  return buildSmartObjectInstructionSequence(object, slot, actor).flatMap((instruction): AgentInstruction[] => {
+    const event = instruction.triggerEventKey;
+    if (instruction.type === 'WAIT' && (event === 'ninja' || event === 'freezer' || event === 'fridge')) {
+      const open = instruction.triggerEventValue;
+      const phase = event === 'ninja' ? open ? 'ovenOpen' : 'ovenClose'
+        : event === 'freezer' ? open ? 'freezerOpen' : 'freezerClose' : open ? undefined : 'fridgeClose';
+      if (phase) return [{ ...instruction, animation: SIMS4_HOUSEHOLD[phase][0], waitForAnimation: true, skipWhenUnavailable: true }];
+    }
+    if (activity === 'fridge' && (instruction.animation === 'crouch-to-stand' || event === 'fridge' && instruction.triggerEventValue)) return [];
+    if (instruction.type !== 'USE_OBJECT') return [{ ...instruction, skipWhenUnavailable: true }];
+    const phase = instruction.slotId === 'flush' ? 'flush' : instruction.slotId === 'wash-hands' ? 'hands' : activity === 'cleanBasin' ? 'cleanSink' : activity;
+    return [{
       ...instruction,
       animation: sofaClip ?? SIMS4_HOUSEHOLD[phase][0],
       waitForAnimation: phase !== 'toilet',
+      // The fridge's native retrieval includes its opening gesture.
+      ...(activity === 'fridge' ? { triggerEventKey: 'fridge', triggerEventValue: true } : {}),
       repeatCount: 1,
       repeatVariation: false,
       skipWhenUnavailable: true,
-    };
+    }];
   });
 }
 
@@ -54,7 +72,8 @@ export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationCli
     return clip;
   };
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
-    sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name) as HygieneStatus, actions: sequence.map(clip => {
+    sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
+      : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as HygieneStatus, actions: sequence.map(clip => {
       const action = mixer.clipAction(getClip(clip));
       if (name !== 'toilet') {
         action.setLoop(LoopOnce, 1);

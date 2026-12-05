@@ -36,6 +36,7 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
     if (!bone) throw new Error('Repère de prise du verre auRig introuvable');
     return bone;
   }, [rig]);
+  const sponge = useRef<Group>(null!);
   const drinks = useRef<Group>(null!);
   const brush = useRef<Group>(null!);
   const brushHandle = useRef<Group>(null!);
@@ -50,6 +51,14 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
       drinkGrip.getWorldPosition(drinks.current.position);
       drinkGrip.getWorldQuaternion(drinks.current.quaternion);
     }
+    const cleaningSink = SIMS4_HOUSEHOLD.cleanSink.some(clip => clip === animation);
+    const cleaningCounter = SIMS4_HOUSEHOLD.cleanCounter.some(clip => clip === animation);
+    sponge.current.visible = cleaningSink || cleaningCounter;
+    if (sponge.current.visible) {
+      const hand = cleaningSink ? grip : drinkGrip;
+      hand.getWorldPosition(sponge.current.position);
+      hand.getWorldQuaternion(sponge.current.quaternion);
+    }
     brush.current.visible = SIMS4_HOUSEHOLD.teeth.some(clip => clip === animation);
     plate.current.visible = SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
     if (brush.current.visible) brushHandle.current.position.y = BRUSH_REACH - brushLength.current;
@@ -59,6 +68,12 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
     grip.getWorldQuaternion(held.quaternion);
   });
   return <>
+    <group ref={sponge} name={`${actorId}-cleaning-sponge`} visible={false}>
+      <mesh>
+        <boxGeometry args={[7, 2, 4]} />
+        <meshStandardMaterial color="#e5c25b" roughness={0.9} />
+      </mesh>
+    </group>
     <group ref={drinks} name={`${actorId}-lounge-drink`} visible={false}>
       {vessels.map(({ name, prop, profile }) => (
         <group key={name} position-y={-prop.gripHeight}>

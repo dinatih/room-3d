@@ -291,6 +291,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: Math.PI,
         animation: 'fab-daily-life-wash-hands',
       },
+      { slotId: 'clean', name: 'Nettoyer le lavabo', rotY: Math.PI, animation: 'wiping-table' },
       {
         slotId: 'brush-teeth',
         name: 'Se brosser les dents',
@@ -383,11 +384,22 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     rotationY: BATHTUB.rotation[1],
     slots: [
       {
+        slotId: 'native-bath',
+        name: 'Prendre un bain',
+        relative: true,
+        // The native clip enters backwards from the foot end.
+        offset: [0, 0, BATHTUB.length / 2],
+        rotY: 0,
+        animation: 'idle',
+        excludes: ['center', 'west', 'east'],
+      },
+      {
         slotId: 'center',
         name: 'Se relaxer au centre',
         rotY: Math.PI / 4,
         animationsRandom: 'seated-front',
         duration: 30.0,
+        excludes: ['native-bath'],
       },
       {
         slotId: 'west',
@@ -396,6 +408,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: Math.PI / 4,
         animationsRandom: ['seated-front', 'interx-g056t005a026r007-p1', 'interx-g039t002a006r007-p1'],
         duration: 30.0,
+        excludes: ['native-bath'],
       },
       {
         slotId: 'east',
@@ -404,6 +417,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: Math.PI + Math.PI / 4,
         animationsRandom: 'seated-front',
         duration: 30.0,
+        excludes: ['native-bath'],
       }
     ]
   },
@@ -521,6 +535,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         offset: [80, 0, ROOM_D - HUMAN_BODY_RADIUS],
         rotY: 0,
       },
+      { slotId: 'clean-sink', name: 'Nettoyer l’évier',
+        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0, animation: 'wiping-table' },
+      { slotId: 'clean-counter', name: 'Nettoyer le plan de travail',
+        offset: [KITCHEN_WEST_WALL + 40 + 60 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0, animation: 'wiping-table' },
       { slotId: 'wash-dishes', name: 'Faire la vaisselle',
         // Évier centré sur le caisson de 40 cm, devant le plan de travail.
         offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0,
@@ -561,6 +579,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'open-pick',
         name: 'Prendre un ingrédient',
+        navigationOwner: 'kallax-se',
         relative: true,
         offset: [85, 0, 0],
         rotY: -Math.PI / 2,
