@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, Box3, LoopOnce, Vector3, type AnimationAction, type Group } from 'three';
+import { AnimationMixer, Box3, FileLoader, LoopOnce, Vector3, type AnimationAction, type Group } from 'three';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
@@ -20,6 +20,7 @@ import { getNavigationGraph } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { isAgentDestinationFree } from '../ai/agent/agentAvoidance';
 import { segmentFree } from '../ai/navigation/geometry';
+import { bindHugContacts, hugPartnerTransform, SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 
 const ID = 'simsa';
 const PARTNER_ID = 'simsa-partner';
@@ -32,9 +33,6 @@ const MAX_FRAME_DELTA = 0.1;
 const CHAIR = 'chair-office';
 const SEATED = 'a2o_seated_posture_female_x';
 const CHAIR_CLIPS = ['a2o_chairDining_getIn_seated_x', SEATED, 'a2o_chairDining_getOut_seated_x'];
-const HUG_CLIPS = ['a2a_friendly_T_hug_succeed_x', 'a2a_friendly_T_hug_succeed_y'];
-// Initial Y-role transform from the CLIP header, relative to role X.
-const HUG_PARTNER_DISTANCE = 70;
 const GARDEN_IDLE = 'simsa-garden-idle';
 const RONDE: readonly AgentInstruction[] = [
   { type: 'MOVE_TO', targetZoneId: 'living' },
@@ -51,7 +49,9 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const { scene: mannequin } = useGLTFClone(SIMS4_GLB_PATH);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
-  const hugAssets = useGLTF(HUG_CLIPS.map(getSims4CacheAurigUrl));
+  const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
+  const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4Hug, [hugJson]);
+  const hugAssets = useGLTF([hugData.x.clip, hugData.y.clip].map(getSims4CacheAurigUrl));
   const group = useRef<Group>(null);
   const partner = useRef<Group>(null);
   const pendingRequest = useRef(hugRequest);
@@ -80,6 +80,9 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
     const partnerHug = partnerMixer.clipAction(partnerHugClip).setLoop(LoopOnce, 1);
     hug.clampWhenFinished = partnerHug.clampWhenFinished = true;
     const hugDuration = Math.max(hugClip.duration, partnerHugClip.duration);
+    const applyContacts = bindHugContacts(hugData, { x: scene, y: mannequin });
+    const partnerTransform = hugPartnerTransform(hugData);
+    const up = new Vector3(0, 1, 0);
     const marker = mannequin.getObjectByName('Sims4_Plumbob');
     if (marker) marker.visible = false;
     let hugTime: number | null = null;
@@ -124,6 +127,7 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
         partnerHug.time = Math.min(hugTime, partnerHugClip.duration);
         mixer.update(0);
         partnerMixer.update(0);
+        applyContacts(hugTime);
         if (hugTime < hugDuration) return;
         hugTime = null;
         partnerHug.stop();
@@ -145,24 +149,28 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
           const profile = getAgentProfile(ID);
           const graph = getNavigationGraph(profile);
           const heading = [state.rotY, state.rotY + Math.PI / 2, state.rotY - Math.PI / 2, state.rotY + Math.PI]
-            .map(yaw => ({ yaw, x: x + Math.sin(yaw) * HUG_PARTNER_DISTANCE, z: z + Math.cos(yaw) * HUG_PARTNER_DISTANCE }))
+            .map(yaw => {
+              const offset = partnerTransform.offset.clone().applyAxisAngle(up, yaw);
+              return { yaw, x: x + offset.x, y: state.y + offset.y, z: z + offset.z };
+            })
             .find(point => segmentFree({ x, z }, point, graph.obstacles) && isAgentDestinationFree(ID, point));
           if (heading) {
             servedRequest = pendingRequest.current;
             hugTime = 0;
             agent.setRotation(heading.yaw);
             body.rotation.y = heading.yaw;
-            partnerBody.position.set(heading.x, state.y, heading.z);
-            partnerBody.rotation.y = heading.yaw + Math.PI;
+            partnerBody.position.set(heading.x, heading.y, heading.z);
+            partnerBody.quaternion.setFromAxisAngle(up, heading.yaw).multiply(partnerTransform.rotation);
             partnerBody.visible = true;
             setAgentProfile(PARTNER_ID, profile);
-            cameraState.positions[PARTNER_ID] = { x: heading.x, y: state.y, z: heading.z, yaw: partnerBody.rotation.y, anim: partnerHugClip.name };
+            cameraState.positions[PARTNER_ID] = { x: heading.x, y: heading.y, z: heading.z, yaw: heading.yaw + partnerTransform.yaw, anim: partnerHugClip.name };
             cameraState.positions[ID] = { x, y: state.y, z, yaw: heading.yaw, anim: hugClip.name };
             mixer.stopAllAction();
             hug.reset().play();
             partnerHug.reset().play();
             mixer.update(0);
             partnerMixer.update(0);
+            applyContacts(0);
             onStatus(lastStatus = 'hugging');
             return;
           }
@@ -210,7 +218,7 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, mannequin, chairAssets, hugAssets, invalidate, navigationEnabled, onStatus]);
+  }, [scene, animations, mannequin, chairAssets, hugAssets, hugData, invalidate, navigationEnabled, onStatus]);
 
   useFrame((_, delta) => {
     tick.current?.(Math.min(delta, MAX_FRAME_DELTA));

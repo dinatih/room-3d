@@ -8,12 +8,13 @@ const CACHE_PREFIX = '/animations/sims4/cache/';
 const MIXAMO_CACHE_VERSION = 'mixamo-v2';
 const BED_DUO_CACHE_VERSION = 'mixamo-bed-v1';
 const CUDDLE_MANIFEST = 'bed-cuddle-asm-v1.json';
+const HUG_MANIFEST = 'friendly-hug-contacts-v1.json';
 const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
 const SAFE_WW_FILE_RE = /^ww\/(ww-[a-f0-9]{24})(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_[tf]\d+_-?\d+_\d+_\d+)\.glb$/;
 
-type ConversionMode = 'mixamo' | 'aurig' | 'object' | 'outfit' | 'cuddle';
+type ConversionMode = 'mixamo' | 'aurig' | 'object' | 'outfit' | 'cuddle' | 'hug';
 
 interface WorkerJob {
   resolve: (bytes: number) => void;
@@ -141,14 +142,16 @@ export function sims4AnimationPlugin(): Plugin {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         const urlPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
         const isCuddleManifest = urlPath === CUDDLE_MANIFEST;
+        const isHugManifest = urlPath === HUG_MANIFEST;
+        const isManifest = isCuddleManifest || isHugManifest;
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
         const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath);
         const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
         const clipMatch = objMatch || outfitMatch ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
-        if (!isCuddleManifest && !objMatch && !outfitMatch && !clipMatch) return next();
+        if (!isManifest && !objMatch && !outfitMatch && !clipMatch) return next();
 
-        const targetKey = objMatch?.[1] ?? outfitMatch?.[1] ?? clipMatch?.[1] ?? CUDDLE_MANIFEST;
-        const mode: ConversionMode = isCuddleManifest ? 'cuddle' : objMatch
+        const targetKey = objMatch?.[1] ?? outfitMatch?.[1] ?? clipMatch?.[1] ?? urlPath;
+        const mode: ConversionMode = isHugManifest ? 'hug' : isCuddleManifest ? 'cuddle' : objMatch
           ? 'object'
           : outfitMatch
             ? 'outfit'
@@ -200,7 +203,7 @@ export function sims4AnimationPlugin(): Plugin {
         try {
           const bytes = await readFile(outPath);
           res.writeHead(200, {
-            'Content-Type': isCuddleManifest ? 'application/json; charset=utf-8' : 'model/gltf-binary',
+            'Content-Type': isManifest ? 'application/json; charset=utf-8' : 'model/gltf-binary',
             'Content-Length': String(bytes.byteLength),
             'Cache-Control': 'no-cache',
           });

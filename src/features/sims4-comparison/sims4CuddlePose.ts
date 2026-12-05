@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { resolveTargetBoneName } from '../scene/retargeting/boneResolver';
 import { SIMS4_BONE_NAMES } from '../scene/retargeting/sims4BoneNames';
-import { clipTime, SIM_ROLES, type AsmFrame, type CuddlePlayer, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
+import { clipTime, SIM_ROLES, type AsmFrame, type Contact, type CuddlePlayer, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
 
 const CM_PER_METRE = 100;
 const CHAINS = [
@@ -39,6 +39,26 @@ export function sample<T, U>(keys: Keys<T>, tick: number, mix: (a: T, b: T, frac
 
 const linear = (a: Vec3, b: Vec3, t: number) => new THREE.Vector3(...a).lerp(new THREE.Vector3(...b), t);
 const slerp = (a: Quat, b: Quat, t: number) => new THREE.Quaternion(...a).slerp(new THREE.Quaternion(...b), t);
+
+export function sampleContactTarget(contact: Contact, parent: THREE.Object3D, tick: number, layerWeight: number): Target | undefined {
+  if (!contact.weights.length) return;
+  const weight = sample(contact.weights, tick, THREE.MathUtils.lerp) * layerWeight;
+  if (weight <= 0) return;
+  const position = parent.localToWorld(sample(contact.positions, tick, linear));
+  const rotation = parent.getWorldQuaternion(new THREE.Quaternion()).multiply(sample(contact.rotations, tick, slerp));
+  return { position, rotation, weight };
+}
+
+export function mergeContactTarget(targets: Map<number, Target>, chain: number, target: Target) {
+  const existing = targets.get(chain);
+  if (!existing) {
+    targets.set(chain, target);
+    return;
+  }
+  existing.weight += target.weight;
+  existing.position.lerp(target.position, target.weight / existing.weight);
+  existing.rotation.slerp(target.rotation, target.weight / existing.weight);
+}
 
 function getBone(rig: THREE.Object3D, name: string) {
   const bone = rig.getObjectByName(name);
@@ -453,25 +473,19 @@ export class CuddlePose {
         const tick = clipTime(controller, layer.time, controller.duration) / controller.tickDuration;
         for (const contact of controller.contacts) {
           if ((contact.chain === 4) !== rootOnly || !contact.weights.length) continue;
-          const weight = sample(contact.weights, tick, THREE.MathUtils.lerp) * layer.weight;
-          if (weight <= 0) continue;
           const parent = contact.actor === 'bedIKRef' ? getBone(this.bed, contact.bone) :
             getBone(this.source[contact.actor].rig, contact.bone);
-          const position = parent.localToWorld(sample(contact.positions, tick, linear));
+          const target = sampleContactTarget(contact, parent, tick, layer.weight);
+          if (!target) continue;
+          const { position, rotation } = target;
           if (contact.actor === 'bedIKRef') {
             position.add(slotOffset[role]);
             if (layer.variant.bedTrack.status !== 'available') position.z += this.pillowOffset;
           }
-          const rotation = parent.getWorldQuaternion(new THREE.Quaternion()).multiply(sample(contact.rotations, tick, slerp));
           if (actors && contact.actor !== 'bedIKRef' && !actors[contact.actor].isAurig) {
             actors[contact.actor].transferContact(this.source[contact.actor], parent, position, rotation);
           }
-          const existing = targets.get(contact.chain);
-          if (existing) {
-            existing.weight += weight;
-            existing.position.lerp(position, weight / existing.weight);
-            existing.rotation.slerp(rotation, weight / existing.weight);
-          } else targets.set(contact.chain, { position, rotation, weight });
+          mergeContactTarget(targets, contact.chain, target);
         }
       }
       for (const target of targets.values()) target.weight = Math.min(1, target.weight);

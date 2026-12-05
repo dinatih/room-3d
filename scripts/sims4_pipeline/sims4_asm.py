@@ -209,6 +209,35 @@ def resolve_contacts(clip, namespace_map, rigs):
     return contacts, unresolved
 
 
+def extract_friendly_hug(read_sim_clip, sim_rig, out_path):
+    roles = ("x", "y")
+    manifest = {}
+    for role in roles:
+        name = f"a2a_friendly_T_hug_succeed_{role}"
+        clip = parse_clip(read_sim_clip(name), include_ik=True)
+        contacts, unresolved = resolve_contacts(clip, {key: key for key in roles}, {key: sim_rig for key in roles})
+        if unresolved:
+            raise ValueError("; ".join(unresolved))
+        arm_contacts = [contact for contact in contacts if contact["chain"] in (0, 1)]
+        if {contact["chain"] for contact in arm_contacts if contact["actor"] != role} != {0, 1}:
+            raise ValueError(f"{name}: cibles de contact entre les deux rôles incomplètes")
+        if clip.reference_namespace != 0:
+            raise ValueError(f"{name}: origine de scène inattendue")
+        manifest[role] = {
+            "clip": name,
+            "tickDuration": clip.tick_duration,
+            "offsetPosition": clip.initial_position,
+            "offsetRotation": clip.initial_rotation,
+            "contacts": arm_contacts,
+        }
+
+    payload = json.dumps(manifest, separators=(",", ":"), allow_nan=False).encode()
+    temporary = out_path.with_suffix(".json.tmp")
+    temporary.write_bytes(payload)
+    temporary.replace(out_path)
+    return len(payload)
+
+
 def extract_cuddle(game_dir, handles, read_sim_clip, sim_rig, out_path):
     asm_key = (TYPE_ASM, fnv64(ASM_NAME))
     asm_bytes = find_asm_resources(game_dir, {asm_key})[asm_key]
