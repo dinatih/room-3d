@@ -1093,7 +1093,7 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><Simsa onStatus={updateSimsaStatus} hugRequest={hugRequest} /></Suspense>
+              <Suspense fallback={null}><Simsa onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} /></Suspense>
             </CategoryLayerGroup>
           )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
@@ -1405,6 +1405,10 @@ export function Studio() {
       {showSimsa && !hideUI && (
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} hugPending={hugPending} onHug={() => {
+            if (hugPending) {
+              setHugPending(false);
+              return;
+            }
             setHugPending(true);
             setHugRequest(request => request + 1);
           }} onClose={() => setShowSimsa(false)} />
