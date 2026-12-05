@@ -63,6 +63,7 @@ export interface Sims4PoseSample {
 export interface Sims4ReferenceCharacterProps {
   glbPath?: string;
   studioSkin?: 'native' | 'mannequin';
+  studioHeightCm?: number;
   redMannequin?: boolean;
   animationName: string | null;
   playing?: boolean;
@@ -89,6 +90,7 @@ export interface Sims4ReferenceCharacterProps {
 export function Sims4ReferenceCharacter({
   glbPath = SIMS4_GLB_PATH,
   studioSkin,
+  studioHeightCm,
   redMannequin = false,
   animationName,
   playing = true,
@@ -119,6 +121,7 @@ export function Sims4ReferenceCharacter({
   }, [previewRig, rootGroup]);
   const [skeletonHelper, setSkeletonHelper] = useState<THREE.SkeletonHelper | null>(null);
 
+  const studioPoseRef = useRef<ReturnType<typeof bindStudioSkinToAurig> | null>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
   const activeActionRef = useRef<THREE.AnimationAction | null>(null);
@@ -166,13 +169,16 @@ export function Sims4ReferenceCharacter({
         if (studioSkin) {
           const template = await loadGLTF(SIMS4_REAL_SIM_GLB_PATH);
           if (cancelled) return;
-          loadedScene = bindStudioSkinToAurig(gltf.scene, template.scene, studioSkin === 'native');
+          if (!studioHeightCm) throw new Error('Taille de référence du modèle Studio manquante');
+          studioPoseRef.current = bindStudioSkinToAurig(gltf.scene, template.scene, studioSkin === 'native', studioHeightCm / 100);
+          loadedScene = template.scene;
+          studioPoseRef.current.update();
         }
         const bones: THREE.Bone[] = [];
         const tinted = new Set<THREE.Material>();
         const red = new THREE.Color('#ff414b');
         loadedScene.traverse((obj) => {
-          if ((obj as THREE.Bone).isBone) {
+          if ((obj as THREE.Bone).isBone && (!studioSkin || obj.name.startsWith('b__'))) {
             bones.push(obj as THREE.Bone);
           }
           if ((obj as THREE.Mesh).isMesh) {
@@ -196,7 +202,7 @@ export function Sims4ReferenceCharacter({
         // Measure body mannequin height excluding the floating plumbob marker
         const bodyMesh = loadedScene.getObjectByName('Sims4_ReferenceMannequin') ?? loadedScene;
         const box = new THREE.Box3().setFromObject(bodyMesh);
-        const rawHeightMeters = Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843;
+        const rawHeightMeters = studioPoseRef.current?.heightMetres ?? (Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843);
 
         let sourceClips = studioSkin ? [] : gltf.animations;
         if (sourceClips.length === 0 && glbPath !== SIMS4_GLB_PATH) {
@@ -280,6 +286,7 @@ export function Sims4ReferenceCharacter({
 
     return () => {
       cancelled = true;
+      studioPoseRef.current = null;
       if (localMixer) {
         localMixer.stopAllAction();
         if (loadedScene) localMixer.uncacheRoot(loadedScene);
@@ -308,7 +315,7 @@ export function Sims4ReferenceCharacter({
       setSkeletonHelper(null);
       setRootGroup(null);
     };
-  }, [glbPath, invalidate, redMannequin, studioSkin]);
+  }, [glbPath, invalidate, redMannequin, studioHeightCm, studioSkin]);
 
   // Switch active animation with smooth crossfade (supports on-demand .aurig.glb for full catalog)
   useEffect(() => {
@@ -537,6 +544,8 @@ export function Sims4ReferenceCharacter({
       breastVelRef.current.set(0, 0, 0);
     }
   }, -1);
+
+  useFrame(() => { studioPoseRef.current?.update(); });
 
   if (!rootGroup) return null;
 

@@ -156,7 +156,7 @@ export function Sims4CuddleCard({
       group.scale.x = mirror;
       group.updateWorldMatrix(true, true);
     }
-  });
+  }, -0.5);
 
   if (error) throw error;
 

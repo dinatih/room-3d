@@ -357,10 +357,17 @@ function StudioCardBody({
   simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
     'glbPath' | 'animationName' | 'playing' | 'speed' | 'seekTime' | 'seekVersion' | 'showSkeleton'>;
 }) {
-  // Hide Lara weapons/holsters cleanly so hand & finger animations are unobstructed
+  const nativeOutfit = model.id === 'native' && !simsSkins;
   const outfit = useMemo<PreviewOutfit>(
-    () => ({ ...clothing, characterWireframe: wireframe, laraPistols: false, accessories: false }),
-    [wireframe, clothing]
+    () => ({
+      ...clothing,
+      ...(nativeOutfit && {
+        laraTop: 'native', laraBottom: 'native', laraShoes: true, laraGlasses: true,
+        laraSocks: false, laraSneakers: false, laraNeckBandana: false, laraWristBandana: false,
+      } as const),
+      characterWireframe: wireframe, laraPistols: false, accessories: nativeOutfit,
+    }),
+    [wireframe, clothing, nativeOutfit]
   );
 
   const isDuo = Boolean(simsPartner || (partnerModel && partnerAnim));
@@ -1011,7 +1018,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
         title={studioSkin ? (studioSkin === 'native' ? 'Lara Native · auRig' : 'Mannequin Studio · auRig') : isLara ? "Sims 4 · Lara Sim" : variant.title}
         badge={isLara || studioSkin ? "auRig" : variant.badge}
         badgeClass={isLara || studioSkin ? undefined : variant.badgeClass}
-        footer={studioModel ? 'Maillage Studio ajusté aux proportions auRig' : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
+        footer={studioModel ? `${studioModel.height} cm · proportions Studio` : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
         cameraBus={cameraBus}
         projection={projection}
         showSkeleton={showSkeleton}
@@ -1027,6 +1034,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               <Sims4ReferenceCharacter
                 glbPath={activeGlbPath}
                 studioSkin={studioSkin}
+                studioHeightCm={studioModel ? studioModel.height : undefined}
                 scale={isLara ? SIMS4_LARA_SCALE : undefined}
                 onError={isLara || studioSkin ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
