@@ -22,6 +22,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from functools import lru_cache, partial
 from typing import Dict, List, Optional, Sequence, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -30,6 +31,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, parse_clip, parse_rig
 from extract_sims4_real_sim import export_custom_outfit_glb
+from build_sims4_lara import export_lara_sim, read_accessories
 from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
 from sims4_asm import BED_NAME, extract_cuddle, extract_friendly_hug, load_bed_rig
 from export_sims4_mixamo_clips import (
@@ -236,6 +238,11 @@ def main() -> int:
     cuddle_bed_rig = None
     clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
     clothing_worker_index: Optional[Dict] = None
+    read_clothing_blob = partial(read_dbpf_blob, pkg_handles, sims4_dir)
+
+    @lru_cache(maxsize=1)
+    def lara_accessories():
+        return read_accessories(sims4_dir, rig)
 
     print(json.dumps({"ready": True, "clips": len(clip_lookup)}), flush=True)
 
@@ -284,14 +291,13 @@ def main() -> int:
                     if not clothing_idx_path.is_file():
                         raise FileNotFoundError(f"Clothing index missing: {clothing_idx_path}")
                     clothing_worker_index = json.loads(clothing_idx_path.read_text(encoding="utf-8"))
-                nbytes = export_custom_outfit_glb(
-                    sims4_dir,
-                    pkg_handles,
-                    clothing_worker_index,
-                    rig,
-                    outfit_spec,
-                    out_path,
-                )
+                if outfit_spec.startswith('lara_'):
+                    nbytes = export_lara_sim(rig, clothing_worker_index, outfit_spec.removeprefix('lara_'),
+                                             out_path, read_clothing_blob, lara_accessories)
+                else:
+                    nbytes = export_custom_outfit_glb(
+                        sims4_dir, pkg_handles, clothing_worker_index, rig, outfit_spec, out_path,
+                    )
             else:
                 clip_name = req["clip"]
                 if re.fullmatch(r"ww-[a-f0-9]{24}", clip_name):

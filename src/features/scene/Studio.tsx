@@ -71,6 +71,7 @@ import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import type { SimsaStatus } from './character/Simsa';
+import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
 import { frameCharacterGridCamera } from './character/characterGridUtils';
 import { useCharacterGridStore } from './character/useCharacterGridStore';
@@ -552,6 +553,7 @@ export function Studio() {
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
   const [showSimsa, setShowSimsa] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1');
+  const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const [hugRequest, setHugRequest] = useState(0);
   const [hugPending, setHugPending] = useState(false);
@@ -1093,7 +1095,7 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><Simsa onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} /></Suspense>
+              <Suspense fallback={null}><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} /></Suspense>
             </CategoryLayerGroup>
           )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
@@ -1321,11 +1323,11 @@ export function Studio() {
                 type="button"
                 className={`${TOOLBAR_BUTTON_CLASS} ${showSimsa ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
                 onClick={() => setShowSimsa(v => !v)}
-                title="Activer ou masquer la ronde autonome de Simsa"
+                title="Afficher ou masquer Simsa et Lara Sim"
                 aria-pressed={showSimsa}
               >
                 <i className="bi bi-diamond-fill" aria-hidden="true" />
-                <span className="fw-semibold">Simsa en scène</span>
+                <span className="fw-semibold">Simsa et Lara Sim en scène</span>
               </button>
               {!isMobile && (
                 <>
@@ -1404,7 +1406,8 @@ export function Studio() {
       )}
       {showSimsa && !hideUI && (
         <Suspense fallback={null}>
-          <Sims4StudioHud status={simsaStatus} hugPending={hugPending} onHug={() => {
+          <Sims4StudioHud status={simsaStatus} hugPending={hugPending} laraLook={laraSim.look}
+            onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {
             if (hugPending) {
               setHugPending(false);
               return;

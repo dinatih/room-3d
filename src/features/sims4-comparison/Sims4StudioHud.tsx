@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { Sims4LaraEditor } from './Sims4LaraEditor';
+import type { Sims4LaraLook } from './sims4Lara';
 import type { SimsaStatus } from '../scene/character/Simsa';
 
 const STATUS_LABELS: Record<SimsaStatus, string> = {
@@ -8,33 +11,44 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   'sitting-down': 'S’assoit',
   seated: 'Assise',
   'standing-up': 'Se relève',
-  meeting: 'Le mannequin rejoint Simsa',
-  'meeting-blocked': 'Le trajet du mannequin est bloqué',
+  meeting: 'Lara Sim rejoint Simsa',
+  'meeting-blocked': 'Le trajet de Lara Sim est bloqué',
   hugging: 'Câlin au jardin',
 };
 
-export function Sims4StudioHud({ status, hugPending, onHug, onClose }: {
+export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose }: {
   status: SimsaStatus;
   hugPending: boolean;
+  laraLook: Sims4LaraLook;
+  onLaraLook: (look: Sims4LaraLook, path: string) => void;
   onHug: () => void;
   onClose: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const busy = hugPending || status === 'loading' || status === 'hugging';
   return (
     <div
       className="position-fixed bottom-0 start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-flex flex-wrap align-items-center gap-2 small"
       style={{ zIndex: 9998 }}
     >
-      <strong>Simsa</strong>
-      <span>{STATUS_LABELS[status]}</span>
-      <button type="button" className="btn btn-sm btn-outline-light" onClick={onHug} disabled={status === 'loading' || status === 'hugging'}>
+      <strong>Simsa et Lara Sim</strong>
+      <span>Simsa · {STATUS_LABELS[status]}</span>
+      <button type="button" className="btn btn-sm btn-outline-light" onClick={onHug} disabled={editing || status === 'loading' || status === 'hugging'}>
         {hugPending ? 'Annuler le rendez-vous' : 'Câlin au jardin'}
       </button>
       <a className="btn btn-sm btn-outline-success" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
         Comparateur
       </a>
-      <button type="button" className="btn btn-sm btn-outline-danger" onClick={onClose} aria-label="Masquer Simsa" title="Masquer Simsa">
+      <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setEditing(!editing)} disabled={busy} aria-expanded={editing}>
+        Personnaliser Lara Sim
+      </button>
+      <button type="button" className="btn btn-sm btn-outline-danger" onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim">
         <i className="bi bi-x-lg" aria-hidden="true" />
       </button>
+      {editing && <Sims4LaraEditor look={laraLook} disabled={busy} onClose={() => setEditing(false)} onApply={(look, path) => {
+        onLaraLook(look, path);
+        setEditing(false);
+      }} />}
     </div>
   );
 }

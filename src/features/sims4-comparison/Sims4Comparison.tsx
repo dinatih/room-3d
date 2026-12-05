@@ -17,6 +17,7 @@ import {
   type CharacterConfig,
 } from '../scene/characterConfig';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
+import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './sims4Lara';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4StudioSkin } from './Sims4StudioSkin';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
@@ -1586,6 +1587,35 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
 
           {/* Ligne basse (3 colonnes) : Personnage Studio + les 2 modèles MakeHuman */}
           <div className="sims4-card-grid-bottom">
+            {!duoPage && <ComparisonCard
+              title="Sims 4 · Lara Sim"
+              badge="auRig"
+              footer={`${SIMS4_LARA_HEIGHT_CM} cm · tenue inspirée de Lara Native`}
+              cameraBus={cameraBus}
+              projection={projection}
+              showSkeleton={showSkeleton}
+              selectedBone={selectedBone}
+              onSelectBone={setSelectedBone}
+              showRuler={showRuler}
+              rulerTargetHeightCm={SIMS4_LARA_HEIGHT_CM}
+              rulerSimsHeightCm={restHeightCm}
+            >
+              <Sims4ReferenceCharacter
+                glbPath={SIMS4_LARA_GLB_PATH}
+                scale={SIMS4_LARA_SCALE}
+                animationName={simsAnim}
+                playing={playing}
+                speed={speed}
+                seekTime={seekState.time}
+                seekVersion={seekState.version}
+                wireframe={wireframe}
+                showSkeleton={showSkeleton}
+                breastPhysics={breastPhysics}
+                previewPlayback={projectPlayback}
+                onError={setLoadError}
+              />
+            </ComparisonCard>}
+
             <ComparisonCard
               title={`Studio · ${projectChar.name}`}
               badge="Mixamo"

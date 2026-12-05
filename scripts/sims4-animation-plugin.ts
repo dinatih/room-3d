@@ -13,6 +13,7 @@ const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
 const SAFE_WW_FILE_RE = /^ww\/(ww-[a-f0-9]{24})(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_[tf]\d+_-?\d+_\d+_\d+)\.glb$/;
+const SAFE_LARA_OUTFIT_FILE_RE = /^outfit_(lara_(?:standard|curvy|thin|fit)_(?:t\d+_\d+|f\d+_-1)_\d+_\d+_[01]_[01])\.glb$/;
 
 type ConversionMode = 'mixamo' | 'aurig' | 'object' | 'outfit' | 'cuddle' | 'hug';
 
@@ -145,7 +146,7 @@ export function sims4AnimationPlugin(): Plugin {
         const isHugManifest = urlPath === HUG_MANIFEST;
         const isManifest = isCuddleManifest || isHugManifest;
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
-        const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath);
+        const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath) ?? SAFE_LARA_OUTFIT_FILE_RE.exec(urlPath);
         const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
         const clipMatch = objMatch || outfitMatch ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
         if (!isManifest && !objMatch && !outfitMatch && !clipMatch) return next();

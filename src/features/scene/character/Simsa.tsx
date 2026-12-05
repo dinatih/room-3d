@@ -3,6 +3,7 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, Box3, FileLoader, LoopOnce, Vector3, type AnimationAction, type Group } from 'three';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
+import { SIMS4_LARA_SCALE } from '../../sims4-comparison/sims4Lara';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { measureHumanProfile } from '../ai/navigation/profiles';
@@ -23,7 +24,7 @@ import { segmentFree } from '../ai/navigation/geometry';
 import { bindHugContacts, hugPartnerTransform, SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 
 const ID = 'simsa';
-const PARTNER_ID = 'simsa-partner';
+const PARTNER_ID = 'lara-sim';
 const IDLE = 'idle_standing';
 const WALK = 'walk_female';
 const PARTNER_WALK = 'walk_default';
@@ -49,10 +50,14 @@ const RONDE: readonly AgentInstruction[] = [
 export type SimsaStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging';
 
-export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus) => void; hugRequest: number | null }) {
+export function Simsa({ onStatus, hugRequest, laraPath }: {
+  onStatus: (status: SimsaStatus) => void;
+  hugRequest: number | null;
+  laraPath: string;
+}) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
-  const { scene: mannequin } = useGLTFClone(SIMS4_GLB_PATH);
+  const { scene: lara } = useGLTFClone(laraPath);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
   const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4Hug, [hugJson]);
@@ -78,24 +83,20 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
     const height = new Box3().setFromObject(scene).getSize(new Vector3()).y;
     const cycleSpeed = measureWalkCycleSpeed(walkClip, scene);
     setAgentProfile(ID, measureHumanProfile(scene, height));
-    const mannequinBody = mannequin.getObjectByName('Sims4_ReferenceMannequin');
-    if (!mannequinBody) throw new Error('Maillage du mannequin auRig introuvable');
-    mannequin.updateWorldMatrix(true, true);
-    const partnerHeight = new Box3().setFromObject(mannequinBody).getSize(new Vector3()).y;
-    setAgentProfile(PARTNER_ID, measureHumanProfile(mannequin, partnerHeight));
+    lara.scale.setScalar(SIMS4_LARA_SCALE);
+    const partnerHeight = new Box3().setFromObject(lara).getSize(new Vector3()).y;
+    setAgentProfile(PARTNER_ID, measureHumanProfile(lara, partnerHeight));
     const mixer = new AnimationMixer(scene);
-    const partnerMixer = new AnimationMixer(mannequin);
+    const partnerMixer = new AnimationMixer(lara);
     const [hugClip, partnerHugClip] = hugAssets.map(asset => asset.animations[0]);
     if (!hugClip || !partnerHugClip) throw new Error('Pistes du duo de Simsa introuvables');
     const hug = mixer.clipAction(hugClip).setLoop(LoopOnce, 1);
     const partnerHug = partnerMixer.clipAction(partnerHugClip).setLoop(LoopOnce, 1);
     hug.clampWhenFinished = partnerHug.clampWhenFinished = true;
     const hugDuration = Math.max(hugClip.duration, partnerHugClip.duration);
-    const applyContacts = bindHugContacts(hugData, { x: scene, y: mannequin });
+    const applyContacts = bindHugContacts(hugData, { x: scene, y: lara });
     const partnerTransform = hugPartnerTransform(hugData);
     const up = new Vector3(0, 1, 0);
-    const marker = mannequin.getObjectByName('Sims4_Plumbob');
-    if (marker) marker.visible = false;
     let hugTime: number | null = null;
     let meeting: { yaw: number; x: number; y: number; z: number } | null = null;
     let servedRequest = pendingRequest.current;
@@ -103,7 +104,7 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
     const idle = mixer.clipAction(idleClip).play();
     const partnerWalk = partnerMixer.clipAction(partnerWalkClip);
     const partnerIdle = partnerMixer.clipAction(idleClip).play();
-    const partnerSpeed = measureWalkCycleSpeed(partnerWalkClip, mannequin);
+    const partnerSpeed = measureWalkCycleSpeed(partnerWalkClip, lara);
     let partnerActive = partnerIdle;
     const [sitClip, seatedClip, riseClip] = chairAssets.map(asset => asset.animations[0]);
     const chair = getSmartObject(CHAIR)?.slots.find(slot => slot.slotId === 'sit');
@@ -295,11 +296,11 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
       delete cameraState.positions[PARTNER_ID];
       partnerBody.visible = false;
       partnerMixer.stopAllAction();
-      partnerMixer.uncacheRoot(mannequin);
+      partnerMixer.uncacheRoot(lara);
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, mannequin, chairAssets, hugAssets, hugData, invalidate, navigationEnabled, onStatus]);
+  }, [scene, animations, lara, chairAssets, hugAssets, hugData, invalidate, navigationEnabled, onStatus]);
 
   useFrame((_, delta) => {
     tick.current?.(Math.min(delta, MAX_FRAME_DELTA));
@@ -308,8 +309,8 @@ export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus
 
   return <>
     <group ref={group} name="Simsa" visible={false} dispose={null}><primitive object={scene} /></group>
-    <group ref={partner} name="Partenaire de Simsa" visible={false} dispose={null}>
-      <primitive object={mannequin} scale={CENTIMETRES_PER_METRE} />
+    <group ref={partner} name="Lara Sim" visible={false} dispose={null}>
+      <primitive object={lara} />
     </group>
   </>;
 }
