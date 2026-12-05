@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, Box3, FileLoader, LoopOnce, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
+import { AnimationMixer, FileLoader, LoopOnce, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { SIMS4_LARA_SCALE } from '../../sims4-comparison/sims4Lara';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
@@ -12,6 +12,7 @@ import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { cameraState } from '../cameraState';
 import { useGLTFClone } from '../useGLTFClone';
+import { glbLocalBBox } from '../glbUtils';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
 import { getSmartObject } from '../ai/smartObjectRegistry';
@@ -55,6 +56,15 @@ const ACTIVITY_INTERVALS = { cup: 45, sleep: 90, chair: 25, social: 50, garden: 
 
 export type SimsaStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging' | DomesticStatus;
+
+function measureSimHeight(rig: Object3D, scale: number) {
+  rig.scale.setScalar(1);
+  const height = glbLocalBBox(rig, true).getSize(new Vector3()).y * scale;
+  rig.scale.setScalar(scale);
+  // Apply the world scale to the skin matrices before measuring the navigation profile.
+  rig.updateMatrixWorld(true);
+  return height;
+}
 
 function bindFollowView(id: string, rig: Object3D, body: Group, height: number) {
   const head = rig.getObjectByName('b__Head__');
@@ -107,12 +117,10 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
     const idleClip = animations.find(clip => clip.name === IDLE);
     if (!walkClip || !partnerWalkClip || !idleClip) throw new Error('Clips de locomotion auRig introuvables');
 
-    scene.scale.setScalar(CENTIMETRES_PER_METRE);
-    const height = new Box3().setFromObject(scene).getSize(new Vector3()).y;
+    const height = measureSimHeight(scene, CENTIMETRES_PER_METRE);
     const cycleSpeed = measureWalkCycleSpeed(walkClip, scene);
     setAgentProfile(ID, measureHumanProfile(scene, height));
-    lara.scale.setScalar(SIMS4_LARA_SCALE);
-    const partnerHeight = new Box3().setFromObject(lara).getSize(new Vector3()).y;
+    const partnerHeight = measureSimHeight(lara, SIMS4_LARA_SCALE);
     setAgentProfile(PARTNER_ID, measureHumanProfile(lara, partnerHeight));
     const mixer = new AnimationMixer(scene);
     const partnerMixer = new AnimationMixer(lara);

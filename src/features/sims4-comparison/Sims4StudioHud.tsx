@@ -5,6 +5,7 @@ import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import type { HugControls } from './sims4Hug';
+import './Sims4StudioHud.scss';
 
 const STATUS_LABELS: Record<SimsaStatus, string> = {
   loading: 'Préparation de la ronde',
@@ -41,46 +42,58 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   const busy = hugPending || status === 'loading' || status === 'hugging';
   const followed = useSceneStore(state => state.cameraMode === 'follow' ? state.cameraTarget : null);
   return (
-    <div
-      className="position-fixed bottom-0 start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-flex flex-wrap align-items-center gap-2 small"
-      style={{ zIndex: 9998 }}
+    <section
+      className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
+      aria-label="Commandes de Simsa et Lara Sim"
     >
-      <strong>Simsa et Lara Sim</strong>
-      <span>Simsa · {STATUS_LABELS[status]}</span>
-      {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
-        <button key={id} type="button" className={`btn btn-sm ${followed === id ? 'btn-primary' : 'btn-outline-light'}`}
-          disabled={status === 'loading'} aria-pressed={followed === id} onClick={() => {
-            if (followed === id) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
-            else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: id }));
-          }}>Suivre {label}</button>
-      ))}
+      <header className="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <strong>Simsa et Lara Sim</strong>
+          <div className="text-light opacity-75">{STATUS_LABELS[status]}</div>
+        </div>
+        <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim" />
+      </header>
+      <div className="btn-group btn-group-sm" role="group" aria-label="Suivi caméra">
+        {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
+          <button key={id} type="button" className={`btn ${followed === id ? 'btn-light' : 'btn-outline-light'}`}
+            disabled={status === 'loading'} aria-pressed={followed === id} onClick={() => {
+              if (followed === id) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
+              else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: id }));
+            }}>Suivre {label}</button>
+        ))}
+      </div>
       <button type="button" className="btn btn-sm btn-outline-light" onClick={onHug} disabled={editing || status === 'loading' || status === 'hugging'}>
         {hugPending ? 'Annuler le rendez-vous' : 'Câlin au jardin'}
       </button>
-      <button type="button" className="btn btn-sm btn-outline-info" aria-expanded={hugControls.showContacts}
-        onClick={() => onHugControls({ ...hugControls, showContacts: !hugControls.showContacts })}>Contacts du câlin</button>
-      {hugControls.showContacts && <>
-        <span><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></span>
-        <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={hugControls.ik}
-          onClick={() => onHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
-      </>}
       {status === 'hugging' && <button type="button" className="btn btn-sm btn-outline-light"
         onClick={() => onHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
-      <a className="btn btn-sm btn-outline-success" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
-        Comparateur
-      </a>
-      <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setEditing(!editing)} disabled={busy} aria-expanded={editing}>
-        Personnaliser Lara Sim
-      </button>
-      <button type="button" className="btn btn-sm btn-outline-danger" onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim">
-        <i className="bi bi-x-lg" aria-hidden="true" />
-      </button>
-      {editing && <Sims4LaraEditor look={laraLook} disabled={busy} onClose={() => setEditing(false)} onApply={(look, path) => {
-        onLaraLook(look, path);
-        setEditing(false);
-      }} />}
-    </div>
+      <details className="border-top border-secondary pt-2" onToggle={event => {
+        if (!event.currentTarget.open) setEditing(false);
+      }}>
+        <summary className="text-light user-select-none">Options</summary>
+        <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <button type="button" className={`btn btn-sm ${hugControls.showContacts ? 'btn-info' : 'btn-outline-info'}`}
+            aria-pressed={hugControls.showContacts}
+            onClick={() => onHugControls({ ...hugControls, showContacts: !hugControls.showContacts })}>Contacts du câlin</button>
+          {hugControls.showContacts && <>
+            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={hugControls.ik}
+              onClick={() => onHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
+            <div className="w-100"><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></div>
+          </>}
+          <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setEditing(!editing)} disabled={busy} aria-expanded={editing}>
+            Personnaliser Lara Sim
+          </button>
+          <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
+            Comparateur
+          </a>
+          {editing && <Sims4LaraEditor look={laraLook} disabled={busy} onClose={() => setEditing(false)} onApply={(look, path) => {
+            onLaraLook(look, path);
+            setEditing(false);
+          }} />}
+        </div>
+      </details>
+    </section>
   );
 }
