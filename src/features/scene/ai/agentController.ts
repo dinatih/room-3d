@@ -69,7 +69,8 @@ export function createAgentController(
   spawnDelay: number = 0,
   hasSkyDrop: boolean = false,
   landingAnim: string = 'pistol-kneel-to-stand',
-  enabled: boolean = true
+  enabled: boolean = true,
+  walk?: { animation: string; speed: number },
 ) {
   const navigationScope = new NavigationScope();
   let landingAnimId = resolveAnimationId(landingAnim);
@@ -261,7 +262,11 @@ export function createAgentController(
   let blockedCoords: { instruction: AgentInstruction; graph: ReturnType<typeof getNavigationGraph>; x: number; z: number; owner?: string; status: AgentStatus; actorBlockers: ActorBlockers } | null = null;
 
   // Animation de marche courante pour les trajets
-  let currentWalkAnim: string = hasLife ? getLifeWalkAnimation(_characterId, life.needs, lifeActivity) : getRandomNpcWalkAnimation(_characterId);
+  const chooseWalkAnimation = () => walk?.animation ?? (hasLife
+    ? getLifeWalkAnimation(_characterId, life.needs, lifeActivity)
+    : getRandomNpcWalkAnimation(_characterId));
+  let currentWalkAnim = chooseWalkAnimation();
+  const walkSpeed = () => walk?.speed ?? getWalkSpeedForAnimation(currentWalkAnim);
 
   // Ref pour éviter les logs dupliqués à chaque frame
   let lastLog: string = '';
@@ -634,6 +639,8 @@ export function createAgentController(
       cancelLaundry('PNJ retiré de la scène.');
       connected = false;
       navigationScope.clear();
+      resetRoute(route, _characterId);
+      setAgentVelocity(_characterId, null);
       document.removeEventListener('npc-invite-life-activity', onActivityInvitation);
       document.removeEventListener('npc-life-music', onMusic);
       document.removeEventListener('npc-life-event', onLifeEvent);
@@ -1462,7 +1469,7 @@ export function createAgentController(
           if (object && slot?.offset) prepareInteractionNavigation(_characterId, slot.navigationOwner ?? object.id, { x: slot.offset[0], z: slot.offset[2] });
         }
 
-        if (hasLife) currentWalkAnim = getLifeWalkAnimation(_characterId, life.needs, lifeActivity);
+        if (hasLife) currentWalkAnim = chooseWalkAnimation();
         agentStatus = 'MOVING';
         state.animation = currentWalkAnim;
         const logKey = `move-${stepIndex}-${dynamicNavIndex}-${target.label}`;
@@ -1558,7 +1565,7 @@ export function createAgentController(
         }
       }
       const isDuoAction = isDuoSlot(currentInstruction.smartObjectId, currentInstruction.slotId) || !!duoRole;
-      const speed = getWalkSpeedForAnimation(currentWalkAnim);
+      const speed = walkSpeed();
       const oldPosition = { x: state.x, z: state.z };
       const position = followRoute(route, _characterId, oldPosition, goal, speed * dt,
         (direction, remaining) => {
@@ -1751,7 +1758,7 @@ export function createAgentController(
           }
         } else {
           agentStatus = 'IDLE';
-          if (!hasLife) currentWalkAnim = getRandomNpcWalkAnimation(_characterId);
+          if (!hasLife) currentWalkAnim = chooseWalkAnimation();
           advanceToNextStep(hasNavStep);
         }
       } else {
@@ -1801,7 +1808,7 @@ export function createAgentController(
 
         if (isEnded) {
           agentStatus = 'IDLE';
-          if (!hasLife) currentWalkAnim = getRandomNpcWalkAnimation(_characterId);
+          if (!hasLife) currentWalkAnim = chooseWalkAnimation();
           return state;
         }
         return state;
@@ -1951,7 +1958,7 @@ export function createAgentController(
       interruptedSmartObjectId = undefined;
     }
     if (deployment.hasCompleted && hasAgentProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
-      const escape = recoverDoorContact(route, _characterId, state, getWalkSpeedForAnimation(currentWalkAnim) * dt);
+      const escape = recoverDoorContact(route, _characterId, state, walkSpeed() * dt);
       if (escape) {
         state.rotY = computeRotYStep(state.rotY, Math.atan2(escape.x - state.x, escape.z - state.z), ROT_SPEED, dt);
         state.x = escape.x; state.z = escape.z;
@@ -2259,6 +2266,7 @@ export function createAgentController(
     },
     update, setPosition, setRotation, hasPendingDynamicTask, getStatus, getInteractionEquipment, getPostureAnimations, setPostureDistance, reportAnimationPlayback, connect,
     get state() { return state; },
+    get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },
     configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void; landingAnim: string }) {
       scenario = next.scenario; loop = next.loop; onComplete = next.onComplete;

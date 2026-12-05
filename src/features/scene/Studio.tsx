@@ -70,6 +70,7 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
+import type { SimsaStatus } from './character/Simsa';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
 import { frameCharacterGridCamera } from './character/characterGridUtils';
 import { useCharacterGridStore } from './character/useCharacterGridStore';
@@ -98,7 +99,7 @@ const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H
 // catalogue. Do not parse it until the user explicitly opens the inventory.
 const Inventory = lazy(() => import('@features/inventory/Inventory').then(module => ({ default: module.Inventory })));
 const RaytracingPhotoModal = lazy(() => import('./photo/RaytracingPhotoModal').then(module => ({ default: module.RaytracingPhotoModal })));
-const Sims4ReferenceCharacter = lazy(() => import('@features/sims4-comparison/Sims4ReferenceCharacter').then(module => ({ default: module.Sims4ReferenceCharacter })));
+const Simsa = lazy(() => import('./character/Simsa').then(module => ({ default: module.Simsa })));
 const Sims4StudioHud = lazy(() => import('@features/sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
 const Sims4CatalogModal = lazy(() => import('@features/sims4-comparison/Sims4CatalogModal').then(module => ({ default: module.Sims4CatalogModal })));
 
@@ -550,10 +551,8 @@ export function Studio() {
   const [showInventory, setShowInventory] = useState(initialInvUrl.open);
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
-  const [showSims4Ref, setShowSims4Ref] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1');
-  const [sims4Anim, setSims4Anim] = useState('idle_standing');
-  const [sims4Playing, setSims4Playing] = useState(true);
-  const [sims4Skeleton, setSims4Skeleton] = useState(false);
+  const [showSimsa, setShowSimsa] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1');
+  const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
@@ -1085,17 +1084,12 @@ export function Studio() {
           {/* LAYER_WALKER (18) — Personnages 3D */}
           <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
             <CharacterGroup characterAnim={characterGridActive ? characterGridAnim : undefined} duoAnimDef={characterGridActive ? characterGridDuo : undefined} duoPartnerId={characterGridPartner} />
-            {showSims4Ref && (
-              <Suspense fallback={null}>
-                <Sims4ReferenceCharacter
-                  animationName={sims4Anim}
-                  playing={sims4Playing}
-                  showSkeleton={sims4Skeleton || layers.skeleton}
-                  position={[240, 0, 260]}
-                />
-              </Suspense>
-            )}
           </CategoryLayerGroup>
+          {showSimsa && (
+            <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
+              <Suspense fallback={null}><Simsa onStatus={setSimsaStatus} /></Suspense>
+            </CategoryLayerGroup>
+          )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
           {/*
            * LAYER_EQUIPMENT (1) — équipements sanitaires et cuisine.
@@ -1342,13 +1336,13 @@ export function Studio() {
                   </a>
                   <button
                     type="button"
-                    className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Ref ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
-                    onClick={() => setShowSims4Ref(v => !v)}
-                    title="Afficher ou masquer le personnage de référence Sims 4 (auRig) dans le studio"
-                    aria-pressed={showSims4Ref}
+                    className={`${TOOLBAR_BUTTON_CLASS} ${showSimsa ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
+                    onClick={() => setShowSimsa(v => !v)}
+                    title="Activer ou masquer la ronde autonome de Simsa"
+                    aria-pressed={showSimsa}
                   >
                     <i className="bi bi-diamond-fill" aria-hidden="true" />
-                    <span className="fw-semibold">Sims 4 (auRig) en scène</span>
+                    <span className="fw-semibold">Simsa en scène</span>
                   </button>
                   <button
                     type="button"
@@ -1402,25 +1396,15 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      {showSims4Ref && !hideUI && (
+      {showSimsa && !hideUI && (
         <Suspense fallback={null}>
-          <Sims4StudioHud
-            animationName={sims4Anim}
-            playing={sims4Playing}
-            showSkeleton={sims4Skeleton}
-            onSelectAnimation={setSims4Anim}
-            onTogglePlaying={() => setSims4Playing(p => !p)}
-            onToggleSkeleton={() => setSims4Skeleton(s => !s)}
-            onOpenCatalog={() => setShowSims4Catalog(v => !v)}
-            onClose={() => setShowSims4Ref(false)}
-          />
+          <Sims4StudioHud status={simsaStatus} onClose={() => setShowSimsa(false)} />
         </Suspense>
       )}
       {showSims4Catalog && !hideUI && (
         <Suspense fallback={null}>
           <Sims4CatalogModal
-            onSelectClip={(clip, mixamoPath) => {
-              setSims4Anim(clip.name);
+            onSelectClip={(_, mixamoPath) => {
               const gridWasOff = !useSceneStore.getState().layers.characterGrid;
               if (gridWasOff) {
                 useSceneStore.getState().toggleLayer('characterGrid');

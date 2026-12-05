@@ -8,6 +8,10 @@ const speeds = new WeakMap<THREE.AnimationClip, number>();
 /** Measure the retargeted, scaled rig, rather than assuming every actor has the same stride. */
 export function getWalkCycleSpeed(clip: THREE.AnimationClip, scene: THREE.Object3D): number | null {
   if (!Object.prototype.hasOwnProperty.call(ANIMATION_WALK_SPEEDS, clip.name)) return null;
+  return measureWalkCycleSpeed(clip, scene);
+}
+
+export function measureWalkCycleSpeed(clip: THREE.AnimationClip, scene: THREE.Object3D): number {
   const cached = speeds.get(clip);
   if (cached !== undefined) return cached;
   const rig = restoreAnimationRig(captureAnimationRig(scene));
