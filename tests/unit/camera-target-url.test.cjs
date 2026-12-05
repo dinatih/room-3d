@@ -11,6 +11,12 @@ function browser(query) {
     replaceState(_, __, url) { window.location = new URL(url); },
   } };
 }
+it('ouvre Simsa en vue Studio sauf demande explicite d’une autre vue', () => {
+  for (const [query, expected] of [['', 'orbit'], ['&fpv=1', 'fpv'], ['&follow=1', 'follow'], ['&target=plane', 'orbit']]) {
+    browser(`?sims4=1${query}`);
+    assert.equal(camera.parseUrlCameraMode(), expected);
+  }
+});
 it('distingue le personnage actif de la cible dans les deux modes', () => {
   for (const mode of ['follow', 'fpv']) {
     browser(`?${mode}=1&target=character&character=marissa`);

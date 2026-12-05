@@ -235,7 +235,7 @@ export function updateUrlCameraProjection(projection: CameraProjection) {
 
 /**
  * Analyse l'URL pour détecter le mode caméra initial :
- *  - FPV par défaut
+ *  - FPV par défaut, vue Studio avec sims4=1
  *  - fpv=subject et follow=subject sélectionnent aussi la cible
  *  - Orbit pour une cible statique ou un angle de position
  */
@@ -257,6 +257,7 @@ export function parseUrlCameraMode(): CameraMode {
 
   const target = parseUrlCameraTarget();
   if ((target && !resolveCameraSubject(target)) || posParsed?.type === 'angle' || parseUrlCameraProjection() === 'ortho' || parseUrlCameraMovement() === 'orbit') return 'orbit';
+  if (!target && params.get('sims4') === '1') return 'orbit';
   return 'fpv';
 }
 

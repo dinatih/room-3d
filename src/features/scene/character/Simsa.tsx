@@ -6,7 +6,7 @@ import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { measureHumanProfile } from '../ai/navigation/profiles';
-import { removeAgentProfile, setAgentProfile } from '../ai/navigation/obstacles';
+import { getAgentProfile, removeAgentProfile, setAgentProfile } from '../ai/navigation/obstacles';
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { cameraState } from '../cameraState';
@@ -16,8 +16,13 @@ import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
 import { fitPostureTransition } from '../animations/postureTransition';
+import { getNavigationGraph } from '../ai/navigation/service';
+import { NavigationPending } from '../ai/navigation/navigationScope';
+import { isAgentDestinationFree } from '../ai/agent/agentAvoidance';
+import { segmentFree } from '../ai/navigation/geometry';
 
 const ID = 'simsa';
+const PARTNER_ID = 'simsa-partner';
 const IDLE = 'idle_standing';
 const WALK = 'walk_female';
 const CENTIMETRES_PER_METRE = 100;
@@ -27,27 +32,37 @@ const MAX_FRAME_DELTA = 0.1;
 const CHAIR = 'chair-office';
 const SEATED = 'a2o_seated_posture_female_x';
 const CHAIR_CLIPS = ['a2o_chairDining_getIn_seated_x', SEATED, 'a2o_chairDining_getOut_seated_x'];
+const HUG_CLIPS = ['a2a_friendly_T_hug_succeed_x', 'a2a_friendly_T_hug_succeed_y'];
+// Initial Y-role transform from the CLIP header, relative to role X.
+const HUG_PARTNER_DISTANCE = 70;
+const GARDEN_IDLE = 'simsa-garden-idle';
 const RONDE: readonly AgentInstruction[] = [
   { type: 'MOVE_TO', targetZoneId: 'living' },
   { type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS },
   { type: 'USE_OBJECT', smartObjectId: CHAIR, slotId: 'sit', animation: SEATED, duration: 5, skipWhenUnavailable: true },
   { type: 'MOVE_TO', targetZoneId: 'garden' },
-  { type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS },
+  { type: 'WAIT', animation: GARDEN_IDLE, duration: PAUSE_SECONDS },
 ];
 
-export type SimsaStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'sitting-down' | 'seated' | 'standing-up';
+export type SimsaStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'sitting-down' | 'seated' | 'standing-up' | 'hugging';
 
-export function Simsa({ onStatus }: { onStatus: (status: SimsaStatus) => void }) {
+export function Simsa({ onStatus, hugRequest }: { onStatus: (status: SimsaStatus) => void; hugRequest: number }) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
+  const { scene: mannequin } = useGLTFClone(SIMS4_GLB_PATH);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
+  const hugAssets = useGLTF(HUG_CLIPS.map(getSims4CacheAurigUrl));
   const group = useRef<Group>(null);
+  const partner = useRef<Group>(null);
+  const pendingRequest = useRef(hugRequest);
+  pendingRequest.current = hugRequest;
   const invalidate = useThree(state => state.invalidate);
   const navigationEnabled = useNavigationEnabled();
   const tick = useRef<((delta: number) => void) | null>(null);
 
   useLayoutEffect(() => {
     const body = group.current!;
+    const partnerBody = partner.current!;
     if (!navigationEnabled) return;
     const walkClip = animations.find(clip => clip.name === WALK);
     const idleClip = animations.find(clip => clip.name === IDLE);
@@ -58,6 +73,17 @@ export function Simsa({ onStatus }: { onStatus: (status: SimsaStatus) => void })
     const cycleSpeed = measureWalkCycleSpeed(walkClip, scene);
     setAgentProfile(ID, measureHumanProfile(scene, height));
     const mixer = new AnimationMixer(scene);
+    const partnerMixer = new AnimationMixer(mannequin);
+    const [hugClip, partnerHugClip] = hugAssets.map(asset => asset.animations[0]);
+    if (!hugClip || !partnerHugClip) throw new Error('Pistes du duo de Simsa introuvables');
+    const hug = mixer.clipAction(hugClip).setLoop(LoopOnce, 1);
+    const partnerHug = partnerMixer.clipAction(partnerHugClip).setLoop(LoopOnce, 1);
+    hug.clampWhenFinished = partnerHug.clampWhenFinished = true;
+    const hugDuration = Math.max(hugClip.duration, partnerHugClip.duration);
+    const marker = mannequin.getObjectByName('Sims4_Plumbob');
+    if (marker) marker.visible = false;
+    let hugTime: number | null = null;
+    let servedRequest = pendingRequest.current;
     const walk = mixer.clipAction(walkClip);
     const idle = mixer.clipAction(idleClip).play();
     const [sitClip, seatedClip, riseClip] = chairAssets.map(asset => asset.animations[0]);
@@ -92,6 +118,21 @@ export function Simsa({ onStatus }: { onStatus: (status: SimsaStatus) => void })
 
     tick.current = delta => {
       if (!cameraState.isSceneLaunched) return;
+      if (hugTime !== null) {
+        hugTime = Math.min(hugTime + delta, hugDuration);
+        hug.time = Math.min(hugTime, hugClip.duration);
+        partnerHug.time = Math.min(hugTime, partnerHugClip.duration);
+        mixer.update(0);
+        partnerMixer.update(0);
+        if (hugTime < hugDuration) return;
+        hugTime = null;
+        partnerHug.stop();
+        partnerBody.visible = false;
+        removeAgentProfile(PARTNER_ID);
+        delete cameraState.positions[PARTNER_ID];
+        hug.stop();
+        active = idle.reset().play();
+      }
       const { x, z } = agent.state;
       const state = agent.update(delta);
       if (!agent.hasResolvedSpawn) {
@@ -99,6 +140,36 @@ export function Simsa({ onStatus }: { onStatus: (status: SimsaStatus) => void })
         return;
       }
 
+      if (state.animation === GARDEN_IDLE && pendingRequest.current !== servedRequest) {
+        try {
+          const profile = getAgentProfile(ID);
+          const graph = getNavigationGraph(profile);
+          const heading = [state.rotY, state.rotY + Math.PI / 2, state.rotY - Math.PI / 2, state.rotY + Math.PI]
+            .map(yaw => ({ yaw, x: x + Math.sin(yaw) * HUG_PARTNER_DISTANCE, z: z + Math.cos(yaw) * HUG_PARTNER_DISTANCE }))
+            .find(point => segmentFree({ x, z }, point, graph.obstacles) && isAgentDestinationFree(ID, point));
+          if (heading) {
+            servedRequest = pendingRequest.current;
+            hugTime = 0;
+            agent.setRotation(heading.yaw);
+            body.rotation.y = heading.yaw;
+            partnerBody.position.set(heading.x, state.y, heading.z);
+            partnerBody.rotation.y = heading.yaw + Math.PI;
+            partnerBody.visible = true;
+            setAgentProfile(PARTNER_ID, profile);
+            cameraState.positions[PARTNER_ID] = { x: heading.x, y: state.y, z: heading.z, yaw: partnerBody.rotation.y, anim: partnerHugClip.name };
+            cameraState.positions[ID] = { x, y: state.y, z, yaw: heading.yaw, anim: hugClip.name };
+            mixer.stopAllAction();
+            hug.reset().play();
+            partnerHug.reset().play();
+            mixer.update(0);
+            partnerMixer.update(0);
+            onStatus(lastStatus = 'hugging');
+            return;
+          }
+        } catch (error) {
+          if (!(error instanceof NavigationPending)) throw error;
+        }
+      }
       const distance = state.animation === WALK ? Math.hypot(state.x - x, state.z - z) : 0;
       const action = state.animation === entryId ? sit : state.animation === exitId ? rise
         : state.animation === SEATED ? seated : distance > 0 ? walk : idle;
@@ -131,15 +202,25 @@ export function Simsa({ onStatus }: { onStatus: (status: SimsaStatus) => void })
       resetAgentDeployment(ID);
       removeAgentProfile(ID);
       delete cameraState.positions[ID];
+      removeAgentProfile(PARTNER_ID);
+      delete cameraState.positions[PARTNER_ID];
+      partnerBody.visible = false;
+      partnerMixer.stopAllAction();
+      partnerMixer.uncacheRoot(mannequin);
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, chairAssets, invalidate, navigationEnabled, onStatus]);
+  }, [scene, animations, mannequin, chairAssets, hugAssets, invalidate, navigationEnabled, onStatus]);
 
   useFrame((_, delta) => {
     tick.current?.(Math.min(delta, MAX_FRAME_DELTA));
     if (tick.current) invalidate();
   }, -1);
 
-  return <group ref={group} name="Simsa" visible={false} dispose={null}><primitive object={scene} /></group>;
+  return <>
+    <group ref={group} name="Simsa" visible={false} dispose={null}><primitive object={scene} /></group>
+    <group ref={partner} name="Partenaire de Simsa" visible={false} dispose={null}>
+      <primitive object={mannequin} scale={CENTIMETRES_PER_METRE} />
+    </group>
+  </>;
 }

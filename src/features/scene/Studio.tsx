@@ -553,6 +553,12 @@ export function Studio() {
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
   const [showSimsa, setShowSimsa] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1');
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
+  const [hugRequest, setHugRequest] = useState(0);
+  const [hugPending, setHugPending] = useState(false);
+  const updateSimsaStatus = useCallback((status: SimsaStatus) => {
+    setSimsaStatus(status);
+    if (status === 'hugging' || status === 'loading') setHugPending(false);
+  }, []);
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
@@ -1087,7 +1093,7 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><Simsa onStatus={setSimsaStatus} /></Suspense>
+              <Suspense fallback={null}><Simsa onStatus={updateSimsaStatus} hugRequest={hugRequest} /></Suspense>
             </CategoryLayerGroup>
           )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
@@ -1398,7 +1404,10 @@ export function Studio() {
       )}
       {showSimsa && !hideUI && (
         <Suspense fallback={null}>
-          <Sims4StudioHud status={simsaStatus} onClose={() => setShowSimsa(false)} />
+          <Sims4StudioHud status={simsaStatus} hugPending={hugPending} onHug={() => {
+            setHugPending(true);
+            setHugRequest(request => request + 1);
+          }} onClose={() => setShowSimsa(false)} />
         </Suspense>
       )}
       {showSims4Catalog && !hideUI && (

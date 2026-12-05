@@ -8,9 +8,15 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   'sitting-down': 'S’assoit',
   seated: 'Assise',
   'standing-up': 'Se relève',
+  hugging: 'Câlin au jardin',
 };
 
-export function Sims4StudioHud({ status, onClose }: { status: SimsaStatus; onClose: () => void }) {
+export function Sims4StudioHud({ status, hugPending, onHug, onClose }: {
+  status: SimsaStatus;
+  hugPending: boolean;
+  onHug: () => void;
+  onClose: () => void;
+}) {
   return (
     <div
       className="position-fixed bottom-0 start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-flex flex-wrap align-items-center gap-2 small"
@@ -18,6 +24,9 @@ export function Sims4StudioHud({ status, onClose }: { status: SimsaStatus; onClo
     >
       <strong>Simsa</strong>
       <span>{STATUS_LABELS[status]}</span>
+      <button type="button" className="btn btn-sm btn-outline-light" onClick={onHug} disabled={hugPending || status === 'loading' || status === 'hugging'}>
+        {hugPending ? 'Câlin prévu au jardin' : 'Câlin au jardin'}
+      </button>
       <a className="btn btn-sm btn-outline-success" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
         Comparateur
       </a>
