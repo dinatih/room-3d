@@ -9,7 +9,7 @@ import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks
 
 const LOCATIONS = {
   mirror: ['vasque-sdb', 'shave-makeup'],
-  lounge: ['sofa-garden-east', 'seat-1'],
+  lounge: ['sofa-garden-east', 'lounge'],
   teeth: ['vasque-sdb', 'brush-teeth'],
   toilet: ['toilet', 'use'],
   shower: ['shower', 'take-shower-1'],

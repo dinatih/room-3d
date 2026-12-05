@@ -72,6 +72,14 @@ function measureSimHeight(rig: Object3D, scale: number) {
   return height;
 }
 
+// Navigation enters from the front. The rendered lounge pose turns along the seat.
+function loungeYawOffset(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
+  if (seated) return Math.PI / 2;
+  if (!entry && !exit) return 0;
+  const progress = Math.min(1, action.time / action.getClip().duration);
+  return Math.PI / 2 * (entry ? progress : 1 - progress);
+}
+
 function bindFollowView(id: string, rig: Object3D, body: Group, height: number) {
   const head = rig.getObjectByName('b__Head__');
   const chest = rig.getObjectByName('b__Spine2__');
@@ -205,7 +213,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
     const toiletRise = fit(mixer, root, hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]), idleClip, toiletTrack);
     const partnerToiletSit = fit(partnerMixer, partnerRoot, hygiene.getClip(SIMS4_TOILET_TRANSITIONS[0]), toiletSeated, standingTrack);
     const partnerToiletRise = fit(partnerMixer, partnerRoot, hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]), idleClip, toiletTrack);
-    const sofa = getSmartObject('sofa-garden-east')?.slots.find(slot => slot.slotId === 'seat-1');
+    const sofa = getSmartObject('sofa-garden-east')?.slots.find(slot => slot.slotId === 'lounge');
     if (!sofa?.approachOffset || !sofa.offset) throw new Error('Repères du canapé Est introuvables');
     const sofaTravel = Math.hypot(sofa.approachOffset[0] - sofa.offset[0], sofa.approachOffset[2] - sofa.offset[2]);
     const loungePose = hygiene.getClip(SIMS4_HOUSEHOLD.lounge[0]);
@@ -378,9 +386,10 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
           action.time >= duration && (!frame || frame.final));
       }
       partnerBody.position.set(state.x, state.y, state.z);
-      partnerBody.rotation.set(0, state.rotY, 0);
+      const yaw = state.rotY + (partnerUsingSofa ? loungeYawOffset(action, entry, exit, Boolean(frame)) : 0);
+      partnerBody.rotation.set(0, yaw, 0);
       partnerBody.visible = true;
-      cameraState.positions[PARTNER_ID] = { x: state.x, y: state.y, z: state.z, yaw: state.rotY, anim: action.getClip().name };
+      cameraState.positions[PARTNER_ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };
     };
 
     const advance = (delta: number) => {
@@ -509,9 +518,10 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
         agent.reportAnimationPlayback(state.animation, progress, progress === 1 && (!hygieneFrame || hygieneFrame.final));
       }
       body.position.set(state.x, state.y, state.z);
-      body.rotation.y = state.rotY;
+      const yaw = state.rotY + (usingSofa ? loungeYawOffset(action, isEntry, isExit, Boolean(hygieneFrame)) : 0);
+      body.rotation.y = yaw;
       body.visible = true;
-      cameraState.positions[ID] = { x: state.x, y: state.y, z: state.z, yaw: state.rotY, anim: action.getClip().name };
+      cameraState.positions[ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };
       if (state.animation === DOMESTIC_WAIT && domesticPlan) {
         const plan = domesticPlan;
         domesticPlan = undefined;
