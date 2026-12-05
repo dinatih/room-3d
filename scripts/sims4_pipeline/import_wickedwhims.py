@@ -5,6 +5,7 @@ import json
 import math
 import os
 import struct
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -49,64 +50,83 @@ def collect(packages):
     return clips, scenes
 
 
-def export(packages, output):
+def export(packages, output, *, defer=False, keep_going=False):
     clips, tunings = collect(packages)
     if not tunings:
         raise ValueError("No animations_list scene tuning in the supplied packages")
-    catalog = json.loads((ROOT / "public/animations/sims4/catalog.json").read_text())
-    game, _ = discover_sims4_dir()
-    meta = catalog["rig"]
-    with DBPFArchive(game / meta["pkg"]) as archive:
-        rig = parse_rig(archive.read_entry(next(e for e in archive.entries if e.offset == meta["offset"])))
-    rest, axes, _ = build_canonical_mixamo_rest(rig)
+    if not defer:
+        catalog = json.loads((ROOT / "public/animations/sims4/catalog.json").read_text())
+        game, _ = discover_sims4_dir()
+        meta = catalog["rig"]
+        with DBPFArchive(game / meta["pkg"]) as archive:
+            rig = parse_rig(archive.read_entry(next(e for e in archive.entries if e.offset == meta["offset"])))
+        rest, axes, _ = build_canonical_mixamo_rest(rig)
     output.mkdir(parents=True, exist_ok=True)
     records = []
     with tempfile.TemporaryDirectory(dir=output) as temp:
         staging = Path(temp)
         for key, tuning in tunings.items():
-            data = fields(tuning)
-            actors = []
-            for item in tuning.findall("./L[@n='animation_actors_list']/U"):
-                actor = fields(item)
-                name = actor["animation_clip_name"]
-                raw = clips[name]
-                clip = parse_clip(raw)
-                digest = hashlib.sha256(key.encode() + actor["actor_id"].encode() + raw).hexdigest()[:24]
-                asset = f"ww-{digest}"
-                write_aurig_animation_glb(staging / f"{asset}.aurig.glb", rig, clip)
-                times, hips, rotations, positions = retarget_clip_to_mixamo(rig, clip, axes)
-                write_mixamo_animation_glb(staging / f"{asset}.glb", asset, rest, times, hips, rotations, positions)
-                actors.append({
-                    "id": int(actor["actor_id"]),
-                    "clip": name,
-                    "asset": asset,
-                    # At zero object yaw WW applies x along the object's forward
-                    # (+Z) and z along forward rotated by +90 degrees (+X).
-                    "position": [100 * float(actor.get(f"animation_{axis}_offset", 0)) for axis in "zyx"],
-                    "yaw": math.radians(float(actor.get("animation_angle_offset", 0))),
-                    "duration": times[-1],
-                    "ticks": clip.tick_count,
+            try:
+                data = fields(tuning)
+                actors = []
+                for item in tuning.findall("./L[@n='animation_actors_list']/U"):
+                    actor = fields(item)
+                    name = actor.get("animation_clip_name") or actor["animation_name"]
+                    raw = clips[name]
+                    digest = hashlib.sha256(key.encode() + actor["actor_id"].encode() + raw).hexdigest()[:24]
+                    asset = f"ww-{digest}"
+                    if defer:
+                        header = raw.find(b"_pilC3S_")
+                        if header == -1 or len(raw) - header < 48:
+                            raise ValueError(f"Invalid S3 clip header for {name} in {key}")
+                        tick_duration, tick_count = struct.unpack_from("<fI", raw, header + 16)
+                        raw_dir = ROOT / "sources_backup/wickedwhims/clips"
+                        raw_dir.mkdir(parents=True, exist_ok=True)
+                        raw_path = raw_dir / f"{asset}.clip"
+                        if not raw_path.exists():
+                            raw_path.write_bytes(raw)
+                    else:
+                        clip = parse_clip(raw)
+                        tick_duration, tick_count = clip.tick_duration, clip.tick_count
+                        write_aurig_animation_glb(staging / f"{asset}.aurig.glb", rig, clip)
+                        times, hips, rotations, positions = retarget_clip_to_mixamo(rig, clip, axes)
+                        write_mixamo_animation_glb(staging / f"{asset}.glb", asset, rest, times, hips, rotations, positions)
+                    actors.append({
+                        "id": int(actor["actor_id"]),
+                        "clip": name,
+                        "asset": asset,
+                        # At zero object yaw WW applies x along the object's forward
+                        # (+Z) and z along forward rotated by +90 degrees (+X).
+                        "position": [100 * float(actor.get(f"animation_{axis}_offset") or 0) for axis in "zyx"],
+                        "yaw": math.radians(float(actor.get("animation_angle_offset") or actor.get("animation_facing_offset") or 0)),
+                        "duration": (max(2, tick_count) - 1) * tick_duration,
+                        "ticks": tick_count,
+                    })
+                actors.sort(key=lambda actor: actor["id"])
+                if not actors or len({actor["id"] for actor in actors}) != len(actors):
+                    raise ValueError(f"Invalid actor list in {key}")
+                duration = max(actor["duration"] for actor in actors)
+                if data.get("animation_loops", "1") == "1":
+                    duration -= float(data.get("animation_negative_duration_offset") or 0)
+                if duration <= 0 or not math.isfinite(duration):
+                    raise ValueError(f"Invalid scene duration {duration} in {key}")
+                locations = data.get("animation_locations", "").split(",")
+                records.append({
+                    "id": key,
+                    "source": "WickedWhims",
+                    "label": data.get("animation_raw_display_name") or data.get("animation_stage_name") or key,
+                    "actors": actors,
+                    "locations": [location.strip() for location in locations if location.strip()],
+                    "duration": duration,
+                    "objectClip": data.get("object_animation_clip_name"),
+                    "stage": data.get("animation_stage_name"),
+                    "nextStages": data.get("animation_next_stages"),
+                    "props": [fields(item) for item in tuning.findall("./L[@n='animation_props_list']/U")],
                 })
-            actors.sort(key=lambda actor: actor["id"])
-            if not actors or len({actor["id"] for actor in actors}) != len(actors):
-                raise ValueError(f"Invalid actor list in {key}")
-            duration = max(actor["duration"] for actor in actors)
-            duration -= float(data.get("animation_negative_duration_offset", 0))
-            if duration <= 0 or not math.isfinite(duration):
-                raise ValueError(f"Invalid scene duration {duration} in {key}")
-            locations = data.get("animation_locations", "").split(",")
-            records.append({
-                "id": key,
-                "source": "WickedWhims",
-                "label": data.get("animation_raw_display_name") or data.get("animation_stage_name") or key,
-                "actors": actors,
-                "locations": [location.strip() for location in locations if location.strip()],
-                "duration": duration,
-                "objectClip": data.get("object_animation_clip_name"),
-                "stage": data.get("animation_stage_name"),
-                "nextStages": data.get("animation_next_stages"),
-                "props": [fields(item) for item in tuning.findall("./L[@n='animation_props_list']/U")],
-            })
+            except (KeyError, ValueError, struct.error) as error:
+                if not keep_going:
+                    raise
+                print(f"Skipped scene {key}: {error}", file=sys.stderr)
         for file in staging.glob("*.glb"):
             os.replace(file, output / file.name)
         manifest = staging / "scenes.json"
@@ -118,5 +138,7 @@ def export(packages, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("packages", nargs="+", type=Path)
+    parser.add_argument("--defer", action="store_true", help="Generate animation files on first use in Vite")
+    parser.add_argument("--keep-going", action="store_true", help="Report individual invalid scenes and continue")
     args = parser.parse_args()
-    export(args.packages, ROOT / "public/animations/sims4/cache/ww")
+    export(args.packages, ROOT / "public/animations/sims4/cache/ww", defer=args.defer, keep_going=args.keep_going)

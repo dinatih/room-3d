@@ -16,6 +16,7 @@ Protocol (one JSON object per line on stdin -> one JSON object per line on stdou
 from __future__ import annotations
 
 import json
+import re
 import os
 import struct
 import sys
@@ -291,7 +292,13 @@ def main() -> int:
                 )
             else:
                 clip_name = req["clip"]
-                clip_obj = parse_clip(read_sim_clip(clip_name))
+                if re.fullmatch(r"ww-[a-f0-9]{24}", clip_name):
+                    root = Path(__file__).resolve().parents[2]
+                    raw_path = root / "sources_backup/wickedwhims/clips" / f"{clip_name}.clip"
+                    raw_clip = raw_path.read_bytes()
+                else:
+                    raw_clip = read_sim_clip(clip_name)
+                clip_obj = parse_clip(raw_clip)
 
                 if mode == "aurig":
                     nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)

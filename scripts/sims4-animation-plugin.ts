@@ -9,6 +9,7 @@ const MIXAMO_CACHE_VERSION = 'mixamo-v2';
 const BED_DUO_CACHE_VERSION = 'mixamo-bed-v1';
 const CUDDLE_MANIFEST = 'bed-cuddle-asm-v1.json';
 const SAFE_CLIP_FILE_RE = /^([a-zA-Z0-9_.-]+?)(\.aurig)?\.glb$/;
+const SAFE_WW_FILE_RE = /^ww\/(ww-[a-f0-9]{24})(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_[tf]\d+_-?\d+_\d+_\d+)\.glb$/;
 
@@ -142,7 +143,8 @@ export function sims4AnimationPlugin(): Plugin {
         const isCuddleManifest = urlPath === CUDDLE_MANIFEST;
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
         const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath);
-        const clipMatch = objMatch || outfitMatch ? null : SAFE_CLIP_FILE_RE.exec(urlPath);
+        const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
+        const clipMatch = objMatch || outfitMatch ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
         if (!isCuddleManifest && !objMatch && !outfitMatch && !clipMatch) return next();
 
         const targetKey = objMatch?.[1] ?? outfitMatch?.[1] ?? clipMatch?.[1] ?? CUDDLE_MANIFEST;
@@ -154,7 +156,7 @@ export function sims4AnimationPlugin(): Plugin {
               ? 'aurig'
               : 'mixamo';
         const mixamoCache = targetKey.startsWith('a2a_bed_') ? BED_DUO_CACHE_VERSION : MIXAMO_CACHE_VERSION;
-        const outputDir = mode === 'mixamo' ? path.join(cacheDir, mixamoCache) : cacheDir;
+        const outputDir = mode === 'mixamo' && !wwMatch ? path.join(cacheDir, mixamoCache) : cacheDir;
         const outPath = path.join(outputDir, urlPath);
 
         let cacheHit = false;
