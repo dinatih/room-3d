@@ -368,10 +368,10 @@ function StudioCardBody({
   const leadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
     ? [0, 0, -duoDistanceCm / 2]
     : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
-  const partnerPos: [number, number, number] = importedScene?.actors[1].position ?? (separateDuo
+  const partnerPos: [number, number, number] = importedScene?.actors[1]?.position ?? (separateDuo
     ? [0, 0, duoDistanceCm / 2]
     : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z]);
-  const partnerRotY = importedScene?.actors[1].yaw ?? (separateDuo ? Math.PI : 0);
+  const partnerRotY = importedScene?.actors[1]?.yaw ?? (separateDuo ? Math.PI : 0);
 
   return (
     <NavigationEnabledContext.Provider value={false}>
@@ -617,7 +617,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   );
 
   const partnerSimsAnim = useMemo(() => {
-    if (selectedLoop) return selectedLoop.y.name;
+    if (selectedLoop) return selectedLoop.y?.name ?? null;
     if (cuddleVariant) return cuddleVariant.controllers.y.clip;
     if (!showDuoPartner) return null;
     return resolveSims4DuoPartnerClip(simsAnim, (name) => catalogState.clipNames.has(name));
@@ -677,10 +677,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
     ? [0, 0, -duoDistanceCm / 2]
     : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
-  const simsPartnerPos: [number, number, number] = importedScene?.actors[1].position ?? (separateDuo
+  const simsPartnerPos: [number, number, number] = importedScene?.actors[1]?.position ?? (separateDuo
     ? [0, 0, duoDistanceCm / 2]
     : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z]);
-  const simsPartnerRotY = importedScene?.actors[1].yaw ?? (separateDuo ? Math.PI : 0);
+  const simsPartnerRotY = importedScene?.actors[1]?.yaw ?? (separateDuo ? Math.PI : 0);
 
   const hasObjectForCatalogClip = useCallback(
     (clip: Sims4CatalogClip) => Boolean(resolveSims4ObjectCategory(clip.name, clip, objectsIndex)),

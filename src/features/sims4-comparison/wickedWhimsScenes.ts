@@ -33,17 +33,18 @@ export function useWickedWhimsLoops(enabled: boolean) {
       if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return [];
       if (!response.ok) throw new Error(`Catalogue ${category} · HTTP ${response.status}`);
       const scenes: LocalDuoScene[] = await response.json();
-      const clip = (actor: SceneActor): Sims4CatalogClip => ({
-        name: actor.asset, prefix: 'a2a', category, duration: actor.duration, ticks: actor.ticks,
+      const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({
+        name: actor.asset, prefix, category, duration: actor.duration, ticks: actor.ticks,
       });
-      return scenes.filter(scene => scene.actors.length === 2).map(scene => ({
+      return scenes.filter(scene => scene.actors.length === (category === 'Yoga' ? 1 : 2)).map(scene => ({
         scene,
         label: [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · '),
-        x: clip(scene.actors[0]),
-        y: clip(scene.actors[1]),
+        x: clip(scene.actors[0], scene.actors.length === 1 ? 'a' : 'a2a'),
+        y: scene.actors[1] && clip(scene.actors[1], 'a2a'),
       }));
     }
-    Promise.allSettled([loadCatalog('scenes', 'WickedWhims'), loadCatalog('romance', 'Romance')])
+    Promise.allSettled([loadCatalog('scenes', 'WickedWhims'), loadCatalog('romance', 'Romance'),
+      loadCatalog('yoga', 'Yoga'), loadCatalog('massage', 'Massage')])
       .then(results => {
         if (controller.signal.aborted) return;
         setLoops(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));

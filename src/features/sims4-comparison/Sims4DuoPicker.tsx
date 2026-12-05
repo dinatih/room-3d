@@ -22,7 +22,7 @@ export function Sims4DuoPicker({ loops, categories, category, activeClip, onCate
       </select>
       <input type="search" className="form-control form-control-sm" aria-label="Rechercher une boucle"
         placeholder="Rechercher une boucle" value={query} onChange={event => setQuery(event.target.value)} />
-      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo">Boucle du duo</label>
+      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo">Animation</label>
       <select id="sims4-duo" className="form-select form-select-sm"
         value={matching.some(loop => loop.x.name === activeClip) ? activeClip : ''}
         disabled={matching.length === 0} onChange={event => {

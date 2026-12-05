@@ -24,12 +24,12 @@ PACKS = (
 )
 
 
-def packages(title):
-    package = SOURCES / f"{title}.package"
+def packages(title, source):
+    package = source / f"{title}.package"
     if package.is_file():
         return [package]
-    with ZipFile(SOURCES / f"{title}.zip") as archive:
-        directory = SOURCES / title
+    with ZipFile(source / f"{title}.zip") as archive:
+        directory = source / title
         directory.mkdir(exist_ok=True)
         paths = []
         for name in archive.namelist():
@@ -40,9 +40,9 @@ def packages(title):
         return paths
 
 
-def scan(title):
+def scan(title, source=SOURCES):
     clips, graphs = {}, []
-    for path in packages(title):
+    for path in packages(title, source):
         with DBPFArchive(path) as archive:
             for entry in archive.entries:
                 if entry.type_id == TYPE_CLIP:

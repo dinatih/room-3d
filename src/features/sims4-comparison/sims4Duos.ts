@@ -3,7 +3,7 @@ import type { Sims4CatalogClip } from './sims4Types';
 
 export interface Sims4DuoLoop {
   x: Sims4CatalogClip;
-  y: Sims4CatalogClip;
+  y?: Sims4CatalogClip;
   label: string;
   scene?: LocalDuoScene;
 }
