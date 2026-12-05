@@ -72,12 +72,15 @@ function measureSimHeight(rig: Object3D, scale: number) {
   return height;
 }
 
-// Navigation enters from the front. The rendered lounge pose turns along the seat.
+// Navigation enters from the front. The lounge pose turns so the head rests toward
+// the raised armrest at the +Z end of the east sofa.
+const LOUNGE_YAW_OFFSET = -Math.PI / 2;
+
 function loungeYawOffset(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
-  if (seated) return Math.PI / 2;
+  if (seated) return LOUNGE_YAW_OFFSET;
   if (!entry && !exit) return 0;
   const progress = Math.min(1, action.time / action.getClip().duration);
-  return Math.PI / 2 * (entry ? progress : 1 - progress);
+  return LOUNGE_YAW_OFFSET * (entry ? progress : 1 - progress);
 }
 
 function bindFollowView(id: string, rig: Object3D, body: Group, height: number) {
