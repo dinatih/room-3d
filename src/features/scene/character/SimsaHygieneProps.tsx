@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Quaternion, Vector3, type Group, type Object3D } from 'three';
+import { Quaternion, Vector2, Vector3, type Group, type Object3D } from 'three';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 import { cameraState } from '../cameraState';
 import { OralBToothbrush } from '../items/OralBToothbrush';
 import { RedPlate } from '../items/RedPlate';
@@ -14,18 +15,41 @@ const BRUSH_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(0, 2, BRU
 const PLATE_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(-1, 0, -1).normalize());
 const PLATE_RADIUS = 10.5;
 
+const vessels = LOUNGE_DRINK_SEQUENCES.map(drink => {
+  const { shape, height, radius } = drink.prop;
+  const profile = shape === 'bottle'
+    ? [[0, 0], [1, 0], [1, 0.72], [0.36, 0.86], [0.36, 1]]
+    : shape === 'stemmed'
+      ? [[0, 0], [0.7, 0], [0.7, 0.04], [0.13, 0.05], [0.13, 0.42], [0.57, 0.46], [1, 0.68], [0.9, 1], [0.85, 1]]
+      : [[0, 0], [0.72, 0], [1, 1], [0.94, 1], [0.72, 0.08], [0, 0.08]];
+  return { ...drink, profile: profile.map(([x, y]) => new Vector2(x * radius, y * height)) };
+});
+
 export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: string }) {
   const grip = useMemo(() => {
     const bone = rig.getObjectByName('b__L_Stigmata');
     if (!bone) throw new Error('Repère de prise auRig introuvable pour Simsa');
     return bone;
   }, [rig]);
+  const drinkGrip = useMemo(() => {
+    const bone = rig.getObjectByName('b__R_Stigmata');
+    if (!bone) throw new Error('Repère de prise du verre auRig introuvable');
+    return bone;
+  }, [rig]);
+  const drinks = useRef<Group>(null!);
   const brush = useRef<Group>(null!);
   const brushHandle = useRef<Group>(null!);
   const brushLength = useRef(0);
   const plate = useRef<Group>(null!);
   useFrame(() => {
     const animation = cameraState.positions[actorId]?.anim;
+    const vesselIndex = vessels.findIndex(vessel => animation && vessel.clips.includes(animation));
+    drinks.current.visible = vesselIndex !== -1;
+    if (drinks.current.visible) {
+      drinks.current.children.forEach((vessel, index) => { vessel.visible = index === vesselIndex; });
+      drinkGrip.getWorldPosition(drinks.current.position);
+      drinkGrip.getWorldQuaternion(drinks.current.quaternion);
+    }
     brush.current.visible = SIMS4_HOUSEHOLD.teeth.some(clip => clip === animation);
     plate.current.visible = SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
     if (brush.current.visible) brushHandle.current.position.y = BRUSH_REACH - brushLength.current;
@@ -35,6 +59,20 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
     grip.getWorldQuaternion(held.quaternion);
   });
   return <>
+    <group ref={drinks} name={`${actorId}-lounge-drink`} visible={false}>
+      {vessels.map(({ name, prop, profile }) => (
+        <group key={name} position-y={-prop.gripHeight}>
+          <mesh>
+            <latheGeometry args={[profile, 16]} />
+            <meshStandardMaterial color={prop.color} roughness={0.25} />
+          </mesh>
+          {prop.shape === 'straw' && <mesh position={[prop.radius / 2, prop.height, 0]}>
+            <cylinderGeometry args={[0.25, 0.25, prop.height * 0.8, 8]} />
+            <meshStandardMaterial color="#f4ead8" />
+          </mesh>}
+        </group>
+      ))}
+    </group>
     <group ref={brush} name={`${actorId}-toothbrush`} visible={false}>
       <group quaternion={BRUSH_TILT}>
         <group ref={brushHandle}>

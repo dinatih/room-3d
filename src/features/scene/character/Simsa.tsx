@@ -312,7 +312,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
       partnerRetryAt = elapsed + PAUSE_SECONDS;
     };
     const partnerAvailable = () => partnerAgent.hasResolvedSpawn
-      && partnerAgent.getStatus() !== 'TRANSITIONING' && partnerAgent.state.animation !== SEATED && !Object.values(SIMS4_HOUSEHOLD).some(clips => clips.some(clip => clip === partnerAgent.state.animation))
+      && partnerAgent.getStatus() !== 'TRANSITIONING' && partnerAgent.state.animation !== SEATED
+      && !(partnerUsingSofa && partnerAgent.getStatus() === 'INTERACTING') && !Object.values(SIMS4_HOUSEHOLD).some(clips => clips.some(clip => clip === partnerAgent.state.animation))
       && !(partnerUsingToilet && partnerAgent.getStatus() !== 'FINISHED' && partnerAgent.getStatus() !== 'BLOCKED');
 
     const chooseActivity = () => {

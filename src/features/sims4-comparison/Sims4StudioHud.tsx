@@ -28,6 +28,7 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   'waking-up': 'Se lève du lit',
   mirror: 'Se coiffe devant le miroir',
   lounge: 'Se détend sur le canapé Est',
+  loungeDrink: 'Boit sur le canapé Est',
   nap: 'Fait une sieste sur le canapé Est',
   sunbathe: 'Prend le soleil sur le canapé Est',
   teeth: 'Se brosse les dents',
