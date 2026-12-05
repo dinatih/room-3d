@@ -18,7 +18,9 @@ import {
 import { CameraController } from '@features/scene/CameraController';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
-import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
+import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, parseUrlCameraSubject, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
+import { isSimsCameraSubject } from './camera/cameraSubjects';
+import type { HugControls } from '../sims4-comparison/sims4Hug';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
 import { ToolbarPanelsRow } from './ToolbarPanelsRow';
@@ -552,15 +554,26 @@ export function Studio() {
   const [showInventory, setShowInventory] = useState(initialInvUrl.open);
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
-  const [showSimsa, setShowSimsa] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1');
+  const [showSimsa, setShowSimsa] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1'
+    || isSimsCameraSubject(parseUrlCameraSubject()));
   const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const [hugRequest, setHugRequest] = useState(0);
   const [hugPending, setHugPending] = useState(false);
+  const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
   const updateSimsaStatus = useCallback((status: SimsaStatus) => {
     setSimsaStatus(status);
     if (status === 'hugging' || status === 'loading') setHugPending(false);
+    if (status !== 'hugging') setHugControls(controls => controls.paused ? { ...controls, paused: false } : controls);
   }, []);
+  const hideSims = useCallback(() => {
+    if (isSimsCameraSubject(useSceneStore.getState().cameraTarget)) {
+      document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
+    }
+    setHugPending(false);
+    updateSimsaStatus('loading');
+    setShowSimsa(false);
+  }, [updateSimsaStatus]);
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
@@ -1095,7 +1108,7 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} /></Suspense>
+              <Suspense fallback={null}><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} /></Suspense>
             </CategoryLayerGroup>
           )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
@@ -1322,7 +1335,7 @@ export function Studio() {
               <button
                 type="button"
                 className={`${TOOLBAR_BUTTON_CLASS} ${showSimsa ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
-                onClick={() => setShowSimsa(v => !v)}
+                onClick={() => showSimsa ? hideSims() : setShowSimsa(true)}
                 title="Afficher ou masquer Simsa et Lara Sim"
                 aria-pressed={showSimsa}
               >
@@ -1407,6 +1420,7 @@ export function Studio() {
       {showSimsa && !hideUI && (
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} hugPending={hugPending} laraLook={laraSim.look}
+            hugControls={hugControls} onHugControls={setHugControls}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {
             if (hugPending) {
               setHugPending(false);
@@ -1414,7 +1428,7 @@ export function Studio() {
             }
             setHugPending(true);
             setHugRequest(request => request + 1);
-          }} onClose={() => setShowSimsa(false)} />
+          }} onClose={hideSims} />
         </Suspense>
       )}
       {showSims4Catalog && !hideUI && (

@@ -14,6 +14,7 @@ type HugRole = {
 };
 
 export type Sims4Hug = Record<SimRole, HugRole>;
+export type HugControls = { showContacts: boolean; paused: boolean; ik: boolean };
 
 const ARM_BONES = [
   ['b__L_UpperArm__', 'b__L_Forearm__', 'b__L_Hand__'],
@@ -41,7 +42,8 @@ export function bindHugContacts(hug: Sims4Hug, rigs: Record<SimRole, Object3D>) 
     contacts: hug[role].contacts.map(contact => ({ contact, parent: bone(rigs[contact.actor], contact.bone) })),
     tickDuration: hug[role].tickDuration,
   }));
-  return (time: number) => {
+  const wrist = new Vector3();
+  return (time: number, ik: boolean, inspect?: (index: number, wrist: Vector3, target: Vector3) => void) => {
     // Sample all targets before applying a correction to either rig.
     const targets = roles.map(({ contacts, tickDuration }) => {
       const byChain = new Map<number, Target>();
@@ -54,7 +56,9 @@ export function bindHugContacts(hug: Sims4Hug, rigs: Record<SimRole, Object3D>) 
     });
     for (const [index, { arms }] of roles.entries()) {
       for (const [chain, target] of targets[index]) {
-        solveLimb(arms[chain], { ...target, weight: Math.min(1, target.weight) }, true);
+        const arm = arms[chain];
+        if (ik) solveLimb(arm, { ...target, weight: Math.min(1, target.weight) }, true);
+        if (inspect) inspect(index * ARM_BONES.length + chain, arm[2].getWorldPosition(wrist), target.position);
       }
     }
   };

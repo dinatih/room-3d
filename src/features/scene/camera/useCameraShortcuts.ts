@@ -13,6 +13,7 @@ import { frameCharacterGridOrtho, frameCharacterGridCamera, getCharacterGridCame
 import { dispatchView } from '../sidepanel/types';
 import { PERSP_POS, PERSP_TARGET } from './cameraConstants';
 import { releaseSubjectInputs, setSubjectInput } from './subjectControls';
+import { isSimsCameraSubject } from './cameraSubjects';
 import { updateUrlCameraMode, updateUrlCameraPos, updateUrlCameraElevation } from './cameraUrlParams';
 
 interface UseCameraShortcutsParams {
@@ -115,6 +116,7 @@ export function useCameraShortcuts({
       document.dispatchEvent(new CustomEvent('camera-arrow-keys', { detail: allKeys }));
     };
     const chooseFollow = (x: number, z: number, mode: 'follow' | 'fpv' = 'follow') => {
+      if (mode === 'fpv' && isSimsCameraSubject(cameraState.animalTarget)) return;
       const pilot = cameraState.animalTarget === 'drone' && mode === 'fpv';
       if (pilot) {
         const view = cameraState.animalViews.drone;

@@ -28,15 +28,22 @@ it('distingue le personnage actif de la cible dans les deux modes', () => {
     assert.equal(window.location.searchParams.get('character'), 'marissa');
   }
 });
-it('lit les noms publics et internes des neuf sujets', () => {
+it('lit les noms publics et internes des sujets', () => {
   for (const subject of subjects.CAMERA_SUBJECTS) for (const value of [subject.target, subject.id]) {
     browser(`?target=${value}&character=marissa`);
     assert.equal(camera.parseUrlCameraSubject(), subject.id);
     assert.equal(camera.parseUrlCameraTarget(), subject.id);
-    assert.equal(camera.parseUrlCameraMode(), 'fpv');
+    assert.equal(camera.parseUrlCameraMode(), subjects.isSimsCameraSubject(subject.id) ? 'follow' : 'fpv');
     camera.updateUrlCameraMode('follow');
     assert.equal(window.location.searchParams.get('target'), subject.target);
     assert.equal(characters.parseUrlActiveCharacter().id, 'marissa');
+  }
+});
+it('suit les deux Sims même avec le raccourci FPV', () => {
+  for (const id of ['simsa', 'lara-sim']) for (const key of ['follow', 'fpv']) {
+    browser(`?${key}=${id}`);
+    assert.equal(camera.parseUrlCameraSubject(), id);
+    assert.equal(camera.parseUrlCameraMode(), 'follow');
   }
 });
 it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans perdre la cible', () => {

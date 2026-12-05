@@ -8,6 +8,8 @@ export const CHARACTER_CONTROL_ANIMATIONS = {
 /** IDs match the poses published by animals and RobotPlacements. */
 export const CAMERA_SUBJECTS = [
   { id: 'character', target: 'character', label: 'Personnage actif', icon: 'bi-person-bounding-box', category: 'Personnages' },
+  { id: 'simsa', target: 'simsa', label: 'Simsa', icon: 'bi-person', category: 'Personnages' },
+  { id: 'lara-sim', target: 'lara-sim', label: 'Lara Sim', icon: 'bi-person', category: 'Personnages' },
   { id: 'drone', target: 'hornet', label: 'Hornet', icon: 'bi-airplane', category: 'Robots' },
   { id: 'ring-drone-cam', target: 'ring-drone-cam', label: 'Ring Drone', icon: 'bi-airplane', category: 'Robots' },
   { id: 'shiba', target: 'ushiro', label: 'Ushiro', icon: 'bi-heart', category: 'Animaux' },
@@ -21,6 +23,9 @@ export const CAMERA_SUBJECTS = [
 ] as const;
 
 export type CameraSubjectId = typeof CAMERA_SUBJECTS[number]['id'] | 'jikin' | 'tosakin' | 'comet' | 'cat';
+export function isSimsCameraSubject(id: string | null | undefined): id is 'simsa' | 'lara-sim' {
+  return id === 'simsa' || id === 'lara-sim';
+}
 export function isFlyingSubject(id: string | null): boolean {
   return id === 'drone' || id === 'robin' || id === 'ring-drone-cam';
 }

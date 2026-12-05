@@ -13,14 +13,15 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
     const ready = async () => {
       await page.waitForFunction(async () => {
         const { cameraState } = await import('/src/features/scene/cameraState.ts');
-        const { CAMERA_SUBJECTS } = await import('/src/features/scene/camera/cameraSubjects.ts');
-        return cameraState.isSceneLaunched && CAMERA_SUBJECTS.every(choice => choice.id === 'character' || cameraState.animalViews[choice.id]);
+        const { CAMERA_SUBJECTS, isSimsCameraSubject } = await import('/src/features/scene/camera/cameraSubjects.ts');
+        return cameraState.isSceneLaunched && CAMERA_SUBJECTS.every(choice => choice.id === 'character' || isSimsCameraSubject(choice.id) || cameraState.animalViews[choice.id]);
       }, { timeout: 180000 });
       return page.evaluate(async () => {
         window.cameraSubjectsState = (await import('/src/features/scene/cameraState.ts')).cameraState;
         window.cameraSubjectsStore = (await import('/src/features/scene/store/useSceneStore.ts')).useSceneStore;
         window.cameraSubjectsPilot = (await import('/src/features/scene/droneControls.ts')).useDroneControlStore;
-        return { character: window.cameraSubjectsStore.getState().activeCharacterId, choices: (await import('/src/features/scene/camera/cameraSubjects.ts')).CAMERA_SUBJECTS };
+        const { CAMERA_SUBJECTS, isSimsCameraSubject } = await import('/src/features/scene/camera/cameraSubjects.ts');
+        return { character: window.cameraSubjectsStore.getState().activeCharacterId, choices: CAMERA_SUBJECTS.filter(choice => !isSimsCameraSubject(choice.id)) };
       });
     };
     const initial = await ready();

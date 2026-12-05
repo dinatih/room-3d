@@ -7,7 +7,7 @@ import { cameraState } from './cameraState';
 import { useDroneControlStore } from './droneControls';
 import { ORBIT_CAMERA_LERP } from './camera/cameraConstants';
 import { ALL_HAIR_COLORS } from './sidepanel/types';
-import { CAMERA_SUBJECTS, CHARACTER_CONTROL_ANIMATIONS, isFlyingSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
+import { CAMERA_SUBJECTS, CHARACTER_CONTROL_ANIMATIONS, isFlyingSubject, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
 import { selectSceneSubject } from './camera/selectSceneSubject';
 import { getAnimationDef } from './animations/animationResolver';
 import { PanelPopover } from './sidepanel/PanelPopover';
@@ -135,7 +135,9 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   const subjectId = animal ?? (mode === 'follow' || mode === 'fpv' ? 'character' : '');
   const subjects = [
     ...CHARACTERS.map(character => ({ id: character.id, label: npcLabel(character), icon: 'bi-person-bounding-box', cameraSubject: 'character' })),
-    ...CAMERA_SUBJECTS.filter(choice => choice.id !== 'character' && isRobotSubjectVisible(choice.id, visibleRobots) && isAnimalSubjectVisible(choice.id, visibleAnimals)).map(choice => ({ ...choice, cameraSubject: choice.id })),
+    ...CAMERA_SUBJECTS.filter(choice => choice.id !== 'character'
+      && (!isSimsCameraSubject(choice.id) || availableSubjects.includes(choice.id) || animal === choice.id)
+      && isRobotSubjectVisible(choice.id, visibleRobots) && isAnimalSubjectVisible(choice.id, visibleAnimals)).map(choice => ({ ...choice, cameraSubject: choice.id })),
   ];
   const selectedSubjectId = subjectId === 'character' ? activeCharacterId : subjectId;
   const subject = subjects.find(choice => choice.id === (animal ?? activeCharacterId)) ?? CAMERA_SUBJECTS[0];
@@ -275,7 +277,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
                       aria-label={label}
                       aria-pressed={pressed}
                       title={label}
-                      disabled={!isCamera && Boolean(animal && !CAMERA_SUBJECTS.some(choice => choice.id === animal))}
+                      disabled={!isCamera && Boolean(animal && (isSimsCameraSubject(animal) || !CAMERA_SUBJECTS.some(choice => choice.id === animal)))}
                       onPointerDown={event => {
                         event.preventDefault();
                         event.currentTarget.setPointerCapture(event.pointerId);

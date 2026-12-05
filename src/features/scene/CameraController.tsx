@@ -29,7 +29,7 @@ import { getRaytracingPreset, parseUrlMouseMode } from './camera/cameraUrlParams
 import { RAYTRACING_DEBUG_POS } from './camera/cameraConstants';
 import { cameraState } from './cameraState';
 import { droneInput, useDroneControlStore } from './droneControls';
-import { resolveCameraSubject } from './camera/cameraSubjects';
+import { isSimsCameraSubject, resolveCameraSubject } from './camera/cameraSubjects';
 import { useSceneStore } from './store/useSceneStore';
 import { CHARACTERS } from './characterConfig';
 import { appLog } from '@features/ui/AppConsole';
@@ -607,7 +607,8 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       if (subject && !resolveCameraSubject(subject)) throw new Error(`Objet caméra inconnu : ${subject}`);
       pendingInitialSubject.current = null;
       const id = subject ? resolveCameraSubject(subject)! : match![1];
-      const requestedMode = subject ? modeRef.current === 'fpv' ? 'fpv' : 'follow' : match![2] as 'fpv' | 'follow';
+      const requestedMode = isSimsCameraSubject(id) ? 'follow'
+        : subject ? modeRef.current === 'fpv' ? 'fpv' : 'follow' : match![2] as 'fpv' | 'follow';
       useSceneStore.getState().setArrowControl(requestedMode === 'fpv' ? 'character' : 'camera');
       if (id === 'character') {
         cameraState.animalTarget = null;
@@ -1152,6 +1153,10 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   useFrame(() => {
     const subject = pendingInitialSubject.current;
     if (!subject || !cameraState.isSceneLaunched || cameraState.isIntroRunning || planeModeRef.current) return;
+    if (useSceneStore.getState().cameraTarget !== subject) {
+      pendingInitialSubject.current = null;
+      return;
+    }
     if (!cameraState.animalViews[subject]) { invalidate(); return; }
     pendingInitialSubject.current = null;
     if (modeRef.current === 'follow' || modeRef.current === 'fpv') {

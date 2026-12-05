@@ -131,7 +131,7 @@ function bindTrack(rig: THREE.Object3D, path: string, tracks: Map<string, THREE.
     const next = new THREE.Quaternion();
     return (layers: PoseLayer[]) => {
       const first = layers[0];
-      bone.quaternion.fromArray(interpolants.get(first.clip)?.evaluate(first.time) ?? rest);
+      bone.quaternion.fromArray((first && interpolants.get(first.clip)?.evaluate(first.time)) ?? rest);
       const second = layers[1];
       if (second) bone.quaternion.slerp(next.fromArray(interpolants.get(second.clip)?.evaluate(second.time) ?? rest), second.weight);
     };
@@ -142,7 +142,7 @@ function bindTrack(rig: THREE.Object3D, path: string, tracks: Map<string, THREE.
     const next = new THREE.Vector3();
     return (layers: PoseLayer[]) => {
       const first = layers[0];
-      property.fromArray(interpolants.get(first.clip)?.evaluate(first.time) ?? rest);
+      property.fromArray((first && interpolants.get(first.clip)?.evaluate(first.time)) ?? rest);
       const second = layers[1];
       if (second) property.lerp(next.fromArray(interpolants.get(second.clip)?.evaluate(second.time) ?? rest), second.weight);
     };
@@ -197,6 +197,19 @@ export class CuddleActorPose {
     }
   }
 
+  sampleClip(clip: string, time: number) {
+    this.writePose([{ clip, time: Math.min(time, this.clips[clip].duration), weight: 1 }]);
+  }
+
+  resetPose() {
+    this.writePose([]);
+  }
+
+  private writePose(layers: PoseLayer[]) {
+    for (const write of this.bindings) write(layers);
+    this.rig.updateWorldMatrix(true, true);
+  }
+
   sample(role: SimRole, frame: AsmFrame[]) {
     this.restoreRigOrigin();
     const layers = frame.map(layer => {
@@ -207,8 +220,7 @@ export class CuddleActorPose {
         weight: layer.weight,
       };
     });
-    for (const write of this.bindings) write(layers);
-    this.rig.updateWorldMatrix(true, true);
+    this.writePose(layers);
   }
 
   placePelvis(position: THREE.Vector3, rotation: THREE.Quaternion) {

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, Box3, FileLoader, LoopOnce, Vector3, type AnimationAction, type Group } from 'three';
+import { AnimationMixer, Box3, FileLoader, LoopOnce, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { SIMS4_LARA_SCALE } from '../../sims4-comparison/sims4Lara';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
@@ -17,11 +17,12 @@ import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
 import { fitPostureTransition } from '../animations/postureTransition';
-import { getNavigationGraph } from '../ai/navigation/service';
+import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { computeRotYStep, isAgentDestinationFree } from '../ai/agent/agentAvoidance';
 import { segmentFree } from '../ai/navigation/geometry';
-import { bindHugContacts, hugPartnerTransform, SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
+import { bindHugContacts, hugPartnerTransform, SIMS4_HUG_MANIFEST, type HugControls, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
+import { CuddleActorPose } from '../../sims4-comparison/sims4CuddlePose';
 import { createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan, type DomesticStatus } from './simsaDomestic';
 import { OccupancyManager } from '../ai/occupancyManager';
 
@@ -38,6 +39,7 @@ const RENDEZVOUS_TURN_SPEED = 5;
 const RENDEZVOUS_FACING_TOLERANCE = Math.PI / 90;
 const PARTNER_HOME_ZONE = 'bathroom';
 const CHAIR = 'chair-office';
+const PARTNER_ROUND = ['living', CHAIR, 'garden', PARTNER_HOME_ZONE];
 const SEATED = 'a2o_seated_posture_female_x';
 const CHAIR_CLIPS = ['a2o_chairDining_getIn_seated_x', SEATED, 'a2o_chairDining_getOut_seated_x'];
 const GARDEN_IDLE = 'simsa-garden-idle';
@@ -54,9 +56,24 @@ const ACTIVITY_INTERVALS = { cup: 45, sleep: 90, chair: 25, social: 50, garden: 
 export type SimsaStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging' | DomesticStatus;
 
-export function Simsa({ onStatus, hugRequest, laraPath }: {
+function bindFollowView(id: string, rig: Object3D, body: Group, height: number) {
+  const head = rig.getObjectByName('b__Head__');
+  const chest = rig.getObjectByName('b__Spine2__');
+  if (!head || !chest) throw new Error(`Repères de caméra auRig introuvables pour ${id}`);
+  const chestPosition = new Vector3();
+  const view = { eyes: new Vector3(), forward: new Vector3(), radius: height / 2 };
+  return () => {
+    if (!body.visible) return;
+    head.getWorldPosition(view.eyes).lerp(chest.getWorldPosition(chestPosition), 0.5);
+    view.forward.set(Math.sin(body.rotation.y), 0, Math.cos(body.rotation.y));
+    cameraState.animalViews[id] = view;
+  };
+}
+
+export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
   onStatus: (status: SimsaStatus) => void;
   hugRequest: number | null;
+  hugControls: HugControls;
   laraPath: string;
 }) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
@@ -71,8 +88,11 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
   const domesticAssets = useGLTF([...domesticData.cup.clips, ...domesticData.sleep.map(state => state.clip)].map(getSims4CacheAurigUrl));
   const group = useRef<Group>(null);
   const partner = useRef<Group>(null);
+  const contacts = useRef<Group>(null);
   const pendingRequest = useRef(hugRequest);
   pendingRequest.current = hugRequest;
+  const controls = useRef(hugControls);
+  controls.current = hugControls;
   const invalidate = useThree(state => state.invalidate);
   const world = useThree(state => state.scene);
   const navigationEnabled = useNavigationEnabled();
@@ -98,11 +118,26 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
     const partnerMixer = new AnimationMixer(lara);
     const [hugClip, partnerHugClip] = hugAssets.map(asset => asset.animations[0]);
     if (!hugClip || !partnerHugClip) throw new Error('Pistes du duo de Simsa introuvables');
-    const hug = mixer.clipAction(hugClip).setLoop(LoopOnce, 1);
-    const partnerHug = partnerMixer.clipAction(partnerHugClip).setLoop(LoopOnce, 1);
-    hug.clampWhenFinished = partnerHug.clampWhenFinished = true;
+    const hugPose = new CuddleActorPose(scene, { [hugClip.name]: hugClip }, true);
+    const partnerHugPose = new CuddleActorPose(lara, { [partnerHugClip.name]: partnerHugClip }, true);
     const hugDuration = Math.max(hugClip.duration, partnerHugClip.duration);
     const applyContacts = bindHugContacts(hugData, { x: scene, y: lara });
+    const markers = contacts.current!;
+    const inspectContact = (index: number, wrist: Vector3, target: Vector3) => {
+      const marker = markers.children[index];
+      marker.visible = true;
+      marker.children[0].position.copy(wrist);
+      marker.children[1].position.copy(target);
+    };
+    const sampleHug = (time: number) => {
+      hugPose.sampleClip(hugClip.name, time);
+      partnerHugPose.sampleClip(partnerHugClip.name, time);
+      markers.visible = controls.current.showContacts;
+      if (markers.visible) markers.children.forEach(marker => { marker.visible = false; });
+      applyContacts(time, controls.current.ik, markers.visible ? inspectContact : undefined);
+    };
+    const updateFollow = bindFollowView(ID, scene, body, height);
+    const updatePartnerFollow = bindFollowView(PARTNER_ID, lara, partnerBody, partnerHeight);
     const partnerTransform = hugPartnerTransform(hugData);
     const up = new Vector3(0, 1, 0);
     let hugTime: number | null = null;
@@ -124,15 +159,20 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
     if (!sitClip || !riseClip || !root || !standingTrack || !seatedTrack || !chair?.entryAnimation || !chair.exitAnimation || !chair.offset || !chair.approachOffset) {
       throw new Error('Données de l’assise auRig de Simsa incomplètes');
     }
-    const fit = (clip: typeof walkClip, target: typeof walkClip, start: typeof standingTrack) => {
-      const action = mixer.clipAction(fitPostureTransition(clip, root, target, new Vector3().fromArray(start.values)));
+    const fit = (actorMixer: AnimationMixer, actorRoot: Object3D, clip: typeof walkClip, target: typeof walkClip, start: typeof standingTrack) => {
+      const action = actorMixer.clipAction(fitPostureTransition(clip, actorRoot, target, new Vector3().fromArray(start.values)));
       action.setLoop(LoopOnce, 1);
       action.clampWhenFinished = true;
       return action;
     };
-    const sit = fit(sitClip, seatedClip, standingTrack);
+    const sit = fit(mixer, root, sitClip, seatedClip, standingTrack);
     const seated = mixer.clipAction(seatedClip);
-    const rise = fit(riseClip, idleClip, seatedTrack);
+    const rise = fit(mixer, root, riseClip, idleClip, seatedTrack);
+    const partnerRoot = lara.getObjectByName('b__ROOT_bind__');
+    if (!partnerRoot) throw new Error('Racine auRig de Lara Sim introuvable');
+    const partnerSit = fit(partnerMixer, partnerRoot, sitClip, seatedClip, standingTrack);
+    const partnerSeated = partnerMixer.clipAction(seatedClip);
+    const partnerRise = fit(partnerMixer, partnerRoot, riseClip, idleClip, seatedTrack);
     const entryId = resolveAnimationId(chair.entryAnimation);
     const exitId = resolveAnimationId(chair.exitAnimation);
     const travel = Math.hypot(chair.approachOffset[0] - chair.offset[0], chair.approachOffset[2] - chair.offset[2]);
@@ -164,6 +204,8 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
     const setPartnerRoute = (scenario: AgentInstruction[]) =>
       partnerAgent.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });
     setPartnerRoute(homeRoute);
+    partnerAgent.setPostureDistance(entryId, -travel);
+    partnerAgent.setPostureDistance(exitId, travel);
     const disconnectPartner = partnerAgent.connect();
     onStatus(lastStatus);
 
@@ -172,13 +214,45 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
     let domesticPlan: DomesticPlan | undefined;
     let playingDomestic = false;
     let wantsCompany = false;
+    let roundIndex = 0;
+    let partnerRetryAt = 0;
+    let partnerRoutine = homeRoute;
+
+    const canUseChair = (id: string) => [...furnitureObstacles.values()].some(obstacle => obstacle.owner === CHAIR)
+      && OccupancyManager.canUseObject(CHAIR, id) && !OccupancyManager.isSlotOccupied(CHAIR, 'sit', id);
+    const chairRoute = (): AgentInstruction[] => [{ type: 'USE_OBJECT', smartObjectId: CHAIR, slotId: 'sit', animation: SEATED,
+      duration: 5, skipWhenUnavailable: true }];
+    const choosePartnerActivity = () => {
+      for (let choice = 0; choice < PARTNER_ROUND.length; choice++) {
+        const destination = PARTNER_ROUND[roundIndex];
+        roundIndex = (roundIndex + 1) % PARTNER_ROUND.length;
+        if (destination === CHAIR) {
+          if (!canUseChair(PARTNER_ID)) continue;
+          partnerRoutine = chairRoute();
+        } else {
+          try {
+            getZoneDestination(destination, PARTNER_ID, partnerAgent.state);
+          } catch (error) {
+            if (error instanceof NavigationBlockedError) continue;
+            if (error instanceof NavigationPending) return;
+            throw error;
+          }
+          partnerRoutine = [{ type: 'MOVE_TO', targetZoneId: destination },
+            { type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }];
+        }
+        setPartnerRoute(partnerRoutine);
+        partnerRetryAt = elapsed + PAUSE_SECONDS;
+        return;
+      }
+      partnerRetryAt = elapsed + PAUSE_SECONDS;
+    };
+    const partnerAvailable = () => partnerAgent.hasResolvedSpawn
+      && partnerAgent.getStatus() !== 'TRANSITIONING' && partnerAgent.state.animation !== SEATED;
 
     const chooseActivity = () => {
       const manual = pendingRequest.current !== null && pendingRequest.current !== servedRequest;
       const graph = getNavigationGraph(getAgentProfile(ID));
       const start = agent.state;
-      const chairFree = [...furnitureObstacles.values()].some(obstacle => obstacle.owner === CHAIR)
-        && OccupancyManager.canUseObject(CHAIR, ID) && !OccupancyManager.isSlotOccupied(CHAIR, 'sit', ID);
       const actions = (['cup', 'sleep', 'chair', 'social', 'garden'] as const)
         .filter(activity => due[activity] <= elapsed).sort((a, b) => due[a] - due[b]);
       wantsCompany = false;
@@ -190,11 +264,10 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
             domesticPlan = plan;
             setRoute(domesticRoute(plan));
           } else if (activity === 'chair') {
-            if (!chairFree) continue;
-            setRoute([{ type: 'USE_OBJECT', smartObjectId: CHAIR, slotId: 'sit', animation: SEATED,
-              duration: 5, skipWhenUnavailable: true }]);
+            if (!canUseChair(ID)) continue;
+            setRoute(chairRoute());
           } else {
-            if (activity === 'social' && partnerAgent.getStatus() !== 'FINISHED') continue;
+            if (activity === 'social' && !partnerAvailable()) continue;
             wantsCompany = activity === 'social';
             setRoute(GARDEN.map(step => ({ ...step })));
           }
@@ -206,48 +279,55 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
     };
 
     const updatePartner = (delta: number) => {
+      const status = partnerAgent.getStatus();
+      if (!meeting && partnerAgent.hasResolvedSpawn && (status === 'FINISHED' || status === 'BLOCKED') && elapsed >= partnerRetryAt) {
+        choosePartnerActivity();
+      }
       const { x, z } = partnerAgent.state;
       const state = partnerAgent.update(delta);
       if (!partnerAgent.hasResolvedSpawn) return;
       const travel = state.animation === PARTNER_WALK ? Math.hypot(state.x - x, state.z - z) : 0;
-      const action = travel > 0 ? partnerWalk : partnerIdle;
+      const action = state.animation === entryId ? partnerSit : state.animation === exitId ? partnerRise
+        : state.animation === SEATED ? partnerSeated : travel > 0 ? partnerWalk : partnerIdle;
       if (action !== partnerActive) {
         action.reset().play();
         partnerActive.crossFadeTo(action, BLEND_SECONDS, false);
         partnerActive = action;
       }
       partnerWalk.setEffectiveTimeScale(walkTimeScale(travel, delta, partnerSpeed));
+      action.paused = Boolean(state.animationPaused);
       partnerMixer.update(delta);
+      if (action === partnerSit || action === partnerRise) {
+        const duration = action.getClip().duration;
+        partnerAgent.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), action.time >= duration);
+      }
       partnerBody.position.set(state.x, state.y, state.z);
       partnerBody.rotation.set(0, state.rotY, 0);
       partnerBody.visible = true;
       cameraState.positions[PARTNER_ID] = { x: state.x, y: state.y, z: state.z, yaw: state.rotY, anim: action.getClip().name };
     };
 
-    tick.current = delta => {
+    const advance = (delta: number) => {
       if (!cameraState.isSceneLaunched) return;
       elapsed += delta;
       if (hugTime !== null) {
-        hugTime = Math.min(hugTime + delta, hugDuration);
-        hug.time = Math.min(hugTime, hugClip.duration);
-        partnerHug.time = Math.min(hugTime, partnerHugClip.duration);
-        mixer.update(0);
-        partnerMixer.update(0);
-        applyContacts(hugTime);
+        if (!controls.current.paused) hugTime = Math.min(hugTime + delta, hugDuration);
+        sampleHug(hugTime);
         if (hugTime < hugDuration) return;
         hugTime = null;
-        partnerHug.stop();
+        markers.visible = false;
+        hugPose.resetPose();
+        partnerHugPose.resetPose();
         partnerActive = partnerIdle.reset().play();
-        setPartnerRoute(homeRoute);
+        setPartnerRoute(partnerRoutine);
         meeting = null;
-        hug.stop();
         active = idle.reset().play();
       }
 
       updatePartner(delta);
       if (meeting?.manual && pendingRequest.current === null) {
         meeting = null;
-        setPartnerRoute(homeRoute);
+        setPartnerRoute(partnerRoutine);
       }
       if (meeting) {
         mixer.update(delta);
@@ -277,11 +357,7 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
           cameraState.positions[PARTNER_ID].anim = partnerHugClip.name;
           mixer.stopAllAction();
           partnerMixer.stopAllAction();
-          hug.reset().play();
-          partnerHug.reset().play();
-          mixer.update(0);
-          partnerMixer.update(0);
-          applyContacts(0);
+          sampleHug(0);
           onStatus(lastStatus = 'hugging');
         } else {
           const status = partnerAgent.getStatus() === 'BLOCKED' ? 'meeting-blocked' : 'meeting';
@@ -317,7 +393,7 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
       }
 
       const manual = pendingRequest.current !== null && pendingRequest.current !== servedRequest;
-      if (state.animation === GARDEN_IDLE && (manual || wantsCompany) && partnerAgent.getStatus() === 'FINISHED') {
+      if (state.animation === GARDEN_IDLE && (manual || wantsCompany) && partnerAvailable()) {
         try {
           const profile = getAgentProfile(PARTNER_ID);
           const graph = getNavigationGraph(profile);
@@ -368,10 +444,20 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
         : action === seated ? 'seated' : action === rise ? 'standing-up' : distance > 0 ? 'walking' : 'waiting';
       if (status !== lastStatus) onStatus(lastStatus = status);
     };
+    tick.current = delta => {
+      advance(delta);
+      updateFollow();
+      updatePartnerFollow();
+    };
     invalidate();
 
     return () => {
       tick.current = null;
+      markers.visible = false;
+      if (hugTime !== null) {
+        hugPose.resetPose();
+        partnerHugPose.resetPose();
+      }
       body.visible = false;
       domestic.stop(true);
       disconnect();
@@ -382,6 +468,8 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
       delete cameraState.positions[ID];
       removeAgentProfile(PARTNER_ID);
       delete cameraState.positions[PARTNER_ID];
+      delete cameraState.animalViews[ID];
+      delete cameraState.animalViews[PARTNER_ID];
       partnerBody.visible = false;
       partnerMixer.stopAllAction();
       partnerMixer.uncacheRoot(lara);
@@ -399,6 +487,14 @@ export function Simsa({ onStatus, hugRequest, laraPath }: {
     <group ref={group} name="Simsa" visible={false} dispose={null}><primitive object={scene} /></group>
     <group ref={partner} name="Lara Sim" visible={false} dispose={null}>
       <primitive object={lara} />
+    </group>
+    <group ref={contacts} name="SimsHugContacts" visible={false}>
+      {['Simsa gauche', 'Simsa droite', 'Lara Sim gauche', 'Lara Sim droite'].map(name => (
+        <group key={name} name={name}>
+          <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>
+          <mesh renderOrder={1}><octahedronGeometry args={[3]} /><meshBasicMaterial color="#fbbf24" depthTest={false} depthWrite={false} wireframe /></mesh>
+        </group>
+      ))}
     </group>
   </>;
 }

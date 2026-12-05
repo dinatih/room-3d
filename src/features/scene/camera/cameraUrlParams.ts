@@ -1,5 +1,5 @@
 import type { ArrowControl, CameraMode, CameraMovement, CameraTarget, OrbitMouseMode } from './types';
-import { CAMERA_SUBJECTS, resolveCameraSubject } from './cameraSubjects';
+import { CAMERA_SUBJECTS, isSimsCameraSubject, resolveCameraSubject } from './cameraSubjects';
 
 export type CameraProjection = 'persp' | 'ortho';
 
@@ -244,6 +244,8 @@ export function parseUrlCameraMode(): CameraMode {
   const posParsed = parseUrlCameraPos();
 
   const params = getUrlParams();
+  const target = parseUrlCameraTarget();
+  if (isSimsCameraSubject(target)) return 'follow';
 
   if (params.has('fpv')) {
     const val = params.get('fpv')?.trim().toLowerCase();
@@ -255,7 +257,6 @@ export function parseUrlCameraMode(): CameraMode {
     if (!['0', 'false', 'no', 'off'].includes(val ?? '')) return 'follow';
   }
 
-  const target = parseUrlCameraTarget();
   if ((target && !resolveCameraSubject(target)) || posParsed?.type === 'angle' || parseUrlCameraProjection() === 'ortho' || parseUrlCameraMovement() === 'orbit') return 'orbit';
   if (!target && params.get('sims4') === '1') return 'orbit';
   return 'fpv';
