@@ -5,6 +5,7 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 import { cameraState } from '../cameraState';
 import { resolveAnimationId } from '../animations/animationResolver';
+import { isSims4ShowerAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 
 const STEAM_DELAY = 10;
 const STEAM_CHANCE = 0.5;
@@ -120,6 +121,7 @@ export function ShowerEffects({ origin, humidity, condensation, isPreview }: {
       if (!occupant) return false;
       const occupantAnim = cameraState.positions[occupant]?.anim;
       if (!occupantAnim) return false;
+      if (isSims4ShowerAnimation(occupantAnim)) return true;
       const slotAnims: string[] = [];
       if (slot.animation) slotAnims.push(resolveAnimationId(slot.animation));
       if (slot.animationsRandom) {

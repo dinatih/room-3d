@@ -26,6 +26,12 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   'lying-down': 'Se couche',
   sleeping: 'Dort',
   'waking-up': 'Se lève du lit',
+  teeth: 'Se brosse les dents',
+  toilet: 'Aux toilettes',
+  flush: 'Tire la chasse',
+  hands: 'Se lave les mains',
+  shower: 'Prend une douche',
+  dishes: 'Fait la vaisselle',
 };
 
 export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls }: {

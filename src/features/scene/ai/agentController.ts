@@ -1269,9 +1269,11 @@ export function createAgentController(
       }
       if (currentInstruction.smartObjectId && currentInstruction.type !== 'OBSERVE_OBJECT') {
         if (currentInstruction.skipWhenUnavailable) {
-          const slot = SMART_OBJECTS[currentInstruction.smartObjectId]?.slots.find(slot => slot.slotId === currentInstruction.slotId);
+          const object = SMART_OBJECTS[currentInstruction.smartObjectId];
+          const slot = object?.slots.find(slot => slot.slotId === currentInstruction.slotId);
           const owner = slot?.navigationOwner ?? currentInstruction.smartObjectId;
-          if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) {
+          // A built-in fixture such as the shower is routed through its door, not a furniture obstacle.
+          if (!object?.approachDoor && ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) {
             advanceToNextStep(hasNavStep);
             return state;
           }

@@ -5,6 +5,7 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 import { cameraState } from '../cameraState';
 import { resolveAnimationId } from '../animations/animationResolver';
+import { isSims4FaucetAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 
 /** Jet en centimètres, de la sortie du mitigeur au fond de la cuve. */
 export function FaucetWater({ objectId, slotIds, position, basinY, isPreview = false }: {
@@ -23,7 +24,8 @@ export function FaucetWater({ objectId, slotIds, position, basinY, isPreview = f
       const occupant = OccupancyManager.getOccupant(objectId, slotId);
       const animation = occupant && cameraState.positions[occupant]?.anim;
       const slot = SMART_OBJECTS[objectId].slots.find(slot => slot.slotId === slotId)!;
-      return !!animation && !!slot.animation && resolveAnimationId(animation) === resolveAnimationId(slot.animation);
+      return !!animation && (isSims4FaucetAnimation(slotId, animation)
+        || (!!slot.animation && resolveAnimationId(animation) === resolveAnimationId(slot.animation)));
     });
     group.current.visible = running;
     if (running) {
