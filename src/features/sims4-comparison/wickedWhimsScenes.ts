@@ -28,19 +28,27 @@ export function useWickedWhimsLoops(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    async function load() {
-      const response = await fetch('/animations/sims4/cache/ww/scenes.json', { signal: controller.signal });
-      if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return;
-      if (!response.ok) throw new Error(`Catalogue WickedWhims · HTTP ${response.status}`);
+    async function loadCatalog(file: string, category: string): Promise<Sims4DuoLoop[]> {
+      const response = await fetch(`/animations/sims4/cache/ww/${file}.json`, { signal: controller.signal });
+      if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return [];
+      if (!response.ok) throw new Error(`Catalogue ${category} · HTTP ${response.status}`);
       const scenes: LocalDuoScene[] = await response.json();
       const clip = (actor: SceneActor): Sims4CatalogClip => ({
-        name: actor.asset, prefix: 'a2a', category: 'WickedWhims', duration: actor.duration, ticks: actor.ticks,
+        name: actor.asset, prefix: 'a2a', category, duration: actor.duration, ticks: actor.ticks,
       });
-      setLoops(scenes.filter(s => s.actors.length === 2).map(scene => ({
-        scene, label: `${scene.label} · ${scene.locations.join(', ')}`, x: clip(scene.actors[0]), y: clip(scene.actors[1]),
-      })));
+      return scenes.filter(scene => scene.actors.length === 2).map(scene => ({
+        scene,
+        label: [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · '),
+        x: clip(scene.actors[0]),
+        y: clip(scene.actors[1]),
+      }));
     }
-    load().catch(e => { if (!controller.signal.aborted) setError(String(e)); });
+    Promise.allSettled([loadCatalog('scenes', 'WickedWhims'), loadCatalog('romance', 'Romance')])
+      .then(results => {
+        if (controller.signal.aborted) return;
+        setLoops(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
+        setError(results.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : []).join(' · '));
+      });
     return () => controller.abort();
   }, [enabled]);
   return { loops, error };
