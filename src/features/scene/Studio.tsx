@@ -1311,6 +1311,16 @@ export function Studio() {
                 hideUI={hideUI || planeMode || (isMobile && showInventory)}
                 asVerticalList
               />
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsa ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
+                onClick={() => setShowSimsa(v => !v)}
+                title="Activer ou masquer la ronde autonome de Simsa"
+                aria-pressed={showSimsa}
+              >
+                <i className="bi bi-diamond-fill" aria-hidden="true" />
+                <span className="fw-semibold">Simsa en scène</span>
+              </button>
               {!isMobile && (
                 <>
                   <button
@@ -1334,16 +1344,6 @@ export function Studio() {
                     <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
                     <span className="fw-semibold">Raytracing par défaut</span>
                   </a>
-                  <button
-                    type="button"
-                    className={`${TOOLBAR_BUTTON_CLASS} ${showSimsa ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
-                    onClick={() => setShowSimsa(v => !v)}
-                    title="Activer ou masquer la ronde autonome de Simsa"
-                    aria-pressed={showSimsa}
-                  >
-                    <i className="bi bi-diamond-fill" aria-hidden="true" />
-                    <span className="fw-semibold">Simsa en scène</span>
-                  </button>
                   <button
                     type="button"
                     className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Catalog ? 'btn-warning text-dark' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
