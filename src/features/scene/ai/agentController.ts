@@ -121,6 +121,7 @@ export function createAgentController(
   let postureTransition: {
     animation: string; targetAnimation: string; y: number;
     nextStatus: 'MOVING' | 'IDLE';
+    releaseSlot?: boolean;
     departure: { x: number; z: number }; owner?: string;
     destination?: { x: number; z: number };
   } | null = null;
@@ -817,7 +818,8 @@ export function createAgentController(
       stepIndex++;
       const nextInstr = scenario && stepIndex < scenario.length ? scenario[stepIndex] : null;
       if (claimedSlot && (!nextInstr || nextInstr.smartObjectId !== claimedSlot.objectId || (nextInstr.slotId && nextInstr.slotId !== claimedSlot.slotId))) {
-        releaseClaimedSlot();
+        if (postureTransition?.nextStatus === 'IDLE') postureTransition.releaseSlot = true;
+        else releaseClaimedSlot();
       }
     }
     if (hasLife && loop && lifeActivity && lifeActivity !== 'pause' && !dynamicNavQueue.length && stepIndex >= (scenario?.length ?? 0)) {
@@ -885,7 +887,7 @@ export function createAgentController(
           ...(failedDuo || failedActivity === 'social' ? { retryAt: life.elapsedSeconds + LIFE_SETTINGS.socialRetrySeconds } : {}) });
       lifeActivity = 'pause';
       if (!reactToLifeEvent(failedDuo ? 'Le moment à deux est indisponible.' : 'Cette place est indisponible.', 'thoughtful-head-shake')) pickNewAutonomousActivity();
-    } else {
+    } else if (!failedInstruction?.skipWhenUnavailable) {
       const candidates = getAvailableAutonomousActivities(_characterId).filter(activity => activity.id !== objectId);
       const chosen = candidates[Math.floor(Math.random() * candidates.length)];
       dynamicNavQueue = chosen ? buildSmartObjectInstructionSequence(chosen.id, chosen.slotId, _characterId) : [];
@@ -1196,6 +1198,7 @@ export function createAgentController(
       }
       if (playback?.animation === transition.animation && playback.finished && !state.animationPaused) {
         postureTransition = null;
+        if (transition.releaseSlot) releaseClaimedSlot();
         agentStatus = transition.nextStatus;
         state.animation = transition.targetAnimation;
       }
@@ -1265,6 +1268,10 @@ export function createAgentController(
         return state;
       }
       if (currentInstruction.smartObjectId && currentInstruction.type !== 'OBSERVE_OBJECT') {
+        if (currentInstruction.skipWhenUnavailable && ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === currentInstruction.smartObjectId)) {
+          advanceToNextStep(hasNavStep);
+          return state;
+        }
         if (!OccupancyManager.canUseObject(currentInstruction.smartObjectId, _characterId)) {
           appLog(_characterId, `⚠️ Activité devenue indisponible : ${currentInstruction.smartObjectId}`, {
             category: 'object', action: 'access_denied', actors: [_characterId],

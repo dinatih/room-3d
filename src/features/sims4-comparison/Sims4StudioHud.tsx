@@ -5,6 +5,9 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   walking: 'En marche',
   waiting: 'À l’arrêt',
   blocked: 'Trajet bloqué',
+  'sitting-down': 'S’assoit',
+  seated: 'Assise',
+  'standing-up': 'Se relève',
 };
 
 export function Sims4StudioHud({ status, onClose }: { status: SimsaStatus; onClose: () => void }) {
