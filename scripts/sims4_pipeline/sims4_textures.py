@@ -179,8 +179,9 @@ def decode_dst_rgba(buf: bytes) -> Optional[np.ndarray]:
     if fourcc == b"DST5":
         total_all = len(data) // 16
         b0 = np.frombuffer(data[0 : total_all * 2], dtype=np.uint8).reshape(total_all, 2)[:n0]
-        b1 = np.frombuffer(data[total_all * 2 : total_all * 8], dtype=np.uint8).reshape(total_all, 6)[:n0]
-        b2 = np.frombuffer(data[total_all * 8 : total_all * 12], dtype=np.uint8).reshape(total_all, 4)[:n0]
+        # The two endpoint planes precede both selector planes across all mips.
+        b2 = np.frombuffer(data[total_all * 2 : total_all * 6], dtype=np.uint8).reshape(total_all, 4)[:n0]
+        b1 = np.frombuffer(data[total_all * 6 : total_all * 12], dtype=np.uint8).reshape(total_all, 6)[:n0]
         b3 = np.frombuffer(data[total_all * 12 : total_all * 16], dtype=np.uint8).reshape(total_all, 4)[:n0]
         blocks = np.concatenate([b0, b1, b2, b3], axis=1).tobytes()
         return _dxt5_blocks_to_rgba(w, h, blocks)

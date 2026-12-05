@@ -80,7 +80,9 @@ def export(packages, output):
                     "id": int(actor["actor_id"]),
                     "clip": name,
                     "asset": asset,
-                    "position": [100 * float(actor.get(f"animation_{axis}_offset", 0)) for axis in "xyz"],
+                    # At zero object yaw WW applies x along the object's forward
+                    # (+Z) and z along forward rotated by +90 degrees (+X).
+                    "position": [100 * float(actor.get(f"animation_{axis}_offset", 0)) for axis in "zyx"],
                     "yaw": math.radians(float(actor.get("animation_angle_offset", 0))),
                     "duration": times[-1],
                     "ticks": clip.tick_count,

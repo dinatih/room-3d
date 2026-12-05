@@ -344,7 +344,7 @@ def export_modl_to_glb(
     off = 12
 
     decoded_ibufs: Dict[int, np.ndarray] = {}
-    primitives_data: List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[int], Tuple[float, float, float, float]]] = []
+    primitives_data: List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[int], Tuple[float, float, float, float], bool]] = []
     skin_data = []
     # Keep track of unique diffuse DST textures
     png_cache: Dict[int, int] = {}
@@ -444,7 +444,10 @@ def export_modl_to_glb(
             continue
 
         img_idx = get_image_idx(diffuse_inst)
-        primitives_data.append((pos, nrm, uv0, sub_idx.copy(), img_idx, diffuse_col))
+        # MATD stores the shader identifier at byte 12. The shower pane uses
+        # this translucent shader while the frame uses ordinary Phong.
+        translucent = matd is not None and struct.unpack_from("<I", matd, 12)[0] == 0xFC5FC212
+        primitives_data.append((pos, nrm, uv0, sub_idx.copy(), img_idx, diffuse_col, translucent))
         if rig is not None:
             joint_count, = struct.unpack_from("<I", mlod, subset + 76)
             if joint_count:
@@ -488,7 +491,7 @@ def export_modl_to_glb(
 
     gltf_images = [{"bufferView": append_bytes(png), "mimeType": "image/png"} for png in images_png]
 
-    for primitive_index, (pos, nrm, uv0, sub_idx, img_idx, diff_col) in enumerate(primitives_data):
+    for primitive_index, (pos, nrm, uv0, sub_idx, img_idx, diff_col, translucent) in enumerate(primitives_data):
         p_acc = len(accessors)
         accessors.append({
             "bufferView": append_bytes(pos.astype("<f4").tobytes(), 34962),
@@ -530,7 +533,10 @@ def export_modl_to_glb(
             pbr["baseColorTexture"] = {"index": img_idx}
         else:
             pbr["baseColorFactor"] = list(diff_col)
-        materials.append({"name": f"ObjMat_{mat_idx}", "pbrMetallicRoughness": pbr})
+        material = {"name": f"ObjMat_{mat_idx}", "pbrMetallicRoughness": pbr}
+        if translucent:
+            material["alphaMode"] = "BLEND"
+        materials.append(material)
 
         primitives.append({
             "attributes": {"POSITION": p_acc, "NORMAL": n_acc, "TEXCOORD_0": u_acc},

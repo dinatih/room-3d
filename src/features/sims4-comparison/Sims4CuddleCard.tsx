@@ -6,7 +6,7 @@ import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { fitSims4BedSupport, makeSims4BedSurface, type Sims4BedSurface } from './Sims4BedSupport';
 import { SIM_ROLES, type CuddlePlayer, type SimRole } from './sims4Asm';
 import { useAstraDuo } from './AstraDuoDebug';
-import { alignCuddlePair, fitCuddleArms, CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
+import { alignCuddlePair, fitCuddleLimbs, CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
 import { getSims4CacheMixamoPath } from './sims4Types';
 
 export type RegisterRigs = Record<SimRole, (rig: THREE.Object3D | null) => void>;
@@ -108,7 +108,7 @@ export function Sims4CuddleCard({
         const scale = debug.adapt && looping && aurig !== true ? alignCuddlePair(pair, placement) : null;
         const targets = SIM_ROLES.map(role => placement[role].targets(aurig === true ? undefined : pair));
         for (const [index, role] of SIM_ROLES.entries()) {
-          if (scale) fitCuddleArms(role, pair, placement, scale, targets[index]);
+          if (scale) fitCuddleLimbs(role, pair, placement, scale, targets[index]);
           pair[role].reach(targets[index]);
           if (debug.targets && guides.current) {
             for (const chain of [0, 1]) {

@@ -704,14 +704,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       return;
     }
     setActiveAngle(0);
-    const target: [number, number, number] = [...SIMS4_DEFAULT_TARGET];
-    if (importedScene) {
-      for (const actor of importedScene.actors) {
-        actor.position.forEach((value, axis) => { target[axis] += value / importedScene.actors.length; });
-      }
-    }
+    // The clips carry their own root motion relative to the object. Spawn
+    // offsets alone can lie a full metre outside a shower containing both Sims.
     cameraBus.broadcast({
-      target,
+      target: [...SIMS4_DEFAULT_TARGET],
       offset: [0, 0, SIMS4_DEFAULT_DISTANCE],
     });
   }, [cameraBus, isBedDuo, importedScene]);

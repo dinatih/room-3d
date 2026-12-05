@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { access, mkdir, readFile } from 'node:fs/promises';
+import { access, mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import readline from 'node:readline';
 import type { Plugin } from 'vite';
@@ -125,6 +125,11 @@ export function sims4AnimationPlugin(): Plugin {
       const cacheDir = path.join(publicDir, 'animations/sims4/cache');
       worker = new Sims4PythonWorker(server.config.root, publicDir);
       let cuddleExtracted = false;
+      const objectSources = ['sims4_objects.py', 'sims4_textures.py'].map(file =>
+        path.join(server.config.root, 'scripts/sims4_pipeline', file));
+      const objectVersion = Promise.all(objectSources.map(file => stat(file))).then(
+        files => Math.max(...files.map(file => file.mtimeMs)),
+      );
 
       server.httpServer?.once('close', () => {
         worker?.dispose();
@@ -154,8 +159,12 @@ export function sims4AnimationPlugin(): Plugin {
 
         let cacheHit = false;
         try {
-          await access(outPath);
-          cacheHit = !isCuddleManifest || cuddleExtracted;
+          if (mode === 'object') {
+            cacheHit = (await stat(outPath)).mtimeMs >= await objectVersion;
+          } else {
+            await access(outPath);
+            cacheHit = !isCuddleManifest || cuddleExtracted;
+          }
         } catch {
           // Cache miss -> generate on demand
         }

@@ -58,7 +58,7 @@ export const BONE_SYNONYMS: Record<string, string[]> = {
   'Spine': ['spine01', 'spinelower', 'spine0', 'spine1', 'spine'],
   'Spine2': ['spine02', 'spineupper', 'spine2', 'spine03', 'spine', 'spine3'],
   'Neck': ['neck', 'headnecklower'],
-  'Head': ['head', 'headneckupper'],
+  'Head': ['headneckupper', 'head'],
   'LeftShoulder': ['leftshoulder', 'shoulderl', 'claviclel', 'armleftshoulder', 'larmclavicle', 'shlderl', 'armleftshoulder1'],
   'LeftArm': ['armleftshoulder2', 'upperarml', 'larmhumerus', 'upperarm.l', 'upper_arm.l', 'leftarm', 'arm.l', 'bicepl'],
   'LeftForeArm': ['lowerarml', 'larmradius', 'forearm.l', 'forearm_l', 'leftforearm', 'armleftelbow', 'forarml', 'forearml'],

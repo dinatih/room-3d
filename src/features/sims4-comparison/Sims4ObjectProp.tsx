@@ -172,6 +172,12 @@ export function Sims4ObjectProp({
         loaded.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            if (materials.every(material => material.transparent)) {
+              // Draw glass after transparent hair and clothing without masking their depth.
+              mesh.renderOrder = 1;
+              for (const material of materials) material.depthWrite = false;
+            }
             mesh.castShadow = true;
             mesh.receiveShadow = true;
           }
