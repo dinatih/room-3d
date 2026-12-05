@@ -994,22 +994,24 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
-  const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara') => {
+  const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'native' | 'mannequin') => {
+    const studioSkin = selection === 'native' || selection === 'mannequin' ? selection : undefined;
+    const studioModel = studioSkin && CHARACTERS.find(model => model.id === studioSkin)!;
     const isLara = selection === 'lara';
-    const variant = isLara ? SIMS4_REAL_VARIANTS[0] : selection;
+    const variant = typeof selection === 'string' ? SIMS4_REAL_VARIANTS[0] : selection;
     const variantHeightCm = isLara ? SIMS4_LARA_HEIGHT_CM : restHeightCm * variant.heightRatio;
-    const activeGlbPath = isLara ? SIMS4_LARA_GLB_PATH
+    const activeGlbPath = studioModel ? `/${studioModel.path}` : isLara ? SIMS4_LARA_GLB_PATH
       : activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
     const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
     const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
     const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : activeSimsOutfit?.mainName ?? variant.fileName;
     return (
       <ComparisonCard
-        key={isLara ? 'lara' : variant.id}
-        title={isLara ? "Sims 4 · Lara Sim" : variant.title}
-        badge={isLara ? "auRig" : variant.badge}
-        badgeClass={isLara ? undefined : variant.badgeClass}
-        footer={`${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
+        key={typeof selection === 'string' ? selection : variant.id}
+        title={studioSkin ? (studioSkin === 'native' ? 'Lara Native · auRig' : 'Mannequin Studio · auRig') : isLara ? "Sims 4 · Lara Sim" : variant.title}
+        badge={isLara || studioSkin ? "auRig" : variant.badge}
+        badgeClass={isLara || studioSkin ? undefined : variant.badgeClass}
+        footer={studioModel ? 'Maillage Studio ajusté aux proportions auRig' : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
         cameraBus={cameraBus}
         projection={projection}
         showSkeleton={showSkeleton}
@@ -1024,8 +1026,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             <Sims4BedSupport surface={contactSurface}>
               <Sims4ReferenceCharacter
                 glbPath={activeGlbPath}
+                studioSkin={studioSkin}
                 scale={isLara ? SIMS4_LARA_SCALE : undefined}
-                onError={isLara ? setLoadError : undefined}
+                onError={isLara || studioSkin ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
                 previewRig={register?.x}
                 playing={playing}
@@ -1566,6 +1569,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             {renderRealVariant(SIMS4_REAL_VARIANTS[0])}
 
             {!duoPage && renderRealVariant('lara')}
+            {renderRealVariant('native')}
+            {renderRealVariant('mannequin')}
 
             <ComparisonCard
               title={`Studio · ${projectChar.name}`}

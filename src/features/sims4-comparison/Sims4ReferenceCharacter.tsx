@@ -1,3 +1,4 @@
+import { bindStudioSkinToAurig } from './bindStudioSkinToAurig';
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -6,6 +7,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
 import {
   SIMS4_GLB_PATH,
+  SIMS4_REAL_SIM_GLB_PATH,
   getSims4CacheAurigUrl,
   type Sims4LoadedInfo,
 } from './sims4Types';
@@ -60,6 +62,7 @@ export interface Sims4PoseSample {
 
 export interface Sims4ReferenceCharacterProps {
   glbPath?: string;
+  studioSkin?: 'native' | 'mannequin';
   redMannequin?: boolean;
   animationName: string | null;
   playing?: boolean;
@@ -85,6 +88,7 @@ export interface Sims4ReferenceCharacterProps {
 
 export function Sims4ReferenceCharacter({
   glbPath = SIMS4_GLB_PATH,
+  studioSkin,
   redMannequin = false,
   animationName,
   playing = true,
@@ -159,6 +163,11 @@ export function Sims4ReferenceCharacter({
       async (gltf) => {
         if (cancelled) return;
         loadedScene = gltf.scene;
+        if (studioSkin) {
+          const template = await loadGLTF(SIMS4_REAL_SIM_GLB_PATH);
+          if (cancelled) return;
+          loadedScene = bindStudioSkinToAurig(gltf.scene, template.scene, studioSkin === 'native');
+        }
         const bones: THREE.Bone[] = [];
         const tinted = new Set<THREE.Material>();
         const red = new THREE.Color('#ff414b');
@@ -189,7 +198,7 @@ export function Sims4ReferenceCharacter({
         const box = new THREE.Box3().setFromObject(bodyMesh);
         const rawHeightMeters = Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843;
 
-        let sourceClips = gltf.animations;
+        let sourceClips = studioSkin ? [] : gltf.animations;
         if (sourceClips.length === 0 && glbPath !== SIMS4_GLB_PATH) {
           try {
             const refGltf = await loadGLTF(SIMS4_GLB_PATH);
@@ -290,6 +299,7 @@ export function Sims4ReferenceCharacter({
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
             mesh.geometry?.dispose();
+            if (studioSkin && (mesh as THREE.SkinnedMesh).isSkinnedMesh) (mesh as THREE.SkinnedMesh).skeleton.dispose();
             const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             for (const m of mats) m?.dispose();
           }
@@ -298,7 +308,7 @@ export function Sims4ReferenceCharacter({
       setSkeletonHelper(null);
       setRootGroup(null);
     };
-  }, [glbPath, invalidate, redMannequin]);
+  }, [glbPath, invalidate, redMannequin, studioSkin]);
 
   // Switch active animation with smooth crossfade (supports on-demand .aurig.glb for full catalog)
   useEffect(() => {
