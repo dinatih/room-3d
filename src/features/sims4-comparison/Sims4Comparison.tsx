@@ -994,25 +994,29 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
-  const renderRealVariant = (variant: (typeof SIMS4_REAL_VARIANTS)[number]) => {
-    const variantHeightCm = restHeightCm * variant.heightRatio;
-    const activeGlbPath = activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
-    const duoOutfit = (nudeMode ? activeSimsOutfit : partnerOutfit);
+  const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara') => {
+    const isLara = selection === 'lara';
+    const variant = isLara ? SIMS4_REAL_VARIANTS[0] : selection;
+    const variantHeightCm = isLara ? SIMS4_LARA_HEIGHT_CM : restHeightCm * variant.heightRatio;
+    const activeGlbPath = isLara ? SIMS4_LARA_GLB_PATH
+      : activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
+    const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
     const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
+    const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : activeSimsOutfit?.mainName ?? variant.fileName;
     return (
       <ComparisonCard
-        key={variant.id}
-        title={variant.title}
-        badge={variant.badge}
-        badgeClass={variant.badgeClass}
-        footer={`${variantHeightCm.toFixed(1)} cm · ${activeSimsOutfit ? activeSimsOutfit.mainName : variant.fileName}`}
+        key={isLara ? 'lara' : variant.id}
+        title={isLara ? "Sims 4 · Lara Sim" : variant.title}
+        badge={isLara ? "auRig" : variant.badge}
+        badgeClass={isLara ? undefined : variant.badgeClass}
+        footer={`${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
         cameraBus={cameraBus}
         projection={projection}
         showSkeleton={showSkeleton}
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
         showRuler={showRuler}
-        rulerTargetHeightCm={projectChar.height}
+        rulerTargetHeightCm={isLara ? SIMS4_LARA_HEIGHT_CM : projectChar.height}
         rulerSimsHeightCm={restHeightCm}
       >
         <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
@@ -1020,6 +1024,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             <Sims4BedSupport surface={contactSurface}>
               <Sims4ReferenceCharacter
                 glbPath={activeGlbPath}
+                scale={isLara ? SIMS4_LARA_SCALE : undefined}
+                onError={isLara ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
                 previewRig={register?.x}
                 playing={playing}
@@ -1559,34 +1565,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
 
             {renderRealVariant(SIMS4_REAL_VARIANTS[0])}
 
-            {!duoPage && <ComparisonCard
-              title="Sims 4 · Lara Sim"
-              badge="auRig"
-              footer={`${SIMS4_LARA_HEIGHT_CM} cm · tenue inspirée de Lara Native`}
-              cameraBus={cameraBus}
-              projection={projection}
-              showSkeleton={showSkeleton}
-              selectedBone={selectedBone}
-              onSelectBone={setSelectedBone}
-              showRuler={showRuler}
-              rulerTargetHeightCm={SIMS4_LARA_HEIGHT_CM}
-              rulerSimsHeightCm={restHeightCm}
-            >
-              <Sims4ReferenceCharacter
-                glbPath={SIMS4_LARA_GLB_PATH}
-                scale={SIMS4_LARA_SCALE}
-                animationName={simsAnim}
-                playing={playing}
-                speed={speed}
-                seekTime={seekState.time}
-                seekVersion={seekState.version}
-                wireframe={wireframe}
-                showSkeleton={showSkeleton}
-                breastPhysics={breastPhysics}
-                previewPlayback={projectPlayback}
-                onError={setLoadError}
-              />
-            </ComparisonCard>}
+            {!duoPage && renderRealVariant('lara')}
 
             <ComparisonCard
               title={`Studio · ${projectChar.name}`}
