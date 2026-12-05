@@ -736,8 +736,6 @@ const CHARACTER_BRANDS: Record<string, string> = {
   'lara-gemini-4-neon-xhight-mka': 'MakeHuman',
   valby: 'The First Descendant',
   lucia: 'GTA VI',
-  lucia_base: 'GTA VI',
-  jason_base: 'GTA VI',
 };
 
 const CHARACTER_NOTES: Record<string, string> = {
@@ -748,8 +746,6 @@ const CHARACTER_NOTES: Record<string, string> = {
   'lara-gemini-4-neon-xhight-mka': 'Mannequin MakeHuman indépendant de Lara, calibré à 173,4 cm avec galbes Naturel et Classic 2 sur rig Mixamo.',
   valby: 'Personnage animé : Valby en combinaison nano body suit avec casque et physique de buste dynamique.',
   lucia: 'Personnage animé : Lucia Caminos (GTA VI) en sweat à capuche court et short en jean.',
-  lucia_base: 'Personnage animé : Lucia Caminos (GTA VI) corps de base anatomique en T-pose (socle pour vêtements dynamiques).',
-  jason_base: 'Personnage animé : Jason Duval (GTA VI) corps de base anatomique en T-pose (socle pour vêtements dynamiques).',
 };
 
 sortedCharacters.forEach(char => {
