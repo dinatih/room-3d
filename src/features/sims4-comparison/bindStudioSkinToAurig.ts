@@ -1,9 +1,9 @@
 import { Box3, Matrix4, Quaternion, Vector3, type Bone, type Group, type Mesh, type Object3D } from 'three';
 import { resolveTargetBoneName } from '../scene/retargeting/boneResolver';
+import { palmFrame } from '../scene/retargeting/fingerRestFrames';
 import { SIMS4_BONE_NAMES } from '../scene/retargeting/sims4BoneNames';
 
 const NATIVE_ALTERNATES = /^(?:bikini_|body_nude_|body_bare_feet_clothed|body_legs_barefoot|hair_classic|hair_fmv|handgun_)/;
-const ALIGN_REST_DIRECTIONS = /Arm$|Hand$|Hand(?:Thumb|Index|Middle|Ring|Pinky)[12]$/;
 
 export function bindStudioSkinToAurig(studio: Group, aurig: Group, native: boolean, heightMetres: number, disposeRemovedGeometry = true) {
   function removeMeshes(root: Group, remove: (mesh: Mesh) => boolean) {
@@ -52,12 +52,30 @@ function bindPose(studio: Object3D, aurig: Group, rest: Map<string, Matrix4>) {
   const matrix = new Matrix4();
   const position = (node: Object3D) => new Vector3().setFromMatrixPosition(modelMatrix(node, matrix));
   const rotation = (node: Object3D, out: Quaternion) => out.setFromRotationMatrix(modelMatrix(node, matrix).extractRotation(matrix));
+  const driverPosition = (node: Object3D) => new Vector3().setFromMatrixPosition(rest.get(node.name)!);
+  const driverRotation = (node: Object3D) => new Quaternion().setFromRotationMatrix(matrix.extractRotation(rest.get(node.name)!));
   const joints = new Map<Bone, { name: string; driver: Bone }>();
+  const studioBones = new Map<string, Bone>();
   for (const [name, auName] of Object.entries(SIMS4_BONE_NAMES)) {
     const sourceName = resolveTargetBoneName(studio, name);
     const bone = sourceName && studio.getObjectByName(sourceName) as Bone | undefined;
     const driver = aurig.getObjectByName(name === 'Hips' ? 'b__Pelvis__' : auName) as Bone | undefined;
-    if (bone && driver) joints.set(bone, { name, driver });
+    if (bone && driver) {
+      joints.set(bone, { name, driver });
+      studioBones.set(name, bone);
+    }
+  }
+
+  const palmAlignments = new Map<string, Quaternion>();
+  for (const hand of ['LeftHand', 'RightHand']) {
+    const [wrist, index, middle, pinky] = ['', 'Index1', 'Middle1', 'Pinky1'].map(suffix => studioBones.get(hand + suffix));
+    if (!wrist || !index || !middle || !pinky) continue;
+    const studioPalm = palmFrame(position(wrist), position(index), position(middle), position(pinky));
+    const driverPalm = palmFrame(
+      driverPosition(joints.get(wrist)!.driver), driverPosition(joints.get(index)!.driver),
+      driverPosition(joints.get(middle)!.driver), driverPosition(joints.get(pinky)!.driver),
+    );
+    palmAlignments.set(hand, driverPalm.multiply(studioPalm.invert()));
   }
 
   // Walk the Studio hierarchy in parent-first order. The original bind matrices,
@@ -68,20 +86,44 @@ function bindPose(studio: Object3D, aurig: Group, rest: Map<string, Matrix4>) {
     const joint = joints.get(bone);
     if (!joint) return;
     const { name, driver } = joint;
-    const alignment = new Quaternion();
-    if (ALIGN_REST_DIRECTIONS.test(name)) {
+    const boneRest = rotation(bone, new Quaternion());
+    const sourceRest = driverRotation(driver);
+    const palm = palmAlignments.get(name.startsWith('Left') ? 'LeftHand' : 'RightHand');
+    let alignment = new Quaternion();
+    const finger = name.match(/^(?:Left|Right)Hand(?:Thumb|Index|Middle|Ring|Pinky)([123])$/);
+    if (palm && name.endsWith('Hand')) {
+      alignment = palm;
+    } else if (palm && finger) {
+      const segment = Number(finger[1]);
+      const chain = name.slice(0, -1);
+      const next = studioBones.get(chain + (segment + 1));
+      const previous = studioBones.get(chain + (segment - 1));
+      const studioTipName = segment === 3 && resolveTargetBoneName(studio, chain + 4);
+      const studioTip = studioTipName ? studio.getObjectByName(studioTipName) : undefined;
+      const studioEnd = next ?? studioTip;
+      // Without a fingertip joint, use the preceding segment's axis in local coordinates.
+      const studioAxis = studioEnd
+        ? position(studioEnd).sub(position(bone))
+        : previous && position(bone).sub(position(previous))
+          .applyQuaternion(rotation(previous, new Quaternion()).invert()).applyQuaternion(boneRest);
+      const driverAxis = next
+        ? driverPosition(joints.get(next)!.driver).sub(driverPosition(driver))
+        : previous && driverPosition(driver).sub(driverPosition(joints.get(previous)!.driver))
+          .applyQuaternion(driverRotation(joints.get(previous)!.driver).invert()).applyQuaternion(sourceRest);
+      if (studioAxis && driverAxis) {
+        alignment.setFromUnitVectors(studioAxis.normalize().applyQuaternion(palm), driverAxis.normalize()).multiply(palm);
+      }
+    } else if (name.endsWith('Arm')) {
       const child = bone.children.find(node => joints.get(node as Bone)?.driver.parent === driver) as Bone | undefined;
       if (child) {
         const studioAxis = position(child).sub(position(bone));
-        const aurigAxis = new Vector3().setFromMatrixPosition(rest.get(joints.get(child)!.driver.name)!)
-          .sub(new Vector3().setFromMatrixPosition(rest.get(driver.name)!));
+        const aurigAxis = driverPosition(joints.get(child)!.driver).sub(driverPosition(driver));
         if (studioAxis.lengthSq() && aurigAxis.lengthSq()) {
           alignment.setFromUnitVectors(studioAxis.normalize(), aurigAxis.normalize());
         }
       }
     }
-    const offset = new Quaternion().setFromRotationMatrix(matrix.extractRotation(rest.get(driver.name)!)).invert()
-      .multiply(alignment).multiply(rotation(bone, new Quaternion()));
+    const offset = sourceRest.invert().multiply(alignment).multiply(boneRest);
     bindings.push({ bone, driver, offset });
   });
   const hips = bindings.find(({ driver }) => driver.name === 'b__Pelvis__');

@@ -7,6 +7,7 @@ const { retargetClip } = require('../../src/features/scene/retargeting/retargetC
 const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
 const { captureAnimationRig, restoreAnimationRig } = require('../../src/features/scene/character/animationSerialization.ts');
 const { CuddleActorPose } = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
+const { createAurigPoseBinder } = require('../../src/features/sims4-comparison/bindStudioSkinToAurig.ts');
 
 async function loadGlb(relPath) {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
@@ -50,6 +51,52 @@ it('déplace tout auRig quand le Cuddle aligne le bassin sur le lit', async () =
   const actual = head.getWorldPosition(new THREE.Vector3()).sub(position);
   assert.ok(actual.distanceTo(headFromPelvis.applyQuaternion(rotation)) < 1e-6,
     'La colonne et le bassin doivent suivre la même transformation rigide');
+});
+
+it('transfère les paumes et les trois phalanges auRig aux modèles Studio', async () => {
+  const { scene: driver, animations } = await loadGlb('models/sims4_reference_animations.glb');
+  const root = new THREE.Group();
+  root.add(driver);
+  const bind = createAurigPoseBinder(driver);
+  const skins = [];
+  for (const path of ['characters/lara/lara_native.glb', 'characters/mannequin/mannequin.glb', 'characters/lara/lara-GPT-6.2-Astra xhigh.glb']) {
+    const { scene } = await loadGlb(path);
+    root.add(scene);
+    scene.updateWorldMatrix(true, true);
+    skins.push({ path, scene, update: bind(scene) });
+  }
+  const mixer = new THREE.AnimationMixer(driver);
+  mixer.clipAction(THREE.AnimationClip.findByName(animations, 'wave_friendly')).play();
+  mixer.setTime(0.7);
+
+  const direction = (scene, from, to) => worldPos(scene, to).sub(worldPos(scene, from)).normalize();
+  const terminalDirection = (scene, finger) => {
+    const joint = scene.getObjectByName(resolveTargetBoneName(scene, finger + 3));
+    return joint.position.clone().normalize().applyQuaternion(joint.getWorldQuaternion(new THREE.Quaternion()));
+  };
+  for (const { path, scene, update } of skins) {
+    update();
+    const matches = (actual, expected, label) => {
+      assert.ok(actual.distanceTo(expected) < 1e-5, `${path}: ${label}`);
+    };
+    for (const side of ['LeftHand', 'RightHand']) {
+      const forward = rig => direction(rig, side, side + 'Middle1');
+      const normal = rig => direction(rig, side + 'Pinky1', side + 'Index1').cross(forward(rig)).normalize();
+      matches(forward(scene), forward(driver), side);
+      matches(normal(scene), normal(driver), side + ' normal');
+      for (const name of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) {
+        const finger = side + name;
+        for (const segment of [1, 2]) {
+          matches(direction(scene, finger + segment, finger + (segment + 1)),
+            direction(driver, finger + segment, finger + (segment + 1)), finger + segment);
+        }
+        const tip = resolveTargetBoneName(scene, finger + 4);
+        const terminal = tip ? direction(scene, finger + 3, finger + 4)
+          : terminalDirection(scene, finger);
+        matches(terminal, terminalDirection(driver, finger), finger + 3);
+      }
+    }
+  }
 });
 
 it('retargete les animations Sims 4 sur le Sim standard, Lara Native, Xbot, MakeHuman et David avec parité Worker', async () => {

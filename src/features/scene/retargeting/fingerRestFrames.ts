@@ -7,10 +7,10 @@ type RestJoint = { position: THREE.Vector3; rotation: THREE.Quaternion };
 type SourceJoint = { bone: THREE.Bone; restWorldQuaternion: THREE.Quaternion };
 type TargetBone = THREE.Object3D & { restWorldQuaternion: THREE.Quaternion; restWorldPosition: THREE.Vector3 };
 
-function palmFrame(wrist: RestJoint, index: RestJoint, middle: RestJoint, pinky: RestJoint): THREE.Quaternion {
-  const forward = middle.position.clone().sub(wrist.position).normalize();
-  const across = index.position.clone().sub(pinky.position);
-  const normal = across.cross(forward).normalize();
+export function palmFrame(wrist: THREE.Vector3, index: THREE.Vector3, middle: THREE.Vector3, pinky: THREE.Vector3): THREE.Quaternion {
+  const forward = middle.clone().sub(wrist).normalize();
+  const across = index.clone().sub(pinky);
+  const normal = new THREE.Vector3().crossVectors(across, forward).normalize();
   across.crossVectors(forward, normal);
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, forward, normal));
 }
@@ -47,8 +47,9 @@ export function buildFingerRestFrames(
     const [tgtWrist, tgtIndex, tgtMiddle, tgtPinky] = landmarks.map(targetJoint);
     if (!srcWrist || !srcIndex || !srcMiddle || !srcPinky || !tgtWrist || !tgtIndex || !tgtMiddle || !tgtPinky) continue;
 
-    const srcPalm = palmFrame(srcWrist, srcIndex, srcMiddle, srcPinky);
-    const sourceToTarget = palmFrame(tgtWrist, tgtIndex, tgtMiddle, tgtPinky).multiply(srcPalm.invert());
+    const srcPalm = palmFrame(srcWrist.position, srcIndex.position, srcMiddle.position, srcPinky.position);
+    const sourceToTarget = palmFrame(tgtWrist.position, tgtIndex.position, tgtMiddle.position, tgtPinky.position)
+      .multiply(srcPalm.invert());
     const targetToSource = sourceToTarget.clone().invert();
     for (const finger of FINGERS) {
       let parentRest = tgtWrist.rotation;
