@@ -1042,8 +1042,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
         : studioSkin ? CHARACTERS.find(model => model.id === studioSkin)!
         : undefined);
     const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra' || selection === 'gemini';
+    const dynamicPartnerAt = (index: number) => dynamicChar
+      ? STYLIZED_LARA_CHARACTERS[(STYLIZED_LARA_CHARACTERS.findIndex((c) => c.id === dynamicChar.id) + 1 + index) % STYLIZED_LARA_CHARACTERS.length]
+      : undefined;
+    const firstDynamicPartner = simsPartners.length > 0 ? dynamicPartnerAt(0) : undefined;
     const studioTitle = dynamicChar
-      ? `${dynamicChar.emoji} ${dynamicChar.name} · auRig`
+      ? (firstDynamicPartner
+          ? `${dynamicChar.emoji} ${dynamicChar.name} × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
+          : `${dynamicChar.emoji} ${dynamicChar.name} · auRig`)
       : selection === 'astra' ? 'Lara GPT · auRig'
       : selection === 'gemini' ? 'Lara Gemini · auRig'
       : selection === 'native' ? 'Lara Native · auRig'
@@ -1111,26 +1117,38 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 previewPlayback={projectPlayback}
               />
             </Sims4BedSupport>
-            {simsPartners.map((actor, index) => (
-              <Sims4BedSupport key={actor.id} surface={contactSurface}>
-                <Sims4ReferenceCharacter
-                  glbPath={partnerGlbPath}
-                  animationName={register && index === 0 ? null : actor.asset}
-                  previewRig={index === 0 ? register?.y : undefined}
-                  playing={playing}
-                  speed={speed}
-                  seekTime={seekState.time}
-                  seekVersion={seekState.version}
-                  position={actor.position}
-                  rotationY={actor.yaw}
-                  wireframe={wireframe}
-                  showSkeleton={showSkeleton}
-                  breastPhysics={breastPhysics}
-                  breastIntensity={1}
-                  previewPlayback={projectPlayback}
-                />
-              </Sims4BedSupport>
-            ))}
+            {simsPartners.map((actor, index) => {
+              const dynamicPartner = dynamicPartnerAt(index);
+              return (
+                <Sims4BedSupport key={actor.id} surface={contactSurface}>
+                  <Sims4ReferenceCharacter
+                    glbPath={dynamicPartner ? SIMS4_REAL_VARIANTS[0].glbPath : partnerGlbPath}
+                    renderStudioSkin={dynamicPartner ? reg => (
+                      <AurigCharacterSkin
+                        model={dynamicPartner}
+                        instanceId={`sims4-aurig-${dynamicPartner.id}-partner-${actor.id}`}
+                        register={reg}
+                        outfit={studioCharacterOutfit}
+                      />
+                    ) : undefined}
+                    studioHeightCm={dynamicPartner ? dynamicPartner.height : undefined}
+                    animationName={register && index === 0 ? null : actor.asset}
+                    previewRig={index === 0 ? register?.y : undefined}
+                    playing={playing}
+                    speed={speed}
+                    seekTime={seekState.time}
+                    seekVersion={seekState.version}
+                    position={actor.position}
+                    rotationY={actor.yaw}
+                    wireframe={wireframe}
+                    showSkeleton={showSkeleton}
+                    breastPhysics={breastPhysics}
+                    breastIntensity={1}
+                    previewPlayback={projectPlayback}
+                  />
+                </Sims4BedSupport>
+              );
+            })}
             {!cuddle.active && visibleObjectKey && (
               <Sims4ObjectProp
                 objectKey={visibleObjectKey}
