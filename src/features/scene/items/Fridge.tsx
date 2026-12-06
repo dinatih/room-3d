@@ -11,6 +11,7 @@ import type { SceneItemProps } from '@shared/types';
 
 const GLB = 'items/lagan_anim/LAGAN_anim.glb';
 
+export const FRIDGE_GRIP = 'FridgeDoorGrip';
 export const FRIDGE_LOCAL_POSITION: [number, number, number] = [70, 0, 30];
 // Le clip d'origine ouvre la porte jusqu'à ~131.85° en 1 s. 90° correspond à (PI / 2) / (131.85° en rad).
 export const FRIDGE_DOOR_DURATION = (Math.PI / 2) / (2 * Math.atan2(0.9130040407180786, 0.40795058012008667));
@@ -62,6 +63,15 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
         ...(!isPreview ? SMART_OBJECTS.fridge.slots.map(slot => `smart-object:::fridge:::${slot.slotId}`) : []),
       ],
     };
+    // The recessed pull is at the top corner opposite the hinge.
+    const surface = scene.getObjectByName('door_surface');
+    if (!(surface instanceof THREE.Mesh)) throw new Error('LAGAN: missing door surface');
+    surface.geometry.computeBoundingBox();
+    const doorBounds = surface.geometry.boundingBox!;
+    const grip = new THREE.Object3D();
+    grip.name = FRIDGE_GRIP;
+    grip.position.set(doorBounds.min.x + 0.06, doorBounds.max.y - 0.035, doorBounds.max.z);
+    surface.add(grip);
     const anchor = scene.getObjectByName('LampAnchor');
     if (!anchor) throw new Error('LAGAN: missing interior light anchor');
     // Modest 20 lm interior LED, converted to centimetre scene units.
@@ -91,6 +101,7 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
       anchor.remove(bulb);
+      surface.remove(grip);
       bulb.dispose();
     };
   }, [scene, animations, invalidate, isPreview]);

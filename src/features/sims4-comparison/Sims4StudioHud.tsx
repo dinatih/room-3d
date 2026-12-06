@@ -5,6 +5,7 @@ import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import type { HugControls } from './sims4Hug';
+import { SIMS_COMMANDS, type SimsActor, type SimsCommand, type SimsCommands } from '../scene/character/simsaCommands';
 import './Sims4StudioHud.scss';
 
 const STATUS_LABELS: Record<SimsaStatus, string> = {
@@ -46,13 +47,15 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   dishes: 'Fait la vaisselle',
 };
 
-export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls }: {
+export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand }: {
   status: SimsaStatus;
   hugPending: boolean;
   laraLook: Sims4LaraLook;
   onLaraLook: (look: Sims4LaraLook, path: string) => void;
   onHug: () => void;
   onClose: () => void;
+  commands: SimsCommands;
+  onCommand: (actor: SimsActor, command: SimsCommand) => void;
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
@@ -87,6 +90,22 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
         onClick={() => onHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
+      <details className="border-top border-secondary pt-2">
+        <summary className="text-light user-select-none">Actions à la demande</summary>
+        <div className="d-grid gap-2 mt-2">
+          {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
+            <div key={id} className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label={label}>
+              <span className="me-auto">{label}</span>
+              {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).map(([command, title]) => (
+                <button key={command} type="button" className="btn btn-sm btn-outline-light"
+                  aria-label={`${title} pour ${label}`} disabled={status === 'loading' || commands[id] === command}
+                  onClick={() => onCommand(id, command)}>{title}</button>
+              ))}
+              {commands[id] && <small className="w-100 text-info" role="status">{SIMS_COMMANDS[commands[id]]} en attente</small>}
+            </div>
+          ))}
+        </div>
+      </details>
       <details className="border-top border-secondary pt-2" onToggle={event => {
         if (!event.currentTarget.open) setEditing(false);
       }}>

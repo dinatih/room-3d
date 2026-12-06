@@ -30,6 +30,10 @@ import { createHygienePlayback, HYGIENE_CLIPS, hygieneRoute, type HygieneStatus,
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 
+import type { SimsActor, SimsCommand, SimsCommands } from './simsaCommands';
+
+import { bindObjectContacts } from './simsaObjectContacts';
+
 const ID = 'simsa';
 const PARTNER_ID = 'lara-sim';
 const IDLE = 'idle_standing';
@@ -103,10 +107,12 @@ function bindFollowView(id: string, rig: Object3D, body: Group, height: number) 
   };
 }
 
-export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
+export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, onCommandStarted }: {
   onStatus: (status: SimsaStatus) => void;
   hugRequest: number | null;
   hugControls: HugControls;
+  commands: SimsCommands;
+  onCommandStarted: (actor: SimsActor, command: SimsCommand) => void;
   laraPath: string;
 }) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
@@ -123,6 +129,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
   const group = useRef<Group>(null);
   const partner = useRef<Group>(null);
   const contacts = useRef<Group>(null);
+  const pendingCommands = useRef(commands);
+  pendingCommands.current = commands;
   const pendingRequest = useRef(hugRequest);
   pendingRequest.current = hugRequest;
   const controls = useRef(hugControls);
@@ -168,6 +176,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
       if (markers.visible) markers.children.forEach(marker => { marker.visible = false; });
       applyContacts(time, controls.current.ik, markers.visible ? inspectContact : undefined);
     };
+    const objectContacts = bindObjectContacts(world, scene);
+    const partnerObjectContacts = bindObjectContacts(world, lara);
     const updateFollow = bindFollowView(ID, scene, body, height);
     const updatePartnerFollow = bindFollowView(PARTNER_ID, lara, partnerBody, partnerHeight);
     const partnerTransform = hugPartnerTransform(hugData);
@@ -293,7 +303,24 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
     const chairRoute = (): AgentInstruction[] => [{ type: 'USE_OBJECT', smartObjectId: CHAIR, slotId: 'sit', animation: SEATED,
       duration: 5, skipWhenUnavailable: true }];
     const partnerDue: Record<HygieneActivity, number> = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, lounge: 0 };
+    const takeCommand = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
+      const command = pendingCommands.current[actor];
+      if (!command) return false;
+      const route = hygieneRoute(command, actor, false);
+      if (route.length) {
+        setScenario(route);
+        pendingCommands.current = { ...pendingCommands.current, [actor]: undefined };
+        onCommandStarted(actor, command);
+      } else {
+        setScenario([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
+      }
+      return true;
+    };
     const choosePartnerActivity = () => {
+      if (takeCommand(PARTNER_ID, route => {
+        partnerRoutine = route;
+        setPartnerRoute(route);
+      })) return;
       const activities = (Object.keys(partnerDue) as HygieneActivity[])
         .filter(activity => partnerDue[activity] <= elapsed).sort((a, b) => partnerDue[a] - partnerDue[b]);
       for (const activity of activities) {
@@ -338,6 +365,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
 
     const chooseActivity = () => {
       const manual = pendingRequest.current !== null && pendingRequest.current !== servedRequest;
+      if (!manual && takeCommand(ID, setRoute)) return;
       const graph = getNavigationGraph(getAgentProfile(ID));
       const start = agent.state;
       const actions = ACTIVITIES
@@ -473,7 +501,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
         playingDomestic = false;
         active = idle.reset().play();
       }
-      if (agent.getStatus() === 'FINISHED') {
+      if (agent.getStatus() === 'FINISHED' || (agent.getStatus() === 'BLOCKED' && pendingCommands.current[ID])) {
         domesticPlan = undefined;
         try {
           chooseActivity();
@@ -549,7 +577,11 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
       if (status !== lastStatus) onStatus(lastStatus = status);
     };
     tick.current = delta => {
+      objectContacts.restore();
+      partnerObjectContacts.restore();
       advance(delta);
+      if (active.getClip().name === cameraState.positions[ID]?.anim) objectContacts.apply(active);
+      if (partnerActive.getClip().name === cameraState.positions[PARTNER_ID]?.anim) partnerObjectContacts.apply(partnerActive);
       updateFollow();
       updatePartnerFollow();
     };
@@ -557,6 +589,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
 
     return () => {
       tick.current = null;
+      objectContacts.restore();
+      partnerObjectContacts.restore();
       markers.visible = false;
       if (hugTime !== null) {
         hugPose.resetPose();
@@ -580,7 +614,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath }: {
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, lara, chairAssets, hygieneAssets, hugAssets, hugData, domesticAssets, domesticData, world, invalidate, navigationEnabled, onStatus]);
+  }, [scene, animations, lara, chairAssets, hygieneAssets, hugAssets, hugData, domesticAssets, domesticData, world, invalidate, navigationEnabled, onStatus, onCommandStarted]);
 
   useFrame((_, delta) => {
     tick.current?.(Math.min(delta, MAX_FRAME_DELTA));

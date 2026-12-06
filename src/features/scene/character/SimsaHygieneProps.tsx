@@ -7,13 +7,13 @@ import { cameraState } from '../cameraState';
 import { OralBToothbrush } from '../items/OralBToothbrush';
 import { RedPlate } from '../items/RedPlate';
 
+import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
+
 const UP = new Vector3(0, 1, 0);
 // The start clips parent both objects to the left stigmata. In the brushing
 // loop the lip is about 9 cm ahead of that grip in its local frame.
 const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(0, 2, BRUSH_REACH).normalize());
-const PLATE_TILT = new Quaternion().setFromUnitVectors(UP, new Vector3(-1, 0, -1).normalize());
-const PLATE_RADIUS = 10.5;
 
 const vessels = LOUNGE_DRINK_SEQUENCES.map(drink => {
   const { shape, height, radius } = drink.prop;
