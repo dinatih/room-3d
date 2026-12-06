@@ -32,7 +32,7 @@ export function Sims4CatalogModal({ onSelectClip, onClose }: Sims4CatalogModalPr
 
       <Sims4CatalogPanel
         compact
-        activeClipName={activeClip}
+        activeClipKey={activeClip}
         onSelectClip={(clip) => {
           setActiveClip(clip.name);
           onSelectClip(clip, getSims4CacheMixamoPath(clip.name));

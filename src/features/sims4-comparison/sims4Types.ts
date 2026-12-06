@@ -86,11 +86,21 @@ export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o';
 export interface Sims4CatalogClip {
   source: string;
   displayName?: string;
+  sceneId?: string;
+  actorClipNames?: string[];
   name: string;
   prefix: Sims4ActorPrefix;
   category: string;
   ticks: number;
   duration: number;
+}
+
+export function sims4CatalogClipKey(clip: Sims4CatalogClip): string {
+  return clip.sceneId ?? clip.name;
+}
+
+export function sims4CatalogSearchText(clip: Sims4CatalogClip): string {
+  return [clip.name, clip.displayName, ...(clip.actorClipNames ?? [])].join(' ').toLowerCase();
 }
 
 export interface Sims4CatalogJson {

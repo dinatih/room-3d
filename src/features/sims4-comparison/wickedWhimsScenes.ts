@@ -40,6 +40,27 @@ function modSource(scene: LocalDuoScene, category: string): string {
   return creators.size === 1 ? `WickedWhims · ${creator}` : 'WickedWhims · Pack non identifié';
 }
 
+export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string): Sims4DuoLoop[] {
+  return scenes.filter(scene => category === 'Yoga' ? scene.actors.length === 1 : scene.actors.length >= 2).map(scene => {
+    const label = [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · ');
+    const mod = modSource(scene, category);
+    const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({
+      name: actor.asset, displayName: label, prefix, category, source: `Mods · ${mod}`,
+      duration: actor.duration, ticks: actor.ticks,
+    });
+    const [lead, partner] = scene.actors;
+    return {
+      scene, label,
+      x: {
+        ...clip(lead, partner ? 'a2a' : 'a'),
+        sceneId: scene.id,
+        actorClipNames: scene.actors.map(actor => actor.clip),
+      },
+      y: partner && clip(partner, 'a2a'),
+    };
+  });
+}
+
 export function useWickedWhimsLoops(enabled: boolean) {
   const [loops, setLoops] = useState<Sims4DuoLoop[]>([]);
   const [error, setError] = useState('');
@@ -51,19 +72,7 @@ export function useWickedWhimsLoops(enabled: boolean) {
       if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return [];
       if (!response.ok) throw new Error(`Catalogue ${category} · HTTP ${response.status}`);
       const scenes: LocalDuoScene[] = await response.json();
-      return scenes.filter(scene => scene.actors.length === (category === 'Yoga' ? 1 : 2)).map(scene => {
-        const label = [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · ');
-        const mod = modSource(scene, category);
-        const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({
-          name: actor.asset, displayName: label, prefix, category, source: `Mods · ${mod}`,
-          duration: actor.duration, ticks: actor.ticks,
-        });
-        return {
-          scene, label,
-          x: clip(scene.actors[0], scene.actors.length === 1 ? 'a' : 'a2a'),
-          y: scene.actors[1] && clip(scene.actors[1], 'a2a'),
-        };
-      });
+      return listImportedSims4Loops(scenes, category);
     }
     Promise.allSettled([loadCatalog('scenes', 'WickedWhims'), loadCatalog('romance', 'Romance'),
       loadCatalog('yoga', 'Yoga'), loadCatalog('massage', 'Massage')])

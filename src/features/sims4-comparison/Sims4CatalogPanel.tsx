@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   SIMS4_PREFIX_LABELS,
   resolveSims4DuoPartnerClip,
+  sims4CatalogClipKey,
+  sims4CatalogSearchText,
   type Sims4ActorPrefix,
   type Sims4CatalogClip,
 } from './sims4Types';
@@ -12,7 +14,7 @@ const PAGE_SIZE = 60;
 const NO_IMPORTED_CLIPS: Sims4CatalogClip[] = [];
 
 export interface Sims4CatalogPanelProps {
-  activeClipName: string | null;
+  activeClipKey: string | null;
   onSelectClip: (clip: Sims4CatalogClip) => void;
   onFilteredClipsChange?: (clips: Sims4CatalogClip[]) => void;
   hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
@@ -23,7 +25,7 @@ export interface Sims4CatalogPanelProps {
 }
 
 export function Sims4CatalogPanel({
-  activeClipName,
+  activeClipKey,
   onSelectClip,
   onFilteredClipsChange,
   hasObjectForClip,
@@ -75,7 +77,7 @@ export function Sims4CatalogPanel({
       if (hideShortPoses && c.ticks <= 5) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (tokens.length > 0) {
-        const hay = `${c.name} ${c.displayName ?? ''}`.toLowerCase();
+        const hay = sims4CatalogSearchText(c);
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       return true;
@@ -89,11 +91,11 @@ export function Sims4CatalogPanel({
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageItems = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
-  const activeIndex = filtered.findIndex(clip => clip.name === activeClipName);
+  const activeIndex = filtered.findIndex(clip => sims4CatalogClipKey(clip) === activeClipKey);
 
   useLayoutEffect(() => {
     if (activeIndex >= 0) setPage(Math.floor(activeIndex / PAGE_SIZE));
-  }, [activeClipName, activeIndex]);
+  }, [activeClipKey, activeIndex]);
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -103,7 +105,7 @@ export function Sims4CatalogPanel({
     const item = row.getBoundingClientRect();
     if (item.top < area.top) list.scrollTop += item.top - area.top;
     if (item.bottom > area.bottom) list.scrollTop += item.bottom - area.bottom;
-  }, [activeClipName, activeIndex, safePage, loading]);
+  }, [activeClipKey, activeIndex, safePage, loading]);
 
   if (loading) {
     return (
@@ -264,11 +266,12 @@ export function Sims4CatalogPanel({
           </div>
         ) : (
           pageItems.map((clip) => {
-            const active = activeClipName === clip.name;
+            const key = sims4CatalogClipKey(clip);
+            const active = activeClipKey === key;
             const hasObj = hasObjectForClip ? hasObjectForClip(clip) : false;
             return (
               <button
-                key={clip.name}
+                key={key}
                 ref={active ? activeRowRef : null}
                 aria-current={active ? 'true' : undefined}
                 type="button"

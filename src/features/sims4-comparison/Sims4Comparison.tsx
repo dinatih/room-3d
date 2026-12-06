@@ -1,5 +1,5 @@
 import { Sims4SourceFilter } from './Sims4SourceFilter';
-import { useWickedWhimsLoops, type LocalDuoScene } from './wickedWhimsScenes';
+import { useWickedWhimsLoops } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -48,6 +48,7 @@ import {
   getSims4CacheOutfitUrl,
   resolveSims4DuoPartnerClip,
   resolveSims4ObjectCategory,
+  sims4CatalogClipKey,
   sims4ClipToProjectAnimId,
   type Sims4CatalogClip,
   type Sims4Category,
@@ -313,6 +314,13 @@ function ComparisonActors({
   );
 }
 
+interface ComparisonPartner {
+  id: string | number;
+  asset: string;
+  position: [number, number, number];
+  yaw: number;
+}
+
 function StudioCardBody({
   model,
   instanceId,
@@ -322,17 +330,15 @@ function StudioCardBody({
   haircut = 'original',
   useNativeHead = false,
   partnerModel,
-  partnerAnim,
-  duoDistanceCm = 55,
-  duoHasObject = false,
-  bedPlacement,
+  partners,
+  leadPosition,
+  leadYaw,
   bedSurface,
   cuddleActive,
   cuddle,
   objectKey = null,
   objectScale = 100,
   clothing,
-  importedScene,
   simsSkins,
   simsPartner,
 }: {
@@ -344,20 +350,18 @@ function StudioCardBody({
   haircut?: string;
   useNativeHead?: boolean;
   partnerModel?: CharacterConfig | null;
-  partnerAnim?: string | null;
-  duoDistanceCm?: number;
-  duoHasObject?: boolean;
-  bedPlacement: { centerX: number; leadX: number; z: number };
+  partners: ComparisonPartner[];
+  leadPosition: [number, number, number];
+  leadYaw: number;
   bedSurface: Sims4BedSurface | null;
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
   objectKey?: string | null;
   objectScale?: number;
   clothing?: PreviewOutfit;
-  importedScene?: LocalDuoScene;
   simsSkins?: { x: string; y: string };
   simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
-    'glbPath' | 'animationName' | 'playing' | 'speed' | 'seekTime' | 'seekVersion' | 'showSkeleton'>;
+    'glbPath' | 'playing' | 'speed' | 'seekTime' | 'seekVersion' | 'showSkeleton'>;
 }) {
   const nativeOutfit = model.id === 'native' && !simsSkins;
   const outfit = useMemo<PreviewOutfit>(
@@ -371,16 +375,6 @@ function StudioCardBody({
     }),
     [wireframe, clothing, nativeOutfit]
   );
-
-  const isDuo = Boolean(simsPartner || (partnerModel && partnerAnim));
-  const separateDuo = isDuo && !duoHasObject;
-  const leadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
-    ? [0, 0, -duoDistanceCm / 2]
-    : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
-  const partnerPos: [number, number, number] = importedScene?.actors[1]?.position ?? (separateDuo
-    ? [0, 0, duoDistanceCm / 2]
-    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z]);
-  const partnerRotY = importedScene?.actors[1]?.yaw ?? (separateDuo ? Math.PI : 0);
 
   return (
     <NavigationEnabledContext.Provider value={false}>
@@ -408,55 +402,55 @@ function StudioCardBody({
                   previewHaircut={haircut}
                   previewHairColor="naturel"
                   useNativeHead={useNativeHead}
-                  previewPosition={leadPos}
-                  previewRotationY={importedScene?.actors[0].yaw ?? 0}
+                  previewPosition={leadPosition}
+                  previewRotationY={leadYaw}
                 />
               </Sims4BedSupport>
-              {simsPartner ? (
-                <Sims4BedSupport surface={bedSurface}>
-                  <Sims4ReferenceCharacter
-                    {...simsPartner}
-                    animationName={register ? null : simsPartner.animationName}
-                    previewRig={register?.y}
-                    previewPlayback={playback}
-                    position={partnerPos}
-                    rotationY={partnerRotY}
-                    wireframe={wireframe}
-                    breastPhysics={false}
-                  />
+              {partners.map((actor, index) => (
+                <Sims4BedSupport key={actor.id} surface={bedSurface}>
+                  {simsPartner ? (
+                    <Sims4ReferenceCharacter
+                      {...simsPartner}
+                      animationName={register && index === 0 ? null : actor.asset}
+                      previewRig={index === 0 ? register?.y : undefined}
+                      previewPlayback={playback}
+                      position={actor.position}
+                      rotationY={actor.yaw}
+                      wireframe={wireframe}
+                      breastPhysics={false}
+                    />
+                  ) : partnerModel && (
+                    <Character
+                      id={partnerModel.id}
+                      variant={partnerModel.variant}
+                      name={partnerModel.name}
+                      modelPath={partnerModel.path}
+                      isLara={!simsSkins && partnerModel.isLara !== false}
+                      targetHeight={partnerModel.height}
+                      isActive={false}
+                      isPreview
+                      isGridPartner
+                      instanceId={`${instanceId}-partner-${partnerModel.id}-${actor.id}`}
+                      characterAnim={register && index === 0 ? undefined : getSims4CacheMixamoPath(actor.asset, true)}
+                      previewRig={index === 0 ? register?.y : undefined}
+                      renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.y} rig={rig} wireframe={wireframe} />)}
+                      previewPlayback={playback}
+                      previewOutfit={outfit}
+                      previewHaircut={
+                        partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                          ? 'hair_lara_native'
+                          : 'original'
+                      }
+                      previewHairColor="naturel"
+                      useNativeHead={
+                        partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                      }
+                      previewPosition={actor.position}
+                      previewRotationY={actor.yaw}
+                    />
+                  )}
                 </Sims4BedSupport>
-              ) : partnerModel && partnerAnim && (
-                <Sims4BedSupport surface={bedSurface}>
-                  <Character
-                    id={partnerModel.id}
-                    variant={partnerModel.variant}
-                    name={partnerModel.name}
-                    modelPath={partnerModel.path}
-                    isLara={!simsSkins && partnerModel.isLara !== false}
-                    targetHeight={partnerModel.height}
-                    isActive={false}
-                    isPreview
-                    isGridPartner
-                    instanceId={`${instanceId}-partner-${partnerModel.id}`}
-                    characterAnim={register ? undefined : partnerAnim}
-                    previewRig={register?.y}
-                    renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.y} rig={rig} wireframe={wireframe} />)}
-                    previewPlayback={playback}
-                    previewOutfit={outfit}
-                    previewHaircut={
-                      partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
-                        ? 'hair_lara_native'
-                        : 'original'
-                    }
-                    previewHairColor="naturel"
-                    useNativeHead={
-                      partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
-                    }
-                    previewPosition={partnerPos}
-                    previewRotationY={partnerRotY}
-                  />
-                </Sims4BedSupport>
-              )}
+              ))}
               {!cuddle?.pose && objectKey && (
                 <Sims4ObjectProp
                   objectKey={objectKey}
@@ -526,7 +520,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     [sourceDuoLoops, duoCategory]
   );
   const importedClips = useMemo(() => imported.loops.map(loop => loop.x), [imported.loops]);
-  const selectedLoop = (duoPage ? allDuoLoops : imported.loops).find(loop => loop.x.name === simsAnim);
+  const activeClipKey = catalogClip ? sims4CatalogClipKey(catalogClip) : simsAnim;
+  const selectedLoop = (duoPage ? allDuoLoops : imported.loops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
@@ -638,11 +633,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     return resolveSims4DuoPartnerClip(simsAnim, (name) => catalogState.clipNames.has(name));
   }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames]);
 
-  const partnerProjectAnim = useMemo(
-    () => (partnerSimsAnim ? getSims4CacheMixamoPath(partnerSimsAnim, true) : null),
-    [partnerSimsAnim]
-  );
-
   // Match active a2o_ or object-based a2a_ (e.g. a2a_bed_*) category strictly inside Sims4Comparison
   const activeObjectCategory = useMemo(
     () => importedScene
@@ -692,10 +682,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
     ? [0, 0, -duoDistanceCm / 2]
     : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
-  const simsPartnerPos: [number, number, number] = importedScene?.actors[1]?.position ?? (separateDuo
+  const simsPartnerPos: [number, number, number] = separateDuo
     ? [0, 0, duoDistanceCm / 2]
-    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z]);
-  const simsPartnerRotY = importedScene?.actors[1]?.yaw ?? (separateDuo ? Math.PI : 0);
+    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
+  const simsLeadYaw = importedScene?.actors[0].yaw ?? 0;
+  const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
+    ? importedScene.actors.slice(1)
+    : [{ id: 'y', asset: partnerSimsAnim, position: simsPartnerPos, yaw: separateDuo ? Math.PI : 0 }];
 
   const hasObjectForCatalogClip = useCallback(
     (clip: Sims4CatalogClip) => Boolean(resolveSims4ObjectCategory(clip.name, clip, objectsIndex)),
@@ -784,7 +777,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       }
       if (sourceMode === 'catalog') {
         if (filteredCatalogClips.length === 0) return;
-        const index = filteredCatalogClips.findIndex((clip) => clip.name === simsAnim);
+        const index = filteredCatalogClips.findIndex(clip => sims4CatalogClipKey(clip) === activeClipKey);
         const next = index < 0 ? (delta > 0 ? 0 : filteredCatalogClips.length - 1)
           : (index + delta + filteredCatalogClips.length) % filteredCatalogClips.length;
         handleSelectCatalogClip(filteredCatalogClips[next]);
@@ -796,7 +789,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       const nextIdx = (idx + delta + list.length) % list.length;
       handleSelectSimsAnim(list[nextIdx].name);
     },
-    [duoPage, selectedLoop, duoLoops, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, simsAnim, handleSelectCatalogClip, handleSelectSimsAnim]
+    [duoPage, selectedLoop, duoLoops, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, activeClipKey, simsAnim, handleSelectCatalogClip, handleSelectSimsAnim]
   );
 
   const handleSeek = useCallback(
@@ -1071,7 +1064,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 speed={speed}
                 seekTime={seekState.time}
                 seekVersion={seekState.version}
-                rotationY={importedScene?.actors[0].yaw ?? 0}
+                rotationY={simsLeadYaw}
                 position={simsLeadPos}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
@@ -1080,18 +1073,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 previewPlayback={projectPlayback}
               />
             </Sims4BedSupport>
-            {partnerSimsAnim && (
-              <Sims4BedSupport surface={contactSurface}>
+            {simsPartners.map((actor, index) => (
+              <Sims4BedSupport key={actor.id} surface={contactSurface}>
                 <Sims4ReferenceCharacter
                   glbPath={partnerGlbPath}
-                  animationName={register ? null : partnerSimsAnim}
-                  previewRig={register?.y}
+                  animationName={register && index === 0 ? null : actor.asset}
+                  previewRig={index === 0 ? register?.y : undefined}
                   playing={playing}
                   speed={speed}
                   seekTime={seekState.time}
                   seekVersion={seekState.version}
-                  position={simsPartnerPos}
-                  rotationY={simsPartnerRotY}
+                  position={actor.position}
+                  rotationY={actor.yaw}
                   wireframe={wireframe}
                   showSkeleton={showSkeleton}
                   breastPhysics={breastPhysics}
@@ -1099,7 +1092,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   previewPlayback={projectPlayback}
                 />
               </Sims4BedSupport>
-            )}
+            ))}
             {!cuddle.active && visibleObjectKey && (
               <Sims4ObjectProp
                 objectKey={visibleObjectKey}
@@ -1177,7 +1170,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                       setDuoCategory('all');
                     }} />
                     <Sims4DuoPicker loops={duoLoops} categories={duoCategories} category={duoCategory}
-                      activeClip={simsAnim} onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
+                      activeClipKey={activeClipKey} onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
                   </>
               ) : <>
               <div className="btn-group btn-group-sm w-100" role="group" aria-label="Source Sims 4">
@@ -1257,7 +1250,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   initialPrefix="all"
                   importedClips={importedClips}
                   listMaxHeight="32vh"
-                  activeClipName={simsAnim}
+                  activeClipKey={activeClipKey}
                   hasObjectForClip={hasObjectForCatalogClip}
                   onSelectClip={handleSelectCatalogClip}
                   onFilteredClipsChange={setFilteredCatalogClips}
@@ -1398,7 +1391,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     />
                     Poitrine riggée
                   </label>
-                  <label className="form-check-label d-inline-flex align-items-center gap-1" title="Appeler un second personnage pour les animations duo (a2a_)">
+                  <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les partenaires des animations à plusieurs">
                     <input
                       type="checkbox"
                       className="form-check-input mt-0"
@@ -1406,7 +1399,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                       disabled={cuddle.active}
                       onChange={(e) => setShowDuoPartner(e.target.checked)}
                     />
-                    Duo (a2a_)
+                    Duo / groupe (a2a_)
                   </label>
                 </>}
                 <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
@@ -1482,7 +1475,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               {partnerSimsAnim && (
                 <div className="row g-2 pt-2 border-top align-items-center">
                   <div className="col-6">
-                    <label className="form-label small mb-1 fw-semibold">Partenaire Duo (Studio/MHA)</label>
+                    <label className="form-label small mb-1 fw-semibold">Modèle des partenaires (Studio/MHA)</label>
                     <select
                       className="form-select form-select-sm"
                       value={duoPartnerCharId}
@@ -1495,7 +1488,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                       ))}
                     </select>
                   </div>
-                  {!(duoPage && duoUsesSharedObject) && (
+                  {!importedScene && !(duoPage && duoUsesSharedObject) && (
                     <div className="col-6">
                       <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
                         <span>Écart duo</span>
@@ -1559,7 +1552,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                       speed={speed}
                       seekTime={seekState.time}
                       seekVersion={seekState.version}
-                      rotationY={importedScene?.actors[0].yaw ?? 0}
+                      rotationY={simsLeadYaw}
                       position={simsLeadPos}
                       wireframe={wireframe}
                       showSkeleton={showSkeleton}
@@ -1575,27 +1568,28 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                       onError={setLoadError}
                     />
                   </Sims4BedSupport>
-                  {partnerSimsAnim && (
-                    <Sims4BedSupport surface={contactSurface}>
+                  {simsPartners.map((actor, index) => (
+                    <Sims4BedSupport key={actor.id} surface={contactSurface}>
                       <Sims4ReferenceCharacter
                         glbPath={SIMS4_GLB_PATH}
                         redMannequin
-                        animationName={register ? null : partnerSimsAnim}
-                        previewRig={register?.y}
+                        animationName={register && index === 0 ? null : actor.asset}
+                        previewRig={index === 0 ? register?.y : undefined}
                         playing={playing}
                         speed={speed}
                         seekTime={seekState.time}
                         seekVersion={seekState.version}
-                        position={simsPartnerPos}
-                        rotationY={simsPartnerRotY}
+                        position={actor.position}
+                        rotationY={actor.yaw}
                         wireframe={wireframe}
                         showSkeleton={showSkeleton}
                         breastPhysics={false}
                         previewPlayback={projectPlayback}
-                        onPoseSample={setPartnerPoseSample}
+                        onPoseSample={index === 0 ? setPartnerPoseSample : undefined}
+                        onError={setLoadError}
                       />
                     </Sims4BedSupport>
-                  )}
+                  ))}
                   {!cuddle.active && visibleObjectKey && (
                     <Sims4ObjectProp
                       objectKey={visibleObjectKey}
@@ -1645,12 +1639,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 useNativeHead={
                   projectChar.id === LARA_ASTRA.id || projectChar.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
                 }
-                partnerModel={partnerProjectAnim ? duoPartnerChar : null}
-                partnerAnim={partnerProjectAnim}
-                duoDistanceCm={duoDistanceCm}
-                importedScene={importedScene}
-                duoHasObject={duoUsesSharedObject}
-                bedPlacement={bedPlacement}
+                partnerModel={duoPartnerChar}
+                partners={simsPartners}
+                leadPosition={simsLeadPos}
+                leadYaw={simsLeadYaw}
                 bedSurface={contactSurface}
                 cuddleActive={cuddle.active}
                 cuddle={cuddle.interaction}
@@ -1682,12 +1674,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   wireframe={wireframe}
                   haircut="hair_lara_native"
                   useNativeHead
-                  partnerModel={partnerProjectAnim ? duoPartnerChar : null}
-                  partnerAnim={partnerProjectAnim}
-                  duoDistanceCm={duoDistanceCm}
-                  importedScene={importedScene}
-                  duoHasObject={duoUsesSharedObject}
-                  bedPlacement={bedPlacement}
+                  partnerModel={duoPartnerChar}
+                  partners={simsPartners}
+                  leadPosition={simsLeadPos}
+                  leadYaw={simsLeadYaw}
                   bedSurface={contactSurface}
                   cuddleActive={cuddle.active}
                   cuddle={cuddle.interaction}
@@ -1697,7 +1687,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               </ComparisonCard>
             ))}
 
-            {duoPage && partnerSimsAnim && partnerProjectAnim && [false, true].map(mixed => {
+            {duoPage && simsPartners.length > 0 && [false, true].map(mixed => {
               const native = CHARACTERS[0];
               const variant = SIMS4_REAL_VARIANTS[0];
               const outfit = nudeMode ? activeSimsOutfit : partnerOutfit;
@@ -1726,17 +1716,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     wireframe={wireframe}
                     clothing={activeLaraClothing}
                     partnerModel={mixed ? null : native}
-                    partnerAnim={partnerProjectAnim}
+                    partners={simsPartners}
+                    leadPosition={simsLeadPos}
+                    leadYaw={simsLeadYaw}
                     simsSkins={mixed ? undefined : { x: simsX, y: simsY }}
                     simsPartner={mixed ? {
                       glbPath: simsY,
-                      animationName: partnerSimsAnim,
                       playing, speed, seekTime: seekState.time, seekVersion: seekState.version, showSkeleton: false,
                     } : undefined}
-                    duoDistanceCm={duoDistanceCm}
-                    importedScene={importedScene}
-                    duoHasObject={duoUsesSharedObject}
-                    bedPlacement={bedPlacement}
                     bedSurface={contactSurface}
                     cuddleActive={cuddle.active}
                     cuddle={cuddle.interaction}
@@ -1825,9 +1812,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   Objet : {activeObjectEntry.name}
                 </span>
               )}
-              {partnerSimsAnim && (
-                <span className="badge text-bg-danger font-monospace text-wrap" title="Animation partenaire a2a_ chargée face à face">
-                  Duo : ↔ {partnerSimsAnim}
+              {simsPartners.length > 0 && (
+                <span className="badge text-bg-danger font-monospace text-wrap">
+                  {importedScene ? `${simsPartners.length + 1} personnages` : `Duo · ↔ ${partnerSimsAnim}`}
                 </span>
               )}
               <span className="badge text-bg-success font-monospace text-wrap">
