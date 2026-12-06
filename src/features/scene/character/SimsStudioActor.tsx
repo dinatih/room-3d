@@ -7,6 +7,7 @@ import { bindStudioSkinToAurig } from '../../sims4-comparison/bindStudioSkinToAu
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { CHARACTERS } from '../characterConfig';
 import { cameraState } from '../cameraState';
+import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
@@ -96,9 +97,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     const body = bodyRef.current;
     const walkClip = animations.find(clip => clip.name === WALK);
     const idleClip = animations.find(clip => clip.name === IDLE);
-    const head = driver.getObjectByName('b__Head__');
-    const chest = driver.getObjectByName('b__Spine2__');
-    if (!walkClip || !idleClip || !head || !chest) throw new Error(`Rig Studio incomplet pour ${label}`);
+    if (!walkClip || !idleClip) throw new Error(`Clips de locomotion manquants pour ${label}`);
     const objectContacts = bindObjectContacts(world, driver, body);
     const show = (point: Vector3 | null, target: Vector3) => {
       markers.current.visible = true;
@@ -106,8 +105,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       if (point) markers.current.children[0].position.copy(point);
       markers.current.children[1].position.copy(target);
     };
-    const camera = { eyes: new Vector3(), forward: new Vector3(), radius: source.height / 2 };
-    const chestPosition = new Vector3();
+    const camera = bindSimsCamera(id, driver, body, source.height);
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
     const hugActions = new Map(hugAssets.map(({ animations: [clip] }) => [clip.name, mixer.clipAction(clip)]));
@@ -374,12 +372,6 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
         sleeping = true;
       }
     };
-    const publishCamera = () => {
-      if (!body.visible) return;
-      head.getWorldPosition(camera.eyes).lerp(chest.getWorldPosition(chestPosition), 0.5);
-      camera.forward.set(Math.sin(body.rotation.y), 0, Math.cos(body.rotation.y));
-      cameraState.animalViews[id] = camera;
-    };
     const advance = tick.current;
     tick.current = delta => {
       objectContacts.restore();
@@ -390,7 +382,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
         objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined);
       }
       pose.update();
-      publishCamera();
+      camera.update();
     };
     invalidate();
     return () => {
@@ -405,7 +397,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       resetAgentDeployment(id);
       removeAgentProfile(id);
       delete cameraState.positions[id];
-      delete cameraState.animalViews[id];
+      camera.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };

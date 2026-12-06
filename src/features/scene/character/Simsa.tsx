@@ -11,6 +11,7 @@ import { furnitureObstacles, getAgentProfile, removeAgentProfile, setAgentProfil
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { cameraState } from '../cameraState';
+import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
 import { glbLocalBBox } from '../glbUtils';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
@@ -85,20 +86,6 @@ function measureSimHeight(rig: Object3D, scale: number) {
   // Apply the world scale to the skin matrices before measuring the navigation profile.
   rig.updateMatrixWorld(true);
   return height;
-}
-
-function bindFollowView(id: string, rig: Object3D, body: Group, height: number) {
-  const head = rig.getObjectByName('b__Head__');
-  const chest = rig.getObjectByName('b__Spine2__');
-  if (!head || !chest) throw new Error(`Repères de caméra auRig introuvables pour ${id}`);
-  const chestPosition = new Vector3();
-  const view = { eyes: new Vector3(), forward: new Vector3(), radius: height / 2 };
-  return () => {
-    if (!body.visible) return;
-    head.getWorldPosition(view.eyes).lerp(chest.getWorldPosition(chestPosition), 0.5);
-    view.forward.set(Math.sin(body.rotation.y), 0, Math.cos(body.rotation.y));
-    cameraState.animalViews[id] = view;
-  };
 }
 
 export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, onCommandPhase, onNeeds, furnitureContacts, duoScenes, furnitureQueue }: {
@@ -183,8 +170,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     };
     const objectContacts = bindObjectContacts(world, scene, body);
     const partnerObjectContacts = bindObjectContacts(world, lara, partnerBody);
-    const updateFollow = bindFollowView(ID, scene, body, height);
-    const updatePartnerFollow = bindFollowView(PARTNER_ID, lara, partnerBody, partnerHeight);
+    const simsaCamera = bindSimsCamera(ID, scene, body, height);
+    const laraCamera = bindSimsCamera(PARTNER_ID, lara, partnerBody, partnerHeight);
     const partnerTransform = hugPartnerTransform(hugData);
     const up = new Vector3(0, 1, 0);
     let hugTime: number | null = null;
@@ -840,8 +827,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         debug && debugActor === PARTNER_ID ? showFurnitureContact : undefined);
       simsaMealProps.current = getMealProps(ID, active);
       laraMealProps.current = getMealProps(PARTNER_ID, partnerActive);
-      updateFollow();
-      updatePartnerFollow();
+      simsaCamera.update();
+      laraCamera.update();
     };
     invalidate();
 
@@ -870,8 +857,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       delete cameraState.positions[ID];
       removeAgentProfile(PARTNER_ID);
       delete cameraState.positions[PARTNER_ID];
-      delete cameraState.animalViews[ID];
-      delete cameraState.animalViews[PARTNER_ID];
+      simsaCamera.dispose();
+      laraCamera.dispose();
       partnerBody.visible = false;
       partnerMixer.stopAllAction();
       partnerMixer.uncacheRoot(lara);

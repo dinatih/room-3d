@@ -116,7 +116,6 @@ export function useCameraShortcuts({
       document.dispatchEvent(new CustomEvent('camera-arrow-keys', { detail: allKeys }));
     };
     const chooseFollow = (x: number, z: number, mode: 'follow' | 'fpv' = 'follow') => {
-      if (mode === 'fpv' && isSimsCameraSubject(cameraState.animalTarget)) return;
       const pilot = cameraState.animalTarget === 'drone' && mode === 'fpv';
       if (pilot) {
         const view = cameraState.animalViews.drone;
@@ -124,7 +123,6 @@ export function useCameraShortcuts({
         droneInput.pitch = Math.asin(view.forward.y);
       }
       useDroneControlStore.getState().setPiloting(pilot);
-      useSceneStore.getState().setArrowControl(mode === 'fpv' ? 'character' : 'camera');
       enterFollow(x, z, mode);
     };
     const releaseControls = () => {
@@ -286,6 +284,7 @@ export function useCameraShortcuts({
       if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?') {
         e.preventDefault();
         if (e.repeat) return;
+        if (isSimsCameraSubject(cameraState.animalTarget)) return;
         const store = useSceneStore.getState();
         store.setArrowControl(store.arrowControl === 'character' ? 'camera' : 'character');
         return;
@@ -541,6 +540,7 @@ export function useCameraShortcuts({
 
     const onDirectionInput = (event: Event) => {
       const { key, pressed } = (event as CustomEvent<{ key: string; pressed: boolean }>).detail;
+      if (isSimsCameraSubject(cameraState.animalTarget) && (modeRef.current === 'fpv' || key.startsWith('character:'))) return;
       if (cameraState.animalTarget && key.startsWith('character:') && !planeModeRef.current && !cameraState.isIntroRunning) {
         setSubjectInput(cameraState.animalTarget, key, pressed);
       }

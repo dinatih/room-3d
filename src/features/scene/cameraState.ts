@@ -6,6 +6,9 @@
 import { CHARACTERS, parseUrlActiveCharacter } from './characterConfig';
 import { parseUrlCameraMode } from './camera/cameraUrlParams';
 
+type CameraVector = { x: number; y: number; z: number };
+type CameraPose = { eyes: CameraVector; forward: CameraVector; up?: CameraVector };
+
 type CameraMode = 'orbit' | 'follow' | 'fpv' | 'top' | 'plane' | 'iso';
 
 const initialChar = parseUrlActiveCharacter() || CHARACTERS[0];
@@ -14,7 +17,7 @@ export const cameraState = {
   mode: parseUrlCameraMode() as CameraMode,
   /** Animal observé, indépendant du personnage humain actif. */
   animalTarget: null as string | null,
-  animalViews: {} as Record<string, { eyes: { x: number; y: number; z: number }; forward: { x: number; y: number; z: number }; radius: number; up?: { x: number; y: number; z: number } }>,
+  animalViews: {} as Record<string, CameraPose & { radius: number; fpv?: CameraPose }>,
   /** Vue placée dans les yeux : tête masquée en caméra principale, visible dans les miroirs. */
   isFirstPersonView(): boolean {
     return (this.mode === 'fpv' && !this.animalTarget) || this.isXR || (this.mode === 'plane' && this.planeViewMode === 'character');

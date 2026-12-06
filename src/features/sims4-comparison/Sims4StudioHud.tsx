@@ -13,7 +13,8 @@ import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type Furnitur
 import { defaultSimsPartner } from '../scene/character/simsDuoScenes';
 import './Sims4StudioHud.scss';
 
-const SIMS = [['simsa', 'Simsa'], ['lara-sim', 'Lara Sim'], ...EXTRA_SIMS.map(({ id, label }) => [id, label] as const)] as const;
+const MAIN_SIMS = [['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const;
+const SIMS = [...MAIN_SIMS, ...EXTRA_SIMS.map(({ id, label }) => [id, label] as const)] as const;
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
 const STATUS_LABELS: Record<SimsaStatus, string> = {
@@ -60,6 +61,23 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   dishes: 'Fait la vaisselle',
 };
 
+const CAMERA_MODES = [['follow', 'Suivre'], ['fpv', 'FPV']] as const;
+
+function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: string; loading: boolean }) {
+  const activeMode = useSceneStore(state => state.cameraTarget === id ? state.cameraMode : null);
+  return (
+    <div className="btn-group btn-group-sm" role="group" aria-label={`Caméra de ${label}`}>
+      {CAMERA_MODES.map(([mode, title]) => (
+        <button key={mode} type="button" className={`btn ${activeMode === mode ? 'btn-light' : 'btn-outline-light'}`}
+          disabled={loading} aria-pressed={activeMode === mode} onClick={() => {
+            if (activeMode === mode) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
+            else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id, mode } }));
+          }}>{title} {label}</button>
+      ))}
+    </div>
+  );
+}
+
 export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
   status: SimsaStatus;
   hugPending: boolean;
@@ -84,7 +102,6 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   const [guest, setGuest] = useState<StudioSimId>('lara-sim');
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const busy = hugPending || status === 'loading' || status === 'hugging';
-  const followed = useSceneStore(state => state.cameraMode === 'follow' ? state.cameraTarget : null);
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip);
   return (
     <section
@@ -98,15 +115,9 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
         </div>
         <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim" />
       </header>
-      <div className="btn-group btn-group-sm" role="group" aria-label="Suivi caméra">
-        {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
-          <button key={id} type="button" className={`btn ${followed === id ? 'btn-light' : 'btn-outline-light'}`}
-            disabled={status === 'loading'} aria-pressed={followed === id} onClick={() => {
-              if (followed === id) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
-              else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: id }));
-            }}>Suivre {label}</button>
-        ))}
-      </div>
+      {MAIN_SIMS.map(([id, label]) => (
+        <SimsCameraButtons key={id} id={id} label={label} loading={status === 'loading'} />
+      ))}
       <button type="button" className="btn btn-sm btn-outline-light" onClick={onHug} disabled={editing || status === 'loading' || status === 'hugging'}>
         {hugPending ? 'Annuler le rendez-vous' : 'Câlin au jardin'}
       </button>
@@ -118,11 +129,7 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
         <summary className="text-light user-select-none">Lara Native et mannequin</summary>
         <div className="d-grid gap-1 mt-2">
           {EXTRA_SIMS.map(({ id, label }) => (
-            <button type="button" className="btn btn-sm btn-outline-light" key={id} aria-label={`Suivre ${label}`} aria-pressed={followed === id}
-              onClick={() => {
-                if (followed === id) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
-                else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: id }));
-              }}>Suivre {label}</button>
+            <SimsCameraButtons key={id} id={id} label={label} loading={status === 'loading'} />
           ))}
         </div>
       </details>

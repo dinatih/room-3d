@@ -187,11 +187,12 @@ export function updateUrlCameraTarget(target: CameraTarget | null) {
 export function parseUrlArrowControl(): ArrowControl {
   const raw = typeof window === 'undefined' ? null : getUrlParams().get('arrowControl');
   if (raw !== null && raw !== 'camera' && raw !== 'character') throw new Error(`Contrôle des flèches inconnu : ${raw}`);
+  if (isSimsCameraSubject(parseUrlCameraTarget())) return 'camera';
   return parseUrlCameraMode() === 'fpv' ? 'character' : raw ?? 'camera';
 }
 
 export function updateUrlArrowControl(control: ArrowControl) {
-  const defaultControl = parseUrlCameraMode() === 'fpv' ? 'character' : 'camera';
+  const defaultControl = parseUrlCameraMode() === 'fpv' && !isSimsCameraSubject(parseUrlCameraTarget()) ? 'character' : 'camera';
   writeUrl(params => {
     if (control === defaultControl) params.delete('arrowControl');
     else params.set('arrowControl', control);
@@ -245,7 +246,6 @@ export function parseUrlCameraMode(): CameraMode {
 
   const params = getUrlParams();
   const target = parseUrlCameraTarget();
-  if (isSimsCameraSubject(target)) return 'follow';
 
   if (params.has('fpv')) {
     const val = params.get('fpv')?.trim().toLowerCase();
@@ -257,6 +257,7 @@ export function parseUrlCameraMode(): CameraMode {
     if (!['0', 'false', 'no', 'off'].includes(val ?? '')) return 'follow';
   }
 
+  if (isSimsCameraSubject(target)) return 'follow';
   if ((target && !resolveCameraSubject(target)) || posParsed?.type === 'angle' || parseUrlCameraProjection() === 'ortho' || parseUrlCameraMovement() === 'orbit') return 'orbit';
   if (!target && params.get('sims4') === '1') return 'orbit';
   return 'fpv';
@@ -274,7 +275,7 @@ export function updateUrlCameraMode(mode: CameraMode, target: CameraTarget | nul
     else params.delete('target');
     if (mode === 'fpv') {
       for (const key of ['cameraPos', 'cameraElevation', 'projection', 'cameraMovement']) params.delete(key);
-      if (value && !subject) params.set('fpv', '1');
+      if (value && (!subject || isSimsCameraSubject(subject))) params.set('fpv', '1');
     } else if (mode === 'follow') params.set('follow', '1');
     else {
       if (!value) params.set('target', 'studio');
