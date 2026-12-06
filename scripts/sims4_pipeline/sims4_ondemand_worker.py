@@ -37,9 +37,15 @@ from sims4_asm import BED_NAME, extract_cuddle, extract_friendly_hug, load_bed_r
 from sims4_domestic import extract_domestic
 from export_sims4_mixamo_clips import (
     build_canonical_mixamo_rest,
+    qinv,
+    qmul,
+    qnorm,
+    qrot,
     retarget_clip_to_mixamo,
     sample_quat_track,
     sample_vec_track,
+    vadd,
+    vsub,
     write_mixamo_animation_glb,
 )
 
@@ -65,6 +71,39 @@ def read_dbpf_blob(
     if compression == COMP_ZLIB:
         return zlib.decompress(raw)
     raise ValueError(f"Unsupported DBPF compression 0x{compression:04x} in {rel_pkg}")
+
+
+def keep_initial_reference_frame(clip: Sims4Clip, rig: Sims4Rig) -> None:
+    changes = clip.reference_frame_changes
+    if not changes or any(change.namespace != clip.reference_namespace for change in changes):
+        # A change to another actor or slot needs its transform from the live scene.
+        return
+
+    root_bone = rig.bones[rig.index_by_name["b__ROOT_bind__"]]
+    root = clip.tracks.get(root_bone.name_hash)
+    if root is None:
+        return  # Object and prop clips can have no Sim root track.
+
+    # Keep the preview's starting placement and express each later segment in
+    # the initial frame. Each event supplies an absolute offset in the same namespace.
+    initial_inverse = qinv(qnorm(clip.initial_rotation))
+    offsets = {round(change.time / clip.tick_duration): (
+        qmul(initial_inverse, qnorm(change.rotation)),
+        qrot(initial_inverse, vsub(change.position, clip.initial_position)),
+    ) for change in sorted(changes, key=lambda change: change.time)}
+    original_positions = sorted(root.positions)
+    original_rotations = sorted(root.rotations)
+    offset_rotation = (0.0, 0.0, 0.0, 1.0)
+    offset_position = (0.0, 0.0, 0.0)
+    root.positions = []
+    root.rotations = []
+    for tick in range(clip.tick_count):
+        if tick in offsets:
+            offset_rotation, offset_position = offsets[tick]
+        position = sample_vec_track(original_positions, tick) or root_bone.pos
+        rotation = sample_quat_track(original_rotations, tick) or root_bone.quat
+        root.positions.append((tick, vadd(offset_position, qrot(offset_rotation, position))))
+        root.rotations.append((tick, qmul(offset_rotation, rotation)))
 
 
 def write_aurig_animation_glb(out_path: Path, rig: Sims4Rig, clip: Sims4Clip) -> int:
@@ -309,7 +348,10 @@ def main() -> int:
                     raw_clip = raw_path.read_bytes()
                 else:
                     raw_clip = read_sim_clip(clip_name)
-                clip_obj = parse_clip(raw_clip)
+                comparison = req.get("comparison", False)
+                clip_obj = parse_clip(raw_clip, include_events=comparison)
+                if comparison:
+                    keep_initial_reference_frame(clip_obj, rig)
 
                 if mode == "aurig":
                     nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)

@@ -496,7 +496,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
   const [projectCharId, setProjectCharId] = useState<string>('native');
   const [projectAnim, setProjectAnim] = useState(() => duoPage
-    ? getSims4CacheMixamoPath(DEFAULT_BED_DUO) : sims4ClipToProjectAnimId(DEFAULT_SOLO_CLIP));
+    ? getSims4CacheMixamoPath(DEFAULT_BED_DUO, true) : sims4ClipToProjectAnimId(DEFAULT_SOLO_CLIP));
 
   const [playing, setPlaying] = useState(autoPlay);
   const [speed, setSpeed] = useState<number>(1);
@@ -638,7 +638,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames]);
 
   const partnerProjectAnim = useMemo(
-    () => (partnerSimsAnim ? getSims4CacheMixamoPath(partnerSimsAnim) : null),
+    () => (partnerSimsAnim ? getSims4CacheMixamoPath(partnerSimsAnim, true) : null),
     [partnerSimsAnim]
   );
 
@@ -756,7 +756,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     setSimsAnim(clip.name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
-    setProjectAnim(getSims4CacheMixamoPath(clip.name));
+    setProjectAnim(getSims4CacheMixamoPath(clip.name, true));
   }, []);
 
   const handleDuoSelect = useCallback((loop: Sims4DuoLoop) => {

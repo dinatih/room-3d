@@ -351,6 +351,14 @@ class IKAssignment:
 
 
 @dataclass
+class ReferenceFrameChange:
+    time: float
+    namespace: int
+    rotation: Tuple[float, float, float, float]
+    position: Tuple[float, float, float]
+
+
+@dataclass
 class Sims4Clip:
     name: str
     source_name: str
@@ -363,6 +371,7 @@ class Sims4Clip:
     initial_rotation: Tuple[float, float, float, float] = (0, 0, 0, 1)
     clip_duration: float = 0
     parent_events: List[Tuple[float, int, int, int]] = field(default_factory=list)
+    reference_frame_changes: List[ReferenceFrameChange] = field(default_factory=list)
 
     @property
     def fps(self) -> float:
@@ -465,12 +474,15 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
         for _ in range(uint()):
             chain, slot = struct.unpack_from("<HH", data, pos)
             pos += 4
-            ik_tracks[fnv32(chains[chain]), slot] = IKAssignment(chain, slot, string(), string())
+            namespace, bone = string(), string()
+            if include_ik:
+                ik_tracks[fnv32(chains[chain]), slot] = IKAssignment(chain, slot, namespace, bone)
         metadata = dict(ik_assignments=list(ik_tracks.values()), reference_namespace=reference,
                         initial_rotation=tuple(offset[:4]), initial_position=tuple(offset[4:]),
                         clip_duration=duration)
         if include_events:
             events = []
+            reference_frame_changes = []
             # CLIP wrapper events consist of a type, a payload size and the payload.
             for _ in range(uint()):
                 event_type, size = uint(), uint()
@@ -480,8 +492,16 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
                     if size < 24:
                         raise ValueError(f"{clip_name}: truncated parent event")
                     events.append(struct.unpack_from("<fIII", data, pos + 8))
+                elif event_type == 12:
+                    if size < 44:
+                        raise ValueError(f"{clip_name}: truncated reference frame change")
+                    time, namespace, *transform = struct.unpack_from("<fI7f", data, pos + 8)
+                    reference_frame_changes.append(ReferenceFrameChange(
+                        time, namespace, tuple(transform[:4]), tuple(transform[4:]),
+                    ))
                 pos += size
             metadata["parent_events"] = events
+            metadata["reference_frame_changes"] = reference_frame_changes
 
     for i, ch in enumerate(channels):
         data_off, target_hash, f_off, f_scale, f_cnt, ctype, stype = ch

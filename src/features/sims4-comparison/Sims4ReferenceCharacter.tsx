@@ -8,7 +8,7 @@ import type { PreviewPlayback } from '../scene/character/characterTypes';
 import {
   SIMS4_GLB_PATH,
   SIMS4_REAL_SIM_GLB_PATH,
-  getSims4CacheAurigUrl,
+  getSims4ComparisonAurigUrl,
   type Sims4LoadedInfo,
 } from './sims4Types';
 
@@ -409,7 +409,7 @@ export function Sims4ReferenceCharacter({
     onClipLoadingRef.current?.(true);
     const loader = new GLTFLoader();
     loader.load(
-      getSims4CacheAurigUrl(animationName),
+      getSims4ComparisonAurigUrl(animationName),
       (gltf) => {
         if (cancelled || mixerRef.current !== mixer) return;
         onClipLoadingRef.current?.(false);

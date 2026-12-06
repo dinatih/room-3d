@@ -100,14 +100,14 @@ class Sims4PythonWorker {
     this.readyPromise = null;
   }
 
-  async convert(clip: string, mode: ConversionMode, outPath: string): Promise<number> {
+  async convert(clip: string, mode: ConversionMode, outPath: string, comparison: boolean): Promise<number> {
     await this.ensureStarted();
     const proc = this.proc;
     if (!proc) throw new Error('Sims 4 worker unavailable');
     const id = this.nextId++;
     return new Promise<number>((resolve, reject) => {
       this.jobs.set(id, { resolve, reject });
-      proc.stdin.write(JSON.stringify({ id, clip, mode, out: outPath }) + '\n');
+      proc.stdin.write(JSON.stringify({ id, clip, mode, out: outPath, comparison }) + '\n');
     });
   }
 
@@ -142,7 +142,9 @@ export function sims4AnimationPlugin(): Plugin {
 
       server.middlewares.use(CACHE_PREFIX, async (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-        const urlPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
+        const requestPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
+        const comparison = requestPath.startsWith('comparison/');
+        const urlPath = comparison ? requestPath.slice('comparison/'.length) : requestPath;
         const isCuddleManifest = urlPath === CUDDLE_MANIFEST;
         const isHugManifest = urlPath === HUG_MANIFEST;
         const isDomesticManifest = urlPath === DOMESTIC_MANIFEST;
@@ -151,6 +153,7 @@ export function sims4AnimationPlugin(): Plugin {
         const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath) ?? SAFE_LARA_OUTFIT_FILE_RE.exec(urlPath);
         const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
         const clipMatch = objMatch || outfitMatch ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
+        if (comparison && (isManifest || !clipMatch || wwMatch)) return next();
         if (!isManifest && !objMatch && !outfitMatch && !clipMatch) return next();
 
         const targetKey = objMatch?.[1] ?? outfitMatch?.[1] ?? clipMatch?.[1] ?? urlPath;
@@ -162,7 +165,8 @@ export function sims4AnimationPlugin(): Plugin {
               ? 'aurig'
               : 'mixamo';
         const mixamoCache = targetKey.startsWith('a2a_bed_') ? BED_DUO_CACHE_VERSION : MIXAMO_CACHE_VERSION;
-        const outputDir = mode === 'mixamo' && !wwMatch ? path.join(cacheDir, mixamoCache) : cacheDir;
+        const baseDir = comparison ? path.join(cacheDir, 'comparison') : cacheDir;
+        const outputDir = mode === 'mixamo' && !wwMatch ? path.join(baseDir, mixamoCache) : baseDir;
         const outPath = path.join(outputDir, urlPath);
 
         let cacheHit = false;
@@ -182,7 +186,7 @@ export function sims4AnimationPlugin(): Plugin {
           if (!job) {
             job = (async () => {
               await mkdir(outputDir, { recursive: true });
-              await worker!.convert(targetKey, mode, outPath);
+              await worker!.convert(targetKey, mode, outPath, comparison);
               if (isCuddleManifest) cuddleExtracted = true;
             })().finally(() => {
               inflight.delete(outPath);
