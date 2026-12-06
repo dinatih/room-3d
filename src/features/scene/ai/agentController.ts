@@ -225,17 +225,19 @@ export function createAgentController(
   let route = createRouteState();
   let routeInstruction: AgentInstruction | null = null;
   let navigationError: string | null = null;
+  let navigationStop: { reason: string; label: string; pending: boolean; objectId?: string; slotId?: string } | undefined;
   let diagnosticStop: { reason: string; startedAt: number } | undefined;
   let lastDiagnosticAt = -Infinity, lastProgressAt = performance.now();
   let lastDiagnosticUpdateAt = performance.now();
   let diagnosticX = state.x, diagnosticZ = state.z;
   let diagnosticInstruction: AgentInstruction | undefined;
   const reportNavigationStop = (reason: string, label: string, target: { x: number; z: number }, actorBlockers?: ActorBlockers, pending = false) => {
+    const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex] ?? routeInstruction;
+    const objId = instruction?.smartObjectId ?? claimedSlot?.objectId;
+    navigationStop = { reason, label, pending, objectId: objId, slotId: instruction?.slotId ?? claimedSlot?.slotId };
     const key = `${label}:${reason}`;
     if (navigationError === key && (!NAV_TRACE_ENABLED || diagnosticStop)) return;
     navigationError = key;
-    const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex] ?? routeInstruction;
-    const objId = instruction?.smartObjectId ?? claimedSlot?.objectId;
     if (NAV_TRACE_ENABLED) {
       diagnosticStop ??= { reason, startedAt: performance.now() };
       devLog({ tag: _characterId, category: 'nav', action: 'nav_stop', data: {
@@ -2086,6 +2088,7 @@ export function createAgentController(
   };
 
   const update = (dt: number): AgentState => {
+    navigationStop = undefined;
     if (hasLife && dt === 0) { activeLifeDances.delete(_characterId); activeLifeMeals.delete(_characterId); setAgentVelocity(_characterId, null); return state; }
     const { x, z } = state;
     const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
@@ -2279,6 +2282,12 @@ export function createAgentController(
     },
     update, setPosition, setRotation, hasPendingDynamicTask, getStatus, getInteractionEquipment, getPostureAnimations, setPostureDistance, reportAnimationPlayback, connect,
     get state() { return state; },
+    get navigationStop() { return navigationStop; },
+    get currentObject() {
+      const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
+      const id = instruction?.smartObjectId;
+      return id ? { id, label: SMART_OBJECTS[id]?.name ?? id, slotId: instruction.slotId } : undefined;
+    },
     get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },
     configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void; landingAnim: string }) {

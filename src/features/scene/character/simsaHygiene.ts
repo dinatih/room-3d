@@ -43,6 +43,15 @@ export function hygieneResource(activity: HygieneActivity) {
   return getSmartObject(object)?.exclusiveGroup ?? object;
 }
 
+export function hygieneTarget(activity: HygieneActivity) {
+  const [id, slotId] = LOCATIONS[activity];
+  const object = getSmartObject(id);
+  const kitchenLabels: Partial<Record<HygieneActivity, string>> = {
+    cleanSink: 'Évier', dishes: 'Évier', prepare: 'Plan de travail', cleanCounter: 'Plan de travail', oven: 'Four',
+  };
+  return { id, slotId, label: kitchenLabels[activity] ?? object?.name ?? id };
+}
+
 export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 

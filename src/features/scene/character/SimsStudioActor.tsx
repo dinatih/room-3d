@@ -19,7 +19,7 @@ import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
-import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, type HygieneActivity } from './simsaHygiene';
+import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
@@ -32,21 +32,23 @@ import { fitPostureTransition } from '../animations/postureTransition';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
 import { SIMS_TABLE, TABLE_SEATS } from '../simsDining';
-import { CHAIR_CLIPS, createNeeds, mealCompletionClip, mealProps, mealResource, mealRoute, MEAL_STEPS, satisfyNeeds, preferredTableSeat, tableRoute, tableSide, tickNeeds, type MealProgress, type Needs } from './simsaLife';
+import { CHAIR_CLIPS, createNeeds, mealCompletionClip, mealProps, mealResource, mealRoute, mealTarget, MEAL_STEPS, satisfyNeeds, preferredTableSeat, tableRoute, tableSide, tickNeeds, type MealProgress, type Needs } from './simsaLife';
 import { isSimsDuo, type SimsCommandPhase, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import { bindSimsDuoActor, duoMealProps, type createSimsDuoScenes } from './simsDuoScenes';
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 
 import { bindObjectContacts } from './simsaObjectContacts';
+import { SIM_LOADING, simsActivity, simsDuoWait, type SimsActivity, type SimsActivityListener } from './simsActivity';
 
 const WALK = 'walk_default';
 const IDLE = 'idle_standing';
 const PAUSE = 3;
 
-export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPhase, onNeeds, duoScenes, furnitureQueue }: {
+export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPhase, onNeeds, onActivity, duoScenes, furnitureQueue }: {
   actor: ExtraSim; furnitureContacts: FurnitureContacts; command?: SimsCommandRequest;
   onCommandPhase: (actor: ExtraSim['id'], request: number, phase: SimsCommandPhase) => void;
+  onActivity: SimsActivityListener;
   onNeeds: (actor: ExtraSim['id'], needs: Needs) => void;
   duoScenes: ReturnType<typeof createSimsDuoScenes>;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
@@ -160,6 +162,8 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       controller.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });
     };
     let active = idle;
+    let activity: SimsActivity = SIM_LOADING;
+    let invitedWait: ReturnType<typeof simsDuoWait> | undefined;
     const needs = createNeeds();
     let elapsed = 0;
     let needsSecond = -1;
@@ -173,7 +177,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       || requested.current.phase === 'cancelling' || requested.current.phase === 'cancelled';
     const publish = (request: SimsCommandRequest, phase: SimsCommandPhase) => onCommandPhase(id, request.id, phase);
     const chores = (activity: HygieneActivity, actor: StudioSimId, wait = false) => furnitureQueue.take(actor,
-      hygieneResource(activity), () => hygieneRoute(activity, actor, Boolean(world.getObjectByName('shower-water'))), wait);
+      hygieneResource(activity), () => hygieneRoute(activity, actor, Boolean(world.getObjectByName('shower-water'))), wait, hygieneTarget(activity));
     const wait = () => configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
     const unregister = duoScenes.register(id, () => {
       const request = requested.current;
@@ -196,7 +200,10 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       } else if (!success || session.kind !== 'mealTogether') publish(session.request, success ? 'done' : 'waiting');
     });
     const invite = (kind: SimsDuoKind, request?: SimsCommandRequest) => {
-      if (!duoScenes.invite(id, kind, hugData, request)) return false;
+      if (!duoScenes.invite(id, kind, hugData, request)) {
+        if (request) invitedWait = simsDuoWait(id);
+        return false;
+      }
       if (request) publish(request, 'running');
       return duo.boundary();
     };
@@ -204,6 +211,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     const choose = () => {
       const phase = simsDayPhase();
       furnitureQueue.release(id);
+      invitedWait = undefined;
       if (duo.boundary()) return;
       if (direct) {
         publish(direct.request, cancel(direct.request) ? 'cancelled' : direct.done ? 'done' : 'waiting');
@@ -249,10 +257,10 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
           if (meal.request) publish(meal.request, 'done');
           meal = undefined;
         } else if (stage === 'eat' && meal.request?.command === 'mealTogether') {
-          if (!invite('mealTogether', meal.request)) wait();
+          if (!invite('mealTogether', meal.request)) { invitedWait = simsDuoWait(id); wait(); }
           return;
         } else {
-          const route = furnitureQueue.take(id, mealResource(stage, id), () => mealRoute(stage, id), true);
+          const route = furnitureQueue.take(id, mealResource(stage, id), () => mealRoute(stage, id), true, mealTarget(stage, id));
           if (route.length) {
             meal.playing = true;
             if (meal.request) publish(meal.request, 'running');
@@ -292,7 +300,10 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       const phase = simsDayPhase();
       elapsed += delta;
       const request = requested.current;
-      if (knownCommand !== request?.id || request?.phase === 'cancelling' || request?.phase === 'cancelled') furnitureQueue.cancel(id);
+      if (knownCommand !== request?.id || request?.phase === 'cancelling' || request?.phase === 'cancelled') {
+        furnitureQueue.cancel(id);
+        invitedWait = undefined;
+      }
       knownCommand = request?.id;
       tickNeeds(needs, delta, phase.night);
       if (Math.floor(elapsed) !== needsSecond) {
@@ -303,6 +314,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
         const frame = domestic.update(delta);
         if (frame) {
           cameraState.positions[id].anim = frame.animation;
+          activity = { status: frame.status };
           return;
         }
         sleeping = false;
@@ -313,14 +325,14 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       if (controller.hasResolvedSpawn && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
         try { choose(); }
         catch (error) {
-          if (error instanceof NavigationPending) return;
+          if (error instanceof NavigationPending) { activity = { status: 'waiting', reason: error.job.description }; return; }
           if (!(error instanceof NavigationBlockedError)) throw error;
           configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
         }
       }
       const { x, z } = controller.state;
       const state = controller.update(delta);
-      if (!controller.hasResolvedSpawn) return;
+      if (!controller.hasResolvedSpawn) { activity = simsActivity('loading', controller); return; }
       const distance = Math.hypot(x - state.x, z - state.z);
       const sceneFrame = duo.frame(state.animation, controller.getStatus() === 'INTERACTING');
       const held = sceneFrame?.time === null;
@@ -363,6 +375,11 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       if (action === rise && finished) needs.rest = 0;
       body.visible = true;
       cameraState.positions[id] = { x: state.x, y: state.y, z: state.z, yaw: body.rotation.y, anim: clip };
+      const status = frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : action === tableSeated ? 'seated'
+        : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
+          : sceneFrame && !held ? 'hugging' : 'waiting');
+      activity = simsActivity(status, controller, held && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
+        : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : undefined);
       props.current = duoMealProps(duo.scene, id, clip) ?? mealProps(meal, active);
       if (state.animation === DOMESTIC_WAIT && plan) {
         body.rotation.y = plan.yaw;
@@ -377,7 +394,9 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       objectContacts.restore();
       markers.current.visible = false;
       const selected = cameraState.animalTarget === id;
-      if (!selected || !controls.current.paused) advance(delta);
+      const frozen = selected && controls.current.paused;
+      if (!frozen) advance(delta);
+      onActivity(id, frozen ? { ...activity, reason: 'Pose figée', navigation: false } : activity);
       if (body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
         objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined);
       }
@@ -387,6 +406,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     invalidate();
     return () => {
       tick.current = null;
+      onActivity(id, SIM_LOADING);
       objectContacts.restore();
       body.visible = false;
       furnitureQueue.cancel(id);
@@ -401,7 +421,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, hugAssets, hugData, hygieneAssets, id, invalidate, label, onCommandPhase, onNeeds, pose, profile, source.height, supportRig, visibleSkin, world, zone]);
+  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, hugAssets, hugData, hygieneAssets, id, invalidate, label, onCommandPhase, onNeeds, onActivity, pose, profile, source.height, supportRig, visibleSkin, world, zone]);
 
   useFrame((_, delta) => { tick.current?.(Math.min(0.1, delta)); }, -1);
   return <>

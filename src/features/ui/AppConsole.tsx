@@ -199,6 +199,7 @@ function useUrlPanelToggle(key: 'minimap' | 'laraLife' | 'perfGraph') {
 
 // ── Composant ──────────────────────────────────────────────────────────────
 export function AppConsole({
+  logActor,
   hidden = false,
   hideUI = false,
   onToggleHideUI,
@@ -207,6 +208,7 @@ export function AppConsole({
   characterMenu,
   actionsMenu,
 }: {
+  logActor?: { id: string; label: string };
   hidden?: boolean;
   hideUI?: boolean;
   onToggleHideUI?: () => void;
@@ -218,6 +220,8 @@ export function AppConsole({
   const isMobile = useIsMobile();
   const activeCharacterId = useSceneStore(state => state.activeCharacterId);
   const activeChar = findCharacter(activeCharacterId);
+  const logActorId = logActor?.id ?? activeCharacterId;
+  const logActorLabel = logActor?.label ?? activeChar?.name ?? activeCharacterId;
   const isIdle = useAppIdle();
 
   const [logs, setLogs] = useState<AppLogEntry[]>(() => [...APP_LOG_HISTORY]);
@@ -281,7 +285,7 @@ export function AppConsole({
   // À l'ouverture, montrer les derniers messages même si le défilement est en pause.
   useLayoutEffect(() => {
     if (logAreaRef.current) logAreaRef.current.scrollTop = logAreaRef.current.scrollHeight;
-  }, [open, hidden, activeCharacterId, filterBubbleOnly]);
+  }, [open, hidden, logActorId, filterBubbleOnly]);
 
   // Auto-scroll du panneau de logs si non en pause
   useEffect(() => {
@@ -325,7 +329,7 @@ export function AppConsole({
   const displayedLogs = useMemo(() => (
     open ? logs.filter(entry => {
       if (filterBubbleOnly) {
-        const activeId = activeCharacterId.toLowerCase();
+        const activeId = logActorId.toLowerCase();
         if (entry.tag.toLowerCase() !== 'system') {
           const tagParts = entry.tag.toLowerCase().split('+').map(s => s.trim());
           const actorMatch = entry.actors.some(a => a.toLowerCase() === activeId) || tagParts.some(t => t === activeId);
@@ -336,7 +340,7 @@ export function AppConsole({
       if (actionFilter && entry.action !== actionFilter) return false;
       return true;
     }) : []
-  ), [open, logs, filterBubbleOnly, activeCharacterId, categoryFilter, actionFilter]);
+  ), [open, logs, filterBubbleOnly, logActorId, categoryFilter, actionFilter]);
   const latestLog = displayedLogs[displayedLogs.length - 1];
   const latestLogTag = latestLog?.tag.split('+').map(part => {
     const character = findCharacter(part.trim());
@@ -515,8 +519,8 @@ export function AppConsole({
                   }}
                   title={
                     filterBubbleOnly
-                      ? `Filtre actif : logs limités à ${activeChar?.name ?? activeCharacterId}`
-                      : `Filtrer les logs pour ${activeChar?.name ?? activeCharacterId}`
+                      ? `Filtre actif : logs limités à ${logActorLabel}`
+                      : `Filtrer les logs pour ${logActorLabel}`
                   }
                 >
                   {filterBubbleOnly ? '✓ Filtré' : 'Filtrer'}
@@ -571,13 +575,13 @@ export function AppConsole({
             {displayedLogs.length === 0 && (
               <div className="text-muted fst-italic py-1 px-1">
                 {filterBubbleOnly
-                  ? `Aucun log pour ${activeChar?.name ?? activeCharacterId}…`
+                  ? `Aucun log pour ${logActorLabel}…`
                   : 'En attente de logs…'}
               </div>
             )}
             {displayedLogs.map((entry, idx) => {
               const tagParts = entry.tag.split('+').map(s => s.trim());
-              const isSoloActiveTag = filterBubbleOnly && tagParts.length === 1 && tagParts[0].toLowerCase() === activeCharacterId.toLowerCase();
+              const isSoloActiveTag = filterBubbleOnly && tagParts.length === 1 && tagParts[0].toLowerCase() === logActorId.toLowerCase();
               return (
                 <div
                   key={`${entry.id}_${idx}`}

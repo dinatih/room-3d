@@ -19,7 +19,7 @@ import { CameraController } from '@features/scene/CameraController';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
 import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, parseUrlCameraSubject, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
-import { isSimsCameraSubject } from './camera/cameraSubjects';
+import { isSimsCameraSubject, selectStudioSim } from './camera/cameraSubjects';
 import type { HugControls } from '../sims4-comparison/sims4Hug';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
@@ -70,13 +70,14 @@ import { HDRI_LIST, getHdriById }  from '@features/scene/hdriConfig';
 import { resetAppIdle, useAppIdle }    from './idleState';
 import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
-import { AppConsole }                 from '@features/ui/AppConsole';
+import { AppConsole, appLog }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands } from './character/simsaCommands';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
-import { EXTRA_SIMS, type StudioSimId } from './character/simsProfiles';
+import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
+import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsDuoScenes } from './character/simsDuoScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
 import type { SimsaStatus } from './character/Simsa';
@@ -566,6 +567,20 @@ export function Studio() {
     || isSimsCameraSubject(parseUrlCameraSubject()));
   const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
+  const observedSim = useSceneStore(selectStudioSim);
+  const [simsActivities, setSimsActivities] = useState<SimsActivities>({});
+  const reportedActivities = useRef<SimsActivities>({});
+  const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
+    if (sameSimsActivity(reportedActivities.current[actor], activity)) return;
+    reportedActivities.current = { ...reportedActivities.current, [actor]: activity };
+    setSimsActivities(reportedActivities.current);
+    // The navigation controller records its own stops and resumptions with extra diagnostics.
+    if (activity.status !== 'loading' && !activity.navigation) {
+      const label = SIMS_ACTIVITY_LABELS[activity.status];
+      appLog(actor, activity.reason ? `${label} · ${activity.reason}` : label,
+        { category: 'life', action: 'sims_activity', actors: [actor], reason: activity.reason, object: activity.object });
+    }
+  }, []);
   const [simsNeeds, setSimsNeeds] = useState<Partial<Record<StudioSimId, Needs>>>({});
   const [simsScenes] = useState(createSimsDuoScenes);
   const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
@@ -614,6 +629,8 @@ export function Studio() {
     updateSimsaStatus('loading');
     setSimsCommands({});
     setSimsNeeds({});
+    reportedActivities.current = {};
+    setSimsActivities({});
     setFurnitureContacts(current => ({ ...current, paused: false }));
     setShowSimsa(false);
   }, [updateSimsaStatus]);
@@ -1151,10 +1168,10 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} /></Suspense>
+              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} /></Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={actor.id} fallback={null}>
                 <SimsStudioActor actor={actor} furnitureContacts={furnitureContacts} command={simsCommands[actor.id]}
-                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} />
+                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} />
               </Suspense>)}
             </CategoryLayerGroup>
           )}
@@ -1313,6 +1330,7 @@ export function Studio() {
         </Suspense>
       )}
       <AppConsole
+        logActor={showSimsa ? { id: observedSim, label: SIMS_LABELS[observedSim] } : undefined}
         hidden={showInventory || planeMode}
         hideUI={hideUI}
         onToggleHideUI={toggleHideUI}
@@ -1466,7 +1484,7 @@ export function Studio() {
       )}
       {showSimsa && !hideUI && (
         <Suspense fallback={null}>
-          <Sims4StudioHud status={simsaStatus} hugPending={hugPending} laraLook={laraSim.look}
+          <Sims4StudioHud status={simsaStatus} observedSim={observedSim} activities={simsActivities} hugPending={hugPending} laraLook={laraSim.look}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
             needs={simsNeeds} commands={simsCommands} onCommand={requestSimsCommand} onCancelCommand={cancelSimsCommand}

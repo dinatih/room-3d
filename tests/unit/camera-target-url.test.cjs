@@ -39,11 +39,11 @@ it('lit les noms publics et internes des sujets', () => {
     assert.equal(characters.parseUrlActiveCharacter().id, 'marissa');
   }
 });
-it('suit tous les Sims même avec le raccourci FPV', () => {
+it('conserve le mode suivi ou FPV demandé pour chacun des Sims', () => {
   for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) for (const key of ['follow', 'fpv']) {
     browser(`?${key}=${id}`);
     assert.equal(camera.parseUrlCameraSubject(), id);
-    assert.equal(camera.parseUrlCameraMode(), 'follow');
+    assert.equal(camera.parseUrlCameraMode(), key);
   }
 });
 it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans perdre la cible', () => {

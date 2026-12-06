@@ -4,11 +4,11 @@ import type { Sims4LaraLook } from './sims4Lara';
 import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
-import { isSimsCameraSubject } from '../scene/camera/cameraSubjects';
+import { SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/character/simsActivity';
 import type { HugControls } from './sims4Hug';
 import { isSimsDuo, SIMS_COMMANDS, type SimsCommand, type SimsCommands, type SimsDuoKind } from '../scene/character/simsaCommands';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
-import { EXTRA_SIMS, SIM_PROFILES, type StudioSimId } from '../scene/character/simsProfiles';
+import { EXTRA_SIMS, SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import { defaultSimsPartner } from '../scene/character/simsDuoScenes';
 import './Sims4StudioHud.scss';
@@ -17,49 +17,6 @@ const MAIN_SIMS = [['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const;
 const SIMS = [...MAIN_SIMS, ...EXTRA_SIMS.map(({ id, label }) => [id, label] as const)] as const;
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
-const STATUS_LABELS: Record<SimsaStatus, string> = {
-  loading: 'Préparation de la ronde',
-  walking: 'En marche',
-  waiting: 'À l’arrêt',
-  blocked: 'Trajet bloqué',
-  'sitting-down': 'S’assoit',
-  seated: 'Assise',
-  'standing-up': 'Se relève',
-  meeting: 'Lara Sim rejoint Simsa',
-  'meeting-blocked': 'Le trajet de Lara Sim est bloqué',
-  hugging: 'Câlin au jardin',
-  'opening-cabinet': 'Ouvre le placard',
-  'taking-cup': 'Prend la tasse',
-  drinking: 'Boit',
-  'putting-cup-back': 'Range la tasse',
-  'closing-cabinet': 'Ferme le placard',
-  'lying-down': 'Se couche',
-  sleeping: 'Dort',
-  'waking-up': 'Se lève du lit',
-  cookMeal: 'Fait cuire le repas au four',
-  prepare: 'Prépare les ingrédients',
-  eat: 'Mange à table',
-  tableTalk: 'Discute à table',
-  tableListen: 'Écoute à table',
-  bath: 'Prend un bain',
-  cleanSink: 'Nettoie l’évier ou le lavabo',
-  cleanBasin: 'Nettoie le lavabo',
-  cleanCounter: 'Nettoie le plan de travail',
-  oven: 'Utilise le four',
-  freezer: 'Ouvre le congélateur',
-  fridge: 'Utilise le réfrigérateur',
-  mirror: 'Se coiffe devant le miroir',
-  lounge: 'Se détend sur le canapé Est',
-  loungeDrink: 'Boit sur le canapé Est',
-  nap: 'Fait une sieste sur le canapé Est',
-  sunbathe: 'Prend le soleil sur le canapé Est',
-  teeth: 'Se brosse les dents',
-  toilet: 'Aux toilettes',
-  flush: 'Tire la chasse',
-  hands: 'Se lave les mains',
-  shower: 'Prend une douche',
-  dishes: 'Fait la vaisselle',
-};
 
 const CAMERA_MODES = [['follow', 'Suivre'], ['fpv', 'FPV']] as const;
 
@@ -78,8 +35,10 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
+export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
   status: SimsaStatus;
+  observedSim: StudioSimId;
+  activities: SimsActivities;
   hugPending: boolean;
   laraLook: Sims4LaraLook;
   onLaraLook: (look: Sims4LaraLook, path: string) => void;
@@ -103,20 +62,22 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const busy = hugPending || status === 'loading' || status === 'hugging';
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip);
+  const currentActivity = activities[observedSim] ?? SIM_LOADING;
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
       aria-label="Commandes de Simsa et Lara Sim"
     >
       <header className="d-flex align-items-start justify-content-between gap-2">
-        <div>
-          <strong>Simsa et Lara Sim</strong>
-          <div className="text-light opacity-75">{STATUS_LABELS[status]}</div>
+        <div aria-live="polite" aria-label="Activité du Sim observé">
+          <strong>{SIMS_LABELS[observedSim]}</strong>
+          <div className="text-light opacity-75">{SIMS_ACTIVITY_LABELS[currentActivity.status]}</div>
+          {currentActivity.reason && <small className="d-block text-light text-break">{currentActivity.reason}</small>}
         </div>
         <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim" />
       </header>
       {MAIN_SIMS.map(([id, label]) => (
-        <SimsCameraButtons key={id} id={id} label={label} loading={status === 'loading'} />
+        <SimsCameraButtons key={id} id={id} label={label} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
       ))}
       <button type="button" className="btn btn-sm btn-outline-light" onClick={onHug} disabled={editing || status === 'loading' || status === 'hugging'}>
         {hugPending ? 'Annuler le rendez-vous' : 'Câlin au jardin'}
@@ -129,7 +90,7 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
         <summary className="text-light user-select-none">Lara Native et mannequin</summary>
         <div className="d-grid gap-1 mt-2">
           {EXTRA_SIMS.map(({ id, label }) => (
-            <SimsCameraButtons key={id} id={id} label={label} loading={status === 'loading'} />
+            <SimsCameraButtons key={id} id={id} label={label} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
           ))}
         </div>
       </details>
@@ -145,8 +106,7 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
               onClick={() => setContactClip(undefined)} aria-pressed={!contactClip}>Par meuble</button>
             <button type="button" className={`btn btn-sm ${contactClip ? 'btn-light' : 'btn-outline-light'}`}
               disabled={status === 'loading'} onClick={() => {
-                const subject = cameraState.animalTarget;
-                const clip = cameraState.positions[isSimsCameraSubject(subject) ? subject : 'simsa']?.anim;
+                const clip = cameraState.positions[observedSim]?.anim;
                 if (clip) setContactClip(clip);
               }}>Animation en cours</button>
           </div>

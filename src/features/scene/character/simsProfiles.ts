@@ -4,6 +4,9 @@ export const EXTRA_SIMS = [
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type StudioSimId = 'simsa' | 'lara-sim' | ExtraSim['id'];
+export const SIMS_LABELS: Record<StudioSimId, string> = {
+  simsa: 'Simsa', 'lara-sim': 'Lara Sim', 'sims-native': EXTRA_SIMS[0].label, 'sims-mannequin': EXTRA_SIMS[1].label,
+};
 
 export const SIM_PROFILES = {
   simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', restAt: 0.48, socialAt: 0.76 },

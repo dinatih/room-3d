@@ -1,0 +1,98 @@
+import type { createAgentController } from '../ai/agentController';
+import type { AppLogObjectRef } from '../../ui/AppConsole';
+import type { DomesticStatus } from './simsaDomestic';
+import type { HygieneStatus } from './simsaHygiene';
+import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
+import type { SimsDuoScene } from './simsDuoScenes';
+import { SIMS_TABLE } from '../simsDining';
+
+export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
+  | 'meeting' | 'meeting-blocked' | 'hugging' | DomesticStatus | HygieneStatus;
+export type SimsWait = { reason: string; object?: AppLogObjectRef };
+export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean };
+export type SimsActivities = Partial<Record<StudioSimId, SimsActivity>>;
+export type SimsActivityListener = (id: StudioSimId, activity: SimsActivity) => void;
+export const SIM_LOADING: SimsActivity = { status: 'loading' };
+
+export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
+  loading: 'Préparation de la ronde',
+  walking: 'En marche',
+  waiting: 'À l’arrêt',
+  blocked: 'Trajet bloqué',
+  working: 'En activité',
+  'sitting-down': 'S’assoit',
+  seated: 'Assise',
+  'standing-up': 'Se relève',
+  meeting: 'Rendez-vous',
+  'meeting-blocked': 'Rendez-vous bloqué',
+  hugging: 'Câlin au jardin',
+  'opening-cabinet': 'Ouvre le placard',
+  'taking-cup': 'Prend la tasse',
+  drinking: 'Boit',
+  'putting-cup-back': 'Range la tasse',
+  'closing-cabinet': 'Ferme le placard',
+  'lying-down': 'Se couche',
+  sleeping: 'Dort',
+  'waking-up': 'Se lève du lit',
+  cookMeal: 'Fait cuire le repas au four',
+  prepare: 'Prépare les ingrédients',
+  eat: 'Mange à table',
+  tableTalk: 'Discute à table',
+  tableListen: 'Écoute à table',
+  bath: 'Prend un bain',
+  cleanSink: 'Nettoie l’évier ou le lavabo',
+  cleanBasin: 'Nettoie le lavabo',
+  cleanCounter: 'Nettoie le plan de travail',
+  oven: 'Utilise le four',
+  freezer: 'Ouvre le congélateur',
+  fridge: 'Utilise le réfrigérateur',
+  mirror: 'Se coiffe devant le miroir',
+  lounge: 'Se détend sur le canapé Est',
+  loungeDrink: 'Boit sur le canapé Est',
+  nap: 'Fait une sieste sur le canapé Est',
+  sunbathe: 'Prend le soleil sur le canapé Est',
+  teeth: 'Se brosse les dents',
+  toilet: 'Aux toilettes',
+  flush: 'Tire la chasse',
+  hands: 'Se lave les mains',
+  shower: 'Prend une douche',
+  dishes: 'Fait la vaisselle',
+};
+
+type Agent = ReturnType<typeof createAgentController>;
+const DOOR_LABELS: Record<string, string> = { bath: 'de la salle de bains', shower: 'de la douche', living: 'du séjour',
+  entry: 'd’entrée', glassLeft: 'vitrée gauche', glassRight: 'vitrée droite' };
+
+export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id) ? SIMS_LABELS[id as StudioSimId] : id;
+
+export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
+  const partner = scene && [...scene.places.keys()].find(actor => actor !== id);
+  if (!scene || !partner) return { reason: 'Attend le rendez-vous avec son partenaire' };
+  const atTable = scene.kind !== 'hug';
+  return { reason: `Attend ${simsName(partner)}${atTable ? ' à table' : ' au jardin'}`,
+    object: atTable ? { id: SIMS_TABLE, label: 'Table des Sims' } : undefined };
+}
+
+export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: SimsWait): SimsActivity {
+  const stop = agent.navigationStop;
+  if (stop) {
+    const door = /^Battant (\S+) sur le trajet, attente d'ouverture$/.exec(stop.reason)?.[1];
+    const reason = stop.reason.startsWith('Aucun déplacement produit') ? `Trajet sans progression vers ${stop.label}`
+      : door ? `Attend l’ouverture de la porte${DOOR_LABELS[door] ? ` ${DOOR_LABELS[door]}` : ''} · vers ${stop.label}`
+        : `${stop.reason} · vers ${stop.label}`;
+    return { status: stop.pending || door ? 'waiting' : 'blocked', reason, navigation: true,
+      object: stop.objectId ? { id: stop.objectId, label: stop.label, slotId: stop.slotId } : undefined };
+  }
+  if (wait) return { status: 'waiting', ...wait };
+  const object = agent.currentObject;
+  if (status === 'waiting' && agent.getStatus() === 'MOVING') return { status: 'walking', object };
+  if (status === 'waiting' && agent.getStatus() === 'INTERACTING' && object) return { status: 'working', reason: object.label, object };
+  if (status === 'waiting') return { status, reason: 'Pause entre deux activités' };
+  if (status === 'blocked') return { status, reason: 'Trajet sans progression' };
+  return object ? { status, object } : { status };
+}
+
+export function sameSimsActivity(a: SimsActivity | undefined, b: SimsActivity) {
+  return a?.status === b.status && a.reason === b.reason && a.navigation === b.navigation
+    && a.object?.id === b.object?.id && a.object?.slotId === b.object?.slotId && a.object?.label === b.object?.label;
+}

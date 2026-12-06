@@ -1,0 +1,45 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+require('../support/load-ts.cjs');
+const { selectStudioSim } = require('../../src/features/scene/camera/cameraSubjects.ts');
+const { simsActivity, simsDuoWait, sameSimsActivity } = require('../../src/features/scene/character/simsActivity.ts');
+const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
+
+it('sélectionne le Sim suivi ou vu en FPV et revient à Simsa en vue Studio', () => {
+  for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) {
+    assert.equal(selectStudioSim({ cameraMode: 'follow', cameraTarget: id }), id);
+    assert.equal(selectStudioSim({ cameraMode: 'fpv', cameraTarget: id }), id);
+    assert.equal(selectStudioSim({ cameraMode: 'orbit', cameraTarget: id }), 'simsa');
+  }
+  assert.equal(selectStudioSim({ cameraMode: 'follow', cameraTarget: 'shiba' }), 'simsa');
+});
+
+it('affiche la cause de navigation prioritaire et abandonne la raison dès la reprise', () => {
+  const agent = { navigationStop: { reason: "Battant bath sur le trajet, attente d'ouverture", label: 'Cuisine', pending: false } };
+  const wait = simsActivity('waiting', agent, { reason: 'Pause entre deux activités' });
+  assert.equal(wait.status, 'waiting');
+  assert.match(wait.reason, /porte de la salle de bains/);
+  assert(sameSimsActivity(wait, simsActivity('waiting', agent)));
+  agent.navigationStop.reason = 'Aucun déplacement produit par le suivi du trajet (cause non identifiée)';
+  assert.equal(simsActivity('waiting', agent).reason, 'Trajet sans progression vers Cuisine');
+  agent.navigationStop = undefined;
+  assert.deepEqual(simsActivity('walking', agent), { status: 'walking' });
+});
+
+it('nomme le Sim qui réserve le meuble puis efface la raison en obtenant le créneau', () => {
+  const queue = createSimsFurnitureQueue();
+  const route = () => [{ type: 'USE_OBJECT' }];
+  const object = { id: 'cuisine-group', label: 'Évier', slotId: 'wash-dishes' };
+  queue.take('lara-sim', 'kitchen', route, true, object);
+  assert.deepEqual(queue.take('simsa', 'kitchen', route, true, object), []);
+  assert.deepEqual(queue.getWait('simsa'), { reason: 'Attend la disponibilité du meuble · Évier · réservé par Lara Sim', object });
+  queue.release('lara-sim');
+  queue.take('simsa', 'kitchen', route, true, object);
+  assert.equal(queue.getWait('simsa'), undefined);
+});
+
+it('nomme le partenaire attendu et la table du rendez-vous', () => {
+  const wait = simsDuoWait('simsa', { kind: 'mealTogether', places: new Map([['simsa', {}], ['sims-native', {}]]) });
+  assert.equal(wait.reason, 'Attend Lara Native auRig à table');
+  assert.equal(wait.object.id, 'sims-table');
+});

@@ -3,7 +3,7 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { SIMS_TABLE } from '../simsDining';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
-import { FRIDGE_PICKUP_TIME, hygieneResource, hygieneRoute, type HygieneActivity } from './simsaHygiene';
+import { FRIDGE_PICKUP_TIME, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import type { AnimationAction } from 'three';
 import type { MealProps } from './SimsaMealProps';
@@ -32,6 +32,10 @@ export function mealRoute(step: MealStep, actor: StudioSimId) {
 
 export function mealResource(step: MealStep, actor: StudioSimId) {
   return step === 'eat' ? `${SIMS_TABLE}:${preferredTableSeat(actor)}` : hygieneResource(step);
+}
+
+export function mealTarget(step: MealStep, actor: StudioSimId) {
+  return step === 'eat' ? { id: SIMS_TABLE, slotId: preferredTableSeat(actor), label: 'Table des Sims' } : hygieneTarget(step);
 }
 
 export function mealCompletionClip(step: MealStep | 'shower') {
