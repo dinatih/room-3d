@@ -9,6 +9,8 @@ import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 
+import { SimsDiningTable } from '../items/SimsDiningTable';
+import { SIMS_TABLE, TABLE_POSITION } from '../simsDining';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
@@ -30,6 +32,10 @@ import { FemaleAnatomyMuscles } from '../items/FemaleAnatomyMuscles';
 import { BeachBall } from '../items/BeachBall';
 
 // Pass 1 — Furniture (Structure & gros volumes)
+export function SimsDiningPlacement() {
+  return <group position={TABLE_POSITION}><NavigationObstacle id={SIMS_TABLE}><SimsDiningTable /></NavigationObstacle></group>;
+}
+
 export function GardenFurniture() {
   const as = useFurnitureToggles(['sofa-arm-left', 'sofa-arm-right', ...getObjectActionIds('chest-bench'), ...getObjectActionIds('vatterso20562909')]);
 

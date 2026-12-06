@@ -1,3 +1,4 @@
+import { SIMS_TABLE } from '../simsDining';
 import { SMART_OBJECTS, getSmartObject } from './smartObjectRegistry';
 import { cameraState } from '../cameraState';
 import { CHARACTERS } from '../characterConfig';
@@ -60,6 +61,7 @@ class SmartObjectOccupancyManager {
   }
 
   canUseObject(objectId: string, characterId?: string): boolean {
+    if (objectId === SIMS_TABLE) return characterId === 'simsa' || characterId === 'lara-sim';
     const state = useSceneStore.getState();
     if (objectId in MOVING_OBJECT_KEYS && (LAYOUT_KEYS.some(key => movingFurniture.has(key))
       || state.furniture.bedDouble !== (positionState['bed-double']?.idx === 1)

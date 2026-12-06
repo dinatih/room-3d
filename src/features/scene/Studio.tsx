@@ -73,6 +73,8 @@ import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import type { SimsActor, SimsCommand, SimsCommands } from './character/simsaCommands';
+import { SimsDiningPlacement } from './placements/GardenPlacements';
+import type { Needs } from './character/simsaLife';
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
@@ -559,6 +561,7 @@ export function Studio() {
     || isSimsCameraSubject(parseUrlCameraSubject()));
   const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
+  const [simsNeeds, setSimsNeeds] = useState<Partial<Record<SimsActor, Needs>>>({});
   const [simsCommands, setSimsCommands] = useState<SimsCommands>({});
   const consumeSimsCommand = useCallback((actor: SimsActor, command: SimsCommand) => {
     setSimsCommands(current => current[actor] === command ? { ...current, [actor]: undefined } : current);
@@ -1114,7 +1117,7 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} commands={simsCommands} onCommandStarted={consumeSimsCommand} /></Suspense>
+              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} commands={simsCommands} onCommandStarted={consumeSimsCommand} onNeeds={setSimsNeeds} /></Suspense>
             </CategoryLayerGroup>
           )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
@@ -1427,7 +1430,7 @@ export function Studio() {
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} hugPending={hugPending} laraLook={laraSim.look}
             hugControls={hugControls} onHugControls={setHugControls}
-            commands={simsCommands} onCommand={(actor, command) => setSimsCommands(current => ({ ...current, [actor]: command }))}
+            needs={simsNeeds} commands={simsCommands} onCommand={(actor, command) => setSimsCommands(current => ({ ...current, [actor]: command }))}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {
             if (hugPending) {
               setHugPending(false);

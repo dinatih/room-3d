@@ -11,6 +11,7 @@ const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
   cleanSink: ['cuisine-group', 'clean-sink'],
   cleanBasin: ['vasque-sdb', 'clean'],
+  prepare: ['cuisine-group', 'clean-counter'],
   cleanCounter: ['cuisine-group', 'clean-counter'],
   oven: ['cuisine-group', 'cook-oven'],
   freezer: ['freezer', 'open-pick'],
@@ -30,7 +31,7 @@ const SOFA_VARIANTS = [
 ];
 
 export type HygieneActivity = keyof typeof LOCATIONS;
-export type HygieneStatus = HygieneActivity | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush' | 'hands';
+export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush' | 'hands';
 
 export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];

@@ -1,3 +1,4 @@
+import { SIMS_TABLE, TABLE_POSITION, TABLE_SEATS } from '../simsDining';
 import { SmartObjectDef, SmartObjectCategory, AgentInstruction, ResolvedSmartObject } from './aiTypes';
 import { OccupancyManager } from './occupancyManager';
 import { getObjectTransform } from '../objectTransforms';
@@ -544,6 +545,12 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0,
         animation: 'washing-dishes-sink', repeatCount: 1 },
     ]
+  },
+  [SIMS_TABLE]: {
+    id: SIMS_TABLE, name: 'Table des Sims', category: 'seating',
+    position: [...TABLE_POSITION],
+    // Enter from the side of the chairs, then turn toward the table in the seated pose.
+    slots: TABLE_SEATS.map(slot => ({ ...slot, rotY: Math.PI / 2 })),
   },
   'simsa-cabinet': {
     id: 'simsa-cabinet', name: 'Placard sous évier', category: 'surface', itemId: 'cuisine-group',

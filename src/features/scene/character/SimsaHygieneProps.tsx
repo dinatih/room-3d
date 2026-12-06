@@ -36,6 +36,7 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
     if (!bone) throw new Error('Repère de prise du verre auRig introuvable');
     return bone;
   }, [rig]);
+  const prepBoard = useRef<Group>(null!);
   const sponge = useRef<Group>(null!);
   const drinks = useRef<Group>(null!);
   const brush = useRef<Group>(null!);
@@ -43,7 +44,14 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
   const brushLength = useRef(0);
   const plate = useRef<Group>(null!);
   useFrame(() => {
-    const animation = cameraState.positions[actorId]?.anim;
+    const pose = cameraState.positions[actorId];
+    const animation = pose?.anim;
+    prepBoard.current.visible = animation === SIMS4_HOUSEHOLD.prepare[0];
+    if (pose && prepBoard.current.visible) {
+      // The counter top is at 93 cm. The clip's work surface is 60 cm ahead.
+      prepBoard.current.position.set(pose.x + Math.sin(pose.yaw) * 60, 93, pose.z + Math.cos(pose.yaw) * 60);
+      prepBoard.current.rotation.y = pose.yaw;
+    }
     const vesselIndex = vessels.findIndex(vessel => animation && vessel.clips.includes(animation));
     drinks.current.visible = vesselIndex !== -1;
     if (drinks.current.visible) {
@@ -68,6 +76,16 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
     grip.getWorldQuaternion(held.quaternion);
   });
   return <>
+    <group ref={prepBoard} visible={false}>
+      <mesh position-y={0.75}>
+        <boxGeometry args={[26, 1.5, 19]} />
+        <meshStandardMaterial color="#a67846" />
+      </mesh>
+      {[-5, 0, 5].map(x => <mesh key={x} position={[x, 2.5, 0]}>
+        <boxGeometry args={[4, 2, 4]} />
+        <meshStandardMaterial color="#d58c43" />
+      </mesh>)}
+    </group>
     <group ref={sponge} name={`${actorId}-cleaning-sponge`} visible={false}>
       <mesh>
         <boxGeometry args={[7, 2, 4]} />

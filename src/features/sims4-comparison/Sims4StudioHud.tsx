@@ -6,6 +6,7 @@ import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import type { HugControls } from './sims4Hug';
 import { SIMS_COMMANDS, type SimsActor, type SimsCommand, type SimsCommands } from '../scene/character/simsaCommands';
+import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import './Sims4StudioHud.scss';
 
 const STATUS_LABELS: Record<SimsaStatus, string> = {
@@ -27,6 +28,11 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   'lying-down': 'Se couche',
   sleeping: 'Dort',
   'waking-up': 'Se lève du lit',
+  cookMeal: 'Fait cuire le repas au four',
+  prepare: 'Prépare les ingrédients',
+  eat: 'Mange à table',
+  tableTalk: 'Discute à table',
+  tableListen: 'Écoute à table',
   bath: 'Prend un bain',
   cleanSink: 'Nettoie l’évier ou le lavabo',
   cleanBasin: 'Nettoie le lavabo',
@@ -47,7 +53,7 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   dishes: 'Fait la vaisselle',
 };
 
-export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand }: {
+export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, needs }: {
   status: SimsaStatus;
   hugPending: boolean;
   laraLook: Sims4LaraLook;
@@ -55,6 +61,7 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   onHug: () => void;
   onClose: () => void;
   commands: SimsCommands;
+  needs: Partial<Record<SimsActor, Needs>>;
   onCommand: (actor: SimsActor, command: SimsCommand) => void;
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
@@ -102,6 +109,22 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
                   onClick={() => onCommand(id, command)}>{title}</button>
               ))}
               {commands[id] && <small className="w-100 text-info" role="status">{SIMS_COMMANDS[commands[id]]} en attente</small>}
+            </div>
+          ))}
+        </div>
+      </details>
+      <details className="border-top border-secondary pt-2">
+        <summary className="text-light user-select-none">Besoins</summary>
+        <div className="row g-2 mt-1">
+          {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
+            <div className="col-6" key={id}>
+              <strong>{label}</strong>
+              {(Object.keys(NEEDS) as Need[]).map(need => {
+                const value = Math.round((needs[id]?.[need] ?? 0) * 100);
+                return <div key={need} className="d-flex justify-content-between gap-1">
+                  <span>{NEEDS[need].label}</span><span>{value} %</span>
+                </div>;
+              })}
             </div>
           ))}
         </div>
