@@ -72,7 +72,7 @@ it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim',
   const { scenes } = fixture();
   ids.forEach((id, index) => scenes.register(id, () => true, () => ({}), () => undefined, () => index === 3 ? 0.1 : 0.65));
   assert.equal(scenes.startMeal('simsa', false), undefined);
-  assert.deepEqual(scenes.startMeal('simsa', true).guests, ['lara-sim', 'sims-native']);
+  assert.deepEqual(scenes.startMeal('simsa', true).guests, ['sims-native', 'lara-sim']);
   assert.equal(scenes.startMeal('lara-sim', true), undefined);
 });
 

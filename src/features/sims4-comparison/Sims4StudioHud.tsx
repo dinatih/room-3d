@@ -63,7 +63,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
   const [editing, setEditing] = useState(false);
   const [contactClip, setContactClip] = useState<string>();
   const [initiator, setInitiator] = useState<StudioSimId>('simsa');
-  const [guest, setGuest] = useState<StudioSimId>('lara-sim');
+  const [guest, setGuest] = useState<StudioSimId>(() => defaultSimsPartner[initiator]);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const [guests, setGuests] = useState(() => otherSims('simsa'));
   const busy = hugPending || status === 'loading' || status === 'hugging';

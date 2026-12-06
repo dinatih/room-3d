@@ -29,7 +29,7 @@ export type SimsDuoScene = {
 };
 
 export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
-  simsa: 'lara-sim', 'lara-sim': 'simsa', 'sims-native': 'sims-mannequin', 'sims-mannequin': 'sims-native',
+  simsa: 'sims-native', 'lara-sim': 'simsa', 'sims-native': 'sims-mannequin', 'sims-mannequin': 'sims-native',
 };
 export const otherSims = (host: StudioSimId) => (Object.keys(SIMS_LABELS) as StudioSimId[]).filter(actor => actor !== host);
 export function requestedGuests(host: StudioSimId, request: SimsCommandRequest) {
