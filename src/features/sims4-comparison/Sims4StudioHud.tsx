@@ -105,7 +105,7 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
       <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Lara Native et mannequins</summary>
+        <summary className="text-light user-select-none">Lara Native et mannequin</summary>
         <div className="d-grid gap-1 mt-2">
           {EXTRA_SIMS.map(({ id, label }) => (
             <button type="button" className="btn btn-sm btn-outline-light" key={id} aria-label={`Suivre ${label}`} aria-pressed={followed === id}

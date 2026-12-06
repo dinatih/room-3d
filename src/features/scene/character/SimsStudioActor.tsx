@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, FileLoader, LoopOnce, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three';
+import { AnimationMixer, FileLoader, LoopOnce, Vector3, type Group } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { bindStudioSkinToAurig } from '../../sims4-comparison/bindStudioSkinToAurig';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
@@ -41,7 +41,7 @@ export function SimsStudioActor({ actor, furnitureContacts }: { actor: ExtraSim;
   const { id, model, label, zone } = actor;
   const source = CHARACTERS.find(item => item.id === model)!;
   const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
-  const { scene: skin } = useGLTFClone(`/${source.path}`, 'color' in actor);
+  const { scene: skin } = useGLTFClone(`/${source.path}`);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const hygieneAssets = useGLTF(HYGIENE_CLIPS.map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
@@ -65,19 +65,13 @@ export function SimsStudioActor({ actor, furnitureContacts }: { actor: ExtraSim;
     driver.scale.setScalar(1);
     driver.updateMatrixWorld(true);
     const visibleSkin = clone(skin) as Group;
-    if ('color' in actor) visibleSkin.traverse(object => {
-      const mesh = object as Mesh;
-      if (!mesh.isMesh) return;
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const material of materials as MeshStandardMaterial[]) material.color?.set(actor.color);
-    });
     const pose = bindStudioSkinToAurig(visibleSkin, driver, model === 'native', source.height / 100, false);
     driver.scale.setScalar(100);
     driver.updateMatrixWorld(true);
     const supportRig = clone(template) as Group;
     supportRig.scale.setScalar(100);
     return { driver, pose, profile, supportRig };
-  }, [template, skin, model, source.height, actor]);
+  }, [template, skin, model, source.height]);
 
   useLayoutEffect(() => {
     if (!enabled) return;

@@ -40,7 +40,7 @@ it('lit les noms publics et internes des sujets', () => {
   }
 });
 it('suit tous les Sims même avec le raccourci FPV', () => {
-  for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin-blue', 'sims-mannequin-red']) for (const key of ['follow', 'fpv']) {
+  for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) for (const key of ['follow', 'fpv']) {
     browser(`?${key}=${id}`);
     assert.equal(camera.parseUrlCameraSubject(), id);
     assert.equal(camera.parseUrlCameraMode(), 'follow');
