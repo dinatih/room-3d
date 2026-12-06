@@ -477,6 +477,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
+  const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
   const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING));
   const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
@@ -529,9 +530,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
-  const [showObjects, setShowObjects] = useState(duoPage);
+  const [showObjects, setShowObjects] = useState(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
-  const [showDuoPartner, setShowDuoPartner] = useState(duoPage);
+  const [showDuoPartner, setShowDuoPartner] = useState(true);
   const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('marissa');
   const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
 
@@ -836,6 +837,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const activeLaraClothing = nudeMode ? NUDE_MODEL_CLOTHING : laraClothing;
 
   const partnerOutfit = useMemo<Sims4OutfitSelection | null>(() => {
+    if (customPartnerOutfit) return customPartnerOutfit;
     if (!clothingIndex) return null;
     const { fullBody, shoes, hair } = clothingIndex.categories;
     const mainIdx = fullBody.indexOf('yfBody_Bathrobe_SolidCoralWhite');
@@ -846,7 +848,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       mainType: 'f', mainIdx, bottomIdx: -1, shoesIdx, hairIdx,
       mainName: fullBody[mainIdx], bottomName: null, shoesName: shoes[shoesIdx], hairName: hair[hairIdx],
     };
-  }, [clothingIndex]);
+  }, [clothingIndex, customPartnerOutfit]);
 
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
@@ -854,37 +856,28 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     if (!clothingIndex) return;
     const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
     if (shoes.length === 0 || hair.length === 0) return;
-    const useFullBody = fullBody.length > 0 && (top.length === 0 || bottom.length === 0 || Math.random() < 0.38);
-    const shoesIdx = Math.floor(Math.random() * shoes.length);
-    const hairIdx = Math.floor(Math.random() * hair.length);
-    if (useFullBody) {
-      const mainIdx = Math.floor(Math.random() * fullBody.length);
-      setCustomOutfit({
-        mainType: 'f',
-        mainIdx,
-        bottomIdx: -1,
-        shoesIdx,
-        hairIdx,
-        mainName: fullBody[mainIdx],
-        bottomName: null,
-        shoesName: shoes[shoesIdx],
-        hairName: hair[hairIdx],
-      });
-    } else {
-      const mainIdx = Math.floor(Math.random() * top.length);
-      const bottomIdx = Math.floor(Math.random() * bottom.length);
-      setCustomOutfit({
-        mainType: 't',
+    if (fullBody.length === 0 && (top.length === 0 || bottom.length === 0)) return;
+    const pickOutfit = (): Sims4OutfitSelection => {
+      const useFullBody = fullBody.length > 0 && (top.length === 0 || bottom.length === 0 || Math.random() < 0.38);
+      const main = useFullBody ? fullBody : top;
+      const mainIdx = Math.floor(Math.random() * main.length);
+      const bottomIdx = useFullBody ? -1 : Math.floor(Math.random() * bottom.length);
+      const shoesIdx = Math.floor(Math.random() * shoes.length);
+      const hairIdx = Math.floor(Math.random() * hair.length);
+      return {
+        mainType: useFullBody ? 'f' : 't',
         mainIdx,
         bottomIdx,
         shoesIdx,
         hairIdx,
-        mainName: top[mainIdx],
-        bottomName: bottom[bottomIdx],
+        mainName: main[mainIdx],
+        bottomName: useFullBody ? null : bottom[bottomIdx],
         shoesName: shoes[shoesIdx],
         hairName: hair[hairIdx],
-      });
-    }
+      };
+    };
+    setCustomOutfit(pickOutfit());
+    setCustomPartnerOutfit(pickOutfit());
   }, [clothingIndex]);
 
   const pickRandomSimsAnim = useCallback(() => {
