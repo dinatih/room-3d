@@ -1,0 +1,20 @@
+// Package directory codes used by the EA archives in the animation catalogue.
+export const SIMS4_PACK_NAMES: Readonly<Record<string, string>> = {
+  EP01: 'Au travail', EP02: 'Vivre Ensemble', EP03: 'Vie citadine',
+  EP04: 'Chiens et Chats', EP05: 'Saisons', EP06: 'Heure de gloire',
+  EP07: 'Îles paradisiaques', EP08: 'À la fac', EP09: 'Écologie',
+  EP10: 'Escapade enneigée', EP11: 'Vie à la campagne', EP12: 'Années lycée',
+  EP13: 'Grandir ensemble', EP14: 'Vie au ranch', EP15: 'À louer',
+  EP16: 'Amour fou', EP17: 'À la vie, à la mort', EP18: 'Business et loisirs',
+  EP19: 'Nature enchantée', EP20: 'À l’aventure', EP21: 'Héritage et royauté',
+  FP01: 'Fêtes de fin d’année',
+  GP01: 'Destination Nature', GP02: 'Détente au spa', GP03: 'Au restaurant',
+  GP04: 'Vampires', GP05: 'Être parents', GP06: 'Dans la jungle',
+  GP07: 'StrangerVille', GP08: 'Monde magique', GP09: 'Voyage sur Batuu',
+  GP10: 'Décoration d’intérieur', GP11: 'Mariage', GP12: 'Loups-garous',
+  SP03: 'En Cuisine', SP04: 'Accessoires Effrayants', SP05: 'Comme au Cinéma',
+  SP06: 'Jardin Romantique', SP08: 'En Plein Air', SP09: 'Accessoires Vintage',
+  SP10: 'Soirée Bowling', SP11: 'Fitness', SP12: 'Bambins',
+  SP13: 'Jour de Lessive', SP14: 'Premier animal de compagnie', SP15: 'Moschino',
+  SP16: 'Mini-maisons', SP17: 'Tricot de pro', SP18: 'Paranormal', SP22: 'Nettoyage de printemps',
+};

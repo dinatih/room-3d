@@ -489,7 +489,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     error: null,
   });
 
-  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>(duoPage ? 'catalog' : 'preset');
+  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
   const [simsAnim, setSimsAnim] = useState(duoPage ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
@@ -513,7 +513,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [bedSurface, setBedSurface] = useState<Sims4BedSurface | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
-  const imported = useWickedWhimsLoops(Boolean(debugControls));
+  const imported = useWickedWhimsLoops(true);
   const allDuoLoops = useMemo(() => duoPage ? [...listSims4DuoLoops(catalogState.clips), ...imported.loops] : [], [duoPage, catalogState.clips, imported.loops]);
   const [duoSource, setDuoSource] = useState('all');
   const duoSources = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.source))].sort(), [allDuoLoops]);
@@ -524,7 +524,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     () => sourceDuoLoops.filter(loop => duoCategory === 'all' || loop.x.category === duoCategory),
     [sourceDuoLoops, duoCategory]
   );
-  const selectedLoop = allDuoLoops.find(loop => loop.x.name === simsAnim);
+  const importedClips = useMemo(() => imported.loops.map(loop => loop.x), [imported.loops]);
+  const selectedLoop = (duoPage ? allDuoLoops : imported.loops).find(loop => loop.x.name === simsAnim);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
@@ -630,11 +631,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   );
 
   const partnerSimsAnim = useMemo(() => {
-    if (selectedLoop) return selectedLoop.y?.name ?? null;
+    if (selectedLoop) return duoPage || showDuoPartner ? selectedLoop.y?.name ?? null : null;
     if (cuddleVariant) return cuddleVariant.controllers.y.clip;
     if (!showDuoPartner) return null;
     return resolveSims4DuoPartnerClip(simsAnim, (name) => catalogState.clipNames.has(name));
-  }, [selectedLoop, cuddleVariant, showDuoPartner, simsAnim, catalogState.clipNames]);
+  }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames]);
 
   const partnerProjectAnim = useMemo(
     () => (partnerSimsAnim ? getSims4CacheMixamoPath(partnerSimsAnim) : null),
@@ -1202,7 +1203,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   className={`btn ${sourceMode === 'catalog' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setSourceMode('catalog')}
                 >
-                  Catalogue complet (21 825 adultes)
+                  Catalogue complet ({(catalogState.clips.length + importedClips.length).toLocaleString('fr-FR')} adultes)
                 </button>
               </div>
 
@@ -1260,6 +1261,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               ) : (
                 <Sims4CatalogPanel
                   compact
+                  initialPrefix="all"
+                  importedClips={importedClips}
                   listMaxHeight="32vh"
                   activeClipName={simsAnim}
                   hasObjectForClip={hasObjectForCatalogClip}

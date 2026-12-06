@@ -46,7 +46,7 @@ def collect(packages):
                         key = f"{root.attrib['s']}/{index}"
                         if key in scenes:
                             raise ValueError(f"Duplicate tuning {key} in {package}")
-                        scenes[key] = scene
+                        scenes[key] = (scene, package.stem)
     return clips, scenes
 
 
@@ -65,7 +65,7 @@ def export(packages, output, *, defer=False, keep_going=False):
     records = []
     with tempfile.TemporaryDirectory(dir=output) as temp:
         staging = Path(temp)
-        for key, tuning in tunings.items():
+        for key, (tuning, source_package) in tunings.items():
             try:
                 data = fields(tuning)
                 actors = []
@@ -114,6 +114,7 @@ def export(packages, output, *, defer=False, keep_going=False):
                 records.append({
                     "id": key,
                     "source": "WickedWhims",
+                    "sourcePackage": source_package,
                     "label": data.get("animation_raw_display_name") or data.get("animation_stage_name") or key,
                     "actors": actors,
                     "locations": [location.strip() for location in locations if location.strip()],

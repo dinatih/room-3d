@@ -1,3 +1,4 @@
+import { SIMS4_PACK_NAMES } from './sims4PackNames';
 import { useEffect, useState } from 'react';
 import {
   SIMS4_CATALOG_PATH,
@@ -15,16 +16,12 @@ export interface Sims4CatalogState {
   error: string | null;
 }
 
-const PACK_SOURCES: Record<string, string> = {
-  EP: 'EA · Extensions',
-  GP: 'EA · Packs de jeu',
-  SP: 'EA · Kits et packs d’objets',
-  FP: 'EA · Packs gratuits',
-};
-
 function getPackageSource(path: string): string {
-  const packType = /(?:^|\/)(EP|GP|SP|FP)\d+(?:\/|$)/i.exec(path)?.[1];
-  if (packType) return PACK_SOURCES[packType.toUpperCase()];
+  const code = /(?:^|\/)((?:EP|GP|SP|FP)\d+)(?:\/|$)/i.exec(path)?.[1]?.toUpperCase();
+  if (code) {
+    const name = SIMS4_PACK_NAMES[code];
+    return name ? `EA · ${name} (${code})` : `EA · ${code}`;
+  }
   return path.startsWith('Data/') ? 'EA · Jeu de base' : 'EA · Autres archives';
 }
 

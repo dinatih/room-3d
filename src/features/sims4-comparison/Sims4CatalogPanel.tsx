@@ -9,6 +9,7 @@ import {
 import { useSims4Catalog } from './useSims4Catalog';
 
 const PAGE_SIZE = 60;
+const NO_IMPORTED_CLIPS: Sims4CatalogClip[] = [];
 
 export interface Sims4CatalogPanelProps {
   activeClipName: string | null;
@@ -16,6 +17,8 @@ export interface Sims4CatalogPanelProps {
   onFilteredClipsChange?: (clips: Sims4CatalogClip[]) => void;
   hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
   compact?: boolean;
+  initialPrefix?: Sims4ActorPrefix | 'all';
+  importedClips?: Sims4CatalogClip[];
   listMaxHeight?: string;
 }
 
@@ -25,10 +28,18 @@ export function Sims4CatalogPanel({
   onFilteredClipsChange,
   hasObjectForClip,
   compact = false,
+  initialPrefix = 'a',
+  importedClips = NO_IMPORTED_CLIPS,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
-  const { clips, clipNames, categories, prefixCounts, loading, error } = useSims4Catalog(true);
-  const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>('a');
+  const { clips: eaClips, clipNames, prefixCounts: eaCounts, loading, error } = useSims4Catalog(true);
+  const clips = useMemo(() => [...eaClips, ...importedClips], [eaClips, importedClips]);
+  const prefixCounts = useMemo(() => {
+    const counts = { ...eaCounts, all: eaCounts.all + importedClips.length };
+    for (const clip of importedClips) counts[clip.prefix]++;
+    return counts;
+  }, [eaCounts, importedClips]);
+  const [prefix, setPrefix] = useState(initialPrefix);
   const [source, setSource] = useState('all');
   const sources = useMemo(() => [...new Set(clips.map(clip => clip.source))].sort(), [clips]);
   const [category, setCategory] = useState<string>('all');
@@ -40,7 +51,6 @@ export function Sims4CatalogPanel({
   const activeRowRef = useRef<HTMLButtonElement>(null);
 
   const availableCategories = useMemo(() => {
-    if (prefix === 'all' && source === 'all') return categories;
     const counts = new Map<string, number>();
     for (const c of clips) {
       if (prefix !== 'all' && c.prefix !== prefix) continue;
@@ -52,7 +62,7 @@ export function Sims4CatalogPanel({
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, categories, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip]);
+  }, [clips, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip]);
 
   const filtered = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -65,7 +75,7 @@ export function Sims4CatalogPanel({
       if (hideShortPoses && c.ticks <= 5) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (tokens.length > 0) {
-        const hay = c.name.toLowerCase();
+        const hay = `${c.name} ${c.displayName ?? ''}`.toLowerCase();
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       return true;
@@ -267,8 +277,8 @@ export function Sims4CatalogPanel({
                 }`}
                 onClick={() => onSelectClip(clip)}
               >
-                <span className="font-monospace text-truncate" title={clip.name}>
-                  {clip.name}
+                <span className="font-monospace text-truncate" title={clip.displayName ?? clip.name}>
+                  {clip.displayName ?? clip.name}
                 </span>
                 <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
                   {hasObj && (
