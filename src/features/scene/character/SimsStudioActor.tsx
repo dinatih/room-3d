@@ -76,7 +76,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
   const invalidate = useThree(state => state.invalidate);
   const enabled = useNavigationEnabled();
 
-  const { driver, pose, profile, supportRig } = useMemo(() => {
+  const { driver, pose, profile, supportRig, visibleSkin } = useMemo(() => {
     const driver = clone(template) as Group;
     driver.scale.setScalar(100);
     driver.updateMatrixWorld(true);
@@ -89,7 +89,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     driver.updateMatrixWorld(true);
     const supportRig = clone(template) as Group;
     supportRig.scale.setScalar(100);
-    return { driver, pose, profile, supportRig };
+    return { driver, pose, profile, supportRig, visibleSkin };
   }, [template, skin, model, source.height]);
 
   useLayoutEffect(() => {
@@ -105,7 +105,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       if (point) markers.current.children[0].position.copy(point);
       markers.current.children[1].position.copy(target);
     };
-    const camera = bindSimsCamera(id, driver, body, source.height);
+    const camera = bindSimsCamera(id, driver, body, source.height, visibleSkin);
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
     const hugActions = new Map(hugAssets.map(({ animations: [clip] }) => [clip.name, mixer.clipAction(clip)]));
@@ -401,7 +401,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, hugAssets, hugData, hygieneAssets, id, invalidate, label, onCommandPhase, onNeeds, pose, profile, source.height, supportRig, world, zone]);
+  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, hugAssets, hugData, hygieneAssets, id, invalidate, label, onCommandPhase, onNeeds, pose, profile, source.height, supportRig, visibleSkin, world, zone]);
 
   useFrame((_, delta) => { tick.current?.(Math.min(0.1, delta)); }, -1);
   return <>
