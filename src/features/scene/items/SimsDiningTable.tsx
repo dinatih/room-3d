@@ -1,12 +1,9 @@
 import { CHAIR_SEAT_HEIGHT, TABLE_SEATS, TABLE_SIZE } from '../simsDining';
-import { SimsTableMeal } from './SimsTableMeals';
 
 export function SimsDiningTable() {
   const [width, height, depth] = TABLE_SIZE;
   const topThickness = 4;
   return <group name="Table des Sims">
-    <SimsTableMeal actorId="simsa" side={1} />
-    <SimsTableMeal actorId="lara-sim" side={-1} />
     <mesh position-y={height - topThickness / 2} castShadow receiveShadow>
       <boxGeometry args={[width, topThickness, depth]} />
       <meshStandardMaterial color="#936e50" />

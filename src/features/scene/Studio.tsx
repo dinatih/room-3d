@@ -72,7 +72,7 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import type { SimsActor, SimsCommand, SimsCommands } from './character/simsaCommands';
+import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands } from './character/simsaCommands';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import type { SimsaStatus } from './character/Simsa';
@@ -563,9 +563,30 @@ export function Studio() {
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const [simsNeeds, setSimsNeeds] = useState<Partial<Record<SimsActor, Needs>>>({});
   const [simsCommands, setSimsCommands] = useState<SimsCommands>({});
-  const consumeSimsCommand = useCallback((actor: SimsActor, command: SimsCommand) => {
-    setSimsCommands(current => current[actor] === command ? { ...current, [actor]: undefined } : current);
+  const commandSerial = useRef(0);
+  const updateCommandPhase = useCallback((actor: SimsActor, id: number, phase: SimsCommandPhase) => {
+    setSimsCommands(current => {
+      const request = current[actor];
+      if (!request || request.id !== id || request.phase === phase || (request.phase === 'cancelling' && phase !== 'cancelled')) return current;
+      return { ...current, [actor]: { ...request, phase } };
+    });
   }, []);
+  const requestSimsCommand = (actor: SimsActor, command: SimsCommand) => {
+    const id = ++commandSerial.current;
+    setSimsCommands(current => {
+      const existing = current[actor];
+      if (existing?.phase === 'running' || existing?.phase === 'cancelling') return current;
+      return { ...current, [actor]: { command, id, phase: 'waiting' } };
+    });
+  };
+  const cancelSimsCommand = (actor: SimsActor) => {
+    setSimsCommands(current => {
+      const request = current[actor];
+      if (!request || (request.phase !== 'waiting' && request.phase !== 'running')) return current;
+      const phase = request.phase === 'running' ? 'cancelling' : 'cancelled';
+      return { ...current, [actor]: { ...request, phase } };
+    });
+  };
   const [hugRequest, setHugRequest] = useState(0);
   const [hugPending, setHugPending] = useState(false);
   const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
@@ -1117,7 +1138,7 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} commands={simsCommands} onCommandStarted={consumeSimsCommand} onNeeds={setSimsNeeds} /></Suspense>
+              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={setSimsNeeds} /></Suspense>
             </CategoryLayerGroup>
           )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
@@ -1430,7 +1451,7 @@ export function Studio() {
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} hugPending={hugPending} laraLook={laraSim.look}
             hugControls={hugControls} onHugControls={setHugControls}
-            needs={simsNeeds} commands={simsCommands} onCommand={(actor, command) => setSimsCommands(current => ({ ...current, [actor]: command }))}
+            needs={simsNeeds} commands={simsCommands} onCommand={requestSimsCommand} onCancelCommand={cancelSimsCommand}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {
             if (hugPending) {
               setHugPending(false);

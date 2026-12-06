@@ -74,6 +74,10 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
     surface.add(grip);
     const anchor = scene.getObjectByName('LampAnchor');
     if (!anchor) throw new Error('LAGAN: missing interior light anchor');
+    const ingredient = new THREE.Object3D();
+    ingredient.name = 'SimsFridgeIngredient';
+    ingredient.position.set(0, -0.07, 0);
+    anchor.add(ingredient);
     // Modest 20 lm interior LED, converted to centimetre scene units.
     const intensity = 20 / (4 * Math.PI) * 100 ** 2;
     const bulb = new THREE.PointLight('#fff1d6', 0, 100, 2);
@@ -101,6 +105,7 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
       anchor.remove(bulb);
+      anchor.remove(ingredient);
       surface.remove(grip);
       bulb.dispose();
     };

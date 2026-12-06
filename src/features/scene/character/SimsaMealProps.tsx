@@ -1,0 +1,81 @@
+import { useMemo, useRef, type RefObject } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Quaternion, Vector3, type Group, type Object3D } from 'three';
+import { RedPlate } from '../items/RedPlate';
+import { TABLE_POSITION, TABLE_SIZE } from '../simsDining';
+import { getSmartObject } from '../ai/smartObjectRegistry';
+import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
+
+export type MealProps = {
+  ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
+  plate?: 'oven' | 'hand' | 'table';
+  eaten?: boolean;
+};
+
+export function SimsaMealProps({ world, rig, side, state }: {
+  world: Object3D; rig: Object3D; side: number; state: RefObject<MealProps>;
+}) {
+  const grip = useMemo(() => {
+    const left = rig.getObjectByName('b__L_Stigmata');
+    const right = rig.getObjectByName('b__R_Stigmata');
+    if (!left || !right) throw new Error('Repères de prise du repas auRig introuvables');
+    return { left, right };
+  }, [rig]);
+  const ingredient = useRef<Group>(null!);
+  const plate = useRef<Group>(null!);
+  const food = useRef<Group>(null!);
+  const plateRotation = useMemo(() => new Quaternion(), []);
+  const plateOffset = useMemo(() => new Vector3(), []);
+  useFrame(() => {
+    const pose = state.current;
+    if (!pose.ingredient && !pose.plate) {
+      ingredient.current.visible = plate.current.visible = false;
+      return;
+    }
+    const source = pose.ingredient === 'fridge' ? world.getObjectByName('SimsFridgeIngredient') : undefined;
+    const needsKitchenAnchor = pose.ingredient === 'board' || pose.ingredient === 'oven' || pose.plate === 'oven';
+    const slots = needsKitchenAnchor ? getSmartObject('cuisine-group')?.slots : undefined;
+    const board = slots?.find(slot => slot.slotId === 'clean-counter')?.offset;
+    const oven = slots?.find(slot => slot.slotId === 'cook-oven')?.offset;
+    ingredient.current.visible = Boolean(pose.ingredient && (pose.ingredient !== 'fridge' || source));
+    plate.current.visible = Boolean(pose.plate);
+    food.current.visible = !pose.eaten;
+    if (pose.ingredient === 'hand') {
+      grip.right.getWorldPosition(ingredient.current.position);
+      grip.right.getWorldQuaternion(ingredient.current.quaternion);
+    } else {
+      ingredient.current.quaternion.identity();
+      if (pose.ingredient === 'fridge' && source) source.getWorldPosition(ingredient.current.position);
+      if (pose.ingredient === 'board' && board) ingredient.current.position.set(board[0], 95.5, board[2] + 60);
+      if (pose.ingredient === 'oven' && oven) ingredient.current.position.set(oven[0] - 25, 85, oven[2]);
+    }
+    if (pose.plate === 'hand') {
+      grip.left.getWorldPosition(plate.current.position);
+      grip.left.getWorldQuaternion(plateRotation);
+      plate.current.position.add(plateOffset.set(0, PLATE_RADIUS, 0).applyQuaternion(plateRotation));
+      plate.current.quaternion.copy(plateRotation).multiply(PLATE_TILT);
+    } else {
+      plate.current.quaternion.identity();
+      if (pose.plate === 'table') plate.current.position.set(
+        TABLE_POSITION[0], TABLE_POSITION[1] + TABLE_SIZE[1], TABLE_POSITION[2] + side * (TABLE_SIZE[2] / 2 - 12));
+      if (pose.plate === 'oven' && oven) plate.current.position.set(oven[0] - 25, 85, oven[2]);
+    }
+  });
+  return <>
+    <group ref={ingredient} visible={false} name={`SimsIngredient${side}`}>
+      <mesh>
+        <boxGeometry args={[9, 3, 5]} />
+        <meshStandardMaterial color="#d58c43" />
+      </mesh>
+    </group>
+    <group ref={plate} visible={false} name={`SimsMealPlate${side}`}>
+      <RedPlate />
+      <group ref={food}>
+        <mesh position-y={3} scale-y={0.25}>
+          <sphereGeometry args={[7, 16, 8]} />
+          <meshStandardMaterial color="#b98446" />
+        </mesh>
+      </group>
+    </group>
+  </>;
+}

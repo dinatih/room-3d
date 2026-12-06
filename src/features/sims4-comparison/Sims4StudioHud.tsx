@@ -53,7 +53,7 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   dishes: 'Fait la vaisselle',
 };
 
-export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, needs }: {
+export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, onCancelCommand, needs }: {
   status: SimsaStatus;
   hugPending: boolean;
   laraLook: Sims4LaraLook;
@@ -62,10 +62,13 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   onClose: () => void;
   commands: SimsCommands;
   needs: Partial<Record<SimsActor, Needs>>;
+  onCancelCommand: (actor: SimsActor) => void;
   onCommand: (actor: SimsActor, command: SimsCommand) => void;
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
+  const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
+    cancelled: 'annulé', done: 'terminé' };
   const [editing, setEditing] = useState(false);
   const busy = hugPending || status === 'loading' || status === 'hugging';
   const followed = useSceneStore(state => state.cameraMode === 'follow' ? state.cameraTarget : null);
@@ -105,10 +108,15 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
               <span className="me-auto">{label}</span>
               {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).map(([command, title]) => (
                 <button key={command} type="button" className="btn btn-sm btn-outline-light"
-                  aria-label={`${title} pour ${label}`} disabled={status === 'loading' || commands[id] === command}
+                  aria-label={`${title} pour ${label}`} disabled={status === 'loading' || commands[id]?.phase === 'running' || commands[id]?.phase === 'cancelling'
+                    || (commands[id]?.phase === 'waiting' && commands[id]?.command === command)}
                   onClick={() => onCommand(id, command)}>{title}</button>
               ))}
-              {commands[id] && <small className="w-100 text-info" role="status">{SIMS_COMMANDS[commands[id]]} en attente</small>}
+              {commands[id] && <div className="d-flex align-items-center gap-2 w-100">
+                <small className="text-info" role="status">{SIMS_COMMANDS[commands[id].command]} · {commandLabels[commands[id].phase]}</small>
+                {['waiting', 'running'].includes(commands[id].phase) && <button type="button" className="btn btn-sm btn-outline-light"
+                  onClick={() => onCancelCommand(id)} aria-label={`Annuler la commande pour ${label}`}>Annuler</button>}
+              </div>}
             </div>
           ))}
         </div>

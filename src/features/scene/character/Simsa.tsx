@@ -30,12 +30,14 @@ import { createHygienePlayback, HYGIENE_CLIPS, hygieneRoute, type HygieneStatus,
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 
-import type { SimsActor, SimsCommand, SimsCommands } from './simsaCommands';
+import type { SimsActor, SimsCommandPhase, SimsCommandRequest, SimsCommands } from './simsaCommands';
 
 import { bindObjectContacts } from './simsaObjectContacts';
 
 import { activityNeed, createNeeds, mealCompletionClip, mealRoute, MEAL_STEPS, NEEDS, tableRoute, type Need, type Needs } from './simsaLife';
 import { SIMS_TABLE, TABLE_SEATS } from '../simsDining';
+
+import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 
 const ID = 'simsa';
 const PARTNER_ID = 'lara-sim';
@@ -110,13 +112,13 @@ function bindFollowView(id: string, rig: Object3D, body: Group, height: number) 
   };
 }
 
-export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, onCommandStarted, onNeeds }: {
+export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, onCommandPhase, onNeeds }: {
   onStatus: (status: SimsaStatus) => void;
   hugRequest: number | null;
   hugControls: HugControls;
   commands: SimsCommands;
   onNeeds: (values: Record<SimsActor, Needs>) => void;
-  onCommandStarted: (actor: SimsActor, command: SimsCommand) => void;
+  onCommandPhase: (actor: SimsActor, id: number, phase: SimsCommandPhase) => void;
   laraPath: string;
 }) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
@@ -133,6 +135,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
   const group = useRef<Group>(null);
   const partner = useRef<Group>(null);
   const contacts = useRef<Group>(null);
+  const simsaMealProps = useRef<MealProps>({});
+  const laraMealProps = useRef<MealProps>({});
   const pendingCommands = useRef(commands);
   pendingCommands.current = commands;
   const pendingRequest = useRef(hugRequest);
@@ -314,30 +318,80 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     const partnerDue: Record<Exclude<HygieneActivity, 'prepare'>, number> = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, lounge: 0 };
     const lives = { [ID]: createNeeds(), [PARTNER_ID]: createNeeds() };
     let lastNeedsSecond = -1;
-    const meals: Partial<Record<SimsActor, { step: number; playing: boolean; completed: boolean }>> = {};
-    let tableSession: { ready: boolean; ended: boolean; time: number } | null = null;
+    type Meal = { step: number; playing: boolean; completed: boolean; shared?: boolean; request?: SimsCommandRequest; retryAt?: number };
+    const meals: Partial<Record<SimsActor, Meal>> = {};
+    const direct: Partial<Record<SimsActor, { request: SimsCommandRequest; completed: boolean }>> = {};
+    const retryAt: Record<SimsActor, number> = { [ID]: 0, [PARTNER_ID]: 0 };
+    let tableSession: { ready: boolean; ended: boolean; time: number; host?: SimsActor;
+      completed: boolean; requests: Partial<Record<SimsActor, SimsCommandRequest>> } | null = null;
     const talkClip = SIMS4_HOUSEHOLD.tableTalk[0];
     const listenClip = SIMS4_HOUSEHOLD.tableListen[0];
     const tableDuration = Math.max(hygiene.getClip(talkClip).duration, hygiene.getClip(listenClip).duration);
+    const eatClip = SIMS4_HOUSEHOLD.eat[0];
+    const eatDuration = hygiene.getClip(eatClip).duration;
     const isTalking = (animation: string) => animation === talkClip || animation === listenClip;
+    const waitsAtTable = (animation: string) => isTalking(animation) || Boolean(tableSession?.host && animation === eatClip);
+    const tableAnimation = (actor: SimsActor, animation: string) => {
+      if (!waitsAtTable(animation)) return animation;
+      if (!tableSession?.ready || tableSession.ended) return SEATED;
+      if (!tableSession.host || tableSession.time < eatDuration || tableSession.time >= eatDuration + tableDuration) return animation;
+      return tableSession.host === actor ? talkClip : listenClip;
+    };
     const compareActivities = (actor: SimsActor, a: string, b: string) => {
       const first = activityNeed(a), second = activityNeed(b);
       return (second ? lives[actor][second] : 0) - (first ? lives[actor][first] : 0);
     };
+    const pending = (actor: SimsActor) => {
+      const request = pendingCommands.current[actor];
+      return request?.phase === 'waiting' && elapsed >= retryAt[actor] ? request : undefined;
+    };
+    const commandCancelled = (actor: SimsActor, request: SimsCommandRequest) => {
+      const current = pendingCommands.current[actor];
+      return !current || current.id !== request.id || current.phase === 'cancelling' || current.phase === 'cancelled';
+    };
+    const publishCommand = (actor: SimsActor, request: SimsCommandRequest, phase: SimsCommandPhase) => {
+      if (pendingCommands.current[actor]?.id !== request.id) return;
+      pendingCommands.current = { ...pendingCommands.current, [actor]: { ...request, phase } };
+      onCommandPhase(actor, request.id, phase);
+    };
+    const finishDirect = (actor: SimsActor) => {
+      const task = direct[actor];
+      if (!task) return;
+      const cancelled = commandCancelled(actor, task.request);
+      publishCommand(actor, task.request, cancelled ? 'cancelled' : task.completed ? 'done' : 'waiting');
+      if (!task.completed) retryAt[actor] = elapsed + PAUSE_SECONDS;
+      delete direct[actor];
+    };
     const getMeal = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
-      if (!meals[actor] && lives[actor].hunger >= 0.8) meals[actor] = { step: 0, playing: false, completed: false };
+      const other = actor === ID ? PARTNER_ID : ID;
+      if (!meals[actor] && !meals[other]?.shared && lives[actor].hunger >= 0.8) {
+        meals[actor] = { step: 0, playing: false, completed: false };
+      }
       const meal = meals[actor];
       if (!meal) return false;
-      if (meal.playing && meal.completed) meal.step++;
-      meal.playing = meal.completed = false;
-      if (meal.step === MEAL_STEPS.length) {
+      if (meal.request && commandCancelled(actor, meal.request)) {
+        publishCommand(actor, meal.request, 'cancelled');
         delete meals[actor];
         return false;
       }
-      if (meal.step === 0 && !tableRoute(actor, 'eat').length) return false;
-      const route = mealRoute(MEAL_STEPS[meal.step], actor);
-      if (!route.length) return false;
+      if (meal.playing && meal.completed) meal.step++;
+      else if (meal.playing) meal.retryAt = elapsed + PAUSE_SECONDS;
+      meal.playing = meal.completed = false;
+      if (meal.step === MEAL_STEPS.length) {
+        if (meal.shared && meals[other]?.step === MEAL_STEPS.indexOf('dishes')) return false;
+        if (meal.request) publishCommand(actor, meal.request, 'done');
+        delete meals[actor];
+        return false;
+      }
+      if (elapsed < (meal.retryAt ?? 0)) return false;
+      if (meal.shared && MEAL_STEPS[meal.step] === 'eat') return false;
+      const route = meal.step === 0 && !tableRoute(actor, 'eat').length ? [] : mealRoute(MEAL_STEPS[meal.step], actor);
+      if (!route.length) {
+        if (meal.request) publishCommand(actor, meal.request, 'waiting');
+        return false;
+      }
       meal.playing = true;
+      if (meal.request) publishCommand(actor, meal.request, 'running');
       setScenario(route);
       return true;
     };
@@ -347,6 +401,9 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     const observePlayback = (actor: SimsActor, action: AnimationAction) => {
       if (action.time < action.getClip().duration) return;
       const clip = action.getClip().name;
+      const task = direct[actor];
+      if (task && (task.request.command === 'fridge' || task.request.command === 'dishes')
+        && clip === mealCompletionClip(task.request.command)) task.completed = true;
       const meal = meals[actor];
       if (meal?.playing && clip === mealCompletionClip(MEAL_STEPS[meal.step])) {
         meal.completed = true;
@@ -357,22 +414,22 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       if (clip === loungeRiseClip.name || clip === riseClip.name) lives[actor].rest = 0;
     };
     const takeCommand = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
-      const command = pendingCommands.current[actor];
-      if (!command || command === 'table') return false;
-      if (command === 'meal') {
-        meals[actor] = { step: 0, playing: false, completed: false };
-        onCommandStarted(actor, command);
-        pendingCommands.current = { ...pendingCommands.current, [actor]: undefined };
-        return getMeal(actor, setScenario);
+      finishDirect(actor);
+      const request = pending(actor);
+      if (!request || request.command === 'table') return false;
+      if (request.command === 'meal' || request.command === 'mealTogether') {
+        if (meals[actor]?.request?.id !== request.id) {
+          const other = actor === ID ? PARTNER_ID : ID;
+          if (request.command === 'mealTogether' && meals[other]?.shared) return false;
+          meals[actor] = { step: 0, playing: false, completed: false, shared: request.command === 'mealTogether', request };
+        }
+        return false;
       }
-      const route = hygieneRoute(command, actor, false);
-      if (route.length) {
-        setScenario(route);
-        pendingCommands.current = { ...pendingCommands.current, [actor]: undefined };
-        onCommandStarted(actor, command);
-      } else {
-        setScenario([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
-      }
+      const route = hygieneRoute(request.command, actor, false);
+      if (!route.length) return false;
+      setScenario(route);
+      direct[actor] = { request, completed: false };
+      publishCommand(actor, request, 'running');
       return true;
     };
     const choosePartnerActivity = () => {
@@ -428,6 +485,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
 
     const chooseActivity = () => {
       const manual = pendingRequest.current !== null && pendingRequest.current !== servedRequest;
+      if (manual) finishDirect(ID);
       if (!manual && (takeCommand(ID, setRoute) || getMeal(ID, setRoute))) return;
       const graph = getNavigationGraph(getAgentProfile(ID));
       const start = agent.state;
@@ -469,8 +527,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       const state = partnerAgent.update(delta);
       if (!partnerAgent.hasResolvedSpawn) return;
       const travel = state.animation === PARTNER_WALK ? Math.hypot(state.x - x, state.z - z) : 0;
-      const tablePose = isTalking(state.animation);
-      const frame = partnerHygiene.sample(tablePose && !tableSession?.ready ? SEATED : state.animation);
+      const tablePose = waitsAtTable(state.animation);
+      const frame = partnerHygiene.sample(tableAnimation(PARTNER_ID, state.animation));
       const entry = state.animation === entryId;
       const exit = state.animation === exitId;
       const action = entry ? (partnerUsingToilet ? partnerToiletSit : partnerUsingSofa ? partnerLoungeSit : partnerSit)
@@ -499,41 +557,86 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       cameraState.positions[PARTNER_ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };
     };
 
-    const wantsTable = () => pendingCommands.current[ID] === 'table' || pendingCommands.current[PARTNER_ID] === 'table'
+    const sharedHost = () => ([ID, PARTNER_ID] as const).find(actor => {
+      const meal = meals[actor];
+      return meal?.shared && elapsed >= (meal.retryAt ?? 0) && (!meal.request || !commandCancelled(actor, meal.request))
+        && (MEAL_STEPS[meal.step] === 'eat' || (MEAL_STEPS[meal.step] === 'oven' && meal.completed));
+    });
+    const wantsTable = () => sharedHost() || pending(ID)?.command === 'table' || pending(PARTNER_ID)?.command === 'table'
       || (pendingRequest.current === null && lives[ID].company >= 0.9 && lives[PARTNER_ID].company >= 0.9);
     const waitingForTable = () => wantsTable() && tableRoute(ID, 'tableTalk').length > 0 && tableRoute(PARTNER_ID, 'tableListen').length > 0;
     const finished = (controller: typeof agent) => controller.getStatus() === 'FINISHED' || controller.getStatus() === 'BLOCKED';
     const advanceTable = (delta: number) => {
       if (!tableSession) {
         if (!waitingForTable() || !agent.hasResolvedSpawn || !partnerAgent.hasResolvedSpawn || !finished(agent) || !finished(partnerAgent)) return;
+        finishDirect(ID);
+        finishDirect(PARTNER_ID);
+        const host = sharedHost();
         const simsaSpeaks = Math.random() < 0.5;
-        setRoute(tableRoute(ID, simsaSpeaks ? 'tableTalk' : 'tableListen'));
-        partnerRoutine = tableRoute(PARTNER_ID, simsaSpeaks ? 'tableListen' : 'tableTalk');
+        setRoute(tableRoute(ID, host ? 'eat' : simsaSpeaks ? 'tableTalk' : 'tableListen'));
+        partnerRoutine = tableRoute(PARTNER_ID, host ? 'eat' : simsaSpeaks ? 'tableListen' : 'tableTalk');
         setPartnerRoute(partnerRoutine);
-        tableSession = { ready: false, ended: false, time: 0 };
-        for (const actor of [ID, PARTNER_ID] as const) {
-          if (pendingCommands.current[actor] !== 'table') continue;
-          pendingCommands.current = { ...pendingCommands.current, [actor]: undefined };
-          onCommandStarted(actor, 'table');
+        tableSession = { ready: false, ended: false, time: 0, host, completed: false, requests: {} };
+        if (host) {
+          const meal = meals[host]!;
+          meal.step = MEAL_STEPS.indexOf('eat');
+          meal.playing = meal.completed = false;
+          if (meal.request) publishCommand(host, meal.request, 'running');
+        } else {
+          for (const actor of [ID, PARTNER_ID] as const) {
+            const request = pending(actor);
+            if (request?.command !== 'table') continue;
+            tableSession.requests[actor] = request;
+            publishCommand(actor, request, 'running');
+          }
         }
-        // Both controller updates below must see the newly configured scenario.
         return;
       }
       if (finished(agent) && finished(partnerAgent)) {
+        const { host, completed, requests } = tableSession;
+        for (const actor of [ID, PARTNER_ID] as const) {
+          const request = requests[actor];
+          if (request) {
+            publishCommand(actor, request, commandCancelled(actor, request) ? 'cancelled' : completed ? 'done' : 'waiting');
+            if (!completed) retryAt[actor] = elapsed + PAUSE_SECONDS;
+          }
+        }
+        if (host && completed) {
+          const step = MEAL_STEPS.indexOf('dishes');
+          const guest = host === ID ? PARTNER_ID : ID;
+          meals[host]!.step = step;
+          // The guest returns their own serving to the sink.
+          meals[guest] = { step, playing: false, completed: false };
+        } else if (host) {
+          const meal = meals[host]!;
+          meal.retryAt = elapsed + PAUSE_SECONDS;
+          if (meal.request && commandCancelled(host, meal.request)) {
+            publishCommand(host, meal.request, 'cancelled');
+            delete meals[host];
+          }
+        }
         tableSession = null;
         partnerRoutine = homeRoute;
         return;
       }
-      if (!tableSession.ready) {
+      const hostRequest = tableSession.host && meals[tableSession.host]?.request;
+      if (hostRequest && commandCancelled(tableSession.host!, hostRequest)
+        || ([ID, PARTNER_ID] as const).some(actor => {
+          const request = tableSession?.requests[actor];
+          return request && commandCancelled(actor, request);
+        })) tableSession.ended = true;
+      if (!tableSession.ready && !tableSession.ended) {
         tableSession.ready = agent.getStatus() === 'INTERACTING' && partnerAgent.getStatus() === 'INTERACTING'
-          && isTalking(agent.state.animation) && isTalking(partnerAgent.state.animation);
+          && waitsAtTable(agent.state.animation) && waitsAtTable(partnerAgent.state.animation);
         if (finished(agent) || finished(partnerAgent)) tableSession.ended = true;
       }
       if (tableSession.ready && !tableSession.ended) {
         tableSession.time += delta;
-        if (tableSession.time >= tableDuration) {
-          tableSession.ended = true;
+        const duration = tableDuration + (tableSession.host ? 2 * eatDuration : 0);
+        if (tableSession.time >= duration) {
+          tableSession.ended = tableSession.completed = true;
           lives[ID].company = lives[PARTNER_ID].company = 0;
+          if (tableSession.host) lives[ID].hunger = lives[PARTNER_ID].hunger = 0;
         }
       }
     };
@@ -656,8 +759,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         }
       }
       const distance = state.animation === WALK ? Math.hypot(state.x - x, state.z - z) : 0;
-      const tablePose = isTalking(state.animation);
-      const hygieneFrame = hygiene.sample(tablePose && !tableSession?.ready ? SEATED : state.animation);
+      const tablePose = waitsAtTable(state.animation);
+      const hygieneFrame = hygiene.sample(tableAnimation(ID, state.animation));
       const isEntry = state.animation === entryId;
       const isExit = state.animation === exitId;
       const action = isEntry ? (usingToilet ? toiletSit : usingSofa ? loungeSit : sit) : isExit ? (usingToilet ? toiletRise : usingSofa ? loungeRise : rise)
@@ -695,10 +798,35 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         ?? (isEntry ? 'sitting-down' : action === seated ? 'seated' : isExit ? 'standing-up' : distance > 0 ? 'walking' : 'waiting');
       if (status !== lastStatus) onStatus(lastStatus = status);
     };
+    const getMealProps = (actor: SimsActor, action: AnimationAction): MealProps => {
+      const meal = meals[actor];
+      const clip = action.getClip().name;
+      if (tableSession?.host) {
+        if (tableSession.ready) return { plate: 'table', eaten: tableSession.completed };
+        if (actor === tableSession.host) return { plate: 'hand' };
+        return {};
+      }
+      if (!meal) return {};
+      const stage = MEAL_STEPS[meal.step];
+      if (stage === 'fridge') {
+        if (clip === SIMS4_HOUSEHOLD.fridge[0]) return { ingredient: action.time >= 0.6 ? 'hand' : 'fridge' };
+        if (clip === SIMS4_HOUSEHOLD.fridgeClose[0] || meal.completed) return { ingredient: 'hand' };
+      }
+      if (stage === 'prepare') return { ingredient: clip === SIMS4_HOUSEHOLD.prepare[0] ? 'board' : 'hand' };
+      if (stage === 'oven') {
+        if (meal.completed) return { plate: 'oven' };
+        return { ingredient: clip === SIMS4_HOUSEHOLD.cookMeal[0] || clip === SIMS4_HOUSEHOLD.ovenClose[0] ? 'oven' : 'hand' };
+      }
+      if (stage === 'eat') return { plate: clip === eatClip ? 'table' : 'hand', eaten: meal.completed };
+      if (stage === 'dishes' && !meal.completed) return { plate: meal.playing ? 'hand' : 'table', eaten: true };
+      return {};
+    };
     tick.current = delta => {
       objectContacts.restore();
       partnerObjectContacts.restore();
       advance(delta);
+      simsaMealProps.current = getMealProps(ID, active);
+      laraMealProps.current = getMealProps(PARTNER_ID, partnerActive);
       if (active.getClip().name === cameraState.positions[ID]?.anim) objectContacts.apply(active);
       if (partnerActive.getClip().name === cameraState.positions[PARTNER_ID]?.anim) partnerObjectContacts.apply(partnerActive);
       updateFollow();
@@ -733,7 +861,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, lara, chairAssets, hygieneAssets, hugAssets, hugData, domesticAssets, domesticData, world, invalidate, navigationEnabled, onStatus, onCommandStarted, onNeeds]);
+  }, [scene, animations, lara, chairAssets, hygieneAssets, hugAssets, hugData, domesticAssets, domesticData, world, invalidate, navigationEnabled, onStatus, onCommandPhase, onNeeds]);
 
   useFrame((_, delta) => {
     tick.current?.(Math.min(delta, MAX_FRAME_DELTA));
@@ -741,8 +869,10 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
   }, -1);
 
   return <>
-    <SimsaHygieneProps rig={scene} actorId={ID} />
-    <SimsaHygieneProps rig={lara} actorId={PARTNER_ID} />
+    <SimsaHygieneProps rig={scene} actorId={ID} meal={simsaMealProps} />
+    <SimsaMealProps rig={scene} side={1} world={world} state={simsaMealProps} />
+    <SimsaHygieneProps rig={lara} actorId={PARTNER_ID} meal={laraMealProps} />
+    <SimsaMealProps rig={lara} side={-1} world={world} state={laraMealProps} />
     <group ref={group} name="Simsa" visible={false} dispose={null}><primitive object={scene} /></group>
     <group ref={partner} name="Lara Sim" visible={false} dispose={null}>
       <primitive object={lara} />

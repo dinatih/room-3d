@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Quaternion, Vector2, Vector3, type Group, type Object3D } from 'three';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
@@ -8,6 +8,8 @@ import { OralBToothbrush } from '../items/OralBToothbrush';
 import { RedPlate } from '../items/RedPlate';
 
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
+
+import type { MealProps } from './SimsaMealProps';
 
 const UP = new Vector3(0, 1, 0);
 // The start clips parent both objects to the left stigmata. In the brushing
@@ -25,7 +27,7 @@ const vessels = LOUNGE_DRINK_SEQUENCES.map(drink => {
   return { ...drink, profile: profile.map(([x, y]) => new Vector2(x * radius, y * height)) };
 });
 
-export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: string }) {
+export function SimsaHygieneProps({ rig, actorId, meal }: { rig: Object3D; actorId: string; meal: RefObject<MealProps> }) {
   const grip = useMemo(() => {
     const bone = rig.getObjectByName('b__L_Stigmata');
     if (!bone) throw new Error('Repère de prise auRig introuvable pour Simsa');
@@ -68,7 +70,7 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
       hand.getWorldQuaternion(sponge.current.quaternion);
     }
     brush.current.visible = SIMS4_HOUSEHOLD.teeth.some(clip => clip === animation);
-    plate.current.visible = SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
+    plate.current.visible = !meal.current.plate && SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
     if (brush.current.visible) brushHandle.current.position.y = BRUSH_REACH - brushLength.current;
     const held = brush.current.visible ? brush.current : plate.current.visible ? plate.current : null;
     if (!held) return;
@@ -81,10 +83,7 @@ export function SimsaHygieneProps({ rig, actorId }: { rig: Object3D; actorId: st
         <boxGeometry args={[26, 1.5, 19]} />
         <meshStandardMaterial color="#a67846" />
       </mesh>
-      {[-5, 0, 5].map(x => <mesh key={x} position={[x, 2.5, 0]}>
-        <boxGeometry args={[4, 2, 4]} />
-        <meshStandardMaterial color="#d58c43" />
-      </mesh>)}
+
     </group>
     <group ref={sponge} name={`${actorId}-cleaning-sponge`} visible={false}>
       <mesh>
