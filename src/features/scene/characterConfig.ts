@@ -51,7 +51,7 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'ybot', name: 'Y Bot', emoji: '🤖', color: '#f1c40f', path: 'characters/ybot/ybot.glb', pos: [0, 0, 0], rot: 0, variant: 'native', height: 180.5, isLara: false },
   { id: 'curious_skeleton',  name: 'Skeleton bis',      emoji: '🦴', color: '#dcdde1', path: 'characters/curious_skeleton/curious_skeleton.glb',   pos: [0, 0, 0], rot: 0, variant: 'native', height: 175.0, isLara: false },
   { id: 'skeleton',          name: 'Skeleton',              emoji: '💀', color: '#e0e0e0', path: 'characters/skeleton/skeleton.glb',                   pos: [0, 0, 0], rot: 0, variant: 'native', height: 175.0, isLara: false },
-  { id: 'mannequin', name: 'Mannequin',             emoji: '🧍', color: '#888888', path: 'characters/mannequin/mannequin.glb', pos: [0, 0, 0], rot: 0, variant: 'native', height: 176.9, isLara: false },
+  { id: 'mannequin', name: 'Mannequin',             emoji: '🧍', color: '#888888', path: 'characters/mannequin/mannequin.glb', pos: [0, 0, 0], rot: 0, variant: 'native', height: 181.0, isLara: false },
   SIMS4_STANDARD,
   LARA_ASTRA,
   LARA_GEMINI_4_NEON_XHIGHT_MKA,
