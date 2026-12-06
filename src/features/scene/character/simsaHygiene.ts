@@ -1,4 +1,4 @@
-import { LoopOnce, type AnimationClip, type AnimationMixer } from 'three';
+import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
@@ -8,6 +8,9 @@ import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-compariso
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
+import { useSceneStore } from '../store/useSceneStore';
+import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
+import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
 
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
@@ -38,7 +41,7 @@ export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' |
 export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
-export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean): AgentInstruction[] {
+export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
   const [object, slot] = LOCATIONS[activity];
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
   const preferred = LOUNGE_DRINK_SEQUENCES.find(drink => drink.name === SIM_PROFILES[actor as StudioSimId]?.drink);
@@ -46,29 +49,44 @@ export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower
   const sofaClip = activity === 'lounge' ? variants[Math.floor(Math.random() * variants.length)] : undefined;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
   if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
+  if (activity === 'fridge' || activity === 'oven') {
+    // One claim covers the entire appliance interaction, including opening and closing.
+    const use = buildSmartObjectInstructionSequence(object, slot, actor).find(step => step.type === 'USE_OBJECT');
+    if (!use) throw new Error(`Interaction Sims introuvable pour ${object}/${slot}`);
+    return [{ ...use, animation: activity === 'fridge' ? SIMS4_HOUSEHOLD.fridge[0]
+      : cookMeal ? SIMS4_HOUSEHOLD.cookMeal[0] : SIMS4_HOUSEHOLD.oven[0],
+      waitForAnimation: true, repeatCount: 1, repeatVariation: false, skipWhenUnavailable: true,
+      triggerEventKey: undefined, triggerEventValue: undefined }];
+  }
   return buildSmartObjectInstructionSequence(object, slot, actor).flatMap((instruction): AgentInstruction[] => {
     const event = instruction.triggerEventKey;
-    if (instruction.type === 'WAIT' && (event === 'ninja' || event === 'freezer' || event === 'fridge')) {
-      const open = instruction.triggerEventValue;
-      const phase = event === 'ninja' ? open ? 'ovenOpen' : 'ovenClose'
-        : event === 'freezer' ? open ? 'freezerOpen' : 'freezerClose' : open ? undefined : 'fridgeClose';
-      if (phase) return [{ ...instruction, animation: SIMS4_HOUSEHOLD[phase][0], waitForAnimation: true, skipWhenUnavailable: true }];
+    if (instruction.type === 'WAIT' && event === 'freezer') {
+      const phase = instruction.triggerEventValue ? 'freezerOpen' : 'freezerClose';
+      return [{ ...instruction, animation: SIMS4_HOUSEHOLD[phase][0], waitForAnimation: true, skipWhenUnavailable: true }];
     }
-    if (activity === 'fridge' && (instruction.animation === 'crouch-to-stand' || event === 'fridge' && instruction.triggerEventValue)) return [];
     if (instruction.type !== 'USE_OBJECT') return [{ ...instruction, skipWhenUnavailable: true }];
     const phase = instruction.slotId === 'flush' ? 'flush' : instruction.slotId === 'wash-hands' ? 'hands' : activity === 'cleanBasin' ? 'cleanSink' : activity;
     return [{
       ...instruction,
       animation: sofaClip ?? SIMS4_HOUSEHOLD[phase][0],
       waitForAnimation: phase !== 'toilet',
-      // The fridge's native retrieval includes its opening gesture.
-      ...(activity === 'fridge' ? { triggerEventKey: 'fridge', triggerEventValue: true } : {}),
       repeatCount: 1,
       repeatVariation: false,
       skipWhenUnavailable: true,
     }];
   });
 }
+
+const APPLIANCES = {
+  [SIMS4_HOUSEHOLD.fridge[0]]: { door: 'fridge', duration: FRIDGE_DOOR_DURATION,
+    clips: [...SIMS4_HOUSEHOLD.fridge, ...SIMS4_HOUSEHOLD.fridgeClose] },
+  [SIMS4_HOUSEHOLD.oven[0]]: { door: 'ninja', duration: NINJA_DOOR_DURATION,
+    clips: [...SIMS4_HOUSEHOLD.ovenOpen, ...SIMS4_HOUSEHOLD.oven, ...SIMS4_HOUSEHOLD.ovenClose] },
+  [SIMS4_HOUSEHOLD.cookMeal[0]]: { door: 'ninja', duration: NINJA_DOOR_DURATION,
+    clips: [...SIMS4_HOUSEHOLD.ovenOpen, ...SIMS4_HOUSEHOLD.cookMeal, ...SIMS4_HOUSEHOLD.ovenClose] },
+} as const;
+type ApplianceAnimation = keyof typeof APPLIANCES;
+export const FRIDGE_PICKUP_TIME = Math.max(0.6, FRIDGE_DOOR_DURATION);
 
 export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationClip[]) {
   const getClip = (name: string) => {
@@ -78,7 +96,8 @@ export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationCli
   };
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
-      : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as HygieneStatus, actions: sequence.map(clip => {
+      : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as HygieneStatus,
+    actions: (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => {
       const action = mixer.clipAction(getClip(clip));
       if (name !== 'toilet') {
         action.setLoop(LoopOnce, 1);
@@ -89,6 +108,7 @@ export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationCli
   ]));
   let current = '';
   let phase = 0;
+  let doorEventPhase = -1;
   return {
     getClip,
     sample(animation: string) {
@@ -96,12 +116,25 @@ export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationCli
       if (animation !== current) {
         current = animation;
         phase = 0;
+        doorEventPhase = -1;
         if (sequence) return { status: sequence.status, action: sequence.actions[0], final: sequence.actions.length === 1 };
       }
       if (!sequence) return;
       const action = sequence.actions[phase];
       if (action.time >= action.getClip().duration && phase < sequence.actions.length - 1) phase++;
       return { status: sequence.status, action: sequence.actions[phase], final: phase === sequence.actions.length - 1 };
+    },
+    updateAppliance(action: AnimationAction) {
+      const machine = APPLIANCES[current as ApplianceAnimation];
+      if (!machine || phase === doorEventPhase) return;
+      const closing = phase === machine.clips.length - 1;
+      if (phase !== 0 && !closing) return;
+      // The fridge starts opening during the reach for the ingredient. The door-only
+      // clips settle once the moving door has reached the open or closed position.
+      const time = machine.door === 'fridge' && !closing ? 0 : Math.max(0, action.getClip().duration - machine.duration);
+      if (action.time < time) return;
+      doorEventPhase = phase;
+      useSceneStore.getState().triggerAction(machine.door, !closing);
     },
   };
 }

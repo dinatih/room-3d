@@ -34,7 +34,7 @@ import type { SimsActor, SimsCommandPhase, SimsCommandRequest, SimsCommands } fr
 
 import { bindObjectContacts } from './simsaObjectContacts';
 
-import { activityNeed, createNeeds, mealCompletionClip, mealRoute, MEAL_STEPS, NEEDS, tableRoute, type Need, type Needs } from './simsaLife';
+import { activityNeed, CHAIR_CLIPS, createNeeds, mealCompletionClip, mealProps, mealRoute, MEAL_STEPS, satisfyNeeds, SEATED, tableRoute, tickNeeds, type MealProgress, type Need, type Needs } from './simsaLife';
 import { SIMS_TABLE, TABLE_SEATS } from '../simsDining';
 
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
@@ -59,8 +59,6 @@ const RENDEZVOUS_FACING_TOLERANCE = Math.PI / 90;
 const PARTNER_HOME_ZONE = 'bathroom';
 const CHAIR = 'chair-office';
 const PARTNER_ROUND = ['living', CHAIR, 'garden', PARTNER_HOME_ZONE];
-const SEATED = 'a2o_seated_posture_female_x';
-const CHAIR_CLIPS = ['a2o_chairDining_getIn_seated_x', SEATED, 'a2o_chairDining_getOut_seated_x'];
 const GARDEN_IDLE = 'simsa-garden-idle';
 const START: AgentInstruction[] = [
   { type: 'MOVE_TO', targetZoneId: 'living' },
@@ -318,7 +316,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     const partnerDue: Record<Exclude<HygieneActivity, 'prepare'>, number> = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, lounge: 0 };
     const lives = { [ID]: createNeeds(), [PARTNER_ID]: createNeeds() };
     let lastNeedsSecond = -1;
-    type Meal = { step: number; playing: boolean; completed: boolean; shared?: boolean; request?: SimsCommandRequest; retryAt?: number };
+    type Meal = MealProgress & { shared?: boolean; request?: SimsCommandRequest; retryAt?: number };
     const meals: Partial<Record<SimsActor, Meal>> = {};
     const direct: Partial<Record<SimsActor, { request: SimsCommandRequest; completed: boolean }>> = {};
     const retryAt: Record<SimsActor, number> = { [ID]: 0, [PARTNER_ID]: 0 };
@@ -400,22 +398,18 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       setScenario(route);
       return true;
     };
-    const hygieneEndings = [SIMS4_HOUSEHOLD.bath, SIMS4_HOUSEHOLD.teeth, SIMS4_HOUSEHOLD.shower]
-      .map(clips => clips[clips.length - 1]);
-    const hands = SIMS4_HOUSEHOLD.hands;
     const observePlayback = (actor: SimsActor, action: AnimationAction) => {
       if (action.time < action.getClip().duration) return;
       const clip = action.getClip().name;
       const task = direct[actor];
-      if (task && (task.request.command === 'fridge' || task.request.command === 'dishes')
-        && clip === mealCompletionClip(task.request.command)) task.completed = true;
+      const command = task?.request.command;
+      if (task && (command === 'fridge' || command === 'dishes' || command === 'oven' || command === 'shower')
+        && clip === mealCompletionClip(command)) task.completed = true;
       const meal = meals[actor];
       if (meal?.playing && clip === mealCompletionClip(MEAL_STEPS[meal.step])) {
         meal.completed = true;
-        if (MEAL_STEPS[meal.step] === 'eat') lives[actor].hunger = 0;
       }
-      if (hygieneEndings.some(name => name === clip)) lives[actor].hygiene = 0;
-      if (clip === hands[hands.length - 1]) lives[actor].toilet = 0;
+      satisfyNeeds(lives[actor], clip);
       if (clip === loungeRiseClip.name || clip === riseClip.name) lives[actor].rest = 0;
     };
     const takeCommand = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
@@ -430,7 +424,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         }
         return false;
       }
-      const route = hygieneRoute(request.command, actor, false);
+      const route = hygieneRoute(request.command, actor, Boolean(world.getObjectByName('shower-water')));
       if (!route.length) return false;
       setScenario(route);
       direct[actor] = { request, completed: false };
@@ -497,8 +491,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       && partnerAgent.getStatus() !== 'TRANSITIONING' && partnerAgent.state.animation !== SEATED
       && !(partnerUsingSofa && partnerAgent.getStatus() === 'INTERACTING') && !Object.values(SIMS4_HOUSEHOLD).some(clips => clips.some(clip => clip === partnerAgent.state.animation))
       && (partnerCanFinishRoute() || (!partnerUsingToilet && !partnerRoutine.some(step =>
-        step.smartObjectId === 'bathtub-garden' || step.triggerEventKey === 'ninja'
-        || step.triggerEventKey === 'freezer' || step.triggerEventKey === 'fridge')));
+        step.smartObjectId === 'bathtub-garden' || step.slotId === 'cook-oven'
+        || step.smartObjectId === 'freezer' || step.smartObjectId === 'fridge')));
 
     const chooseActivity = () => {
       const manual = pendingRequest.current !== null && pendingRequest.current !== servedRequest;
@@ -583,6 +577,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       partnerWalk.setEffectiveTimeScale(walkTimeScale(travel, delta, partnerSpeed));
       action.paused = Boolean(state.animationPaused);
       partnerMixer.update(delta);
+      if (frame) partnerHygiene.updateAppliance(action);
       if (entry || exit || frame || tablePose) {
         const duration = action.getClip().duration;
         partnerAgent.reportAnimationPlayback(state.animation, duration > 0 ? Math.min(1, action.time / duration) : 1,
@@ -693,9 +688,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       if (!cameraState.isSceneLaunched) return;
       elapsed += delta;
       const night = simsDayPhase().night;
-      for (const needs of Object.values(lives)) {
-        for (const key of Object.keys(NEEDS) as Need[]) needs[key] = Math.min(1, needs[key] + delta * (night && key === 'rest' ? 2 : 1) / NEEDS[key].period);
-      }
+      for (const needs of Object.values(lives)) tickNeeds(needs, delta, night);
       const second = Math.floor(elapsed);
       if (second !== lastNeedsSecond) {
         lastNeedsSecond = second;
@@ -825,6 +818,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, cycleSpeed));
       action.paused = Boolean(state.animationPaused);
       mixer.update(delta);
+      if (hygieneFrame) hygiene.updateAppliance(action);
       if (isEntry || isExit || hygieneFrame || tablePose) {
         const duration = action.getClip().duration;
         const progress = duration > 0 ? Math.min(1, action.time / duration) : 1;
@@ -851,27 +845,12 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       if (status !== lastStatus) onStatus(lastStatus = status);
     };
     const getMealProps = (actor: SimsActor, action: AnimationAction): MealProps => {
-      const meal = meals[actor];
-      const clip = action.getClip().name;
       if (tableSession?.host) {
         if (tableSession.ready) return { plate: 'table', eaten: tableSession.completed };
         if (actor === tableSession.host) return { plate: 'hand' };
         return {};
       }
-      if (!meal) return {};
-      const stage = MEAL_STEPS[meal.step];
-      if (stage === 'fridge') {
-        if (clip === SIMS4_HOUSEHOLD.fridge[0]) return { ingredient: action.time >= 0.6 ? 'hand' : 'fridge' };
-        if (clip === SIMS4_HOUSEHOLD.fridgeClose[0] || meal.completed) return { ingredient: 'hand' };
-      }
-      if (stage === 'prepare') return { ingredient: clip === SIMS4_HOUSEHOLD.prepare[0] ? 'board' : 'hand' };
-      if (stage === 'oven') {
-        if (meal.completed) return { plate: 'oven' };
-        return { ingredient: clip === SIMS4_HOUSEHOLD.cookMeal[0] || clip === SIMS4_HOUSEHOLD.ovenClose[0] ? 'oven' : 'hand' };
-      }
-      if (stage === 'eat') return { plate: clip === eatClip ? 'table' : 'hand', eaten: meal.completed };
-      if (stage === 'dishes' && !meal.completed) return { plate: meal.playing ? 'hand' : 'table', eaten: true };
-      return {};
+      return mealProps(meals[actor], action);
     };
     const applied = { [ID]: new Vector3(), [PARTNER_ID]: new Vector3() };
     const contactPoint = new Vector3();

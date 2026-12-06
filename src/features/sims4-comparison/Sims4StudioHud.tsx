@@ -5,11 +5,14 @@ import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import type { HugControls } from './sims4Hug';
-import { SIMS_COMMANDS, type SimsActor, type SimsCommand, type SimsCommands } from '../scene/character/simsaCommands';
+import { SIMS_COMMANDS, type SimsCommand, type SimsCommands } from '../scene/character/simsaCommands';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
-import { EXTRA_SIMS, SIM_PROFILES } from '../scene/character/simsProfiles';
+import { EXTRA_SIMS, SIM_PROFILES, type StudioSimId } from '../scene/character/simsProfiles';
 import { FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import './Sims4StudioHud.scss';
+
+const SIMS = [['simsa', 'Simsa'], ['lara-sim', 'Lara Sim'], ...EXTRA_SIMS.map(({ id, label }) => [id, label] as const)] as const;
+const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
 const STATUS_LABELS: Record<SimsaStatus, string> = {
   loading: 'Préparation de la ronde',
@@ -65,9 +68,9 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   commands: SimsCommands;
   furnitureContacts: FurnitureContacts;
   onFurnitureContacts: (controls: FurnitureContacts) => void;
-  needs: Partial<Record<SimsActor, Needs>>;
-  onCancelCommand: (actor: SimsActor) => void;
-  onCommand: (actor: SimsActor, command: SimsCommand) => void;
+  needs: Partial<Record<StudioSimId, Needs>>;
+  onCancelCommand: (actor: StudioSimId) => void;
+  onCommand: (actor: StudioSimId, command: SimsCommand) => void;
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
@@ -150,7 +153,7 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
-          {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
+          {SIMS.map(([id, label]) => (
             <div key={id} className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label={label}>
               <span className="me-auto">{label}</span>
               {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).map(([command, title]) => (
@@ -171,10 +174,10 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Besoins</summary>
         <div className="row g-2 mt-1">
-          {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
+          {SIMS.map(([id, label]) => (
             <div className="col-6" key={id}>
               <strong>{label}</strong>
-              <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {id === 'simsa' ? 'Bouteille' : 'Verre à pied'}</div>
+              <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
               {(Object.keys(NEEDS) as Need[]).map(need => {
                 const value = Math.round((needs[id]?.[need] ?? 0) * 100);
                 return <div key={need} className="d-flex justify-content-between gap-1">

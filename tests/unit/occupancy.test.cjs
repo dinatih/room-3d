@@ -11,6 +11,8 @@ function fixture() {
     const camera = { positions: {} }, store = { activeCharacterId: 'player', desk2ScreenActive: false, furniture: { bedDouble: false }, extraStates: { desk2Screen: false } };
     const movingFurniture = new Set();
     const module = load('src/features/scene/ai/occupancyManager.ts', {
+        '../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+        '../simsDining': require('../../src/features/scene/simsDining.ts'),
         './smartObjectRegistry': { SMART_OBJECTS: objects, getSmartObject: id => objects[id] },
         '../cameraState': { cameraState: camera }, '../characterConfig': { CHARACTERS: [...ids, 'player', 'ybot'].map(id => ({ id })) },
         '../store/useSceneStore': { useSceneStore: { getState: () => store } },
@@ -31,6 +33,12 @@ it('interdit de réserver lits bureaux et chaise pendant leur déplacement', () 
         movingFurniture.clear();
         for (const id of ids) assert(manager.canUseObject(id, 'npc-0'));
     }
+});
+
+it('réserve la table à tous les Sims du Studio', () => {
+    const { manager } = fixture();
+    for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) assert(manager.canUseObject('sims-table', id));
+    assert.equal(manager.canUseObject('sims-table', 'npc-0'), false);
 });
 
 it('bloque les nouvelles arrivées dès la commande, avant le premier rendu du nouveau lit', () => {
