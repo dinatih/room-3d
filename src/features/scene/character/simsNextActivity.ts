@@ -1,6 +1,6 @@
 import { SIMS_ACTIVITY_LABELS, type SimsActivityStatus, type SimsNextActivity } from './simsActivity';
 import { SIMS_COMMANDS, type SimsCommandRequest } from './simsaCommands';
-import { MEAL_STEPS, type MealProgress, type MealStep } from './simsaLife';
+import type { MealProgress, MealStep } from './simsaLife';
 import type { SimsDuoScene } from './simsDuoScenes';
 import type { StudioSimId } from './simsProfiles';
 
@@ -30,9 +30,10 @@ export function nextSimsActivity(
   if (request?.phase === 'waiting' && request.id !== meal?.request?.id) return { label: SIMS_COMMANDS[request.command] };
   if (meal && request?.phase !== 'cancelling') {
     const advancing = meal.playing || meal.completed;
-    const current = MEAL_STEPS[meal.step];
-    const step = meal.stored && current === 'fridge' && advancing ? 'eat' : MEAL_STEPS[meal.step + (advancing ? 1 : 0)];
+    const step = meal.steps[meal.step + (advancing ? 1 : 0)];
     if (step === 'fridge' && meal.stored) return { label: 'Prendre une portion au frigo' };
+    if (step === 'fridge' && meal.menu === 'breakfast') return { label: 'Sortir le petit-déjeuner du frigo' };
+    if (step === 'prepare' && meal.menu === 'cold') return { label: 'Préparer un repas froid' };
     if (step === 'eat' && meal.guests?.length) return { label: 'Manger ensemble' };
     if (step) return { label: MEAL_LABELS[step] };
   }

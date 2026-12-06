@@ -275,15 +275,16 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
       if (place && !place.left) place.departing = true;
       publishGroup();
     },
-    startMeal(host: StudioSimId, mealtime: boolean) {
+    startMeal(host: StudioSimId, period: 'breakfast' | 'mealtime' | 'betweenMeals') {
       if (cook || current || hasIncomingRequest(host)) return;
       const maximum = Math.max(house.portions, house.ingredients);
       if (!maximum) return;
       const hunger = actors.get(host)?.hunger() ?? 0;
-      if (hunger < (mealtime ? READY_TO_SHARE_HUNGER : URGENT_HUNGER)) return;
+      if (hunger < (period === 'betweenMeals' ? URGENT_HUNGER : READY_TO_SHARE_HUNGER)) return;
       const guests = availableGuests(host).filter(id => actors.get(id)!.hunger() >= READY_TO_SHARE_HUNGER).slice(0, maximum - 1);
       if (!guests.length && hunger < URGENT_HUNGER) return;
-      const meal = startSimsMeal(host, house, undefined, guests);
+      const menu = period === 'breakfast' ? 'breakfast' : hunger >= URGENT_HUNGER ? 'cold' : 'hot';
+      const meal = startSimsMeal(host, house, undefined, guests, menu);
       if (meal) cook = host;
       return meal;
     },

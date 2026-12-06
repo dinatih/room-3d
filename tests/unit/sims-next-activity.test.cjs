@@ -5,13 +5,12 @@ const root = '../../src/features/scene/character/';
 const { nextSimsActivity } = load('src/features/scene/character/simsNextActivity.ts', {
   './simsActivity': require(root + 'simsActivity.ts'),
   './simsaCommands': require(root + 'simsaCommands.ts'),
-  './simsaLife': { MEAL_STEPS: ['fridge', 'prepare', 'oven', 'eat'] },
 });
 const routine = () => 'bath';
 
 it('affiche la commande en attente puis l’étape suivante du repas en cours', () => {
   const request = { id: 1, command: 'meal', phase: 'waiting' };
-  const next = meal => nextSimsActivity('simsa', request, meal, undefined, routine);
+  const next = meal => nextSimsActivity('simsa', request, meal && { steps: ['fridge', 'prepare', 'oven', 'eat'], ...meal }, undefined, routine);
   assert.deepEqual(next(), { label: 'Repas' });
   assert.deepEqual(next({ request, step: 0, playing: false }), { label: 'Sortir les ingrédients du frigo' });
   assert.deepEqual(next({ request, step: 0, playing: true }), { label: 'Préparer les ingrédients' });
@@ -26,7 +25,7 @@ it('affiche le rendez-vous accepté à chaque partenaire puis reprend sa routine
 });
 
 it('annonce une portion au frigo puis le service à table', () => {
-  const meal = { step: 0, stored: true, playing: false, completed: false };
+  const meal = { steps: ['fridge', 'eat'], step: 0, stored: true, playing: false, completed: false };
   assert.deepEqual(nextSimsActivity('simsa', undefined, meal, undefined, routine), { label: 'Prendre une portion au frigo' });
   meal.playing = true;
   assert.deepEqual(nextSimsActivity('simsa', undefined, meal, undefined, routine), { label: 'Manger à table' });

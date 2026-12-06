@@ -37,7 +37,7 @@ import { fitPostureTransition } from '../animations/postureTransition';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
 import { isSimsTable, TABLE_SEATS } from '../simsDining';
-import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MEAL_STEPS, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, satisfyNeeds, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, type MealProgress, type Needs } from './simsaLife';
+import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, satisfyNeeds, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, type MealProgress, type Needs } from './simsaLife';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandPhase, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import type { SimsHousehold } from './simsHousehold';
 import { createSimsMorning, isMorningChore } from './simsMorning';
@@ -350,19 +350,19 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
         if (morning.applies(phase)) {
           for (const task of morning.tasks(phase, hasShower())) {
             if (task === 'breakfast') {
-              if (hygieneRoute('fridge', id, false).length) meal = duoScenes.startMeal(id, true);
+              if (hygieneRoute('fridge', id, false).length) meal = duoScenes.startMeal(id, 'breakfast');
               break;
             }
             const route = chores(task, id);
             if (route.length) { configure(route); return; }
           }
         } else if (!phase.night && needs.hunger >= 0.5 && hygieneRoute('fridge', id, false).length) {
-          meal = duoScenes.startMeal(id, phase.mealtime);
+          meal = duoScenes.startMeal(id, phase.mealtime ? 'mealtime' : 'betweenMeals');
         }
       }
       if (meal) {
         const retry = finishMealStep(id, meal, household);
-        const stage = MEAL_STEPS[meal.step];
+        const stage = meal.steps[meal.step];
         if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') duoScenes.prepareMeal(id, meal);
         if (!stage) {
           if (meal.request) publish(meal.request, 'done');
@@ -507,7 +507,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
         observeSimsCleaning(household, clip, controller.currentObject?.slotId);
         observeMealToiletBreak(meal, clip);
         if (direct?.clip === clip) direct.done = true;
-        if (meal?.playing && clip === mealCompletionClip(MEAL_STEPS[meal.step])) meal.completed = true;
+        if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])) meal.completed = true;
         satisfyNeeds(needs, clip);
       }
       const sofaWeight = posture === 'sofa' ? loungeWeight(action, entry, exit, Boolean(frame?.status === 'lounge'

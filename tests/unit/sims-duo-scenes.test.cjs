@@ -38,7 +38,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}) {
     './simsaLife': {
       preferredTableSeat: actor => actor === 'simsa' || actor === 'sims-native' ? 'south' : 'north',
       tableRoute: (_actor, activity, seat, table) => [{ animation: activity, slotId: seat, smartObjectId: table, type: 'USE_OBJECT' }],
-      startSimsMeal: (_actor, _house, _request, guests) => ({ guests }),
+      startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
   });
   return { scenes: createSimsDuoScenes(tableReserved, house, relationships), bindSimsDuoActor, seats, house };
@@ -114,9 +114,16 @@ it('garde une discussion active pendant un départ, une arrivée et un retour', 
 it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim', () => {
   const { scenes } = fixture();
   ids.forEach((id, index) => scenes.register(id, () => true, () => ({}), () => undefined, () => index === 3 ? 0.1 : 0.65));
-  assert.equal(scenes.startMeal('simsa', false), undefined);
-  assert.deepEqual(scenes.startMeal('simsa', true).guests, ['sims-native', 'lara-sim']);
-  assert.equal(scenes.startMeal('lara-sim', true), undefined);
+  assert.equal(scenes.startMeal('simsa', 'betweenMeals'), undefined);
+  const hot = scenes.startMeal('simsa', 'mealtime');
+  assert.deepEqual(hot.guests, ['sims-native', 'lara-sim']);
+  assert.equal(hot.menu, 'hot');
+  assert.equal(scenes.startMeal('lara-sim', 'mealtime'), undefined);
+  scenes.releaseCook('simsa');
+  assert.equal(scenes.startMeal('simsa', 'breakfast').menu, 'breakfast');
+  scenes.releaseCook('simsa');
+  scenes.register('simsa', () => true, () => ({}), () => undefined, () => 0.9);
+  assert.equal(scenes.startMeal('simsa', 'mealtime').menu, 'cold');
 });
 
 it('sélectionne deux invités et trois places sur le même lit', () => {

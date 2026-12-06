@@ -42,7 +42,7 @@ import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPa
 import { SIM_LOADING, simsActivity, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 
-import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MEAL_STEPS, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, satisfyNeeds, SEATED, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, type MealProgress, type Need, type Needs } from './simsaLife';
+import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, satisfyNeeds, SEATED, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, type MealProgress, type Need, type Needs } from './simsaLife';
 import type { SimsHousehold } from './simsHousehold';
 import { createSimsMorning, isMorningChore } from './simsMorning';
 import { isSimsTable, TABLE_SEATS } from '../simsDining';
@@ -426,14 +426,14 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         if (morning.applies(phase)) {
           for (const task of morning.tasks(phase, hasShower())) {
             if (task === 'breakfast') {
-              if (hygieneRoute('fridge', actor, false).length) meals[actor] = duoScenes.startMeal(actor, true);
+              if (hygieneRoute('fridge', actor, false).length) meals[actor] = duoScenes.startMeal(actor, 'breakfast');
               break;
             }
             const route = chores(task, actor);
             if (route.length) { setScenario(route); return true; }
           }
         } else if (!phase.night && lives[actor].hunger >= 0.5 && hygieneRoute('fridge', actor, false).length) {
-          meals[actor] = duoScenes.startMeal(actor, phase.mealtime);
+          meals[actor] = duoScenes.startMeal(actor, phase.mealtime ? 'mealtime' : 'betweenMeals');
         }
       }
       const meal = meals[actor];
@@ -446,7 +446,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         delete meals[actor];
         return false;
       }
-      if (meal.step === MEAL_STEPS.length) {
+      if (meal.step === meal.steps.length) {
         if (meal.request) publishCommand(actor, meal.request, 'done');
         releaseSimsMeal(actor, meal, household);
         duoScenes.releaseCook(actor);
@@ -463,7 +463,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         return true;
       }
       if (elapsed < (meal.retryAt ?? 0)) { wait(); return true; }
-      const stage = MEAL_STEPS[meal.step];
+      const stage = meal.steps[meal.step];
       if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') duoScenes.prepareMeal(actor, meal);
       if (stage === 'eat' && meal.guests.length) {
         const shared = duoScenes.serveMeal(actor, meal, hugData);
@@ -499,7 +499,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         && clip === mealCompletionClip(command)) task.completed = true;
       const meal = meals[actor];
       observeMealToiletBreak(meal, clip);
-      if (meal?.playing && clip === mealCompletionClip(MEAL_STEPS[meal.step])) {
+      if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])) {
         meal.completed = true;
       }
       satisfyNeeds(lives[actor], clip);
