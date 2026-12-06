@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
+import { normalizeNonLaraCharacterMaterials } from '../scene/characterParts';
 import {
   SIMS4_GLB_PATH,
   SIMS4_REAL_SIM_GLB_PATH,
@@ -180,6 +181,7 @@ export function Sims4ReferenceCharacter({
           const template = await loadGLTF(SIMS4_REAL_SIM_GLB_PATH);
           if (cancelled) return;
           if (!studioHeightCm) throw new Error('Taille de référence du modèle Studio manquante');
+          if (studioSkin === 'mannequin') normalizeNonLaraCharacterMaterials(gltf.scene, 'mannequin');
           studioPoseRef.current = bindStudioSkinToAurig(gltf.scene, template.scene, studioSkin === 'native', studioHeightCm / 100);
           loadedScene = template.scene;
           studioPoseRef.current.update();

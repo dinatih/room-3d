@@ -7,6 +7,7 @@ import { AurigCharacterSkin } from '../../sims4-comparison/AurigCharacterSkin';
 import { bindStudioSkinToAurig, createAurigPoseBinder } from '../../sims4-comparison/bindStudioSkinToAurig';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { CHARACTERS, findCharacter, isMakeHumanLaraId } from '../characterConfig';
+import { normalizeNonLaraCharacterMaterials } from '../characterParts';
 import { NUDE_MODEL_CLOTHING } from '../../lara-outfit-comparison/modelClothing';
 import type { PreviewOutfit } from './characterTypes';
 import { useSceneStore } from '../store/useSceneStore';
@@ -73,7 +74,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
   const source = findCharacter(resolvedModelId) ?? CHARACTERS.find(item => item.id === model)!;
   const usesCharacterSkin = resolvedModelId !== 'mannequin';
   const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
-  const { scene: skin } = useGLTFClone(usesCharacterSkin ? SIMS4_REAL_SIM_GLB_PATH : `/${source.path}`);
+  const { scene: skin } = useGLTFClone(usesCharacterSkin ? SIMS4_REAL_SIM_GLB_PATH : `/${source.path}`, !usesCharacterSkin);
   const layers = useSceneStore(state => state.layers);
   const laraOutfit = useMemo<PreviewOutfit>(() => {
     const base: PreviewOutfit = {
@@ -143,6 +144,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
       bindPreviewRig = createAurigPoseBinder(driver);
     } else {
       visibleSkin = clone(skin) as Group;
+      normalizeNonLaraCharacterMaterials(visibleSkin, resolvedModelId);
       staticPose = bindStudioSkinToAurig(visibleSkin, driver, false, source.height / 100, false);
     }
     driver.scale.setScalar(100);
