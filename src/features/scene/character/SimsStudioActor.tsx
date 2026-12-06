@@ -143,7 +143,7 @@ export function SimsStudioActor({ actor, furnitureContacts }: { actor: ExtraSim;
         }
       }
       const favorite = SIM_PROFILES[id].leisure;
-      const cycle = [favorite, 'wash', 'lounge', 'living', zone] as const;
+      const cycle = [favorite, 'wash', 'lounge', 'cleanCounter', 'living', zone] as const;
       const activity = cycle[step++ % cycle.length];
       const route = activity === 'mirror' || activity === 'cleanCounter' || activity === 'wash' || activity === 'lounge'
         ? hygieneRoute(activity === 'wash' ? 'teeth' : activity, id, false)
