@@ -62,6 +62,7 @@ import './sims4Comparison.css';
 
 const SIMS4_TIMELINE_FPS = 30;
 const DEFAULT_BED_DUO = 'a2a_bed_cuddle_asleep_loop1_x';
+const DEFAULT_SOLO_CLIP = 'idle_standing';
 const BED_CAMERA_POSE: SyncedCameraPose = { target: [0, 60, 0], offset: [390, 285, 390] };
 // bedDoubleC_01_set1 RIG: b__subroot__0/1 and _bind_DB_Pillow_trans_.
 const DOUBLE_BED_SIDE_CM = 38.6;
@@ -487,20 +488,21 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     error: null,
   });
 
-  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
+  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>(duoPage ? 'catalog' : 'preset');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
-  const [simsAnim, setSimsAnim] = useState(DEFAULT_BED_DUO);
+  const [simsAnim, setSimsAnim] = useState(duoPage ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
   const [projectCharId, setProjectCharId] = useState<string>('native');
-  const [projectAnim, setProjectAnim] = useState(() => getSims4CacheMixamoPath(DEFAULT_BED_DUO));
+  const [projectAnim, setProjectAnim] = useState(() => duoPage
+    ? getSims4CacheMixamoPath(DEFAULT_BED_DUO) : sims4ClipToProjectAnimId(DEFAULT_SOLO_CLIP));
 
   const [playing, setPlaying] = useState(autoPlay);
   const [speed, setSpeed] = useState<number>(1);
   const cuddle = useCuddleInteraction(simsAnim, playing, speed, setPlaying);
   const cuddlePlayer = cuddle.interaction?.player;
   const cuddleVariant = cuddlePlayer?.variant;
-  const [activeAngle, setActiveAngle] = useState(Math.PI / 4);
+  const [activeAngle, setActiveAngle] = useState(duoPage ? Math.PI / 4 : 0);
   const [projection, setProjection] = useState<CameraProjection>('ortho');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
@@ -522,17 +524,17 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
-  const [showObjects, setShowObjects] = useState<boolean>(true);
+  const [showObjects, setShowObjects] = useState(duoPage);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
-  const [showDuoPartner, setShowDuoPartner] = useState<boolean>(true);
+  const [showDuoPartner, setShowDuoPartner] = useState(duoPage);
   const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('marissa');
   const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
 
   const cameraBus = useMemo(() => {
     const bus = createCameraSyncBus();
-    bus.pose = BED_CAMERA_POSE;
+    if (duoPage) bus.pose = BED_CAMERA_POSE;
     return bus;
-  }, []);
+  }, [duoPage]);
   const [seekState, setSeekState] = useState<{ time: number | null; version: number }>({ time: null, version: 0 });
   const simsPlaybackRef = useRef<Sims4PlaybackState>({ time: 0, duration: 0 });
   const projectTimeRef = useRef<number>(0);
@@ -1222,7 +1224,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               ) : (
                 <Sims4CatalogPanel
                   compact
-                  startOnBedDuos
                   listMaxHeight="32vh"
                   activeClipName={simsAnim}
                   hasObjectForClip={hasObjectForCatalogClip}

@@ -15,7 +15,6 @@ export interface Sims4CatalogPanelProps {
   onFilteredClipsChange?: (clips: Sims4CatalogClip[]) => void;
   hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
   compact?: boolean;
-  startOnBedDuos?: boolean;
   listMaxHeight?: string;
 }
 
@@ -25,15 +24,14 @@ export function Sims4CatalogPanel({
   onFilteredClipsChange,
   hasObjectForClip,
   compact = false,
-  startOnBedDuos = false,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
   const { clips, clipNames, categories, prefixCounts, loading, error } = useSims4Catalog(true);
-  const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>(startOnBedDuos ? 'a2a' : 'a');
-  const [category, setCategory] = useState<string>(startOnBedDuos ? 'bed' : 'all');
+  const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>('a');
+  const [category, setCategory] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
-  const [onlyWithObject, setOnlyWithObject] = useState<boolean>(startOnBedDuos);
+  const [onlyWithObject, setOnlyWithObject] = useState(false);
   const [page, setPage] = useState<number>(0);
   const listRef = useRef<HTMLDivElement>(null);
   const activeRowRef = useRef<HTMLButtonElement>(null);
