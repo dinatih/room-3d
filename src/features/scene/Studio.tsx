@@ -74,12 +74,14 @@ import { AppConsole, appLog }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands } from './character/simsaCommands';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
+import { SIMS_TABLE } from './simsDining';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
 import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsDuoScenes } from './character/simsDuoScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
+import { createSimsMealPortions } from './character/simsMealPortions';
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
@@ -584,8 +586,11 @@ export function Studio() {
     }
   }, []);
   const [simsNeeds, setSimsNeeds] = useState<Partial<Record<StudioSimId, Needs>>>({});
-  const [simsScenes] = useState(createSimsDuoScenes);
   const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
+  const [simsScenes] = useState(() => createSimsDuoScenes(() =>
+    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === SIMS_TABLE && !waiting)));
+  const [availablePortions, setAvailablePortions] = useState(0);
+  const [simsMealPortions] = useState(() => createSimsMealPortions(setAvailablePortions));
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => setSimsNeeds(current => ({ ...current, ...values })), []);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => setSimsNeeds(current => ({ ...current, [actor]: needs })), []);
   const [simsCommands, setSimsCommands] = useState<SimsCommands>({});
@@ -630,12 +635,13 @@ export function Studio() {
     setHugPending(false);
     updateSimsaStatus('loading');
     setSimsCommands({});
+    simsMealPortions.reset();
     setSimsNeeds({});
     reportedActivities.current = {};
     setSimsActivities({});
     setFurnitureContacts(current => ({ ...current, paused: false }));
     setShowSimsa(false);
-  }, [updateSimsaStatus]);
+  }, [updateSimsaStatus, simsMealPortions]);
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
@@ -1170,10 +1176,10 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} /></Suspense>
+              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} mealPortions={simsMealPortions} /></Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={actor.id} fallback={null}>
                 <SimsStudioActor actor={actor} furnitureContacts={furnitureContacts} command={simsCommands[actor.id]}
-                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} />
+                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} mealPortions={simsMealPortions} />
               </Suspense>)}
             </CategoryLayerGroup>
           )}
@@ -1489,7 +1495,7 @@ export function Studio() {
           <Sims4StudioHud status={simsaStatus} observedSim={observedSim} activities={simsActivities} hugPending={hugPending} laraLook={laraSim.look}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
-            needs={simsNeeds} commands={simsCommands} onCommand={requestSimsCommand} onCancelCommand={cancelSimsCommand}
+            needs={simsNeeds} commands={simsCommands} availablePortions={availablePortions} onCommand={requestSimsCommand} onCancelCommand={cancelSimsCommand}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {
             if (hugPending) {
               setHugPending(false);

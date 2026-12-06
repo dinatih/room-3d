@@ -11,7 +11,7 @@ import { FURNITURE_ANCHORS } from './simsFurnitureContacts';
 
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
-  plate?: 'hand' | 'table' | 'sink';
+  plate?: 'fridge' | 'hand' | 'table' | 'sink';
   eaten?: boolean;
   seat?: TableSeat;
 };
@@ -36,7 +36,7 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       ingredient.current.visible = plate.current.visible = false;
       return;
     }
-    const source = pose.ingredient === 'fridge' ? world.getObjectByName('SimsFridgeIngredient') : undefined;
+    const source = pose.ingredient === 'fridge' || pose.plate === 'fridge' ? world.getObjectByName('SimsFridgeIngredient') : undefined;
     const needsKitchenAnchor = pose.ingredient === 'board' || pose.ingredient === 'oven';
     const slots = needsKitchenAnchor ? getSmartObject('cuisine-group')?.slots : undefined;
     const board = slots?.find(slot => slot.slotId === 'clean-counter')?.offset;
@@ -61,6 +61,10 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       plate.current.quaternion.copy(plateRotation).multiply(PLATE_TILT);
     } else {
       plate.current.quaternion.identity();
+      if (pose.plate === 'fridge') {
+        if (source) source.getWorldPosition(plate.current.position);
+        else plate.current.visible = false;
+      }
       if (pose.plate === 'table') plate.current.position.set(
         TABLE_POSITION[0], TABLE_POSITION[1] + TABLE_SIZE[1], TABLE_POSITION[2] + tableSide(pose.seat ?? preferredTableSeat(actorId)) * (TABLE_SIZE[2] / 2 - 12));
       if (pose.plate === 'sink') {

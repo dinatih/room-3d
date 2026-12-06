@@ -35,7 +35,7 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
+export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, availablePortions, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
   status: SimsaStatus;
   observedSim: StudioSimId;
   activities: SimsActivities;
@@ -45,6 +45,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
   onHug: () => void;
   onClose: () => void;
   commands: SimsCommands;
+  availablePortions: number;
   furnitureContacts: FurnitureContacts;
   onFurnitureContacts: (controls: FurnitureContacts) => void;
   needs: Partial<Record<StudioSimId, Needs>>;
@@ -145,6 +146,9 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
+          <div className="small text-light" role="status" aria-label="Portions au frigo">
+            {availablePortions} {availablePortions === 1 ? 'portion au frigo' : 'portions au frigo'}
+          </div>
           <div className="row g-1">
             <label className="col-6">Initiateur
               <select className="form-select form-select-sm" value={initiator} onChange={event => {
@@ -177,6 +181,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
               {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).filter(([command]) => !isSimsDuo(command)).map(([command, title]) => (
                 <button key={command} type="button" className="btn btn-sm btn-outline-light"
                   aria-label={`${title} pour ${label}`} disabled={status === 'loading' || commands[id]?.phase === 'running' || commands[id]?.phase === 'cancelling'
+                    || (command === 'leftover' && availablePortions === 0)
                     || (commands[id]?.phase === 'waiting' && commands[id]?.command === command)}
                   onClick={() => onCommand(id, command)}>{title}</button>
               ))}

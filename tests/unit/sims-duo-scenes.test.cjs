@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 
 const ids = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
-function fixture() {
+function fixture(tableReserved = () => false) {
   const seats = new Map();
   const { createSimsDuoScenes, bindSimsDuoActor } = load('src/features/scene/character/simsDuoScenes.ts', {
     three: {},
@@ -25,8 +25,18 @@ function fixture() {
       tableRoute: (_actor, activity, seat) => [{ animation: activity, slotId: seat, type: 'USE_OBJECT' }],
     },
   });
-  return { scenes: createSimsDuoScenes(), bindSimsDuoActor, seats };
+  return { scenes: createSimsDuoScenes(tableReserved), bindSimsDuoActor, seats };
 }
+
+it('attend que la table soit libérée par un convive en route', () => {
+  let reserved = true;
+  const { scenes } = fixture(() => reserved);
+  scenes.register('simsa', () => true, () => ({}), () => undefined);
+  scenes.register('lara-sim', () => true, () => ({}), () => undefined);
+  assert.equal(scenes.invite('simsa', 'table', {}), false);
+  reserved = false;
+  assert.equal(scenes.invite('simsa', 'table', {}), true);
+});
 
 it('assigne deux places et attend les deux acteurs pour les six paires dans les deux sens', () => {
   for (const host of ids) for (const partner of ids.filter(id => id !== host)) {

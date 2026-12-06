@@ -26,6 +26,7 @@ const LOCATIONS = {
   lounge: ['sofa-garden-east', 'lounge'],
   teeth: ['vasque-sdb', 'brush-teeth'],
   toilet: ['toilet', 'use'],
+  hands: ['vasque-sdb', 'wash-hands'],
   shower: ['shower', 'take-shower-1'],
   dishes: ['cuisine-group', 'wash-dishes'],
 } as const;
@@ -37,7 +38,7 @@ const SOFA_VARIANTS = [
 ];
 
 export type HygieneActivity = keyof typeof LOCATIONS;
-export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush' | 'hands';
+export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush';
 
 export function hygieneResource(activity: HygieneActivity) {
   const [object] = LOCATIONS[activity];

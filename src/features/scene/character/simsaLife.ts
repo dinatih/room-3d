@@ -7,11 +7,17 @@ import { FRIDGE_PICKUP_TIME, hygieneResource, hygieneRoute, hygieneTarget, type 
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import type { AnimationAction } from 'three';
 import type { MealProps } from './SimsaMealProps';
+import type { createSimsMealPortions } from './simsMealPortions';
+import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
+import type { SimsCommandRequest } from './simsaCommands';
 
 export const MEAL_STEPS = ['fridge', 'prepare', 'oven', 'eat', 'dishes'] as const;
 export type MealStep = typeof MEAL_STEPS[number];
 export const SEATED = 'a2o_seated_posture_female_x';
 export const CHAIR_CLIPS = ['a2o_chairDining_getIn_seated_x', SEATED, 'a2o_chairDining_getOut_seated_x'];
+const FLUSH = SIMS4_HOUSEHOLD.flush[0];
+const HANDS = SIMS4_HOUSEHOLD.hands;
+const WASHED_HANDS = HANDS[HANDS.length - 1];
 
 export type TableSeat = 'south' | 'north';
 export const preferredTableSeat = (actor: StudioSimId): TableSeat => SIM_PROFILES[actor].seat === 'Sud' ? 'south' : 'north';
@@ -25,17 +31,23 @@ export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | '
     waitForAnimation: true, repeatCount: 1, skipWhenUnavailable: true }];
 }
 
-export function mealRoute(step: MealStep, actor: StudioSimId) {
-  if (step === 'eat') return tableRoute(actor, step);
-  return hygieneRoute(step, actor, false, step === 'oven');
-}
-
-export function mealResource(step: MealStep, actor: StudioSimId) {
-  return step === 'eat' ? `${SIMS_TABLE}:${preferredTableSeat(actor)}` : hygieneResource(step);
-}
-
-export function mealTarget(step: MealStep, actor: StudioSimId) {
-  return step === 'eat' ? { id: SIMS_TABLE, slotId: preferredTableSeat(actor), label: 'Table des Sims' } : hygieneTarget(step);
+export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: StudioSimId, step: MealStep, meal: MealProgress) {
+  if (step !== 'eat') return queue.take(actor, hygieneResource(step), () => hygieneRoute(step, actor, false, step === 'oven'), true, hygieneTarget(step));
+  const preferred = preferredTableSeat(actor);
+  const other = preferred === 'south' ? 'north' : 'south';
+  const reserve = (seat: TableSeat, wait: boolean) => queue.take(actor, `${SIMS_TABLE}:${seat}`,
+    () => tableRoute(actor, 'eat', seat), wait, { id: SIMS_TABLE, slotId: seat, label: 'Table des Sims' });
+  for (const seat of [preferred, other] as const) {
+    const route = reserve(seat, false);
+    if (route.length) {
+      queue.cancel(actor);
+      meal.seat = seat;
+      return route;
+    }
+  }
+  const route = reserve(preferred, true);
+  if (route.length) meal.seat = preferred;
+  return route;
 }
 
 export function mealCompletionClip(step: MealStep | 'shower') {
@@ -43,10 +55,59 @@ export function mealCompletionClip(step: MealStep | 'shower') {
   return clips[clips.length - 1];
 }
 
-export type MealProgress = { step: number; playing: boolean; completed: boolean; seat?: TableSeat };
+export type MealProgress = {
+  step: number; playing: boolean; completed: boolean; seat?: TableSeat;
+  request?: SimsCommandRequest; shared?: boolean; stored?: boolean;
+  toiletBreakStep?: number; pausedForToilet?: boolean; waitingToWash?: boolean;
+};
+type MealPortions = ReturnType<typeof createSimsMealPortions>;
+
+export function startSimsMeal(actor: StudioSimId, portions: MealPortions, request?: SimsCommandRequest, shared = false): MealProgress | undefined {
+  const fromStock = !shared && (request?.command === 'leftover' || request?.command === 'meal' || !request);
+  const stored = fromStock && portions.reserve(actor);
+  if (request?.command === 'leftover' && !stored) return;
+  if (!stored) portions.release(actor);
+  return { step: 0, playing: false, completed: false, request, shared, stored };
+}
+
+export function finishMealStep(actor: StudioSimId, meal: MealProgress, portions: MealPortions) {
+  if (meal.playing && meal.completed) {
+    const step = MEAL_STEPS[meal.step];
+    if (step === 'oven' && meal.request?.command === 'batchMeal') portions.cookBatch();
+    if (step === 'eat' && meal.stored) portions.release(actor, true);
+    meal.step = step === 'fridge' && meal.stored ? MEAL_STEPS.indexOf('eat') : meal.step + 1;
+  }
+  const retry = meal.playing && !meal.completed;
+  meal.playing = meal.completed = false;
+  return retry;
+}
+
+const URGENT_TOILET_NEED = 0.85;
+export function tryMealToiletBreak(meal: MealProgress, needs: Needs, route: (task: 'toilet' | 'hands') => AgentInstruction[]) {
+  if (meal.waitingToWash && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'vasque-sdb')) return route('hands');
+  meal.pausedForToilet = meal.waitingToWash = false;
+  if (needs.toilet < URGENT_TOILET_NEED || meal.toiletBreakStep === meal.step) return;
+  const steps = route('toilet');
+  if (!steps.length) return;
+  meal.toiletBreakStep = meal.step;
+  meal.pausedForToilet = true;
+  return steps;
+}
+
+export function observeMealToiletBreak(meal: MealProgress | undefined, clip: string) {
+  if (!meal?.pausedForToilet) return;
+  if (clip === FLUSH) meal.waitingToWash = true;
+  if (clip === WASHED_HANDS) meal.waitingToWash = false;
+}
+
+export const MEAL_TOILET_REASON = 'Repas en pause · besoin urgent';
 
 export function mealProps(meal: MealProgress | undefined, action: AnimationAction): MealProps {
   const clip = action.getClip().name;
+  if (meal?.pausedForToilet) return {};
+  if (meal?.stored && MEAL_STEPS[meal.step] === 'fridge') {
+    return { plate: clip === SIMS4_HOUSEHOLD.fridge[0] && action.time < FRIDGE_PICKUP_TIME ? 'fridge' : meal.playing ? 'hand' : undefined };
+  }
   if (clip === SIMS4_HOUSEHOLD.fridge[0]) return { ingredient: action.time >= FRIDGE_PICKUP_TIME ? 'hand' : 'fridge' };
   if (clip === SIMS4_HOUSEHOLD.fridgeClose[0]) return { ingredient: 'hand' };
   if (!meal) return {};
@@ -81,11 +142,10 @@ export function tickNeeds(needs: Needs, delta: number, night: boolean) {
 
 const HYGIENE_ENDINGS = [SIMS4_HOUSEHOLD.bath, SIMS4_HOUSEHOLD.teeth, SIMS4_HOUSEHOLD.shower]
   .map(clips => clips[clips.length - 1]);
-const HANDS = SIMS4_HOUSEHOLD.hands;
 
 export function satisfyNeeds(needs: Needs, clip: string) {
   if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = 0;
-  if (clip === HANDS[HANDS.length - 1]) needs.toilet = 0;
+  if (clip === FLUSH || clip === WASHED_HANDS) needs.toilet = 0;
   if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = 0;
 }
 

@@ -59,7 +59,7 @@ function gardenRoutes(host: StudioSimId, guest: StudioSimId, start: Point, from:
   }
 }
 
-export function createSimsDuoScenes() {
+export function createSimsDuoScenes(tableReserved: () => boolean) {
   const actors = new Map<StudioSimId, { canAccept: () => boolean; position: () => Point; request: () => SimsCommandRequest | undefined }>();
   let current: SimsDuoScene | undefined;
   const hasPriority = (host: StudioSimId, request?: SimsCommandRequest) => {
@@ -103,7 +103,7 @@ export function createSimsDuoScenes() {
       };
     },
     invite(host: StudioSimId, kind: SimsDuoKind, hug: Sims4Hug, request?: SimsCommandRequest) {
-      if (current || !hasPriority(host, request)) return false;
+      if (current || kind !== 'hug' && tableReserved() || !hasPriority(host, request)) return false;
       const guest = request?.partner ?? defaultSimsPartner[host];
       const leader = actors.get(host), follower = actors.get(guest);
       if (host === guest || !leader || !follower?.canAccept()) return false;

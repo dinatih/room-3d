@@ -24,3 +24,10 @@ it('affiche le rendez-vous accepté à chaque partenaire et la vaisselle à son 
   assert.deepEqual(nextSimsActivity('simsa', undefined, undefined, { ...scene, time: 0 }, routine), { label: 'Faire la vaisselle' });
   assert.deepEqual(nextSimsActivity('sims-native', undefined, undefined, scene, routine), { label: 'Prend un bain', tentative: true });
 });
+
+it('annonce une portion au frigo puis le service à table', () => {
+  const meal = { step: 0, stored: true, playing: false, completed: false };
+  assert.deepEqual(nextSimsActivity('simsa', undefined, meal, undefined, routine), { label: 'Prendre une portion au frigo' });
+  meal.playing = true;
+  assert.deepEqual(nextSimsActivity('simsa', undefined, meal, undefined, routine), { label: 'Manger à table' });
+});
