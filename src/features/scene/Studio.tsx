@@ -571,11 +571,13 @@ export function Studio() {
   const [simsActivities, setSimsActivities] = useState<SimsActivities>({});
   const reportedActivities = useRef<SimsActivities>({});
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
-    if (sameSimsActivity(reportedActivities.current[actor], activity)) return;
+    const previous = reportedActivities.current[actor];
+    const sameCurrent = sameSimsActivity(previous, activity);
+    if (sameCurrent && previous?.next?.label === activity.next?.label && previous?.next?.tentative === activity.next?.tentative) return;
     reportedActivities.current = { ...reportedActivities.current, [actor]: activity };
     setSimsActivities(reportedActivities.current);
     // The navigation controller records its own stops and resumptions with extra diagnostics.
-    if (activity.status !== 'loading' && !activity.navigation) {
+    if (!sameCurrent && activity.status !== 'loading' && !activity.navigation) {
       const label = SIMS_ACTIVITY_LABELS[activity.status];
       appLog(actor, activity.reason ? `${label} · ${activity.reason}` : label,
         { category: 'life', action: 'sims_activity', actors: [actor], reason: activity.reason, object: activity.object });
@@ -1113,7 +1115,7 @@ export function Studio() {
         {showLandingStrips && <LandingStrips />}
         <VRMode />
         <ImmersiveMode />
-        <HoverRaycaster />
+        <HoverRaycaster showSimsReservations={showSimsa && !isHaView} />
         {!showInventory && <DevToolsCollector />}
         <GlbReveal />
         <PresenceLightController />
@@ -1311,7 +1313,7 @@ export function Studio() {
             />
           )}
         </ViewControlBar>
-        {!isHaView && <HoverOverlay />}
+        {!isHaView && <HoverOverlay simsReservations={showSimsa ? { queue: simsFurnitureQueue, activities: simsActivities } : undefined} />}
         {layers.aiZones && <ZoneAiDebugOverlay />}
         {layers.debugAnimationHeatmap && <AnimationHeatmapOverlay />}
         {layers.wallEdges && <EdgeHoverOverlay />}

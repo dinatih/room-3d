@@ -41,6 +41,7 @@ import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4H
 import { bindObjectContacts } from './simsaObjectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPassage';
 import { SIM_LOADING, simsActivity, simsDuoWait, type SimsActivity, type SimsActivityListener } from './simsActivity';
+import { nextSimsActivity } from './simsNextActivity';
 
 const WALK = 'walk_default';
 const IDLE = 'idle_standing';
@@ -145,13 +146,14 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     const exitId = resolveAnimationId(sofa.exitAnimation);
     const sofaTravel = Math.hypot(sofa.approachOffset[0] - sofa.offset[0], sofa.approachOffset[2] - sofa.offset[2]);
     const domestic = createDomesticPlayer(world, driver, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)], supportRig);
-    const speed = measureWalkCycleSpeed(walkClip, driver);
+    // Measure the animated auRig feet before the display skin's joints can take precedence.
+    const speed = measureWalkCycleSpeed(walkClip, supportRig);
     setAgentProfile(id, profile);
     const spawn = getZoneDestination(zone);
     const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: zone }, { type: 'WAIT', animation: IDLE, duration: PAUSE }];
     const controller = createAgentController(id, first, false, () => ({
       x: body.visible ? body.position.x : spawn.x, y: body.position.y, z: body.visible ? body.position.z : spawn.z, rotY: body.rotation.y,
-    }), undefined, 0, false, undefined, true, { animation: WALK, speed });
+    }), undefined, 0, false, undefined, true, { animation: WALK, speed, recoverStalls: true });
     const disconnect = controller.connect();
     let posture: 'table' | 'toilet' | 'sofa' = 'sofa';
     const configure = (scenario: AgentInstruction[]) => {
@@ -172,6 +174,9 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     let lastSleepDay = 0;
     let plan: DomesticPlan | undefined;
     let step = 0;
+    const cycle = [SIM_PROFILES[id].leisure, 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanBasin', 'living', zone] as const;
+    const urgentActivity = () => needs.toilet >= 0.7 ? 'toilet'
+      : needs.hygiene >= 0.7 ? (world.getObjectByName('shower-water') ? 'shower' : 'bath') : undefined;
     let direct: { request: SimsCommandRequest; clip: string; done: boolean } | undefined;
     let meal: (MealProgress & { request?: SimsCommandRequest }) | undefined;
     const cancel = (request: SimsCommandRequest) => requested.current?.id !== request.id
@@ -293,15 +298,12 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
         }
       }
       if (!request && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
-      const hasShower = Boolean(world.getObjectByName('shower-water'));
-      const urgent = needs.toilet >= 0.7 ? chores('toilet', id)
-        : needs.hygiene >= 0.7 ? chores(hasShower ? 'shower' : 'bath', id) : [];
+      const urgentTask = urgentActivity();
+      const urgent = urgentTask ? chores(urgentTask, id) : [];
       if (urgent.length) {
         configure(urgent);
         return;
       }
-      const favorite = SIM_PROFILES[id].leisure;
-      const cycle = [favorite, 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanBasin', 'living', zone] as const;
       const activity = cycle[step++ % cycle.length];
       const route = activity === 'living' || activity === 'garden' || activity === 'corridor'
         ? [{ type: 'MOVE_TO' as const, targetZoneId: activity }, { type: 'WAIT' as const, animation: IDLE, duration: PAUSE }]
@@ -412,7 +414,8 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       const selected = cameraState.animalTarget === id;
       const frozen = selected && controls.current.paused;
       if (!frozen) advance(delta);
-      onActivity(id, frozen ? { ...activity, reason: 'Pose figée', navigation: false } : activity);
+      const next = nextSimsActivity(id, requested.current, meal, duoScenes.current, () => urgentActivity() ?? cycle[step % cycle.length]);
+      onActivity(id, { ...activity, next, ...(frozen ? { reason: 'Pose figée', navigation: false } : {}) });
       if (body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
         objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined);
       }

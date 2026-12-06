@@ -50,6 +50,7 @@ function world(id = 'native', withMeal = false, withSleep = false, withHygiene =
   const duoTicks = [];
   const duoDefinitions = {};
   const { createAgentController } = load('src/features/scene/ai/agentController.ts', {
+    './agent/stallRecovery': require('../../src/features/scene/ai/agent/stallRecovery.ts'),
     './laundry': load('src/features/scene/ai/laundry.ts', {
       zustand: require('zustand'),
       '../animations/animationResolver': { getAnimationDef: () => ({ duration: 1 }) },

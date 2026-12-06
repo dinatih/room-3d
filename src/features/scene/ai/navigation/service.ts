@@ -149,7 +149,7 @@ function readPreparedGraph(entry: ReturnType<typeof getNavigationPreparation>, c
 }
 
 /** Geometry preparation and candidate reachability execute entirely in the worker. */
-export function getObjectApproach(owner: string, goal: Point, agentId: string, start?: Point, exiting = false, departureOwner?: string, flexible = false, region?: ApproachRegion): Point | null {
+export function getObjectApproach(owner: string, goal: Point, agentId: string, start?: Point, exiting = false, departureOwner?: string, flexible = false, region?: ApproachRegion, avoid?: Point): Point | null {
   owner = getInteractionOwner(owner);
   const profile = getAgentProfile(agentId);
   let graph = getNavigationGraph(profile);
@@ -173,7 +173,8 @@ export function getObjectApproach(owner: string, goal: Point, agentId: string, s
     goal: { x: goal.x, z: goal.z }, start: start ? { x: start.x, z: start.z } : undefined, owned: owned.map(o => ({ polygon: o.polygon, radius: furnitureClearance(profile) })),
     surfaces: walkableSurfaces, actors: getAgentObstacles(agentId), exiting, flexible, region, escape,
   });
-  const free = candidates.find(p => isAgentDestinationFree(agentId, p)) ?? candidates[0];
+  const alternative = avoid && flexible && candidates.find(p => distance(p, avoid) >= profile.radius && isAgentDestinationFree(agentId, p));
+  const free = alternative || candidates.find(p => isAgentDestinationFree(agentId, p)) || candidates[0];
   if (NAV_TRACE_ENABLED) devLog({ tag: agentId, category: 'nav', action: 'nav_approach_selected', data: { owner, goal, start, exiting, flexible, region, epoch: graph.epoch, graphId: graph.id, candidates, selected: free ?? null, containingOwners } });
   return free ?? null;
 }

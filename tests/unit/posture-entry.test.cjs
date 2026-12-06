@@ -84,6 +84,7 @@ it('sort uniquement des assises configurées et attend la fin réelle du relève
       const postureDistances = new Map([['sit-to-stand', 45]]);
       const cachedCoords = { exitAnimation, approach: { x: 225, z: -80 }, owner: 'sofa-garden-east' };
       let agentStatus = 'INTERACTING', postureTransition = null, animationPlayback = null;
+      const laundryReturn = null;
       const resolveAnimationId = id => id;
       const route = {}, _characterId = 'test', BOOLEAN_PRECISION = 1e-6;
       const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

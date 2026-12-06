@@ -1,9 +1,9 @@
-import { CHAIR_SEAT_HEIGHT, TABLE_SEATS, TABLE_SIZE } from '../simsDining';
+import { CHAIR_SEAT_HEIGHT, SIMS_TABLE, TABLE_SEATS, TABLE_SIZE } from '../simsDining';
 
 export function SimsDiningTable() {
   const [width, height, depth] = TABLE_SIZE;
   const topThickness = 4;
-  return <group name="Table des Sims">
+  return <group name="Table des Sims" userData={{ hoverAction: { label: 'Table des Sims', actionId: `sims-reservations:::${SIMS_TABLE}` } }}>
     <mesh position-y={height - topThickness / 2} castShadow receiveShadow>
       <boxGeometry args={[width, topThickness, depth]} />
       <meshStandardMaterial color="#936e50" />

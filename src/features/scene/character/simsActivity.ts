@@ -9,7 +9,8 @@ import { SIMS_TABLE } from '../simsDining';
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging' | DomesticStatus | HygieneStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
-export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean };
+export type SimsNextActivity = { label: string; tentative?: boolean };
+export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean; next?: SimsNextActivity };
 export type SimsActivities = Partial<Record<StudioSimId, SimsActivity>>;
 export type SimsActivityListener = (id: StudioSimId, activity: SimsActivity) => void;
 export const SIM_LOADING: SimsActivity = { status: 'loading' };

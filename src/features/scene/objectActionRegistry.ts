@@ -257,6 +257,7 @@ const ACTIONS: Record<string, ActionConfig> = {
 
 export function getActionDef(id: string): ActionDef | undefined {
   if (ACTIONS[id]) return { id, ...ACTIONS[id] };
+  if (id.startsWith('sims-reservations:::')) return { id, label: 'Réservations des Sims', sceneOnly: true };
   if (/^animal-(robin|shiba|jikin|tosakin|comet|drone)-(fpv|follow)$/.test(id)) {
     const fpv = id.endsWith('-fpv');
     return { id, label: fpv ? 'Vue FPV' : 'Suivre', icon: fpv ? 'bi-eye' : 'bi-camera-video', sceneOnly: true };

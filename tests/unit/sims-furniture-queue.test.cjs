@@ -31,3 +31,18 @@ it('libère la file à l’annulation ou au remplacement de la demande', () => {
   queue.take('sims-native', 'fridge', unavailable, true);
   assert.deepEqual(queue.take('sims-mannequin', 'shower', available, true), route);
 });
+
+it('expose séparément les créneaux actifs et les demandes en attente pour chaque meuble', () => {
+  const queue = createSimsFurnitureQueue();
+  const fridge = { id: 'fridge', label: 'Frigo', slotId: 'open-pick' };
+  const sink = { id: 'cuisine-group', label: 'Évier', slotId: 'wash-dishes' };
+  queue.take('simsa', 'kitchen', available, true, fridge);
+  queue.take('lara-sim', 'kitchen', available, true, sink);
+  assert.deepEqual(queue.reservations(), [
+    { actor: 'simsa', target: fridge, waiting: false },
+    { actor: 'lara-sim', target: sink, waiting: true },
+  ]);
+  queue.release('simsa');
+  queue.cancel('lara-sim');
+  assert.deepEqual(queue.reservations(), []);
+});

@@ -73,6 +73,9 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
           <strong>{SIMS_LABELS[observedSim]}</strong>
           <div className="text-light opacity-75">{SIMS_ACTIVITY_LABELS[currentActivity.status]}</div>
           {currentActivity.reason && <small className="d-block text-light text-break">{currentActivity.reason}</small>}
+          {currentActivity.next && <small className="d-block text-info text-break">
+            {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
+          </small>}
         </div>
         <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim" />
       </header>

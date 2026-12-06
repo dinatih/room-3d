@@ -101,7 +101,7 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
   return (
     <group ref={ref}>
       {/* Plan de travail */}
-      <group userData={{ sceneItemRoot: true }}>
+      <group userData={{ sceneItemRoot: true, hoverAction: isPreview ? undefined : { label: 'Plan de travail', actionId: 'sims-reservations:::cuisine-group:::clean-counter' } }}>
         <group position={[KIT_W / 2, COUNTER_H, KIT_D / 2]}>
           <Counter />
           {!isPreview && <group name={FURNITURE_ANCHORS.counter} position-y={COUNTER_SLAB} />}
@@ -109,7 +109,7 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
       </group>
 
       {/* Évier — bord arrière à 10.5 cm du fond de niche (Z=60) */}
-      <group userData={{ sceneItemRoot: true }}>
+      <group userData={{ sceneItemRoot: true, hoverAction: isPreview ? undefined : { label: 'Évier de cuisine', actions: ['sims-reservations:::cuisine-group:::clean-sink', 'sims-reservations:::cuisine-group:::wash-dishes'] } }}>
         <group position={[CABINET_W / 2, COUNTER_H + COUNTER_SLAB - 15, 26]}>
           <Boholmen99157501 isPreview={isPreview} />
         </group>

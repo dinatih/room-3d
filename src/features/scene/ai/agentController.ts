@@ -23,6 +23,7 @@ import { AgentState, AgentStatus } from './agent/agentTypes';
 import { cameraState } from '../cameraState';
 import { NPC_WALK_ANIMATIONS, getLifeWalkAnimation, getRandomNpcWalkAnimation, getWalkSpeedForAnimation } from './agent/agentWalkAnimations';
 import { resolveInstructionCoords } from './agent/agentInstructionCoords';
+import { createStallRecovery } from './agent/stallRecovery';
 import { computeSteeringVector, computeRotYStep, setAgentVelocity, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, type ActorBlockers } from './agent/agentAvoidance';
 import { handleDuoInteraction } from './agent/agentDuoHandler';
 import { releaseAgentDoors } from './navigation/doorRequests';
@@ -70,7 +71,7 @@ export function createAgentController(
   hasSkyDrop: boolean = false,
   landingAnim: string = 'pistol-kneel-to-stand',
   enabled: boolean = true,
-  walk?: { animation: string; speed: number },
+  walk?: { animation: string; speed: number; recoverStalls?: boolean },
 ) {
   const navigationScope = new NavigationScope();
   let landingAnimId = resolveAnimationId(landingAnim);
@@ -289,6 +290,9 @@ export function createAgentController(
   let cachedCoordsInstruction: AgentInstruction | null = null;
   let cachedCoordsRevision = -1;
   let cachedTargetKey: string | undefined;
+  const recoverStall = walk?.recoverStalls ? createStallRecovery() : undefined;
+  let failedApproach: { instruction: AgentInstruction; point: { x: number; z: number } } | undefined;
+  let abandonedMove: AgentInstruction | undefined;
   const postureDistances = new Map<string, number>();
 
   const getResolvedCoords = (instr: AgentInstruction) => {
@@ -305,7 +309,8 @@ export function createAgentController(
       try {
         const travel = slot?.entryAnimation ? postureDistances.get(resolveAnimationId(slot.entryAnimation)) : undefined;
         const exitTravel = slot?.exitAnimation ? postureDistances.get(resolveAnimationId(slot.exitAnimation)) : undefined;
-        cachedCoords = resolveInstructionCoords(instr, startPos, _characterId, state, route.owner, travel, exitTravel);
+        cachedCoords = resolveInstructionCoords(instr, startPos, _characterId, state, route.owner, travel, exitTravel,
+          failedApproach?.instruction === instr ? failedApproach.point : undefined);
         cachedCoordsInstruction = instr;
         cachedTargetKey = targetKey;
       }
@@ -1609,6 +1614,27 @@ export function createAgentController(
         }
         return state;
       }
+      const recovery = recoverStall?.(currentInstruction, dt, moved > BOOLEAN_PRECISION || distance(position, goal) <= BOOLEAN_PRECISION, route.waitReason);
+      if (recovery === 'replan') {
+        failedApproach = { instruction: currentInstruction, point: goal };
+        blockedCoords = null;
+        cachedCoordsInstruction = null;
+        routeInstruction = null;
+        resetRoute(route, _characterId, currentInstruction.protectedDoor);
+        reportNavigationStop('Recherche un autre passage', target.label, goal, undefined, true);
+        return state;
+      }
+      if (recovery === 'abandon') {
+        reportNavigationStop('Trajet abandonné après recalcul', target.label, goal);
+        if (currentInstruction.smartObjectId) retrySmartAction(currentInstruction.smartObjectId);
+        else {
+          abandonedMove = currentInstruction;
+          resetRoute(route, _characterId);
+          agentStatus = 'BLOCKED';
+          state.animation = NAVIGATION_BLOCKED_ANIMATION;
+        }
+        return state;
+      }
       if (moved === 0 && dt > 0 && distance(position, { x: target.tx, z: target.tz }) >= 1e-6) {
         reportNavigationStop(route.waitReason ?? 'Aucun déplacement produit par le suivi du trajet (cause non identifiée)', target.label, { x: target.tx, z: target.tz });
       } else if (moved > 0 && navigationError) {
@@ -1972,6 +1998,9 @@ export function createAgentController(
       }
       interruptedSmartObjectId = undefined;
     }
+    const instruction = dynamicNavIndex < dynamicNavQueue.length
+      ? dynamicNavQueue[dynamicNavIndex] : scenario?.[stepIndex];
+    if (abandonedMove && abandonedMove === instruction) return state;
     if (deployment.hasCompleted && hasAgentProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
       const escape = recoverDoorContact(route, _characterId, state, walkSpeed() * dt);
       if (escape) {
@@ -1984,8 +2013,6 @@ export function createAgentController(
         return state;
       }
     }
-    const instruction = dynamicNavIndex < dynamicNavQueue.length
-      ? dynamicNavQueue[dynamicNavIndex] : scenario?.[stepIndex];
     const blocked = blockedCoords;
     if (blocked && blocked.instruction === instruction && blocked.x === state.x && blocked.z === state.z
       && blocked.owner === route.owner && blocked.graph === getNavigationGraph(getAgentProfile(_characterId), undefined)
@@ -2283,6 +2310,7 @@ export function createAgentController(
     update, setPosition, setRotation, hasPendingDynamicTask, getStatus, getInteractionEquipment, getPostureAnimations, setPostureDistance, reportAnimationPlayback, connect,
     get state() { return state; },
     get navigationStop() { return navigationStop; },
+    get navigationAbandoned() { return Boolean(abandonedMove && agentStatus === 'BLOCKED'); },
     get currentObject() {
       const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
       const id = instruction?.smartObjectId;
@@ -2291,6 +2319,8 @@ export function createAgentController(
     get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },
     configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void; landingAnim: string }) {
+      abandonedMove = undefined;
+      failedApproach = undefined;
       scenario = next.scenario; loop = next.loop; onComplete = next.onComplete;
       landingAnimId = resolveAnimationId(next.landingAnim);
       landingPhaseDuration = Math.max(0.1, (getAnimationDef(landingAnimId)?.duration ?? 1.4) - 0.2);

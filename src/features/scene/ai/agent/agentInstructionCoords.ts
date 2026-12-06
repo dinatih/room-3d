@@ -17,6 +17,7 @@ export function resolveInstructionCoords(
   departureOwner?: string,
   postureDistance?: number,
   exitDistance?: number,
+  avoidApproach?: { x: number; z: number },
 ): ResolvedInstructionCoords {
   // Resolve accessibility from the actual furniture exit, before planning the next activity.
   if (agentId && currentPosition && hasAgentProfile(agentId)) departureOwner = getContainingObjectOwner(agentId, currentPosition) ?? departureOwner;
@@ -107,7 +108,7 @@ export function resolveInstructionCoords(
       if (!width || width <= 0) throw new Error(`Missing front approach width for ${obj.id}`);
       region = { x: obj.position[0], z: obj.position[2], rotation: obj.rotationY, width };
     }
-    const approach = usesApproach && profileId && !(isMoveOnly && obj.approachDoor && !slot?.approachOffset) ? getObjectApproach(owner, desired, profileId, currentPosition, false, departureOwner, flexible, region) : desired;
+    const approach = usesApproach && profileId && !(isMoveOnly && obj.approachDoor && !slot?.approachOffset) ? getObjectApproach(owner, desired, profileId, currentPosition, false, departureOwner, flexible, region, avoidApproach) : desired;
     if (!approach) throw new NavigationBlockedError(`No approach for ${obj.id}`, desired);
     return {
       owner,

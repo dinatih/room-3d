@@ -22,23 +22,29 @@ import { AUTONOMOUS_NPC_IDS, findCharacter, isCharacterVisibleInMode } from './c
 import { getActionDef, getActionLabel, type ActionDef } from './objectActionRegistry';
 import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
 import { isHaUrl } from './camera/cameraUrlParams';
+import { SimsFurnitureReservations, type SimsReservations } from './character/SimsFurnitureReservations';
 
 export function isDomoticHoverAction(actionId: string): boolean {
   if (actionId === 'ceiling-camera-fisheye') return true;
   return isHomeAssistantAction(resolveStoreKey(actionId).name);
 }
 
-export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean): string[] {
-  return haViewOnly ? actionIds.filter(isDomoticHoverAction) : [...actionIds];
+function isReservationAction(id: string) {
+  return id.startsWith('sims-reservations:::');
 }
 
-function resolveAction(obj: THREE.Object3D, haViewOnly: boolean): { label: string; actionIds: string[] } | null {
+export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
+  return haViewOnly ? actionIds.filter(isDomoticHoverAction)
+    : actionIds.filter(id => showSimsReservations || !isReservationAction(id));
+}
+
+function resolveAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): { label: string; actionIds: string[] } | null {
   let cur: THREE.Object3D | null = obj;
   while (cur) {
     const ha = cur.userData?.hoverAction as any;
     if (ha) {
       const rawIds: string[] | null = ha.actions ?? (ha.actionId ? [ha.actionId] : null);
-      const ids = rawIds ? filterHoverActions(rawIds, haViewOnly) : null;
+      const ids = rawIds ? filterHoverActions(rawIds, haViewOnly, showSimsReservations) : null;
       if (ids?.length) return { label: ha.label as string, actionIds: ids };
     }
     cur = cur.parent;
@@ -48,7 +54,7 @@ function resolveAction(obj: THREE.Object3D, haViewOnly: boolean): { label: strin
 
 // ── Composant R3F (à placer dans Canvas) ─────────────────────────────────────
 
-export function HoverRaycaster() {
+export function HoverRaycaster({ showSimsReservations = false }: { showSimsReservations?: boolean }) {
   const { camera, gl, scene, invalidate } = useThree();
   const checkFrameHover = React.useRef<(() => void) | null>(null);
   useFrame(() => checkFrameHover.current?.());
@@ -84,7 +90,7 @@ export function HoverRaycaster() {
         const hoverAction = obj.userData?.hoverAction as { actions?: string[]; actionId?: string } | undefined;
         if (hoverAction) {
           const rawIds = hoverAction.actions ?? (hoverAction.actionId ? [hoverAction.actionId] : []);
-          if (filterHoverActions(rawIds, haViewOnly).length > 0) {
+          if (filterHoverActions(rawIds, haViewOnly, showSimsReservations).length > 0) {
             interactiveCache.push(obj);
           }
         }
@@ -223,7 +229,7 @@ export function HoverRaycaster() {
         if (hit.object.userData?.brickType === 'ceiling') continue;
         if (hit.object.userData?.brickType === 'ground')  continue;
 
-        const action = resolveAction(hit.object, haViewOnly);
+        const action = resolveAction(hit.object, haViewOnly, showSimsReservations);
         if (action && action.actionIds.some(id => getActionDef(id))) {
           // Vérifier si l'objet est masqué par un mur ou obstacle devant lui
           if (isOccluded(hit.point, hit.object)) {
@@ -472,7 +478,7 @@ export function HoverRaycaster() {
       checkFrameHover.current = null;
       onLeave();
     };
-  }, [camera, gl, scene, invalidate]);
+  }, [camera, gl, scene, invalidate, showSimsReservations]);
 
   return null;
 }
@@ -497,7 +503,7 @@ function injectPulse() {
 
 const ASSIGNMENT_NOTICE_DURATION_MS = 4000;
 
-export function HoverOverlay() {
+export function HoverOverlay({ simsReservations }: { simsReservations?: SimsReservations }) {
   const ha = useHomeAssistant();
   const dotRef = React.useRef<HTMLDivElement>(null);
   
@@ -534,7 +540,8 @@ export function HoverOverlay() {
             prev.locked !== hoverState.locked || 
             prev.lockedX !== hoverState.lockedX || 
             prev.lockedY !== hoverState.lockedY ||
-            prev.actionIds.join(',') !== hoverState.actionIds.join(',')) {
+            prev.actionIds.join(',') !== hoverState.actionIds.join(',') ||
+            prev.lockedActionIds.join(',') !== hoverState.lockedActionIds.join(',')) {
           return {
             visible:         hoverState.visible,
             label:           hoverState.label,
@@ -569,15 +576,16 @@ export function HoverOverlay() {
   }, []);
 
   const haViewOnly = isHaUrl();
-  const lockedActions = showModal
-    ? filterHoverActions(state.lockedActionIds, haViewOnly)
-        .map(id => getActionDef(id))
-        .filter(Boolean) as ActionDef[]
+  const lockedIds = showModal ? filterHoverActions(state.lockedActionIds, haViewOnly, Boolean(simsReservations)) : [];
+  const lockedActions = lockedIds.filter(id => !isReservationAction(id)).map(getActionDef).filter(Boolean) as ActionDef[];
+  const reservationActions = simsReservations
+    ? lockedIds.filter(id => isReservationAction(id) || id.startsWith('smart-object:::'))
     : [];
 
   let modalLeft = 0, modalTop = 0;
   if (showModal) {
-    const GAP = 14, approxW = 160, approxH = 44 + lockedActions.length * 38;
+    const GAP = 14, approxW = reservationActions.length ? 260 : 160;
+    const approxH = 44 + lockedActions.length * 38 + (reservationActions.length ? 90 : 0);
     modalLeft = state.lockedX + GAP;
     modalTop  = state.lockedY - approxH / 2;
     if (modalLeft + approxW > window.innerWidth  - 8) modalLeft = state.lockedX - approxW - GAP;
@@ -616,7 +624,7 @@ export function HoverOverlay() {
       </div>
 
       {/* ── Modal épinglé au clic ── */}
-      {showModal && lockedActions.length > 0 && (
+      {showModal && (lockedActions.length > 0 || reservationActions.length > 0) && (
         <div
           className="d-flex flex-column gap-1 p-2 rounded small"
           onTouchEnd={e => e.stopPropagation()}
@@ -631,6 +639,8 @@ export function HoverOverlay() {
           }}
         >
           <div className="small fw-semibold text-light">{state.lockedLabel}</div>
+          {simsReservations && reservationActions.length > 0 &&
+            <SimsFurnitureReservations {...simsReservations} actions={reservationActions} />}
           {lockedActions.map((action, i) => {
             if (action.type === 'select') {
               const opts = action.options ?? [];

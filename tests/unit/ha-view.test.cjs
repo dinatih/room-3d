@@ -45,7 +45,7 @@ const { isDomoticHoverAction, filterHoverActions } = load('src/features/scene/Ho
 }, source => {
   const file = ts.createSourceFile('HoverMenu.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const fns = file.statements
-    .filter(node => ts.isFunctionDeclaration(node) && ['isDomoticHoverAction', 'filterHoverActions'].includes(node.name?.text))
+    .filter(node => ts.isFunctionDeclaration(node) && ['isDomoticHoverAction', 'isReservationAction', 'filterHoverActions'].includes(node.name?.text))
     .map(node => node.getText(file))
     .join('\n\n');
   return `import { isHomeAssistantAction } from '../home-assistant/connection';
@@ -143,4 +143,8 @@ it('filtre uniquement les hover menus domotiques dans la vue HA', () => {
   assert.deepEqual(filterHoverActions(['eastGlassDoor', 'glassDoorV2LeftOpen', 'glassDoorV2ShutterPos'], true), ['glassDoorV2ShutterPos']);
   assert.deepEqual(filterHoverActions(['fridge', 'fridge-crisper-toggle'], true), []);
   assert.deepEqual(filterHoverActions(['fridge', 'tv-toggle'], false), ['fridge', 'tv-toggle']);
+  const reservations = 'sims-reservations:::sims-table';
+  assert.deepEqual(filterHoverActions([reservations], false, true), [reservations]);
+  assert.deepEqual(filterHoverActions([reservations], false), []);
+  assert.deepEqual(filterHoverActions([reservations], true, true), []);
 });

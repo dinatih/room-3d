@@ -34,11 +34,11 @@ it('attend le départ du PNJ bloquant puis termine le déploiement avant de choi
       const dynamicNavIndex = 0, stepIndex = 0, _characterId = 'lewis', enabled = true, loop = true;
       const deployment = { hasCompleted:false, hasLoggedFalling:true };
       let agentStatus = 'FALLING', timer = .1, delayTimer = 0, spawnObstacleRevision = -1, initialProfileResolved = true;
-      let cachedCoords = null, blockedCoords = null, manualOverride = false, interruptedSmartObjectId;
+      let cachedCoords = null, blockedCoords = null, manualOverride = false, interruptedSmartObjectId, abandonedMove;
       let startPos = { x:500,y:0,z:100 }, revision = 1, occupied = true, checks, resolutions = 0, retries = 0;
       const cameraState = { isSceneLaunched:true }, hasSkyDrop = true, landingPhaseDuration = .2, landingAnimId = 'landing';
       const graph = {}, getNavigationGraph = () => graph, getAgentProfile = () => ({}), hasAgentProfile = () => true;
-      const recoverDoorContact = () => undefined, currentWalkAnim = 'walk', getWalkSpeedForAnimation = () => 100;
+      const recoverDoorContact = () => undefined, currentWalkAnim = 'walk', walkSpeed = () => 100;
       let fullRoom = false;
       const LIMITED_ROOMS = ['bathroom'], isInRoom = () => true, OccupancyManager = { hasRoomCapacity: () => !fullRoom };
       const getObstacleRevision = () => revision;
