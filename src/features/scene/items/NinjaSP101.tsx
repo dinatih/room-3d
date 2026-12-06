@@ -7,6 +7,7 @@ import { glbLocalBBox } from '../glbUtils';
 import { getObjectActionIds } from '../objectActions';
 import type { SceneItemProps } from '@shared/types';
 import { useSceneGlass } from '../utils/useSceneGlass';
+import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 
 const GLB = 'items/ninja-sp101/ninja-sp101-animated.glb';
 export const NINJA_DOOR_DURATION = 0.8;
@@ -54,8 +55,14 @@ export function NinjaSP101({ actionState = {}, onSize, isPreview = false }: Part
       actions: [...getObjectActionIds('ninja-sp101'), ...(!isPreview ? ['smart-object:::cuisine-group:::cook-oven'] : [])],
     };
     const anchor = scene.getObjectByName('NinjaLampAnchor');
+    const doorSurface = scene.getObjectByName('NinjaDoorSurface');
     const bulb = scene.getObjectByName('NinjaLampBulb') as THREE.Mesh;
-    if (!anchor || !bulb?.isMesh) throw new Error('Ninja SP101: missing interior lamp');
+    if (!anchor || !bulb?.isMesh || !doorSurface) throw new Error('Ninja SP101: missing interior lamp or door');
+    const grip = new THREE.Object3D();
+    grip.name = FURNITURE_ANCHORS.oven;
+    // Centre de la poignée verticale, mesuré dans le repère du battant animé.
+    grip.position.set(-0.235, 0.105, 0.2024);
+    if (!isPreview) doorSurface.add(grip);
     const material = bulb.material as THREE.MeshStandardMaterial;
     material.emissive.set('#ffd391');
     material.emissiveIntensity = 0;
@@ -85,6 +92,7 @@ export function NinjaSP101({ actionState = {}, onSize, isPreview = false }: Part
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
       anchor.remove(light);
+      grip.removeFromParent();
       light.dispose();
     };
   }, [scene, animations, isPreview, invalidate]);
@@ -118,7 +126,7 @@ export function NinjaSP101({ actionState = {}, onSize, isPreview = false }: Part
     r.light.intensity = r.intensity * brightness * (lightsHD ? 1 : 0.25);
     r.material.emissiveIntensity = brightness;
     if (r.door.time !== doorEnd || r.rack.time !== rackEnd || r.lightTime !== lightEnd) invalidate();
-  });
+  }, -2);
 
   return <primitive object={scene} />;
 }

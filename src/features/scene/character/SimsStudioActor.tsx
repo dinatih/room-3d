@@ -99,12 +99,11 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     const head = driver.getObjectByName('b__Head__');
     const chest = driver.getObjectByName('b__Spine2__');
     if (!walkClip || !idleClip || !head || !chest) throw new Error(`Rig Studio incomplet pour ${label}`);
-    const objectContacts = bindObjectContacts(world, driver);
-    const spine = driver.getObjectByName('b__Spine2__')!;
-    const extraOffset = new Vector3();
-    const show = (point: Vector3, target: Vector3) => {
+    const objectContacts = bindObjectContacts(world, driver, body);
+    const show = (point: Vector3 | null, target: Vector3) => {
       markers.current.visible = true;
-      markers.current.children[0].position.copy(point);
+      markers.current.children[0].visible = point !== null;
+      if (point) markers.current.children[0].position.copy(point);
       markers.current.children[1].position.copy(target);
     };
     const camera = { eyes: new Vector3(), forward: new Vector3(), radius: source.height / 2 };
@@ -382,26 +381,13 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       cameraState.animalViews[id] = camera;
     };
     const advance = tick.current;
-    const target = new Vector3();
-    const currentPoint = new Vector3();
     tick.current = delta => {
       objectContacts.restore();
-      body.position.sub(extraOffset);
-      extraOffset.set(0, 0, 0);
       markers.current.visible = false;
       const selected = cameraState.animalTarget === id;
       if (!selected || !controls.current.paused) advance(delta);
-      const clip = active.getClip().name;
-      if (body.visible && cameraState.positions[id]?.anim === clip) {
-        const debug = selected && controls.current.show;
-        if (clip.includes('loungeChair_')) {
-          const entry = active === sit;
-          const exit = active === rise;
-          extraOffset.fromArray(controls.current.offsets.sofa).multiplyScalar(loungeWeight(active, entry, exit, !entry && !exit));
-          body.position.add(extraOffset);
-          if (debug && controls.current.target === 'sofa') show(spine.getWorldPosition(currentPoint), target.set(270, SOFA_CUSHION_TOP + 20, -58));
-        }
-        objectContacts.apply(active, controls.current.offsets.counter, debug && controls.current.target === 'counter' ? show : undefined);
+      if (body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
+        objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined);
       }
       pose.update();
       publishCamera();

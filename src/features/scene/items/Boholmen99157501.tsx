@@ -4,6 +4,7 @@ import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scen
 import type { SceneModelProps } from '@shared/types';
 import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
 import { FaucetWater } from './FaucetWater';
+import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 
 const GLB_SINK   = '/items/boholmen99157501/Boholmen99157501.glb';
 const GLB_FAUCET = 'items/lagan mitigeur chromé/LAGAN Mitigeur chromé.glb';
@@ -50,7 +51,7 @@ export function Boholmen99157501({ onSize, isPreview }: SceneModelProps & { isPr
   return (
     <group ref={groupRef}>
       <FaucetWater objectId="cuisine-group" slotIds={['wash-dishes']} position={[0, 27.8, 3.5]} basinY={0} isPreview={isPreview} />
-      {!isPreview && <group name="SimsKitchenSink" />}
+      {!isPreview && <group name={FURNITURE_ANCHORS.sink} />}
       <primitive object={sinkScene} />
       <group position={[0, 15, 16]} rotation={[0, Math.PI, 0]}>
         <primitive object={faucetScene} />

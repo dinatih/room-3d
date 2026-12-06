@@ -7,6 +7,7 @@ import { getSmartObject } from '../ai/smartObjectRegistry';
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
 import { preferredTableSeat, tableSide, type TableSeat } from './simsaLife';
 import type { StudioSimId } from './simsProfiles';
+import { FURNITURE_ANCHORS } from './simsFurnitureContacts';
 
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
@@ -40,7 +41,7 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
     const slots = needsKitchenAnchor ? getSmartObject('cuisine-group')?.slots : undefined;
     const board = slots?.find(slot => slot.slotId === 'clean-counter')?.offset;
     const oven = slots?.find(slot => slot.slotId === 'cook-oven')?.offset;
-    const sink = pose.plate === 'sink' ? world.getObjectByName('SimsKitchenSink') : undefined;
+    const sink = pose.plate === 'sink' ? world.getObjectByName(FURNITURE_ANCHORS.sink) : undefined;
     ingredient.current.visible = Boolean(pose.ingredient && (pose.ingredient !== 'fridge' || source));
     plate.current.visible = Boolean(pose.plate);
     food.current.visible = !pose.eaten;

@@ -75,7 +75,7 @@ import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands } from './character/simsaCommands';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
-import { initialFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
+import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
 import { EXTRA_SIMS, type StudioSimId } from './character/simsProfiles';
 import { createSimsDuoScenes } from './character/simsDuoScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
@@ -599,6 +599,7 @@ export function Studio() {
   const [hugRequest, setHugRequest] = useState(0);
   const [hugPending, setHugPending] = useState(false);
   const [furnitureContacts, setFurnitureContacts] = useState<FurnitureContacts>(initialFurnitureContacts);
+  useEffect(() => saveFurnitureContacts(furnitureContacts.calibrations), [furnitureContacts.calibrations]);
   const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
   const updateSimsaStatus = useCallback((status: SimsaStatus) => {
     setSimsaStatus(status);

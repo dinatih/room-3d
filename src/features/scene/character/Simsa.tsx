@@ -45,7 +45,6 @@ import { bindSimsDuoActor, duoMealProps, type createSimsDuoScenes } from './sims
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
-import { BATHTUB } from '../bathtubData';
 
 const ID = 'simsa';
 const PARTNER_ID = 'lara-sim';
@@ -182,8 +181,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       if (markers.visible) markers.children.forEach(marker => { marker.visible = false; });
       applyContacts(time, controls.current.ik, markers.visible ? inspectContact : undefined);
     };
-    const objectContacts = bindObjectContacts(world, scene);
-    const partnerObjectContacts = bindObjectContacts(world, lara);
+    const objectContacts = bindObjectContacts(world, scene, body);
+    const partnerObjectContacts = bindObjectContacts(world, lara, partnerBody);
     const updateFollow = bindFollowView(ID, scene, body, height);
     const updatePartnerFollow = bindFollowView(PARTNER_ID, lara, partnerBody, partnerHeight);
     const partnerTransform = hugPartnerTransform(hugData);
@@ -819,40 +818,15 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     };
     const getMealProps = (actor: SimsActor, action: AnimationAction): MealProps =>
       duoMealProps(duos[actor].scene, actor, action.getClip().name) ?? mealProps(meals[actor], action);
-    const applied = { [ID]: new Vector3(), [PARTNER_ID]: new Vector3() };
-    const contactPoint = new Vector3();
-    const contactTarget = new Vector3();
-    const showFurnitureContact = (point: Vector3, target: Vector3) => {
+    const showFurnitureContact = (point: Vector3 | null, target: Vector3) => {
       const group = furnitureMarkers.current;
       group.visible = true;
-      group.children[0].position.copy(point);
+      group.children[0].visible = point !== null;
+      if (point) group.children[0].position.copy(point);
       group.children[1].position.copy(target);
-    };
-    const applyFurnitureOffset = (id: SimsActor, body: Group, rig: Group, action: AnimationAction, onSofa: boolean,
-      debug: boolean) => {
-      if (!body.visible) return;
-      const clip = action.getClip().name;
-      const onBath = SIMS4_HOUSEHOLD.bath.some(name => name === clip);
-      const inLounge = onSofa && clip.includes('loungeChair_');
-      if (!inLounge && !onBath) return;
-      const type = inLounge ? 'sofa' : 'bath';
-      let weight = 1;
-      if (clip === 'a2o_loungeChair_transStand2Relax_x' || clip === SIMS4_HOUSEHOLD.bath[0]) weight = action.time / action.getClip().duration;
-      if (clip === 'a2o_loungeChair_transRelax2Stand_x' || clip === SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1]) weight = 1 - action.time / action.getClip().duration;
-      applied[id].fromArray(furniture.current.offsets[type]).multiplyScalar(Math.min(1, Math.max(0, weight)));
-      body.position.add(applied[id]);
-      if (!debug || furniture.current.target !== type) return;
-      const bone = rig.getObjectByName(inLounge ? 'b__Spine2__' : 'b__L_Foot__')!;
-      if (inLounge) contactTarget.set(270, SOFA_CUSHION_TOP + 20, -58);
-      else contactTarget.set(...BATHTUB.position).add(new Vector3(0, 27, BATHTUB.length / 2 - BATHTUB.wallThickness).applyAxisAngle(up, BATHTUB.rotation[1]));
-      showFurnitureContact(bone.getWorldPosition(contactPoint), contactTarget);
     };
 
     tick.current = delta => {
-      body.position.sub(applied[ID]);
-      partnerBody.position.sub(applied[PARTNER_ID]);
-      applied[ID].set(0, 0, 0);
-      applied[PARTNER_ID].set(0, 0, 0);
       furnitureMarkers.current.visible = false;
       objectContacts.restore();
       partnerObjectContacts.restore();
@@ -860,14 +834,12 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       if (!furniture.current.paused || extraFollowed) advance(delta);
       const debugActor = cameraState.animalTarget === PARTNER_ID ? PARTNER_ID : ID;
       const debug = furniture.current.show && !extraFollowed;
-      if (cameraState.positions[ID]?.anim === active.getClip().name) applyFurnitureOffset(ID, body, scene, active, usingSofa, debug && debugActor === ID);
-      if (cameraState.positions[PARTNER_ID]?.anim === partnerActive.getClip().name) applyFurnitureOffset(PARTNER_ID, partnerBody, lara, partnerActive, partnerUsingSofa, debug && debugActor === PARTNER_ID);
+      if (active.getClip().name === cameraState.positions[ID]?.anim) objectContacts.apply(active, furniture.current,
+        debug && debugActor === ID ? showFurnitureContact : undefined);
+      if (partnerActive.getClip().name === cameraState.positions[PARTNER_ID]?.anim) partnerObjectContacts.apply(partnerActive, furniture.current,
+        debug && debugActor === PARTNER_ID ? showFurnitureContact : undefined);
       simsaMealProps.current = getMealProps(ID, active);
       laraMealProps.current = getMealProps(PARTNER_ID, partnerActive);
-      if (active.getClip().name === cameraState.positions[ID]?.anim) objectContacts.apply(active, furniture.current.offsets.counter,
-        debug && debugActor === ID && furniture.current.target === 'counter' ? showFurnitureContact : undefined);
-      if (partnerActive.getClip().name === cameraState.positions[PARTNER_ID]?.anim) partnerObjectContacts.apply(partnerActive, furniture.current.offsets.counter,
-        debug && debugActor === PARTNER_ID && furniture.current.target === 'counter' ? showFurnitureContact : undefined);
       updateFollow();
       updatePartnerFollow();
     };

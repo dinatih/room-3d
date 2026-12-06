@@ -24,6 +24,7 @@ import { Fornuft90428489 } from './Fornuft90428489';
 import { Fornuft80428475 } from './Fornuft80428475';
 import { RedPlate } from './RedPlate';
 import type { SceneModelProps } from '@shared/types';
+import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 // Wrapper world pos: (KITCHEN_WEST_WALL=30, 0, ROOM_D=400)
@@ -103,6 +104,7 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
       <group userData={{ sceneItemRoot: true }}>
         <group position={[KIT_W / 2, COUNTER_H, KIT_D / 2]}>
           <Counter />
+          {!isPreview && <group name={FURNITURE_ANCHORS.counter} position-y={COUNTER_SLAB} />}
         </group>
       </group>
 

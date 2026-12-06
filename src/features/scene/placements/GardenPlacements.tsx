@@ -12,6 +12,7 @@ import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 import { SimsDiningTable } from '../items/SimsDiningTable';
 import { SIMS_TABLE, TABLE_POSITION } from '../simsDining';
 import { ArmrestSofa } from '../items/ArmrestSofa';
+import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
 import { BATHTUB } from '../bathtubData';
@@ -45,6 +46,7 @@ export function GardenFurniture() {
       <group position={[270, 0, -110]} rotation={[0, -Math.PI / 2, 0]}
              userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', hoverAction: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...SMART_OBJECTS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
         <NavigationObstacle id="sofa-garden-east"><ArmrestSofa actionState={as} /></NavigationObstacle>
+        <group name={FURNITURE_ANCHORS.sofa} position={[52, SOFA_CUSHION_TOP + 20, 0]} />
       </group>
 
       {/* Canapé Jardin Ouest */}
@@ -60,6 +62,7 @@ export function GardenFurniture() {
       {/* Baignoire Balnéo */}
       <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', hoverAction: { label: 'Baignoire Balnéo', actions: SMART_OBJECTS['bathtub-garden'].slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
         <NavigationObstacle id="bathtub-garden"><Bathtub /></NavigationObstacle>
+        <group name={FURNITURE_ANCHORS.bath} position-y={BATHTUB.wallThickness} />
       </group>
 
       {/* Boîte de rangement Vättersö */}

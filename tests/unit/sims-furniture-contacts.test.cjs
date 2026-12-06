@@ -1,0 +1,99 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+const THREE = require('three');
+const { load } = require('../support/load-ts.cjs');
+const settingsModule = require('../../src/features/scene/character/simsFurnitureContacts.ts');
+const { SIMS4_HOUSEHOLD, isSims4ShowerAnimation } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const { FURNITURE_ANCHORS, editFurnitureOffset, furnitureOffset, initialFurnitureContacts, saveFurnitureContacts } = settingsModule;
+const defaults = { target: 'counter', show: true, paused: false, ik: true, calibrations: { furniture: {}, animations: {} } };
+
+it('enregistre les calages, avec priorité au clip et rétablissement du réglage du meuble', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const storage = new Map();
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
+  } });
+  try {
+    const base = editFurnitureOffset(defaults, undefined, [2, -3, 5]);
+    const clip = SIMS4_HOUSEHOLD.prepare[0];
+    const adjusted = editFurnitureOffset(base, clip, [8, 1, 0]);
+    saveFurnitureContacts(adjusted.calibrations);
+    const loaded = { ...initialFurnitureContacts(), target: 'counter' };
+    assert.deepEqual(furnitureOffset(loaded, 'counter'), [2, -3, 5]);
+    assert.deepEqual(furnitureOffset(loaded, 'counter', clip), [8, 1, 0]);
+    assert.deepEqual(furnitureOffset(editFurnitureOffset(loaded, clip), 'counter', clip), [2, -3, 5]);
+    assert.deepEqual(furnitureOffset(loaded, 'oven', clip), [0, 0, 0]);
+    saveFurnitureContacts({ furniture: { sofa: [0, 'incorrect', 1] }, animations: {} });
+    assert.deepEqual(furnitureOffset(initialFurnitureContacts(), 'sofa'), [0, 0, 0]);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else delete globalThis.localStorage;
+  }
+});
+
+function fixture() {
+  const world = new THREE.Group(), body = new THREE.Group(), rig = new THREE.Group();
+  world.add(body);
+  body.add(rig);
+  const bones = new Map();
+  function node(parent, name, x, y, z) {
+    const object = new THREE.Object3D();
+    object.name = name;
+    object.position.set(x, y, z);
+    parent.add(object);
+    bones.set(name, object);
+    return object;
+  }
+  node(rig, 'b__Spine2__', 0, 100, 0);
+  for (const [sign, side] of [[-1, 'R'], [1, 'L']]) {
+    const arm = node(rig, `b__${side}_UpperArm__`, sign * 12, 118, 0);
+    const elbow = node(arm, `b__${side}_Forearm__`, 0, -20, 9);
+    const hand = node(elbow, `b__${side}_Hand__`, 0, -10, 14);
+    node(hand, `b__${side}_Stigmata`, 0, 0, 3);
+    const thigh = node(rig, `b__${side}_Thigh__`, sign * 8, 70, 0);
+    const calf = node(thigh, `b__${side}_Calf__`, 0, -33, 6);
+    const foot = node(calf, `b__${side}_Foot__`, 0, -32, -6);
+    node(foot, `b__${side}_Toe__`, 0, -3, 6);
+  }
+  const calls = [];
+  const { bindObjectContacts } = load('src/features/scene/character/simsaObjectContacts.ts', {
+    three: THREE,
+    '../../sims4-comparison/sims4CuddlePose': { solveLimb(chain, goal) { calls.push({ chain, goal: goal.position.clone() }); chain[0].rotateZ(0.1); } },
+    '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, isSims4ShowerAnimation },
+    '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.8 },
+    './simsFurnitureContacts': settingsModule,
+  });
+  const action = clip => ({ getClip: () => ({ name: clip, duration: 1 }), time: 0.5, getEffectiveWeight: () => 1 });
+  return { world, body, node, bones, calls, action, contacts: bindObjectContacts(world, rig, body) };
+}
+
+it('projette la main dans le repère du meuble et restaure la rotation au démontage de la pose', () => {
+  const { world, node, calls, action, contacts } = fixture();
+  const counter = node(world, FURNITURE_ANCHORS.counter, 0, 93, 0);
+  counter.rotateY(Math.PI / 2);
+  counter.scale.setScalar(100);
+  const adjusted = editFurnitureOffset(defaults, undefined, [4, 0, 0]);
+  let marker;
+  contacts.apply(action(SIMS4_HOUSEHOLD.prepare[0]), adjusted, (source, target) => { if (source) marker = target.clone(); });
+  assert.equal(calls.length, 1);
+  assert(Math.abs(marker.z - 22) < 1e-6);
+  assert.equal(marker.y, 95);
+  assert.notEqual(calls[0].chain[0].rotation.z, 0);
+  contacts.restore();
+  assert(calls[0].chain[0].quaternion.equals(new THREE.Quaternion()));
+  contacts.apply(action(SIMS4_HOUSEHOLD.prepare[0]), { ...adjusted, ik: false });
+  assert.equal(calls.length, 1);
+});
+
+it('corrige la semelle qui traverse la surface et conserve le pied levé', () => {
+  const { world, body, node, bones, calls, action, contacts } = fixture();
+  node(world, FURNITURE_ANCHORS.shower, 0, 0, 0);
+  body.position.y = -2;
+  bones.get('b__R_Thigh__').position.y += 8;
+  contacts.apply(action(SIMS4_HOUSEHOLD.shower[0]), { ...defaults, target: 'shower' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].chain[0].name, 'b__L_Thigh__');
+  assert.equal(calls[0].goal.y, 5);
+  contacts.restore();
+  assert.equal(body.position.y, -2);
+});

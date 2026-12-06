@@ -20,6 +20,7 @@ import { createCondensationMaterial, ShowerEffects } from './ShowerEffects';
 import { DOOR_CONFIGS, computeDoorDynamics, doorCollisionState } from '../doorObstacles';
 import { useDoorOpen } from './useDoorOpen';
 import { useDoorSpring } from './useDoorSpring';
+import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 
 
 const GLB_TRAY   = 'items/shower/shower.glb';
@@ -320,6 +321,7 @@ export function Shower({ onSize, isPreview = false, actionState = {} }: Partial<
     <group ref={groupRef} userData={{ hoverAction: { label: 'Cabine de Douche', actions: [...getObjectActionIds('shower'), ...SMART_OBJECTS.shower.slots.map(slot => `smart-object:::shower:::${slot.slotId}`)] } }}>
       {/* Receveur — setupScene centre et pose au sol (détaché parent pendant calcul). */}
       <primitive object={tray} />
+      {!isPreview && <group name={FURNITURE_ANCHORS.shower} position-y={SMART_OBJECTS.shower.slots[0].offset![1]} />}
 
       {/* Planche de coffrage sous le bac côté SDB : du sol jusqu'à 1 cm dans le bac, légèrement en retrait pour éviter tout z-fighting */}
       <mesh position={[0, (TRAY_BODY_Y + 1) / 2, -TRAY_HALF + 0.9]} material={coffrageMat} castShadow receiveShadow>

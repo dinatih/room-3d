@@ -4,11 +4,12 @@ import type { Sims4LaraLook } from './sims4Lara';
 import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
+import { isSimsCameraSubject } from '../scene/camera/cameraSubjects';
 import type { HugControls } from './sims4Hug';
 import { isSimsDuo, SIMS_COMMANDS, type SimsCommand, type SimsCommands, type SimsDuoKind } from '../scene/character/simsaCommands';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import { EXTRA_SIMS, SIM_PROFILES, type StudioSimId } from '../scene/character/simsProfiles';
-import { FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
+import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import { defaultSimsPartner } from '../scene/character/simsDuoScenes';
 import './Sims4StudioHud.scss';
 
@@ -78,11 +79,13 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     cancelled: 'annulé', done: 'terminé' };
   const [editing, setEditing] = useState(false);
+  const [contactClip, setContactClip] = useState<string>();
   const [initiator, setInitiator] = useState<StudioSimId>('simsa');
   const [guest, setGuest] = useState<StudioSimId>('lara-sim');
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const busy = hugPending || status === 'loading' || status === 'hugging';
   const followed = useSceneStore(state => state.cameraMode === 'follow' ? state.cameraTarget : null);
+  const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip);
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
@@ -130,26 +133,41 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
             onChange={event => onFurnitureContacts({ ...furnitureContacts, target: event.target.value as FurnitureContact })}>
             {(Object.entries(FURNITURE_CONTACTS) as [FurnitureContact, string][]).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
+          <div className="d-flex flex-wrap gap-1" role="group" aria-label="Portée du calage">
+            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-outline-light' : 'btn-light'}`}
+              onClick={() => setContactClip(undefined)} aria-pressed={!contactClip}>Par meuble</button>
+            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-light' : 'btn-outline-light'}`}
+              disabled={status === 'loading'} onClick={() => {
+                const subject = cameraState.animalTarget;
+                const clip = cameraState.positions[isSimsCameraSubject(subject) ? subject : 'simsa']?.anim;
+                if (clip) setContactClip(clip);
+              }}>Animation en cours</button>
+          </div>
+          {contactClip && <small className="text-break" aria-live="polite">{contactClip}</small>}
           <div className="row g-1">
             {['X', 'Y', 'Z'].map((axis, index) => <label key={axis} className="col-4">{axis} (cm)
               <input type="number" step="1" className="form-control form-control-sm"
-                value={furnitureContacts.offsets[furnitureContacts.target][index]}
+                value={contactOffset[index]}
                 onChange={event => {
                   const value = event.target.valueAsNumber;
                   if (!Number.isFinite(value)) return;
-                  const offset = [...furnitureContacts.offsets[furnitureContacts.target]] as [number, number, number];
+                  const offset = [...contactOffset] as [number, number, number];
                   offset[index] = value;
-                  onFurnitureContacts({ ...furnitureContacts, offsets: { ...furnitureContacts.offsets, [furnitureContacts.target]: offset } });
+                  onFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, offset));
                 }} />
             </label>)}
           </div>
           <div className="d-flex flex-wrap gap-1">
             <button type="button" className="btn btn-sm btn-outline-info" aria-pressed={furnitureContacts.show}
               onClick={() => onFurnitureContacts({ ...furnitureContacts, show: !furnitureContacts.show })}>Repères des meubles</button>
+            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.ik}
+              onClick={() => onFurnitureContacts({ ...furnitureContacts, ik: !furnitureContacts.ik })}>IK des membres</button>
             <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.paused}
               onClick={() => onFurnitureContacts({ ...furnitureContacts, paused: !furnitureContacts.paused })}>
               {furnitureContacts.paused ? 'Reprendre' : 'Figer la pose'}
             </button>
+            <button type="button" className="btn btn-sm btn-outline-light" onClick={() =>
+              onFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip))}>Réinitialiser le calage</button>
           </div>
           {furnitureContacts.show && <small><span className="text-info">Contact du Sim</span> · <span className="text-warning">Cible</span></small>}
         </div>

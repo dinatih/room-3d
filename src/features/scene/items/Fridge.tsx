@@ -8,10 +8,10 @@ import { useSceneStore } from '@features/scene/store/useSceneStore';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
+import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 
 const GLB = 'items/lagan_anim/LAGAN_anim.glb';
 
-export const FRIDGE_GRIP = 'FridgeDoorGrip';
 export const FRIDGE_LOCAL_POSITION: [number, number, number] = [70, 0, 30];
 // Le clip d'origine ouvre la porte jusqu'à ~131.85° en 1 s. 90° correspond à (PI / 2) / (131.85° en rad).
 export const FRIDGE_DOOR_DURATION = (Math.PI / 2) / (2 * Math.atan2(0.9130040407180786, 0.40795058012008667));
@@ -69,7 +69,7 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
     surface.geometry.computeBoundingBox();
     const doorBounds = surface.geometry.boundingBox!;
     const grip = new THREE.Object3D();
-    grip.name = FRIDGE_GRIP;
+    grip.name = FURNITURE_ANCHORS.fridge;
     grip.position.set(doorBounds.min.x + 0.06, doorBounds.max.y - 0.035, doorBounds.max.z);
     surface.add(grip);
     const anchor = scene.getObjectByName('LampAnchor');
@@ -136,7 +136,7 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
     const lit = wantDoor || r.door.time > 0;
     r.bulb.intensity = lit ? r.intensity * (lightsHD ? 1 : 0.25) : 0;
     if (r.door.time !== doorEnd || r.crisper.time !== drawerEnd) invalidate();
-  });
+  }, -2);
 
   return <primitive object={scene} />;
 }
