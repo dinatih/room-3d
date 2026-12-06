@@ -81,10 +81,11 @@ import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts
 import { ALL_LARA_CHARACTERS } from './characterConfig';
 import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
-import { createSimsDuoScenes } from './character/simsDuoScenes';
+import { createSimsDuoScenes, type SimsGroupSnapshot } from './character/simsDuoScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
 import { createSimsHousehold, loadSimsHousehold } from './character/simsHousehold';
 import { createSimsRelationships, type SimsRelations } from './character/simsRelationships';
+import { createSimsMealService, type ServicePlate } from './character/simsMealService';
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
@@ -622,8 +623,11 @@ export function Studio() {
   const [simsHousehold] = useState(() => createSimsHousehold(setHouseholdState, window.localStorage));
   const [simsRelations, setSimsRelations] = useState<SimsRelations>({});
   const [relationships] = useState(() => createSimsRelationships(setSimsRelations));
+  const [servicePlates, setServicePlates] = useState<ServicePlate[]>([]);
+  const [mealService] = useState(() => createSimsMealService(setServicePlates, () => simsHousehold.snapshot().dishes > 0));
+  const [simsGroup, setSimsGroup] = useState<SimsGroupSnapshot>();
   const [simsScenes] = useState(() => createSimsDuoScenes(table =>
-    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships));
+    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, setSimsGroup, mealService));
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => setSimsNeeds(current => ({ ...current, ...values })), []);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => setSimsNeeds(current => ({ ...current, [actor]: needs })), []);
   const [simsCommands, setSimsCommands] = useState<SimsCommands>({});
@@ -1216,10 +1220,10 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsDiningPlacement /><Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} /></Suspense>
+              <Suspense fallback={null}><SimsDiningPlacement plates={servicePlates} /><Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} mealService={mealService} /></Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
                 <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : actor.model} furnitureContacts={furnitureContacts} command={simsCommands[actor.id]}
-                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} />
+                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} mealService={mealService} />
               </Suspense>)}
             </CategoryLayerGroup>
           )}
@@ -1543,6 +1547,7 @@ export function Studio() {
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
             needs={simsNeeds} commands={simsCommands} household={householdState} onRestock={simsHousehold.restock} relations={simsRelations}
             onCommand={requestSimsCommand} onCancelCommand={cancelSimsCommand}
+            group={simsGroup} onGroupJoin={simsScenes.requestJoin} onGroupLeave={simsScenes.requestLeave}
             checkpoint={checkpoint} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
             onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {

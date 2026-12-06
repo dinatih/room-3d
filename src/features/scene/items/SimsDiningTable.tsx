@@ -1,4 +1,6 @@
 import { CHAIR_SEAT_HEIGHT, SIMS_TABLES, TABLE_SEATS, TABLE_SIZE, type SimsTableId } from '../simsDining';
+import { RedPlate } from './RedPlate';
+import type { ServicePlate } from '../character/simsMealService';
 
 export function SimsDiningTable({ id }: { id: SimsTableId }) {
   const [width, height, depth] = TABLE_SIZE;
@@ -28,4 +30,16 @@ export function SimsDiningTable({ id }: { id: SimsTableId }) {
       </group>
     ))}
   </group>;
+}
+
+export function SimsDiningServicePlates({ id, plates }: { id: SimsTableId; plates: ServicePlate[] }) {
+  const [, height, depth] = TABLE_SIZE;
+  return <>{plates.filter(plate => plate.table === id).map((plate, index) => (
+    <group key={`${plate.seat}:${index}`} position={[0, height, (plate.seat === 'south' ? 1 : -1) * (depth / 2 - 12)]}>
+      <RedPlate />
+      {plate.dirty && <mesh position-y={1}>
+        <sphereGeometry args={[3, 10, 6]} /><meshStandardMaterial color="#9d643e" />
+      </mesh>}
+    </group>
+  ))}</>;
 }

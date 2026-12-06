@@ -12,7 +12,7 @@ import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import { ALL_LARA_CHARACTERS } from '../scene/characterConfig';
 import { EXTRA_SIMS, SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
-import { defaultSimsPartner, otherSims } from '../scene/character/simsDuoScenes';
+import { defaultSimsPartner, otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
 import { HOUSEHOLD_SIZE, type SimsHouseholdState } from '../scene/character/simsHousehold';
 import { relationship, type SimsRelations } from '../scene/character/simsRelationships';
 import './Sims4StudioHud.scss';
@@ -39,7 +39,7 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, household, onRestock, relations, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts, checkpoint, onReplay, onResumeDay }: {
+export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, household, onRestock, relations, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts, checkpoint, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
   status: SimsaStatus;
   observedSim: StudioSimId;
   activities: SimsActivities;
@@ -62,6 +62,9 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
   checkpoint: SimsDayCheckpoint;
   onReplay: () => void;
   onResumeDay: () => void;
+  group?: SimsGroupSnapshot;
+  onGroupJoin: (actor: StudioSimId) => void;
+  onGroupLeave: (actor: StudioSimId) => void;
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
@@ -184,6 +187,22 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
+          {group && <div className="border border-secondary rounded p-2" aria-label="Discussion en cours">
+            <div className="fw-semibold">Discussion en cours</div>
+            {SIMS.map(([id]) => {
+              const attending = group.seated.includes(id);
+              const arriving = group.arriving.includes(id);
+              const away = group.away.includes(id);
+              const departing = group.departing.includes(id);
+              const member = attending || arriving || away;
+              return <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
+                <span>{simLabel(id)}{attending ? ' · Présent' : away ? ' · Aux toilettes' : arriving ? ' · Rejoint le groupe' : departing ? ' · S’en va' : ''}</span>
+                <button type="button" className="btn btn-sm btn-outline-light" disabled={departing}
+                  aria-label={`${member ? 'Quitter le groupe' : 'Rejoindre le groupe'} pour ${simLabel(id)}`}
+                  onClick={() => member ? onGroupLeave(id) : onGroupJoin(id)}>{member ? 'Quitter' : 'Rejoindre'}</button>
+              </div>;
+            })}
+          </div>}
           <div className="small text-light" role="status" aria-label="Portions au frigo">
             {household.portions} {household.portions === 1 ? 'portion au frigo' : 'portions au frigo'}
           </div>

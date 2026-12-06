@@ -12,9 +12,23 @@ import { NavigationScope, NavigationPending, navigationValue, getNavigationScope
 import { findPath, prepareNavigationGraph, readObjectApproach, getNavigationJobDiagnostics, type NavigationGraph } from './pathfindingClient';
 import { OccupancyManager, isInRoom, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS } from '../occupancyManager';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
+import { createSimsPassing } from './simsPassing';
+import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../../character/simsProfiles';
+import { KITCHEN_EAST_WALL, KITCHEN_WEST_WALL, ROOM_D } from '../../wallData';
 
 export { architectureObstacles };
 export const doorKeys = Object.keys(DOOR_CONFIGS) as DoorKey[];
+const passing = createSimsPassing([
+  ...(['bath', 'living', 'shower'] as const).map(key => {
+    const door = DOOR_CONFIGS[key];
+    return { label: key === 'living' ? 'dans le passage du séjour' : 'à la salle de bains',
+      center: { x: door.pivot.x + door.closedDir.x * door.length / 2, z: door.pivot.z + door.closedDir.z * door.length / 2 },
+      across: door.closedDir, width: door.length };
+  }),
+  { label: 'dans le passage de la cuisine', center: { x: (KITCHEN_EAST_WALL + KITCHEN_WEST_WALL) / 2,
+    z: ROOM_D - (KITCHEN_EAST_WALL - KITCHEN_WEST_WALL) / 2 }, across: { x: 1, z: 0 }, width: KITCHEN_EAST_WALL - KITCHEN_WEST_WALL },
+]);
+export const clearSimsPassing = (agentId: string) => passing.forget(agentId);
 export class NavigationBlockedError extends Error {
   actorBlockers: ActorBlockers = new Map();
   constructor(message: string, readonly target: Point) { super(message); this.name = 'NavigationBlockedError'; }
@@ -410,6 +424,20 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   if (escape) return escape;
   route.waitReason = undefined;
   owner = owner ? getInteractionOwner(owner) : undefined;
+  if (Object.prototype.hasOwnProperty.call(SIM_PROFILES, agentId) && !route.error && travel > 0) {
+    const profile = getAgentProfile(agentId);
+    const toward = route.path[route.index] ?? target;
+    const yieldStep = passing.step({ id: agentId, from: start, toward, radius: profile.radius }, point => {
+      const graph = getNavigationGraph(profile);
+      return inSurface(point) && graph.canReach(start, point) && segmentFree(start, point, graph.obstacles)
+        && isAgentDestinationFree(agentId, point)
+        && LIMITED_ROOMS.every(room => isInRoom(room, start) || !isInRoom(room, point) || OccupancyManager.hasRoomCapacity(room, agentId));
+    }, travel);
+    if (yieldStep) {
+      route.waitReason = `Laisse passer ${SIMS_LABELS[yieldStep.to as StudioSimId]} ${yieldStep.label}`;
+      return passDoors(route, agentId, profile, start, limitAgentMovement(agentId, start, yieldStep.position));
+    }
+  }
   const crowd = route.crowd;
   const segments = [[start, route.path[route.index] ?? target], ...(crowd ? [[crowd.resume.start, crowd.resume.next]] : [])];
   const fullTransitRooms = LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !isInRoom(room, target)

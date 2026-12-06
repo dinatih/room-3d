@@ -9,7 +9,7 @@ import { characterLives, publishLife, useLaraLifeStore, type LifeSnapshot } from
 import { OccupancyManager, LIMITED_ROOMS, isInRoom } from './occupancyManager';
 import { duoSessionManager, DuoRole } from './duoSessionManager';
 import { getDuoAnimationForClip } from '../animations/duoAnimations';
-import { createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, movePostureTransition, NavigationBlockedError, getNavigationGraph, describeNavigationBlock, prepareInteractionNavigation, navigationDiagnostics } from './navigation/service';
+import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, movePostureTransition, NavigationBlockedError, getNavigationGraph, describeNavigationBlock, prepareInteractionNavigation, navigationDiagnostics } from './navigation/service';
 import { getWalkableGroundY } from './navigation/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from './diyChairClearance';
 import { hasAgentProfile, getObstacleRevision, furnitureClearance, getAgentProfile, navigationDebug, furnitureObstacles } from './navigation/obstacles';
@@ -56,6 +56,7 @@ const agentDeploymentMap = new Map<string, AgentDeploymentState>();
 export function resetAgentDeployment(characterId?: string) {
   if (characterId) {
     agentDeploymentMap.delete(characterId);
+    clearSimsPassing(characterId);
   } else {
     agentDeploymentMap.clear();
   }
@@ -1635,7 +1636,9 @@ export function createAgentController(
         }
         return state;
       }
-      if (moved === 0 && dt > 0 && distance(position, { x: target.tx, z: target.tz }) >= 1e-6) {
+      if (route.waitReason?.startsWith('Laisse passer ')) {
+        reportNavigationStop(route.waitReason, target.label, goal, undefined, true);
+      } else if (moved === 0 && dt > 0 && distance(position, { x: target.tx, z: target.tz }) >= 1e-6) {
         reportNavigationStop(route.waitReason ?? 'Aucun déplacement produit par le suivi du trajet (cause non identifiée)', target.label, { x: target.tx, z: target.tz });
       } else if (moved > 0 && navigationError) {
         const objId = currentInstruction.smartObjectId;
@@ -2168,6 +2171,7 @@ export function createAgentController(
       if (agentStatus === 'TRANSITIONING') state.animationPaused = true;
       return state;
     } finally {
+      if (recoverStall && agentStatus !== 'MOVING' && !waitingForNavigation) clearSimsPassing(_characterId);
       setAgentVelocity(_characterId, dt > 0 ? { x: (state.x - x) / dt, z: (state.z - z) / dt } : null);
       const moving = (wasMoving || agentStatus === 'MOVING') && (state.x !== x || state.z !== z);
       if (deployment.hasCompleted && cameraState.isSceneLaunched && !isAppIdle()) {
@@ -2320,6 +2324,7 @@ export function createAgentController(
     get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },
     configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void; landingAnim: string }) {
+      if (recoverStall) clearSimsPassing(_characterId);
       abandonedMove = undefined;
       failedApproach = undefined;
       scenario = next.scenario; loop = next.loop; onComplete = next.onComplete;

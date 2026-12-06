@@ -70,9 +70,45 @@ it('réserve quatre places, attend le dernier invité et crédite les six relati
   scenes.tick(1);
   assert.equal(scenes.current.time, 0);
   frames.forEach(frame => frame.played());
+  scenes.tick(28);
   actors.forEach(actor => actor.boundary());
   assert.equal(seats.size, 0);
   assert.equal(Object.keys(observed).length, 6);
+});
+
+it('garde une discussion active pendant un départ, une arrivée et un retour', () => {
+  const { scenes, bindSimsDuoActor, seats } = fixture();
+  const request = { id: 1, command: 'groupTable', guests: ids.slice(1, 3), phase: 'waiting' };
+  ids.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
+  assert(scenes.invite('simsa', 'groupTable', {}, request));
+  const actors = ids.map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+  const frame = index => actors[index].frame(index === 0 ? 'tableTalk' : 'tableListen', true);
+  actors.slice(0, 3).forEach(actor => assert(actor.boundary()));
+  [0, 1, 2].forEach(frame);
+  scenes.tick(0);
+  scenes.tick(8);
+  assert(scenes.requestJoin(ids[3]));
+  assert(actors[3].boundary());
+  assert.equal(frame(0).time, 8);
+  assert.equal(frame(3).time, 8);
+  assert.equal(seats.size, 4);
+  assert(scenes.requestBreak(ids[2]));
+  assert(frame(2).complete);
+  assert(!frame(0).complete);
+  assert(!actors[2].boundary());
+  scenes.tick(24);
+  assert(!frame(0).complete);
+  scenes.returnFromBreak(ids[2]);
+  assert(actors[2].boundary());
+  assert.equal(frame(2).time, 32);
+  scenes.requestLeave(ids[1]);
+  assert(frame(1).complete);
+  assert(!actors[1].boundary());
+  assert.equal(seats.size, 3);
+  scenes.tick(1);
+  assert(!frame(0).complete);
+  scenes.tick(19);
+  assert(frame(0).complete);
 });
 
 it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim', () => {

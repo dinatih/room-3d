@@ -1,0 +1,30 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+require('../support/load-ts.cjs');
+const { createSimsMealService, bindSimsMealWork } = require('../../src/features/scene/character/simsMealService.ts');
+
+it('confie la mise de table au convive puis le débarrassage et la vaisselle à deux Sims', () => {
+  let visible = [];
+  const service = createSimsMealService(plates => { visible = plates; }, () => true);
+  const places = [{ table: 'sims-table', seat: 'south' }, { table: 'sims-table', seat: 'north' }];
+  const helper = bindSimsMealWork('lara-sim', service, 'idle_standing');
+  const washer = bindSimsMealWork('simsa', service, 'idle_standing');
+  const wash = () => [{ type: 'USE_OBJECT', smartObjectId: 'cuisine-group', slotId: 'wash-dishes' }];
+  service.prepare('simsa', 'lara-sim', places);
+  assert(!washer.boundary(true, false, wash, () => assert.fail('Le cuisinier ne met pas la table')));
+  assert(helper.boundary(true, false, wash, route => assert.equal(route[0].type, 'MOVE_TO')));
+  assert(service.isSetting('simsa'));
+  assert(!helper.boundary(true, false, wash, () => assert.fail('La mise de table est terminée')));
+  assert.deepEqual(visible, places.map(place => ({ ...place, dirty: false })));
+  service.dining();
+  assert.deepEqual(visible, []);
+  service.afterMeal(places, 'lara-sim', 'simsa');
+  assert(visible.every(plate => plate.dirty));
+  assert(!washer.boundary(true, false, wash, () => assert.fail('Le débarrassage est en cours')));
+  assert(helper.boundary(true, false, wash, route => assert.equal(route.at(-1).smartObjectId, 'cuisine-group')));
+  helper.boundary(true, false, wash, () => {});
+  assert.deepEqual(visible, []);
+  assert(washer.boundary(true, false, wash, route => assert.deepEqual(route, wash())));
+  assert(!washer.boundary(true, true, wash, () => assert.fail('Les assiettes sont déjà lavées')));
+  assert(!service.handlesDishes());
+});

@@ -15,6 +15,9 @@ let pathRequests = 0, cancelledGraphs = 0, holdBuilds = false;
 let roomFull = false, checkedRoom;
 const navigationDependencies = {
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
+    './simsPassing': require('../../src/features/scene/ai/navigation/simsPassing.ts'),
+    '../../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+    '../../wallData': require('../../src/features/scene/wallData.ts'),
     './navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
     '../occupancyManager': { OccupancyManager: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: {} },
     '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() }, './architecture': architecture, './obstacles': obstacles, './geometry': g,
