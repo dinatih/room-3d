@@ -75,6 +75,8 @@ import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands } from './character/simsaCommands';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
+import { initialFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
+import { EXTRA_SIMS } from './character/simsProfiles';
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
@@ -106,6 +108,7 @@ const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H
 const Inventory = lazy(() => import('@features/inventory/Inventory').then(module => ({ default: module.Inventory })));
 const RaytracingPhotoModal = lazy(() => import('./photo/RaytracingPhotoModal').then(module => ({ default: module.RaytracingPhotoModal })));
 const Simsa = lazy(() => import('./character/Simsa').then(module => ({ default: module.Simsa })));
+const SimsStudioActor = lazy(() => import('./character/SimsStudioActor').then(module => ({ default: module.SimsStudioActor })));
 const Sims4StudioHud = lazy(() => import('@features/sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
 const Sims4CatalogModal = lazy(() => import('@features/sims4-comparison/Sims4CatalogModal').then(module => ({ default: module.Sims4CatalogModal })));
 
@@ -589,6 +592,7 @@ export function Studio() {
   };
   const [hugRequest, setHugRequest] = useState(0);
   const [hugPending, setHugPending] = useState(false);
+  const [furnitureContacts, setFurnitureContacts] = useState<FurnitureContacts>(initialFurnitureContacts);
   const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
   const updateSimsaStatus = useCallback((status: SimsaStatus) => {
     setSimsaStatus(status);
@@ -602,6 +606,7 @@ export function Studio() {
     setHugPending(false);
     updateSimsaStatus('loading');
     setSimsCommands({});
+    setFurnitureContacts(current => ({ ...current, paused: false }));
     setShowSimsa(false);
   }, [updateSimsaStatus]);
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
@@ -1138,7 +1143,8 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={setSimsNeeds} /></Suspense>
+              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={setSimsNeeds} /></Suspense>
+              {EXTRA_SIMS.map(actor => <Suspense key={actor.id} fallback={null}><SimsStudioActor actor={actor} furnitureContacts={furnitureContacts} /></Suspense>)}
             </CategoryLayerGroup>
           )}
           <GlobalSkeletonHelpers show={layers.skeleton} />
@@ -1451,6 +1457,7 @@ export function Studio() {
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} hugPending={hugPending} laraLook={laraSim.look}
             hugControls={hugControls} onHugControls={setHugControls}
+            furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
             needs={simsNeeds} commands={simsCommands} onCommand={requestSimsCommand} onCancelCommand={cancelSimsCommand}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {
             if (hugPending) {

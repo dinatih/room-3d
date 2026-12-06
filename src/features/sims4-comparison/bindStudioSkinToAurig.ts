@@ -5,13 +5,13 @@ import { SIMS4_BONE_NAMES } from '../scene/retargeting/sims4BoneNames';
 const NATIVE_ALTERNATES = /^(?:bikini_|body_nude_|body_bare_feet_clothed|body_legs_barefoot|hair_classic|hair_fmv|handgun_)/;
 const ALIGN_REST_DIRECTIONS = /Arm$|Hand$|Hand(?:Thumb|Index|Middle|Ring|Pinky)[12]$/;
 
-export function bindStudioSkinToAurig(studio: Group, aurig: Group, native: boolean, heightMetres: number) {
+export function bindStudioSkinToAurig(studio: Group, aurig: Group, native: boolean, heightMetres: number, disposeRemovedGeometry = true) {
   function removeMeshes(root: Group, remove: (mesh: Mesh) => boolean) {
     const meshes: Mesh[] = [];
     root.traverse(node => { if ((node as Mesh).isMesh && remove(node as Mesh)) meshes.push(node as Mesh); });
     for (const mesh of meshes) {
       mesh.removeFromParent();
-      mesh.geometry.dispose();
+      if (disposeRemovedGeometry) mesh.geometry.dispose();
     }
   }
 

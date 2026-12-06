@@ -1,7 +1,9 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { CAMERA_SUBJECTS, selectAnimalCameraTarget } = load('src/features/scene/camera/cameraSubjects.ts', {});
+const { CAMERA_SUBJECTS, selectAnimalCameraTarget } = load('src/features/scene/camera/cameraSubjects.ts', {
+  '../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+});
 
 it('déduit la cible observée du store, sans événement DOM ni copie d’état React', () => {
   for (const cameraMode of ['orbit', 'top', 'iso', 'plane', 'follow', 'fpv']) {

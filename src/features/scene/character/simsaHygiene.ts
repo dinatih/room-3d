@@ -7,6 +7,8 @@ import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-compariso
 
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 
+import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
+
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
   cleanSink: ['cuisine-group', 'clean-sink'],
@@ -39,7 +41,9 @@ export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNG
 export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean): AgentInstruction[] {
   const [object, slot] = LOCATIONS[activity];
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
-  const sofaClip = activity === 'lounge' ? SOFA_VARIANTS[Math.floor(Math.random() * SOFA_VARIANTS.length)] : undefined;
+  const preferred = LOUNGE_DRINK_SEQUENCES.find(drink => drink.name === SIM_PROFILES[actor as StudioSimId]?.drink);
+  const variants = preferred ? [...SOFA_VARIANTS, preferred.clips[0]] : SOFA_VARIANTS;
+  const sofaClip = activity === 'lounge' ? variants[Math.floor(Math.random() * variants.length)] : undefined;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
   if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
   return buildSmartObjectInstructionSequence(object, slot, actor).flatMap((instruction): AgentInstruction[] => {

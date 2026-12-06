@@ -34,15 +34,22 @@ export function bindObjectContacts(world: Object3D, rig: Object3D) {
       adjusted?.chain.forEach((joint, index) => joint.quaternion.copy(adjusted!.rotations[index]));
       adjusted = undefined;
     },
-    apply(action: AnimationAction) {
+    apply(action: AnimationAction, counterOffset: readonly [number, number, number] = [0, 0, 0],
+      inspect?: (hand: Vector3, target: Vector3) => void) {
       const clip = action.getClip().name;
       const opening = clip === SIMS4_HOUSEHOLD.fridge[0];
       const closing = clip === SIMS4_HOUSEHOLD.fridgeClose[0];
       const washing = clip === SIMS4_HOUSEHOLD.dishes[1];
-      if (!opening && !closing && !washing) return;
+      const wiping = clip === SIMS4_HOUSEHOLD.cleanCounter[1] || clip === SIMS4_HOUSEHOLD.prepare[0];
+      if (!opening && !closing && !washing && !wiping) return;
       const arm = arms[closing ? 1 : 0];
       let weight: number;
-      if (washing) {
+      if (wiping) {
+        // Keep the authored horizontal sweep and set the grip above the 93 cm worktop.
+        arm.grip.getWorldPosition(target);
+        target.set(target.x + counterOffset[0], 95 + counterOffset[1], target.z + counterOffset[2]);
+        weight = 1;
+      } else if (washing) {
         const holding = arms[1].grip;
         // Project the scrubbing stroke onto the top of the tilted plate.
         holding.localToWorld(plateTop.set(0, PLATE_RADIUS / holding.getWorldScale(normal).y, 0));
@@ -64,11 +71,13 @@ export function bindObjectContacts(world: Object3D, rig: Object3D) {
         if (weight === 0) return;
         handle.getWorldPosition(target);
       }
+      if (wiping) plateTop.copy(target);
       const hand = arm.chain[2];
       target.add(hand.getWorldPosition(wrist)).sub(arm.grip.getWorldPosition(grip));
       arm.chain.forEach((joint, index) => arm.rotations[index].copy(joint.quaternion));
       solveLimb(arm.chain, { position: target, rotation: hand.getWorldQuaternion(rotation), weight }, true);
       adjusted = arm;
+      if (wiping && inspect) inspect(arm.grip.getWorldPosition(grip), plateTop);
     },
   };
 }

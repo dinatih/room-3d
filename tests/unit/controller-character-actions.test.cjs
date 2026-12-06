@@ -1,7 +1,9 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { CHARACTER_CONTROL_ANIMATIONS } = load('src/features/scene/camera/cameraSubjects.ts', {});
+const { CHARACTER_CONTROL_ANIMATIONS } = load('src/features/scene/camera/cameraSubjects.ts', {
+  '../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+});
 
 it('déclenche uniquement les actions du PNJ actif à l’appui, hors pilotage et previews', () => {
   const previousDocument = global.document;

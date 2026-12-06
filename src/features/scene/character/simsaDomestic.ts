@@ -1,5 +1,5 @@
-import { Box3, Euler, LoopOnce, LoopRepeat, MathUtils, Object3D, Quaternion, Vector3 } from 'three';
-import type { AnimationClip, AnimationMixer } from 'three';
+import { Box3, Euler, LoopOnce, LoopRepeat, AnimationMixer, MathUtils, Object3D, Quaternion, Vector3 } from 'three';
+import type { AnimationClip } from 'three';
 import type { Contact, Quat, Vec3 } from '../../sims4-comparison/sims4Asm';
 import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from '../../sims4-comparison/sims4CuddlePose';
 import type { AgentInstruction } from '../ai/aiTypes';
@@ -55,7 +55,7 @@ export function domesticRoute(plan: DomesticPlan): AgentInstruction[] {
 }
 
 export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: AnimationMixer, manifest: DomesticManifest,
-  clips: AnimationClip[]) {
+  clips: AnimationClip[], supportRig = rig) {
   const clip = (name: string) => {
     const result = clips.find(item => item.name === name);
     if (!result) throw new Error(`Piste Sims 4 introuvable : ${name}`);
@@ -86,17 +86,20 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
   };
   const pickGrip = captureGrip(pick, manifest.cup.attach);
   const putGrip = captureGrip(put, manifest.cup.release);
-  sleepActions[1].reset().play();
-  mixer.update(0);
-  rig.updateWorldMatrix(true, true);
-  // SkinnedMesh refreshes its attached bind inverse in updateMatrixWorld.
-  rig.updateMatrixWorld(true);
-  const mattressHeight = new Box3().setFromObject(rig, true).min.y - rig.getWorldPosition(new Vector3()).y;
-  const supportLimit = root.getWorldPosition(new Vector3()).y - rig.getWorldPosition(new Vector3()).y;
+  // Measure on the animation's rig. Retargeted hands and footwear can hang
+  // below the torso and must not redefine the mattress height.
+  const supportMixer = supportRig === rig ? mixer : new AnimationMixer(supportRig);
+  const supportAction = supportMixer.clipAction(clip(manifest.sleep[1].clip)).reset().play();
+  supportMixer.update(0);
+  supportRig.updateMatrixWorld(true);
+  const originY = supportRig.getWorldPosition(new Vector3()).y;
+  const mattressHeight = new Box3().setFromObject(supportRig, true).min.y - originY;
+  const supportLimit = findBone(supportRig, 'b__ROOT_bind__').getWorldPosition(new Vector3()).y - originY;
+  supportAction.stop();
+  if (supportRig !== rig) supportMixer.uncacheRoot(supportRig);
   if (!Number.isFinite(mattressHeight) || mattressHeight < 0 || mattressHeight > supportLimit) {
     throw new Error('Surface d’appui du clip de sommeil invalide');
   }
-  sleepActions[1].stop();
 
   const up = new Vector3(0, 1, 0);
   const bedFrame = new Object3D();

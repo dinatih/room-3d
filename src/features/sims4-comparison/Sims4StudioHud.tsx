@@ -7,6 +7,8 @@ import { useSceneStore } from '../scene/store/useSceneStore';
 import type { HugControls } from './sims4Hug';
 import { SIMS_COMMANDS, type SimsActor, type SimsCommand, type SimsCommands } from '../scene/character/simsaCommands';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
+import { EXTRA_SIMS, SIM_PROFILES } from '../scene/character/simsProfiles';
+import { FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import './Sims4StudioHud.scss';
 
 const STATUS_LABELS: Record<SimsaStatus, string> = {
@@ -53,7 +55,7 @@ const STATUS_LABELS: Record<SimsaStatus, string> = {
   dishes: 'Fait la vaisselle',
 };
 
-export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, onCancelCommand, needs }: {
+export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
   status: SimsaStatus;
   hugPending: boolean;
   laraLook: Sims4LaraLook;
@@ -61,6 +63,8 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   onHug: () => void;
   onClose: () => void;
   commands: SimsCommands;
+  furnitureContacts: FurnitureContacts;
+  onFurnitureContacts: (controls: FurnitureContacts) => void;
   needs: Partial<Record<SimsActor, Needs>>;
   onCancelCommand: (actor: SimsActor) => void;
   onCommand: (actor: SimsActor, command: SimsCommand) => void;
@@ -101,6 +105,49 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
       <details className="border-top border-secondary pt-2">
+        <summary className="text-light user-select-none">Lara Native et mannequins</summary>
+        <div className="d-grid gap-1 mt-2">
+          {EXTRA_SIMS.map(({ id, label }) => (
+            <button type="button" className="btn btn-sm btn-outline-light" key={id} aria-label={`Suivre ${label}`} aria-pressed={followed === id}
+              onClick={() => {
+                if (followed === id) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
+                else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: id }));
+              }}>Suivre {label}</button>
+          ))}
+        </div>
+      </details>
+      <details className="border-top border-secondary pt-2">
+        <summary className="text-light user-select-none">Contacts des meubles</summary>
+        <div className="d-grid gap-2 mt-2">
+          <select aria-label="Contact à régler" className="form-select form-select-sm" value={furnitureContacts.target}
+            onChange={event => onFurnitureContacts({ ...furnitureContacts, target: event.target.value as FurnitureContact })}>
+            {(Object.entries(FURNITURE_CONTACTS) as [FurnitureContact, string][]).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+          <div className="row g-1">
+            {['X', 'Y', 'Z'].map((axis, index) => <label key={axis} className="col-4">{axis} (cm)
+              <input type="number" step="1" className="form-control form-control-sm"
+                value={furnitureContacts.offsets[furnitureContacts.target][index]}
+                onChange={event => {
+                  const value = event.target.valueAsNumber;
+                  if (!Number.isFinite(value)) return;
+                  const offset = [...furnitureContacts.offsets[furnitureContacts.target]] as [number, number, number];
+                  offset[index] = value;
+                  onFurnitureContacts({ ...furnitureContacts, offsets: { ...furnitureContacts.offsets, [furnitureContacts.target]: offset } });
+                }} />
+            </label>)}
+          </div>
+          <div className="d-flex flex-wrap gap-1">
+            <button type="button" className="btn btn-sm btn-outline-info" aria-pressed={furnitureContacts.show}
+              onClick={() => onFurnitureContacts({ ...furnitureContacts, show: !furnitureContacts.show })}>Repères des meubles</button>
+            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.paused}
+              onClick={() => onFurnitureContacts({ ...furnitureContacts, paused: !furnitureContacts.paused })}>
+              {furnitureContacts.paused ? 'Reprendre' : 'Figer la pose'}
+            </button>
+          </div>
+          {furnitureContacts.show && <small><span className="text-info">Contact du Sim</span> · <span className="text-warning">Cible</span></small>}
+        </div>
+      </details>
+      <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
           {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
@@ -127,6 +174,7 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
           {([['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const).map(([id, label]) => (
             <div className="col-6" key={id}>
               <strong>{label}</strong>
+              <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {id === 'simsa' ? 'Bouteille' : 'Verre à pied'}</div>
               {(Object.keys(NEEDS) as Need[]).map(need => {
                 const value = Math.round((needs[id]?.[need] ?? 0) * 100);
                 return <div key={need} className="d-flex justify-content-between gap-1">
