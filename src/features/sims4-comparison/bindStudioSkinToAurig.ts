@@ -30,9 +30,24 @@ export function bindStudioSkinToAurig(studio: Group, aurig: Group, native: boole
   display.matrix.copy(skin);
   display.add(studio);
   aurig.add(display);
-  aurig.updateMatrixWorld(true);
+  return { heightMetres, update: createAurigPoseBinder(aurig)(studio) };
+}
 
-  const modelInverse = new Matrix4();
+/** Capture the animation rig's rest pose before the mixer or duo controller starts. */
+export function createAurigPoseBinder(aurig: Group) {
+  aurig.updateWorldMatrix(true, true);
+  const inverse = new Matrix4().copy(aurig.matrixWorld).invert();
+  const rest = new Map<string, Matrix4>();
+  aurig.traverse(node => {
+    if ((node as Bone).isBone) rest.set(node.name, new Matrix4().multiplyMatrices(inverse, node.matrixWorld));
+  });
+  return (studio: Object3D) => bindPose(studio, aurig, rest);
+}
+
+function bindPose(studio: Object3D, aurig: Group, rest: Map<string, Matrix4>) {
+  aurig.updateWorldMatrix(true, true);
+
+  const modelInverse = new Matrix4().copy(aurig.matrixWorld).invert();
   const modelMatrix = (node: Object3D, out: Matrix4) => out.multiplyMatrices(modelInverse, node.matrixWorld);
   const matrix = new Matrix4();
   const position = (node: Object3D) => new Vector3().setFromMatrixPosition(modelMatrix(node, matrix));
@@ -58,13 +73,14 @@ export function bindStudioSkinToAurig(studio: Group, aurig: Group, native: boole
       const child = bone.children.find(node => joints.get(node as Bone)?.driver.parent === driver) as Bone | undefined;
       if (child) {
         const studioAxis = position(child).sub(position(bone));
-        const aurigAxis = position(joints.get(child)!.driver).sub(position(driver));
+        const aurigAxis = new Vector3().setFromMatrixPosition(rest.get(joints.get(child)!.driver.name)!)
+          .sub(new Vector3().setFromMatrixPosition(rest.get(driver.name)!));
         if (studioAxis.lengthSq() && aurigAxis.lengthSq()) {
           alignment.setFromUnitVectors(studioAxis.normalize(), aurigAxis.normalize());
         }
       }
     }
-    const offset = rotation(driver, new Quaternion()).invert()
+    const offset = new Quaternion().setFromRotationMatrix(matrix.extractRotation(rest.get(driver.name)!)).invert()
       .multiply(alignment).multiply(rotation(bone, new Quaternion()));
     bindings.push({ bone, driver, offset });
   });
@@ -72,27 +88,24 @@ export function bindStudioSkinToAurig(studio: Group, aurig: Group, native: boole
   if (!hips || !bindings.some(({ driver }) => driver.name === 'b__Head__')) {
     throw new Error('Bassin ou tête du modèle Studio introuvable');
   }
-  const driverHipsRest = position(hips.driver);
+  const driverHipsRest = new Vector3().setFromMatrixPosition(rest.get(hips.driver.name)!);
   const studioHipsRest = position(hips.bone);
   const parent = new Quaternion();
   const current = new Quaternion();
   const pelvis = new Vector3();
   const inverseParent = new Matrix4();
 
-  return {
-    heightMetres,
-    update() {
-      aurig.updateWorldMatrix(true, true);
-      modelInverse.copy(aurig.matrixWorld).invert();
-      pelvis.setFromMatrixPosition(modelMatrix(hips.driver, matrix)).sub(driverHipsRest).add(studioHipsRest);
-      inverseParent.copy(modelMatrix(hips.bone.parent!, matrix)).invert();
-      hips.bone.position.copy(pelvis.applyMatrix4(inverseParent));
-      for (const { bone, driver, offset } of bindings) {
-        bone.parent!.updateWorldMatrix(true, false);
-        rotation(bone.parent!, parent).invert();
-        bone.quaternion.copy(parent.multiply(rotation(driver, current)).multiply(offset));
-        bone.updateMatrix();
-      }
-    },
+  return () => {
+    aurig.updateWorldMatrix(true, true);
+    modelInverse.copy(aurig.matrixWorld).invert();
+    pelvis.setFromMatrixPosition(modelMatrix(hips.driver, matrix)).sub(driverHipsRest).add(studioHipsRest);
+    inverseParent.copy(modelMatrix(hips.bone.parent!, matrix)).invert();
+    hips.bone.position.copy(pelvis.applyMatrix4(inverseParent));
+    for (const { bone, driver, offset } of bindings) {
+      bone.parent!.updateWorldMatrix(true, false);
+      rotation(bone.parent!, parent).invert();
+      bone.quaternion.copy(parent.multiply(rotation(driver, current)).multiply(offset));
+      bone.updateMatrix();
+    }
   };
 }

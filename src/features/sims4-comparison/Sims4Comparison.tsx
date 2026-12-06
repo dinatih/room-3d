@@ -1011,7 +1011,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     const isLara = selection === 'lara';
     const variant = typeof selection === 'string' ? SIMS4_REAL_VARIANTS[0] : selection;
     const variantHeightCm = isLara ? SIMS4_LARA_HEIGHT_CM : restHeightCm * variant.heightRatio;
-    const activeGlbPath = studioModel ? `/${studioModel.path}` : isLara ? SIMS4_LARA_GLB_PATH
+    const activeGlbPath = studioSkin === 'astra' ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}` : isLara ? SIMS4_LARA_GLB_PATH
       : activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
     const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
     const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
@@ -1037,7 +1037,29 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             <Sims4BedSupport surface={contactSurface}>
               <Sims4ReferenceCharacter
                 glbPath={activeGlbPath}
-                studioSkin={studioSkin}
+                studioSkin={studioSkin === 'astra' ? undefined : studioSkin}
+                renderStudioSkin={studioSkin === 'astra' ? register => (
+                  <NavigationEnabledContext.Provider value={false}>
+                    <CharacterRuntimeProvider isPreview framePriority={-1}>
+                      <Character
+                        id={LARA_ASTRA.id}
+                        name={LARA_ASTRA.name}
+                        modelPath={LARA_ASTRA.path}
+                        targetHeight={LARA_ASTRA.height}
+                        instanceId="sims4-aurig-astra"
+                        isLara={false}
+                        isActive={false}
+                        isPreview
+                        isGridPartner
+                        useNativeHead
+                        previewRig={register}
+                        previewHaircut="hair_lara_native"
+                        previewHairColor="naturel"
+                        previewOutfit={{ ...activeLaraClothing, characterWireframe: wireframe, laraPistols: false, accessories: false }}
+                      />
+                    </CharacterRuntimeProvider>
+                  </NavigationEnabledContext.Provider>
+                ) : undefined}
                 studioHeightCm={studioModel ? studioModel.height : undefined}
                 scale={isLara ? SIMS4_LARA_SCALE : undefined}
                 onError={isLara || studioSkin ? setLoadError : undefined}

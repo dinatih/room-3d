@@ -1,5 +1,5 @@
-import { bindStudioSkinToAurig } from './bindStudioSkinToAurig';
-import { useEffect, useRef, useState } from 'react';
+import { bindStudioSkinToAurig, createAurigPoseBinder } from './bindStudioSkinToAurig';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -62,7 +62,8 @@ export interface Sims4PoseSample {
 
 export interface Sims4ReferenceCharacterProps {
   glbPath?: string;
-  studioSkin?: 'native' | 'mannequin' | 'astra';
+  studioSkin?: 'native' | 'mannequin';
+  renderStudioSkin?: (register: (rig: THREE.Object3D | null) => void) => ReactNode;
   studioHeightCm?: number;
   redMannequin?: boolean;
   animationName: string | null;
@@ -90,6 +91,7 @@ export interface Sims4ReferenceCharacterProps {
 export function Sims4ReferenceCharacter({
   glbPath = SIMS4_GLB_PATH,
   studioSkin,
+  renderStudioSkin,
   studioHeightCm,
   redMannequin = false,
   animationName,
@@ -121,6 +123,14 @@ export function Sims4ReferenceCharacter({
   }, [previewRig, rootGroup]);
   const [skeletonHelper, setSkeletonHelper] = useState<THREE.SkeletonHelper | null>(null);
 
+  const hasStudioPreview = Boolean(renderStudioSkin);
+  const bindPreviewRig = useRef<ReturnType<typeof createAurigPoseBinder> | null>(null);
+  const previewPose = useRef<(() => void) | null>(null);
+  const registerStudioSkin = useCallback((rig: THREE.Object3D | null) => {
+    previewPose.current = rig && bindPreviewRig.current ? bindPreviewRig.current(rig) : null;
+    previewPose.current?.();
+    invalidate();
+  }, [invalidate]);
   const studioPoseRef = useRef<ReturnType<typeof bindStudioSkinToAurig> | null>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
@@ -174,6 +184,7 @@ export function Sims4ReferenceCharacter({
           loadedScene = template.scene;
           studioPoseRef.current.update();
         }
+        if (hasStudioPreview) bindPreviewRig.current = createAurigPoseBinder(loadedScene);
         const bones: THREE.Bone[] = [];
         const tinted = new Set<THREE.Material>();
         const red = new THREE.Color('#ff414b');
@@ -183,6 +194,7 @@ export function Sims4ReferenceCharacter({
           }
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
+            if (hasStudioPreview) mesh.visible = false;
             if (redMannequin) {
               for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
                 if (material instanceof THREE.MeshStandardMaterial && !tinted.has(material)) {
@@ -287,6 +299,8 @@ export function Sims4ReferenceCharacter({
     return () => {
       cancelled = true;
       studioPoseRef.current = null;
+      bindPreviewRig.current = null;
+      previewPose.current = null;
       if (localMixer) {
         localMixer.stopAllAction();
         if (loadedScene) localMixer.uncacheRoot(loadedScene);
@@ -315,7 +329,7 @@ export function Sims4ReferenceCharacter({
       setSkeletonHelper(null);
       setRootGroup(null);
     };
-  }, [glbPath, invalidate, redMannequin, studioHeightCm, studioSkin]);
+  }, [glbPath, hasStudioPreview, invalidate, redMannequin, studioHeightCm, studioSkin]);
 
   // Switch active animation with smooth crossfade (supports on-demand .aurig.glb for full catalog)
   useEffect(() => {
@@ -545,13 +559,20 @@ export function Sims4ReferenceCharacter({
     }
   }, -1);
 
-  useFrame(() => { studioPoseRef.current?.update(); });
+  useFrame(() => {
+    studioPoseRef.current?.update();
+    previewPose.current?.();
+  });
 
   if (!rootGroup) return null;
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
-      <primitive object={rootGroup} />
+      <primitive object={rootGroup}>
+        {renderStudioSkin && <group scale={1 / scale}>
+          <Suspense fallback={null}>{renderStudioSkin(registerStudioSkin)}</Suspense>
+        </group>}
+      </primitive>
       {showSkeleton && skeletonHelper && <primitive object={skeletonHelper} />}
     </group>
   );
