@@ -18,11 +18,11 @@ import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
-import { createHygienePlayback, HYGIENE_CLIPS, hygieneRoute } from './simsaHygiene';
+import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, type HygieneActivity } from './simsaHygiene';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
-import { SIM_PROFILES, type ExtraSim } from './simsProfiles';
+import { SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 
 import { getSmartObject } from '../ai/smartObjectRegistry';
@@ -31,9 +31,11 @@ import { fitPostureTransition } from '../animations/postureTransition';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
 import { SIMS_TABLE, TABLE_SEATS } from '../simsDining';
-import { CHAIR_CLIPS, createNeeds, mealCompletionClip, mealProps, mealRoute, MEAL_STEPS, satisfyNeeds, tableRoute, tickNeeds, type MealProgress, type Needs } from './simsaLife';
-import type { SimsCommandPhase, SimsCommandRequest } from './simsaCommands';
-import type { createSimsTableInvitations, SimsTableInvitation } from './simsTableInvitation';
+import { CHAIR_CLIPS, createNeeds, mealCompletionClip, mealProps, mealResource, mealRoute, MEAL_STEPS, satisfyNeeds, preferredTableSeat, tableRoute, tableSide, tickNeeds, type MealProgress, type Needs } from './simsaLife';
+import { isSimsDuo, type SimsCommandPhase, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
+import { bindSimsDuoActor, duoMealProps, type createSimsDuoScenes } from './simsDuoScenes';
+import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
+import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 
 import { bindObjectContacts } from './simsaObjectContacts';
 
@@ -41,11 +43,12 @@ const WALK = 'walk_default';
 const IDLE = 'idle_standing';
 const PAUSE = 3;
 
-export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPhase, onNeeds, invitations }: {
+export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPhase, onNeeds, duoScenes, furnitureQueue }: {
   actor: ExtraSim; furnitureContacts: FurnitureContacts; command?: SimsCommandRequest;
   onCommandPhase: (actor: ExtraSim['id'], request: number, phase: SimsCommandPhase) => void;
   onNeeds: (actor: ExtraSim['id'], needs: Needs) => void;
-  invitations: ReturnType<typeof createSimsTableInvitations>;
+  duoScenes: ReturnType<typeof createSimsDuoScenes>;
+  furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
 }) {
   const { id, model, label, zone } = actor;
   const source = CHARACTERS.find(item => item.id === model)!;
@@ -54,6 +57,9 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const hygieneAssets = useGLTF(HYGIENE_CLIPS.map(getSims4CacheAurigUrl));
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
+  const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
+  const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4Hug, [hugJson]);
+  const hugAssets = useGLTF([hugData.x.clip, hugData.y.clip].map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
   const domesticAssets = useGLTF([...domesticData.cup.clips, ...domesticData.sleep.map(stage => stage.clip)].map(getSims4CacheAurigUrl));
@@ -105,6 +111,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     const chestPosition = new Vector3();
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
+    const hugActions = new Map(hugAssets.map(({ animations: [clip] }) => [clip.name, mixer.clipAction(clip)]));
     const idle = mixer.clipAction(idleClip).play();
     const hygiene = createHygienePlayback(mixer, hygieneAssets.flatMap(asset => asset.animations));
     const sofa = getSmartObject('sofa-garden-east')?.slots.find(slot => slot.slotId === 'lounge');
@@ -165,58 +172,42 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
     let step = 0;
     let direct: { request: SimsCommandRequest; clip: string; done: boolean } | undefined;
     let meal: (MealProgress & { request?: SimsCommandRequest }) | undefined;
-    let invitation: SimsTableInvitation | undefined;
     const cancel = (request: SimsCommandRequest) => requested.current?.id !== request.id
       || requested.current.phase === 'cancelling' || requested.current.phase === 'cancelled';
     const publish = (request: SimsCommandRequest, phase: SimsCommandPhase) => onCommandPhase(id, request.id, phase);
+    const chores = (activity: HygieneActivity, actor: StudioSimId, wait = false) => furnitureQueue.take(actor,
+      hygieneResource(activity), () => hygieneRoute(activity, actor, Boolean(world.getObjectByName('shower-water'))), wait);
     const wait = () => configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
-    const unregister = invitations.register(id, () => {
+    const unregister = duoScenes.register(id, () => {
       const request = requested.current;
       return controller.hasResolvedSpawn && !sleeping && !meal && !direct
-        && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && request.command === 'table');
-    });
-    const settleInvitation = () => {
-      if (!invitation) return;
-      const session = invitation;
-      const place = session.places.get(id)!;
-      if (!place.left) invitations.leave(session, id);
-      if (invitations.current === session) return;
-      invitation = undefined;
-      const success = !session.aborted && [...session.places.values()].every(item => item.played);
+        && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
+    }, () => controller.state, () => requested.current);
+    const duo = bindSimsDuoActor(id, duoScenes, configure, cancel, (session, success) => {
       if (success) {
         needs.company = 0;
-        if (session.meal) {
+        if (session.kind === 'mealTogether') {
           needs.hunger = 0;
           meal = { step: MEAL_STEPS.indexOf('dishes'), playing: false, completed: false,
-            request: session.host === id ? session.request : undefined };
+            request: session.host === id ? session.request : undefined, seat: session.places.get(id)?.seat };
         }
       }
-      if (session.host !== id) {
-        const request = requested.current;
-        if (success && !session.meal && request?.command === 'table' && request.phase === 'waiting') publish(request, 'done');
-        return;
-      }
-      if (!session.request) return;
+      if (session.host !== id || !session.request) return;
       if (cancel(session.request)) {
         meal = undefined;
         publish(session.request, 'cancelled');
-      } else if (!success || !session.meal) publish(session.request, success ? 'done' : 'waiting');
+      } else if (!success || session.kind !== 'mealTogether') publish(session.request, success ? 'done' : 'waiting');
+    });
+    const invite = (kind: SimsDuoKind, request?: SimsCommandRequest) => {
+      if (!duoScenes.invite(id, kind, hugData, request)) return false;
+      if (request) publish(request, 'running');
+      return duo.boundary();
     };
 
     const choose = () => {
       const phase = simsDayPhase();
-      settleInvitation();
-      if (invitation) return;
-      const enterInvitation = () => {
-        const session = invitations.current;
-        const place = session?.places.get(id);
-        if (!session || !place || place.left) return false;
-        if (session.aborted) { invitations.leave(session, id); return false; }
-        invitation = session;
-        configure(place.route);
-        return true;
-      };
-      if (enterInvitation()) return;
+      furnitureQueue.release(id);
+      if (duo.boundary()) return;
       if (direct) {
         publish(direct.request, cancel(direct.request) ? 'cancelled' : direct.done ? 'done' : 'waiting');
         direct = undefined;
@@ -230,16 +221,12 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       const request = requested.current?.phase === 'waiting' ? requested.current : undefined;
       if (request && meal?.request?.id !== request.id) {
         const { command } = request;
-        if (command === 'meal' || command === 'mealTogether') {
+        if (command === 'meal' || command === 'mealTogether' && duoScenes.hasPriority(id, request)) {
           meal = { step: 0, playing: false, completed: false, request };
-        } else if (command === 'table') {
-          if (invitations.invite(id, false, request)) {
-            publish(request, 'running');
-            enterInvitation();
-            return;
-          }
-        } else {
-          const route = hygieneRoute(command, id, Boolean(world.getObjectByName('shower-water')));
+        } else if (command === 'table' || command === 'hug') {
+          if (!meal && invite(command, request)) return;
+        } else if (command !== 'mealTogether') {
+          const route = chores(command, id, true);
           if (route.length) {
             direct = { request, clip: mealCompletionClip(command), done: false };
             publish(request, 'running');
@@ -248,7 +235,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
           }
         }
       }
-      if (!meal && !request && needs.hunger >= (phase.mealtime ? 0.5 : 0.8)
+      if (!meal && !request && !duoScenes.hasIncomingRequest(id) && needs.hunger >= (phase.mealtime ? 0.5 : 0.8)
         && mealRoute('fridge', id).length && tableRoute(id, 'eat').length) {
         meal = { step: 0, playing: false, completed: false };
       }
@@ -265,11 +252,10 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
           if (meal.request) publish(meal.request, 'done');
           meal = undefined;
         } else if (stage === 'eat' && meal.request?.command === 'mealTogether') {
-          if (invitations.invite(id, true, meal.request)) enterInvitation();
-          else wait();
+          if (!invite('mealTogether', meal.request)) wait();
           return;
         } else {
-          const route = mealRoute(stage, id);
+          const route = furnitureQueue.take(id, mealResource(stage, id), () => mealRoute(stage, id), true);
           if (route.length) {
             meal.playing = true;
             if (meal.request) publish(meal.request, 'running');
@@ -286,13 +272,10 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
           return;
         }
       }
-      if (!request && needs.company >= SIM_PROFILES[id].socialAt && invitations.invite(id, false)) {
-        enterInvitation();
-        return;
-      }
+      if (!request && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
       const hasShower = Boolean(world.getObjectByName('shower-water'));
-      const urgent = needs.toilet >= 0.7 ? hygieneRoute('toilet', id, hasShower)
-        : needs.hygiene >= 0.7 ? (hasShower ? hygieneRoute('shower', id, hasShower) : hygieneRoute('bath', id, hasShower)) : [];
+      const urgent = needs.toilet >= 0.7 ? chores('toilet', id)
+        : needs.hygiene >= 0.7 ? chores(hasShower ? 'shower' : 'bath', id) : [];
       if (urgent.length) {
         configure(urgent);
         return;
@@ -302,14 +285,18 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       const activity = cycle[step++ % cycle.length];
       const route = activity === 'living' || activity === 'garden' || activity === 'corridor'
         ? [{ type: 'MOVE_TO' as const, targetZoneId: activity }, { type: 'WAIT' as const, animation: IDLE, duration: PAUSE }]
-        : hygieneRoute(activity, id, hasShower);
+        : chores(activity, id);
       if (route.length) configure(route);
       else wait();
     };
+    let knownCommand = requested.current?.id;
     tick.current = delta => {
       if (!cameraState.isSceneLaunched) return;
       const phase = simsDayPhase();
       elapsed += delta;
+      const request = requested.current;
+      if (knownCommand !== request?.id || request?.phase === 'cancelling' || request?.phase === 'cancelled') furnitureQueue.cancel(id);
+      knownCommand = request?.id;
       tickNeeds(needs, delta, phase.night);
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
@@ -338,51 +325,48 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       const state = controller.update(delta);
       if (!controller.hasResolvedSpawn) return;
       const distance = Math.hypot(x - state.x, z - state.z);
-      if (invitation?.host === id && invitation.request && cancel(invitation.request)) invitation.aborted = true;
-      const place = invitation?.places.get(id);
-      const atInvitation = place && !place.left && state.animation === place.route[0].animation && controller.getStatus() === 'INTERACTING'
-        ? invitation : undefined;
-      if (atInvitation && place) place.arrived = true;
-      const holdAtTable = atInvitation && (atInvitation.aborted || ![...atInvitation.places.values()].every(item => item.arrived));
-      const frame = hygiene.sample(holdAtTable ? '' : state.animation);
+      const sceneFrame = duo.frame(state.animation, controller.getStatus() === 'INTERACTING');
+      const held = sceneFrame?.time === null;
+      const frame = hygiene.sample(held ? '' : state.animation);
       const entry = state.animation === entryId;
       const exit = state.animation === exitId;
       const action = entry ? (posture === 'table' ? tableSit : posture === 'toilet' ? toiletSit : sit)
         : exit ? (posture === 'table' ? tableRise : posture === 'toilet' ? toiletRise : rise)
-        : holdAtTable ? tableSeated : frame?.action ?? (state.animation === WALK && distance > 0 ? walk : idle);
+        : held ? sceneFrame.seat ? tableSeated : idle
+          : frame?.action ?? hugActions.get(state.animation) ?? (state.animation === WALK && distance > 0 ? walk : idle);
       if (active !== action) {
         action.reset().play();
         active.crossFadeTo(action, 0.15, false);
         active = action;
       }
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, speed));
-      action.paused = Boolean(state.animationPaused);
+      const syncTime = sceneFrame?.time;
+      action.paused = syncTime != null || Boolean(state.animationPaused);
+      if (syncTime != null) action.time = Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (frame) hygiene.updateAppliance(action);
       const clip = action.getClip().name;
       const duration = action.getClip().duration;
       const finished = (!frame || frame.final) && action.time >= duration;
-      if (atInvitation && place && !holdAtTable && finished) place.played = true;
-      if (frame || entry || exit || atInvitation) {
-        const complete = atInvitation ? atInvitation.aborted || [...atInvitation.places.values()].every(item => item.played) : finished;
-        controller.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), complete);
+      if (sceneFrame && !held && finished) sceneFrame.played();
+      if (frame || entry || exit || sceneFrame) {
+        controller.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), sceneFrame?.complete ?? finished);
       }
-      if (finished && !atInvitation) {
+      if (finished && !sceneFrame) {
         if (direct?.clip === clip) direct.done = true;
         if (meal?.playing && clip === mealCompletionClip(MEAL_STEPS[meal.step])) meal.completed = true;
         satisfyNeeds(needs, clip);
       }
       const sofaWeight = posture === 'sofa' ? loungeWeight(action, entry, exit, Boolean(frame?.status === 'lounge'
         || frame?.status === 'nap' || frame?.status === 'sunbathe' || frame?.status === 'loungeDrink')) : 0;
-      const tableTurn = posture === 'table' ? loungeWeight(action, entry, exit, Boolean(frame || atInvitation))
-        * (SIM_PROFILES[id].seat === 'Sud' ? Math.PI / 2 : -Math.PI / 2) : 0;
+      const tableTurn = posture === 'table' ? loungeWeight(action, entry, exit, Boolean(frame || sceneFrame))
+        * tableSide(duo.seat ?? preferredTableSeat(id)) * Math.PI / 2 : 0;
       body.position.set(state.x, state.y + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * 100), state.z);
       body.rotation.y = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
       if (action === rise && finished) needs.rest = 0;
       body.visible = true;
       cameraState.positions[id] = { x: state.x, y: state.y, z: state.z, yaw: body.rotation.y, anim: clip };
-      props.current = invitation?.meal ? (atInvitation && !holdAtTable ? { plate: 'table', eaten: place?.played }
-        : invitation.host === id ? { plate: 'hand' } : {}) : mealProps(meal, active);
+      props.current = duoMealProps(duo.scene, id, clip) ?? mealProps(meal, active);
       if (state.animation === DOMESTIC_WAIT && plan) {
         body.rotation.y = plan.yaw;
         controller.setRotation(plan.yaw);
@@ -427,6 +411,8 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       tick.current = null;
       objectContacts.restore();
       body.visible = false;
+      furnitureQueue.cancel(id);
+      furnitureQueue.release(id);
       unregister();
       domestic.stop(true);
       disconnect();
@@ -437,7 +423,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, domesticAssets, domesticData, driver, enabled, hygieneAssets, id, invitations, invalidate, label, onCommandPhase, onNeeds, pose, profile, source.height, supportRig, world, zone]);
+  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, hugAssets, hugData, hygieneAssets, id, invalidate, label, onCommandPhase, onNeeds, pose, profile, source.height, supportRig, world, zone]);
 
   useFrame((_, delta) => { tick.current?.(Math.min(0.1, delta)); }, -1);
   return <>
@@ -446,7 +432,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       <mesh renderOrder={1}><octahedronGeometry args={[3]} /><meshBasicMaterial color="#fbbf24" depthTest={false} depthWrite={false} wireframe /></mesh>
     </group>
     <SimsaHygieneProps rig={driver} actorId={id} meal={props} />
-    <SimsaMealProps world={world} rig={driver} side={SIM_PROFILES[id].seat === 'Sud' ? 1 : -1} state={props} />
+    <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
     <group ref={bodyRef} name={label} visible={false} dispose={null}><primitive object={driver} /></group>
   </>;
 }

@@ -2,7 +2,7 @@ import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer
 import type { AgentInstruction } from '../ai/aiTypes';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
-import { buildSmartObjectInstructionSequence } from '../ai/smartObjectRegistry';
+import { buildSmartObjectInstructionSequence, getSmartObject } from '../ai/smartObjectRegistry';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
@@ -37,6 +37,11 @@ const SOFA_VARIANTS = [
 
 export type HygieneActivity = keyof typeof LOCATIONS;
 export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush' | 'hands';
+
+export function hygieneResource(activity: HygieneActivity) {
+  const [object] = LOCATIONS[activity];
+  return getSmartObject(object)?.exclusiveGroup ?? object;
+}
 
 export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];

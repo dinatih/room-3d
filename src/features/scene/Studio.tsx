@@ -77,7 +77,8 @@ import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
 import { EXTRA_SIMS, type StudioSimId } from './character/simsProfiles';
-import { createSimsTableInvitations } from './character/simsTableInvitation';
+import { createSimsDuoScenes } from './character/simsDuoScenes';
+import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
@@ -566,7 +567,8 @@ export function Studio() {
   const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const [simsNeeds, setSimsNeeds] = useState<Partial<Record<StudioSimId, Needs>>>({});
-  const [simsInvitations] = useState(createSimsTableInvitations);
+  const [simsScenes] = useState(createSimsDuoScenes);
+  const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => setSimsNeeds(current => ({ ...current, ...values })), []);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => setSimsNeeds(current => ({ ...current, [actor]: needs })), []);
   const [simsCommands, setSimsCommands] = useState<SimsCommands>({});
@@ -578,12 +580,12 @@ export function Studio() {
       return { ...current, [actor]: { ...request, phase } };
     });
   }, []);
-  const requestSimsCommand = (actor: StudioSimId, command: SimsCommand) => {
+  const requestSimsCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId) => {
     const id = ++commandSerial.current;
     setSimsCommands(current => {
       const existing = current[actor];
       if (existing?.phase === 'running' || existing?.phase === 'cancelling') return current;
-      return { ...current, [actor]: { command, id, phase: 'waiting' } };
+      return { ...current, [actor]: { command, partner, id, phase: 'waiting' } };
     });
   };
   const cancelSimsCommand = (actor: StudioSimId) => {
@@ -1148,10 +1150,10 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} /></Suspense>
+              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} /></Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={actor.id} fallback={null}>
                 <SimsStudioActor actor={actor} furnitureContacts={furnitureContacts} command={simsCommands[actor.id]}
-                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} invitations={simsInvitations} />
+                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} />
               </Suspense>)}
             </CategoryLayerGroup>
           )}

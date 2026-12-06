@@ -5,15 +5,18 @@ import { RedPlate } from '../items/RedPlate';
 import { TABLE_POSITION, TABLE_SIZE } from '../simsDining';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
+import { preferredTableSeat, tableSide, type TableSeat } from './simsaLife';
+import type { StudioSimId } from './simsProfiles';
 
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
-  plate?: 'oven' | 'hand' | 'table';
+  plate?: 'hand' | 'table' | 'sink';
   eaten?: boolean;
+  seat?: TableSeat;
 };
 
-export function SimsaMealProps({ world, rig, side, state }: {
-  world: Object3D; rig: Object3D; side: number; state: RefObject<MealProps>;
+export function SimsaMealProps({ world, rig, actorId, state }: {
+  world: Object3D; rig: Object3D; actorId: StudioSimId; state: RefObject<MealProps>;
 }) {
   const grip = useMemo(() => {
     const left = rig.getObjectByName('b__L_Stigmata');
@@ -33,10 +36,11 @@ export function SimsaMealProps({ world, rig, side, state }: {
       return;
     }
     const source = pose.ingredient === 'fridge' ? world.getObjectByName('SimsFridgeIngredient') : undefined;
-    const needsKitchenAnchor = pose.ingredient === 'board' || pose.ingredient === 'oven' || pose.plate === 'oven';
+    const needsKitchenAnchor = pose.ingredient === 'board' || pose.ingredient === 'oven';
     const slots = needsKitchenAnchor ? getSmartObject('cuisine-group')?.slots : undefined;
     const board = slots?.find(slot => slot.slotId === 'clean-counter')?.offset;
     const oven = slots?.find(slot => slot.slotId === 'cook-oven')?.offset;
+    const sink = pose.plate === 'sink' ? world.getObjectByName('SimsKitchenSink') : undefined;
     ingredient.current.visible = Boolean(pose.ingredient && (pose.ingredient !== 'fridge' || source));
     plate.current.visible = Boolean(pose.plate);
     food.current.visible = !pose.eaten;
@@ -57,18 +61,21 @@ export function SimsaMealProps({ world, rig, side, state }: {
     } else {
       plate.current.quaternion.identity();
       if (pose.plate === 'table') plate.current.position.set(
-        TABLE_POSITION[0], TABLE_POSITION[1] + TABLE_SIZE[1], TABLE_POSITION[2] + side * (TABLE_SIZE[2] / 2 - 12));
-      if (pose.plate === 'oven' && oven) plate.current.position.set(oven[0] - 25, 85, oven[2]);
+        TABLE_POSITION[0], TABLE_POSITION[1] + TABLE_SIZE[1], TABLE_POSITION[2] + tableSide(pose.seat ?? preferredTableSeat(actorId)) * (TABLE_SIZE[2] / 2 - 12));
+      if (pose.plate === 'sink') {
+        if (sink) sink.getWorldPosition(plate.current.position);
+        else plate.current.visible = false;
+      }
     }
   });
   return <>
-    <group ref={ingredient} visible={false} name={`SimsIngredient${side}`}>
+    <group ref={ingredient} visible={false} name={`${actorId}-meal-ingredient`}>
       <mesh>
         <boxGeometry args={[9, 3, 5]} />
         <meshStandardMaterial color="#d58c43" />
       </mesh>
     </group>
-    <group ref={plate} visible={false} name={`SimsMealPlate${side}`}>
+    <group ref={plate} visible={false} name={`${actorId}-meal-plate`}>
       <RedPlate />
       <group ref={food}>
         <mesh position-y={3} scale-y={0.25}>

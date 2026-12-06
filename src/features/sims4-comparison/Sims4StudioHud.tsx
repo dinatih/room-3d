@@ -5,10 +5,11 @@ import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import type { HugControls } from './sims4Hug';
-import { SIMS_COMMANDS, type SimsCommand, type SimsCommands } from '../scene/character/simsaCommands';
+import { isSimsDuo, SIMS_COMMANDS, type SimsCommand, type SimsCommands, type SimsDuoKind } from '../scene/character/simsaCommands';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import { EXTRA_SIMS, SIM_PROFILES, type StudioSimId } from '../scene/character/simsProfiles';
 import { FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
+import { defaultSimsPartner } from '../scene/character/simsDuoScenes';
 import './Sims4StudioHud.scss';
 
 const SIMS = [['simsa', 'Simsa'], ['lara-sim', 'Lara Sim'], ...EXTRA_SIMS.map(({ id, label }) => [id, label] as const)] as const;
@@ -70,13 +71,16 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
   onFurnitureContacts: (controls: FurnitureContacts) => void;
   needs: Partial<Record<StudioSimId, Needs>>;
   onCancelCommand: (actor: StudioSimId) => void;
-  onCommand: (actor: StudioSimId, command: SimsCommand) => void;
+  onCommand: (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId) => void;
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     cancelled: 'annulé', done: 'terminé' };
   const [editing, setEditing] = useState(false);
+  const [initiator, setInitiator] = useState<StudioSimId>('simsa');
+  const [guest, setGuest] = useState<StudioSimId>('lara-sim');
+  const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const busy = hugPending || status === 'loading' || status === 'hugging';
   const followed = useSceneStore(state => state.cameraMode === 'follow' ? state.cameraTarget : null);
   return (
@@ -153,17 +157,45 @@ export function Sims4StudioHud({ status, hugPending, laraLook, onLaraLook, onHug
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
+          <div className="row g-1">
+            <label className="col-6">Initiateur
+              <select className="form-select form-select-sm" value={initiator} onChange={event => {
+                const id = event.target.value as StudioSimId;
+                setInitiator(id);
+                if (id === guest) setGuest(defaultSimsPartner[id]);
+              }}>
+                {SIMS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <label className="col-6">Partenaire
+              <select className="form-select form-select-sm" value={guest} onChange={event => setGuest(event.target.value as StudioSimId)}>
+                {SIMS.filter(([id]) => id !== initiator).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <label className="col">Scène duo
+              <select className="form-select form-select-sm" value={duoKind} onChange={event => setDuoKind(event.target.value as SimsDuoKind)}>
+                {(['table', 'hug', 'mealTogether'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
+              </select>
+            </label>
+            <div className="col-auto align-self-end">
+              <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading'
+                || ['running', 'cancelling'].includes(commands[initiator]?.phase ?? '')}
+                onClick={() => onCommand(initiator, duoKind, guest)}>Lancer le duo</button>
+            </div>
+          </div>
           {SIMS.map(([id, label]) => (
             <div key={id} className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label={label}>
               <span className="me-auto">{label}</span>
-              {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).map(([command, title]) => (
+              {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).filter(([command]) => !isSimsDuo(command)).map(([command, title]) => (
                 <button key={command} type="button" className="btn btn-sm btn-outline-light"
                   aria-label={`${title} pour ${label}`} disabled={status === 'loading' || commands[id]?.phase === 'running' || commands[id]?.phase === 'cancelling'
                     || (commands[id]?.phase === 'waiting' && commands[id]?.command === command)}
                   onClick={() => onCommand(id, command)}>{title}</button>
               ))}
               {commands[id] && <div className="d-flex align-items-center gap-2 w-100">
-                <small className="text-info" role="status">{SIMS_COMMANDS[commands[id].command]} · {commandLabels[commands[id].phase]}</small>
+                <small className="text-info" role="status">{SIMS_COMMANDS[commands[id].command]} · {commandLabels[commands[id].phase]}
+                  {commands[id].partner && ` · ${SIMS.find(([sim]) => sim === commands[id]?.partner)?.[1]}`}
+                </small>
                 {['waiting', 'running'].includes(commands[id].phase) && <button type="button" className="btn btn-sm btn-outline-light"
                   onClick={() => onCancelCommand(id)} aria-label={`Annuler la commande pour ${label}`}>Annuler</button>}
               </div>}
