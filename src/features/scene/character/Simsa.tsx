@@ -38,16 +38,16 @@ import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPa
 import { SIM_LOADING, simsActivity, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 
-import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MEAL_STEPS, observeMealToiletBreak, reserveMealStep, satisfyNeeds, SEATED, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, type MealProgress, type Need, type Needs } from './simsaLife';
-import type { createSimsMealPortions } from './simsMealPortions';
+import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MEAL_STEPS, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, satisfyNeeds, SEATED, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, type MealProgress, type Need, type Needs } from './simsaLife';
+import type { SimsHousehold } from './simsHousehold';
 import { createSimsMorning, isMorningChore } from './simsMorning';
-import { SIMS_TABLE, TABLE_SEATS } from '../simsDining';
+import { isSimsTable, TABLE_SEATS } from '../simsDining';
 
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 
 import { EXTRA_SIMS, SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
-import { bindSimsDuoActor, duoMealProps, type createSimsDuoScenes } from './simsDuoScenes';
+import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
@@ -92,14 +92,14 @@ function measureSimHeight(rig: Object3D, scale: number) {
   return height;
 }
 
-export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, onCommandPhase, onNeeds, onActivity, furnitureContacts, duoScenes, furnitureQueue, mealPortions }: {
+export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, onCommandPhase, onNeeds, onActivity, furnitureContacts, duoScenes, furnitureQueue, household }: {
   onStatus: (status: SimsaStatus) => void;
   hugRequest: number | null;
   hugControls: HugControls;
   commands: SimsCommands;
   duoScenes: ReturnType<typeof createSimsDuoScenes>;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
-  mealPortions: ReturnType<typeof createSimsMealPortions>;
+  household: SimsHousehold;
   furnitureContacts: FurnitureContacts;
   onActivity: SimsActivityListener;
   onNeeds: (values: Record<SimsActor, Needs>) => void;
@@ -262,7 +262,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     let usingToilet = false;
     let usingSofa = false;
     const setRoute = (scenario: AgentInstruction[], toiletRoute = false) => {
-      usingTable = scenario.some(step => step.smartObjectId === SIMS_TABLE);
+      usingTable = scenario.some(step => isSimsTable(step.smartObjectId));
       usingToilet = toiletRoute;
       usingSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east');
       const distance = toiletRoute ? toiletTravel : usingSofa ? sofaTravel : usingTable ? tableTravel : travel;
@@ -284,7 +284,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     let partnerUsingToilet = false;
     let partnerUsingSofa = false;
     const setPartnerRoute = (scenario: AgentInstruction[]) => {
-      partnerUsingTable = scenario.some(step => step.smartObjectId === SIMS_TABLE);
+      partnerUsingTable = scenario.some(step => isSimsTable(step.smartObjectId));
       partnerUsingToilet = scenario.some(step => step.smartObjectId === 'toilet');
       partnerUsingSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east');
       const distance = partnerUsingToilet ? toiletTravel : partnerUsingSofa ? sofaTravel : partnerUsingTable ? tableTravel : travel;
@@ -365,30 +365,27 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       clearingKitchen[actor] = true;
       return true;
     };
-    const preferredPartner = (actor: SimsActor) => actor === ID ? PARTNER_ID : ID;
     const duoListeners = ([ID, PARTNER_ID] as const).map(actor => duoScenes.register(actor, () => {
       const actorAgent = actor === ID ? agent : partnerAgent;
       const request = pendingCommands.current[actor];
       return actorAgent.hasResolvedSpawn && !meeting && hugTime === null && pendingRequest.current === null
         && !(actor === ID ? playingDomestic : partnerSleeping) && !meals[actor] && !direct[actor]
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
-    }, () => (actor === ID ? agent : partnerAgent).state, () => pendingCommands.current[actor]));
+    }, () => (actor === ID ? agent : partnerAgent).state, () => pendingCommands.current[actor], () => lives[actor].hunger));
     const bindDuo = (actor: SimsActor, route: (steps: AgentInstruction[]) => void) => bindSimsDuoActor(actor, duoScenes, route,
       request => commandCancelled(actor, request), (session, success) => {
-        if (success) {
-          lives[actor].company = 0;
-          if (session.kind === 'mealTogether') {
-            lives[actor].hunger = 0;
-            mornings[actor].observe(mealCompletionClip('eat'), simsDayPhase());
-            meals[actor] = { step: MEAL_STEPS.indexOf('dishes'), playing: false, completed: false,
-              request: session.host === actor ? session.request : undefined, seat: session.places.get(actor)?.seat };
-          }
+        if (success) lives[actor].company = 0;
+        if (session.kind === 'mealTogether' && session.places.get(actor)?.played) {
+          lives[actor].hunger = 0;
+          mornings[actor].observe(mealCompletionClip('eat'), simsDayPhase());
+        }
+        if (session.kind === 'mealTogether' && session.host === actor) {
+          releaseSimsMeal(actor, meals[actor], household);
+          duoScenes.releaseCook(actor);
+          delete meals[actor];
         }
         if (session.host !== actor || !session.request) return;
-        if (commandCancelled(actor, session.request)) {
-          delete meals[actor];
-          publishCommand(actor, session.request, 'cancelled');
-        } else if (!success || session.kind !== 'mealTogether') publishCommand(actor, session.request, success ? 'done' : 'waiting');
+        publishCommand(actor, session.request, commandCancelled(actor, session.request) ? 'cancelled' : success ? 'done' : 'waiting');
       });
     const duos = { [ID]: bindDuo(ID, setRoute), [PARTNER_ID]: bindDuo(PARTNER_ID, route => {
       partnerRoutine = route;
@@ -403,38 +400,36 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       return duos[actor].boundary();
     };
     const getMeal = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
-      const other = preferredPartner(actor);
       const phase = simsDayPhase();
-      if (!meals[actor] && !pending(actor) && !duoScenes.hasIncomingRequest(actor) && !meals[other]?.shared) {
+      if (!meals[actor] && !pending(actor) && !duoScenes.hasIncomingRequest(actor)) {
         const morning = mornings[actor];
         if (morning.applies(phase)) {
           for (const task of morning.tasks(phase, hasShower())) {
             if (task === 'breakfast') {
-              if (lives[actor].hunger >= 0.5 && hygieneRoute('fridge', actor, false).length) {
-                meals[actor] = startSimsMeal(actor, mealPortions);
-              }
+              if (hygieneRoute('fridge', actor, false).length) meals[actor] = duoScenes.startMeal(actor, true);
               break;
             }
             const route = chores(task, actor);
             if (route.length) { setScenario(route); return true; }
           }
-        } else if (lives[actor].hunger >= (phase.mealtime ? 0.5 : 0.8) && hygieneRoute('fridge', actor, false).length) {
-          const shared = phase.mealtime && !meals[other] && duoScenes.hasPriority(actor)
-            && lives[actor].company >= SIM_PROFILES[actor].socialAt && lives[other].hunger >= 0.5;
-          meals[actor] = startSimsMeal(actor, mealPortions, undefined, shared);
+        } else if (!phase.night && lives[actor].hunger >= 0.5 && hygieneRoute('fridge', actor, false).length) {
+          meals[actor] = duoScenes.startMeal(actor, phase.mealtime);
         }
       }
       const meal = meals[actor];
       if (!meal) return false;
-      if (finishMealStep(actor, meal, mealPortions)) meal.retryAt = elapsed + PAUSE_SECONDS;
+      if (finishMealStep(actor, meal, household)) meal.retryAt = elapsed + PAUSE_SECONDS;
       if (meal.request && commandCancelled(actor, meal.request)) {
         publishCommand(actor, meal.request, 'cancelled');
-        mealPortions.release(actor);
+        releaseSimsMeal(actor, meal, household);
+        duoScenes.releaseCook(actor);
         delete meals[actor];
         return false;
       }
       if (meal.step === MEAL_STEPS.length) {
         if (meal.request) publishCommand(actor, meal.request, 'done');
+        releaseSimsMeal(actor, meal, household);
+        duoScenes.releaseCook(actor);
         delete meals[actor];
         return false;
       }
@@ -449,9 +444,13 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       }
       if (elapsed < (meal.retryAt ?? 0)) { wait(); return true; }
       const stage = MEAL_STEPS[meal.step];
-      if (meal.shared && stage === 'eat') {
-        if (!invite(actor, 'mealTogether', meal.request)) { invitedWait[actor] = simsDuoWait(actor); wait(); }
-        return true;
+      if (stage === 'eat' && meal.guests.length) {
+        const shared = duoScenes.serveMeal(actor, meal, hugData);
+        if (shared) {
+          if (meal.request) publishCommand(actor, meal.request, 'running');
+          return duos[actor].boundary();
+        }
+        if (shared === false) { invitedWait[actor] = simsDuoWait(actor); wait(); return true; }
       }
       const route = reserveMealStep(furnitureQueue, actor, stage, meal);
       if (!route.length) {
@@ -468,6 +467,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       if (action.time < action.getClip().duration) return;
       const clip = action.getClip().name;
       mornings[actor].observe(clip, simsDayPhase());
+      observeSimsCleaning(household, clip, (actor === ID ? agent : partnerAgent).currentObject?.slotId);
       const task = direct[actor];
       const command = task?.request.command;
       if (task && (command === 'fridge' || command === 'dishes' || command === 'oven' || command === 'shower')
@@ -485,11 +485,11 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       const request = pending(actor);
       if (!request) return false;
       if (meals[actor] && meals[actor]?.request?.id !== request.id) return false;
-      if (request.command === 'table' || request.command === 'hug') return !meals[actor] && invite(actor, request.command, request);
+      if (isSimsDuo(request.command) && !isMealCommand(request.command)) return !meals[actor] && invite(actor, request.command, request);
       if (isMealCommand(request.command)) {
         if (meals[actor]?.request?.id !== request.id) {
           if (request.command === 'mealTogether' && !duoScenes.hasPriority(actor, request)) return false;
-          const meal = startSimsMeal(actor, mealPortions, request, request.command === 'mealTogether');
+          const meal = startSimsMeal(actor, household, request, request.command === 'mealTogether' ? requestedGuests(actor, request) : []);
           if (meal) meals[actor] = meal;
         }
         return false;
@@ -529,7 +529,10 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         setPartnerRoute(route);
       })) return;
       const phase = simsDayPhase();
+      if (!pending(PARTNER_ID) && lives[PARTNER_ID].company >= SIM_PROFILES[PARTNER_ID].socialAt && invite(PARTNER_ID, 'table')) return;
       for (const activity of laraActivities()) {
+        if (duoScenes.preparingMeal && hygieneResource(activity) === SIMS_KITCHEN_RESOURCE) continue;
+        if (!kitchenChoreNeeded(household, activity)) continue;
         if (mornings[PARTNER_ID].applies(phase) && isMorningChore(activity, hasShower())) continue;
         const route = chores(activity, PARTNER_ID);
         if (!route.length) continue;
@@ -590,16 +593,17 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         }
       }
       if (!manual && (takeCommand(ID, setRoute) || getMeal(ID, route => setRoute(route, route.some(step => step.smartObjectId === 'toilet'))))) return;
-      if (!manual && !pending(ID) && lives[ID].company >= SIM_PROFILES[ID].socialAt
-        && lives[PARTNER_ID].company >= SIM_PROFILES[PARTNER_ID].socialAt && invite(ID, 'table')) return;
+      if (!manual && !pending(ID) && lives[ID].company >= SIM_PROFILES[ID].socialAt && invite(ID, 'table')) return;
       const graph = getNavigationGraph(getAgentProfile(ID));
       const start = agent.state;
       const actions = simsaActivities();
       wantsCompany = false;
       if (!manual) {
         for (const activity of actions) {
+          if (!kitchenChoreNeeded(household, activity)) continue;
           if (mornings[ID].applies(phase) && isMorningChore(activity, hasShower())) continue;
           if (activity === 'cup' || activity === 'sleep') {
+            if (activity === 'cup' && duoScenes.preparingMeal) continue;
             if (activity === 'sleep' && !phase.night && lives[ID].rest < 0.8) continue;
             const plan = activity === 'cup' ? domestic.cupPlan(ID, start, graph) : domestic.sleepPlan(ID, start, graph);
             if (!plan) continue;
@@ -615,6 +619,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
             wantsCompany = activity === 'social';
             setRoute(GARDEN.map(step => ({ ...step })));
           } else {
+            if (duoScenes.preparingMeal && hygieneResource(activity) === SIMS_KITCHEN_RESOURCE) continue;
             const route = chores(activity, ID);
             if (!route.length) continue;
             setRoute(route, activity === 'toilet');
@@ -680,7 +685,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       const sofaWeight = partnerUsingSofa ? loungeWeight(action, entry, exit, Boolean(frame)) : 0;
       partnerBody.position.set(state.x, state.y + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * SIMS4_LARA_SCALE), state.z);
       const tableTurn = partnerUsingTable ? loungeWeight(action, entry, exit, Boolean(frame || sceneFrame))
-        * tableSide(duos[PARTNER_ID].seat ?? preferredTableSeat(PARTNER_ID)) * Math.PI / 2 : 0;
+        * tableSide(duos[PARTNER_ID].seat ?? meals[PARTNER_ID]?.seat ?? preferredTableSeat(PARTNER_ID)) * Math.PI / 2 : 0;
       const yaw = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
       partnerBody.rotation.set(0, yaw, 0);
       partnerBody.visible = true;
@@ -726,6 +731,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         if (hugTime < hugDuration) return;
         hugTime = null;
         lives[ID].company = lives[PARTNER_ID].company = 0;
+        duoScenes.recordHug(ID, PARTNER_ID);
         markers.visible = false;
         hugPose.resetPose();
         partnerHugPose.resetPose();
@@ -865,7 +871,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       const sofaWeight = usingSofa ? loungeWeight(action, isEntry, isExit, Boolean(hygieneFrame)) : 0;
       body.position.set(state.x, state.y + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * CENTIMETRES_PER_METRE), state.z);
       const tableTurn = usingTable ? loungeWeight(action, isEntry, isExit, Boolean(hygieneFrame || sceneFrame))
-        * tableSide(duos[ID].seat ?? preferredTableSeat(ID)) * Math.PI / 2 : 0;
+        * tableSide(duos[ID].seat ?? meals[ID]?.seat ?? preferredTableSeat(ID)) * Math.PI / 2 : 0;
       const yaw = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
       body.rotation.y = yaw;
       body.visible = true;
@@ -952,12 +958,12 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         partnerHugPose.resetPose();
       }
       body.visible = false;
+      duoListeners.forEach(unregister => unregister());
       for (const actor of [ID, PARTNER_ID] as const) {
         furnitureQueue.cancel(actor);
         furnitureQueue.release(actor);
-        mealPortions.release(actor);
+        releaseSimsMeal(actor, meals[actor], household);
       }
-      duoListeners.forEach(unregister => unregister());
       domestic.stop(true);
       partnerDomestic.stop(true);
       disconnect();
@@ -976,7 +982,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, lara, chairAssets, hygieneAssets, hugAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, mealPortions, world, invalidate, navigationEnabled, onStatus, onCommandPhase, onNeeds, onActivity]);
+  }, [scene, animations, lara, chairAssets, hygieneAssets, hugAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, world, invalidate, navigationEnabled, onStatus, onCommandPhase, onNeeds, onActivity]);
 
   useFrame((_, delta) => {
     const elapsed = Math.min(delta, MAX_FRAME_DELTA);

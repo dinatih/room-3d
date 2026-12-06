@@ -1,5 +1,11 @@
 export const SIMS_TABLE = 'sims-table';
-export const TABLE_POSITION = [225, 0, -485] as const;
+export const SIMS_TABLES = {
+  [SIMS_TABLE]: { label: 'Table Est', position: [225, 0, -485] },
+  'sims-table-west': { label: 'Table Ouest', position: [95, 0, -485] },
+} as const;
+export type SimsTableId = keyof typeof SIMS_TABLES;
+export const SIMS_TABLE_IDS = Object.keys(SIMS_TABLES) as SimsTableId[];
+export const isSimsTable = (id?: string): id is SimsTableId => id !== undefined && Object.prototype.hasOwnProperty.call(SIMS_TABLES, id);
 export const TABLE_SIZE = [72, 74, 66] as const;
 export const CHAIR_SEAT_HEIGHT = 45;
 const CHAIR_DISTANCE = TABLE_SIZE[2] / 2 + 23;

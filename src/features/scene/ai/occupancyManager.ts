@@ -1,4 +1,4 @@
-import { SIMS_TABLE } from '../simsDining';
+import { isSimsTable } from '../simsDining';
 import { SIM_PROFILES } from '../character/simsProfiles';
 import { SMART_OBJECTS, getSmartObject } from './smartObjectRegistry';
 import { cameraState } from '../cameraState';
@@ -62,7 +62,7 @@ class SmartObjectOccupancyManager {
   }
 
   canUseObject(objectId: string, characterId?: string): boolean {
-    if (objectId === SIMS_TABLE) return characterId !== undefined && Object.prototype.hasOwnProperty.call(SIM_PROFILES, characterId);
+    if (isSimsTable(objectId)) return characterId !== undefined && Object.prototype.hasOwnProperty.call(SIM_PROFILES, characterId);
     const state = useSceneStore.getState();
     if (objectId in MOVING_OBJECT_KEYS && (LAYOUT_KEYS.some(key => movingFurniture.has(key))
       || state.furniture.bedDouble !== (positionState['bed-double']?.idx === 1)

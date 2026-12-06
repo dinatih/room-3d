@@ -9,7 +9,6 @@ const MEAL_LABELS: Record<MealStep, string> = {
   prepare: 'Préparer les ingrédients',
   oven: 'Faire cuire le repas au four',
   eat: 'Manger à table',
-  dishes: 'Faire la vaisselle',
 };
 const ROUTINE_LABELS: Record<string, string> = {
   cup: 'Boire une tasse', sleep: 'Dormir', chair: 'S’asseoir sur la chaise',
@@ -27,7 +26,6 @@ export function nextSimsActivity(
 ): SimsNextActivity | undefined {
   if (scene && !scene.aborted && scene.places.has(actor)) {
     if (scene.time === null) return { label: SIMS_COMMANDS[scene.kind] };
-    if (scene.kind === 'mealTogether' && scene.host === actor) return { label: MEAL_LABELS.dishes };
   }
   if (request?.phase === 'waiting' && request.id !== meal?.request?.id) return { label: SIMS_COMMANDS[request.command] };
   if (meal && request?.phase !== 'cancelling') {
@@ -35,7 +33,7 @@ export function nextSimsActivity(
     const current = MEAL_STEPS[meal.step];
     const step = meal.stored && current === 'fridge' && advancing ? 'eat' : MEAL_STEPS[meal.step + (advancing ? 1 : 0)];
     if (step === 'fridge' && meal.stored) return { label: 'Prendre une portion au frigo' };
-    if (step === 'eat' && (meal.shared || meal.request?.command === 'mealTogether')) return { label: SIMS_COMMANDS.mealTogether };
+    if (step === 'eat' && meal.guests?.length) return { label: 'Manger ensemble' };
     if (step) return { label: MEAL_LABELS[step] };
   }
   const candidate = routine();

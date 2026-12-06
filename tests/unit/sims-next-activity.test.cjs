@@ -5,7 +5,7 @@ const root = '../../src/features/scene/character/';
 const { nextSimsActivity } = load('src/features/scene/character/simsNextActivity.ts', {
   './simsActivity': require(root + 'simsActivity.ts'),
   './simsaCommands': require(root + 'simsaCommands.ts'),
-  './simsaLife': { MEAL_STEPS: ['fridge', 'prepare', 'oven', 'eat', 'dishes'] },
+  './simsaLife': { MEAL_STEPS: ['fridge', 'prepare', 'oven', 'eat'] },
 });
 const routine = () => 'bath';
 
@@ -18,10 +18,10 @@ it('affiche la commande en attente puis l’étape suivante du repas en cours', 
   assert.deepEqual(next({ request, step: 4, completed: true }), { label: 'Prend un bain', tentative: true });
 });
 
-it('affiche le rendez-vous accepté à chaque partenaire et la vaisselle à son hôte', () => {
+it('affiche le rendez-vous accepté à chaque partenaire puis reprend sa routine', () => {
   const scene = { host: 'simsa', kind: 'mealTogether', time: null, places: new Map([['simsa', {}], ['lara-sim', {}]]) };
   assert.deepEqual(nextSimsActivity('lara-sim', undefined, undefined, scene, routine), { label: 'Repas à deux' });
-  assert.deepEqual(nextSimsActivity('simsa', undefined, undefined, { ...scene, time: 0 }, routine), { label: 'Faire la vaisselle' });
+  assert.deepEqual(nextSimsActivity('simsa', undefined, undefined, { ...scene, time: 0 }, routine), { label: 'Prend un bain', tentative: true });
   assert.deepEqual(nextSimsActivity('sims-native', undefined, undefined, scene, routine), { label: 'Prend un bain', tentative: true });
 });
 

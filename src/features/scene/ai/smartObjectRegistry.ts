@@ -1,4 +1,4 @@
-import { SIMS_TABLE, TABLE_POSITION, TABLE_SEATS } from '../simsDining';
+import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SEATS } from '../simsDining';
 import { SmartObjectDef, SmartObjectCategory, AgentInstruction, ResolvedSmartObject } from './aiTypes';
 import { OccupancyManager } from './occupancyManager';
 import { getObjectTransform } from '../objectTransforms';
@@ -546,12 +546,12 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         animation: 'washing-dishes-sink', repeatCount: 1 },
     ]
   },
-  [SIMS_TABLE]: {
-    id: SIMS_TABLE, name: 'Table des Sims', category: 'seating',
-    position: [...TABLE_POSITION],
+  ...Object.fromEntries(SIMS_TABLE_IDS.map(id => [id, {
+    id, name: SIMS_TABLES[id].label, category: 'seating' as const,
+    position: [...SIMS_TABLES[id].position] as [number, number, number],
     // Enter from the side of the chairs, then turn toward the table in the seated pose.
     slots: TABLE_SEATS.map(slot => ({ ...slot, rotY: Math.PI / 2 })),
-  },
+  }])),
   'simsa-cabinet': {
     id: 'simsa-cabinet', name: 'Placard sous évier', category: 'surface', itemId: 'cuisine-group',
     exclusiveGroup: 'kallax-cuisine', ownerCharacterId: 'simsa',

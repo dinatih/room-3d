@@ -1,17 +1,17 @@
 import type { AgentInstruction } from '../ai/aiTypes';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
-import { SIMS_TABLE } from '../simsDining';
+import { SIMS_TABLE, SIMS_TABLE_IDS, SIMS_TABLES, type SimsTableId } from '../simsDining';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { FRIDGE_PICKUP_TIME, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import type { AnimationAction } from 'three';
 import type { MealProps } from './SimsaMealProps';
-import type { createSimsMealPortions } from './simsMealPortions';
+import { HOUSEHOLD_SIZE, type SimsHousehold } from './simsHousehold';
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { SimsCommandRequest } from './simsaCommands';
 
-export const MEAL_STEPS = ['fridge', 'prepare', 'oven', 'eat', 'dishes'] as const;
+export const MEAL_STEPS = ['fridge', 'prepare', 'oven', 'eat'] as const;
 export type MealStep = typeof MEAL_STEPS[number];
 export const SEATED = 'a2o_seated_posture_female_x';
 export const CHAIR_CLIPS = ['a2o_chairDining_getIn_seated_x', SEATED, 'a2o_chairDining_getOut_seated_x'];
@@ -24,10 +24,10 @@ export const preferredTableSeat = (actor: StudioSimId): TableSeat => SIM_PROFILE
 export const tableSide = (seat: TableSeat) => seat === 'south' ? 1 : -1;
 
 export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | 'tableListen',
-  slot: TableSeat = preferredTableSeat(actor)): AgentInstruction[] {
-  if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === SIMS_TABLE)
-    || OccupancyManager.isSlotOccupied(SIMS_TABLE, slot, actor)) return [];
-  return [{ type: 'USE_OBJECT', smartObjectId: SIMS_TABLE, slotId: slot, animation: SIMS4_HOUSEHOLD[activity][0],
+  slot: TableSeat, table: SimsTableId): AgentInstruction[] {
+  if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === table)
+    || OccupancyManager.isSlotOccupied(table, slot, actor)) return [];
+  return [{ type: 'USE_OBJECT', smartObjectId: table, slotId: slot, animation: SIMS4_HOUSEHOLD[activity][0],
     waitForAnimation: true, repeatCount: 1, skipWhenUnavailable: true }];
 }
 
@@ -35,51 +35,58 @@ export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueu
   if (step !== 'eat') return queue.take(actor, hygieneResource(step), () => hygieneRoute(step, actor, false, step === 'oven'), true, hygieneTarget(step));
   const preferred = preferredTableSeat(actor);
   const other = preferred === 'south' ? 'north' : 'south';
-  const reserve = (seat: TableSeat, wait: boolean) => queue.take(actor, `${SIMS_TABLE}:${seat}`,
-    () => tableRoute(actor, 'eat', seat), wait, { id: SIMS_TABLE, slotId: seat, label: 'Table des Sims' });
-  for (const seat of [preferred, other] as const) {
-    const route = reserve(seat, false);
+  const reserve = (table: SimsTableId, seat: TableSeat, wait: boolean) => queue.take(actor, `${table}:${seat}`,
+    () => tableRoute(actor, 'eat', seat, table), wait, { id: table, slotId: seat, label: SIMS_TABLES[table].label });
+  for (const table of SIMS_TABLE_IDS) for (const seat of [preferred, other] as const) {
+    const route = reserve(table, seat, false);
     if (route.length) {
       queue.cancel(actor);
       meal.seat = seat;
+      meal.table = table;
       return route;
     }
   }
-  const route = reserve(preferred, true);
-  if (route.length) meal.seat = preferred;
+  const route = reserve(SIMS_TABLE, preferred, true);
+  if (route.length) { meal.seat = preferred; meal.table = SIMS_TABLE; }
   return route;
 }
 
-export function mealCompletionClip(step: MealStep | 'shower') {
+export function mealCompletionClip(step: MealStep | 'shower' | 'dishes') {
   const clips = SIMS4_HOUSEHOLD[step === 'fridge' ? 'fridgeClose' : step === 'oven' ? 'ovenClose' : step];
   return clips[clips.length - 1];
 }
 
 export type MealProgress = {
-  step: number; playing: boolean; completed: boolean; seat?: TableSeat;
-  request?: SimsCommandRequest; shared?: boolean; stored?: boolean;
+  step: number; playing: boolean; completed: boolean; seat?: TableSeat; table?: SimsTableId;
+  request?: SimsCommandRequest; guests: StudioSimId[]; stored?: boolean; servings: number; unserved?: number;
   toiletBreakStep?: number; pausedForToilet?: boolean; waitingToWash?: boolean;
 };
-type MealPortions = ReturnType<typeof createSimsMealPortions>;
-
-export function startSimsMeal(actor: StudioSimId, portions: MealPortions, request?: SimsCommandRequest, shared = false): MealProgress | undefined {
-  const fromStock = !shared && (request?.command === 'leftover' || request?.command === 'meal' || !request);
-  const stored = fromStock && portions.reserve(actor);
+export function startSimsMeal(actor: StudioSimId, house: SimsHousehold, request?: SimsCommandRequest, guests: StudioSimId[] = []): MealProgress | undefined {
+  const servings = request?.command === 'batchMeal' ? HOUSEHOLD_SIZE : guests.length + 1;
+  const stored = request?.command !== 'batchMeal' && house.reserve(actor, servings);
   if (request?.command === 'leftover' && !stored) return;
-  if (!stored) portions.release(actor);
-  return { step: 0, playing: false, completed: false, request, shared, stored };
+  if (!stored && !house.reserveIngredients(actor, servings)) return;
+  return { step: 0, playing: false, completed: false, request, guests, stored, servings };
 }
 
-export function finishMealStep(actor: StudioSimId, meal: MealProgress, portions: MealPortions) {
+export function finishMealStep(actor: StudioSimId, meal: MealProgress, house: SimsHousehold) {
   if (meal.playing && meal.completed) {
     const step = MEAL_STEPS[meal.step];
-    if (step === 'oven' && meal.request?.command === 'batchMeal') portions.cookBatch();
-    if (step === 'eat' && meal.stored) portions.release(actor, true);
+    if (step === 'fridge' && !meal.stored) house.collectIngredients(actor);
+    if (step === 'prepare') house.prepared();
+    if (step === 'oven' && meal.guests.length) meal.unserved = meal.servings - 1;
+    else if (step === 'oven') house.cooked(meal.servings - 1);
+    if (step === 'eat') { house.ate(); house.release(actor, true); }
     meal.step = step === 'fridge' && meal.stored ? MEAL_STEPS.indexOf('eat') : meal.step + 1;
   }
   const retry = meal.playing && !meal.completed;
   meal.playing = meal.completed = false;
   return retry;
+}
+
+export function releaseSimsMeal(actor: StudioSimId, meal: MealProgress | undefined, house: SimsHousehold) {
+  if (meal?.unserved) { house.cooked(meal.unserved); meal.unserved = 0; }
+  house.release(actor);
 }
 
 const URGENT_TOILET_NEED = 0.85;
@@ -102,6 +109,20 @@ export function observeMealToiletBreak(meal: MealProgress | undefined, clip: str
 
 export const MEAL_TOILET_REASON = 'Repas en pause · besoin urgent';
 
+const KITCHEN_CLEANING = ['dishes', 'cleanCounter', 'cleanSink'] as const;
+export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string) {
+  // The bathroom reuses the sink clip. Apply it only to the actual kitchen sink.
+  const task = KITCHEN_CLEANING.find(task => {
+    const clips = SIMS4_HOUSEHOLD[task];
+    return clip === clips[clips.length - 1] && (task !== 'cleanSink' || slot === 'clean-sink');
+  });
+  if (task) house.cleaned(task);
+}
+
+export function kitchenChoreNeeded(house: SimsHousehold, task: string) {
+  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' || house.needsCleaning(task);
+}
+
 export function mealProps(meal: MealProgress | undefined, action: AnimationAction): MealProps {
   const clip = action.getClip().name;
   if (meal?.pausedForToilet) return {};
@@ -110,15 +131,14 @@ export function mealProps(meal: MealProgress | undefined, action: AnimationActio
   }
   if (clip === SIMS4_HOUSEHOLD.fridge[0]) return { ingredient: action.time >= FRIDGE_PICKUP_TIME ? 'hand' : 'fridge' };
   if (clip === SIMS4_HOUSEHOLD.fridgeClose[0]) return { ingredient: 'hand' };
-  if (!meal) return {};
+  if (!meal) return clip === mealCompletionClip('dishes') ? { plate: 'sink', eaten: true } : {};
   switch (MEAL_STEPS[meal.step]) {
     case 'fridge': return meal.completed ? { ingredient: 'hand' } : {};
     case 'prepare': return { ingredient: clip === SIMS4_HOUSEHOLD.prepare[0] ? 'board' : 'hand' };
     case 'oven':
       if (meal.completed || clip === SIMS4_HOUSEHOLD.ovenClose[0]) return { plate: 'hand' };
       return { ingredient: clip === SIMS4_HOUSEHOLD.cookMeal[0] ? 'oven' : 'hand' };
-    case 'eat': return { plate: clip === SIMS4_HOUSEHOLD.eat[0] ? 'table' : 'hand', eaten: meal.completed, seat: meal.seat };
-    case 'dishes': return meal.completed ? {} : { plate: clip === mealCompletionClip('dishes') ? 'sink' : 'hand', eaten: true };
+    case 'eat': return { plate: clip === SIMS4_HOUSEHOLD.eat[0] ? 'table' : 'hand', eaten: meal.completed, seat: meal.seat, table: meal.table };
     default: return {};
   }
 }

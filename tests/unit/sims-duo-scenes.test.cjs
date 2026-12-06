@@ -1,31 +1,40 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
+const profiles = require('../../src/features/scene/character/simsProfiles.ts');
+const dining = require('../../src/features/scene/simsDining.ts');
+const { createSimsHousehold } = require('../../src/features/scene/character/simsHousehold.ts');
+const { createSimsRelationships } = require('../../src/features/scene/character/simsRelationships.ts');
 
 const ids = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
-function fixture(tableReserved = () => false) {
+function fixture(tableReserved = () => false, onRelations = () => {}) {
   const seats = new Map();
+  const house = createSimsHousehold(() => {});
+  const relationships = createSimsRelationships(onRelations);
   const { createSimsDuoScenes, bindSimsDuoActor } = load('src/features/scene/character/simsDuoScenes.ts', {
     three: {},
     '../ai/agent/agentAvoidance': {}, '../ai/navigation/destinations': {}, '../ai/navigation/geometry': {},
     '../ai/navigation/groundElevation': {}, '../ai/navigation/obstacles': {}, '../ai/navigation/service': {},
     '../ai/occupancyManager': { OccupancyManager: {
-      claimSlot(_object, seat, actor) {
-        if (seats.has(seat)) return false;
-        seats.set(seat, actor);
+      claimSlot(object, seat, actor) {
+        const key = `${object}:${seat}`;
+        if (seats.has(key)) return false;
+        seats.set(key, actor);
         return true;
       },
-      releaseSlot(_object, seat, actor) { if (seats.get(seat) === actor) seats.delete(seat); },
+      releaseSlot(object, seat, actor) { const key = `${object}:${seat}`; if (seats.get(key) === actor) seats.delete(key); },
     } },
-    '../simsDining': { SIMS_TABLE: 'sims-table' },
+    '../simsDining': dining,
+    './simsProfiles': profiles,
     '../../sims4-comparison/sims4Hug': {}, '../../sims4-comparison/sims4HouseholdAnimations': {},
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
     './simsaLife': {
       preferredTableSeat: actor => actor === 'simsa' || actor === 'sims-native' ? 'south' : 'north',
-      tableRoute: (_actor, activity, seat) => [{ animation: activity, slotId: seat, type: 'USE_OBJECT' }],
+      tableRoute: (_actor, activity, seat, table) => [{ animation: activity, slotId: seat, smartObjectId: table, type: 'USE_OBJECT' }],
+      startSimsMeal: (_actor, _house, _request, guests) => ({ guests }),
     },
   });
-  return { scenes: createSimsDuoScenes(tableReserved), bindSimsDuoActor, seats };
+  return { scenes: createSimsDuoScenes(tableReserved, house, relationships), bindSimsDuoActor, seats, house };
 }
 
 it('attend que la table soit libérée par un convive en route', () => {
@@ -36,6 +45,54 @@ it('attend que la table soit libérée par un convive en route', () => {
   assert.equal(scenes.invite('simsa', 'table', {}), false);
   reserved = false;
   assert.equal(scenes.invite('simsa', 'table', {}), true);
+});
+
+it('réserve quatre places, attend le dernier invité et crédite les six relations', () => {
+  let observed;
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, state => { observed = state; });
+  const request = { id: 1, command: 'groupTable', phase: 'waiting' };
+  for (const id of ids) scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined);
+  assert(scenes.invite('simsa', 'groupTable', {}, request));
+  assert.equal(seats.size, 4);
+  const actors = ids.map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+  actors.forEach(actor => assert(actor.boundary()));
+  const frames = actors.slice(0, 3).map((actor, index) => actor.frame(index === 0 ? 'tableTalk' : 'tableListen', true));
+  scenes.tick(1);
+  assert.equal(scenes.current.time, null);
+  frames.push(actors[3].frame('tableListen', true));
+  scenes.tick(1);
+  assert.equal(scenes.current.time, 0);
+  frames.forEach(frame => frame.played());
+  actors.forEach(actor => actor.boundary());
+  assert.equal(seats.size, 0);
+  assert.equal(Object.keys(observed).length, 6);
+});
+
+it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim', () => {
+  const { scenes } = fixture();
+  ids.forEach((id, index) => scenes.register(id, () => true, () => ({}), () => undefined, () => index === 3 ? 0.1 : 0.65));
+  assert.equal(scenes.startMeal('simsa', false), undefined);
+  assert.deepEqual(scenes.startMeal('simsa', true).guests, ['lara-sim', 'sims-native']);
+  assert.equal(scenes.startMeal('lara-sim', true), undefined);
+});
+
+it('sélectionne seulement les deux invités demandés pour une discussion à trois', () => {
+  const { scenes, seats } = fixture();
+  const request = { id: 1, command: 'groupTable', phase: 'waiting', guests: ['lara-sim', 'sims-mannequin'] };
+  ids.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
+  assert(scenes.invite('simsa', 'groupTable', {}, request));
+  assert.deepEqual([...scenes.current.places.keys()], ['simsa', ...request.guests]);
+  assert.equal(seats.size, 3);
+});
+
+it('privilégie une affinité durable et alterne après une rencontre récente', () => {
+  const relations = createSimsRelationships(() => {});
+  const rank = () => relations.rank('simsa', ['lara-sim', 'sims-native'], 'lara-sim')[0];
+  assert.equal(rank(), 'lara-sim');
+  relations.met(['simsa', 'lara-sim'], 1);
+  assert.equal(rank(), 'sims-native');
+  relations.met(['simsa', 'lara-sim'], 2);
+  assert.equal(rank(), 'lara-sim');
 });
 
 it('assigne deux places et attend les deux acteurs pour les six paires dans les deux sens', () => {

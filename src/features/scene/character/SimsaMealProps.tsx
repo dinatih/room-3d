@@ -2,7 +2,7 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { RedPlate } from '../items/RedPlate';
-import { TABLE_POSITION, TABLE_SIZE } from '../simsDining';
+import { SIMS_TABLE, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
 import { preferredTableSeat, tableSide, type TableSeat } from './simsaLife';
@@ -14,6 +14,7 @@ export type MealProps = {
   plate?: 'fridge' | 'hand' | 'table' | 'sink';
   eaten?: boolean;
   seat?: TableSeat;
+  table?: SimsTableId;
 };
 
 export function SimsaMealProps({ world, rig, actorId, state }: {
@@ -65,8 +66,10 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
         if (source) source.getWorldPosition(plate.current.position);
         else plate.current.visible = false;
       }
-      if (pose.plate === 'table') plate.current.position.set(
-        TABLE_POSITION[0], TABLE_POSITION[1] + TABLE_SIZE[1], TABLE_POSITION[2] + tableSide(pose.seat ?? preferredTableSeat(actorId)) * (TABLE_SIZE[2] / 2 - 12));
+      if (pose.plate === 'table') {
+        const [x, y, z] = SIMS_TABLES[pose.table ?? SIMS_TABLE].position;
+        plate.current.position.set(x, y + TABLE_SIZE[1], z + tableSide(pose.seat ?? preferredTableSeat(actorId)) * (TABLE_SIZE[2] / 2 - 12));
+      }
       if (pose.plate === 'sink') {
         if (sink) sink.getWorldPosition(plate.current.position);
         else plate.current.visible = false;

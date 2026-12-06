@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const root = '../../src/features/scene/character/';
-const { createSimsMealPortions } = require(root + 'simsMealPortions.ts');
+const { createSimsHousehold } = require(root + 'simsHousehold.ts');
 const { createSimsMorning } = require(root + 'simsMorning.ts');
 const { createSimsFurnitureQueue } = require(root + 'simsFurnitureQueue.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
@@ -12,16 +12,17 @@ const {
 } = load('src/features/scene/character/simsaLife.ts', {
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([
-    ['table', { owner: dining.SIMS_TABLE }], ['sink', { owner: 'vasque-sdb' }],
+    ...dining.SIMS_TABLE_IDS.map(id => [id, { owner: id }]), ['sink', { owner: 'vasque-sdb' }],
   ]) },
   '../simsDining': dining,
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
   './simsaHygiene': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),
+  './simsHousehold': require(root + 'simsHousehold.ts'),
 });
 
 it('termine l’étape en cours avant de faire une pause et reprend au même endroit', () => {
-  const portions = createSimsMealPortions(() => {});
+  const portions = createSimsHousehold(() => {});
   const meal = startSimsMeal('simsa', portions);
   const toilet = [{ type: 'USE_OBJECT', smartObjectId: 'toilet' }];
   const hungry = { ...createNeeds(), toilet: 0.9 };
@@ -45,7 +46,7 @@ it('termine l’étape en cours avant de faire une pause et reprend au même end
 
 it('produit trois portions à stocker après une fournée et rend une portion réservée si le convive annule', () => {
   let stock = 0;
-  const portions = createSimsMealPortions(count => { stock = count; });
+  const portions = createSimsHousehold(state => { stock = state.portions; });
   const meal = startSimsMeal('simsa', portions, { command: 'batchMeal', id: 1, phase: 'running' });
   Object.assign(meal, { step: MEAL_STEPS.indexOf('oven'), playing: true, completed: true });
   finishMealStep('simsa', meal, portions);
@@ -67,15 +68,35 @@ it('produit trois portions à stocker après une fournée et rend une portion r�
   assert.equal(stock, 2);
 });
 
-it('assoit deux Sims qui préfèrent la même place et met le troisième en attente', () => {
+it('assoit les quatre Sims sur des places distinctes', () => {
   const queue = createSimsFurnitureQueue();
   const first = {}, second = {}, third = {};
   assert.equal(reserveMealStep(queue, 'simsa', 'eat', first)[0].slotId, 'south');
   assert.equal(reserveMealStep(queue, 'sims-native', 'eat', second)[0].slotId, 'north');
-  assert.deepEqual(reserveMealStep(queue, 'lara-sim', 'eat', third), []);
-  queue.release('simsa');
-  assert.equal(reserveMealStep(queue, 'lara-sim', 'eat', third)[0].slotId, 'south');
+  assert.equal(reserveMealStep(queue, 'lara-sim', 'eat', third)[0].smartObjectId, 'sims-table-west');
+  const fourth = reserveMealStep(queue, 'sims-mannequin', 'eat', {})[0];
+  assert.equal(fourth.smartObjectId, 'sims-table-west');
+  assert.notEqual(fourth.slotId, third.seat);
   assert.equal(queue.getWait('lara-sim'), undefined);
+});
+
+it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () => {
+  const storage = new Map();
+  storage.getItem = key => storage.get(key);
+  storage.setItem = (key, value) => storage.set(key, value);
+  const create = () => createSimsHousehold(() => {}, storage);
+  const first = create();
+  first.reserveIngredients('simsa', 4);
+  first.collectIngredients('simsa');
+  first.cooked(3);
+  first.prepared();
+  first.ate();
+  first.ate();
+  const second = create();
+  assert.deepEqual(second.snapshot(), { ingredients: 8, portions: 3, dishes: 2, counter: 1, sink: 0 });
+  second.cleaned('dishes');
+  second.cleaned('cleanCounter');
+  assert.deepEqual(create().snapshot(), { ingredients: 8, portions: 3, dishes: 0, counter: 0, sink: 1 });
 });
 
 it('échelonne les départs du matin et redonne les activités le lendemain', () => {

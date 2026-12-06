@@ -4,7 +4,7 @@ import type { DomesticStatus } from './simsaDomestic';
 import type { HygieneStatus } from './simsaHygiene';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import type { SimsDuoScene } from './simsDuoScenes';
-import { SIMS_TABLE } from '../simsDining';
+import { SIMS_TABLE, SIMS_TABLES } from '../simsDining';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging' | DomesticStatus | HygieneStatus;
@@ -67,11 +67,12 @@ const DOOR_LABELS: Record<string, string> = { bath: 'de la salle de bains', show
 export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id) ? SIMS_LABELS[id as StudioSimId] : id;
 
 export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
-  const partner = scene && [...scene.places.keys()].find(actor => actor !== id);
-  if (!scene || !partner) return { reason: 'Attend le rendez-vous avec son partenaire' };
+  const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
+  if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
   const atTable = scene.kind !== 'hug';
-  return { reason: `Attend ${simsName(partner)}${atTable ? ' à table' : ' au jardin'}`,
-    object: atTable ? { id: SIMS_TABLE, label: 'Table des Sims' } : undefined };
+  const table = scene.places.get(id)?.table ?? SIMS_TABLE;
+  return { reason: `Attend ${partners.join(', ')}${atTable ? ' à table' : ' au jardin'}`,
+    object: atTable ? { id: table, label: SIMS_TABLES[table].label } : undefined };
 }
 
 export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: SimsWait): SimsActivity {

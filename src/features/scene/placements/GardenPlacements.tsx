@@ -10,7 +10,7 @@ import { MergedStaticGroup } from '../Building';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 
 import { SimsDiningTable } from '../items/SimsDiningTable';
-import { SIMS_TABLE, TABLE_POSITION } from '../simsDining';
+import { SIMS_TABLE_IDS, SIMS_TABLES } from '../simsDining';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { ArmlessSofa } from '../items/ArmlessSofa';
@@ -34,7 +34,9 @@ import { BeachBall } from '../items/BeachBall';
 
 // Pass 1 — Furniture (Structure & gros volumes)
 export function SimsDiningPlacement() {
-  return <group position={TABLE_POSITION}><NavigationObstacle id={SIMS_TABLE}><SimsDiningTable /></NavigationObstacle></group>;
+  return <>{SIMS_TABLE_IDS.map(id => <group key={id} position={SIMS_TABLES[id].position}>
+    <NavigationObstacle id={id}><SimsDiningTable id={id} /></NavigationObstacle>
+  </group>)}</>;
 }
 
 export function GardenFurniture() {
