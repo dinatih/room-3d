@@ -114,7 +114,10 @@ function bindPose(studio: Object3D, aurig: Group, rest: Map<string, Matrix4>) {
         alignment.setFromUnitVectors(studioAxis.normalize().applyQuaternion(palm), driverAxis.normalize()).multiply(palm);
       }
     } else if (name.endsWith('Arm')) {
-      const child = bone.children.find(node => joints.get(node as Bone)?.driver.parent === driver) as Bone | undefined;
+      const child = bone.children.find(node => {
+        const childJoint = joints.get(node as Bone);
+        return childJoint && childJoint.driver.parent === driver && !childJoint.name.endsWith('Twist');
+      }) as Bone | undefined;
       if (child) {
         const studioAxis = position(child).sub(position(bone));
         const aurigAxis = driverPosition(joints.get(child)!.driver).sub(driverPosition(driver));

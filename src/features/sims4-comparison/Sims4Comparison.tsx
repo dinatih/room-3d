@@ -14,9 +14,11 @@ import {
   CHARACTERS,
   LARA_ASTRA,
   LARA_GEMINI_4_NEON_XHIGHT_MKA,
+  STYLIZED_LARA_CHARACTERS,
   findCharacter,
   type CharacterConfig,
 } from '../scene/characterConfig';
+import { AurigCharacterSkin } from './AurigCharacterSkin';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './sims4Lara';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState, type Sims4PoseSample } from './Sims4ReferenceCharacter';
@@ -72,7 +74,7 @@ const DOUBLE_BED_PILLOW_Z_CM = -96.3;
 
 const COMPARE_CHARACTER_IDS = [
   'native',
-  'marissa',
+  ...STYLIZED_LARA_CHARACTERS.map((c) => c.id),
   'xbot',
   'ybot',
   'mannequin',
@@ -83,6 +85,20 @@ const COMPARE_CHARACTER_IDS = [
   'james',
   'ivy',
 ] as const;
+
+const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
+  laraTop: 'native',
+  laraBottom: 'native',
+  laraHoodieZip: 'closed',
+  laraShoes: true,
+  laraSocks: false,
+  laraSneakers: false,
+  laraGlasses: true,
+  laraPistols: false,
+  laraNeckBandana: false,
+  laraWristBandana: false,
+  accessories: true,
+};
 
 const MAKEHUMAN_CARDS: readonly { id: string; label: string; badge: string; model: CharacterConfig }[] = [
   { id: 'mha-astra', label: LARA_ASTRA.name, badge: 'MakeHuman', model: LARA_ASTRA },
@@ -473,7 +489,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
+  const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
   const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING));
+  const [stylizedLaraAurigId, setStylizedLaraAurigId] = useState<string>(() => {
+    const param = new URLSearchParams(window.location.search).get('laraAurig');
+    return STYLIZED_LARA_CHARACTERS.some((c) => c.id === param) ? param! : 'marissa';
+  });
   const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
   const [partnerPoseSample, setPartnerPoseSample] = useState<Sims4PoseSample | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
@@ -845,6 +866,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
 
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
+    setLaraOutfitCustomized(true);
     setLaraClothing((prev) => pickRandomModelClothing(prev));
     if (!clothingIndex) return;
     const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
@@ -998,25 +1020,55 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
-  const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'native' | 'mannequin' | 'astra') => {
-    const studioSkin = selection === 'native' || selection === 'mannequin' || selection === 'astra' ? selection : undefined;
-    const studioModel = studioSkin === 'astra' ? LARA_ASTRA : studioSkin && CHARACTERS.find(model => model.id === studioSkin)!;
-    const studioTitle = studioSkin === 'astra' ? 'Lara GPT · auRig'
-      : studioSkin === 'native' ? 'Lara Native · auRig' : 'Mannequin Studio · auRig';
+  const activeStylizedLara = useMemo(
+    () => STYLIZED_LARA_CHARACTERS.find((c) => c.id === stylizedLaraAurigId) ?? STYLIZED_LARA_CHARACTERS[0],
+    [stylizedLaraAurigId]
+  );
+
+  const stepStylizedLaraAurig = useCallback((delta: number) => {
+    const idx = STYLIZED_LARA_CHARACTERS.findIndex((c) => c.id === activeStylizedLara.id);
+    const next = STYLIZED_LARA_CHARACTERS[(idx + delta + STYLIZED_LARA_CHARACTERS.length) % STYLIZED_LARA_CHARACTERS.length];
+    if (next) setStylizedLaraAurigId(next.id);
+  }, [activeStylizedLara.id]);
+
+  const renderRealVariant = (
+    selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'native' | 'mannequin' | 'astra' | 'gemini' | CharacterConfig
+  ) => {
+    const dynamicChar = typeof selection === 'object' && 'path' in selection ? selection : undefined;
+    const studioSkin = selection === 'native' || selection === 'mannequin' ? selection : undefined;
+    const studioModel = dynamicChar
+      ?? (selection === 'astra' ? LARA_ASTRA
+        : selection === 'gemini' ? LARA_GEMINI_4_NEON_XHIGHT_MKA
+        : studioSkin ? CHARACTERS.find(model => model.id === studioSkin)!
+        : undefined);
+    const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra' || selection === 'gemini';
+    const studioTitle = dynamicChar
+      ? `${dynamicChar.emoji} ${dynamicChar.name} · auRig`
+      : selection === 'astra' ? 'Lara GPT · auRig'
+      : selection === 'gemini' ? 'Lara Gemini · auRig'
+      : selection === 'native' ? 'Lara Native · auRig'
+      : 'Mannequin Studio · auRig';
     const isLara = selection === 'lara';
-    const variant = typeof selection === 'string' ? SIMS4_REAL_VARIANTS[0] : selection;
+    const variant = typeof selection === 'string' || 'path' in selection ? SIMS4_REAL_VARIANTS[0] : selection;
     const variantHeightCm = isLara ? SIMS4_LARA_HEIGHT_CM : restHeightCm * variant.heightRatio;
-    const activeGlbPath = studioSkin === 'astra' ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}` : isLara ? SIMS4_LARA_GLB_PATH
+    const activeGlbPath = usesStudioCharacter ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}` : isLara ? SIMS4_LARA_GLB_PATH
       : activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
     const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
     const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
     const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : activeSimsOutfit?.mainName ?? variant.fileName;
+    const studioCharacterOutfit: PreviewOutfit = dynamicChar
+      ? (nudeMode
+          ? { ...NUDE_MODEL_CLOTHING, characterWireframe: wireframe }
+          : laraOutfitCustomized
+            ? { ...activeLaraClothing, characterWireframe: wireframe, laraPistols: false, accessories: false }
+            : { ...STYLIZED_SIGNATURE_OUTFIT, characterWireframe: wireframe })
+      : { ...activeLaraClothing, characterWireframe: wireframe, laraPistols: false, accessories: false };
     return (
       <ComparisonCard
-        key={typeof selection === 'string' ? selection : variant.id}
-        title={studioSkin ? studioTitle : isLara ? 'Sims 4 · Lara Sim' : variant.title}
-        badge={isLara || studioSkin ? "auRig" : variant.badge}
-        badgeClass={isLara || studioSkin ? undefined : variant.badgeClass}
+        key={dynamicChar ? `aurig-${dynamicChar.id}` : typeof selection === 'string' ? selection : variant.id}
+        title={studioModel ? studioTitle : isLara ? 'Sims 4 · Lara Sim' : variant.title}
+        badge={isLara || studioModel ? "auRig" : variant.badge}
+        badgeClass={isLara || studioModel ? undefined : variant.badgeClass}
         footer={studioModel ? `${studioModel.height} cm · proportions Studio` : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
         cameraBus={cameraBus}
         projection={projection}
@@ -1032,32 +1084,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             <Sims4BedSupport surface={contactSurface}>
               <Sims4ReferenceCharacter
                 glbPath={activeGlbPath}
-                studioSkin={studioSkin === 'astra' ? undefined : studioSkin}
-                renderStudioSkin={studioSkin === 'astra' ? register => (
-                  <NavigationEnabledContext.Provider value={false}>
-                    <CharacterRuntimeProvider isPreview framePriority={-1}>
-                      <Character
-                        id={LARA_ASTRA.id}
-                        name={LARA_ASTRA.name}
-                        modelPath={LARA_ASTRA.path}
-                        targetHeight={LARA_ASTRA.height}
-                        instanceId="sims4-aurig-astra"
-                        isLara={false}
-                        isActive={false}
-                        isPreview
-                        isGridPartner
-                        useNativeHead
-                        previewRig={register}
-                        previewHaircut="hair_lara_native"
-                        previewHairColor="naturel"
-                        previewOutfit={{ ...activeLaraClothing, characterWireframe: wireframe, laraPistols: false, accessories: false }}
-                      />
-                    </CharacterRuntimeProvider>
-                  </NavigationEnabledContext.Provider>
+                studioSkin={studioSkin}
+                renderStudioSkin={usesStudioCharacter && studioModel ? reg => (
+                  <AurigCharacterSkin
+                    model={studioModel}
+                    instanceId={`sims4-aurig-${studioModel.id}`}
+                    register={reg}
+                    outfit={studioCharacterOutfit}
+                  />
                 ) : undefined}
                 studioHeightCm={studioModel ? studioModel.height : undefined}
                 scale={isLara ? SIMS4_LARA_SCALE : undefined}
-                onError={isLara || studioSkin ? setLoadError : undefined}
+                onError={isLara || studioModel ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
                 previewRig={register?.x}
                 playing={playing}
@@ -1307,6 +1345,42 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 </div>
               </div>
 
+              <div>
+                <label className="form-label small mb-1 fw-semibold" htmlFor="stylized-lara-aurig">
+                  Variante Lara auRig ({STYLIZED_LARA_CHARACTERS.length})
+                </label>
+                <div className="input-group input-group-sm">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    title="Variante Lara auRig précédente"
+                    onClick={() => stepStylizedLaraAurig(-1)}
+                  >
+                    <i className="bi bi-chevron-left" aria-hidden="true" />
+                  </button>
+                  <select
+                    id="stylized-lara-aurig"
+                    className="form-select form-select-sm"
+                    value={activeStylizedLara.id}
+                    onChange={(e) => setStylizedLaraAurigId(e.target.value)}
+                  >
+                    {STYLIZED_LARA_CHARACTERS.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.emoji} {c.name} ({c.height} cm)
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    title="Variante Lara auRig suivante"
+                    onClick={() => stepStylizedLaraAurig(1)}
+                  >
+                    <i className="bi bi-chevron-right" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
               <div className="d-flex align-items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -1365,7 +1439,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               <label className="form-check-label d-inline-flex align-items-center gap-2 small">
                 <input type="checkbox" className="form-check-input m-0" checked={showExtraCards}
                   onChange={event => setShowExtraCards(event.target.checked)} />
-                Cartes supplémentaires (Gemini, Curvy, Maigre, Fit, Petite)
+                Cartes supplémentaires (Gemini Mixamo, Curvy, Maigre, Fit, Petite)
               </label>
 
               <div className="d-flex flex-wrap align-items-center gap-3 small pt-1 border-top">
@@ -1445,12 +1519,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     <i className="bi bi-shuffle me-1" aria-hidden="true" />
                     Tenue Sims 4 aléatoire <kbd className="ms-1 small">Alt+R</kbd>
                   </button>
-                  {customOutfit && (
+                  {(customOutfit || laraOutfitCustomized) && (
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-secondary"
-                      onClick={() => setCustomOutfit(null)}
-                      title="Revenir à la tenue Sims 4 par défaut"
+                      onClick={() => {
+                        setCustomOutfit(null);
+                        setLaraOutfitCustomized(false);
+                      }}
+                      title="Revenir à la tenue par défaut"
                     >
                       Défaut
                     </button>
@@ -1609,6 +1686,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             {renderRealVariant('native')}
             {renderRealVariant('mannequin')}
             {renderRealVariant('astra')}
+            {renderRealVariant('gemini')}
+            {activeStylizedLara && renderRealVariant(activeStylizedLara)}
 
             <ComparisonCard
               title={`Studio · ${projectChar.name}`}

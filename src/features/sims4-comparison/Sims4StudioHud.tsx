@@ -8,6 +8,7 @@ import { SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene
 import type { HugControls } from './sims4Hug';
 import { isSimsDuo, SIMS_COMMANDS, type SimsCommand, type SimsCommands, type SimsDuoKind } from '../scene/character/simsaCommands';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
+import { ALL_LARA_CHARACTERS } from '../scene/characterConfig';
 import { EXTRA_SIMS, SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import { defaultSimsPartner, otherSims } from '../scene/character/simsDuoScenes';
@@ -37,12 +38,14 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, household, onRestock, relations, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
+export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, household, onRestock, relations, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts }: {
   status: SimsaStatus;
   observedSim: StudioSimId;
   activities: SimsActivities;
   hugPending: boolean;
   laraLook: Sims4LaraLook;
+  laraAurigId: string;
+  onLaraAurigChange: (id: string) => void;
   onLaraLook: (look: Sims4LaraLook, path: string) => void;
   onHug: () => void;
   onClose: () => void;
@@ -69,6 +72,8 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
   const busy = hugPending || status === 'loading' || status === 'hugging';
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip);
   const currentActivity = activities[observedSim] ?? SIM_LOADING;
+  const activeLaraAurig = ALL_LARA_CHARACTERS.find(c => c.id === laraAurigId) ?? ALL_LARA_CHARACTERS[0];
+  const simLabel = (id: StudioSimId) => id === 'sims-native' ? `${activeLaraAurig.name} auRig` : SIMS_LABELS[id];
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
@@ -76,7 +81,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
     >
       <header className="d-flex align-items-start justify-content-between gap-2">
         <div aria-live="polite" aria-label="Activité du Sim observé">
-          <strong>{SIMS_LABELS[observedSim]}</strong>
+          <strong>{simLabel(observedSim)}</strong>
           <div className="text-light opacity-75">{SIMS_ACTIVITY_LABELS[currentActivity.status]}</div>
           {currentActivity.reason && <small className="d-block text-light text-break">{currentActivity.reason}</small>}
           {currentActivity.next && <small className="d-block text-info text-break">
@@ -96,10 +101,19 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
       <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Lara Native et mannequin</summary>
-        <div className="d-grid gap-1 mt-2">
-          {EXTRA_SIMS.map(({ id, label }) => (
-            <SimsCameraButtons key={id} id={id} label={label} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
+        <summary className="text-light user-select-none">Laras auRig et mannequin</summary>
+        <div className="d-grid gap-2 mt-2">
+          <label className="d-grid gap-1">
+            <span>Variante Lara auRig</span>
+            <select aria-label="Variante Lara auRig" className="form-select form-select-sm" value={activeLaraAurig.id}
+              onChange={event => onLaraAurigChange(event.target.value)}>
+              {ALL_LARA_CHARACTERS.map(c => (
+                <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>
+              ))}
+            </select>
+          </label>
+          {EXTRA_SIMS.map(({ id }) => (
+            <SimsCameraButtons key={id} id={id} label={simLabel(id)} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
           ))}
         </div>
       </details>

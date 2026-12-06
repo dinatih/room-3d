@@ -64,6 +64,21 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'lucia',             name: 'Lucia',     emoji: '🌴', color: '#ff7675', path: 'characters/lucia/lucia.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 170.0, isLara: false },
 ];
 
+export const STYLIZED_LARA_CHARACTERS = CHARACTERS.filter(
+  c => Boolean(c.variant) && c.id !== 'native' && c.isLara !== false
+);
+
+export const ALL_LARA_CHARACTERS: readonly CharacterConfig[] = [
+  CHARACTERS[0],
+  ...STYLIZED_LARA_CHARACTERS,
+  LARA_ASTRA,
+  LARA_GEMINI_4_NEON_XHIGHT_MKA,
+];
+
+export function isMakeHumanLaraId(id: string): boolean {
+  return id === LARA_ASTRA.id || id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id;
+}
+
 /** Retourne le label complet d'un NPC : "emoji nom" (utile dans les UI pour éviter les noms en dur) */
 export function npcLabel(char: CharacterConfig): string {
   return `${char.emoji} ${char.name}`;

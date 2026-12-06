@@ -76,6 +76,7 @@ import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands } from './c
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
+import { ALL_LARA_CHARACTERS } from './characterConfig';
 import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsDuoScenes } from './character/simsDuoScenes';
@@ -568,6 +569,10 @@ export function Studio() {
   const [showSimsa, setShowSimsa] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1'
     || isSimsCameraSubject(parseUrlCameraSubject()));
   const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
+  const [laraAurigId, setLaraAurigId] = useState<string>(() => {
+    const param = new URLSearchParams(window.location.search).get('laraAurig');
+    return ALL_LARA_CHARACTERS.some(c => c.id === param) ? param! : 'native';
+  });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const observedSim = useSceneStore(selectStudioSim);
   const [simsActivities, setSimsActivities] = useState<SimsActivities>({});
@@ -1179,7 +1184,7 @@ export function Studio() {
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
               <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} /></Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={actor.id} fallback={null}>
-                <SimsStudioActor actor={actor} furnitureContacts={furnitureContacts} command={simsCommands[actor.id]}
+                <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : actor.model} furnitureContacts={furnitureContacts} command={simsCommands[actor.id]}
                   onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} />
               </Suspense>)}
             </CategoryLayerGroup>
@@ -1339,7 +1344,12 @@ export function Studio() {
         </Suspense>
       )}
       <AppConsole
-        logActor={showSimsa ? { id: observedSim, label: SIMS_LABELS[observedSim] } : undefined}
+        logActor={showSimsa ? {
+          id: observedSim,
+          label: observedSim === 'sims-native'
+            ? `${ALL_LARA_CHARACTERS.find(c => c.id === laraAurigId)?.name ?? 'Lara Native'} auRig`
+            : SIMS_LABELS[observedSim],
+        } : undefined}
         hidden={showInventory || planeMode}
         hideUI={hideUI}
         onToggleHideUI={toggleHideUI}
@@ -1494,6 +1504,7 @@ export function Studio() {
       {showSimsa && !hideUI && (
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} observedSim={observedSim} activities={simsActivities} hugPending={hugPending} laraLook={laraSim.look}
+            laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
             needs={simsNeeds} commands={simsCommands} household={householdState} onRestock={simsHousehold.restock} relations={simsRelations}

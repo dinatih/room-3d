@@ -59,7 +59,12 @@ it('transfère les paumes et les trois phalanges auRig aux modèles Studio', asy
   root.add(driver);
   const bind = createAurigPoseBinder(driver);
   const skins = [];
-  for (const path of ['characters/lara/lara_native.glb', 'characters/mannequin/mannequin.glb', 'characters/lara/lara-GPT-6.2-Astra xhigh.glb']) {
+  for (const path of [
+    'characters/lara/lara_native.glb',
+    'characters/mannequin/mannequin.glb',
+    'characters/lara/lara-GPT-6.2-Astra xhigh.glb',
+    'characters/lara/lara-gemini-4-neon-xhight-mka.glb',
+  ]) {
     const { scene } = await loadGlb(path);
     root.add(scene);
     scene.updateWorldMatrix(true, true);
@@ -76,9 +81,15 @@ it('transfère les paumes et les trois phalanges auRig aux modèles Studio', asy
   };
   for (const { path, scene, update } of skins) {
     update();
-    const matches = (actual, expected, label) => {
-      assert.ok(actual.distanceTo(expected) < 1e-5, `${path}: ${label}`);
+    const matches = (actual, expected, label, tolerance = 1e-5) => {
+      assert.ok(actual.distanceTo(expected) < tolerance, `${path}: ${label}`);
     };
+    for (const armSide of ['Left', 'Right']) {
+      matches(direction(scene, armSide + 'Arm', armSide + 'ForeArm'),
+        direction(driver, armSide + 'Arm', armSide + 'ForeArm'), armSide + 'Arm', 1e-4);
+      matches(direction(scene, armSide + 'ForeArm', armSide + 'Hand'),
+        direction(driver, armSide + 'ForeArm', armSide + 'Hand'), armSide + 'ForeArm', 1e-4);
+    }
     for (const side of ['LeftHand', 'RightHand']) {
       const forward = rig => direction(rig, side, side + 'Middle1');
       const normal = rig => direction(rig, side + 'Pinky1', side + 'Index1').cross(forward(rig)).normalize();
