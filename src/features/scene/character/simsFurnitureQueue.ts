@@ -3,6 +3,7 @@ import type { StudioSimId } from './simsProfiles';
 import { simsName, type SimsWait } from './simsActivity';
 
 export type SimsFurnitureTarget = { id: string; label: string; slotId?: string };
+export const SIMS_KITCHEN_RESOURCE = 'kallax-cuisine';
 
 /** Preserve the order of requested chores while allowing unrelated furniture to be used. */
 export function createSimsFurnitureQueue() {
@@ -32,6 +33,12 @@ export function createSimsFurnitureQueue() {
       const detail = occupant && occupant !== actor ? ` · réservé par ${simsName(occupant)}`
         : first && first !== actor ? ` · ${simsName(first)} passe avant` : '';
       return { reason: `Attend la disponibilité du meuble · ${request.target.label}${detail}`, object: request.target };
+    },
+    shouldClearKitchen(actor: StudioSimId) {
+      const owner = active.get(SIMS_KITCHEN_RESOURCE);
+      const first = [...waiting].find(([, entry]) => entry.resource === SIMS_KITCHEN_RESOURCE)?.[0];
+      if (owner === actor) return Boolean(first && first !== actor);
+      return waiting.get(actor)?.resource === SIMS_KITCHEN_RESOURCE && Boolean(owner || (first && first !== actor));
     },
     release(actor: StudioSimId) {
       for (const [resource, occupant] of active) if (occupant === actor) active.delete(resource);

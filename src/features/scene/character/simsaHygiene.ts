@@ -8,6 +8,7 @@ import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-compariso
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
+import { SIMS_KITCHEN_RESOURCE } from './simsFurnitureQueue';
 import { useSceneStore } from '../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
@@ -40,6 +41,7 @@ export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' |
 
 export function hygieneResource(activity: HygieneActivity) {
   const [object] = LOCATIONS[activity];
+  if (object === 'fridge') return SIMS_KITCHEN_RESOURCE;
   return getSmartObject(object)?.exclusiveGroup ?? object;
 }
 

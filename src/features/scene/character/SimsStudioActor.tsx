@@ -39,6 +39,7 @@ import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 
 import { bindObjectContacts } from './simsaObjectContacts';
+import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPassage';
 import { SIM_LOADING, simsActivity, simsDuoWait, type SimsActivity, type SimsActivityListener } from './simsActivity';
 
 const WALK = 'walk_default';
@@ -208,7 +209,20 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
       return duo.boundary();
     };
 
+    let clearingKitchen = false;
+    let clearanceFailed = false;
+    const clearKitchen = () => {
+      if (clearanceFailed) return false;
+      const route = kitchenClearanceRoute(furnitureQueue, id, controller.state);
+      if (!route) return false;
+      configure(route);
+      clearingKitchen = true;
+      return true;
+    };
     const choose = () => {
+      clearanceFailed = clearingKitchen && controller.getStatus() === 'BLOCKED';
+      clearingKitchen = false;
+      if (clearKitchen()) return;
       const phase = simsDayPhase();
       furnitureQueue.release(id);
       invitedWait = undefined;
@@ -238,6 +252,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
             configure(route);
             return;
           }
+          if (clearKitchen()) return;
         }
       }
       if (!meal && !request && !duoScenes.hasIncomingRequest(id) && needs.hunger >= (phase.mealtime ? 0.5 : 0.8)
@@ -265,7 +280,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
             meal.playing = true;
             if (meal.request) publish(meal.request, 'running');
             configure(route);
-          } else wait();
+          } else if (!clearKitchen()) wait();
           return;
         }
       }
@@ -380,6 +395,7 @@ export function SimsStudioActor({ actor, furnitureContacts, command, onCommandPh
           : sceneFrame && !held ? 'hugging' : 'waiting');
       activity = simsActivity(status, controller, held && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : undefined);
+      if (clearingKitchen && activity.status === 'walking') activity.reason = KITCHEN_CLEARANCE_REASON;
       props.current = duoMealProps(duo.scene, id, clip) ?? mealProps(meal, active);
       if (state.animation === DOMESTIC_WAIT && plan) {
         body.rotation.y = plan.yaw;

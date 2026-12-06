@@ -34,6 +34,7 @@ import { SimsaHygieneProps } from './SimsaHygieneProps';
 import { isSimsDuo, type SimsActor, type SimsCommandPhase, type SimsCommandRequest, type SimsCommands, type SimsDuoKind } from './simsaCommands';
 
 import { bindObjectContacts } from './simsaObjectContacts';
+import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPassage';
 import { SIM_LOADING, simsActivity, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
 
 import { activityNeed, CHAIR_CLIPS, createNeeds, mealCompletionClip, mealProps, mealResource, mealRoute, mealTarget, MEAL_STEPS, satisfyNeeds, SEATED, preferredTableSeat, tableRoute, tableSide, tickNeeds, type MealProgress, type Need, type Needs } from './simsaLife';
@@ -44,7 +45,7 @@ import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { EXTRA_SIMS, SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 import { bindSimsDuoActor, duoMealProps, type createSimsDuoScenes } from './simsDuoScenes';
-import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
+import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
 
@@ -344,6 +345,16 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
     };
     const chores = (activity: HygieneActivity, actor: StudioSimId, wait = false) => furnitureQueue.take(actor,
       hygieneResource(activity), () => hygieneRoute(activity, actor, Boolean(world.getObjectByName('shower-water'))), wait, hygieneTarget(activity));
+    const clearingKitchen = { [ID]: false, [PARTNER_ID]: false };
+    const clearanceFailed = { [ID]: false, [PARTNER_ID]: false };
+    const clearKitchen = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
+      if (clearanceFailed[actor]) return false;
+      const route = kitchenClearanceRoute(furnitureQueue, actor, (actor === ID ? agent : partnerAgent).state);
+      if (!route) return false;
+      setScenario(route);
+      clearingKitchen[actor] = true;
+      return true;
+    };
     const preferredPartner = (actor: SimsActor) => actor === ID ? PARTNER_ID : ID;
     const duoListeners = ([ID, PARTNER_ID] as const).map(actor => duoScenes.register(actor, () => {
       const actorAgent = actor === ID ? agent : partnerAgent;
@@ -414,7 +425,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       const route = furnitureQueue.take(actor, mealResource(stage, actor), () => mealRoute(stage, actor), true, mealTarget(stage, actor));
       if (!route.length) {
         if (meal.request) publishCommand(actor, meal.request, 'waiting');
-        wait();
+        if (!clearKitchen(actor, setScenario)) wait();
         return true;
       }
       meal.playing = true;
@@ -449,13 +460,16 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         return false;
       }
       const route = chores(request.command, actor, true);
-      if (!route.length) return false;
+      if (!route.length) return clearKitchen(actor, setScenario);
       setScenario(route);
       direct[actor] = { request, completed: false };
       publishCommand(actor, request, 'running');
       return true;
     };
     const choosePartnerActivity = () => {
+      clearanceFailed[PARTNER_ID] = clearingKitchen[PARTNER_ID] && partnerAgent.getStatus() === 'BLOCKED';
+      clearingKitchen[PARTNER_ID] = false;
+      if (clearKitchen(PARTNER_ID, route => { partnerRoutine = route; setPartnerRoute(route); })) return;
       furnitureQueue.release(PARTNER_ID);
       delete invitedWait[PARTNER_ID];
       if (duos[PARTNER_ID].boundary()) return;
@@ -522,6 +536,9 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         || step.smartObjectId === 'freezer' || step.smartObjectId === 'fridge')));
 
     const chooseActivity = () => {
+      clearanceFailed[ID] = clearingKitchen[ID] && agent.getStatus() === 'BLOCKED';
+      clearingKitchen[ID] = false;
+      if (clearKitchen(ID, setRoute)) return;
       furnitureQueue.release(ID);
       delete invitedWait[ID];
       if (duos[ID].boundary()) return;
@@ -551,8 +568,10 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
             if (activity === 'sleep' && !phase.night && lives[ID].rest < 0.8) continue;
             const plan = activity === 'cup' ? domestic.cupPlan(ID, start, graph) : domestic.sleepPlan(ID, start, graph);
             if (!plan) continue;
+            const route = plan.kind === 'cup' ? furnitureQueue.take(ID, SIMS_KITCHEN_RESOURCE, () => domesticRoute(plan), false) : domesticRoute(plan);
+            if (!route.length) continue;
             domesticPlan = plan;
-            setRoute(domesticRoute(plan));
+            setRoute(route);
           } else if (activity === 'chair') {
             if (!canUseChair(ID)) continue;
             setRoute(chairRoute());
@@ -636,6 +655,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
           : sceneFrame && !held ? 'hugging' : 'waiting');
       activity[PARTNER_ID] = simsActivity(partnerStatus, partnerAgent, held && !sceneFrame.complete ? simsDuoWait(PARTNER_ID, duos[PARTNER_ID].scene)
         : partnerStatus === 'waiting' ? furnitureQueue.getWait(PARTNER_ID) ?? invitedWait[PARTNER_ID] : undefined);
+      if (clearingKitchen[PARTNER_ID] && activity[PARTNER_ID].status === 'walking') activity[PARTNER_ID].reason = KITCHEN_CLEARANCE_REASON;
       if (state.animation === DOMESTIC_WAIT && partnerSleepPlan) {
         partnerBody.rotation.y = partnerSleepPlan.yaw;
         partnerAgent.setRotation(partnerSleepPlan.yaw);
@@ -739,7 +759,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
         playingDomestic = false;
         active = idle.reset().play();
       }
-      if (agent.getStatus() === 'FINISHED' || (agent.getStatus() === 'BLOCKED' && (duos[ID].scene || pendingCommands.current[ID]))) {
+      if (agent.getStatus() === 'FINISHED' || (agent.getStatus() === 'BLOCKED' && (clearingKitchen[ID] || duos[ID].scene || pendingCommands.current[ID]))) {
         domesticPlan = undefined;
         try {
           chooseActivity();
@@ -829,6 +849,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, commands, o
       activity[ID] = simsActivity(status, agent, held && !sceneFrame.complete ? simsDuoWait(ID, duos[ID].scene)
         : state.animation === GARDEN_IDLE && (manual || wantsCompany) ? { reason: 'Attend Lara Sim au jardin' }
           : status === 'waiting' ? furnitureQueue.getWait(ID) ?? invitedWait[ID] : undefined);
+      if (clearingKitchen[ID] && activity[ID].status === 'walking') activity[ID].reason = KITCHEN_CLEARANCE_REASON;
       const legacyStatus = sceneFrame && status === 'hugging' ? 'meeting' : status;
       if (legacyStatus !== lastStatus) onStatus(lastStatus = legacyStatus);
     };
