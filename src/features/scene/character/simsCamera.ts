@@ -1,9 +1,11 @@
-import { Quaternion, Vector3, type Bone, type Group, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { MathUtils, Quaternion, Vector3, type Bone, type Group, type Mesh, type Object3D, type SkinnedMesh } from 'three';
 import { LAYER_WALKER_DETAIL } from '@config';
 import { isHeadMesh } from '../characterParts';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import { cameraState } from '../cameraState';
 import type { StudioSimId } from './simsProfiles';
+
+const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(32);
 
 export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, height: number, skin = rig) {
   const head = rig.getObjectByName('b__Head__');
@@ -19,6 +21,10 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
   const headForward = new Vector3(0, 0, 1).applyQuaternion(restRotation);
   const headUp = new Vector3(0, 1, 0).applyQuaternion(restRotation);
   const otherPoint = new Vector3();
+  const headPosition = new Vector3();
+  const pitchAxis = headUp.clone().cross(headForward);
+  const fpvForward = headForward.clone().applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH);
+  const fpvUp = headUp.clone().applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH);
   const fpv = { eyes: new Vector3(), forward: new Vector3(), up: new Vector3() };
   const view = { eyes: new Vector3(), forward: new Vector3(), radius: height / 2, fpv };
   const headName = resolveTargetBoneName(skin, 'Head');
@@ -88,12 +94,20 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
       }
 
       if (!body.visible) return;
-      head.getWorldPosition(view.eyes).lerp(chest.getWorldPosition(otherPoint), 0.5);
+      head.getWorldPosition(headPosition);
+      view.eyes.copy(headPosition).lerp(chest.getWorldPosition(otherPoint), 0.5);
       view.forward.set(Math.sin(body.rotation.y), 0, Math.cos(body.rotation.y));
-      leftEye.getWorldPosition(fpv.eyes).lerp(rightEye.getWorldPosition(otherPoint), 0.5);
+      leftEye.getWorldPosition(fpv.eyes);
+      rightEye.getWorldPosition(otherPoint);
+      const eyeSpacing = fpv.eyes.distanceTo(otherPoint);
+      fpv.eyes.lerp(otherPoint, 0.5);
       head.getWorldQuaternion(headRotation);
       fpv.forward.copy(headForward).applyQuaternion(headRotation);
-      fpv.up.copy(headUp).applyQuaternion(headRotation);
+      // At eye level in head space, move one eye spacing behind the head pivot.
+      const eyeDepth = otherPoint.copy(fpv.eyes).sub(headPosition).dot(fpv.forward);
+      fpv.eyes.addScaledVector(fpv.forward, -(eyeDepth + eyeSpacing));
+      fpv.forward.copy(fpvForward).applyQuaternion(headRotation);
+      fpv.up.copy(fpvUp).applyQuaternion(headRotation);
       cameraState.animalViews[id] = view;
     },
     dispose() {
