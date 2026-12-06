@@ -1,5 +1,8 @@
+import { Suspense } from 'react';
 import extraDogs from '../../inventory/extraDogs.json';
 import { ImportedDog } from '../items/ImportedDog';
+import { SimsDogActor } from '../items/SimsDogActor';
+import { ULOTTE_ALRIG_GLB_PATH, USHIRO_ALRIG_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
 import { useRobotVisibility } from '../store/useRobotVisibility';
 import { useAnimalVisibility } from '../store/useAnimalVisibility';
 import { WindPlant } from '../WindPlant';
@@ -120,6 +123,7 @@ export function GardenDecor() {
 export function GardenAnimals() {
   const visible = useRobotVisibility(state => state.visible);
   const visibleAnimals = useAnimalVisibility(state => state.visible);
+  const useSims4Dogs = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sims4') === '1';
   return (
     <>
       {visibleAnimals.includes('jikin-goldfish') && (
@@ -143,12 +147,24 @@ export function GardenAnimals() {
       </group>
       {visibleAnimals.includes('ushiro') && (
         <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Shiba Inu' }}>
-          <ShibaInu />
+          {useSims4Dogs ? (
+            <Suspense fallback={null}>
+              <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} startPosition={[180, 0, -120]} startYaw={-Math.PI / 4} />
+            </Suspense>
+          ) : (
+            <ShibaInu />
+          )}
         </group>
       )}
       {visibleAnimals.includes('dachshund-sculpt') && (
         <group position={[210, 0, -200]} rotation={[0, -Math.PI / 4, 0]} userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ulotte (Teckel)' }}>
-          <ImportedDog path="/characters/dachshund-sculpt/dog.glb" height={30} clip="idle 50" agentId="dachshund-sculpt" walkClip="walk_fwd 29" runClip="run_fwd 13" />
+          {useSims4Dogs ? (
+            <Suspense fallback={null}>
+              <SimsDogActor agentId="dachshund-sculpt" path={ULOTTE_ALRIG_GLB_PATH} height={30} />
+            </Suspense>
+          ) : (
+            <ImportedDog path="/characters/dachshund-sculpt/dog.glb" height={30} clip="idle 50" agentId="dachshund-sculpt" walkClip="walk_fwd 29" runClip="run_fwd 13" />
+          )}
         </group>
       )}
       {extraDogs.map((dog, index) => visibleAnimals.includes(dog.id) && (

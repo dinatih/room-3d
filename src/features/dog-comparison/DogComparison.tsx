@@ -5,6 +5,8 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { useFrame, useThree } from '@react-three/fiber';
 import { Grid } from '@react-three/drei';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { OrbitControls } from '@features/scene/camera/OrbitControls';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
@@ -16,32 +18,91 @@ import type { SkeletonGroup } from '@features/scene/utils/skeletonTypes';
 import { AnimationSelect } from '@features/inventory/AnimationSelect';
 import { pitbullAnimationChoices } from '@features/inventory/pitbullAnimationChoices';
 import { useAnimPreviewStore } from '@features/inventory/useAnimPreviewStore';
+import { adaptSims4DogClip, captureDogRigRestProfile, type DogRigRestProfile } from '@features/scene/retargeting/adaptSims4DogClip';
+import {
+  SIMS4_DOG_AD_REFERENCE_GLB_PATH,
+  SIMS4_DOG_AL_REFERENCE_GLB_PATH,
+  SIMS4_DOG_CATALOG_PATH,
+  SIMS4_DOG_ESSENTIAL_PRESETS,
+  ULOTTE_ALRIG_GLB_PATH,
+  USHIRO_ALRIG_GLB_PATH,
+  getSims4DogCacheUrl,
+  inferSims4DogRig,
+  type Sims4DogCatalogClip,
+  type Sims4DogCatalogJson,
+  type Sims4DogRigKind,
+} from '../sims4-comparison/sims4DogTypes';
 import './dogComparison.css';
 
 const NORMALIZED_HEIGHT = 100;
-const MODELS = [
+const PITBULL_MODELS = [
   { id: 'pitbull', label: 'Pitbull', path: '/characters/animated-pitbull-dog/dog.glb', height: 55, reference: '/references/xray/pitbull-xray.png' },
   { id: 'ushiro', label: 'Ushiro — Shiba Inu', path: '/characters/ushiro/ushiro.glb', height: 40, reference: '/references/xray/ushiro-xray.png' },
   { id: 'ulotte-hd', label: 'Ulotte HD — teckel noir', path: '/characters/dachshund-sculpt/dog.glb', height: 30, reference: '/references/xray/ulotte-xray.png' },
 ] as const;
-type Model = typeof MODELS[number];
+
+interface DogCardModel {
+  id: string;
+  label: string;
+  path: string;
+  height: number;
+  reference?: string;
+  isReference?: boolean;
+}
+
+type SourceMode = 'pitbull' | 'sims4';
 type View = 'side' | 'front' | 'back' | 'three-quarter' | 'top';
 type CameraPose = { direction: [number, number, number]; target: [number, number, number]; up: [number, number, number]; zoom: number };
 type Metadata = { id: string; size: [number, number, number]; bones: number; vertices: number; duration: number; clip: string };
 const DIRECTIONS: Record<View, [number, number, number]> = { side: [1, 0, 0], front: [0, 0, 1], back: [0, 0, -1], 'three-quarter': [1, .3, 1], top: [0, 1, 0] };
+
+const _dogClipCache = new Map<string, Promise<THREE.AnimationClip>>();
+const _dogRefProfileCache = new Map<Sims4DogRigKind, Promise<DogRigRestProfile>>();
+
+function loadGltfAsync(url: string) {
+  const draco = new DRACOLoader().setDecoderPath('/draco/');
+  const loader = new GLTFLoader().setDRACOLoader(draco);
+  return loader.loadAsync(url).finally(() => draco.dispose());
+}
+
+function loadSims4DogClip(clipName: string, rig: Sims4DogRigKind): Promise<THREE.AnimationClip> {
+  const url = getSims4DogCacheUrl(clipName, rig, true);
+  let p = _dogClipCache.get(url);
+  if (!p) {
+    p = loadGltfAsync(url).then((gltf) => {
+      const clip = gltf.animations[0];
+      if (!clip) throw new Error(`Clip Sims 4 vide : ${clipName}`);
+      return clip;
+    });
+    _dogClipCache.set(url, p);
+  }
+  return p;
+}
+
+function loadSims4DogRefProfile(rig: Sims4DogRigKind): Promise<DogRigRestProfile> {
+  let p = _dogRefProfileCache.get(rig);
+  if (!p) {
+    const path = rig === 'adrig' ? SIMS4_DOG_AD_REFERENCE_GLB_PATH : SIMS4_DOG_AL_REFERENCE_GLB_PATH;
+    p = loadGltfAsync(path).then((gltf) => captureDogRigRestProfile(gltf.scene));
+    _dogRefProfileCache.set(rig, p);
+  }
+  return p;
+}
+
 function urlParam(key: string, value: string | null) {
   const url = new URL(location.href);
   if (value === null) url.searchParams.delete(key); else url.searchParams.set(key, value);
   history.replaceState(null, '', url);
 }
 
-/** The only clock. The three mixers read this phase and never advance it. */
+/** The only clock. The mixers read this phase and never advance it. */
 function ComparisonClock() {
   useEffect(() => runVisibleFrames(delta => {
     useAnimPreviewStore.getState().tick(delta);
   }), []);
   return null;
 }
+
 function Playback() {
   const s = useAnimPreviewStore();
   const frames = Math.round(s.duration * s.fps), frame = Math.min(frames, Math.round(s.currentTime * s.fps));
@@ -81,7 +142,7 @@ function SyncedCamera({ pose, onChange, extent }: { pose: CameraPose; onChange: 
   }} />;
 }
 
-function DogModel({ model, clipName, height, referencePose, onMetadata }: { model: Model; clipName: string; height: number; referencePose: boolean; onMetadata: (metadata: Metadata) => void }) {
+function DogModel({ model, clipName, height, referencePose, onMetadata }: { model: DogCardModel; clipName: string; height: number; referencePose: boolean; onMetadata: (metadata: Metadata) => void }) {
   const { scene, animations } = useGLTFClone(model.path, true);
   const clips = useMemo(() => animations.map(source => {
     const clip = source.clone();
@@ -141,8 +202,145 @@ function DogModel({ model, clipName, height, referencePose, onMetadata }: { mode
   return <primitive object={scene} />;
 }
 
-function DogPanel({ model, clip, equalHeight, referencePose, pose, onCamera, extent, onMetadata, metadata, references }: {
-  model: Model; clip: string; equalHeight: boolean; referencePose: boolean; pose: CameraPose; onCamera: (pose: CameraPose) => void; extent: [number, number, number]; onMetadata: (m: Metadata) => void; metadata?: Metadata; references: boolean;
+function Sims4DogModel({
+  model,
+  clipName,
+  rigKind,
+  height,
+  referencePose,
+  onMetadata,
+  onError,
+}: {
+  model: DogCardModel;
+  clipName: string;
+  rigKind: Sims4DogRigKind;
+  height: number;
+  referencePose: boolean;
+  onMetadata: (metadata: Metadata) => void;
+  onError: (msg: string) => void;
+}) {
+  const { scene } = useGLTFClone(model.path, true);
+  const mixer = useMemo(() => new THREE.AnimationMixer(scene), [scene]);
+  const action = useRef<THREE.AnimationAction | null>(null);
+  const dimensions = useRef<[number, number, number]>([0, 0, 0]);
+  const counts = useRef<{ bones: number; vertices: number }>({ bones: 0, vertices: 0 });
+  const wireframe = useSceneStore(s => !!s.layers.wireframe);
+
+  useLayoutEffect(() => {
+    mixer.stopAllAction();
+    scene.scale.set(1, 1, 1);
+    scene.position.set(0, 0, 0);
+    scene.traverse(object => {
+      if ((object as THREE.SkinnedMesh).isSkinnedMesh) (object as THREE.SkinnedMesh).skeleton.pose();
+    });
+    scene.updateMatrixWorld(true);
+    const box = glbLocalBBox(scene, true);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    if (size.y <= 0) throw new Error(`Dimensions invalides : ${model.label}`);
+    const scale = height / size.y;
+    scene.scale.setScalar(scale);
+    scene.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+    dimensions.current = size.multiplyScalar(scale).toArray();
+    let bones = 0, vertices = 0;
+    scene.traverse(object => {
+      if ((object as THREE.Bone).isBone) bones++;
+      if ((object as THREE.Mesh).isMesh) vertices += (object as THREE.Mesh).geometry.getAttribute('position').count;
+    });
+    counts.current = { bones, vertices };
+  }, [scene, mixer, height, model.label]);
+
+  useEffect(() => {
+    scene.traverse(object => {
+      if (!(object as THREE.Mesh).isMesh) return;
+      const material = (object as THREE.Mesh).material;
+      for (const m of Array.isArray(material) ? material : [material]) (m as THREE.MeshStandardMaterial).wireframe = wireframe;
+    });
+  }, [scene, wireframe]);
+
+  useEffect(() => {
+    let cancelled = false;
+    mixer.stopAllAction();
+    action.current = null;
+    if (referencePose) {
+      scene.traverse(object => { if ((object as THREE.SkinnedMesh).isSkinnedMesh) (object as THREE.SkinnedMesh).skeleton.pose(); });
+      scene.userData.comparisonPhase = 0;
+      scene.userData.comparisonClip = 'bind-pose';
+      scene.updateMatrixWorld(true);
+      onMetadata({ id: model.id, size: dimensions.current, ...counts.current, duration: 1, clip: 'bind-pose' });
+      return;
+    }
+
+    Promise.all([
+      loadSims4DogClip(clipName, rigKind),
+      model.isReference ? Promise.resolve(null) : loadSims4DogRefProfile(rigKind),
+    ]).then(([rawClip, refProfile]) => {
+      if (cancelled) return;
+      // Restore rest pose before adapting so targetProfile reflects true bind positions
+      scene.traverse(object => { if ((object as THREE.SkinnedMesh).isSkinnedMesh) (object as THREE.SkinnedMesh).skeleton.pose(); });
+      const clip = refProfile ? adaptSims4DogClip(rawClip, scene, refProfile) : rawClip;
+      const act = mixer.clipAction(clip).reset().setLoop(THREE.LoopOnce, 1);
+      act.clampWhenFinished = true;
+      act.play();
+      mixer.update(0);
+      action.current = act;
+      onMetadata({ id: model.id, size: dimensions.current, ...counts.current, duration: clip.duration, clip: clipName });
+    }).catch((err: unknown) => {
+      if (cancelled) return;
+      onError(err instanceof Error ? err.message : String(err));
+    });
+
+    return () => {
+      cancelled = true;
+      mixer.stopAllAction();
+      action.current = null;
+    };
+  }, [scene, mixer, model, clipName, rigKind, referencePose, onMetadata, onError]);
+
+  useEffect(() => () => { mixer.stopAllAction(); mixer.uncacheRoot(scene); }, [mixer, scene]);
+
+  useFrame(() => {
+    if (!action.current) return;
+    const clock = useAnimPreviewStore.getState();
+    action.current.paused = false;
+    const clipDur = action.current.getClip().duration;
+    mixer.setTime(clock.duration && clipDur > 0 ? (clock.currentTime / clock.duration) * clipDur : 0);
+    scene.userData.comparisonPhase = clipDur > 0 ? action.current.time / clipDur : 0;
+    scene.userData.comparisonClip = action.current.getClip().name;
+    scene.updateMatrixWorld(true);
+  });
+
+  return <primitive object={scene} />;
+}
+
+function DogPanel({
+  model,
+  source,
+  clip,
+  rigKind,
+  equalHeight,
+  referencePose,
+  pose,
+  onCamera,
+  extent,
+  onMetadata,
+  onError,
+  metadata,
+  references,
+}: {
+  model: DogCardModel;
+  source: SourceMode;
+  clip: string;
+  rigKind: Sims4DogRigKind;
+  equalHeight: boolean;
+  referencePose: boolean;
+  pose: CameraPose;
+  onCamera: (pose: CameraPose) => void;
+  extent: [number, number, number];
+  onMetadata: (m: Metadata) => void;
+  onError: (msg: string) => void;
+  metadata?: Metadata;
+  references: boolean;
 }) {
   const skeleton = useSceneStore(s => !!s.layers.skeleton);
   const [groups, setGroups] = useState<SkeletonGroup[]>([]), [selected, setSelected] = useState<string | null>(null), [tree, setTree] = useState(false);
@@ -160,7 +358,19 @@ function DogPanel({ model, clip, equalHeight, referencePose, pose, onCamera, ext
         <GroundDatumLines mode={Math.abs(pose.direction[1]) > Math.max(Math.abs(pose.direction[0]), Math.abs(pose.direction[2])) ? 'top' : Math.abs(pose.direction[0]) > Math.abs(pose.direction[2]) ? 'east' : 'north'} span={Math.max(...extent) * 2} />
         <Grid infiniteGrid cellSize={10} sectionSize={50} fadeDistance={1000} cellColor="#acb3bf" sectionColor="#7c8798" position={[0, -.05, 0]} />
         <Suspense fallback={null}>
-          <DogModel model={model} clipName={clip} height={equalHeight ? NORMALIZED_HEIGHT : model.height} referencePose={referencePose} onMetadata={onMetadata} />
+          {source === 'sims4' ? (
+            <Sims4DogModel
+              model={model}
+              clipName={clip}
+              rigKind={rigKind}
+              height={equalHeight ? NORMALIZED_HEIGHT : model.height}
+              referencePose={referencePose}
+              onMetadata={onMetadata}
+              onError={onError}
+            />
+          ) : (
+            <DogModel model={model} clipName={clip} height={equalHeight ? NORMALIZED_HEIGHT : model.height} referencePose={referencePose} onMetadata={onMetadata} />
+          )}
         </Suspense>
         <GlobalSkeletonHelpers show={skeleton} selectedBoneName={selected} onSelectBoneName={setSelected} onSkeletonGroupsChange={setGroups} />
       </ComparisonCanvas>
@@ -168,7 +378,7 @@ function DogPanel({ model, clip, equalHeight, referencePose, pose, onCamera, ext
     <div className="card-body p-2 small text-body-secondary">{metadata ? `${metadata.bones} os · ${metadata.vertices.toLocaleString('fr-FR')} sommets · ${metadata.duration.toFixed(2)} s` : 'Lecture du modèle…'}</div>
     {tree && <div className="dog-comparison-bone-tree"><SkeletonHierarchyPanel skeletons={groups} selectedBoneName={selected} onSelectBoneName={setSelected} onClose={() => setTree(false)} /></div>}
     </section>
-    {references && <figure className="card overflow-hidden mb-0" aria-label={`Référence anatomique — ${model.label}`}>
+    {references && model.reference && <figure className="card overflow-hidden mb-0" aria-label={`Référence anatomique — ${model.label}`}>
       <a href={model.reference} target="_blank" rel="noreferrer" title={`Agrandir la référence anatomique — ${model.label}`}><img className="w-100" src={model.reference} alt={`Anatomie théorique — ${model.label}`} /></a>
       <figcaption className="card-body p-2 small text-body-secondary">{model.label} · anatomie théorique</figcaption>
     </figure>}
@@ -177,7 +387,14 @@ function DogPanel({ model, clip, equalHeight, referencePose, pose, onCamera, ext
 
 export function DogComparison() {
   const initial = useMemo(() => new URLSearchParams(location.search), []);
+  const [source, setSource] = useState<SourceMode>(initial.get('source') === 'sims4' ? 'sims4' : 'pitbull');
   const [clip, setClip] = useState(initial.get('clip') || 'walk_fwd 29');
+  const [sims4Clip, setSims4Clip] = useState(initial.get('sims4Clip') || 'al_loco_walk');
+  const [sims4Catalog, setSims4Catalog] = useState<Sims4DogCatalogClip[]>([]);
+  const [sims4Prefixes, setSims4Prefixes] = useState<string[]>([]);
+  const [sims4Prefix, setSims4Prefix] = useState<string>('al');
+  const [sims4Query, setSims4Query] = useState<string>('');
+  const [sims4Error, setSims4Error] = useState<string | null>(null);
   const [layout, setLayout] = useState(initial.get('layout') === 'rows' ? 'rows' : 'columns');
   const [view, setView] = useState<View>((initial.get('view') as View) || 'side');
   const [equalHeight, setEqualHeight] = useState(true), [references, setReferences] = useState(true);
@@ -187,22 +404,103 @@ export function DogComparison() {
   const [pose, setPose] = useState<CameraPose>({ direction: DIRECTIONS[view] || DIRECTIONS.side, target: [0, NORMALIZED_HEIGHT / 2, 0], up: view === 'top' ? [0, 0, -1] : [0, 1, 0], zoom: 1 });
   const initialFrameUsed = useRef(false);
   const skeleton = useSceneStore(s => !!s.layers.skeleton), wireframe = useSceneStore(s => !!s.layers.wireframe);
+
+  useEffect(() => {
+    if (source !== 'sims4' || sims4Catalog.length > 0) return;
+    let cancelled = false;
+    fetch(SIMS4_DOG_CATALOG_PATH)
+      .then((r) => {
+        if (!r.ok) throw new Error(`Catalogue Sims 4 chien introuvable (${r.status})`);
+        return r.json() as Promise<Sims4DogCatalogJson>;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setSims4Prefixes(data.prefixes);
+        setSims4Catalog(data.clips.map(([name, pIdx, cIdx, ticks, duration]) => ({
+          name,
+          prefix: data.prefixes[pIdx] ?? 'other',
+          category: data.categories[cIdx] ?? 'other',
+          ticks,
+          duration,
+        })));
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setSims4Error(err instanceof Error ? err.message : String(err));
+      });
+    return () => { cancelled = true; };
+  }, [source, sims4Catalog.length]);
+
+  const activeSims4Rig: Sims4DogRigKind = useMemo(() => inferSims4DogRig(sims4Clip), [sims4Clip]);
+
+  const activeModels: readonly DogCardModel[] = useMemo(() => {
+    if (source === 'pitbull') return PITBULL_MODELS;
+    const isAd = activeSims4Rig === 'adrig';
+    return [
+      {
+        id: 'sims4-ref',
+        label: isAd ? 'Sims 4 Référence (adRig · 178 os)' : 'Sims 4 Référence (alRig · 178 os)',
+        path: isAd ? SIMS4_DOG_AD_REFERENCE_GLB_PATH : SIMS4_DOG_AL_REFERENCE_GLB_PATH,
+        height: isAd ? 60 : 35,
+        isReference: true,
+      },
+      {
+        id: 'ushiro-alrig',
+        label: 'Ushiro alRig — Shiba Inu (178 os)',
+        path: USHIRO_ALRIG_GLB_PATH,
+        height: 40,
+        reference: '/references/xray/ushiro-xray.png',
+      },
+      {
+        id: 'ulotte-alrig',
+        label: 'Ulotte HD alRig — Teckel noir (178 os)',
+        path: ULOTTE_ALRIG_GLB_PATH,
+        height: 30,
+        reference: '/references/xray/ulotte-xray.png',
+      },
+    ];
+  }, [source, activeSims4Rig]);
+
+  const filteredSims4Catalog = useMemo(() => {
+    const q = sims4Query.trim().toLowerCase();
+    return sims4Catalog.filter((item) => {
+      if (sims4Prefix !== 'all' && item.prefix !== sims4Prefix) return false;
+      if (q && !item.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [sims4Catalog, sims4Prefix, sims4Query]);
+
   const reportMetadata = useCallback((m: Metadata) => {
     setMetadata(previous => ({ ...previous, [m.id]: m }));
-    if (m.id === 'pitbull') {
+    const leaderId = source === 'sims4' ? 'sims4-ref' : 'pitbull';
+    if (m.id === leaderId) {
       useAnimPreviewStore.getState().setClipInfo(m.clip, m.duration, false, 30);
       if (!initialFrameUsed.current) {
         initialFrameUsed.current = true;
         if (initial.has('frame')) { useAnimPreviewStore.getState().pause(); useAnimPreviewStore.getState().seekToFrame(Number(initial.get('frame'))); }
       }
     }
-  }, [initial]);
+  }, [initial, source]);
+
   const extent = useMemo<[number, number, number]>(() => {
-    const loaded = Object.values(metadata);
+    const loaded = activeModels.map(m => metadata[m.id]).filter((m): m is Metadata => Boolean(m));
     return loaded.length ? [Math.max(...loaded.map(m => m.size[0])), Math.max(...loaded.map(m => m.size[1])), Math.max(...loaded.map(m => m.size[2]))] : [100, 100, 225];
-  }, [metadata]);
+  }, [activeModels, metadata]);
+
+  const selectSource = (next: SourceMode) => {
+    setSource(next);
+    setSims4Error(null);
+    urlParam('source', next === 'sims4' ? 'sims4' : null);
+  };
   const selectClip = (value: string) => { setClip(value); useAnimPreviewStore.getState().seekToTime(0); urlParam('clip', value); urlParam('frame', null); };
-  const selectView = (value: View) => { setView(value); setPose({ direction: DIRECTIONS[value], target: [0, equalHeight ? NORMALIZED_HEIGHT / 2 : Math.max(...MODELS.map(m => m.height)) / 2, 0], up: value === 'top' ? [0, 0, -1] : [0, 1, 0], zoom: 1 }); urlParam('view', value); };
+  const selectSims4Clip = (value: string) => {
+    setSims4Error(null);
+    setSims4Clip(value);
+    useAnimPreviewStore.getState().seekToTime(0);
+    urlParam('sims4Clip', value);
+    urlParam('frame', null);
+  };
+  const selectView = (value: View) => { setView(value); setPose({ direction: DIRECTIONS[value], target: [0, equalHeight ? NORMALIZED_HEIGHT / 2 : Math.max(...activeModels.map(m => m.height)) / 2, 0], up: value === 'top' ? [0, 0, -1] : [0, 1, 0], zoom: 1 }); urlParam('view', value); };
+
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if ((event.target as HTMLElement).closest('input, select, textarea, button')) return;
@@ -211,31 +509,107 @@ export function DogComparison() {
     };
     document.addEventListener('keydown', key);return () => document.removeEventListener('keydown', key);
   }, [referencePose]);
-  if (!Object.prototype.hasOwnProperty.call(DIRECTIONS, view) || (initial.has('frame') && (!Number.isInteger(Number(initial.get('frame'))) || Number(initial.get('frame')) < 0)) || !pitbullAnimationChoices.some(option => option.value === clip)) return <div className="alert alert-danger m-3">Paramètres de comparaison invalides (animation : {clip}). <a href="/dog-comparison.html">Réinitialiser la comparaison</a></div>;
+
+  if (!Object.prototype.hasOwnProperty.call(DIRECTIONS, view) || (initial.has('frame') && (!Number.isInteger(Number(initial.get('frame'))) || Number(initial.get('frame')) < 0)) || (source === 'pitbull' && !pitbullAnimationChoices.some(option => option.value === clip))) {
+    return <div className="alert alert-danger m-3">Paramètres de comparaison invalides (animation : {clip}). <a href="/dog-comparison.html">Réinitialiser la comparaison</a></div>;
+  }
+
   return <main className="container-fluid p-3 dog-comparison-page">
     <ComparisonClock />
     <header className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <h1 className="h4 mb-0">Comparaison des chiens</h1>
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <h1 className="h4 mb-0">Comparaison des chiens</h1>
+        <div className="btn-group btn-group-sm" role="group" aria-label="Système d'animation">
+          <button
+            type="button"
+            className={`btn ${source === 'pitbull' ? 'btn-primary' : 'btn-outline-secondary text-dark'}`}
+            onClick={() => selectSource('pitbull')}
+          >
+            Pitbull (119)
+          </button>
+          <button
+            type="button"
+            className={`btn ${source === 'sims4' ? 'btn-primary' : 'btn-outline-secondary text-dark'}`}
+            onClick={() => selectSource('sims4')}
+          >
+            Les Sims 4 (alRig / adRig · 178 os)
+          </button>
+        </div>
+      </div>
       <a className="btn btn-sm btn-outline-secondary text-dark" href={`/?inventory=animals&item=ushiro${skeleton ? '&skeleton=1' : ''}`}>Retour à l’inventaire</a>
     </header>
     <div className="card mb-3 dog-comparison-controls"><div className="card-body p-2 d-flex flex-column gap-2">
       <div className="d-flex flex-wrap gap-2 align-items-center">
-        <AnimationSelect options={pitbullAnimationChoices} value={clip} onChange={selectClip} />
+        {source === 'pitbull' ? (
+          <AnimationSelect options={pitbullAnimationChoices} value={clip} onChange={selectClip} />
+        ) : (
+          <select
+            className="form-select form-select-sm w-auto"
+            aria-label="Animations Sims 4 essentielles"
+            value={SIMS4_DOG_ESSENTIAL_PRESETS.some(p => p.value === sims4Clip) ? sims4Clip : ''}
+            onChange={e => e.target.value && selectSims4Clip(e.target.value)}
+          >
+            <option value="" disabled>Presets Sims 4 ({sims4Clip})</option>
+            {SIMS4_DOG_ESSENTIAL_PRESETS.map(p => (
+              <option key={p.value} value={p.value}>{p.label}</option>
+            ))}
+          </select>
+        )}
         <select className="form-select form-select-sm w-auto" aria-label="Disposition" value={layout} onChange={e => { setLayout(e.target.value); urlParam('layout', e.target.value); }}><option value="columns">Côte à côte</option><option value="rows">Empilés</option></select>
         <select className="form-select form-select-sm w-auto" aria-label="Vue commune" value={view} onChange={e => selectView(e.target.value as View)}><option value="side">Profil</option><option value="front">Face</option><option value="back">Dos</option><option value="three-quarter">3/4</option><option value="top">Dessus</option></select>
         <button className="btn btn-sm btn-outline-secondary text-dark" aria-label="Réinitialiser les caméras" onClick={() => selectView(view)}>Recadrer</button>
         <button className={`btn btn-sm ${skeleton ? 'btn-primary' : 'btn-outline-secondary text-dark'}`} aria-pressed={skeleton} aria-label="Squelette" onClick={() => useSceneStore.getState().toggleLayer('skeleton')}>🦴 Squelette</button>
         <button className={`btn btn-sm ${wireframe ? 'btn-primary' : 'btn-outline-secondary text-dark'}`} aria-pressed={wireframe} onClick={() => useSceneStore.getState().toggleLayer('wireframe')}>Filaire</button>
-        <label className="form-check-label small d-flex gap-1 align-items-center"><input type="checkbox" className="form-check-input m-0" checked={equalHeight} onChange={e => { setEqualHeight(e.target.checked); setPose(p => ({ ...p, target: [0, e.target.checked ? NORMALIZED_HEIGHT / 2 : Math.max(...MODELS.map(m => m.height)) / 2, 0] })); }} /> Même hauteur</label>
-        <label className="form-check-label small d-flex gap-1 align-items-center"><input type="checkbox" className="form-check-input m-0" checked={references} onChange={e => setReferences(e.target.checked)} /> Références anatomiques</label>
-        <label className="form-check-label small d-flex gap-1 align-items-center"><input type="checkbox" className="form-check-input m-0" checked={referencePose} onChange={e => { setReferencePose(e.target.checked); urlParam('referencePose', e.target.checked ? '1' : null); }} /> Pose de référence</label>
+        <label className="form-check-label small d-flex gap-1 align-items-center"><input className="form-check-input m-0" type="checkbox" checked={equalHeight} onChange={e => { setEqualHeight(e.target.checked); setPose(p => ({ ...p, target: [0, e.target.checked ? NORMALIZED_HEIGHT / 2 : Math.max(...activeModels.map(m => m.height)) / 2, 0] })); }} /> Même hauteur</label>
+        <label className="form-check-label small d-flex gap-1 align-items-center"><input className="form-check-input m-0" type="checkbox" checked={references} onChange={e => setReferences(e.target.checked)} /> Références anatomiques</label>
+        <label className="form-check-label small d-flex gap-1 align-items-center"><input className="form-check-input m-0" type="checkbox" checked={referencePose} onChange={e => { setReferencePose(e.target.checked); urlParam('referencePose', e.target.checked ? '1' : null); }} /> Pose de référence</label>
       </div>
+      {source === 'sims4' && (
+        <div className="d-flex flex-wrap gap-2 align-items-center">
+          <select className="form-select form-select-sm w-auto" aria-label="Préfixe catalogue Sims 4" value={sims4Prefix} onChange={e => setSims4Prefix(e.target.value)}>
+            <option value="all">Tous ({sims4Catalog.length})</option>
+            {sims4Prefixes.map(p => (
+              <option key={p} value={p}>{p}_</option>
+            ))}
+          </select>
+          <input
+            type="search"
+            className="form-control form-control-sm w-auto"
+            placeholder="Filtrer (walk, sleep, sit, bowl…)"
+            aria-label="Rechercher une animation Sims 4 chien"
+            value={sims4Query}
+            onChange={e => setSims4Query(e.target.value)}
+          />
+          <select
+            className="form-select form-select-sm flex-grow-1 w-auto"
+            aria-label="Catalogue complet Sims 4 chien"
+            value={sims4Clip}
+            onChange={e => selectSims4Clip(e.target.value)}
+          >
+            {filteredSims4Catalog.slice(0, 250).map(item => (
+              <option key={item.name} value={item.name}>
+                {item.name} ({item.duration.toFixed(2)} s)
+              </option>
+            ))}
+          </select>
+          <span className="small text-body-secondary text-nowrap">
+            {filteredSims4Catalog.length} / {sims4Catalog.length} clips · rig {activeSims4Rig}
+          </span>
+        </div>
+      )}
+      {sims4Error && <div className="alert alert-danger py-1 px-2 small mb-0">{sims4Error}</div>}
       <label className="small d-flex flex-column gap-1">
         Animation courante — nom et identifiant (cliquer pour tout sélectionner, puis Ctrl+C)
         <input
           className="form-control form-control-sm font-monospace"
           readOnly
-          value={referencePose ? 'Pose de référence | ID : bind-pose' : `${pitbullAnimationChoices.find(option => option.value === clip)!.label} | ID : ${clip}`}
+          value={
+            referencePose
+              ? 'Pose de référence | ID : bind-pose'
+              : source === 'sims4'
+                ? `${sims4Clip} | Rig : ${activeSims4Rig} (178 os)`
+                : `${pitbullAnimationChoices.find(option => option.value === clip)!.label} | ID : ${clip}`
+          }
           onClick={event => event.currentTarget.select()}
           onFocus={event => event.currentTarget.select()}
         />
@@ -244,7 +618,24 @@ export function DogComparison() {
       <span className="small text-body-secondary">{referencePose ? 'Pose de liaison du maillage, sans animation.' : 'Lecture et phase communes · interpolation fluide.'} Caméras liées · cliquer un os affiche ses influences sur la peau. {equalHeight ? 'Hauteurs dans l’attente normalisées pour comparer les proportions.' : 'Dimensions de présentation des modèles en centimètres.'}</span>
     </div></div>
     <div className={`dog-comparison-grid ${layout === 'rows' ? 'stacked' : ''}`}>
-      {MODELS.map(model => <DogPanel key={model.id} model={model} clip={clip} equalHeight={equalHeight} referencePose={referencePose} pose={pose} onCamera={setPose} extent={extent} onMetadata={reportMetadata} metadata={metadata[model.id]} references={references} />)}
+      {activeModels.map(model => (
+        <DogPanel
+          key={model.id}
+          model={model}
+          source={source}
+          clip={source === 'sims4' ? sims4Clip : clip}
+          rigKind={activeSims4Rig}
+          equalHeight={equalHeight}
+          referencePose={referencePose}
+          pose={pose}
+          onCamera={setPose}
+          extent={extent}
+          onMetadata={reportMetadata}
+          onError={setSims4Error}
+          metadata={metadata[model.id]}
+          references={references}
+        />
+      ))}
     </div>
   </main>;
 }

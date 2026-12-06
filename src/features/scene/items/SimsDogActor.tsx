@@ -1,0 +1,189 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useGLTF, useHelper } from '@react-three/drei';
+import { AnimationMixer, Group, SkeletonHelper, Vector3, type AnimationAction, type AnimationClip, type Mesh } from 'three';
+import { useGLTFClone } from '../useGLTFClone';
+import { glbLocalBBox } from '../glbUtils';
+import { BlobShadow } from '../BlobShadow';
+import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
+import { createGroundTrail } from '../snowFootprints';
+import { setAgentProfile, removeAgentProfile } from '../ai/navigation/obstacles';
+import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
+import { useAnimalCamera } from '../camera/useAnimalCamera';
+import { cameraState } from '../cameraState';
+import { useSceneStore } from '../store/useSceneStore';
+import { adaptSims4DogClip, captureDogRigRestProfile } from '../retargeting/adaptSims4DogClip';
+import { configureSceneDraco } from '../utils/sceneDracoLoader';
+import {
+  SIMS4_DOG_AL_REFERENCE_GLB_PATH,
+  getSims4DogCacheUrl,
+} from '../../sims4-comparison/sims4DogTypes';
+import {
+  DOG_ACTIVITY,
+  createDogBehavior,
+  releaseDogRoute,
+  resumeDogBehavior,
+  transitionDogAction,
+  updateDogBehavior,
+  type DogAction,
+  type DogContext,
+} from './dogBehavior';
+
+const SIMS4_DOG_LIFE_CLIPS = {
+  idle: 'al_CAS_idle_stand_x',
+  rest: 'al_CAS_idle_sitOnGround_x',
+  walk: 'al_loco_walk',
+  run: 'al_loco_run',
+  sniff: 'al_sniff_low_x',
+  shake: 'al_shakeOff_x',
+  lie: 'al_sleep_laze_loop_x',
+  sleep: 'al_sleep_curl_loop_x',
+  pee: 'al_pee_male_x',
+  bark: 'al_tricksAndTraining_speak_succeed_x',
+  eat: 'al2o_bowl_eat_loop1_x',
+} as const;
+
+const SIMS4_DOG_PAUSES: DogAction[] = ['idle', 'rest', 'shake', 'lie', 'sleep', 'pee', 'bark'];
+const CLIP_NAMES = Object.values(SIMS4_DOG_LIFE_CLIPS);
+const CLIP_URLS = CLIP_NAMES.map((name) => getSims4DogCacheUrl(name, 'alrig', false));
+
+export function SimsDogActor({
+  agentId,
+  path,
+  height,
+  startPosition,
+  startYaw,
+}: {
+  agentId: 'shiba' | 'dachshund-sculpt';
+  path: string;
+  height: number;
+  startPosition?: [number, number, number];
+  startYaw?: number;
+}) {
+  const { invalidate } = useThree();
+  const { scene } = useGLTFClone(path);
+  const { scene: refScene } = useGLTFClone(SIMS4_DOG_AL_REFERENCE_GLB_PATH);
+  const clipAssets = useGLTF(CLIP_URLS, false, true, configureSceneDraco);
+  const mixer = useMemo(() => new AnimationMixer(scene), [scene]);
+  const root = useRef<Group>(null);
+  const active = useRef<AnimationAction | null>(null);
+  const life = useMemo(createDogBehavior, []);
+  const snowTrail = useMemo(() => createGroundTrail('paw', height / 2), [height]);
+  const [shadowSize, setShadowSize] = useState<[number, number] | null>(null);
+  const showSkeleton = useSceneStore((s) => s.layers.skeleton);
+  const navigationEnabled = useNavigationEnabled();
+  const muzzleRef = useRef<Vector3 | undefined>(undefined);
+  useHelper(showSkeleton ? (root as any) : null, SkeletonHelper);
+  useAnimalCamera(agentId, root, scene, false, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
+
+  const adaptedClips = useMemo(() => {
+    const refProfile = captureDogRigRestProfile(refScene);
+    const map = new Map<string, AnimationClip>();
+    for (let i = 0; i < CLIP_NAMES.length; i++) {
+      const clip = clipAssets[i]?.animations?.[0];
+      if (!clip) throw new Error(`Missing Sims 4 dog clip ${CLIP_NAMES[i]}`);
+      map.set(CLIP_NAMES[i], adaptSims4DogClip(clip, scene, refProfile));
+    }
+    return map;
+  }, [clipAssets, refScene, scene]);
+
+  const context = (): DogContext => ({
+    id: agentId,
+    root: root.current!,
+    walkSpeed: 50,
+    canWalk: true,
+    canSniff: true,
+    lieTransitions: false,
+    pauses: SIMS4_DOG_PAUSES,
+    eatingMuzzle: muzzleRef.current,
+    play(action, once = false) {
+      const name = SIMS4_DOG_LIFE_CLIPS[action as keyof typeof SIMS4_DOG_LIFE_CLIPS];
+      if (!name) throw new Error(`Missing Sims 4 dog action ${action}`);
+      const clip = adaptedClips.get(name)!;
+      active.current = transitionDogAction(mixer, clip, active.current, once);
+      return clip.duration;
+    },
+  });
+
+  useLayoutEffect(() => {
+    mixer.stopAllAction();
+    scene.scale.set(1, 1, 1);
+    scene.position.set(0, 0, 0);
+    scene.rotation.set(0, 0, 0);
+    scene.traverse((node) => {
+      if ((node as Mesh).isMesh) enableAnimatedFrustumCulling(node as Mesh);
+    });
+    scene.updateMatrixWorld(true);
+    const bounds = glbLocalBBox(scene, true);
+    const size = bounds.getSize(new Vector3());
+    if (size.y <= 0) throw new Error(`Invalid Sims 4 dog bounds: ${path}`);
+    const scale = height / size.y;
+    scene.scale.setScalar(scale);
+    scene.position.set(
+      (-(bounds.min.x + bounds.max.x) / 2) * scale,
+      -bounds.min.y * scale,
+      (-(bounds.min.z + bounds.max.z) / 2) * scale,
+    );
+    size.multiplyScalar(scale);
+    setShadowSize([size.x, size.z]);
+
+    // Sample muzzle offset at mid-eat pose for bowl alignment
+    const eatClip = adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.eat)!;
+    const eatAction = mixer.clipAction(eatClip).reset().play();
+    mixer.setTime(eatClip.duration * 0.5);
+    scene.updateMatrixWorld(true);
+    const nose = scene.getObjectByName('b__NoseTip__');
+    if (nose && root.current) {
+      muzzleRef.current = root.current.worldToLocal(nose.getWorldPosition(new Vector3()));
+    }
+    eatAction.stop();
+    mixer.stopAllAction();
+
+    if (root.current) {
+      if (startPosition) root.current.position.set(...startPosition);
+      if (startYaw !== undefined) root.current.rotation.y = startYaw;
+    }
+
+    if (navigationEnabled && root.current) {
+      setAgentProfile(agentId, { radius: Math.min(size.x, size.z) / 2, height });
+      root.current.updateWorldMatrix(true, false);
+      root.current.getWorldPosition(life.position);
+      resumeDogBehavior(life, context());
+    } else {
+      active.current = mixer.clipAction(adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.idle)!).reset().play();
+    }
+    invalidate();
+
+    return () => {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(scene);
+      if (navigationEnabled) {
+        removeAgentProfile(agentId);
+        releaseDogRoute(life, agentId);
+        delete cameraState.positions[agentId];
+      }
+    };
+  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, invalidate]);
+
+  useFrame((_, delta) => {
+    if (navigationEnabled && root.current) {
+      updateDogBehavior(life, context(), delta);
+      snowTrail(root.current, DOG_ACTIVITY.runSpeed * delta, height / 7);
+      root.current.getWorldQuaternion(life.rotation);
+      cameraState.positions[agentId] = {
+        x: life.position.x,
+        y: life.position.y,
+        z: life.position.z,
+        yaw: life.euler.setFromQuaternion(life.rotation).y,
+      };
+    }
+    mixer.update(delta);
+  });
+
+  return (
+    <group ref={root}>
+      {shadowSize && <BlobShadow size={shadowSize} />}
+      <primitive object={scene} />
+    </group>
+  );
+}

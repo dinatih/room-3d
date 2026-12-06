@@ -245,10 +245,10 @@ def main() -> int:
 
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     packages: List[str] = catalog["packages"]
-    clip_lookup: Dict[str, Tuple[int, int, int, int]] = {}
+    clip_lookup: Dict[str, Tuple[str, int, int, int]] = {}
     for row in catalog["clips"]:
         # [name, pIdx, cIdx, ticks, dur, pkgIdx, off, sz, comp]
-        clip_lookup[row[0]] = (row[5], row[6], row[7], row[8])
+        clip_lookup[row[0]] = (packages[row[5]], row[6], row[7], row[8])
 
     pkg_handles: Dict[str, object] = {}
     rig_meta = catalog["rig"]
@@ -262,11 +262,29 @@ def main() -> int:
     )
     rig = parse_rig(rig_bytes)
 
+    dog_rigs: Dict[str, Sims4Rig] = {}
+    dog_catalog_path = catalog_path.parent / "dog_catalog.json"
+    if dog_catalog_path.is_file():
+        dog_catalog = json.loads(dog_catalog_path.read_text(encoding="utf-8"))
+        dog_packages: List[str] = dog_catalog["packages"]
+        for row in dog_catalog["clips"]:
+            clip_lookup.setdefault(row[0], (dog_packages[row[5]], row[6], row[7], row[8]))
+        for rname, rmeta in dog_catalog.get("rigs", {}).items():
+            rbytes = read_dbpf_blob(
+                pkg_handles,
+                sims4_dir,
+                rmeta["pkg"],
+                rmeta["offset"],
+                rmeta["fileSize"],
+                rmeta["compression"],
+            )
+            dog_rigs[rname] = parse_rig(rbytes)
+
     def read_sim_clip(name: str) -> bytes:
         if name not in clip_lookup:
             raise KeyError(f"Unknown Sims 4 clip: {name}")
-        pkg_idx, off, size, compression = clip_lookup[name]
-        return read_dbpf_blob(pkg_handles, sims4_dir, packages[pkg_idx], off, size, compression)
+        rel_pkg, off, size, compression = clip_lookup[name]
+        return read_dbpf_blob(pkg_handles, sims4_dir, rel_pkg, off, size, compression)
 
     local_translations, tpose_world_rot, _ = build_canonical_mixamo_rest(rig)
     bed_hips_source = "b__Pelvis__"
@@ -350,11 +368,16 @@ def main() -> int:
                     raw_clip = read_sim_clip(clip_name)
                 comparison = req.get("comparison", False)
                 clip_obj = parse_clip(raw_clip, include_events=comparison)
+                target_rig = (
+                    dog_rigs["adRig"] if mode == "adrig"
+                    else dog_rigs["alRig"] if mode == "alrig"
+                    else rig
+                )
                 if comparison:
-                    keep_initial_reference_frame(clip_obj, rig)
+                    keep_initial_reference_frame(clip_obj, target_rig)
 
-                if mode == "aurig":
-                    nbytes = write_aurig_animation_glb(out_path, rig, clip_obj)
+                if mode in ("aurig", "adrig", "alrig"):
+                    nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)
                 elif mode == "mixamo":
                     if clip_name.startswith("a2a_bed_"):
                         # The bed interaction rotates the anatomical pelvis independently of ROOT_bind.
