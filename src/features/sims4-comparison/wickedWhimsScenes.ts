@@ -34,7 +34,7 @@ export function useWickedWhimsLoops(enabled: boolean) {
       if (!response.ok) throw new Error(`Catalogue ${category} · HTTP ${response.status}`);
       const scenes: LocalDuoScene[] = await response.json();
       const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({
-        name: actor.asset, prefix, category, duration: actor.duration, ticks: actor.ticks,
+        name: actor.asset, prefix, category, source: `Mods · ${category}`, duration: actor.duration, ticks: actor.ticks,
       });
       return scenes.filter(scene => scene.actors.length === (category === 'Yoga' ? 1 : 2)).map(scene => ({
         scene,

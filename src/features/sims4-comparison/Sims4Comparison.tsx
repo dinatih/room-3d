@@ -1,3 +1,4 @@
+import { Sims4SourceFilter } from './Sims4SourceFilter';
 import { useWickedWhimsLoops, type LocalDuoScene } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
@@ -514,13 +515,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const catalogState = useSims4Catalog(true);
   const imported = useWickedWhimsLoops(Boolean(debugControls));
   const allDuoLoops = useMemo(() => duoPage ? [...listSims4DuoLoops(catalogState.clips), ...imported.loops] : [], [duoPage, catalogState.clips, imported.loops]);
+  const [duoSource, setDuoSource] = useState('all');
+  const duoSources = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.source))].sort(), [allDuoLoops]);
+  const sourceDuoLoops = useMemo(() => allDuoLoops.filter(loop => duoSource === 'all' || loop.x.source === duoSource), [allDuoLoops, duoSource]);
   const [duoCategory, setDuoCategory] = useState('bed');
-  const duoCategories = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.category))].sort(), [allDuoLoops]);
+  const duoCategories = useMemo(() => [...new Set(sourceDuoLoops.map(loop => loop.x.category))].sort(), [sourceDuoLoops]);
   const duoLoops = useMemo(
-    () => allDuoLoops.filter(loop => duoCategory === 'all' || loop.x.category === duoCategory),
-    [allDuoLoops, duoCategory]
+    () => sourceDuoLoops.filter(loop => duoCategory === 'all' || loop.x.category === duoCategory),
+    [sourceDuoLoops, duoCategory]
   );
-  const selectedLoop = duoLoops.find(loop => loop.x.name === simsAnim);
+  const selectedLoop = allDuoLoops.find(loop => loop.x.name === simsAnim);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
@@ -762,14 +766,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const handleDuoCategory = (category: string) => {
     setDuoCategory(category);
     if (category === 'all' || selectedLoop?.x.category === category) return;
-    const first = allDuoLoops.find(loop => loop.x.category === category);
+    const first = sourceDuoLoops.find(loop => loop.x.category === category);
     if (first) handleDuoSelect(first);
   };
 
   const stepSimsAnim = useCallback(
     (delta: number) => {
       if (duoPage) {
-        if (selectedLoop) handleDuoSelect(duoLoops[(duoLoops.indexOf(selectedLoop) + delta + duoLoops.length) % duoLoops.length]);
+        if (duoLoops.length) {
+          const index = selectedLoop ? duoLoops.indexOf(selectedLoop) : -1;
+          handleDuoSelect(duoLoops[index < 0 ? (delta > 0 ? 0 : duoLoops.length - 1)
+            : (index + delta + duoLoops.length) % duoLoops.length]);
+        }
         return;
       }
       if (sourceMode === 'catalog') {
@@ -1169,8 +1177,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               {duoPage ? (
                 catalogState.error || catalogState.loading
                   ? <span role="status">{catalogState.error ?? 'Chargement des boucles…'}</span>
-                  : <Sims4DuoPicker loops={duoLoops} categories={duoCategories} category={duoCategory}
+                  : <>
+                    <Sims4SourceFilter sources={duoSources} value={duoSource} onChange={source => {
+                      setDuoSource(source);
+                      setDuoCategory('all');
+                    }} />
+                    <Sims4DuoPicker loops={duoLoops} categories={duoCategories} category={duoCategory}
                       activeClip={simsAnim} onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
+                  </>
               ) : <>
               <div className="btn-group btn-group-sm w-100" role="group" aria-label="Source Sims 4">
                 <button

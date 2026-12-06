@@ -1,3 +1,4 @@
+import { Sims4SourceFilter } from './Sims4SourceFilter';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   SIMS4_PREFIX_LABELS,
@@ -28,6 +29,8 @@ export function Sims4CatalogPanel({
 }: Sims4CatalogPanelProps) {
   const { clips, clipNames, categories, prefixCounts, loading, error } = useSims4Catalog(true);
   const [prefix, setPrefix] = useState<Sims4ActorPrefix | 'all'>('a');
+  const [source, setSource] = useState('all');
+  const sources = useMemo(() => [...new Set(clips.map(clip => clip.source))].sort(), [clips]);
   const [category, setCategory] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
@@ -37,10 +40,11 @@ export function Sims4CatalogPanel({
   const activeRowRef = useRef<HTMLButtonElement>(null);
 
   const availableCategories = useMemo(() => {
-    if (prefix === 'all') return categories;
+    if (prefix === 'all' && source === 'all') return categories;
     const counts = new Map<string, number>();
     for (const c of clips) {
-      if (c.prefix !== prefix) continue;
+      if (prefix !== 'all' && c.prefix !== prefix) continue;
+      if (source !== 'all' && c.source !== source) continue;
       if (hideShortPoses && c.ticks <= 5) continue;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
       counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
@@ -48,12 +52,13 @@ export function Sims4CatalogPanel({
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, categories, prefix, hideShortPoses, onlyWithObject, hasObjectForClip]);
+  }, [clips, categories, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip]);
 
   const filtered = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return clips.filter((c) => {
       if (prefix !== 'all' && c.prefix !== prefix) return false;
+      if (source !== 'all' && c.source !== source) return false;
       if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
           resolveSims4DuoPartnerClip(c.name, name => clipNames.has(name)) === c.name) return false;
@@ -65,7 +70,7 @@ export function Sims4CatalogPanel({
       }
       return true;
     });
-  }, [clips, clipNames, prefix, category, hideShortPoses, onlyWithObject, hasObjectForClip, search]);
+  }, [clips, clipNames, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, search]);
 
   useEffect(() => {
     onFilteredClipsChange?.(filtered);
@@ -126,6 +131,11 @@ export function Sims4CatalogPanel({
         ))}
       </div>
 
+      <Sims4SourceFilter sources={sources} value={source} onChange={value => {
+        setSource(value);
+        setCategory('all');
+        setPage(0);
+      }} />
       <div className="row g-2 align-items-center">
         <div className={compact ? 'col-12 col-sm-6' : 'col-12 col-md-5'}>
           <input

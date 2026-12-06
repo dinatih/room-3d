@@ -84,6 +84,7 @@ export interface Sims4ObjectsIndexJson {
 export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o';
 
 export interface Sims4CatalogClip {
+  source: string;
   name: string;
   prefix: Sims4ActorPrefix;
   category: string;

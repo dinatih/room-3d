@@ -15,6 +15,19 @@ export interface Sims4CatalogState {
   error: string | null;
 }
 
+const PACK_SOURCES: Record<string, string> = {
+  EP: 'EA · Extensions',
+  GP: 'EA · Packs de jeu',
+  SP: 'EA · Kits et packs d’objets',
+  FP: 'EA · Packs gratuits',
+};
+
+function getPackageSource(path: string): string {
+  const packType = /(?:^|\/)(EP|GP|SP|FP)\d+(?:\/|$)/i.exec(path)?.[1];
+  if (packType) return PACK_SOURCES[packType.toUpperCase()];
+  return path.startsWith('Data/') ? 'EA · Jeu de base' : 'EA · Autres archives';
+}
+
 let cachedCatalogPromise: Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> | null = null;
 
 function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> {
@@ -33,12 +46,14 @@ function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'
         a2a: 0,
         a2o: 0,
       };
+      const sources = raw.packages.map(getPackageSource);
       const clips: Sims4CatalogClip[] = raw.clips.map((row) => {
         const prefix = raw.prefixes[row[1]] ?? 'a';
         const category = raw.categories[row[2]] ?? 'other';
         prefixCounts[prefix] = (prefixCounts[prefix] ?? 0) + 1;
         return {
           name: row[0],
+          source: sources[row[5]] ?? 'Source inconnue',
           prefix,
           category,
           ticks: row[3],
