@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SIMS4_LARA_DEFAULT_LOOK, sims4LaraLookPath, type Sims4LaraLook } from './sims4Lara';
+import { SIMS4_LUCIA_GLB_PATH } from './sims4Lucia';
 import { SIMS4_CLOTHING_INDEX_PATH, type Sims4ClothingIndexJson } from './sims4Types';
 
 const MORPHS: Record<Sims4LaraLook['morph'], string> = {
@@ -101,6 +102,7 @@ export function Sims4LaraEditor({ look, disabled, onApply, onClose }: {
         <div className="d-flex flex-wrap gap-2">
           <button type="button" className="btn btn-sm btn-success" onClick={() => void apply()}>Appliquer à Lara Sim</button>
           <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setDraft(SIMS4_LARA_DEFAULT_LOOK)}>Rétablir la tenue Lara</button>
+          <button type="button" className="btn btn-sm btn-outline-info" onClick={() => onApply({ ...draft, morph: 'fit' }, SIMS4_LUCIA_GLB_PATH)}>Charger Lucia Sim</button>
         </div>
       </fieldset>
       {saving && <p className="mb-0 mt-2" role="status">Assemblage de Lara Sim…</p>}

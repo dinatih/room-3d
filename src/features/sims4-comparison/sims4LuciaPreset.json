@@ -1,0 +1,16 @@
+{
+  "morph": "fit",
+  "top": "yfTop_EP01SweatshirtCropped_White",
+  "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
+  "shoes": "yfShoes_CanvasHiTop_White",
+  "hair": "yfHair_SDX037PonyTailBaby_DarkBrown",
+  "accessories": [
+    "yfAcc_NecklaceSDX037Scarf_SolidRed",
+    "yfAcc_EarringsSCD001Hoop_SolidGold",
+    "yuAcc_WristRightEF12BraceletChainLarge_gold"
+  ],
+  "makeup": [
+    "yfMakeupEyeColor_DarkBrown",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_DarkBrown"
+  ]
+}
