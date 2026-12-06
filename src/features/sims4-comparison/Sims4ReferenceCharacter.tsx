@@ -62,7 +62,7 @@ export interface Sims4PoseSample {
 
 export interface Sims4ReferenceCharacterProps {
   glbPath?: string;
-  studioSkin?: 'native' | 'mannequin';
+  studioSkin?: 'native' | 'mannequin' | 'astra';
   studioHeightCm?: number;
   redMannequin?: boolean;
   animationName: string | null;

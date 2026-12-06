@@ -1001,9 +1001,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
-  const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'native' | 'mannequin') => {
-    const studioSkin = selection === 'native' || selection === 'mannequin' ? selection : undefined;
-    const studioModel = studioSkin && CHARACTERS.find(model => model.id === studioSkin)!;
+  const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'native' | 'mannequin' | 'astra') => {
+    const studioSkin = selection === 'native' || selection === 'mannequin' || selection === 'astra' ? selection : undefined;
+    const studioModel = studioSkin === 'astra' ? LARA_ASTRA : studioSkin && CHARACTERS.find(model => model.id === studioSkin)!;
+    const studioTitle = studioSkin === 'astra' ? 'Lara GPT · auRig'
+      : studioSkin === 'native' ? 'Lara Native · auRig' : 'Mannequin Studio · auRig';
     const isLara = selection === 'lara';
     const variant = typeof selection === 'string' ? SIMS4_REAL_VARIANTS[0] : selection;
     const variantHeightCm = isLara ? SIMS4_LARA_HEIGHT_CM : restHeightCm * variant.heightRatio;
@@ -1015,7 +1017,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     return (
       <ComparisonCard
         key={typeof selection === 'string' ? selection : variant.id}
-        title={studioSkin ? (studioSkin === 'native' ? 'Lara Native · auRig' : 'Mannequin Studio · auRig') : isLara ? "Sims 4 · Lara Sim" : variant.title}
+        title={studioSkin ? studioTitle : isLara ? 'Sims 4 · Lara Sim' : variant.title}
         badge={isLara || studioSkin ? "auRig" : variant.badge}
         badgeClass={isLara || studioSkin ? undefined : variant.badgeClass}
         footer={studioModel ? `${studioModel.height} cm · proportions Studio` : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
@@ -1579,6 +1581,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             {!duoPage && renderRealVariant('lara')}
             {renderRealVariant('native')}
             {renderRealVariant('mannequin')}
+            {renderRealVariant('astra')}
 
             <ComparisonCard
               title={`Studio · ${projectChar.name}`}
