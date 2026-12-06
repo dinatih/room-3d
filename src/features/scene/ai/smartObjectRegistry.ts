@@ -53,6 +53,9 @@ const floorCenters: Record<HomeRoom, [number, number, number]> = {
   living: [ROOM_W / 2, 0, ROOM_D / 2], bathroom: [bathX, 0, (BATH_NORTH_WALL + diagonalZ(bathX)) / 2],
   corridor: [corridorX, 0, (CORRIDOR_NORTH_WALL + diagonalZ(corridorX)) / 2], garden: BATHTUB.position,
 };
+const BED_SEAT_EDGE = (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2;
+const BED_SEAT_TRANSITIONS = { entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' };
+
 export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   ...Object.fromEntries(Object.values(HOME_TASKS).filter(task => task.slotId === 'sweep').map(task => [task.objectId, {
     id: task.objectId, name: task.label, category: 'hygiene', position: floorCenters[task.room],
@@ -84,17 +87,18 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     category: 'bed',
     itemId: 'bed-double',
     slots: [
-      ...[1, -1].map((side, i) => ({
-        slotId: `seat-${i === 0 ? 'north' : 'south'}`,
-        name: `S'asseoir au bord libre (${i === 0 ? 'Nord' : 'Sud'})`,
+      ...['north', 'middle', 'south'].map((side, index) => ({
+        slotId: `seat-${side}`,
+        name: `S’asseoir au bord libre (${['Nord', 'Milieu', 'Sud'][index]})`,
         relative: true,
-        offset: [side * BED_FRAME_LENGTH / 4, 0, BED_FRAME_WIDTH + HUMAN_BODY_RADIUS] as [number, number, number],
+        offset: [(1 - index) * BED_FRAME_LENGTH / 3, 0, 0] as [number, number, number],
+        ...BED_SEAT_TRANSITIONS,
         animationsRandom: 'seated-front',
       })),
       ...Array.from({ length: 3 }, (_, i) => ({
         slotId: `lie-down-length-${i + 1}`,
         name: `Dormir dans la longueur (${['Gauche', 'Milieu', 'Droite'][i]})`,
-        excludes: ['seat-north', 'seat-south'],
+        excludes: ['seat-north', 'seat-middle', 'seat-south'],
         relative: true,
         offset: [0, 45, 2 * BED_FRAME_WIDTH * (i - 1) / 3] as [number, number, number],
         approachOffset: [-BED_FRAME_LENGTH / 2 - HUMAN_BODY_RADIUS, 0, 2 * BED_FRAME_WIDTH * (i - 1) / 3] as [number, number, number],
@@ -114,21 +118,24 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-north',
         name: 'S\'asseoir (Nord)',
-        offset: [71.5, 0, 16],
+        offset: [71.5, 0, BED_SEAT_EDGE],
+        ...BED_SEAT_TRANSITIONS,
         approachOffset: [71.5, 0, 40 + HUMAN_BODY_RADIUS],
         animationsRandom: 'seated-front',
       },
       {
         slotId: 'seat-middle',
         name: 'S\'asseoir (Milieu)',
-        offset: [1.5, 0, 16],
+        offset: [1.5, 0, BED_SEAT_EDGE],
+        ...BED_SEAT_TRANSITIONS,
         approachOffset: [1.5, 0, 40 + HUMAN_BODY_RADIUS],
         animationsRandom: 'seated-front',
       },
       {
         slotId: 'seat-south',
         name: 'S\'asseoir (Sud)',
-        offset: [-68.5, 0, 16],
+        offset: [-68.5, 0, BED_SEAT_EDGE],
+        ...BED_SEAT_TRANSITIONS,
         approachOffset: [-68.5, 0, 40 + HUMAN_BODY_RADIUS],
         animationsRandom: 'seated-front',
       },
@@ -154,7 +161,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-north',
         name: 'S\'asseoir (Nord)',
-        offset: [70, 0, -15],
+        offset: [70, 0, -BED_SEAT_EDGE],
+        ...BED_SEAT_TRANSITIONS,
         approachOffset: [70, 0, -40 - HUMAN_BODY_RADIUS],
         rotY: Math.PI,
         animationsRandom: 'seated-front',
@@ -162,7 +170,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-middle',
         name: 'S\'asseoir (Milieu)',
-        offset: [0, 0, -15],
+        offset: [0, 0, -BED_SEAT_EDGE],
+        ...BED_SEAT_TRANSITIONS,
         approachOffset: [0, 0, -40 - HUMAN_BODY_RADIUS],
         rotY: Math.PI,
         animationsRandom: 'seated-front',
@@ -170,14 +179,15 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-south',
         name: 'S\'asseoir (Sud)',
-        offset: [-70, 0, -15],
+        offset: [-70, 0, -BED_SEAT_EDGE],
+        ...BED_SEAT_TRANSITIONS,
         approachOffset: [0, 0, -40 - HUMAN_BODY_RADIUS],
         rotY: Math.PI,
         animationsRandom: 'seated-front',
       },
       {
         slotId: 'lie-down',
-        excludes: ['seat-north', 'seat-middle'],
+        excludes: ['seat-north', 'seat-middle', 'seat-south'],
         name: 'Dormir couché',
         offset: [0, 45, 0],
         approachOffset: [0, 0, -40 - HUMAN_BODY_RADIUS],
@@ -1546,10 +1556,10 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
     const bedSeat = objectId === 'bed-double' && slot.slotId.startsWith('seat-');
     const bedSide = positionState['bed-position']?.idx === 1 ? -1 : 1;
     const localOffset = bedSeat
-      ? [slot.offset![0], 0, bedSide * (BED_FRAME_WIDTH + HUMAN_BODY_RADIUS)]
+      ? [slot.offset![0], 0, bedSide * (BED_FRAME_WIDTH / 2 + BED_SEAT_EDGE)]
       : slot.offset || [0, 0, 0];
     const localApproach = bedSeat
-      ? [localOffset[0], 0, localOffset[2] + bedSide * HUMAN_BODY_RADIUS]
+      ? [localOffset[0], 0, bedSide * (BED_FRAME_WIDTH + HUMAN_BODY_RADIUS)]
       : slot.approachOffset;
 
     const ox = localOffset[0];

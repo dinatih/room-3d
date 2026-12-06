@@ -13,7 +13,7 @@ const WORKTOP_TOOL_CLEARANCE = 2;
 
 type Inspect = (source: Vector3 | null, target: Vector3) => void;
 
-export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3D) {
+export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3D, model: string) {
   function bone(name: string) {
     const node = rig.getObjectByName(name);
     if (!node) throw new Error(`Repère de contact auRig introuvable : ${name}`);
@@ -52,11 +52,11 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
   const sample = (part: typeof right) => part.point.localToWorld(point.copy(part.localPoint));
 
   function frame(settings: FurnitureContacts, contact: FurnitureContact, clip: string) {
-    const object = world.getObjectByName(FURNITURE_ANCHORS[contact]);
+    const object = contact === 'seat' ? undefined : world.getObjectByName(FURNITURE_ANCHORS[contact]);
     if (!object) return;
     object.getWorldPosition(origin);
     object.getWorldQuaternion(anchorRotation);
-    offset.fromArray(furnitureOffset(settings, contact, clip)).applyQuaternion(anchorRotation);
+    offset.fromArray(furnitureOffset(settings, contact, clip, model)).applyQuaternion(anchorRotation);
     return object;
   }
 
@@ -87,7 +87,7 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
       body.position.sub(applied);
       applied.set(0, 0, 0);
     },
-    apply(action: AnimationAction, settings: FurnitureContacts, inspect?: Inspect) {
+    apply(action: AnimationAction, settings: FurnitureContacts, inspect?: Inspect, seated = 0) {
       const clip = action.getClip().name;
       const duration = action.getClip().duration;
       const progress = MathUtils.clamp(action.time / duration, 0, 1);
@@ -98,6 +98,20 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
       const report = (type: FurnitureContact, source: Vector3 | null) => {
         if (inspect && settings.target === type) inspect(source, goal);
       };
+      if (seated > 0) {
+        offset.fromArray(furnitureOffset(settings, 'seat', clip, model)).applyQuaternion(body.quaternion).multiplyScalar(seated);
+        const pelvis = rig.getObjectByName('b__Pelvis__') ?? spine;
+        goal.copy(pelvis.getWorldPosition(point)).add(offset);
+        report('seat', point);
+        if (settings.ik) {
+          applied.copy(offset);
+          body.position.add(applied);
+          for (const foot of feet) {
+            sample(foot);
+            if (point.y < 0) reach(foot, goal.copy(point).setY(0), Math.min(seated, animationWeight));
+          }
+        }
+      }
       if (inspect && anchor(settings.target)) {
         goal.copy(origin).add(offset);
         report(settings.target, null);

@@ -1,0 +1,63 @@
+import { Vector3, type Object3D } from 'three';
+import type { AgentInstruction } from '../ai/aiTypes';
+import { getSmartObject } from '../ai/smartObjectRegistry';
+import { OccupancyManager } from '../ai/occupancyManager';
+import { furnitureObstacles, hasAgentProfile } from '../ai/navigation/obstacles';
+import { isPostureTransitionFree } from '../ai/navigation/service';
+import { CHAIR_SEAT_HEIGHT } from '../simsDining';
+import { positionState } from '../positionState';
+import { SOFA_CUSHION_TOP } from './simsFurnitureContacts';
+import type { StudioSimId } from './simsProfiles';
+
+export const WEST_SOFA = 'sofa-garden-west';
+export const EAST_SOFA = 'sofa-garden-east';
+export const GARDEN_SOFA_SEAT_Y = 40;
+export const SIMS_SEAT_IDLE = 'a2o_seated_posture_female_x';
+const BED_IDS = ['bed-west', 'bed-east', 'bed-double'];
+const REST_SECONDS = 12;
+
+export const bedSeatObjects = () => BED_IDS;
+const isBench = (object: string) => object === WEST_SOFA || object === EAST_SOFA || BED_IDS.includes(object);
+export const isRestSeat = (step: AgentInstruction) => step.type === 'USE_OBJECT' && isBench(step.smartObjectId ?? '') && !!step.slotId?.startsWith('seat-');
+
+export function freeSimsSeats(actor: StudioSimId, objects: string[]) {
+  return objects.flatMap(id => {
+    const object = getSmartObject(id);
+    if (!object || !OccupancyManager.canUseObject(id, actor)
+      || ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === id)) return [];
+    return object.slots.flatMap(slot => {
+      if (!slot.slotId.startsWith('seat-') || !slot.offset || !slot.approachOffset || OccupancyManager.isSlotOccupied(id, slot.slotId, actor)) return [];
+      if (hasAgentProfile(actor) && !isPostureTransitionFree(actor,
+        { x: slot.approachOffset[0], z: slot.approachOffset[2] }, { x: slot.offset[0], z: slot.offset[2] }, id)) return [];
+      return [{ id, slot: slot.slotId, approach: slot.approachOffset }];
+    });
+  });
+}
+
+export function restRoute(actor: StudioSimId, onBed?: boolean, from?: { x: number; z: number }): AgentInstruction[] {
+  const seats = freeSimsSeats(actor, onBed === undefined ? [WEST_SOFA, ...bedSeatObjects()] : onBed ? bedSeatObjects() : [WEST_SOFA]);
+  if (from) {
+    const distance = ({ approach }: typeof seats[number]) => Math.hypot(approach[0] - from.x, approach[2] - from.z);
+    seats.sort((a, b) => distance(a) - distance(b));
+  }
+  const place = seats[0];
+  if (!place) return [];
+  return [{ type: 'USE_OBJECT', smartObjectId: place.id, slotId: place.slot, animation: SIMS_SEAT_IDLE,
+    duration: REST_SECONDS, repeatCount: 1, skipWhenUnavailable: true }];
+}
+
+export function uprightSupport(world: Object3D, scenario: AgentInstruction[], scale: number) {
+  const step = scenario.find(isRestSeat);
+  if (!step?.smartObjectId) return;
+  const slot = getSmartObject(step.smartObjectId)?.slots.find(slot => slot.slotId === step.slotId);
+  if (!slot?.offset || !slot.approachOffset) throw new Error(`Repère d’assise manquant · ${step.smartObjectId}/${step.slotId}`);
+  const bed = step.smartObjectId === 'bed-double'
+    ? (positionState['bed-position']?.idx === 1 ? 'bed-west' : 'bed-east')
+    : step.smartObjectId;
+  const surface = bed === 'bed-west' ? 'BedWestSleepSurface' : bed === 'bed-east' ? 'BedEastSleepSurface' : undefined;
+  const y = surface ? world.getObjectByName(surface)?.getWorldPosition(new Vector3()).y
+    : step.smartObjectId === WEST_SOFA ? GARDEN_SOFA_SEAT_Y : SOFA_CUSHION_TOP;
+  if (y === undefined) throw new Error(`Surface d’assise manquante · ${surface}`);
+  return { travel: Math.hypot(slot.approachOffset[0] - slot.offset[0], slot.approachOffset[2] - slot.offset[2]),
+    rise: y - CHAIR_SEAT_HEIGHT * scale / 100 };
+}

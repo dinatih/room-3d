@@ -10,12 +10,13 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { SIMS_TABLE_IDS, type SimsTableId } from '../simsDining';
 import { hugPartnerTransform, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
-import { isSimsDuo, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
+import { isSimsDuo, type SimsCommandRequest, type SimsDuoKind, type SimsVenue } from './simsaCommands';
 import { preferredTableSeat, startSimsMeal, tableRoute, type MealProgress, type TableSeat } from './simsaLife';
 import type { MealProps } from './SimsaMealProps';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import type { SimsHousehold } from './simsHousehold';
 import type { createSimsRelationships } from './simsRelationships';
+import { bedSeatObjects, EAST_SOFA, freeSimsSeats, WEST_SOFA } from './simsSeating';
 
 type Place = { route: AgentInstruction[]; seat?: TableSeat; table?: SimsTableId; arrived: boolean; played: boolean; left: boolean };
 export type SimsDuoScene = {
@@ -86,7 +87,21 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     return true;
   };
   const release = (id: StudioSimId, place: Place) => {
-    if (place.seat && place.table) OccupancyManager.releaseSlot(place.table, place.seat, id);
+    const step = place.route[0];
+    if (step.smartObjectId && step.slotId) OccupancyManager.releaseSlot(step.smartObjectId, step.slotId, id);
+  };
+  const sitOnFurniture = (venue: SimsVenue, participants: StudioSimId[]) => {
+    const objects = venue === 'beds' ? bedSeatObjects() : [WEST_SOFA, EAST_SOFA];
+    const used = new Set<string>();
+    const places: Pick<Place, 'route'>[] = [];
+    for (const [index, actor] of participants.entries()) {
+      const place = freeSimsSeats(actor, objects).find(place => !used.has(`${place.id}:${place.slot}`));
+      if (!place) return;
+      used.add(`${place.id}:${place.slot}`);
+      places.push({ route: [{ type: 'USE_OBJECT', smartObjectId: place.id, slotId: place.slot, waitForAnimation: true,
+        animation: SIMS4_HOUSEHOLD[index === 0 ? 'tableTalk' : 'tableListen'][0], skipWhenUnavailable: true, repeatCount: 1 }] });
+    }
+    return places;
   };
   const hasIncomingRequest = (id: StudioSimId) => [...actors].some(([actor, member]) => {
     const request = member.request();
@@ -120,12 +135,14 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     const participants = [host, ...guests];
     const placement = kind === 'hug'
       ? gardenRoutes(host, guests[0], leader.position(), actors.get(guests[0])!.position(), hug)?.map(route => ({ route, seat: undefined, table: undefined }))
+      : kind === 'groupTable' && request?.venue && request.venue !== 'tables' ? sitOnFurniture(request.venue, participants)
       : sit(kind, participants);
     if (!placement) return false;
     const places = new Map<StudioSimId, Place>();
     for (const [index, actor] of participants.entries()) {
       const place = placement[index];
-      if (place.table && !OccupancyManager.claimSlot(place.table, place.seat!, actor)) {
+      const step = place.route[0];
+      if (step.smartObjectId && step.slotId && !OccupancyManager.claimSlot(step.smartObjectId, step.slotId, actor)) {
         for (const [id, reserved] of places) release(id, reserved);
         return false;
       }
@@ -239,7 +256,7 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
       const place = scene.places.get(id)!;
       if (place.left || !interacting || animation !== place.route[place.route.length - 1].animation) return;
       place.arrived = true;
-      return { time: scene.aborted ? null : scene.time, seat: place.seat,
+      return { time: scene.aborted ? null : scene.time, seated: scene.kind !== 'hug',
         played() { place.played = true; },
         get complete() { return scene!.aborted || [...scene!.places.values()].every(item => item.played); },
       };

@@ -4,7 +4,7 @@ import { homeDirt, type HomeDirt, type HomeRoom } from './lifeHousekeeping';
 
 // Keep these objects stable: controllers hold references to their character's life.
 export const characterLives = Object.fromEntries(LIFE_CHARACTER_IDS.map(id => [id, createLife(id)])) as Record<LifeCharacterId, ReturnType<typeof createLife>>;
-export const simulationClock = { minutes: 0 };
+export const simulationClock = { minutes: 0, restoreRevision: 0 };
 
 export type LifeSnapshot = Pick<ReturnType<typeof createLife>, 'needs' | 'elapsedSeconds' | 'pajamas'> & { activity: string; reason: string; room: HomeRoom;
   current?: { status: string; animation: string; smartObjectId?: string; slotId?: string; animationRequest?: string } };
@@ -37,6 +37,12 @@ export function advanceToTime(minute: number) {
   const current = (8 * 60 + simulationClock.minutes) % (24 * 60);
   if (minute === Math.floor(current)) return;
   updateSimulationClock(simulationClock.minutes + (minute - current + 24 * 60) % (24 * 60));
+}
+
+export function restoreSimulationClock(minutes: number) {
+  if (!Number.isFinite(minutes) || minutes < 0) throw new Error('Invalid simulation time');
+  simulationClock.restoreRevision++;
+  updateSimulationClock(minutes);
 }
 
 function updateSimulationClock(minutes: number) {

@@ -64,7 +64,7 @@ import { HornetControls } from './HornetControls';
 import { PaperPlane, type PlaneModelKey, type PlaneViewMode } from '@features/scene/PaperPlane';
 import { AutopilotPlane }             from '@features/scene/AutopilotPlane';
 import { LandingStrips }              from '@features/scene/LandingStrips';
-import { useSceneStore }              from '@features/scene/store/useSceneStore';
+import { getSceneActionValue, useSceneStore } from '@features/scene/store/useSceneStore';
 import type { LayerState } from './sidepanel/types';
 import { HDRI_LIST, getHdriById }  from '@features/scene/hdriConfig';
 import { resetAppIdle, useAppIdle }    from './idleState';
@@ -72,7 +72,9 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole, appLog }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands } from './character/simsaCommands';
+import type { SimsActor, SimsCommand, SimsCommandPhase, SimsCommands, SimsVenue } from './character/simsaCommands';
+import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
+import { restoreSimulationClock, simulationClock } from './ai/laraLifeStore';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
@@ -107,6 +109,7 @@ import { HomeAssistantModal, HomeAssistantModalButton } from '../home-assistant/
 import { useHomeAssistant } from '../home-assistant/connection';
 
 const CEILING_CAMERA_POS: [number, number, number] = [ROOM_W / 2, WALL_H, ROOM_D / 2];
+const SIMS_REPLAY_DOORS = ['entryDoor', 'livingDoor', 'bathroomDoor', 'showerDoor', 'eastGlassDoor', 'glassDoorV2LeftOpen'];
 const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H - 6, ROOM_D / 2];
 
 // The inventory pulls in a second R3F canvas, its GLTF loaders and a large
@@ -592,6 +595,29 @@ export function Studio() {
   }, []);
   const [simsNeeds, setSimsNeeds] = useState<Partial<Record<StudioSimId, Needs>>>({});
   const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
+  const [checkpoint] = useState(() => createSimsDayCheckpoint(window.localStorage, () => simulationClock.minutes, {
+    read: () => Object.fromEntries(SIMS_REPLAY_DOORS.map(door => [door, Boolean(getSceneActionValue(door))])),
+    restore: states => {
+      for (const door of SIMS_REPLAY_DOORS) {
+        if (typeof states[door] === 'boolean' && states[door] !== Boolean(getSceneActionValue(door))) {
+          useSceneStore.getState().triggerAction(door, states[door]);
+        }
+      }
+    },
+  }));
+  const [replayEpoch, setReplayEpoch] = useState(0);
+  const restoredClock = useRef(false);
+  useLayoutEffect(() => {
+    if (!showSimsa || restoredClock.current) return;
+    restoredClock.current = true;
+    const savedTime = checkpoint.resume();
+    if (savedTime !== undefined) restoreSimulationClock(savedTime);
+  }, [showSimsa, checkpoint]);
+  useEffect(() => {
+    if (!showSimsa) return;
+    window.addEventListener('pagehide', checkpoint.autoSave);
+    return () => window.removeEventListener('pagehide', checkpoint.autoSave);
+  }, [showSimsa, checkpoint]);
   const [householdState, setHouseholdState] = useState(() => loadSimsHousehold(window.localStorage));
   const [simsHousehold] = useState(() => createSimsHousehold(setHouseholdState, window.localStorage));
   const [simsRelations, setSimsRelations] = useState<SimsRelations>({});
@@ -609,12 +635,12 @@ export function Studio() {
       return { ...current, [actor]: { ...request, phase } };
     });
   }, []);
-  const requestSimsCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[]) => {
+  const requestSimsCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue) => {
     const id = ++commandSerial.current;
     setSimsCommands(current => {
       const existing = current[actor];
       if (existing?.phase === 'running' || existing?.phase === 'cancelling') return current;
-      return { ...current, [actor]: { command, partner, guests, id, phase: 'waiting' } };
+      return { ...current, [actor]: { command, partner, guests, venue, id, phase: 'waiting' } };
     });
   };
   const cancelSimsCommand = (actor: StudioSimId) => {
@@ -630,6 +656,14 @@ export function Studio() {
   const [furnitureContacts, setFurnitureContacts] = useState<FurnitureContacts>(initialFurnitureContacts);
   useEffect(() => saveFurnitureContacts(furnitureContacts.calibrations), [furnitureContacts.calibrations]);
   const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
+  const applySimsCheckpoint = (minutes: number | undefined) => {
+    if (minutes === undefined) return;
+    restoreSimulationClock(minutes);
+    setSimsCommands({});
+    setHugPending(false);
+    setFurnitureContacts(current => ({ ...current, paused: false }));
+    setReplayEpoch(epoch => epoch + 1);
+  };
   const updateSimsaStatus = useCallback((status: SimsaStatus) => {
     setSimsaStatus(status);
     if (status === 'hugging' || status === 'loading') setHugPending(false);
@@ -1182,10 +1216,10 @@ export function Studio() {
           </CategoryLayerGroup>
           {showSimsa && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsDiningPlacement /><Simsa laraPath={laraSim.path} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} /></Suspense>
-              {EXTRA_SIMS.map(actor => <Suspense key={actor.id} fallback={null}>
+              <Suspense fallback={null}><SimsDiningPlacement /><Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugRequest={hugPending ? hugRequest : null} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommands} onCommandPhase={updateCommandPhase} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} /></Suspense>
+              {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
                 <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : actor.model} furnitureContacts={furnitureContacts} command={simsCommands[actor.id]}
-                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} />
+                  onCommandPhase={updateCommandPhase} onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} />
               </Suspense>)}
             </CategoryLayerGroup>
           )}
@@ -1509,6 +1543,8 @@ export function Studio() {
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
             needs={simsNeeds} commands={simsCommands} household={householdState} onRestock={simsHousehold.restock} relations={simsRelations}
             onCommand={requestSimsCommand} onCancelCommand={cancelSimsCommand}
+            checkpoint={checkpoint} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
+            onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onHug={() => {
             if (hugPending) {
               setHugPending(false);

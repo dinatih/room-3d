@@ -2,6 +2,7 @@ import type { AnimationAction } from 'three';
 
 export const FURNITURE_CONTACTS = {
   sofa: 'Dos · canapé Est',
+  seat: 'Assise · canapé ou lit',
   bath: 'Pieds · baignoire',
   counter: 'Main · plan de travail',
   fridge: 'Poignée · frigo',
@@ -12,11 +13,12 @@ export const FURNITURE_CONTACTS = {
 export type FurnitureContact = keyof typeof FURNITURE_CONTACTS;
 export const FURNITURE_ANCHORS: Record<FurnitureContact, string> = {
   sofa: 'SimsEastSofaSupport', bath: 'SimsBathFloor', counter: 'SimsWorktop',
-  fridge: 'FridgeDoorGrip', oven: 'SimsOvenGrip', sink: 'SimsKitchenSink', shower: 'SimsShowerFloor',
+  fridge: 'FridgeDoorGrip', oven: 'SimsOvenGrip', sink: 'SimsKitchenSink', shower: 'SimsShowerFloor', seat: '',
 };
 type Offset = [number, number, number];
 type Offsets = Partial<Record<FurnitureContact, Offset>>;
-type Calibrations = { furniture: Offsets; animations: Record<string, Offsets> };
+type ModelOffsets = { furniture: Offsets; animations: Record<string, Offsets> };
+type Calibrations = ModelOffsets & { models: Record<string, ModelOffsets> };
 export type FurnitureContacts = {
   target: FurnitureContact;
   show: boolean;
@@ -40,13 +42,15 @@ function readOffsets(value: unknown): Offsets {
 }
 
 export function initialFurnitureContacts(): FurnitureContacts {
-  const empty = { furniture: {}, animations: {} };
+  const empty = { furniture: {}, animations: {}, models: {} };
   const defaults: FurnitureContacts = { target: 'sofa', show: false, paused: false, ik: true, calibrations: empty };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Calibrations> | null;
     if (!saved) return defaults;
-    return { ...defaults, calibrations: { furniture: readOffsets(saved.furniture),
-      animations: Object.fromEntries(Object.entries(saved.animations ?? {}).map(([clip, offsets]) => [clip, readOffsets(offsets)])) } };
+    const read = (scope: Partial<ModelOffsets>) => ({ furniture: readOffsets(scope.furniture),
+      animations: Object.fromEntries(Object.entries(scope.animations ?? {}).map(([clip, offsets]) => [clip, readOffsets(offsets)])) });
+    return { ...defaults, calibrations: { ...read(saved),
+      models: Object.fromEntries(Object.entries(saved.models ?? {}).map(([model, offsets]) => [model, read(offsets)])) } };
   } catch (error) {
     if (!(error instanceof SyntaxError || error instanceof DOMException)) throw error;
     return defaults;
@@ -58,20 +62,23 @@ export function saveFurnitureContacts(calibrations: Calibrations) {
   catch (error) { if (!(error instanceof DOMException)) throw error; }
 }
 
-export function furnitureOffset({ calibrations }: FurnitureContacts, contact: FurnitureContact, clip?: string): Readonly<Offset> {
-  return (clip ? calibrations.animations[clip]?.[contact] : undefined) ?? calibrations.furniture[contact] ?? ZERO;
+export function furnitureOffset({ calibrations }: FurnitureContacts, contact: FurnitureContact, clip?: string, model?: string): Readonly<Offset> {
+  const specific = model ? calibrations.models[model] : undefined;
+  return (clip ? specific?.animations[clip]?.[contact] : undefined) ?? specific?.furniture[contact]
+    ?? (clip ? calibrations.animations[clip]?.[contact] : undefined) ?? calibrations.furniture[contact] ?? ZERO;
 }
 
-export function editFurnitureOffset(settings: FurnitureContacts, clip: string | undefined, offset?: Offset): FurnitureContacts {
+export function editFurnitureOffset(settings: FurnitureContacts, clip: string | undefined, offset?: Offset, model?: string): FurnitureContacts {
   const { target, calibrations } = settings;
-  const offsets = { ...(clip ? calibrations.animations[clip] : calibrations.furniture) };
+  const scope = model ? calibrations.models[model] ?? { furniture: {}, animations: {} } : calibrations;
+  const offsets = { ...(clip ? scope.animations[clip] : scope.furniture) };
   if (offset) offsets[target] = offset;
   else delete offsets[target];
-  if (!clip) return { ...settings, calibrations: { ...calibrations, furniture: offsets } };
-  const animations = { ...calibrations.animations };
-  if (Object.keys(offsets).length) animations[clip] = offsets;
-  else delete animations[clip];
-  return { ...settings, calibrations: { ...calibrations, animations } };
+  const updated = { furniture: clip ? scope.furniture : offsets, animations: { ...scope.animations } };
+  if (clip && Object.keys(offsets).length) updated.animations[clip] = offsets;
+  else if (clip) delete updated.animations[clip];
+  return { ...settings, calibrations: model ? { ...calibrations, models: { ...calibrations.models, [model]: updated } }
+    : { ...calibrations, ...updated } };
 }
 
 // Navigation enters from the front. The lounge pose turns so the head rests toward

@@ -26,7 +26,14 @@ function fixture(tableReserved = () => false, onRelations = () => {}) {
     } },
     '../simsDining': dining,
     './simsProfiles': profiles,
-    '../../sims4-comparison/sims4Hug': {}, '../../sims4-comparison/sims4HouseholdAnimations': {},
+    '../../sims4-comparison/sims4Hug': {}, '../../sims4-comparison/sims4HouseholdAnimations': {
+      SIMS4_HOUSEHOLD: { tableTalk: ['tableTalk'], tableListen: ['tableListen'] },
+    },
+    './simsSeating': {
+      bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
+      freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
+        Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}` }))),
+    },
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
     './simsaLife': {
       preferredTableSeat: actor => actor === 'simsa' || actor === 'sims-native' ? 'south' : 'north',
@@ -76,13 +83,23 @@ it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim',
   assert.equal(scenes.startMeal('lara-sim', true), undefined);
 });
 
-it('sélectionne seulement les deux invités demandés pour une discussion à trois', () => {
+it('sélectionne deux invités et trois places sur le même lit', () => {
   const { scenes, seats } = fixture();
-  const request = { id: 1, command: 'groupTable', phase: 'waiting', guests: ['lara-sim', 'sims-mannequin'] };
+  const request = { id: 1, command: 'groupTable', phase: 'waiting', guests: ['lara-sim', 'sims-mannequin'], venue: 'beds' };
   ids.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
   assert(scenes.invite('simsa', 'groupTable', {}, request));
   assert.deepEqual([...scenes.current.places.keys()], ['simsa', ...request.guests]);
   assert.equal(seats.size, 3);
+  assert([...seats.keys()].every(slot => slot.startsWith('bed-west:')));
+});
+
+it('répartit quatre Sims sur les deux canapés du jardin', () => {
+  const { scenes, seats } = fixture();
+  const request = { id: 1, command: 'groupTable', phase: 'waiting', venue: 'sofas' };
+  ids.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
+  assert(scenes.invite('simsa', 'groupTable', {}, request));
+  assert.equal(seats.size, 4);
+  assert.deepEqual(new Set([...seats.keys()].map(slot => slot.split(':')[0])), new Set(['sofa-garden-west', 'sofa-garden-east']));
 });
 
 it('privilégie une affinité durable et alterne après une rencontre récente', () => {

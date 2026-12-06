@@ -135,13 +135,17 @@ export function Weather() {
   const noiseTexture = useMemo(createCloudNoise, []);
   useEffect(() => () => noiseTexture.dispose(), [noiseTexture]);
   const previousMinutes = useRef(simulationClock.minutes);
+  const previousRestore = useRef(simulationClock.restoreRevision);
   const material = useRef<ShaderMaterial>(null!);
   const uniforms = useMemo(() => ({ cloudNoise: { value: noiseTexture }, offset: { value: new Vector2(...weatherRuntime.offset) }, coverage: { value: 0 }, tint: { value: new Color() } }), [noiseTexture]);
   useFrame((_, delta) => {
     const state = useWeather.getState();
     const minutes = simulationClock.minutes;
-    const elapsed = minutes - previousMinutes.current;
+    const restored = previousRestore.current !== simulationClock.restoreRevision;
+    const elapsed = restored ? 0 : minutes - previousMinutes.current;
     previousMinutes.current = minutes;
+    previousRestore.current = simulationClock.restoreRevision;
+    if (restored) weatherRuntime.transition = null;
     if (state.automatic) {
       weatherRuntime.transition ??= { at: minutes, weather: state };
       const elapsed = Math.max(0, minutes - weatherRuntime.transition.at);

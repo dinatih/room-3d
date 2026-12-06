@@ -4,10 +4,10 @@ import type { DomesticStatus } from './simsaDomestic';
 import type { HygieneStatus } from './simsaHygiene';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import type { SimsDuoScene } from './simsDuoScenes';
-import { SIMS_TABLE, SIMS_TABLES } from '../simsDining';
+import { isSimsTable, SIMS_TABLE, SIMS_TABLES } from '../simsDining';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
-  | 'meeting' | 'meeting-blocked' | 'hugging' | DomesticStatus | HygieneStatus;
+  | 'meeting' | 'meeting-blocked' | 'hugging' | 'socialTalk' | 'socialListen' | DomesticStatus | HygieneStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
 export type SimsNextActivity = { label: string; tentative?: boolean };
 export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean; next?: SimsNextActivity };
@@ -40,6 +40,8 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   eat: 'Mange à table',
   tableTalk: 'Discute à table',
   tableListen: 'Écoute à table',
+  socialTalk: 'Discute avec le groupe',
+  socialListen: 'Écoute le groupe',
   bath: 'Prend un bain',
   cleanSink: 'Nettoie l’évier ou le lavabo',
   cleanBasin: 'Nettoie le lavabo',
@@ -69,6 +71,8 @@ export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIM
 export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
+  const venue = scene.request?.venue;
+  if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
   const atTable = scene.kind !== 'hug';
   const table = scene.places.get(id)?.table ?? SIMS_TABLE;
   return { reason: `Attend ${partners.join(', ')}${atTable ? ' à table' : ' au jardin'}`,
@@ -91,6 +95,9 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
   if (status === 'waiting' && agent.getStatus() === 'INTERACTING' && object) return { status: 'working', reason: object.label, object };
   if (status === 'waiting') return { status, reason: 'Pause entre deux activités' };
   if (status === 'blocked') return { status, reason: 'Trajet sans progression' };
+  if (object && !isSimsTable(object.id) && (status === 'tableTalk' || status === 'tableListen')) {
+    return { status: status === 'tableTalk' ? 'socialTalk' : 'socialListen', object };
+  }
   return object ? { status, object } : { status };
 }
 

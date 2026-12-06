@@ -5,7 +5,17 @@ const { load } = require('../support/load-ts.cjs');
 const settingsModule = require('../../src/features/scene/character/simsFurnitureContacts.ts');
 const { SIMS4_HOUSEHOLD, isSims4ShowerAnimation } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { FURNITURE_ANCHORS, editFurnitureOffset, furnitureOffset, initialFurnitureContacts, saveFurnitureContacts } = settingsModule;
-const defaults = { target: 'counter', show: true, paused: false, ik: true, calibrations: { furniture: {}, animations: {} } };
+const defaults = { target: 'counter', show: true, paused: false, ik: true, calibrations: { furniture: {}, animations: {}, models: {} } };
+
+it('isole le calage d’un modèle et retrouve le réglage commun après réinitialisation', () => {
+  const clip = SIMS4_HOUSEHOLD.prepare[0];
+  const base = editFurnitureOffset(defaults, undefined, [1, 0, 0]);
+  const model = editFurnitureOffset(base, undefined, [2, 0, 0], 'native');
+  const adjusted = editFurnitureOffset(model, clip, [3, 0, 0], 'native');
+  assert.deepEqual(furnitureOffset(adjusted, 'counter', clip, 'native'), [3, 0, 0]);
+  assert.deepEqual(furnitureOffset(adjusted, 'counter', clip, 'mannequin'), [1, 0, 0]);
+  assert.deepEqual(furnitureOffset(editFurnitureOffset(adjusted, clip, undefined, 'native'), 'counter', clip, 'native'), [2, 0, 0]);
+});
 
 it('enregistre les calages, avec priorité au clip et rétablissement du réglage du meuble', () => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

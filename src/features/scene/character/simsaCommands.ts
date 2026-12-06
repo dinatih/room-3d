@@ -3,7 +3,7 @@ import type { StudioSimId } from './simsProfiles';
 export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
   leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Conversation à table',
-  hug: 'Câlin au jardin', groupTable: 'Discussion de groupe',
+  hug: 'Câlin au jardin', groupTable: 'Discussion de groupe', westRest: 'Repos canapé Ouest', bedRest: 'Repos sur un lit',
 } as const;
 
 export type SimsCommand = keyof typeof SIMS_COMMANDS;
@@ -14,5 +14,7 @@ export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchM
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
 export type SimsActor = 'simsa' | 'lara-sim';
 export type SimsCommandPhase = 'waiting' | 'running' | 'cancelling' | 'cancelled' | 'done';
-export type SimsCommandRequest = { command: SimsCommand; id: number; phase: SimsCommandPhase; partner?: StudioSimId; guests?: StudioSimId[] };
+export type SimsVenue = 'tables' | 'sofas' | 'beds';
+export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
+export type SimsCommandRequest = { command: SimsCommand; id: number; phase: SimsCommandPhase; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue };
 export type SimsCommands = Partial<Record<StudioSimId, SimsCommandRequest>>;

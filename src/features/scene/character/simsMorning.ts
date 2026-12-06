@@ -9,12 +9,14 @@ const MORNING_BEGIN = '06:00';
 const MORNING_END = '10:30';
 type MorningClock = { day: number; time: string };
 export type MorningTask = 'shower' | 'bath' | 'teeth' | 'breakfast';
+export type SimsMorningProgress = { day: number; done: MorningTask[] };
 const inMorning = (time: string) => time >= MORNING_BEGIN && time < MORNING_END;
 
-export function createSimsMorning(actor: StudioSimId) {
-  let day = 0;
-  const done = new Set<MorningTask>();
+export function createSimsMorning(actor: StudioSimId, saved?: SimsMorningProgress) {
+  let day = saved?.day ?? 0;
+  const done = new Set<MorningTask>(saved?.done);
   return {
+    snapshot: () => ({ day, done: [...done] }),
     applies(clock: MorningClock) { return inMorning(clock.time); },
     tasks(clock: MorningClock, hasShower: boolean): MorningTask[] {
       if (day !== clock.day) { day = clock.day; done.clear(); }
