@@ -217,7 +217,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
     const speed = measureWalkCycleSpeed(walkClip, supportRig);
     setAgentProfile(id, profile);
     const spawn = getZoneDestination(zone);
-    const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: zone }, { type: 'WAIT', animation: IDLE, duration: PAUSE }];
+    const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: zone }];
     const controller = createAgentController(id, first, false, () => ({
       x: body.visible ? body.position.x : spawn.x, y: body.position.y, z: body.visible ? body.position.z : spawn.z, rotY: body.rotation.y,
     }), undefined, 0, false, undefined, true, { animation: WALK, speed, recoverStalls: true });
@@ -261,7 +261,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
     const publish = (request: SimsCommandRequest, phase: SimsCommandPhase) => onCommandPhase(id, request.id, phase);
     const chores = (activity: HygieneActivity, actor: StudioSimId, wait = false) => furnitureQueue.take(actor,
       hygieneResource(activity), () => hygieneRoute(activity, actor, hasShower()), wait, hygieneTarget(activity));
-    const wait = () => configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
+    const wait = (reason?: string) => {
+      if (reason) invitedWait = { reason };
+      configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
+    };
     const unregister = duoScenes.register(id, () => {
       const request = requested.current;
       return controller.hasResolvedSpawn && !sleeping && !meal && !direct && !mealWork.active
@@ -301,7 +304,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
       return true;
     };
     const choose = () => {
-      if (checkpoint.reviewing) { wait(); return; }
+      if (checkpoint.reviewing) { wait('Simulation en pause pendant la revue de journée'); return; }
       clearanceFailed = clearingKitchen && controller.getStatus() === 'BLOCKED';
       clearingKitchen = false;
       if (clearKitchen()) return;
@@ -315,8 +318,6 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
       if (direct) {
         publish(direct.request, cancel(direct.request) ? 'cancelled' : direct.done ? 'done' : 'waiting');
         direct = undefined;
-        wait();
-        return;
       }
       if (meal?.request && cancel(meal.request)) {
         finishMealStep(id, meal, household);
@@ -378,7 +379,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
             } else wait();
             return;
           }
-          if (retry) { wait(); return; }
+          if (retry) { wait('Réessaie la dernière étape du repas'); return; }
           if (stage === 'eat' && meal.guests.length) {
             const shared = duoScenes.serveMeal(id, meal, hugData);
             if (shared) {
@@ -397,7 +398,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
             meal.playing = true;
             if (meal.request) publish(meal.request, 'running');
             configure(route);
-          } else if (!clearKitchen()) wait();
+          } else if (!clearKitchen()) wait('Attend de pouvoir poursuivre le repas');
           return;
         }
       }
@@ -420,14 +421,19 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
         configure(urgent);
         return;
       }
-      const activity = cycle[step++ % cycle.length];
-      const route = activity === 'living' || activity === 'garden' || activity === 'corridor'
-        ? [{ type: 'MOVE_TO' as const, targetZoneId: activity }, { type: 'WAIT' as const, animation: IDLE, duration: PAUSE }]
-        : (morning.applies(phase) && isMorningChore(activity, hasShower()) || !kitchenChoreNeeded(household, activity)
+      for (let choice = 0; choice < cycle.length; choice++) {
+        const activity = cycle[step++ % cycle.length];
+        if (activity === 'living' || activity === 'garden' || activity === 'corridor') {
+          configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
+          return;
+        }
+        if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !kitchenChoreNeeded(household, activity)
           || (duoScenes.preparingMeal && hygieneResource(activity) === SIMS_KITCHEN_RESOURCE)
-          || (activity === 'dishes' && mealService.handlesDishes())) ? [] : chores(activity, id);
-      if (route.length) configure(route);
-      else wait();
+          || (activity === 'dishes' && mealService.handlesDishes())) continue;
+        const route = chores(activity, id);
+        if (route.length) { configure(route); return; }
+      }
+      wait('Aucune activité de la ronde disponible');
     };
     let knownCommand = requested.current?.id;
     tick.current = delta => {
@@ -464,7 +470,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
         catch (error) {
           if (error instanceof NavigationPending) { activity = { status: 'waiting', reason: error.job.description }; return; }
           if (!(error instanceof NavigationBlockedError)) throw error;
-          configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
+          wait(error.message);
         }
       }
       const { x, z } = controller.state;

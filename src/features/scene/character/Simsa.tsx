@@ -71,12 +71,10 @@ const PARTNER_HOME_ZONE = 'bathroom';
 const CHAIR = 'chair-office';
 const PARTNER_ROUND = ['living', CHAIR, 'garden', PARTNER_HOME_ZONE];
 const GARDEN_IDLE = 'simsa-garden-idle';
-const START: AgentInstruction[] = [
-  { type: 'MOVE_TO', targetZoneId: 'living' },
-  { type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS },
-];
-const GARDEN: AgentInstruction[] = [
-  { type: 'MOVE_TO', targetZoneId: 'garden' },
+const START: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: 'living' }];
+const GARDEN: AgentInstruction = { type: 'MOVE_TO', targetZoneId: 'garden' };
+const GARDEN_MEETING: AgentInstruction[] = [
+  GARDEN,
   { type: 'WAIT', animation: GARDEN_IDLE, duration: PAUSE_SECONDS },
 ];
 const ACTIVITY_INTERVALS = {
@@ -453,7 +451,10 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         delete meals[actor];
         return false;
       }
-      const wait = () => setScenario([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
+      const wait = (reason?: string) => {
+        if (reason) invitedWait[actor] = { reason };
+        setScenario([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
+      };
       const relief = tryMealToiletBreak(meal, lives[actor], task => chores(task, actor, task === 'hands'));
       if (relief) {
         if (relief.length) {
@@ -462,7 +463,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         } else wait();
         return true;
       }
-      if (elapsed < (meal.retryAt ?? 0)) { wait(); return true; }
+      if (elapsed < (meal.retryAt ?? 0)) { wait('Réessaie la dernière étape du repas'); return true; }
       const stage = meal.steps[meal.step];
       if (stage === 'fridge' || stage === 'prepare' || stage === 'oven') duoScenes.prepareMeal(actor, meal);
       if (stage === 'eat' && meal.guests.length) {
@@ -480,7 +481,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
       const route = reserveMealStep(furnitureQueue, actor, stage, meal);
       if (!route.length) {
         if (meal.request) publishCommand(actor, meal.request, 'waiting');
-        if (!clearKitchen(actor, setScenario)) wait();
+        if (!clearKitchen(actor, setScenario)) wait('Attend de pouvoir poursuivre le repas');
         return true;
       }
       meal.playing = true;
@@ -576,7 +577,6 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         partnerDue[activity] = elapsed + ACTIVITY_INTERVALS[activity];
         partnerRoutine = route;
         setPartnerRoute(route);
-        partnerRetryAt = elapsed + PAUSE_SECONDS;
         return;
       }
       for (let choice = 0; choice < PARTNER_ROUND.length; choice++) {
@@ -593,13 +593,12 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
             if (error instanceof NavigationPending) return;
             throw error;
           }
-          partnerRoutine = [{ type: 'MOVE_TO', targetZoneId: destination },
-            { type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }];
+          partnerRoutine = [{ type: 'MOVE_TO', targetZoneId: destination }];
         }
         setPartnerRoute(partnerRoutine);
-        partnerRetryAt = elapsed + PAUSE_SECONDS;
         return;
       }
+      invitedWait[PARTNER_ID] = { reason: 'Aucun trajet de la ronde disponible' };
       partnerRetryAt = elapsed + PAUSE_SECONDS;
     };
     const partnerCanFinishRoute = () => partnerAgent.getStatus() === 'FINISHED' || partnerAgent.getStatus() === 'BLOCKED';
@@ -666,7 +665,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
           } else if (activity === 'social' || activity === 'garden') {
             if (activity === 'social' && !partnerAvailable()) continue;
             wantsCompany = activity === 'social';
-            setRoute(GARDEN.map(step => ({ ...step })));
+            setRoute(wantsCompany ? GARDEN_MEETING.map(step => ({ ...step })) : [{ ...GARDEN }]);
           } else {
             if (duoScenes.preparingMeal && hygieneResource(activity) === SIMS_KITCHEN_RESOURCE) continue;
             const route = chores(activity, ID);
@@ -677,7 +676,8 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
           return;
         }
       }
-      setRoute(manual ? GARDEN.map(step => ({ ...step })) : [{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
+      if (!manual) invitedWait[ID] ??= { reason: 'Aucune activité de la ronde disponible' };
+      setRoute(manual ? GARDEN_MEETING.map(step => ({ ...step })) : [{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
     };
 
     const updatePartner = (delta: number) => {

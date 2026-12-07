@@ -93,7 +93,6 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
   const object = agent.currentObject;
   if (status === 'waiting' && agent.getStatus() === 'MOVING') return { status: 'walking', object };
   if (status === 'waiting' && agent.getStatus() === 'INTERACTING' && object) return { status: 'working', reason: object.label, object };
-  if (status === 'waiting') return { status, reason: 'Pause entre deux activités' };
   if (status === 'blocked') return { status, reason: 'Trajet sans progression' };
   if (object && !isSimsTable(object.id) && (status === 'tableTalk' || status === 'tableListen')) {
     return { status: status === 'tableTalk' ? 'socialTalk' : 'socialListen', object };

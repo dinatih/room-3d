@@ -16,7 +16,7 @@ it('sélectionne le Sim suivi ou vu en FPV et revient à Simsa en vue Studio', (
 
 it('affiche la cause de navigation prioritaire et abandonne la raison dès la reprise', () => {
   const agent = { navigationStop: { reason: "Battant bath sur le trajet, attente d'ouverture", label: 'Cuisine', pending: false } };
-  const wait = simsActivity('waiting', agent, { reason: 'Pause entre deux activités' });
+  const wait = simsActivity('waiting', agent, { reason: 'Attend de pouvoir poursuivre le repas' });
   assert.equal(wait.status, 'waiting');
   assert.match(wait.reason, /porte de la salle de bains/);
   assert(sameSimsActivity(wait, simsActivity('waiting', agent)));
@@ -24,6 +24,8 @@ it('affiche la cause de navigation prioritaire et abandonne la raison dès la re
   assert.equal(simsActivity('waiting', agent).reason, 'Trajet sans progression vers Cuisine');
   agent.navigationStop = undefined;
   assert.deepEqual(simsActivity('walking', agent), { status: 'walking' });
+  agent.getStatus = () => 'FINISHED';
+  assert.deepEqual(simsActivity('waiting', agent), { status: 'waiting' });
 });
 
 it('nomme le Sim qui réserve le meuble puis efface la raison en obtenant le créneau', () => {
