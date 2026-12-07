@@ -21,7 +21,6 @@ import {
   SIMS4_DOG_AL_REFERENCE_GLB_PATH,
   SIMS4_DOG_CATALOG_PATH,
   SIMS4_DOG_ESSENTIAL_PRESETS,
-  ULOTTE_ALRIG_GLB_PATH,
   USHIRO_ALRIG_GLB_PATH,
   getSims4DogCacheUrl,
   type Sims4DogCatalogClip,
@@ -359,13 +358,6 @@ export function DogComparison() {
       path: USHIRO_ALRIG_GLB_PATH,
       height: 40,
       reference: '/references/xray/ushiro-xray.png',
-    },
-    {
-      id: 'ulotte-alrig',
-      label: 'Ulotte HD alRig — Teckel noir (178 os)',
-      path: ULOTTE_ALRIG_GLB_PATH,
-      height: 30,
-      reference: '/references/xray/ulotte-xray.png',
     },
   ], []);
 

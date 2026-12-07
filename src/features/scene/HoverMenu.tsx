@@ -691,7 +691,7 @@ export function HoverOverlay({ simsReservations }: { simsReservations?: SimsRese
 
                     if (slot?.isDuo) {
                       const activeId = useSceneStore.getState().activeCharacterId;
-                      const leaderId = (activeId && activeId !== 'ulotte' && activeId !== 'shiba' && activeId !== 'robin')
+                      const leaderId = (activeId && activeId !== 'shiba' && activeId !== 'robin')
                         ? activeId
                         : undefined;
 
@@ -743,7 +743,7 @@ export function HoverOverlay({ simsReservations }: { simsReservations?: SimsRese
 
                       const candidateIds = Object.keys(cameraState.positions).filter(
                         (charId) =>
-                          charId !== 'ulotte' && charId !== 'shiba' &&
+                          charId !== 'shiba' &&
                           charId !== 'robin' && (!isLaundryAction(objectId, slotId) || AUTONOMOUS_NPC_IDS.has(charId)) && OccupancyManager.canUseObject(objectId, charId) &&
                           (isCharacterVisibleInMode(charId, laraCount, activeCharacterId, extraChars, activeExtraIds, activeMainIds) ||
                             charId === activeCharacterId)
