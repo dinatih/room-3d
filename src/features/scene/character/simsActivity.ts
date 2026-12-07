@@ -74,7 +74,7 @@ export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
   if (scene?.visit?.stage === 'farewell') return { reason: 'Attend à la porte pour le départ' };
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
-  const venue = scene.request?.venue;
+  const venue = scene.group?.venue ?? scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
   const atTable = scene.kind !== 'hug';
   const table = scene.places.get(id)?.table ?? SIMS_TABLE;

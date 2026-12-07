@@ -188,7 +188,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
         <summary className="text-light user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
           {group && <div className="border border-secondary rounded p-2" aria-label="Discussion en cours">
-            <div className="fw-semibold">Discussion en cours</div>
+            <div className="fw-semibold">{group.indoors ? 'Discussion à l’intérieur' : 'Discussion en cours'}</div>
             {SIMS.map(([id]) => {
               const attending = group.seated.includes(id);
               const arriving = group.arriving.includes(id);

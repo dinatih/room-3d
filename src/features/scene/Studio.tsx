@@ -2,6 +2,7 @@ import './utils/zeroEnergyLights';
 import { SimulationClock } from './SimulationClock';
 import { SceneModelContext } from './useGLTFClone';
 import { WeatherSystem } from './WeatherSystem';
+import { simsSeekShelter } from './character/simsComfort';
 /**
  * Studio.tsx — racine R3F : Canvas, lumières, fog, env map, état UI global.
  */
@@ -627,7 +628,7 @@ export function Studio() {
   const [mealService] = useState(() => createSimsMealService(setServicePlates, () => simsHousehold.snapshot().dishes > 0));
   const [simsGroup, setSimsGroup] = useState<SimsGroupSnapshot>();
   const [simsScenes] = useState(() => createSimsDuoScenes(table =>
-    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, setSimsGroup, mealService));
+    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, setSimsGroup, mealService, simsSeekShelter));
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => setSimsNeeds(current => ({ ...current, ...values })), []);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => setSimsNeeds(current => ({ ...current, [actor]: needs })), []);
   const [simsCommands, setSimsCommands] = useState<SimsCommands>({});

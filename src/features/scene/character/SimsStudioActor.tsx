@@ -30,6 +30,7 @@ import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
 import { SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
+import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
@@ -354,6 +355,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
               if (hygieneRoute('fridge', id, false).length) meal = duoScenes.startMeal(id, 'breakfast');
               break;
             }
+            if (simsSeekShelter() && simsOutdoorLeisure(task)) continue;
             const route = chores(task, id);
             if (route.length) { configure(route); return; }
           }
@@ -410,19 +412,25 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
           return;
         }
       }
+      const sheltered = simsSeekShelter();
+      if (!request) {
+        const refuge = simsShelterRoute(controller.state);
+        if (refuge.length) { configure(refuge); return; }
+      }
       if (!request && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
       if (!request && needs.rest >= SIM_PROFILES[id].restAt) {
-        const rest = restRoute(id, undefined, controller.state);
+        const rest = restRoute(id, sheltered ? true : undefined, controller.state);
         if (rest.length) { configure(rest); return; }
       }
       const urgentTask = urgentActivity();
-      const urgent = urgentTask ? chores(urgentTask, id) : [];
+      const urgent = urgentTask && !(sheltered && simsOutdoorLeisure(urgentTask)) ? chores(urgentTask, id) : [];
       if (urgent.length) {
         configure(urgent);
         return;
       }
       for (let choice = 0; choice < cycle.length; choice++) {
         const activity = cycle[step++ % cycle.length];
+        if (sheltered && simsOutdoorLeisure(activity)) continue;
         if (activity === 'living' || activity === 'garden' || activity === 'corridor') {
           configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
           return;
@@ -450,7 +458,12 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
         checkpoint.record(id, needs, controller, morning.snapshot());
-        routinePreview = urgentActivity() ?? morning.tasks(phase, hasShower())[0] ?? cycle[step % cycle.length];
+        const urgent = urgentActivity();
+        const sheltered = simsSeekShelter();
+        const available = (candidate: string) => !sheltered || !simsOutdoorLeisure(candidate);
+        const next = cycle[step % cycle.length];
+        routinePreview = (urgent && available(urgent) ? urgent : undefined)
+          ?? morning.tasks(phase, hasShower()).find(available) ?? (available(next) ? next : 'living');
         onNeeds(id, { ...needs });
       }
       if (sleeping) {
@@ -536,6 +549,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
       activity = simsActivity(status, controller, held && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : undefined);
       if (clearingKitchen && activity.status === 'walking') activity.reason = KITCHEN_CLEARANCE_REASON;
+      if (activity.status === 'walking' && controller.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) activity.reason = SIMS_SHELTER_REASON;
       props.current = duoMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meal, active));
       if (state.animation === DOMESTIC_WAIT && plan) {

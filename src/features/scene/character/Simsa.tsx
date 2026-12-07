@@ -51,6 +51,7 @@ import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 
 import { EXTRA_SIMS, SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
+import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
@@ -427,6 +428,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
               if (hygieneRoute('fridge', actor, false).length) meals[actor] = duoScenes.startMeal(actor, 'breakfast');
               break;
             }
+            if (simsSeekShelter() && simsOutdoorLeisure(task)) continue;
             const route = chores(task, actor);
             if (route.length) { setScenario(route); return true; }
           }
@@ -563,12 +565,18 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         setPartnerRoute(route);
       })) return;
       const phase = simsDayPhase();
+      const sheltered = simsSeekShelter();
+      if (!pending(PARTNER_ID)) {
+        const refuge = simsShelterRoute(partnerAgent.state);
+        if (refuge.length) { partnerRoutine = refuge; setPartnerRoute(refuge); return; }
+      }
       if (!pending(PARTNER_ID) && lives[PARTNER_ID].company >= SIM_PROFILES[PARTNER_ID].socialAt && invite(PARTNER_ID, 'table')) return;
       if (!pending(PARTNER_ID) && lives[PARTNER_ID].rest >= SIM_PROFILES[PARTNER_ID].restAt) {
-        const rest = restRoute(PARTNER_ID, undefined, partnerAgent.state);
+        const rest = restRoute(PARTNER_ID, sheltered ? true : undefined, partnerAgent.state);
         if (rest.length) { partnerRoutine = rest; setPartnerRoute(rest); return; }
       }
       for (const activity of laraActivities()) {
+        if (sheltered && simsOutdoorLeisure(activity)) continue;
         if (duoScenes.preparingMeal && hygieneResource(activity) === SIMS_KITCHEN_RESOURCE) continue;
         if (!kitchenChoreNeeded(household, activity) || activity === 'dishes' && mealService.handlesDishes()) continue;
         if (mornings[PARTNER_ID].applies(phase) && isMorningChore(activity, hasShower())) continue;
@@ -582,6 +590,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
       for (let choice = 0; choice < PARTNER_ROUND.length; choice++) {
         const destination = PARTNER_ROUND[roundIndex];
         roundIndex = (roundIndex + 1) % PARTNER_ROUND.length;
+        if (sheltered && destination === 'garden') continue;
         if (destination === CHAIR) {
           if (!canUseChair(PARTNER_ID)) continue;
           partnerRoutine = chairRoute();
@@ -637,9 +646,14 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         }
       }
       if (!manual && (takeCommand(ID, setRoute) || getMeal(ID, route => setRoute(route, route.some(step => step.smartObjectId === 'toilet'))))) return;
+      const sheltered = simsSeekShelter();
+      if (!manual && !pending(ID)) {
+        const refuge = simsShelterRoute(agent.state);
+        if (refuge.length) { setRoute(refuge); return; }
+      }
       if (!manual && !pending(ID) && lives[ID].company >= SIM_PROFILES[ID].socialAt && invite(ID, 'table')) return;
       if (!manual && !pending(ID) && lives[ID].rest >= SIM_PROFILES[ID].restAt) {
-        const rest = restRoute(ID, undefined, agent.state);
+        const rest = restRoute(ID, sheltered ? true : undefined, agent.state);
         if (rest.length) { setRoute(rest); return; }
       }
       const graph = getNavigationGraph(getAgentProfile(ID));
@@ -648,6 +662,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
       wantsCompany = false;
       if (!manual) {
         for (const activity of actions) {
+          if (sheltered && simsOutdoorLeisure(activity)) continue;
           if (!kitchenChoreNeeded(household, activity) || activity === 'dishes' && mealService.handlesDishes()) continue;
           if (mornings[ID].applies(phase) && isMorningChore(activity, hasShower())) continue;
           if (activity === 'cup' || activity === 'sleep') {
@@ -754,6 +769,9 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
       activity[PARTNER_ID] = simsActivity(partnerStatus, partnerAgent, held && !sceneFrame.complete ? simsDuoWait(PARTNER_ID, duos[PARTNER_ID].scene)
         : partnerStatus === 'waiting' ? furnitureQueue.getWait(PARTNER_ID) ?? invitedWait[PARTNER_ID] : undefined);
       if (clearingKitchen[PARTNER_ID] && activity[PARTNER_ID].status === 'walking') activity[PARTNER_ID].reason = KITCHEN_CLEARANCE_REASON;
+      if (activity[PARTNER_ID].status === 'walking' && partnerAgent.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) {
+        activity[PARTNER_ID].reason = SIMS_SHELTER_REASON;
+      }
       if (state.animation === DOMESTIC_WAIT && partnerSleepPlan) {
         partnerBody.rotation.y = partnerSleepPlan.yaw;
         partnerAgent.setRotation(partnerSleepPlan.yaw);
@@ -960,6 +978,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         : state.animation === GARDEN_IDLE && (manual || wantsCompany) ? { reason: 'Attend Lara Sim au jardin' }
           : status === 'waiting' ? furnitureQueue.getWait(ID) ?? invitedWait[ID] : undefined);
       if (clearingKitchen[ID] && activity[ID].status === 'walking') activity[ID].reason = KITCHEN_CLEARANCE_REASON;
+      if (activity[ID].status === 'walking' && agent.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) activity[ID].reason = SIMS_SHELTER_REASON;
       const legacyStatus = sceneFrame && status === 'hugging' ? 'meeting' : status;
       if (legacyStatus !== lastStatus) onStatus(lastStatus = legacyStatus);
     };
@@ -992,14 +1011,16 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
         previewSecond = Math.floor(elapsed);
         const phase = simsDayPhase();
         const shower = hasShower();
-        simsaPreview = mornings[ID].tasks(phase, shower)[0] ?? simsaActivities().find(candidate =>
-          (!mornings[ID].applies(phase) || !isMorningChore(candidate, shower))
+        const sheltered = simsSeekShelter();
+        const available = (candidate: string) => !sheltered || !simsOutdoorLeisure(candidate);
+        simsaPreview = mornings[ID].tasks(phase, shower).find(available) ?? simsaActivities().find(candidate =>
+          available(candidate) && (!mornings[ID].applies(phase) || !isMorningChore(candidate, shower))
           && (candidate !== 'sleep' || phase.night || lives[ID].rest >= 0.8)
           && (candidate !== 'social' || partnerAvailable()) && (candidate !== 'chair' || canUseChair(ID)));
         const nextZone = PARTNER_ROUND[roundIndex];
-        laraPreview = mornings[PARTNER_ID].tasks(phase, shower)[0]
-          ?? laraActivities().find(candidate => !mornings[PARTNER_ID].applies(phase) || !isMorningChore(candidate, shower))
-          ?? (nextZone === CHAIR ? 'chair' : nextZone);
+        laraPreview = mornings[PARTNER_ID].tasks(phase, shower).find(available)
+          ?? laraActivities().find(candidate => available(candidate) && (!mornings[PARTNER_ID].applies(phase) || !isMorningChore(candidate, shower)))
+          ?? (nextZone === CHAIR ? 'chair' : available(nextZone) ? nextZone : 'living');
       }
       for (const id of [ID, PARTNER_ID] as const) {
         const next = nextSimsActivity(id, pendingCommands.current[id], meals[id], duoScenes.current,

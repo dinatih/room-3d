@@ -7,7 +7,7 @@ const { createSimsHousehold } = require('../../src/features/scene/character/sims
 const { createSimsRelationships } = require('../../src/features/scene/character/simsRelationships.ts');
 
 const ids = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
-function fixture(tableReserved = () => false, onRelations = () => {}) {
+function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter) {
   const seats = new Map();
   const house = createSimsHousehold(() => {});
   const relationships = createSimsRelationships(onRelations);
@@ -15,6 +15,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}) {
     three: {},
     '../ai/agent/agentAvoidance': {}, '../ai/navigation/destinations': {}, '../ai/navigation/geometry': {},
     '../ai/navigation/groundElevation': {}, '../ai/navigation/obstacles': {}, '../ai/navigation/service': {},
+    '../ai/navigation/navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
     '../ai/occupancyManager': { OccupancyManager: {
       claimSlot(object, seat, actor) {
         const key = `${object}:${seat}`;
@@ -42,8 +43,45 @@ function fixture(tableReserved = () => false, onRelations = () => {}) {
       startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
   });
-  return { scenes: createSimsDuoScenes(tableReserved, house, relationships), bindSimsDuoActor, duoMealProps, seats, house };
+  return { scenes: createSimsDuoScenes(tableReserved, house, relationships, undefined, undefined, seekShelter), bindSimsDuoActor, duoMealProps, seats, house };
 }
+
+it('déplace une discussion du jardin aux assises intérieures quand il pleut', () => {
+  let rain = false;
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, () => rain);
+  const members = ids.slice(0, 3);
+  const request = { id: 1, command: 'groupTable', guests: members.slice(1), phase: 'waiting' };
+  const routes = new Map(), settled = [];
+  members.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
+  assert(scenes.invite('simsa', 'groupTable', {}, request));
+  const scene = scenes.current;
+  const actors = members.map(id => bindSimsDuoActor(id, scenes, route => routes.set(id, route), () => false, (_, success) => settled.push(success)));
+  const frame = index => actors[index].frame(index === 0 ? 'tableTalk' : 'tableListen', true);
+  actors.forEach(actor => assert(actor.boundary()));
+  actors.forEach((_, index) => frame(index));
+  scenes.tick(1);
+  scenes.tick(4);
+  rain = true;
+  scenes.tick(1);
+  assert.equal(scene.group.venue, 'beds');
+  assert(frame(0).complete);
+  assert.equal(seats.size, 6);
+  actors.forEach(actor => assert(actor.boundary()));
+  assert.equal(scenes.current, scene);
+  assert.equal(settled.length, 0);
+  assert([...routes.values()].every(([step]) => step.smartObjectId.startsWith('bed')));
+  assert.equal(seats.size, 3);
+  frame(0);
+  scenes.tick(1);
+  assert.equal(scene.time, null);
+  frame(1); frame(2);
+  scenes.tick(1);
+  assert.equal(scene.time, 0);
+  assert(!frame(0).complete);
+  scenes.tick(28);
+  actors.forEach(actor => actor.boundary());
+  assert.equal(seats.size, 0);
+});
 
 it('attend que la table soit libérée par un convive en route', () => {
   let reserved = true;
