@@ -1112,6 +1112,8 @@ export function Studio() {
         }}
         shadows={{ type: PCFShadowMap }}
         gl={{
+          // Forcing high-performance can leave the canvas blank on Chromium/ANGLE.
+          powerPreference: 'default',
           antialias:    true,
           alpha:        false,
           toneMapping:  AgXToneMapping,
