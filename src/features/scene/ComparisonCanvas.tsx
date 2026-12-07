@@ -10,10 +10,12 @@ function ClearHiddenFrames({ visible }: { visible: boolean }) {
   return null;
 }
 
-export function ComparisonCanvas({ children, ...props }: Omit<CanvasProps, 'frameloop'>) {
+export function ComparisonCanvas({ children, gl, ...props }: Omit<CanvasProps, 'frameloop'>) {
   const visible = usePageVisible();
+  // Forcing high-performance can leave the canvas blank on Chromium/ANGLE.
+  const mergedGl = typeof gl === 'function' ? gl : { powerPreference: 'default' as const, ...gl };
   return (
-    <Canvas {...props} frameloop={visible ? 'always' : 'never'}>
+    <Canvas {...props} gl={mergedGl} frameloop={visible ? 'always' : 'never'}>
       <ClearHiddenFrames visible={visible} />
       {children}
     </Canvas>
