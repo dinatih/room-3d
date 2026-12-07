@@ -25,11 +25,9 @@ TYPE_NAMEMAP = 0x0166038C
 # Adult Unisex Sims 4 Rig (fnv64("auRig") | (1 << 63))
 AU_RIG_INSTANCE = 0xD057FCC534C1BCBB
 # Dog Sims 4 Rigs (178 bones each, Data/Simulation/SimulationPreload.package)
-AD_RIG_INSTANCE = 0x52385BC57E4DB284  # Adult Large Dog
 AL_RIG_INSTANCE = 0x0D5A13C5576B847C  # Adult Little Dog
 CD_RIG_INSTANCE = 0xA38013B37167E55A  # Child / Puppy Dog
 DOG_RIG_INSTANCES = {
-    "adRig": AD_RIG_INSTANCE,
     "alRig": AL_RIG_INSTANCE,
     "cdRig": CD_RIG_INSTANCE,
 }

@@ -368,15 +368,11 @@ def main() -> int:
                     raw_clip = read_sim_clip(clip_name)
                 comparison = req.get("comparison", False)
                 clip_obj = parse_clip(raw_clip, include_events=comparison)
-                target_rig = (
-                    dog_rigs["adRig"] if mode == "adrig"
-                    else dog_rigs["alRig"] if mode == "alrig"
-                    else rig
-                )
+                target_rig = dog_rigs["alRig"] if mode == "alrig" else rig
                 if comparison:
                     keep_initial_reference_frame(clip_obj, target_rig)
 
-                if mode in ("aurig", "adrig", "alrig"):
+                if mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)
                 elif mode == "mixamo":
                     if clip_name.startswith("a2a_bed_"):

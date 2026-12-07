@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """
-extract_sims4_dog_reference.py — Extract native Sims 4 EA dog GEOM meshes
-(`alBody_Nude`, `alHead`, `alShoes_Nude`, `alEarsUp`, `alTailRing` on `alRig`,
-and `adBody_Nude`, `adHead`, `adShoes_Nude`, `adEarsUp`, `adTailLong_Saber` on
-`adRig`) into `public/models/sims4_dog_al_reference.glb` and
-`public/models/sims4_dog_ad_reference.glb` with mannequin PBR materials and
-their default `CAS_idle_stand_x` clip embedded.
+extract_sims4_dog_reference.py — Extract native Sims 4 EA small-dog GEOM meshes
+(`alBody_Nude`, `alHead`, `alShoes_Nude`, `alEarsUp`, `alTailRing` on `alRig`)
+into `public/models/sims4_dog_al_reference.glb` with mannequin PBR materials and
+its default `al_CAS_idle_stand_x` clip embedded.
 
 Usage:
   python3 scripts/sims4_pipeline/extract_sims4_dog_reference.py
@@ -30,7 +28,6 @@ if str(SCRIPT_DIR) not in sys.path:
 from build_sims4_clothing_index import parse_casp_lod_tgis
 from extract_sims4_real_sim import GeomMesh, TYPE_CASP, TYPE_GEOM, parse_geom_skinned, quat_to_mat4
 from sims4_formats import (
-    AD_RIG_INSTANCE,
     AL_RIG_INSTANCE,
     DBPFArchive,
     Sims4Clip,
@@ -263,10 +260,9 @@ def main() -> int:
         rigs_by_inst = {
             e.instance_id: parse_rig(arc.read_entry(e))
             for e in arc.entries
-            if e.type_id == TYPE_RIG and e.instance_id in (AL_RIG_INSTANCE, AD_RIG_INSTANCE)
+            if e.type_id == TYPE_RIG and e.instance_id == AL_RIG_INSTANCE
         }
     al_rig = rigs_by_inst[AL_RIG_INSTANCE]
-    ad_rig = rigs_by_inst[AD_RIG_INSTANCE]
 
     specs = [
         {
@@ -277,16 +273,6 @@ def main() -> int:
             "materials": [
                 {"name": "Sims4_Dog_Body", "pbrMetallicRoughness": {"baseColorFactor": [0.78, 0.72, 0.64, 1.0], "roughnessFactor": 0.65, "metallicFactor": 0.0}},
                 {"name": "Sims4_Dog_Accent", "pbrMetallicRoughness": {"baseColorFactor": [0.58, 0.50, 0.42, 1.0], "roughnessFactor": 0.70, "metallicFactor": 0.0}},
-            ],
-        },
-        {
-            "rig": ad_rig,
-            "parts": ("adBody_Nude", "adHead", "adShoes_Nude", "adEarsUp", "adTailLong_Saber"),
-            "idle_clip": "ad_CAS_idle_stand_x",
-            "out": REPO_ROOT / "public/models/sims4_dog_ad_reference.glb",
-            "materials": [
-                {"name": "Sims4_Dog_Body", "pbrMetallicRoughness": {"baseColorFactor": [0.74, 0.68, 0.60, 1.0], "roughnessFactor": 0.65, "metallicFactor": 0.0}},
-                {"name": "Sims4_Dog_Accent", "pbrMetallicRoughness": {"baseColorFactor": [0.52, 0.44, 0.37, 1.0], "roughnessFactor": 0.70, "metallicFactor": 0.0}},
             ],
         },
     ]

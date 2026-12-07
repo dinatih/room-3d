@@ -677,6 +677,7 @@ export function SpatialZonePreview({
       <Canvas
         dpr={[1, Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.5)]}
         camera={{ position: camPosition, fov: 42, near: 1, far: 8000 }}
+        gl={{ powerPreference: 'default' }}
         key={zone.id}
         style={{ width: '100%', height: '100%' }}
         onCreated={({ gl, camera }) => {

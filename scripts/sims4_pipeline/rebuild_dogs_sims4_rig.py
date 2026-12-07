@@ -33,17 +33,19 @@ DOGS = [
         "in_glb": REPO_ROOT / "public/characters/ushiro/ushiro.glb",
         "out_glb": REPO_ROOT / "public/characters/ushiro/ushiro_alrig.glb",
         "ears": "up",
+        "fixed_tail": True,
     },
     {
         "id": "dachshund-sculpt",
         "in_glb": REPO_ROOT / "public/characters/dachshund-sculpt/dog.glb",
         "out_glb": REPO_ROOT / "public/characters/dachshund-sculpt/dog_alrig.glb",
         "ears": "down",
+        "fixed_tail": False,
     },
 ]
 
 
-def build_group_mapping(ears: str) -> Dict[str, str]:
+def build_group_mapping(ears: str, fixed_tail: bool) -> Dict[str, str]:
     ear_prefix = "UpEar" if ears == "up" else "Ear"
     m: Dict[str, str] = {
         "Reference": "b__ROOT_bind__",
@@ -81,7 +83,7 @@ def build_group_mapping(ears: str) -> Dict[str, str]:
         "r_FrontLeg_FootIKTargetSHJnt": "b__R_Mid0__",
     }
     for i in range(7):
-        m[f"Tail{i + 1:02d}"] = f"b__Tail{i}__"
+        m[f"Tail{i + 1:02d}"] = "b__Pelvis__" if fixed_tail else f"b__Tail{i}__"
     for side, s in (("Left", "L"), ("Right", "R")):
         m.update({
             f"{side}Shoulder": f"b__{s}_Clavicle__",
@@ -242,8 +244,7 @@ def rebuild_dog(spec: Dict, al_rig, rest_arm_bl: List[Matrix]) -> None:
         pos_map[f"b__{s}_Mid1__"] = studio_pts[f"{side}HandMiddle1"].copy()
 
         hip_pt = studio_pts[f"{side}Pelvis"]
-        socket_offset = (al_pts[f"b__{s}_Thigh__"] - al_pts[f"b__{s}_Thigh_Socket__"]) * hip_scale
-        pos_map[f"b__{s}_Thigh_Socket__"] = hip_pt - socket_offset
+        pos_map[f"b__{s}_Thigh_Socket__"] = Vector((hip_pt.x, hip_pt.y, 0.5 * (studio_pts["Hips"].z + hip_pt.z)))
         pos_map[f"b__{s}_Thigh__"] = hip_pt.copy()
         pos_map[f"b__{s}_Calf__"] = studio_pts[f"{side}UpLeg"].copy()
         pos_map[f"b__{s}_Foot__"] = studio_pts[f"{side}Leg"].copy()
@@ -319,7 +320,7 @@ def rebuild_dog(spec: Dict, al_rig, rest_arm_bl: List[Matrix]) -> None:
         pb.rotation_mode = "QUATERNION"
 
     # Re-map vertex groups onto alRig bone names and bind meshes
-    mapping = build_group_mapping(ears)
+    mapping = build_group_mapping(ears, bool(spec.get("fixed_tail")))
     for obj in meshes:
         merge_and_rename_vertex_groups(obj, mapping)
         obj.parent = arm_obj

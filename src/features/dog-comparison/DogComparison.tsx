@@ -20,17 +20,14 @@ import { pitbullAnimationChoices } from '@features/inventory/pitbullAnimationCho
 import { useAnimPreviewStore } from '@features/inventory/useAnimPreviewStore';
 import { adaptSims4DogClip, captureDogRigRestProfile, type DogRigRestProfile } from '@features/scene/retargeting/adaptSims4DogClip';
 import {
-  SIMS4_DOG_AD_REFERENCE_GLB_PATH,
   SIMS4_DOG_AL_REFERENCE_GLB_PATH,
   SIMS4_DOG_CATALOG_PATH,
   SIMS4_DOG_ESSENTIAL_PRESETS,
   ULOTTE_ALRIG_GLB_PATH,
   USHIRO_ALRIG_GLB_PATH,
   getSims4DogCacheUrl,
-  inferSims4DogRig,
   type Sims4DogCatalogClip,
   type Sims4DogCatalogJson,
-  type Sims4DogRigKind,
 } from '../sims4-comparison/sims4DogTypes';
 import './dogComparison.css';
 
@@ -57,7 +54,7 @@ type Metadata = { id: string; size: [number, number, number]; bones: number; ver
 const DIRECTIONS: Record<View, [number, number, number]> = { side: [1, 0, 0], front: [0, 0, 1], back: [0, 0, -1], 'three-quarter': [1, .3, 1], top: [0, 1, 0] };
 
 const _dogClipCache = new Map<string, Promise<THREE.AnimationClip>>();
-const _dogRefProfileCache = new Map<Sims4DogRigKind, Promise<DogRigRestProfile>>();
+let _dogRefProfilePromise: Promise<DogRigRestProfile> | null = null;
 
 function loadGltfAsync(url: string) {
   const draco = new DRACOLoader().setDecoderPath('/draco/');
@@ -65,8 +62,8 @@ function loadGltfAsync(url: string) {
   return loader.loadAsync(url).finally(() => draco.dispose());
 }
 
-function loadSims4DogClip(clipName: string, rig: Sims4DogRigKind): Promise<THREE.AnimationClip> {
-  const url = getSims4DogCacheUrl(clipName, rig, true);
+function loadSims4DogClip(clipName: string): Promise<THREE.AnimationClip> {
+  const url = getSims4DogCacheUrl(clipName, true);
   let p = _dogClipCache.get(url);
   if (!p) {
     p = loadGltfAsync(url).then((gltf) => {
@@ -79,14 +76,13 @@ function loadSims4DogClip(clipName: string, rig: Sims4DogRigKind): Promise<THREE
   return p;
 }
 
-function loadSims4DogRefProfile(rig: Sims4DogRigKind): Promise<DogRigRestProfile> {
-  let p = _dogRefProfileCache.get(rig);
-  if (!p) {
-    const path = rig === 'adrig' ? SIMS4_DOG_AD_REFERENCE_GLB_PATH : SIMS4_DOG_AL_REFERENCE_GLB_PATH;
-    p = loadGltfAsync(path).then((gltf) => captureDogRigRestProfile(gltf.scene));
-    _dogRefProfileCache.set(rig, p);
+function loadSims4DogRefProfile(): Promise<DogRigRestProfile> {
+  if (!_dogRefProfilePromise) {
+    _dogRefProfilePromise = loadGltfAsync(SIMS4_DOG_AL_REFERENCE_GLB_PATH).then((gltf) =>
+      captureDogRigRestProfile(gltf.scene),
+    );
   }
-  return p;
+  return _dogRefProfilePromise;
 }
 
 function urlParam(key: string, value: string | null) {
@@ -205,7 +201,6 @@ function DogModel({ model, clipName, height, referencePose, onMetadata }: { mode
 function Sims4DogModel({
   model,
   clipName,
-  rigKind,
   height,
   referencePose,
   onMetadata,
@@ -213,7 +208,6 @@ function Sims4DogModel({
 }: {
   model: DogCardModel;
   clipName: string;
-  rigKind: Sims4DogRigKind;
   height: number;
   referencePose: boolean;
   onMetadata: (metadata: Metadata) => void;
@@ -272,8 +266,8 @@ function Sims4DogModel({
     }
 
     Promise.all([
-      loadSims4DogClip(clipName, rigKind),
-      model.isReference ? Promise.resolve(null) : loadSims4DogRefProfile(rigKind),
+      loadSims4DogClip(clipName),
+      model.isReference ? Promise.resolve(null) : loadSims4DogRefProfile(),
     ]).then(([rawClip, refProfile]) => {
       if (cancelled) return;
       // Restore rest pose before adapting so targetProfile reflects true bind positions
@@ -295,7 +289,7 @@ function Sims4DogModel({
       mixer.stopAllAction();
       action.current = null;
     };
-  }, [scene, mixer, model, clipName, rigKind, referencePose, onMetadata, onError]);
+  }, [scene, mixer, model, clipName, referencePose, onMetadata, onError]);
 
   useEffect(() => () => { mixer.stopAllAction(); mixer.uncacheRoot(scene); }, [mixer, scene]);
 
@@ -317,7 +311,6 @@ function DogPanel({
   model,
   source,
   clip,
-  rigKind,
   equalHeight,
   referencePose,
   pose,
@@ -331,7 +324,6 @@ function DogPanel({
   model: DogCardModel;
   source: SourceMode;
   clip: string;
-  rigKind: Sims4DogRigKind;
   equalHeight: boolean;
   referencePose: boolean;
   pose: CameraPose;
@@ -362,7 +354,6 @@ function DogPanel({
             <Sims4DogModel
               model={model}
               clipName={clip}
-              rigKind={rigKind}
               height={equalHeight ? NORMALIZED_HEIGHT : model.height}
               referencePose={referencePose}
               onMetadata={onMetadata}
@@ -430,17 +421,14 @@ export function DogComparison() {
     return () => { cancelled = true; };
   }, [source, sims4Catalog.length]);
 
-  const activeSims4Rig: Sims4DogRigKind = useMemo(() => inferSims4DogRig(sims4Clip), [sims4Clip]);
-
   const activeModels: readonly DogCardModel[] = useMemo(() => {
     if (source === 'pitbull') return PITBULL_MODELS;
-    const isAd = activeSims4Rig === 'adrig';
     return [
       {
         id: 'sims4-ref',
-        label: isAd ? 'Sims 4 Référence (adRig · 178 os)' : 'Sims 4 Référence (alRig · 178 os)',
-        path: isAd ? SIMS4_DOG_AD_REFERENCE_GLB_PATH : SIMS4_DOG_AL_REFERENCE_GLB_PATH,
-        height: isAd ? 60 : 35,
+        label: 'Sims 4 Référence (alRig · 178 os)',
+        path: SIMS4_DOG_AL_REFERENCE_GLB_PATH,
+        height: 35,
         isReference: true,
       },
       {
@@ -458,7 +446,7 @@ export function DogComparison() {
         reference: '/references/xray/ulotte-xray.png',
       },
     ];
-  }, [source, activeSims4Rig]);
+  }, [source]);
 
   const filteredSims4Catalog = useMemo(() => {
     const q = sims4Query.trim().toLowerCase();
@@ -491,24 +479,55 @@ export function DogComparison() {
     setSims4Error(null);
     urlParam('source', next === 'sims4' ? 'sims4' : null);
   };
-  const selectClip = (value: string) => { setClip(value); useAnimPreviewStore.getState().seekToTime(0); urlParam('clip', value); urlParam('frame', null); };
-  const selectSims4Clip = (value: string) => {
+  const selectClip = useCallback((value: string) => {
+    setClip(value);
+    useAnimPreviewStore.getState().seekToTime(0);
+    urlParam('clip', value);
+    urlParam('frame', null);
+  }, []);
+  const selectSims4Clip = useCallback((value: string) => {
     setSims4Error(null);
     setSims4Clip(value);
     useAnimPreviewStore.getState().seekToTime(0);
     urlParam('sims4Clip', value);
     urlParam('frame', null);
-  };
+  }, []);
   const selectView = (value: View) => { setView(value); setPose({ direction: DIRECTIONS[value], target: [0, equalHeight ? NORMALIZED_HEIGHT / 2 : Math.max(...activeModels.map(m => m.height)) / 2, 0], up: value === 'top' ? [0, 0, -1] : [0, 1, 0], zoom: 1 }); urlParam('view', value); };
+
+  const playRandomAnimation = useCallback(() => {
+    if (referencePose) {
+      setReferencePose(false);
+      urlParam('referencePose', null);
+    }
+    if (source === 'sims4') {
+      const pool = filteredSims4Catalog.length
+        ? filteredSims4Catalog.map(item => item.name)
+        : sims4Catalog.length
+          ? sims4Catalog.map(item => item.name)
+          : SIMS4_DOG_ESSENTIAL_PRESETS.map(p => p.value);
+      const candidates = pool.length > 1 ? pool.filter(name => name !== sims4Clip) : pool;
+      const next = candidates[Math.floor(Math.random() * candidates.length)];
+      if (next) selectSims4Clip(next);
+    } else {
+      const pool = pitbullAnimationChoices.map(option => option.value);
+      const candidates = pool.length > 1 ? pool.filter(name => name !== clip) : pool;
+      const next = candidates[Math.floor(Math.random() * candidates.length)];
+      if (next) selectClip(next);
+    }
+    useAnimPreviewStore.getState().play();
+  }, [clip, filteredSims4Catalog, referencePose, selectClip, selectSims4Clip, sims4Catalog, sims4Clip, source]);
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if ((event.target as HTMLElement).closest('input, select, textarea, button')) return;
-      if (event.key.toLowerCase() === 'k') useSceneStore.getState().toggleLayer('skeleton');
+      const k = event.key.toLowerCase();
+      if (k === 'k') useSceneStore.getState().toggleLayer('skeleton');
+      if (k === 'd') { event.preventDefault(); playRandomAnimation(); }
       if (event.code === 'Space') { event.preventDefault(); if (referencePose) return; const s = useAnimPreviewStore.getState(); s.togglePlay(); urlParam('frame', useAnimPreviewStore.getState().isPlaying ? null : String(Math.round(s.currentTime * s.fps))); }
     };
     document.addEventListener('keydown', key);return () => document.removeEventListener('keydown', key);
-  }, [referencePose]);
+  }, [playRandomAnimation, referencePose]);
 
   if (!Object.prototype.hasOwnProperty.call(DIRECTIONS, view) || (initial.has('frame') && (!Number.isInteger(Number(initial.get('frame'))) || Number(initial.get('frame')) < 0)) || (source === 'pitbull' && !pitbullAnimationChoices.some(option => option.value === clip))) {
     return <div className="alert alert-danger m-3">Paramètres de comparaison invalides (animation : {clip}). <a href="/dog-comparison.html">Réinitialiser la comparaison</a></div>;
@@ -532,7 +551,7 @@ export function DogComparison() {
             className={`btn ${source === 'sims4' ? 'btn-primary' : 'btn-outline-secondary text-dark'}`}
             onClick={() => selectSource('sims4')}
           >
-            Les Sims 4 (alRig / adRig · 178 os)
+            Les Sims 4 (alRig · 178 os)
           </button>
         </div>
       </div>
@@ -593,7 +612,7 @@ export function DogComparison() {
             ))}
           </select>
           <span className="small text-body-secondary text-nowrap">
-            {filteredSims4Catalog.length} / {sims4Catalog.length} clips · rig {activeSims4Rig}
+            {filteredSims4Catalog.length} / {sims4Catalog.length} clips · rig alRig
           </span>
         </div>
       )}
@@ -607,7 +626,7 @@ export function DogComparison() {
             referencePose
               ? 'Pose de référence | ID : bind-pose'
               : source === 'sims4'
-                ? `${sims4Clip} | Rig : ${activeSims4Rig} (178 os)`
+                ? `${sims4Clip} | Rig : alRig (178 os)`
                 : `${pitbullAnimationChoices.find(option => option.value === clip)!.label} | ID : ${clip}`
           }
           onClick={event => event.currentTarget.select()}
@@ -615,7 +634,7 @@ export function DogComparison() {
         />
       </label>
       <fieldset disabled={referencePose}><Playback /></fieldset>
-      <span className="small text-body-secondary">{referencePose ? 'Pose de liaison du maillage, sans animation.' : 'Lecture et phase communes · interpolation fluide.'} Caméras liées · cliquer un os affiche ses influences sur la peau. {equalHeight ? 'Hauteurs dans l’attente normalisées pour comparer les proportions.' : 'Dimensions de présentation des modèles en centimètres.'}</span>
+      <span className="small text-body-secondary">{referencePose ? 'Pose de liaison du maillage, sans animation.' : 'Lecture et phase communes · interpolation fluide.'} Caméras liées · cliquer un os affiche ses influences sur la peau · touche D : animation aléatoire. {equalHeight ? 'Hauteurs dans l’attente normalisées pour comparer les proportions.' : 'Dimensions de présentation des modèles en centimètres.'}</span>
     </div></div>
     <div className={`dog-comparison-grid ${layout === 'rows' ? 'stacked' : ''}`}>
       {activeModels.map(model => (
@@ -624,7 +643,6 @@ export function DogComparison() {
           model={model}
           source={source}
           clip={source === 'sims4' ? sims4Clip : clip}
-          rigKind={activeSims4Rig}
           equalHeight={equalHeight}
           referencePose={referencePose}
           pose={pose}

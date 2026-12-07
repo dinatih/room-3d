@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 build_sims4_dog_catalog.py — Scan all The Sims 4 `.package` archives and build
-`public/animations/sims4/dog_catalog.json` indexing all dog CLIP animations
-(ad_*, al_*, cd_*, ad2o_*, al2o_*, a2ad_*, a2al_*, etc.) along with exact DBPF
-byte offsets for adRig / alRig / cdRig and every clip.
+`public/animations/sims4/dog_catalog.json` indexing all small-dog / puppy CLIP
+animations (`al_*`, `cd_*`, `al2o_*`, `a2al_*`, etc.) along with exact DBPF
+byte offsets for `alRig` / `cdRig` and every clip.
 
 Usage:
   python3 scripts/sims4_pipeline/build_sims4_dog_catalog.py
@@ -26,7 +26,6 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from build_sims4_catalog import package_priority_key
 from sims4_formats import (
-    AD_RIG_INSTANCE,
     AL_RIG_INSTANCE,
     CD_RIG_INSTANCE,
     DOG_RIG_INSTANCES,
@@ -41,19 +40,13 @@ from sims4_formats import (
 
 DOG_PREFIXES = (
     "al",
-    "ad",
     "cd",
     "al2o",
-    "ad2o",
     "cd2o",
     "a2al",
-    "a2ad",
     "a2cd",
     "al2a",
-    "ad2a",
     "al2al",
-    "ad2al",
-    "ad2ad",
 )
 
 
@@ -67,7 +60,7 @@ def build_dog_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     clip_by_inst: Dict[int, DBPFEntry] = {}
     hdr_by_inst: Dict[int, DBPFEntry] = {}
     rig_entries: Dict[int, DBPFEntry] = {}
-    wanted_rigs = {AD_RIG_INSTANCE, AL_RIG_INSTANCE, CD_RIG_INSTANCE}
+    wanted_rigs = {AL_RIG_INSTANCE, CD_RIG_INSTANCE}
 
     for p in pkgs:
         arc = DBPFArchive(p)

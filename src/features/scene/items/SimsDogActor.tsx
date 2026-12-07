@@ -45,7 +45,7 @@ const SIMS4_DOG_LIFE_CLIPS = {
 
 const SIMS4_DOG_PAUSES: DogAction[] = ['idle', 'rest', 'shake', 'lie', 'sleep', 'pee', 'bark'];
 const CLIP_NAMES = Object.values(SIMS4_DOG_LIFE_CLIPS);
-const CLIP_URLS = CLIP_NAMES.map((name) => getSims4DogCacheUrl(name, 'alrig', false));
+const CLIP_URLS = CLIP_NAMES.map((name) => getSims4DogCacheUrl(name, false));
 
 export function SimsDogActor({
   agentId,
