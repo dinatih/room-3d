@@ -17,6 +17,10 @@ from typing import Dict, List
 
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
+import shutil
+import tempfile
+import zipfile
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
@@ -34,6 +38,7 @@ DOGS = [
         "out_glb": REPO_ROOT / "public/characters/ushiro/ushiro_alrig.glb",
         "ears": "up",
         "fixed_tail": True,
+        "shibaa_zip": Path.home() / "3D Resources/animals/shiba-inu-texture-updated.zip",
     },
     {
         "id": "dachshund-sculpt",
@@ -43,6 +48,102 @@ DOGS = [
         "fixed_tail": False,
     },
 ]
+
+
+def load_shibaa_standing_tail_lookup(zip_path: Path):
+    """Evaluate Shibaa.blend's original standing_skeletal.3 tail curl with CorrectiveSmooth."""
+    tmp = Path(tempfile.mkdtemp(prefix="shibaa-tail-"))
+    with zipfile.ZipFile(zip_path) as archive:
+        archive.extractall(tmp)
+    bpy.ops.wm.open_mainfile(filepath=str(tmp / "source/Shibaa.blend"))
+    sh_arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    if sh_arm.animation_data:
+        for tr in list(sh_arm.animation_data.nla_tracks):
+            sh_arm.animation_data.nla_tracks.remove(tr)
+        st = bpy.data.actions["standing_skeletal.3"]
+        sh_arm.animation_data.action = st
+        sh_arm.animation_data.action_slot = st.slots[0]
+        bpy.context.scene.frame_set(0)
+        bpy.context.view_layer.update()
+
+    tail_basis = {
+        pb.name: pb.matrix_basis.copy()
+        for pb in sh_arm.pose.bones
+        if pb.name.rsplit(".", 1)[0].startswith("tail_")
+    }
+
+    sh_body = bpy.data.objects["shiba_inu.2"]
+    sh_arm.animation_data.action = None
+    for pb in sh_arm.pose.bones:
+        pb.matrix_basis.identity()
+    bpy.context.view_layer.update()
+    sh_min_z = min((sh_body.matrix_world @ v.co).z for v in sh_body.data.vertices)
+
+    for pb in sh_arm.pose.bones:
+        pb.matrix_basis = tail_basis[pb.name] if pb.name in tail_basis else Matrix.Identity(4)
+    bpy.context.view_layer.update()
+
+    deps = bpy.context.evaluated_depsgraph_get()
+    ev = sh_body.evaluated_get(deps)
+    me = ev.to_mesh()
+    uv_layer = me.uv_layers.active.data
+    tail_grp_idxs = {
+        g.index for g in sh_body.vertex_groups if g.name.rsplit(".", 1)[0].startswith("tail_")
+    }
+    tail_vert_idxs = {
+        v.index
+        for v in sh_body.data.vertices
+        if any(g.group in tail_grp_idxs and g.weight > 0.0 for g in v.groups)
+    }
+    entries = []
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            vi = me.loops[li].vertex_index
+            if vi not in tail_vert_idxs:
+                continue
+            uv = uv_layer[li].uv
+            co = (sh_body.matrix_world @ me.vertices[vi].co).copy()
+            co.z -= sh_min_z
+            entries.append(((uv.x, uv.y), co))
+    ev.to_mesh_clear()
+
+    kd = KDTree(len(entries))
+    for i, (uv, _) in enumerate(entries):
+        kd.insert((uv[0], uv[1], 0.0), i)
+    kd.balance()
+    shutil.rmtree(tmp, ignore_errors=True)
+    return kd, entries
+
+
+def restore_tail_shape_from_shibaa(meshes: List[bpy.types.Object], kd: KDTree, entries) -> None:
+    for obj in meshes:
+        tail_grp_idxs = {g.index for g in obj.vertex_groups if g.name.startswith("Tail")}
+        if not tail_grp_idxs or not obj.data.uv_layers.active:
+            continue
+        uv_layer = obj.data.uv_layers.active.data
+        v_to_uv = {}
+        for poly in obj.data.polygons:
+            for li in poly.loop_indices:
+                vi = obj.data.loops[li].vertex_index
+                if vi not in v_to_uv:
+                    u = uv_layer[li].uv
+                    v_to_uv[vi] = (u.x, u.y)
+        updated = 0
+        for v in obj.data.vertices:
+            tw = sum(g.weight for g in v.groups if g.group in tail_grp_idxs)
+            if tw <= 0.0:
+                continue
+            u = v_to_uv.get(v.index)
+            if u is None:
+                continue
+            _, idx, dist = kd.find((u[0], u[1], 0.0))
+            if dist > 0.01:
+                continue
+            blend = min(1.0, tw / 0.15)
+            v.co = v.co.lerp(entries[idx][1], blend)
+            updated += 1
+        obj.data.update()
+        print(f"[rebuild-dogs-alrig] Restored original standing tail curl on {updated} vertices of {obj.name}")
 
 
 def build_group_mapping(ears: str, fixed_tail: bool) -> Dict[str, str]:
@@ -160,6 +261,10 @@ def rebuild_dog(spec: Dict, al_rig, rest_arm_bl: List[Matrix]) -> None:
     out_glb: Path = spec["out_glb"]
     ears: str = spec["ears"]
 
+    shibaa_tail = None
+    if spec.get("shibaa_zip") and Path(spec["shibaa_zip"]).is_file():
+        shibaa_tail = load_shibaa_standing_tail_lookup(Path(spec["shibaa_zip"]))
+
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(in_glb))
 
@@ -202,6 +307,9 @@ def rebuild_dog(spec: Dict, al_rig, rest_arm_bl: List[Matrix]) -> None:
         for k in studio_pts:
             studio_pts[k].z -= min_z
 
+    if shibaa_tail is not None:
+        restore_tail_shape_from_shibaa(meshes, *shibaa_tail)
+
     # Map alRig bone world positions onto the Studio dog's true anatomical pivots
     al_pts = {b.name: rest_arm_bl[b.index].translation.copy() for b in al_rig.bones}
     torso_scale = (studio_pts["Spine4"] - studio_pts["Hips"]).length / max(
@@ -229,11 +337,12 @@ def rebuild_dog(spec: Dict, al_rig, rest_arm_bl: List[Matrix]) -> None:
         "b__Neck3__": studio_pts["Neck03"].lerp(studio_pts["Head"], 0.5),
         "b__Head__": studio_pts["Head"].copy(),
     }
-    for i in range(7):
-        pos_map[f"b__Tail{i}__"] = studio_pts[f"Tail{i + 1:02d}"].copy()
-    tail_step = studio_pts["Tail07"] - studio_pts["Tail06"]
-    pos_map["b__Tail7__"] = studio_pts["Tail07"] + tail_step
-    pos_map["b__Tail8__"] = studio_pts["Tail07"] + tail_step * 2.0
+    if not spec.get("fixed_tail"):
+        for i in range(7):
+            pos_map[f"b__Tail{i}__"] = studio_pts[f"Tail{i + 1:02d}"].copy()
+        tail_step = studio_pts["Tail07"] - studio_pts["Tail06"]
+        pos_map["b__Tail7__"] = studio_pts["Tail07"] + tail_step
+        pos_map["b__Tail8__"] = studio_pts["Tail07"] + tail_step * 2.0
 
     for side, s in (("Left", "L"), ("Right", "R")):
         pos_map[f"b__{s}_Clavicle__"] = studio_pts[f"{side}Shoulder"].copy()
