@@ -2,8 +2,8 @@ import { PreviewCameraKeyboardController } from './PreviewCameraKeyboardControll
 import { GroundDatumLines } from './GroundDatumLines';
 import { PreviewCameraControls } from './PreviewCameraControls';
 import { usePreviewViewStore } from './usePreviewViewStore';
-import { pitbullAnimationChoices, prioritizePitbullAnimations } from './pitbullAnimationChoices';
-import dogAnimationOptions from './dogAnimationOptions.json';
+import { SIMS4_DOG_LIFE_CLIPS } from '../scene/items/dogLifeClips';
+import { SIMS4_DOG_ESSENTIAL_PRESETS } from '../sims4-comparison/sims4DogTypes';
 import '../scene/utils/zeroEnergyLights';
 import { disposeModelResources } from '../scene/utils/disposeModelResources';
 import { enableWireframe } from '../scene/utils/wireframe';
@@ -384,7 +384,9 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
   );
 }
 
-const NON_HUMAN_CHARACTER_IDS = [...Object.keys(dogAnimationOptions), 'ushiro', 'shiba-inu', 'ulotte', 'robin-bird', 'jikin-goldfish', 'tosakin-goldfish', 'comet-goldfish', 'black-hornet-drone', 'ring-drone-cam'];
+const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'robin-bird', 'jikin-goldfish', 'tosakin-goldfish', 'comet-goldfish', 'black-hornet-drone', 'ring-drone-cam'];
+const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
+const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
 function RegistryScene({ item, actionState, showDims, wireframe, onTargetChange, onBoundsChange, onStats }: { item: InventoryItem; actionState: Record<string, any>; showDims: boolean; wireframe: boolean; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (r: number) => void; onStats?: (s: GlbDebugStats) => void; }) {
   const Component = SCENE_REGISTRY[item.id], isCharacter = item.category === 'characters' || item.category === 'animals' || (item.category === 'robots' && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id));
@@ -656,10 +658,7 @@ export function InventoryPreview({
 
   const animalAnimOptions = useMemo(() => {
     if (!item?.id) return undefined;
-    if (item.id === 'animated-pitbull-dog') return pitbullAnimationChoices;
-    if (item.id === 'dachshund-sculpt') return prioritizePitbullAnimations(dogAnimationOptions['dachshund-sculpt']);
-    if (['ushiro', 'shiba-inu'].includes(item.id)) return prioritizePitbullAnimations(dogAnimationOptions.ushiro);
-    if (item.id in dogAnimationOptions) return dogAnimationOptions[item.id as keyof typeof dogAnimationOptions];
+    if (['ushiro', 'shiba-inu'].includes(item.id)) return USHIRO_SIMS4_ANIM_OPTIONS;
     if (item.id === 'black-hornet-drone' || item.id === 'ring-drone-cam') return [
       { value: 'Drone_Hover', label: 'Vol stationnaire' },
       { value: 'Drone_Fly', label: 'Vol' },
@@ -1033,8 +1032,8 @@ export function InventoryPreview({
         {isHumanCharacter && (item.id === 'native' || item.id === LARA_ASTRA.id || item.id === 'lara-gemini-4-neon-xhight-mka') && (
           <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html?models=1">Comparer les modèles de Lara</a>
         )}
-        {item && ['animated-pitbull-dog', 'ushiro', 'shiba-inu', 'dachshund-sculpt'].includes(item.id) && (
-          <a className="btn btn-sm btn-outline-primary" href={`/dog-comparison.html${showSkeleton ? '?skeleton=1' : ''}`} title="Comparer Pitbull, Ushiro et Ulotte HD">Comparer les chiens</a>
+        {item && ['ushiro', 'shiba-inu'].includes(item.id) && (
+          <a className="btn btn-sm btn-outline-primary" href={`/dog-comparison.html${showSkeleton ? '?skeleton=1' : ''}`} title="Comparer les chiens alRig">Comparer les chiens</a>
         )}
         <button
           type="button"

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PITBULL_LIFE_CLIPS, DOG_PAUSES, DOG_ONE_SHOTS, DOG_LYING_ACTIONS, type DogAction } from './dogLifeClips';
+import { DOG_PAUSES, DOG_ONE_SHOTS, DOG_LYING_ACTIONS, type DogAction } from './dogLifeClips';
 export type { DogAction } from './dogLifeClips';
 import { SpatialZoneManager } from '../ai/SpatialZone';
 import { randomReachableTarget, getNavigationGraph, followRoute, resetRoute, createRouteState } from '../ai/navigation/service';
@@ -19,7 +19,6 @@ export const DOG_ACTIVITY = {
   minMealInterval: 120, maxMealInterval: 240, mealRetrySeconds: 30, mealCycles: 3,
 } as const;
 export const DOG_WALK_SPEED = { shiba: 50 } as const;
-export const DOG_CLIPS = { shiba: PITBULL_LIFE_CLIPS };
 export const mealInterval = () => THREE.MathUtils.lerp(DOG_ACTIVITY.minMealInterval, DOG_ACTIVITY.maxMealInterval, Math.random());
 export function createDogBehavior() {
   return {

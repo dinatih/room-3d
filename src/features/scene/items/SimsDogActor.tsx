@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useHelper } from '@react-three/drei';
 import { AnimationMixer, Group, SkeletonHelper, Vector3, type AnimationAction, type AnimationClip, type Mesh } from 'three';
@@ -14,10 +14,12 @@ import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
 import { adaptSims4DogClip, captureDogRigRestProfile } from '../retargeting/adaptSims4DogClip';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
+import { getObjectActionIds } from '../objectActions';
 import {
   SIMS4_DOG_AL_REFERENCE_GLB_PATH,
   getSims4DogCacheUrl,
 } from '../../sims4-comparison/sims4DogTypes';
+import { SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
 import {
   DOG_ACTIVITY,
   createDogBehavior,
@@ -29,20 +31,6 @@ import {
   type DogContext,
 } from './dogBehavior';
 
-const SIMS4_DOG_LIFE_CLIPS = {
-  idle: 'al_CAS_idle_stand_x',
-  rest: 'al_CAS_idle_sitOnGround_x',
-  walk: 'al_loco_walk',
-  run: 'al_loco_run',
-  sniff: 'al_sniff_low_x',
-  shake: 'al_shakeOff_x',
-  lie: 'al_sleep_laze_loop_x',
-  sleep: 'al_sleep_curl_loop_x',
-  pee: 'al_pee_male_x',
-  bark: 'al_tricksAndTraining_speak_succeed_x',
-  eat: 'al2o_bowl_eat_loop1_x',
-} as const;
-
 const SIMS4_DOG_PAUSES: DogAction[] = ['idle', 'rest', 'shake', 'lie', 'sleep', 'pee', 'bark'];
 const CLIP_NAMES = Object.values(SIMS4_DOG_LIFE_CLIPS);
 const CLIP_URLS = CLIP_NAMES.map((name) => getSims4DogCacheUrl(name, false));
@@ -53,12 +41,20 @@ export function SimsDogActor({
   height,
   startPosition,
   startYaw,
+  isPreview = false,
+  previewAnim = '',
+  showSkeletonPreview = false,
+  onSize,
 }: {
-  agentId: 'shiba' | 'dachshund-sculpt';
+  agentId: 'shiba';
   path: string;
   height: number;
   startPosition?: [number, number, number];
   startYaw?: number;
+  isPreview?: boolean;
+  previewAnim?: string;
+  showSkeletonPreview?: boolean;
+  onSize?: (size: Vector3) => void;
 }) {
   const { invalidate } = useThree();
   const { scene } = useGLTFClone(path);
@@ -70,11 +66,12 @@ export function SimsDogActor({
   const life = useMemo(createDogBehavior, []);
   const snowTrail = useMemo(() => createGroundTrail('paw', height / 2), [height]);
   const [shadowSize, setShadowSize] = useState<[number, number] | null>(null);
-  const showSkeleton = useSceneStore((s) => s.layers.skeleton);
+  const showSkeletonGlobal = useSceneStore((s) => s.layers.skeleton);
+  const showSkeleton = isPreview ? showSkeletonPreview : showSkeletonGlobal;
   const navigationEnabled = useNavigationEnabled();
   const muzzleRef = useRef<Vector3 | undefined>(undefined);
   useHelper(showSkeleton ? (root as any) : null, SkeletonHelper);
-  useAnimalCamera(agentId, root, scene, false, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
+  useAnimalCamera(agentId, root, scene, isPreview, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
 
   const adaptedClips = useMemo(() => {
     const refProfile = captureDogRigRestProfile(refScene);
@@ -139,34 +136,43 @@ export function SimsDogActor({
     eatAction.stop();
     mixer.stopAllAction();
 
-    if (root.current) {
+    if (!isPreview && root.current) {
       if (startPosition) root.current.position.set(...startPosition);
       if (startYaw !== undefined) root.current.rotation.y = startYaw;
     }
 
-    if (navigationEnabled && root.current) {
+    if (!isPreview && navigationEnabled && root.current) {
       setAgentProfile(agentId, { radius: Math.min(size.x, size.z) / 2, height });
       root.current.updateWorldMatrix(true, false);
       root.current.getWorldPosition(life.position);
       resumeDogBehavior(life, context());
     } else {
-      active.current = mixer.clipAction(adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.idle)!).reset().play();
+      const initialClip = (isPreview && previewAnim && adaptedClips.get(previewAnim)) || adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.idle)!;
+      active.current = mixer.clipAction(initialClip).reset().play();
     }
+    onSize?.(size);
     invalidate();
 
     return () => {
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
-      if (navigationEnabled) {
+      if (!isPreview && navigationEnabled) {
         removeAgentProfile(agentId);
         releaseDogRoute(life, agentId);
         delete cameraState.positions[agentId];
       }
     };
-  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, invalidate]);
+  }, [scene, path, height, adaptedClips, mixer, navigationEnabled, agentId, life, startPosition, startYaw, isPreview, onSize, invalidate]);
+
+  useEffect(() => {
+    if (!isPreview) return;
+    const clip = (previewAnim && adaptedClips.get(previewAnim)) || adaptedClips.get(SIMS4_DOG_LIFE_CLIPS.idle)!;
+    active.current = transitionDogAction(mixer, clip, active.current);
+    invalidate();
+  }, [isPreview, previewAnim, adaptedClips, mixer, invalidate]);
 
   useFrame((_, delta) => {
-    if (navigationEnabled && root.current) {
+    if (!isPreview && navigationEnabled && root.current) {
       updateDogBehavior(life, context(), delta);
       snowTrail(root.current, DOG_ACTIVITY.runSpeed * delta, height / 7);
       root.current.getWorldQuaternion(life.rotation);
@@ -181,7 +187,11 @@ export function SimsDogActor({
   });
 
   return (
-    <group ref={root}>
+    <group
+      ref={root}
+      name={isPreview ? undefined : 'shiba-inu'}
+      userData={isPreview ? {} : { dogBehavior: life, hoverAction: { label: 'Shiba Inu', actions: getObjectActionIds('shiba-inu') } }}
+    >
       {shadowSize && <BlobShadow size={shadowSize} />}
       <primitive object={scene} />
     </group>

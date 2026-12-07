@@ -1,7 +1,6 @@
 // =============================================
 
 import { SHOE_HAT_RACK } from '@features/scene/shoeHatRackData';
-import extraDogs from './extraDogs.json';
 import householdShowcaseItems from './householdShowcaseItems.json';
 // INVENTORY DATA — port de js/ui/inventoryData.js
 // dims: { w, d, h } en cm (w=X, d=Z, h=Y)
@@ -166,19 +165,9 @@ export const INVENTORY: InventoryItem[] = [
     category: 'animals',
     qty: 1,
     dims: { w: 21.23, d: 45.37, h: 40 },
-    glbPath: 'characters/ushiro/ushiro.glb',
+    glbPath: 'characters/ushiro/ushiro_alrig.glb',
     photos: ['characters/ushiro/three-quarter.png', 'characters/ushiro/front.png', 'characters/ushiro/back.png'],
-    notes: `Shiba Inu : squelette et poids reconstruits, pattes en IK, queue suivant sa courbe. Catalogue du Pitbull ; anciennes animations natives supprimées.`
-  },
-  {
-    id: 'dachshund-sculpt',
-    name: 'Chienne Ulotte HD (Teckel noir)',
-    brand: 'Animal', category: 'animals', qty: 1,
-    dims: { w: 16.55, d: 67.54, h: 30 },
-    glbPath: 'characters/dachshund-sculpt/dog.glb',
-    referenceSheet: 'references/xray/ulotte-xray.png',
-    photos: ['characters/dachshund-sculpt/three-quarter.png', 'characters/dachshund-sculpt/front.png', 'characters/dachshund-sculpt/back.png'],
-    notes: 'Ulotte haute définition. Nouveau squelette anatomique, queue continue et pattes en IK. Pelage noir et catalogue complet des animations du Pitbull. Sculpt original conservé.',
+    notes: `Shiba Inu : rig alRig (Sims 4) et animations Sims 4.`
   },
   {
     id: 'robin-bird',
@@ -191,7 +180,6 @@ export const INVENTORY: InventoryItem[] = [
     photos: ['characters/robin/robin_3d_preview.png'],
     notes: `Personnage : Oiseau Robin.`
   },
-  ...extraDogs,
   // Imported household products and red hats.
   {"id": "spray-cleaner", "name": "Spray nettoyant", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 14.18, "d": 6.59, "h": 29.37}, "glbPath": "items/spray-cleaner/SprayCleaner.glb", "photos": ["items/spray-cleaner/preview-three-quarter.png", "items/spray-cleaner/preview-front.png", "items/spray-cleaner/preview-back.png"], "notes": "Pulvérisateur texturé importé de Spray+cleaner.zip. Échelle estimée."},
   {"id": "transparent-spray-cleaner", "name": "Spray nettoyant transparent", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 4.49, "d": 10.41, "h": 28.0}, "glbPath": "items/transparent-spray-cleaner/TransparentSprayCleaner.glb", "photos": ["items/transparent-spray-cleaner/preview-three-quarter.png", "items/transparent-spray-cleaner/preview-front.png", "items/transparent-spray-cleaner/preview-back.png"], "notes": "Flacon transparent, liquide rouge et gâchette rouge importés de cleaners.zip. Hauteur estimée de 28 cm."},

@@ -1,6 +1,4 @@
 import { FishToiletBrush } from '@features/scene/items/FishToiletBrush';
-import extraDogs from './extraDogs.json';
-import { ImportedDog } from '@features/scene/items/ImportedDog';
 import { Microduck } from '@features/scene/items/Microduck';
 import { Jumper } from '@features/scene/items/Jumper';
 import { RaphRover } from '@features/scene/items/RaphRover';
@@ -108,7 +106,8 @@ import { ElectricRacket }                             from '@features/scene/item
 import { CharacterGroup }                               from '@features/scene/character';
 import { CHARACTERS }                                 from '@features/scene/characterConfig';
 import { DogBowl } from '@features/scene/items/DogBowl';
-import { ShibaInu }                                   from '@features/scene/items/ShibaInu';
+import { SimsDogActor } from '@features/scene/items/SimsDogActor';
+import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { Goldfish } from '@features/scene/items/Goldfish';
 import { RobinBird }                                  from '@features/scene/items/RobinBird';
@@ -275,14 +274,17 @@ CHARACTERS.forEach(char => {
           previewHairColor={actionState?.previewHairColor}
         />
         {!actionState?.duoAnimDef && resolveAnimationId(actionState?.characterAnim || 'idle') === 'ff-dancewithdog' &&
-          <ShibaInu isPreview dancePreview previewAnim="jump 22" onSize={onSize} />}
+          <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim="al_CAS_idle_stand_x" onSize={onSize} />}
       </>
     );
   };
 });
 
+SCENE_REGISTRY['ushiro'] = function UshiroPreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
+};
 for (const [id, Model] of [
-  ['ushiro', ShibaInu], ['robin-bird', RobinBird], ['black-hornet-drone', BlackHornetDrone],
+  ['robin-bird', RobinBird], ['black-hornet-drone', BlackHornetDrone],
   ['ring-drone-cam', RingDroneCam],
 ] as const) {
   SCENE_REGISTRY[id] = function AnimatedPreview({ actionState, onSize }: SceneItemProps) {
@@ -406,13 +408,3 @@ import { OyeetNexProII } from '@features/scene/items/OyeetNexProII';
 SCENE_REGISTRY['heart-earbuds-red'] = HeartEarbudsRed;
 SCENE_REGISTRY['towel-set-red'] = TowelSetRed;
 SCENE_REGISTRY['oyeet-nex-pro-ii'] = OyeetNexProII;
-
-for (const dog of extraDogs) {
-  SCENE_REGISTRY[dog.id] = function ImportedDogPreview({ onSize, actionState }: SceneItemProps) {
-    return <ImportedDog path={"/" + dog.glbPath} height={dog.dims.h} clip={dog.idleClip} heading={dog.forwardRotationY} isPreview previewAnim={actionState?.characterAnim} onSize={onSize} />;
-  };
-}
-
-SCENE_REGISTRY['dachshund-sculpt'] = function DachshundSculptPreview({ onSize, actionState }) {
-  return <ImportedDog path="/characters/dachshund-sculpt/dog.glb" height={30} clip="idle 50" isPreview previewAnim={actionState?.characterAnim} onSize={onSize} />;
-};

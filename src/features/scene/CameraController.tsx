@@ -605,7 +605,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       const subject = typeof selection === 'string' ? selection : selection?.id;
       const key = subject ? '' : (event as CustomEvent<{ key: string }>).detail.key;
       const pilot = key === 'drone-pilot' || key === 'drone-level' || key === 'animal-drone-fpv' || subject === 'drone' && modeRef.current === 'fpv';
-      const match = /^animal-(robin|shiba|ulotte|jikin|tosakin|comet|drone)-(fpv|follow)$/.exec(pilot ? 'animal-drone-fpv' : key);
+      const match = /^animal-(robin|shiba|jikin|tosakin|comet|drone)-(fpv|follow)$/.exec(pilot ? 'animal-drone-fpv' : key);
       if (!subject && !match) return;
       if (planeModeRef.current || cameraState.isXR || cameraState.isIntroRunning) return;
       if (subject && !resolveCameraSubject(subject)) throw new Error(`Objet caméra inconnu : ${subject}`);
