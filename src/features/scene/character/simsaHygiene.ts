@@ -38,7 +38,7 @@ const SOFA_VARIANTS = [
 ];
 
 export type HygieneActivity = keyof typeof LOCATIONS;
-export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush';
+export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush';
 
 export function hygieneResource(activity: HygieneActivity) {
   const [object] = LOCATIONS[activity];

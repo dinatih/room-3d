@@ -393,7 +393,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
     const bindDuo = (actor: SimsActor, route: (steps: AgentInstruction[]) => void) => bindSimsDuoActor(actor, duoScenes, route,
       request => commandCancelled(actor, request), (session, success) => {
         if (success) lives[actor].company = 0;
-        if (session.kind === 'mealTogether' && session.places.get(actor)?.played) {
+        if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(actor)?.played) {
           lives[actor].hunger = 0;
           mornings[actor].observe(mealCompletionClip('eat'), simsDayPhase());
         }
@@ -537,7 +537,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
       if (clearKitchen(PARTNER_ID, route => { partnerRoutine = route; setPartnerRoute(route); })) return;
       furnitureQueue.release(PARTNER_ID);
       delete invitedWait[PARTNER_ID];
-      if (duos[PARTNER_ID].boundary()) return;
+      if (duos[PARTNER_ID].boundary(partnerAgent.getStatus() === 'FINISHED')) return;
       if (intermissions[PARTNER_ID].boundary(() => chores('toilet', PARTNER_ID, true), setPartnerRoute,
         duos[PARTNER_ID].boundary, () => setPartnerRoute([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]))) return;
       if (mealWork[PARTNER_ID].boundary(partnerAgent.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
@@ -619,7 +619,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
       if (clearKitchen(ID, setRoute)) return;
       furnitureQueue.release(ID);
       delete invitedWait[ID];
-      if (duos[ID].boundary()) return;
+      if (duos[ID].boundary(agent.getStatus() === 'FINISHED')) return;
       if (intermissions[ID].boundary(() => chores('toilet', ID, true), route => setRoute(route, true),
         duos[ID].boundary, () => setRoute([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]))) return;
       if (mealWork[ID].boundary(agent.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
@@ -964,7 +964,7 @@ export function Simsa({ onStatus, hugRequest, hugControls, laraPath, laraMorph, 
       if (legacyStatus !== lastStatus) onStatus(lastStatus = legacyStatus);
     };
     const getMealProps = (actor: SimsActor, action: AnimationAction): MealProps =>
-      duoMealProps(duos[actor].scene, actor, action.getClip().name) ?? (mealWork[actor].carriesPlate((actor === ID ? agent : partnerAgent).currentInstruction)
+      duoMealProps(duos[actor].scene, actor, action.getClip().name, (actor === ID ? agent : partnerAgent).currentInstruction) ?? (mealWork[actor].carriesPlate((actor === ID ? agent : partnerAgent).currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meals[actor], action));
     const showFurnitureContact = (point: Vector3 | null, target: Vector3) => {
       const group = furnitureMarkers.current;

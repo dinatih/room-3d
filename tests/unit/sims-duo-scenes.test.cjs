@@ -11,7 +11,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}) {
   const seats = new Map();
   const house = createSimsHousehold(() => {});
   const relationships = createSimsRelationships(onRelations);
-  const { createSimsDuoScenes, bindSimsDuoActor } = load('src/features/scene/character/simsDuoScenes.ts', {
+  const { createSimsDuoScenes, bindSimsDuoActor, duoMealProps } = load('src/features/scene/character/simsDuoScenes.ts', {
     three: {},
     '../ai/agent/agentAvoidance': {}, '../ai/navigation/destinations': {}, '../ai/navigation/geometry': {},
     '../ai/navigation/groundElevation': {}, '../ai/navigation/obstacles': {}, '../ai/navigation/service': {},
@@ -27,7 +27,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}) {
     '../simsDining': dining,
     './simsProfiles': profiles,
     '../../sims4-comparison/sims4Hug': {}, '../../sims4-comparison/sims4HouseholdAnimations': {
-      SIMS4_HOUSEHOLD: { tableTalk: ['tableTalk'], tableListen: ['tableListen'] },
+      SIMS4_HOUSEHOLD: { tableTalk: ['tableTalk'], tableListen: ['tableListen'], visitDrink: ['sip'] },
     },
     './simsSeating': {
       bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
@@ -36,12 +36,13 @@ function fixture(tableReserved = () => false, onRelations = () => {}) {
     },
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
     './simsaLife': {
+      preferredSimsTables: actor => [profiles.SIM_PROFILES[actor].table, ...dining.SIMS_TABLE_IDS.filter(table => table !== profiles.SIM_PROFILES[actor].table)],
       preferredTableSeat: actor => actor === 'simsa' || actor === 'sims-native' ? 'south' : 'north',
       tableRoute: (_actor, activity, seat, table) => [{ animation: activity, slotId: seat, smartObjectId: table, type: 'USE_OBJECT' }],
       startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
   });
-  return { scenes: createSimsDuoScenes(tableReserved, house, relationships), bindSimsDuoActor, seats, house };
+  return { scenes: createSimsDuoScenes(tableReserved, house, relationships), bindSimsDuoActor, duoMealProps, seats, house };
 }
 
 it('attend que la table soit libérée par un convive en route', () => {
@@ -115,15 +116,94 @@ it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim',
   const { scenes } = fixture();
   ids.forEach((id, index) => scenes.register(id, () => true, () => ({}), () => undefined, () => index === 3 ? 0.1 : 0.65));
   assert.equal(scenes.startMeal('simsa', 'betweenMeals'), undefined);
-  const hot = scenes.startMeal('simsa', 'mealtime');
-  assert.deepEqual(hot.guests, ['sims-native', 'lara-sim']);
-  assert.equal(hot.menu, 'hot');
+  const cold = scenes.startMeal('simsa', 'mealtime');
+  assert.deepEqual(cold.guests, ['sims-native', 'lara-sim']);
+  assert.equal(cold.menu, 'cold');
   assert.equal(scenes.startMeal('lara-sim', 'mealtime'), undefined);
   scenes.releaseCook('simsa');
+  assert.equal(scenes.startMeal('lara-sim', 'mealtime').menu, 'hot');
+  scenes.releaseCook('lara-sim');
   assert.equal(scenes.startMeal('simsa', 'breakfast').menu, 'breakfast');
   scenes.releaseCook('simsa');
   scenes.register('simsa', () => true, () => ({}), () => undefined, () => 0.9);
   assert.equal(scenes.startMeal('simsa', 'mealtime').menu, 'cold');
+});
+
+it('accueille le visiteur, passe la tasse de la table à sa main puis l’emporte à l’évier avant de se quitter', () => {
+  const { scenes, bindSimsDuoActor, duoMealProps, seats } = fixture();
+  const [host, guest] = ids;
+  const request = { id: 1, command: 'visit', partner: guest, phase: 'waiting' };
+  const routes = new Map(), finished = [];
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined);
+  const makeActor = id => bindSimsDuoActor(id, scenes, route => routes.set(id, route), () => false, (_, success) => finished.push(success));
+  const presenter = makeActor(host), visitor = makeActor(guest);
+  assert(scenes.invite(host, 'visit', {}, request));
+  const scene = scenes.current;
+  presenter.boundary(); visitor.boundary();
+  assert.equal(routes.get(host)[0].targetZoneId, 'entrance-host');
+  assert.equal(routes.get(guest)[0].targetZoneId, 'entrance-outside');
+  presenter.boundary();
+  scenes.tick(1);
+  assert.equal(scene.visit.stage, 'welcome');
+  visitor.boundary();
+  scenes.tick(1);
+  presenter.boundary(); visitor.boundary();
+  assert.equal(routes.get(guest)[0].targetZoneId, 'entrance-inside');
+  assert.equal(duoMealProps(scene, host, '').cup, 'hand');
+  presenter.frame('tableTalk', true); visitor.frame('tableListen', true);
+  scenes.tick(1);
+  assert.equal(duoMealProps(scene, host, '').cup, 'table');
+  presenter.frame('tableTalk', true).played();
+  const talking = visitor.frame('tableListen', true);
+  talking.played();
+  assert(!talking.complete);
+  scenes.tick(1);
+  assert.equal(visitor.frame('tableListen', true).animation, 'sip');
+  assert.equal(duoMealProps(scene, guest, '').cup, 'hand');
+  presenter.frame('tableTalk', true).played(); visitor.frame('tableListen', true).played();
+  assert.equal(duoMealProps(scene, host, '').cup, 'table');
+  presenter.boundary(); visitor.boundary();
+  scenes.tick(1);
+  presenter.boundary(); visitor.boundary();
+  const [sink, door] = routes.get(host);
+  assert.equal(sink.slotId, 'wash-dishes');
+  assert.equal(duoMealProps(scene, host, '', sink).cup, 'hand');
+  assert.equal(duoMealProps(scene, host, '', door).cup, 'sink');
+  assert.equal(seats.size, 0);
+  presenter.boundary(); visitor.boundary(); presenter.boundary();
+  assert.deepEqual(finished, [true, true]);
+});
+
+it('restitue les portions si l’accueil échoue puis les décompte quand la visite va au bout', () => {
+  const { scenes, house, seats, bindSimsDuoActor } = fixture();
+  const [host, guest] = ids;
+  const request = { id: 1, command: 'visit', partner: guest, phase: 'waiting' };
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined, () => 0.6);
+  house.cooked(2);
+  assert(scenes.invite(host, 'visit', {}, request));
+  assert(scenes.current.visit.meal);
+  assert.equal(house.portions, 0);
+  const [first, second] = [host, guest].map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+  first.boundary(); second.boundary();
+  first.boundary(false); second.boundary();
+  assert.equal(house.portions, 2);
+  assert.equal(seats.size, 0);
+  first.boundary();
+  assert(scenes.invite(host, 'visit', {}, request));
+  first.boundary(); second.boundary();
+  first.boundary(); second.boundary();
+  scenes.tick(1);
+  first.boundary(); second.boundary();
+  first.frame('eat', true); second.frame('eat', true);
+  scenes.tick(1);
+  first.frame('eat', true).played(); second.frame('eat', true).played();
+  first.boundary(); second.boundary();
+  scenes.tick(1);
+  first.boundary(); second.boundary();
+  first.boundary(); second.boundary();
+  assert.equal(house.portions, 0);
+  assert.equal(house.snapshot().dishes, 2);
+  assert.equal(scenes.current, undefined);
 });
 
 it('sélectionne deux invités et trois places sur le même lit', () => {

@@ -1,7 +1,7 @@
 import type { AgentInstruction } from '../ai/aiTypes';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
-import { SIMS_TABLE, SIMS_TABLE_IDS, SIMS_TABLES, type SimsTableId } from '../simsDining';
+import { SIMS_TABLE_IDS, SIMS_TABLES, type SimsTableId } from '../simsDining';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { FRIDGE_PICKUP_TIME, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
@@ -27,6 +27,10 @@ const WASHED_HANDS = HANDS[HANDS.length - 1];
 export type TableSeat = 'south' | 'north';
 export const preferredTableSeat = (actor: StudioSimId): TableSeat => SIM_PROFILES[actor].seat === 'Sud' ? 'south' : 'north';
 export const tableSide = (seat: TableSeat) => seat === 'south' ? 1 : -1;
+export const preferredSimsTables = (actor: StudioSimId) => {
+  const preferred = SIM_PROFILES[actor].table;
+  return [preferred, ...SIMS_TABLE_IDS.filter(table => table !== preferred)];
+};
 
 export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | 'tableListen',
   slot: TableSeat, table: SimsTableId): AgentInstruction[] {
@@ -42,7 +46,7 @@ export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueu
   const other = preferred === 'south' ? 'north' : 'south';
   const reserve = (table: SimsTableId, seat: TableSeat, wait: boolean) => queue.take(actor, `${table}:${seat}`,
     () => tableRoute(actor, 'eat', seat, table), wait, { id: table, slotId: seat, label: SIMS_TABLES[table].label });
-  for (const table of SIMS_TABLE_IDS) for (const seat of [preferred, other] as const) {
+  for (const table of preferredSimsTables(actor)) for (const seat of [preferred, other] as const) {
     const route = reserve(table, seat, false);
     if (route.length) {
       queue.cancel(actor);
@@ -51,8 +55,9 @@ export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueu
       return route;
     }
   }
-  const route = reserve(SIMS_TABLE, preferred, true);
-  if (route.length) { meal.seat = preferred; meal.table = SIMS_TABLE; }
+  const table = SIM_PROFILES[actor].table;
+  const route = reserve(table, preferred, true);
+  if (route.length) { meal.seat = preferred; meal.table = table; }
   return route;
 }
 

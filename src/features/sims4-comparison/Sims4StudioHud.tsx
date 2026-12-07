@@ -217,14 +217,14 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
                 {SIMS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
-            {duoKind !== 'groupTable' && <label className="col-6">Partenaire
+            {duoKind !== 'groupTable' && <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
               <select className="form-select form-select-sm" value={guest} onChange={event => setGuest(event.target.value as StudioSimId)}>
                 {SIMS.filter(([id]) => id !== initiator).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>}
             <label className="col">Scène sociale
               <select className="form-select form-select-sm" value={duoKind} onChange={event => setDuoKind(event.target.value as SimsDuoKind)}>
-                {(['table', 'groupTable', 'hug', 'mealTogether'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
+                {(['table', 'groupTable', 'hug', 'mealTogether', 'visit'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
               </select>
             </label>
             <div className="col-auto align-self-end">
@@ -233,7 +233,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
                 || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))
                 || (duoKind === 'mealTogether' && Math.max(household.ingredients, household.portions) < 2)}
                 onClick={() => duoKind === 'groupTable' ? onCommand(initiator, duoKind, undefined, guests, venue) : onCommand(initiator, duoKind, guest)}>
-                {duoKind === 'groupTable' ? 'Lancer le groupe' : 'Lancer le duo'}</button>
+                {duoKind === 'groupTable' ? 'Lancer le groupe' : duoKind === 'visit' ? 'Inviter' : 'Lancer le duo'}</button>
             </div>
           </div>
           {duoKind === 'groupTable' && <label className="d-grid gap-1">

@@ -272,7 +272,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
     }, () => controller.state, () => requested.current, () => needs.hunger);
     const duo = bindSimsDuoActor(id, duoScenes, configure, cancel, (session, success) => {
       if (success) needs.company = 0;
-      if (session.kind === 'mealTogether' && session.places.get(id)?.played) {
+      if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
         needs.hunger = 0;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
       }
@@ -311,7 +311,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
       const phase = simsDayPhase();
       furnitureQueue.release(id);
       invitedWait = undefined;
-      if (duo.boundary()) return;
+      if (duo.boundary(controller.getStatus() === 'FINISHED')) return;
       if (intermission.boundary(() => chores('toilet', id, true), configure, duo.boundary, wait)) return;
       if (mealWork.boundary(controller.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
         () => chores('dishes', id, true), configure)) return;
@@ -536,7 +536,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, command, on
       activity = simsActivity(status, controller, held && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : undefined);
       if (clearingKitchen && activity.status === 'walking') activity.reason = KITCHEN_CLEARANCE_REASON;
-      props.current = duoMealProps(duo.scene, id, clip) ?? (mealWork.carriesPlate(controller.currentInstruction)
+      props.current = duoMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meal, active));
       if (state.animation === DOMESTIC_WAIT && plan) {
         body.rotation.y = plan.yaw;

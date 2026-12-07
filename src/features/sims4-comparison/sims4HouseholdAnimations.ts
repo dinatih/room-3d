@@ -4,6 +4,7 @@ export const SIMS4_HOUSEHOLD = {
   eat: ['a2o_plate_eat_fingers_normal_seatedTable_x'],
   tableTalk: ['a2a_soc_chat_happy_loop1_seated_x'],
   tableListen: ['a2a_generic_GS_listen_happy_breathe_seated_x'],
+  visitDrink: ['a2a_bar_giveDrink_drinkStemmed_seated_y'],
   bath: ['a2o_bathtub_takeBath_getIn_x', 'a2o_bathtub_takeBath_soak_x', 'a2o_bathtub_takeBath_washLeftArm_x',
     'a2o_bathtub_takeBath_washRightArm_x', 'a2o_bathtub_takeBath_getOut_x'],
   cleanSink: ['a2o_sink_clean_start_x', 'a2o_sink_clean_scrubLoop01_x', 'a2o_sink_clean_stop_x'],

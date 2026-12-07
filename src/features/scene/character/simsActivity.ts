@@ -39,6 +39,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   prepare: 'Prépare les ingrédients',
   eat: 'Mange à table',
   tableTalk: 'Discute à table',
+  visitDrink: 'Boit à table',
   tableListen: 'Écoute à table',
   socialTalk: 'Discute avec le groupe',
   socialListen: 'Écoute le groupe',
@@ -69,6 +70,8 @@ const DOOR_LABELS: Record<string, string> = { bath: 'de la salle de bains', show
 export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id) ? SIMS_LABELS[id as StudioSimId] : id;
 
 export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
+  if (scene?.visit?.stage === 'welcome') return { reason: 'Attend à la porte pour l’accueil' };
+  if (scene?.visit?.stage === 'farewell') return { reason: 'Attend à la porte pour le départ' };
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
   const venue = scene.request?.venue;

@@ -25,6 +25,8 @@ export function nextSimsActivity(
   routine: () => string | undefined,
 ): SimsNextActivity | undefined {
   if (scene && !scene.aborted && scene.places.has(actor)) {
+    if (scene.visit?.stage === 'welcome') return { label: 'Se retrouver à la porte d’entrée' };
+    if (scene.visit?.stage === 'farewell') return { label: 'Se dire au revoir à la porte' };
     if (scene.time === null) return { label: SIMS_COMMANDS[scene.kind] };
   }
   if (request?.phase === 'waiting' && request.id !== meal?.request?.id) return { label: SIMS_COMMANDS[request.command] };

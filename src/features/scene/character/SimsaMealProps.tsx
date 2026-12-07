@@ -8,10 +8,12 @@ import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
 import { preferredTableSeat, tableSide, type TableSeat } from './simsaLife';
 import type { StudioSimId } from './simsProfiles';
 import { FURNITURE_ANCHORS } from './simsFurnitureContacts';
+import { Kejserlig90511501 } from '../items/Kejserlig90511501';
 
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
   plate?: 'fridge' | 'hand' | 'table' | 'sink';
+  cup?: 'hand' | 'table' | 'sink';
   eaten?: boolean;
   seat?: TableSeat;
   table?: SimsTableId;
@@ -29,10 +31,25 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
   const ingredient = useRef<Group>(null!);
   const plate = useRef<Group>(null!);
   const food = useRef<Group>(null!);
+  const cup = useRef<Group>(null!);
   const plateRotation = useMemo(() => new Quaternion(), []);
   const plateOffset = useMemo(() => new Vector3(), []);
   useFrame(() => {
     const pose = state.current;
+    cup.current.visible = Boolean(pose.cup);
+    if (pose.cup === 'hand') {
+      grip.right.getWorldPosition(cup.current.position);
+      grip.right.getWorldQuaternion(cup.current.quaternion);
+    } else if (pose.cup === 'table') {
+      const [x, y, z] = SIMS_TABLES[pose.table ?? SIMS_TABLE].position;
+      cup.current.position.set(x, y + TABLE_SIZE[1], z + tableSide(pose.seat ?? preferredTableSeat(actorId)) * TABLE_SIZE[2] / 4);
+      cup.current.quaternion.identity();
+    } else if (pose.cup === 'sink') {
+      const sink = world.getObjectByName(FURNITURE_ANCHORS.sink);
+      cup.current.visible = Boolean(sink);
+      sink?.getWorldPosition(cup.current.position);
+      cup.current.quaternion.identity();
+    }
     if (!pose.ingredient && !pose.plate) {
       ingredient.current.visible = plate.current.visible = false;
       return;
@@ -77,6 +94,9 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
     }
   });
   return <>
+    <group ref={cup} visible={false} name={`${actorId}-visit-cup`}>
+      <Kejserlig90511501 />
+    </group>
     <group ref={ingredient} visible={false} name={`${actorId}-meal-ingredient`}>
       <mesh>
         <boxGeometry args={[9, 3, 5]} />

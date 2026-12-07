@@ -97,11 +97,11 @@ it('assoit les quatre Sims sur des places distinctes', () => {
   const queue = createSimsFurnitureQueue();
   const first = {}, second = {}, third = {};
   assert.equal(reserveMealStep(queue, 'simsa', 'eat', first)[0].slotId, 'south');
-  assert.equal(reserveMealStep(queue, 'sims-native', 'eat', second)[0].slotId, 'north');
+  assert.equal(reserveMealStep(queue, 'sims-native', 'eat', second)[0].smartObjectId, 'sims-table-west');
   assert.equal(reserveMealStep(queue, 'lara-sim', 'eat', third)[0].smartObjectId, 'sims-table-west');
-  const fourth = reserveMealStep(queue, 'sims-mannequin', 'eat', {})[0];
-  assert.equal(fourth.smartObjectId, 'sims-table-west');
-  assert.notEqual(fourth.slotId, third.seat);
+  const fourth = {};
+  assert.equal(reserveMealStep(queue, 'sims-mannequin', 'eat', fourth)[0].smartObjectId, 'sims-table');
+  assert.equal(new Set([first, second, third, fourth].map(meal => `${meal.table}:${meal.seat}`)).size, 4);
   assert.equal(queue.getWait('lara-sim'), undefined);
 });
 

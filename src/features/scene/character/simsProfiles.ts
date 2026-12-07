@@ -9,8 +9,8 @@ export const SIMS_LABELS: Record<StudioSimId, string> = {
 };
 
 export const SIM_PROFILES = {
-  simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', restAt: 0.48, socialAt: 0.76 },
-  'lara-sim': { leisure: 'bath', drink: 'Stemmed', seat: 'Nord', restAt: 0.55, socialAt: 0.68 },
-  'sims-native': { leisure: 'mirror', drink: 'Tumbler', seat: 'Sud', restAt: 0.55, socialAt: 0.75 },
-  'sims-mannequin': { leisure: 'garden', drink: 'TumblerStraw', seat: 'Nord', restAt: 0.46, socialAt: 0.84 },
+  simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.48, socialAt: 0.76 },
+  'lara-sim': { leisure: 'bath', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'hot', rest: 'bed', restAt: 0.55, socialAt: 0.68 },
+  'sims-native': { leisure: 'mirror', drink: 'Tumbler', seat: 'Sud', table: 'sims-table-west', meal: 'hot', rest: 'bed', restAt: 0.55, socialAt: 0.75 },
+  'sims-mannequin': { leisure: 'garden', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.46, socialAt: 0.84 },
 } as const;

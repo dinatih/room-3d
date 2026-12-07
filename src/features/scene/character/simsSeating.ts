@@ -7,7 +7,7 @@ import { isPostureTransitionFree } from '../ai/navigation/service';
 import { CHAIR_SEAT_HEIGHT } from '../simsDining';
 import { positionState } from '../positionState';
 import { SOFA_CUSHION_TOP } from './simsFurnitureContacts';
-import type { StudioSimId } from './simsProfiles';
+import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 
 export const WEST_SOFA = 'sofa-garden-west';
 export const EAST_SOFA = 'sofa-garden-east';
@@ -36,11 +36,14 @@ export function freeSimsSeats(actor: StudioSimId, objects: string[]) {
 
 export function restRoute(actor: StudioSimId, onBed?: boolean, from?: { x: number; z: number }): AgentInstruction[] {
   const seats = freeSimsSeats(actor, onBed === undefined ? [WEST_SOFA, ...bedSeatObjects()] : onBed ? bedSeatObjects() : [WEST_SOFA]);
-  if (from) {
-    const distance = ({ approach }: typeof seats[number]) => Math.hypot(approach[0] - from.x, approach[2] - from.z);
-    seats.sort((a, b) => distance(a) - distance(b));
-  }
-  const place = seats[0];
+  const rank = ({ id, approach }: typeof seats[number]) => ({
+    preference: onBed === undefined && (id === WEST_SOFA) !== (SIM_PROFILES[actor].rest === 'sofa') ? 1 : 0,
+    distance: from ? Math.hypot(approach[0] - from.x, approach[2] - from.z) : 0,
+  });
+  const place = seats.sort((a, b) => {
+    const first = rank(a), second = rank(b);
+    return first.preference - second.preference || first.distance - second.distance;
+  })[0];
   if (!place) return [];
   return [{ type: 'USE_OBJECT', smartObjectId: place.id, slotId: place.slot, animation: SIMS_SEAT_IDLE,
     duration: REST_SECONDS, repeatCount: 1, skipWhenUnavailable: true }];
