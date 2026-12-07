@@ -118,10 +118,10 @@ it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () =>
   first.ate();
   first.ate();
   const second = create();
-  assert.deepEqual(second.snapshot(), { ingredients: 8, portions: 3, dishes: 2, counter: 1, sink: 0 });
+  assert.deepEqual(second.snapshot(), { ingredients: 8, portions: 3, dishes: 2, counter: 1, sink: 0, groceryCredits: 12, groceryDay: 1 });
   second.cleaned('dishes');
   second.cleaned('cleanCounter');
-  assert.deepEqual(create().snapshot(), { ingredients: 8, portions: 3, dishes: 0, counter: 0, sink: 1 });
+  assert.deepEqual(create().snapshot(), { ingredients: 8, portions: 3, dishes: 0, counter: 0, sink: 1, groceryCredits: 12, groceryDay: 1 });
 });
 
 it('échelonne les départs du matin et redonne les activités le lendemain', () => {

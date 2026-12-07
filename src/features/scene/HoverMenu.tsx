@@ -23,6 +23,7 @@ import { getActionDef, getActionLabel, type ActionDef } from './objectActionRegi
 import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
 import { isHaUrl } from './camera/cameraUrlParams';
 import { SimsFurnitureReservations, type SimsReservations } from './character/SimsFurnitureReservations';
+import type { SimsCommandInput } from './character/simsaCommands';
 
 export function isDomoticHoverAction(actionId: string): boolean {
   if (actionId === 'ceiling-camera-fisheye') return true;
@@ -35,7 +36,7 @@ function isReservationAction(id: string) {
 
 export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
   return haViewOnly ? actionIds.filter(isDomoticHoverAction)
-    : actionIds.filter(id => showSimsReservations || !isReservationAction(id));
+    : actionIds.filter(id => showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::')));
 }
 
 function resolveAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): { label: string; actionIds: string[] } | null {
@@ -503,7 +504,10 @@ function injectPulse() {
 
 const ASSIGNMENT_NOTICE_DURATION_MS = 4000;
 
-export function HoverOverlay({ simsReservations }: { simsReservations?: SimsReservations }) {
+export function HoverOverlay({ simsReservations, simsActions }: {
+  simsReservations?: SimsReservations;
+  simsActions?: { label: string; disabled: boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
+}) {
   const ha = useHomeAssistant();
   const dotRef = React.useRef<HTMLDivElement>(null);
   
@@ -577,7 +581,8 @@ export function HoverOverlay({ simsReservations }: { simsReservations?: SimsRese
 
   const haViewOnly = isHaUrl();
   const lockedIds = showModal ? filterHoverActions(state.lockedActionIds, haViewOnly, Boolean(simsReservations)) : [];
-  const lockedActions = lockedIds.filter(id => !isReservationAction(id)).map(getActionDef).filter(Boolean) as ActionDef[];
+  const lockedActions = lockedIds.filter(id => !isReservationAction(id)).map(getActionDef)
+    .filter((action): action is ActionDef => Boolean(action && (!action.simsCommand || simsActions)));
   const reservationActions = simsReservations
     ? lockedIds.filter(id => isReservationAction(id) || id.startsWith('smart-object:::'))
     : [];
@@ -642,6 +647,20 @@ export function HoverOverlay({ simsReservations }: { simsReservations?: SimsRese
           {simsReservations && reservationActions.length > 0 &&
             <SimsFurnitureReservations {...simsReservations} actions={reservationActions} />}
           {lockedActions.map((action, i) => {
+            if (action.simsCommand && simsActions) {
+              const { simsCommand } = action;
+              const reason = simsActions.reason(simsCommand);
+              return <div key={action.id} className="d-grid gap-1">
+                <button type="button" className="btn btn-sm btn-outline-info" disabled={simsActions.disabled}
+                  onClick={() => {
+                    simsActions.run(simsCommand);
+                    hoverState.locked = false;
+                    hoverState.touchActive = false;
+                    hoverState.onUpdate?.();
+                  }}>{getActionLabel(action.id)} · {simsActions.label}</button>
+                {reason && <small className="text-warning">{reason}</small>}
+              </div>;
+            }
             if (action.type === 'select') {
               const opts = action.options ?? [];
               const val = selectedValues[action.id] ?? '';

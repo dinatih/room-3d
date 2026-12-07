@@ -8,9 +8,20 @@ const actions = load('src/features/scene/objectActionRegistry.ts', {
   './furniturePositions': { DOUBLE_BED_POSITIONS: [] },
   './ai/smartObjectRegistry': {},
   './objectActions': {},
+  './character/simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
+  './simsDining': require('../../src/features/scene/simsDining.ts'),
   '@features/inventory/inventoryData': { WIGS_ITEMS: [] },
 });
 const scene = {};
+
+it('utilise le registre du menu pour les commandes Sims et la table cliquée', () => {
+  const table = actions.getActionDef('sims:::table:::sims-table-west');
+  assert.equal(table.label, 'Discuter à table');
+  assert.deepEqual(table.simsCommand, { command: 'table', table: 'sims-table-west' });
+  assert.equal(table.sceneOnly, true);
+  assert.equal(actions.getActionDef('sims:::table:::inconnue'), undefined);
+  assert.equal(actions.getActionDef('sims:::leftover').label, 'Prendre une portion');
+});
 
 it('Air Performer : régler la vitesse passe en manuel sans changer la fonction chauffage', () => {
   const next = actions.toggleObjectAction('airPerformerSpeed', { airPerformerMode: 'heating', airPerformerPreset: 'auto' }, 7);

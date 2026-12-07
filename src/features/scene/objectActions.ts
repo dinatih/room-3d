@@ -1,4 +1,5 @@
 import { AIR_PERFORMER_ACTION_IDS } from '../home-assistant/airPerformer';
+import { isSimsTable } from './simsDining';
 
 /** Inventory products whose scene interactions use a placement identifier. */
 export const INVENTORY_SMART_OBJECT_IDS: Record<string, readonly string[]> = {
@@ -44,6 +45,7 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'bollsidan30574370': ['desk-toggle'],
   'utaker-stack': ['bed-double', 'bed-position'],
   'armrest-sofa': ['sofa-arm-left', 'sofa-arm-right'],
+  'armless-sofa': ['sims:::westRest'],
   'vihals-chair': ['vihals-toggle'],
   'tv': ['tv-toggle', 'tv-clip-toggle', 'desk2-screen-toggle'],
   'scooter': ['scooter-steering-toggle'],
@@ -53,7 +55,7 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'chest-bench': ['chest-bench-open'],
   'vacuum-cleaner': ['vacuum-detach-tube'],
   'vatterso20562909': ['vatterso-open'],
-  'fridge': ['fridge', 'fridge-crisper-toggle'],
+  'fridge': ['fridge', 'fridge-crisper-toggle', 'sims:::leftover'],
   'syck-rc003a': ['syck-rc003a-lid', 'syck-rc003a-pot'],
   'ninja-sp101': ['ninja', 'ninja-rack', 'ninja-light'],
   'freezer': ['freezer'],
@@ -77,7 +79,7 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'drona-kitchen-main': ['drona-kitchen-main-slide'],
   'drona-kitchen-electronics': ['drona-kitchen-electronics-slide'],
   'kallax-sw-stack': ['drona-kitchen-diy-slide', 'drona-kitchen-old-it-slide', 'drona-kitchen-main-slide', 'drona-kitchen-electronics-slide'],
-  'shower': ['showerDoor'],
+  'shower': ['showerDoor', 'sims:::shower'],
   'toilet': ['wc-lid-toggle', 'wc-seat-toggle', 'wc-flush'],
   'door-entry': ['entryDoor'],
   'door-living': ['livingDoor'],
@@ -99,5 +101,6 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
 
 /** Shared by scene hover menus, inventory filters and 3D previews. */
 export function getObjectActionIds(objectId: string): readonly string[] {
+  if (isSimsTable(objectId)) return [`sims:::table:::${objectId}`];
   return OBJECT_ACTIONS[objectId] ?? [];
 }

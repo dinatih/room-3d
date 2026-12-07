@@ -64,6 +64,10 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
 };
 
 type Agent = ReturnType<typeof createAgentController>;
+export function simsBetweenActions(agent: Agent) {
+  const status = agent.getStatus();
+  return status === 'FINISHED' || status === 'BLOCKED' || (!agent.currentObject && status !== 'TRANSITIONING');
+}
 const DOOR_LABELS: Record<string, string> = { bath: 'de la salle de bains', shower: 'de la douche', living: 'du séjour',
   entry: 'd’entrée', glassLeft: 'vitrée gauche', glassRight: 'vitrée droite' };
 

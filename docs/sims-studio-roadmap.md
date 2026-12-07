@@ -1,6 +1,6 @@
 # Feuille de route du Studio Sims
 
-**Les 12 points de cette feuille de route sont traités.** Les points 9 à 12 sont regroupés dans le commit « Studio Sims — points 9 à 12 ». Pour reprendre dans un nouveau fil, choisir le prochain objectif à partir des limites et vérifications ci-dessous.
+**Les points 1 à 14, 17 et 18 sont traités.** Les points 13, 14, 17 et 18 suivent le plan approuvé « Actions, agenda et courses ».
 
 Pour les commits qui réalisent un point, préfixer le titre par « Studio Sims — point N » et indiquer le prochain point dans le corps du message. Le commit `5e1e8cd9`, intitulé « Mettre les Sims à l’abri quand la météo se dégrade », correspond au point 8.
 
@@ -18,3 +18,7 @@ Pour les commits qui réalisent un point, préfixer le titre par « Studio Sims 
 | 10 | Ajouter des activités de groupe autour d’un objet commun. Cartes, télévision ou apéro autour d’un plateau, avec une place et un rôle par Sim. | Livré avec l’apéro au jardin. Le plateau est partagé par table et chaque participant a sa place et sa tasse. |
 | 11 | Créer un éditeur ASM pour assembler les arrivées, transitions, boucles et sorties, définir les rôles, objets et contacts IK, puis tester sur plusieurs modèles. | Livré pour les groupes et les animations assises disponibles. L’arrivée, le lieu et la distribution utilisent les sélecteurs du Studio. Transition, boucle, sortie et objet sont réglables. Le panneau de contacts existant reste disponible pour le calage par modèle. |
 | 12 | Accélérer une journée des quatre Sims et produire un bilan des attentes, repas partagés, meubles saturés et trajets abandonnés. | Livré dans Journée et navigation. L’horloge avance à ×10, le bilan comptabilise les attentes et occupations observées ainsi que les repas partagés et les trajets abandonnés. |
+| 13 | Diriger les quatre Sims avec une file d’actions par Sim. | Les files durent le temps de la session. Le joueur peut déplacer et retirer les commandes en attente, puis annuler celle en cours. Les interruptions urgentes passent par une étape sûre. Tests de l’ordre sur deux Sims, de l’annulation avec une douche réservée et de la reprise du repas ou de la discussion. |
+| 14 | Commander le Sim sélectionné depuis les menus d’objets. | Frigo, cabine de douche, canapé Ouest et tables du jardin utilisent le registre commun. Vérification du choix de la table en test unitaire et de l’ajout au menu du frigo dans le Studio. |
+| 17 | Planifier un dîner ou une visite à une date et une heure simulées. | L’agenda sauvegarde le rendez-vous et son statut. Il réessaie pendant une heure simulée et ignore les rendez-vous dépassés par un saut d’horloge. Tests du retard à ×10, du lancement unique, de la modification, de l’annulation, de l’expiration et du rechargement. |
+| 18 | Acheter des ingrédients à partir de quatre portions physiques. | Un crédit par portion, 12 crédits au réveil simulé. Le débit et le stock sont sauvegardés ensemble. Tests de l’achat partiel, du motif de budget épuisé et du renouvellement. Solde et dernier achat vérifiés dans Maison et relations. |

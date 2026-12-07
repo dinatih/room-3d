@@ -27,7 +27,7 @@ const WASHED_HANDS = HANDS[HANDS.length - 1];
 export type TableSeat = 'south' | 'north';
 export const preferredTableSeat = (actor: StudioSimId): TableSeat => SIM_PROFILES[actor].seat === 'Sud' ? 'south' : 'north';
 export const tableSide = (seat: TableSeat) => seat === 'south' ? 1 : -1;
-export const preferredSimsTables = (actor: StudioSimId) => {
+export const preferredSimsTables = (actor: StudioSimId): SimsTableId[] => {
   const preferred = SIM_PROFILES[actor].table;
   return [preferred, ...SIMS_TABLE_IDS.filter(table => table !== preferred)];
 };
@@ -101,7 +101,7 @@ export function releaseSimsMeal(actor: StudioSimId, meal: MealProgress | undefin
   house.release(actor);
 }
 
-const URGENT_TOILET_NEED = 0.85;
+export const URGENT_TOILET_NEED = 0.85;
 export function tryMealToiletBreak(meal: MealProgress, needs: Needs, route: (task: 'toilet' | 'hands') => AgentInstruction[]) {
   if (meal.waitingToWash && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'vasque-sdb')) return route('hands');
   meal.pausedForToilet = meal.waitingToWash = false;

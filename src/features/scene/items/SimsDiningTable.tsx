@@ -1,12 +1,13 @@
 import { CHAIR_SEAT_HEIGHT, SIMS_TABLES, TABLE_SEATS, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import { RedPlate } from './RedPlate';
 import type { ServicePlate } from '../character/simsMealService';
+import { getObjectActionIds } from '../objectActions';
 
 export function SimsDiningTable({ id }: { id: SimsTableId }) {
   const [width, height, depth] = TABLE_SIZE;
   const topThickness = 4;
   const { label } = SIMS_TABLES[id];
-  return <group name={label} userData={{ hoverAction: { label, actionId: `sims-reservations:::${id}` } }}>
+  return <group name={label} userData={{ hoverAction: { label, actions: [`sims-reservations:::${id}`, ...getObjectActionIds(id)] } }}>
     <mesh position-y={height - topThickness / 2} castShadow receiveShadow>
       <boxGeometry args={[width, topThickness, depth]} />
       <meshStandardMaterial color="#936e50" />

@@ -4,6 +4,7 @@ const { load } = require('../support/load-ts.cjs');
 it('retrouve les smart actions des produits et conserve les associations directes', () => {
   const { INVENTORY_SMART_OBJECT_IDS } = load('src/features/scene/objectActions.ts', {
     '../home-assistant/airPerformer': { AIR_PERFORMER_ACTION_IDS: [] },
+    './simsDining': require('../../src/features/scene/simsDining.ts'),
   });
   const objects = Object.fromEntries([
     ...Object.values(INVENTORY_SMART_OBJECT_IDS).flat(), 'toilet', 'shower',

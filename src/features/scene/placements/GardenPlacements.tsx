@@ -60,7 +60,7 @@ export function GardenFurniture() {
       </group>
 
       {/* Canapé Jardin Ouest */}
-      <group position={[100, 0, -80]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: SMART_OBJECTS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`) } }}>
+      <group position={[100, 0, -80]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...SMART_OBJECTS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
         <NavigationObstacle id="sofa-garden-west"><ArmlessSofa /></NavigationObstacle>
       </group>
 

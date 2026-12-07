@@ -3,8 +3,10 @@ import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 export const HOUSEHOLD_SIZE = Object.keys(SIMS_LABELS).length;
 const STORAGE_KEY = 'studio-sims-household';
 export const FRIDGE_CAPACITY = HOUSEHOLD_SIZE * 3;
-const INITIAL = { portions: 0, ingredients: FRIDGE_CAPACITY, dishes: 0, counter: 0, sink: 0 };
-export type SimsHouseholdState = typeof INITIAL;
+export const DAILY_GROCERY_CREDITS = 12;
+const GROCERY_THRESHOLD = HOUSEHOLD_SIZE;
+const INITIAL = { portions: 0, ingredients: FRIDGE_CAPACITY, dishes: 0, counter: 0, sink: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 };
+export type SimsHouseholdState = typeof INITIAL & { lastPurchase?: { minutes: number; quantity: number } };
 type KitchenChore = 'dishes' | 'cleanCounter' | 'cleanSink';
 
 export function loadSimsHousehold(storage: Storage): SimsHouseholdState {
@@ -12,11 +14,14 @@ export function loadSimsHousehold(storage: Storage): SimsHouseholdState {
   if (!raw) return { ...INITIAL };
   try {
     const recorded = JSON.parse(raw) as Partial<SimsHouseholdState> | null;
-    const state = { ...INITIAL };
-    for (const key of Object.keys(state) as (keyof SimsHouseholdState)[]) {
+    const state: SimsHouseholdState = { ...INITIAL };
+    for (const key of Object.keys(INITIAL) as (keyof typeof INITIAL)[]) {
       const value = recorded?.[key];
       if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) state[key] = value;
     }
+    const purchase = recorded?.lastPurchase;
+    if (purchase && Number.isFinite(purchase.minutes) && purchase.minutes >= 0
+      && Number.isSafeInteger(purchase.quantity) && purchase.quantity > 0) state.lastPurchase = purchase;
     return state;
   } catch (error) {
     console.warn('État de la maison Sims illisible', error);
@@ -25,7 +30,7 @@ export function loadSimsHousehold(storage: Storage): SimsHouseholdState {
 }
 
 export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => void, storage?: Storage) {
-  const state = storage ? loadSimsHousehold(storage) : { ...INITIAL };
+  const state: SimsHouseholdState = storage ? loadSimsHousehold(storage) : { ...INITIAL };
   const portions = new Map<StudioSimId, number>();
   const ingredients = new Map<StudioSimId, number>();
   const availableIngredients = () => state.ingredients - [...ingredients.values()].reduce((total, count) => total + count, 0);
@@ -38,7 +43,20 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
   return {
     snapshot,
     inventory: () => ({ ...state }),
-    restock() { state.ingredients = Math.max(state.ingredients, FRIDGE_CAPACITY); update(); },
+    shop(minutes: number, wakeDay: number) {
+      const newDay = wakeDay > state.groceryDay;
+      if (newDay) {
+        state.groceryDay = wakeDay;
+        state.groceryCredits = DAILY_GROCERY_CREDITS;
+      }
+      const quantity = state.ingredients <= GROCERY_THRESHOLD ? Math.min(FRIDGE_CAPACITY - state.ingredients, state.groceryCredits) : 0;
+      if (quantity) {
+        state.ingredients += quantity;
+        state.groceryCredits -= quantity;
+        state.lastPurchase = { minutes, quantity };
+      }
+      if (newDay || quantity) update();
+    },
     get portions() { return availablePortions(); },
     get ingredients() { return availableIngredients(); },
     reserve(actor: StudioSimId, count = 1) {
@@ -89,3 +107,7 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
   };
 }
 export type SimsHousehold = ReturnType<typeof createSimsHousehold>;
+
+export function simsGroceryWait(stock: SimsHouseholdState) {
+  if (stock.ingredients <= GROCERY_THRESHOLD && !stock.groceryCredits) return 'Budget épuisé · prochaines courses au réveil';
+}

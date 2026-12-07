@@ -336,3 +336,48 @@ it('donne la priorité au plus ancien duo quand deux demandes ont un participant
   assert(scenes.hasPriority('sims-native', newer));
   assert.equal(scenes.hasIncomingRequest('sims-native'), false);
 });
+
+it('interrompt une conversation à la table choisie et reprend au même moment', () => {
+  const { scenes, bindSimsDuoActor, seats } = fixture();
+  const [host, guest] = ids;
+  const request = { id: 1, command: 'table', partner: guest, table: 'sims-table-west', phase: 'waiting' };
+  const routes = new Map();
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined);
+  const a = bindSimsDuoActor(host, scenes, route => routes.set(host, route), () => false, () => {});
+  const b = bindSimsDuoActor(guest, scenes, route => routes.set(guest, route), () => false, () => {});
+  assert(scenes.invite(host, 'table', {}, request));
+  a.boundary(); b.boundary();
+  assert([...routes.values()].every(([step]) => step.smartObjectId === 'sims-table-west'));
+  a.frame('tableTalk', true); b.frame('tableListen', true);
+  scenes.tick(1);
+  scenes.tick(1);
+  const time = scenes.current.time;
+  assert(scenes.requestBreak(host));
+  assert(a.frame('tableTalk', true).complete);
+  assert(!b.frame('tableListen', true).complete);
+  assert.equal(a.boundary(), false);
+  assert(scenes.isOnBreak(host));
+  assert.equal(seats.size, 1);
+  scenes.tick(10);
+  assert.equal(scenes.current.time, time);
+  scenes.returnFromBreak(host);
+  assert(a.boundary());
+  assert.equal(seats.size, 2);
+  assert.equal(a.frame('tableTalk', true).time, time);
+  scenes.tick(1);
+  assert.equal(scenes.current.time, time + 1);
+});
+
+it('attend un convive et une table libres avant le départ d’un dîner planifié', () => {
+  let available = false, tableReserved = true;
+  const { scenes } = fixture(() => tableReserved);
+  const [host, guest] = ids;
+  scenes.register(host, () => true, () => ({}), () => undefined, () => 0.6, () => true);
+  scenes.register(guest, () => true, () => ({}), () => undefined, () => 0.6, () => available);
+  const wait = () => scenes.waitForDuo(host, 'mealTogether', [guest], undefined, true);
+  assert.match(wait(), /Lara Sim termine son activité/);
+  available = true;
+  assert.match(wait(), /Attend des places libres à table/);
+  tableReserved = false;
+  assert.equal(wait(), undefined);
+});

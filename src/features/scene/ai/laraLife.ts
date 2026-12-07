@@ -232,6 +232,10 @@ export function lifeNightDay({ day, hour }: ReturnType<typeof lifeClock>) {
   return isNight(hour) ? (hour < WAKE_HOUR ? day - 1 : day) : null;
 }
 
+export function lifeWakeDay({ day, hour }: ReturnType<typeof lifeClock>) {
+  return hour < WAKE_HOUR ? day - 1 : day;
+}
+
 export function updateLifeRoutine(life: ReturnType<typeof createLife>, clock: ReturnType<typeof lifeClock>) {
   const nightDay = lifeNightDay(clock);
   const routineDay = nightDay ?? clock.day;

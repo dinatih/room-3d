@@ -6,17 +6,19 @@ import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import { SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/character/simsActivity';
 import type { HugControls } from './sims4Hug';
-import { isSimsDuo, SIMS_COMMANDS, type SimsCommand, type SimsCommands, type SimsDuoKind, type SimsVenue } from '../scene/character/simsaCommands';
+import { isSimsDuo, SIMS_COMMANDS, simsMissingStock, type SimsCommand, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
+import type { SimsAppointment, SimsAppointmentInput } from '../scene/character/simsAgenda';
+import { lifeClock } from '../scene/ai/laraLife';
+import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import { ALL_LARA_CHARACTERS } from '../scene/characterConfig';
 import { EXTRA_SIMS, SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
-import { defaultSimsPartner, otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
-import { HOUSEHOLD_SIZE, type SimsHouseholdState } from '../scene/character/simsHousehold';
+import { otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
+import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHouseholdState } from '../scene/character/simsHousehold';
 import { relationship, type SimsRelations } from '../scene/character/simsRelationships';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/character/simsStudioAsm';
-import type { SimsSceneOptions } from '../scene/character/simsaCommands';
 import { SimsDayReport } from './SimsDayReport';
 import { useWeather } from '../scene/Weather';
 import './Sims4StudioHud.scss';
@@ -43,26 +45,30 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, observedSim, activities, hugPending, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onHug, onClose, hugControls, onHugControls, commands, household, onRestock, relations, onCommand, onCancelCommand, needs, furnitureContacts, onFurnitureContacts, checkpoint, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
+export function Sims4StudioHud({ status, observedSim, activities, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needs, furnitureContacts, onFurnitureContacts, checkpoint, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
   status: SimsaStatus;
   observedSim: StudioSimId;
   activities: SimsActivities;
-  hugPending: boolean;
   laraLook: Sims4LaraLook;
   laraAurigId: string;
   onLaraAurigChange: (id: string) => void;
   onLaraLook: (look: Sims4LaraLook, path: string) => void;
-  onHug: () => void;
   onClose: () => void;
-  commands: SimsCommands;
+  commands: SimsCommandQueues;
   household: SimsHouseholdState;
-  onRestock: () => void;
+  inventory: SimsHouseholdState;
   relations: SimsRelations;
   furnitureContacts: FurnitureContacts;
   onFurnitureContacts: (controls: FurnitureContacts) => void;
   needs: Partial<Record<StudioSimId, Needs>>;
-  onCancelCommand: (actor: StudioSimId) => void;
-  onCommand: (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) => void;
+  commandQueue: SimsCommandQueue;
+  selectedSim: StudioSimId;
+  onSelectSim: (id: StudioSimId) => void;
+  guest: StudioSimId;
+  onGuest: (id: StudioSimId) => void;
+  appointments: SimsAppointment[];
+  onSaveAppointment: (input: SimsAppointmentInput, id?: number) => string | undefined;
+  onCancelAppointment: (id: number) => void;
   checkpoint: SimsDayCheckpoint;
   onReplay: () => void;
   onResumeDay: () => void;
@@ -73,23 +79,26 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
   onHugControls: (controls: HugControls) => void;
 }) {
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
-    cancelled: 'annulé', done: 'terminé' };
+    paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
   const [editing, setEditing] = useState(false);
   const [contactClip, setContactClip] = useState<string>();
   const [modelContact, setModelContact] = useState(true);
   const [venue, setVenue] = useState<SimsVenue>('tables');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
-  const [initiator, setInitiator] = useState<StudioSimId>('simsa');
-  const [guest, setGuest] = useState<StudioSimId>(() => defaultSimsPartner[initiator]);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
-  const [guests, setGuests] = useState(() => otherSims('simsa'));
+  const [guests, setGuests] = useState(() => otherSims(initiator));
   const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
   const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
   const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
-  const groupUnavailable = status === 'loading' || checkpoint.reviewing || guests.length < 2
-    || commands[initiator]?.phase === 'running' || commands[initiator]?.phase === 'cancelling';
-  const busy = hugPending || status === 'loading' || status === 'hugging';
+  const commandsDisabled = status === 'loading' || checkpoint.reviewing;
+  const groupUnavailable = commandsDisabled || guests.length < 2;
+  const hugging = Object.values(activities).some(activity => activity.status === 'hugging');
+  const busy = hugging || status === 'loading';
+  const onCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
+    commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
+  const groceryWait = simsGroceryWait(inventory);
+  const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
   const contactModel = modelContact ? observedSim === 'sims-native' ? laraAurigId
     : observedSim === 'lara-sim' ? `lara-sim:${laraLook.morph}`
     : observedSim === 'sims-mannequin' ? 'mannequin' : observedSim : undefined;
@@ -116,10 +125,9 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
       {MAIN_SIMS.map(([id, label]) => (
         <SimsCameraButtons key={id} id={id} label={label} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
       ))}
-      <button type="button" className="btn btn-sm btn-outline-light" onClick={onHug} disabled={editing || checkpoint.reviewing || status === 'loading' || status === 'hugging'}>
-        {hugPending ? 'Annuler le rendez-vous' : 'Câlin au jardin'}
-      </button>
-      {status === 'hugging' && <button type="button" className="btn btn-sm btn-outline-light"
+      <button type="button" className="btn btn-sm btn-outline-light" disabled={editing || commandsDisabled}
+        onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
+      {hugging && <button type="button" className="btn btn-sm btn-outline-light"
         onClick={() => onHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
@@ -216,18 +224,17 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
             {household.portions} {household.portions === 1 ? 'portion au frigo' : 'portions au frigo'}
           </div>
           <div className="row g-1">
-            <label className="col-6">Initiateur
+            <label className="col-6">Sim à commander
               <select className="form-select form-select-sm" value={initiator} onChange={event => {
                 const id = event.target.value as StudioSimId;
-                setInitiator(id);
+                onSelectSim(id);
                 setGuests(otherSims(id));
-                if (id === guest) setGuest(defaultSimsPartner[id]);
               }}>
                 {SIMS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
             {duoKind !== 'groupTable' && <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
-              <select className="form-select form-select-sm" value={guest} onChange={event => setGuest(event.target.value as StudioSimId)}>
+              <select className="form-select form-select-sm" value={guest} onChange={event => onGuest(event.target.value as StudioSimId)}>
                 {SIMS.filter(([id]) => id !== initiator).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>}
@@ -237,12 +244,10 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
               </select>
             </label>
             <div className="col-auto align-self-end">
-              <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing
-                || ['running', 'cancelling'].includes(commands[initiator]?.phase ?? '')
-                || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))
-                || (duoKind === 'mealTogether' && Math.max(household.ingredients, household.portions) < 2)}
+              <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled
+                || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
                 onClick={() => duoKind === 'groupTable' ? onCommand(initiator, duoKind, undefined, guests, venue) : onCommand(initiator, duoKind, guest)}>
-                {duoKind === 'groupTable' ? 'Lancer le groupe' : duoKind === 'visit' ? 'Inviter' : 'Lancer le duo'}</button>
+                {duoKind === 'groupTable' ? 'Ajouter le groupe' : duoKind === 'visit' ? 'Ajouter la visite' : 'Ajouter le duo'}</button>
             </div>
           </div>
           {duoKind === 'groupTable' && <label className="d-grid gap-1">
@@ -301,30 +306,47 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
                 onClick={() => onCommand(initiator, 'groupTable', undefined, guests, venue, { sequence, prop: venue === 'tables' ? sceneProp : undefined })}>Tester la séquence</button>
             </details>
           </>}
-          {SIMS.map(([id, label]) => (
-            <div key={id} className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label={label}>
-              <span className="me-auto">{label}</span>
-              {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).filter(([command]) => !isSimsDuo(command)).map(([command, title]) => (
-                <button key={command} type="button" className="btn btn-sm btn-outline-light"
-                  aria-label={`${title} pour ${label}`} disabled={status === 'loading' || checkpoint.reviewing || commands[id]?.phase === 'running' || commands[id]?.phase === 'cancelling'
-                    || (command === 'leftover' && household.portions === 0)
-                    || (command === 'batchMeal' && household.ingredients < HOUSEHOLD_SIZE)
-                    || (command === 'meal' && household.portions + household.ingredients === 0)
-                    || (commands[id]?.phase === 'waiting' && commands[id]?.command === command)}
-                  onClick={() => onCommand(id, command)}>{title}</button>
-              ))}
-              {commands[id] && <div className="d-flex align-items-center gap-2 w-100">
-                <small className="text-info" role="status">{SIMS_COMMANDS[commands[id].command]} · {commandLabels[commands[id].phase]}
-                  {commands[id].partner && ` · ${SIMS.find(([sim]) => sim === commands[id]?.partner)?.[1]}`}
-                  {commands[id].guests && ` · ${commands[id].guests.map(actor => SIMS_LABELS[actor]).join(', ')}`}
-                </small>
-                {['waiting', 'running'].includes(commands[id].phase) && <button type="button" className="btn btn-sm btn-outline-light"
-                  onClick={() => onCancelCommand(id)} aria-label={`Annuler la commande pour ${label}`}>Annuler</button>}
-              </div>}
-            </div>
-          ))}
+          <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Actions pour ${simLabel(initiator)}`}>
+            {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).filter(([command]) => !isSimsDuo(command)).map(([command, title]) => (
+              <button key={command} type="button" className="btn btn-sm btn-outline-light"
+                aria-label={`${title} pour ${simLabel(initiator)}`} disabled={commandsDisabled}
+                onClick={() => onCommand(initiator, command)}>{title}</button>
+            ))}
+          </div>
+          <div>
+            <div className="fw-semibold">File de {simLabel(initiator)}</div>
+            {!commands[initiator]?.length && <small className="text-light opacity-75">Aucune action en file</small>}
+            <ol className="ps-3 mb-0" aria-label={`File de ${simLabel(initiator)}`}>
+              {commands[initiator]?.map((request, index, queue) => {
+                const movable = request.phase === 'waiting' && request.eventId === undefined;
+                const canMove = (at: number) => movable && queue[at]?.phase === 'waiting' && queue[at]?.eventId === undefined;
+                const reason = index > 0 ? simsMissingStock(request, household, HOUSEHOLD_SIZE) ?? 'Attend son tour'
+                  : (request.phase === 'waiting' ? simsMissingStock(request, household, HOUSEHOLD_SIZE) : undefined)
+                    ?? (activities[initiator]?.status === 'waiting' || activities[initiator]?.status === 'blocked' ? activities[initiator]?.reason : undefined);
+                return <li key={request.id} className="mt-1">
+                  <div className="text-info" role="status">{SIMS_COMMANDS[request.command]} · {commandLabels[request.phase]}
+                    {request.partner && ` · ${simLabel(request.partner)}`}
+                    {request.guests && ` · ${request.guests.map(simLabel).join(', ')}`}
+                  </div>
+                  {reason && <div className="text-warning">{reason}</div>}
+                  {(request.phase !== 'cancelling' && (request.eventId === undefined || request.phase !== 'waiting')) &&
+                    <div className="d-flex gap-1 mt-1">
+                      {movable && <>
+                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={!canMove(index - 1)}
+                          aria-label={`Monter ${SIMS_COMMANDS[request.command]}`} onClick={() => commandQueue.move(initiator, request.id, -1)}>↑</button>
+                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={!canMove(index + 1)}
+                          aria-label={`Descendre ${SIMS_COMMANDS[request.command]}`} onClick={() => commandQueue.move(initiator, request.id, 1)}>↓</button>
+                      </>}
+                      <button type="button" className="btn btn-sm btn-outline-light py-0"
+                        onClick={() => commandQueue.remove(initiator, request.id)}>{movable ? 'Retirer' : 'Annuler'}</button>
+                    </div>}
+                </li>;
+              })}
+            </ol>
+          </div>
         </div>
       </details>
+      <SimsAgendaPanel events={appointments} disabled={checkpoint.reviewing} save={onSaveAppointment} cancel={onCancelAppointment} />
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Journée et navigation</summary>
         <div className="d-grid gap-2 mt-2">
@@ -346,10 +368,11 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Maison et relations</summary>
         <div className="d-grid gap-2 mt-2">
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            <span>{household.ingredients} portions d’ingrédients</span>
-            <button type="button" className="btn btn-sm btn-outline-light" onClick={onRestock}>Remplir le frigo</button>
-          </div>
+          <div>{inventory.ingredients} portions d’ingrédients</div>
+          <div>Solde des courses · {inventory.groceryCredits} crédits</div>
+          <div>Dernier achat · {lastPurchase
+            ? `${inventory.lastPurchase!.quantity} portions · J${lastPurchase.day} à ${lastPurchase.time}` : 'Aucun'}</div>
+          {groceryWait && <div className="text-warning" role="status">{groceryWait}</div>}
           <div>Vaisselle sale · {household.dishes}</div>
           <div>Plan de travail · {household.counter ? 'À nettoyer' : 'Propre'}</div>
           <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>

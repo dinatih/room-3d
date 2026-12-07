@@ -1,10 +1,11 @@
 import type { StudioSimId } from './simsProfiles';
 import type { StudioSceneProp, StudioSceneSequence } from './simsStudioAsm';
+import type { SimsTableId } from '../simsDining';
 
 export const SIMS_COMMANDS = {
-  fridge: 'Frigo', oven: 'Four', shower: 'Douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
-  leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Conversation à table',
-  hug: 'Câlin au jardin', groupTable: 'Discussion de groupe', westRest: 'Repos canapé Ouest', bedRest: 'Repos sur un lit',
+  fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
+  leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Discuter à table',
+  hug: 'Câlin au jardin', groupTable: 'Discussion de groupe', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
   visit: 'Inviter à la maison',
 } as const;
 
@@ -15,9 +16,69 @@ export const isSimsDuo = (command: SimsCommand): command is SimsDuoKind =>
 export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchMeal' | 'leftover' | 'mealTogether' =>
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
 export type SimsActor = 'simsa' | 'lara-sim';
-export type SimsCommandPhase = 'waiting' | 'running' | 'cancelling' | 'cancelled' | 'done';
+export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
-export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp };
-export type SimsCommandRequest = SimsSceneOptions & { command: SimsCommand; id: number; phase: SimsCommandPhase; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue };
-export type SimsCommands = Partial<Record<StudioSimId, SimsCommandRequest>>;
+export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId };
+export type SimsCommandInput = SimsSceneOptions & { command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number };
+export type SimsCommandRequest = SimsCommandInput & { id: number; phase: SimsCommandPhase };
+export type SimsCommandQueues = Partial<Record<StudioSimId, readonly SimsCommandRequest[]>>;
+
+export function simsMissingStock(input: SimsCommandInput, stock: { portions: number; ingredients: number }, householdSize: number) {
+  const { command, guests } = input;
+  if (command === 'leftover' && !stock.portions) return 'Aucune portion au frigo';
+  if (command === 'batchMeal' && stock.ingredients < householdSize) return `Il faut ${householdSize} portions d’ingrédients`;
+  if (command === 'meal' && !Math.max(stock.portions, stock.ingredients)) return 'Il faut une portion ou des ingrédients';
+  const servings = (guests?.length ?? 1) + 1;
+  if (command === 'mealTogether' && Math.max(stock.portions, stock.ingredients) < servings) {
+    return `Il faut ${servings} portions préparées ou ${servings} portions d’ingrédients`;
+  }
+}
+
+export function createSimsCommandQueues(onChange: (queues: SimsCommandQueues) => void,
+  releaseWait: (actor: StudioSimId) => void, onStart: (request: SimsCommandRequest) => void) {
+  let queues: SimsCommandQueues = {};
+  let serial = 0;
+  const head = (actor: StudioSimId) => queues[actor]?.[0];
+  const replace = (actor: StudioSimId, items: readonly SimsCommandRequest[]) => {
+    if (head(actor)?.id !== items[0]?.id) releaseWait(actor);
+    queues = { ...queues, [actor]: items };
+    onChange(queues);
+  };
+  const phase = (actor: StudioSimId, id: number, next: SimsCommandPhase) => {
+    const request = head(actor);
+    if (!request || request.id !== id || request.phase === next
+      || (request.phase === 'cancelling' && next !== 'cancelled')) return;
+    if (next === 'running') onStart(request);
+    const tail = queues[actor]!.slice(1);
+    replace(actor, next === 'done' || next === 'cancelled' ? tail : [{ ...request, phase: next }, ...tail]);
+  };
+  return {
+    head, phase,
+    enqueue(actor: StudioSimId, input: SimsCommandInput) {
+      const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting' };
+      replace(actor, [...(queues[actor] ?? []), request]);
+      return request.id;
+    },
+    remove(actor: StudioSimId, id: number) {
+      const request = head(actor);
+      if (request?.id === id && request.phase !== 'waiting') { phase(actor, id, 'cancelling'); return; }
+      const items = queues[actor];
+      if (items?.some(item => item.id === id)) replace(actor, items.filter(item => item.id !== id));
+    },
+    move(actor: StudioSimId, id: number, direction: -1 | 1) {
+      const items = [...(queues[actor] ?? [])];
+      const index = items.findIndex(item => item.id === id);
+      const destination = index + direction;
+      if (items[index]?.phase !== 'waiting' || items[destination]?.phase !== 'waiting') return;
+      if (items[index].eventId !== undefined || items[destination].eventId !== undefined) return;
+      [items[index], items[destination]] = [items[destination], items[index]];
+      replace(actor, items);
+    },
+    resetActor(actor: StudioSimId) {
+      const request = head(actor);
+      if (request && (request.phase !== 'waiting' || request.eventId !== undefined)) phase(actor, request.id, 'cancelled');
+    },
+  };
+}
+export type SimsCommandQueue = ReturnType<typeof createSimsCommandQueues>;

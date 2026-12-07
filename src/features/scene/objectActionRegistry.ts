@@ -4,12 +4,15 @@ import { DOUBLE_BED_POSITIONS } from './furniturePositions';
 import { getSmartObject } from './ai/smartObjectRegistry';
 import { getObjectActionIds } from './objectActions';
 import { WIGS_ITEMS } from '@features/inventory/inventoryData';
+import { SIMS_COMMANDS, type SimsCommandInput } from './character/simsaCommands';
+import { isSimsTable } from './simsDining';
 
 export interface ActionDef {
   id: string;
   label: string | [string, string] | ((value: any) => string);
   icon?: string;
   sceneOnly?: boolean;
+  simsCommand?: SimsCommandInput;
   values?: readonly (string | number)[];
   initialValue?: string | number | boolean;
   type?: 'select';
@@ -257,6 +260,13 @@ const ACTIONS: Record<string, ActionConfig> = {
 
 export function getActionDef(id: string): ActionDef | undefined {
   if (ACTIONS[id]) return { id, ...ACTIONS[id] };
+  if (id.startsWith('sims:::')) {
+    const [, command, table] = id.split(':::');
+    if (command === 'table' && isSimsTable(table)) return { id, label: SIMS_COMMANDS.table, sceneOnly: true, simsCommand: { command, table } };
+    if (command === 'leftover' || command === 'shower' || command === 'westRest') {
+      return { id, label: SIMS_COMMANDS[command], sceneOnly: true, simsCommand: { command } };
+    }
+  }
   if (id.startsWith('sims-reservations:::')) return { id, label: 'Réservations des Sims', sceneOnly: true };
   if (/^animal-(robin|shiba|jikin|tosakin|comet|drone)-(fpv|follow)$/.test(id)) {
     const fpv = id.endsWith('-fpv');
