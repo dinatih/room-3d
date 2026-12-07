@@ -4,6 +4,8 @@
 
 Pour reprendre dans une nouvelle conversation, ouvrir le dépôt `room-3d` et demander « Lis `docs/sims-studio-roadmap.md` et réalise uniquement le prochain point. » Mettre à jour cette feuille de route avec le résultat et les vérifications avant de passer au suivant.
 
+Pour les commits qui réalisent un point, préfixer le titre par « Studio Sims — point N » et indiquer le prochain point dans le corps du message. Le commit `5e1e8cd9`, intitulé « Mettre les Sims à l’abri quand la météo se dégrade », correspond au point 8.
+
 | Point | Évolution | État |
 | --- | --- | --- |
 | 1 | Fluidifier les passages étroits. Les Sims se rangent pour se laisser passer et indiquent qui ils attendent. | Livré dans `33656780`. |
