@@ -1,8 +1,6 @@
 # Feuille de route du Studio Sims
 
-**Prochain point à traiter — 9.** Rendre le stock du frigo et la vaisselle sale visibles dans la scène. Réutiliser l’état du foyer et la mise en scène des assiettes des repas partagés.
-
-Pour reprendre dans une nouvelle conversation, ouvrir le dépôt `room-3d` et demander « Lis `docs/sims-studio-roadmap.md` et réalise uniquement le prochain point. » Mettre à jour cette feuille de route avec le résultat et les vérifications avant de passer au suivant.
+**Les 12 points de cette feuille de route sont traités.** Les points 9 à 12 sont regroupés dans le commit « Studio Sims — points 9 à 12 ». Pour reprendre dans un nouveau fil, choisir le prochain objectif à partir des limites et vérifications ci-dessous.
 
 Pour les commits qui réalisent un point, préfixer le titre par « Studio Sims — point N » et indiquer le prochain point dans le corps du message. Le commit `5e1e8cd9`, intitulé « Mettre les Sims à l’abri quand la météo se dégrade », correspond au point 8.
 
@@ -16,7 +14,7 @@ Pour les commits qui réalisent un point, préfixer le titre par « Studio Sims 
 | 6 | Donner à chaque Sim ses préférences de repas, de table et de détente. | Livré dans `bb5ea38d`. |
 | 7 | Accueillir un invité à la porte, lui proposer une boisson ou partager un repas, puis le raccompagner. | Livré dans `bb5ea38d`. |
 | 8 | Adapter les activités au lieu et à la météo. Préférer le repos à l’abri et déplacer une discussion si des assises intérieures sont libres. | Livré dans `5e1e8cd9`. Déplacement testé en logique, rendu en scène à vérifier. |
-| 9 | Montrer l’état de la maison. Laisser voir les assiettes sales sur la table ou près de l’évier et dégarnir les étagères du frigo selon le stock. | À faire. |
-| 10 | Ajouter des activités de groupe autour d’un objet commun. Cartes, télévision ou apéro autour d’un plateau, avec une place et un rôle par Sim. | À faire. |
-| 11 | Créer un éditeur ASM pour assembler les arrivées, transitions, boucles et sorties, définir les rôles, objets et contacts IK, puis tester sur plusieurs modèles. | À faire. |
-| 12 | Accélérer une journée des quatre Sims et produire un bilan des attentes, repas partagés, meubles saturés et trajets abandonnés. | À faire. |
+| 9 | Montrer l’état de la maison. Laisser voir les assiettes sales sur la table ou près de l’évier et dégarnir les étagères du frigo selon le stock. | Première version livrée. Les assiettes des repas collectifs restent sur leur table, les autres s’empilent près de l’évier et le frigo reflète le stock physique. |
+| 10 | Ajouter des activités de groupe autour d’un objet commun. Cartes, télévision ou apéro autour d’un plateau, avec une place et un rôle par Sim. | Livré avec l’apéro au jardin. Le plateau est partagé par table et chaque participant a sa place et sa tasse. |
+| 11 | Créer un éditeur ASM pour assembler les arrivées, transitions, boucles et sorties, définir les rôles, objets et contacts IK, puis tester sur plusieurs modèles. | Livré pour les groupes et les animations assises disponibles. L’arrivée, le lieu et la distribution utilisent les sélecteurs du Studio. Transition, boucle, sortie et objet sont réglables. Le panneau de contacts existant reste disponible pour le calage par modèle. |
+| 12 | Accélérer une journée des quatre Sims et produire un bilan des attentes, repas partagés, meubles saturés et trajets abandonnés. | Livré dans Journée et navigation. L’horloge avance à ×10, le bilan comptabilise les attentes et occupations observées ainsi que les repas partagés et les trajets abandonnés. |

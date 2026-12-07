@@ -2,7 +2,7 @@ import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 
 export const HOUSEHOLD_SIZE = Object.keys(SIMS_LABELS).length;
 const STORAGE_KEY = 'studio-sims-household';
-const FRIDGE_CAPACITY = HOUSEHOLD_SIZE * 3;
+export const FRIDGE_CAPACITY = HOUSEHOLD_SIZE * 3;
 const INITIAL = { portions: 0, ingredients: FRIDGE_CAPACITY, dishes: 0, counter: 0, sink: 0 };
 export type SimsHouseholdState = typeof INITIAL;
 type KitchenChore = 'dishes' | 'cleanCounter' | 'cleanSink';
@@ -37,6 +37,7 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
   };
   return {
     snapshot,
+    inventory: () => ({ ...state }),
     restock() { state.ingredients = Math.max(state.ingredients, FRIDGE_CAPACITY); update(); },
     get portions() { return availablePortions(); },
     get ingredients() { return availableIngredients(); },

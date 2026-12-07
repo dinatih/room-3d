@@ -15,6 +15,10 @@ import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type Furnitur
 import { defaultSimsPartner, otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
 import { HOUSEHOLD_SIZE, type SimsHouseholdState } from '../scene/character/simsHousehold';
 import { relationship, type SimsRelations } from '../scene/character/simsRelationships';
+import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/character/simsStudioAsm';
+import type { SimsSceneOptions } from '../scene/character/simsaCommands';
+import { SimsDayReport } from './SimsDayReport';
+import { useWeather } from '../scene/Weather';
 import './Sims4StudioHud.scss';
 
 const MAIN_SIMS = [['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const;
@@ -58,7 +62,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
   onFurnitureContacts: (controls: FurnitureContacts) => void;
   needs: Partial<Record<StudioSimId, Needs>>;
   onCancelCommand: (actor: StudioSimId) => void;
-  onCommand: (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue) => void;
+  onCommand: (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) => void;
   checkpoint: SimsDayCheckpoint;
   onReplay: () => void;
   onResumeDay: () => void;
@@ -80,6 +84,11 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
   const [guest, setGuest] = useState<StudioSimId>(() => defaultSimsPartner[initiator]);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const [guests, setGuests] = useState(() => otherSims('simsa'));
+  const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
+  const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
+  const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
+  const groupUnavailable = status === 'loading' || checkpoint.reviewing || guests.length < 2
+    || commands[initiator]?.phase === 'running' || commands[initiator]?.phase === 'cancelling';
   const busy = hugPending || status === 'loading' || status === 'hugging';
   const contactModel = modelContact ? observedSim === 'sims-native' ? laraAurigId
     : observedSim === 'lara-sim' ? `lara-sim:${laraLook.morph}`
@@ -253,6 +262,45 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
               {SIMS_LABELS[id]}
             </label>)}
           </fieldset>}
+          {duoKind === 'groupTable' && <>
+            <button type="button" className="btn btn-sm btn-outline-light" disabled={groupUnavailable || outdoorUnavailable}
+              onClick={() => onCommand(initiator, 'groupTable', undefined, guests, 'tables', { sequence: APERITIF_SEQUENCE, aperitif: true })}>
+              {outdoorUnavailable ? 'Apéro au jardin · météo défavorable' : 'Lancer l’apéro autour du plateau'}
+            </button>
+            <details className="border rounded p-2">
+              <summary>Éditeur ASM de groupe</summary>
+              <p className="small mt-2 mb-1">L’arrivée et le relèvement utilisent les assises du lieu choisi. Pour ajuster les contacts IK d’un modèle, ouvrir « Contacts des meubles ».</p>
+              {venue === 'tables' && <label className="d-grid mb-2">Objet par rôle
+                <select className="form-select form-select-sm" value={sceneProp ?? ''} onChange={event => {
+                  const prop = event.target.value;
+                  setSceneProp(prop === 'cup' || prop === 'plate' ? prop : undefined);
+                }}>
+                  <option value="">Aucun</option><option value="cup">Tasse</option><option value="plate">Assiette</option>
+                </select>
+              </label>}
+              {(Object.keys(SCENE_PHASES) as StudioScenePhase[]).map(phase => <fieldset key={phase} className="row g-1 mb-2">
+                <legend className="small mb-0">{SCENE_PHASES[phase]}</legend>
+                {(['host', 'guest'] as const).map(role => <label key={role} className="col-4">
+                  {role === 'host' ? 'Hôte' : 'Invités'}
+                  <select className="form-select form-select-sm" value={sequence[phase][role]} onChange={event => {
+                    const clip = event.target.value as StudioSceneClip;
+                    setSequence(current => ({ ...current, [phase]: { ...current[phase], [role]: clip } }));
+                  }}>
+                    {Object.entries(SCENE_CLIPS).map(([clip, label]) => <option key={clip} value={clip}>{label}</option>)}
+                  </select>
+                </label>)}
+                <label className="col-4">Secondes
+                  <input type="number" className="form-control form-control-sm" min={1} max={60} value={sequence[phase].seconds}
+                    onChange={event => {
+                      const seconds = event.currentTarget.valueAsNumber;
+                      if (seconds >= 1 && seconds <= 60) setSequence(current => ({ ...current, [phase]: { ...current[phase], seconds } }));
+                    }} />
+                </label>
+              </fieldset>)}
+              <button type="button" className="btn btn-sm btn-outline-light" disabled={groupUnavailable || (venue === 'beds' && doubleBed && guests.length > 2)}
+                onClick={() => onCommand(initiator, 'groupTable', undefined, guests, venue, { sequence, prop: venue === 'tables' ? sceneProp : undefined })}>Tester la séquence</button>
+            </details>
+          </>}
           {SIMS.map(([id, label]) => (
             <div key={id} className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label={label}>
               <span className="me-auto">{label}</span>
@@ -280,6 +328,7 @@ export function Sims4StudioHud({ status, observedSim, activities, hugPending, la
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Journée et navigation</summary>
         <div className="d-grid gap-2 mt-2">
+          <SimsDayReport disabled={status === 'loading' || checkpoint.reviewing} activities={activities} />
           <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing}
             onClick={() => { checkpoint.save(); setSavedDay(true); }}>
             Sauvegarder la journée

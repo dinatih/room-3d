@@ -13,7 +13,7 @@ import { MergedStaticGroup } from '../Building';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 
 import { SimsDiningServicePlates, SimsDiningTable } from '../items/SimsDiningTable';
-import { SIMS_TABLE_IDS, SIMS_TABLES } from '../simsDining';
+import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import type { ServicePlate } from '../character/simsMealService';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
@@ -37,10 +37,16 @@ import { FemaleAnatomyMuscles } from '../items/FemaleAnatomyMuscles';
 import { BeachBall } from '../items/BeachBall';
 
 // Pass 1 — Furniture (Structure & gros volumes)
-export function SimsDiningPlacement({ plates }: { plates: ServicePlate[] }) {
+export function SimsDiningPlacement({ plates, trayTables }: { plates: ServicePlate[]; trayTables?: SimsTableId[] }) {
   return <>{SIMS_TABLE_IDS.map(id => <group key={id} position={SIMS_TABLES[id].position}>
     <NavigationObstacle id={id}><SimsDiningTable id={id} /></NavigationObstacle>
     <SimsDiningServicePlates id={id} plates={plates} />
+    {trayTables?.includes(id) && <group position-y={TABLE_SIZE[1]}>
+      <mesh position-y={1}><boxGeometry args={[34, 2, 20]} /><meshStandardMaterial color="#574234" /></mesh>
+      {[-10, 0, 10].map(x => <mesh key={x} position={[x, 4, 0]}>
+        <sphereGeometry args={[3, 10, 6]} /><meshStandardMaterial color="#d3a05c" />
+      </mesh>)}
+    </group>}
   </group>)}</>;
 }
 

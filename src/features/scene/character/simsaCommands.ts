@@ -1,4 +1,5 @@
 import type { StudioSimId } from './simsProfiles';
+import type { StudioSceneProp, StudioSceneSequence } from './simsStudioAsm';
 
 export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
@@ -17,5 +18,6 @@ export type SimsActor = 'simsa' | 'lara-sim';
 export type SimsCommandPhase = 'waiting' | 'running' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
-export type SimsCommandRequest = { command: SimsCommand; id: number; phase: SimsCommandPhase; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue };
+export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp };
+export type SimsCommandRequest = SimsSceneOptions & { command: SimsCommand; id: number; phase: SimsCommandPhase; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue };
 export type SimsCommands = Partial<Record<StudioSimId, SimsCommandRequest>>;

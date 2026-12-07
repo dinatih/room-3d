@@ -5,8 +5,20 @@ const profiles = require('../../src/features/scene/character/simsProfiles.ts');
 const dining = require('../../src/features/scene/simsDining.ts');
 const { createSimsHousehold } = require('../../src/features/scene/character/simsHousehold.ts');
 const { createSimsRelationships } = require('../../src/features/scene/character/simsRelationships.ts');
+const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/character/simsStudioAsm.ts');
+const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 
 const ids = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
+it('lit les rôles et les trois phases d’un apéro sur une horloge commune', () => {
+  const { transition, loop } = APERITIF_SEQUENCE;
+  assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, 0, 'host').animation, SIMS4_HOUSEHOLD.tableTalk[0]);
+  assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, 0, 'guest').animation, SIMS4_HOUSEHOLD.tableListen[0]);
+  assert.deepEqual(studioSequenceFrame(APERITIF_SEQUENCE, transition.seconds, 'guest'), {
+    animation: SIMS4_HOUSEHOLD.visitDrink[0], time: 0, loop: true,
+  });
+  assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, transition.seconds + loop.seconds, 'guest').loop, false);
+  assert.equal(studioSequenceDuration(APERITIF_SEQUENCE), transition.seconds + loop.seconds + APERITIF_SEQUENCE.exit.seconds);
+});
 function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter) {
   const seats = new Map();
   const house = createSimsHousehold(() => {});
@@ -35,6 +47,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
         Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}` }))),
     },
+    './simsStudioAsm': require('../../src/features/scene/character/simsStudioAsm.ts'),
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
     './simsaLife': {
       preferredSimsTables: actor => [profiles.SIM_PROFILES[actor].table, ...dining.SIMS_TABLE_IDS.filter(table => table !== profiles.SIM_PROFILES[actor].table)],
