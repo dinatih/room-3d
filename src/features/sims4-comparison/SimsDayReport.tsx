@@ -27,7 +27,7 @@ export function SimsDayReport({ disabled, activities }: { disabled: boolean; act
     const onLog = (event: Event) => {
       const entry = (event as CustomEvent<AppLogEntry>).detail;
       if (entry.action === 'sims_shared_meal') meals++;
-      if (entry.reason === 'Trajet abandonné après recalcul' && entry.actors.some(id => Object.hasOwn(SIMS_LABELS, id))) abandoned++;
+      if (entry.reason === 'Trajet abandonné après recalcul' && entry.actors.some(id => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id))) abandoned++;
     };
     document.addEventListener('app-log', onLog);
     const timer = window.setInterval(() => {
@@ -39,7 +39,7 @@ export function SimsDayReport({ disabled, activities }: { disabled: boolean; act
       for (const [id, activity] of Object.entries(snapshot.current)) {
         if (activity.status !== 'waiting' && activity.status !== 'blocked') continue;
         waits[id] = (waits[id] ?? 0) + elapsed;
-        if (activity.object && activity.reason?.startsWith('Attend la disponibilité du meuble')) occupied.add(activity.object.label);
+        if (activity.object && activity.reason?.startsWith('Attend la disponibilité du meuble')) occupied.add(activity.object.label ?? activity.object.id);
       }
       for (const label of occupied) furniture[label] = (furniture[label] ?? 0) + elapsed;
       last = now;

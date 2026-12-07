@@ -135,7 +135,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
       departing: active.filter(([id, place]) => place.departing && !group.breaks.has(id)).map(([id]) => id),
       indoors: group.venue === 'beds',
       trayTables: scene.request?.aperitif && group.venue === 'tables'
-        ? [...new Set(active.flatMap(([, place]) => place.table ? [place.table] : []))] : undefined,
+        ? [...new Set(active.flatMap<SimsTableId>(([, place]) => place.table ? [place.table] : []))] : undefined,
     });
   };
   const rank = (host: StudioSimId, choices: StudioSimId[]) => relationships.rank(host, choices, defaultSimsPartner[host]);
