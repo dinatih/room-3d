@@ -7,6 +7,7 @@ import { CARDINAL_VIEWS, dispatchView, ELEVATION_VIEWS } from './sidepanel/types
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { HDRI_LIST } from './hdriConfig';
 import { chooseRandomCharacter } from './store/randomCharacter';
+import { SceneSubjectSelect } from './SceneSubjectSelect';
 
 export interface ViewControlBarProps {
   /** Position du dock flottant. Ignoré quand inline=true. Défaut : 'bottom-right' */
@@ -115,6 +116,7 @@ export function ViewControlBar({
   showOrbitControls = false,
   activeCameraPos: previewCameraPos,
   inventoryLayout = false,
+  hideUI = false,
   onToggleHideUI: _onToggleHideUI,
   onEnterFlight: _onEnterFlight,
   toolbarPrefix,
@@ -294,6 +296,7 @@ export function ViewControlBar({
             >
               <i className="bi bi-shuffle" aria-hidden="true" />
             </button>
+            <SceneSubjectSelect hideUI={hideUI} />
             <button
               type="button"
               className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'follow' ? 'view-control-bar__btn--green' : 'btn-outline-secondary'}`}

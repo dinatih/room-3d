@@ -44,8 +44,3 @@ export function selectAnimalCameraTarget({ cameraMode, cameraTarget }: { cameraM
   const subject = resolveCameraSubject(cameraTarget);
   return subject && subject !== 'character' ? subject : null;
 }
-
-export function selectFocusedSim(state: Parameters<typeof selectAnimalCameraTarget>[0]): StudioSimId | null {
-  const subject = selectAnimalCameraTarget(state);
-  return isSimsCameraSubject(subject) ? subject : null;
-}

@@ -22,7 +22,6 @@ import { CameraController } from '@features/scene/CameraController';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
 import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
-import { selectFocusedSim } from './camera/cameraSubjects';
 import type { HugControls } from '../sims4-comparison/sims4Hug';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
@@ -578,7 +577,6 @@ export function Studio() {
     return ALL_LARA_CHARACTERS.some(c => c.id === param) ? param! : 'native';
   });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
-  const focusedSim = useSceneStore(selectFocusedSim);
   const [simsActivities] = useState(() => createStore<SimsActivities>(() => ({})));
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
     const previous = simsActivities.getState()[actor];
@@ -660,9 +658,9 @@ export function Studio() {
   const visibleHair = simsSocial?.kind === 'hairStyling' && simsSocial.reviewing ? simsSocial.hair : laraHair;
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => simsNeeds.setState(values), [simsNeeds]);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
-  const [selectedSim, setSelectedSim] = useState<StudioSimId>('simsa');
-  const observedSim = focusedSim ?? selectedSim;
-  const [selectedGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
+  const selectedSim = useSceneStore(state => state.activeSimId);
+  const [preferredGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
+  const selectedGuest = preferredGuest === selectedSim ? defaultSimsPartner[selectedSim] : preferredGuest;
   const [agendaChanges, setAgendaChanges] = useState<SimsAppointment[]>();
   const [agenda] = useState(() => createSimsAgenda(window.localStorage, setAgendaChanges));
   const [simsCommands, setSimsCommands] = useState<SimsCommandQueues>({});
@@ -1314,10 +1312,10 @@ export function Studio() {
       )}
       <AppConsole
         logActor={{
-          id: observedSim,
-          label: observedSim === 'sims-native'
-            ? `${ALL_LARA_CHARACTERS.find(c => c.id === laraAurigId)?.name ?? 'Lara Native'} auRig`
-            : SIMS_LABELS[observedSim],
+          id: selectedSim,
+          label: selectedSim === 'sims-native' && laraAurigId !== 'native'
+            ? `${ALL_LARA_CHARACTERS.find(c => c.id === laraAurigId)!.name} auRig`
+            : SIMS_LABELS[selectedSim],
         }}
         hidden={showInventory || planeMode}
         hideUI={hideUI}
@@ -1465,15 +1463,12 @@ export function Studio() {
       )}
       {showSimsHud && !hideUI && (
         <Suspense fallback={null}>
-          <Sims4StudioHud status={simsaStatus} focusedSim={focusedSim} activitiesStore={simsActivities} laraLook={laraSim.look}
+          <Sims4StudioHud status={simsaStatus} activitiesStore={simsActivities} laraLook={laraSim.look}
             laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
             needsStore={simsNeeds} moods={simsMoods} commands={simsCommands} household={householdState} inventory={simsHousehold.inventory()} relations={simsRelations}
-            selectedSim={selectedSim} onSelectSim={id => {
-              setSelectedSim(id);
-              if (id === selectedGuest) setSelectedGuest(defaultSimsPartner[id]);
-            }} guest={selectedGuest} onGuest={setSelectedGuest}
+            selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
             commandQueue={simsCommandQueue}
             appointments={agendaChanges ?? agenda.events} onSaveAppointment={saveAppointment} onCancelAppointment={cancelAppointment}
             group={simsGroup} onGroupJoin={simsScenes.requestJoin} onGroupLeave={simsScenes.requestLeave}

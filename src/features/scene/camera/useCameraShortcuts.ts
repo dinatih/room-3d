@@ -114,8 +114,9 @@ export function useCameraShortcuts({
       document.dispatchEvent(new CustomEvent('camera-arrow-keys', { detail: allKeys }));
     };
     const chooseFollow = (x: number, z: number, mode: 'follow' | 'fpv' = 'follow') => {
-      if (!cameraState.animalTarget && cameraState.animalViews.simsa) {
-        document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id: 'simsa', mode } }));
+      const { activeSimId } = useSceneStore.getState();
+      if (!cameraState.animalTarget && cameraState.animalViews[activeSimId]) {
+        document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id: activeSimId, mode } }));
         return;
       }
       const pilot = cameraState.animalTarget === 'drone' && mode === 'fpv';

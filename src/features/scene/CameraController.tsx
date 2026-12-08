@@ -498,7 +498,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     if (!subject) throw new Error(`Objet caméra inconnu : ${cameraState.animalTarget}`);
     store.setArrowControl(followMode === 'fpv' && !isSimsCameraSubject(subject) ? 'character' : 'camera');
     if (subject === 'drone') useDroneControlStore.setState({ panelOpen: true });
-    useSceneStore.setState({ cameraTarget: subject });
+    useSceneStore.setState({ cameraTarget: subject, activeSimId: isSimsCameraSubject(subject) ? subject : store.activeSimId });
     updateUrlCameraTarget(subject);
     if (cameraState.animalTarget && followMode === 'fpv') { orbitYaw.current = 0; followPitch.current = 0; }
     if (followMode === 'fpv' && modeRef.current !== 'fpv') {

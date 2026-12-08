@@ -9,6 +9,8 @@ import { DOUBLE_BED_POSITIONS } from '../furniturePositions';
 import { isHomeAssistantLinked, isHomeAssistantAction, requestHomeAssistantAction, useHomeAssistant } from '../../home-assistant/connection';
 import { cameraState } from '@features/scene/cameraState';
 import type { ArrowControl, CameraMovement, CameraTarget, OrbitMouseMode } from '@features/scene/camera/types';
+import { isSimsCameraSubject } from '../camera/cameraSubjects';
+import type { StudioSimId } from '../character/simsProfiles';
 import {
   parseUrlCameraMode,
   parseUrlCameraProjection,
@@ -122,6 +124,7 @@ interface SceneStore {
   layers: LayerState;
   extraStates: Record<string, boolean>;
   activeCharacterId: string;
+  activeSimId: StudioSimId;
   activeExtraIds: string[];
   activeMainIds: string[];
   currentHdri: string;
@@ -418,6 +421,7 @@ export const useSceneStore = create<SceneStore>((set) => ({
   layers: initialLayers,
   extraStates: initialExtraStates,
   activeCharacterId: initialActiveCharacterId,
+  activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'simsa',
   activeExtraIds: initialActiveExtraIds,
   activeMainIds: initialActiveMainIds,
   currentHdri: DEFAULT_HDRI_ID,

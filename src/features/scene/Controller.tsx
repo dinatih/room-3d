@@ -1,6 +1,4 @@
 /** Commandes communes au clavier, à la souris et au tactile. */
-import { isRobotSubjectVisible, useRobotVisibility } from './store/useRobotVisibility';
-import { isAnimalSubjectVisible, useAnimalVisibility } from './store/useAnimalVisibility';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useSceneStore } from './store/useSceneStore';
 import { cameraState } from './cameraState';
@@ -8,7 +6,7 @@ import { useDroneControlStore } from './droneControls';
 import { ORBIT_CAMERA_LERP } from './camera/cameraConstants';
 import { ALL_HAIR_COLORS } from './sidepanel/types';
 import { CAMERA_SUBJECTS, isFlyingSubject, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
-import { PanelPopover } from './sidepanel/PanelPopover';
+import { SceneSubjectSelect } from './SceneSubjectSelect';
 import './Controller.scss';
 
 type ArrowKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
@@ -30,8 +28,6 @@ function fire(key: string, pressed: boolean) {
 }
 
 export function Controller({ visible = false }: { visible?: boolean }) {
-  const visibleRobots = useRobotVisibility(state => state.visible);
-  const visibleAnimals = useAnimalVisibility(state => state.visible);
   const piloting = useDroneControlStore(state => state.piloting);
   const mode = useSceneStore(state => state.cameraMode);
   const target = useSceneStore(state => state.cameraTarget);
@@ -41,7 +37,6 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   const wigGridHairColor = useSceneStore(state => state.wigGridHairColor);
   const selectControl = useSceneStore(state => state.selectArrowControl);
   const animal = useSceneStore(selectAnimalCameraTarget);
-  const [availableSubjects, setAvailableSubjects] = useState(() => Object.keys(cameraState.animalViews));
   const activeKeys = useRef(new Set<string>());
   const zoomFrame = useRef<number | null>(null);
   const zoomRemaining = useRef(0);
@@ -129,20 +124,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
     { target: 'character', label: 'Personnage', icon: 'bi-person' },
     { target: 'studio', label: 'Appartement', icon: 'bi-building' },
   ] as const;
-  const subjectId = animal ?? (mode === 'follow' || mode === 'fpv' ? 'character' : '');
-  const subjects = [
-    ...CAMERA_SUBJECTS.filter(choice => choice.id !== 'character'
-      && (!isSimsCameraSubject(choice.id) || availableSubjects.includes(choice.id) || animal === choice.id)
-      && isRobotSubjectVisible(choice.id, visibleRobots) && isAnimalSubjectVisible(choice.id, visibleAnimals)).map(choice => ({ ...choice, cameraSubject: choice.id })),
-  ];
-  const selectedSubjectId = subjectId;
-  const subject = subjects.find(choice => choice.id === animal) ?? CAMERA_SUBJECTS[0];
-  const refreshSubjects = () => setAvailableSubjects(Object.keys(cameraState.animalViews));
-  const pickSubject = (choice: typeof subjects[number], button: HTMLButtonElement) => {
-    releaseAll();
-    document.dispatchEvent(new CustomEvent('camera-subject', { detail: choice.id }));
-    (button.closest('[popover]') as HTMLDivElement).hidePopover();
-  };
+  const subject = CAMERA_SUBJECTS.find(choice => choice.id === animal) ?? CAMERA_SUBJECTS[0];
 
   return (
     <div className="game-controller d-flex flex-column align-items-center gap-1">
@@ -224,34 +206,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
               }}><i className={`bi ${isCamera ? 'bi-camera-video' : 'bi-controller'}`} aria-hidden="true" /></button>
               <div className={`virtual-dpad ${!isCamera ? 'virtual-dpad--subject' : ''}`} role="group" aria-label={isCamera ? 'Déplacement de la caméra' : `Déplacement : ${piloting ? 'Hornet' : subject.label}`}>
                 {!isCamera && <div className="virtual-dpad__subject">
-                  <PanelPopover icon={subject.icon} title="Objet de position de la caméra" compactMode className="view-control-bar__subject-picker" triggerClassName="virtual-dpad__button rounded-3" onOpen={popover => {
-                    refreshSubjects();
-                    requestAnimationFrame(() => (popover.querySelector<HTMLButtonElement>('[aria-selected="true"]:not(:disabled)') ?? popover.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)'))?.focus());
-                  }}>
-                    <button type="button" className="btn btn-sm btn-outline-primary d-flex align-items-center gap-2 w-100 mb-2 flex-shrink-0 text-wrap"
-                      onClick={event => {
-                        const choices = subjects.filter(choice => choice.cameraSubject === 'character' || availableSubjects.includes(choice.id));
-                        pickSubject(choices[Math.floor(Math.random() * choices.length)], event.currentTarget);
-                      }}>
-                      <i className="bi bi-shuffle" aria-hidden="true" />Choisir un sujet aléatoire (personnages, robots, animaux)
-                    </button>
-                    <div role="listbox" aria-label="Position caméra" className="d-flex flex-column gap-1 overflow-y-auto" onKeyDown={event => {
-                      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-                      event.preventDefault();
-                      const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
-                      const index = options.indexOf(document.activeElement as HTMLButtonElement);
-                      const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : index < 0 ? (event.key === 'ArrowDown' ? 0 : options.length - 1) : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
-                      options[next].focus();
-                    }}>
-                      {subjects.map(choice => <button key={choice.id} type="button" role="option" aria-selected={choice.id === selectedSubjectId}
-                        className={`btn btn-sm d-flex align-items-center gap-2 text-start flex-shrink-0 ${choice.id === selectedSubjectId ? 'btn-primary' : 'btn-outline-secondary border-0'}`}
-                        disabled={choice.cameraSubject !== 'character' && !availableSubjects.includes(choice.id)}
-                        onClick={event => pickSubject(choice, event.currentTarget)}>
-                        <i className={`bi ${choice.icon}`} aria-hidden="true" /><span>{choice.label}</span>
-                        {choice.id === selectedSubjectId && <i className="bi bi-check2 ms-auto" aria-hidden="true" />}
-                      </button>)}
-                    </div>
-                  </PanelPopover>
+                  <SceneSubjectSelect compact onBeforePick={releaseAll} />
                 </div>}
                 {isCamera && <span className="virtual-dpad__center d-flex align-items-center justify-content-center" title={piloting ? 'Orienter le Hornet' : 'Déplacer la caméra'}>
                   <i className="bi bi-camera-video" aria-hidden="true" />
