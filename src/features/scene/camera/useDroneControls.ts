@@ -23,7 +23,7 @@ export function useDroneControls(preview: boolean) {
       invalidate();
     };
     const publishKeys = () => {
-      const aliases: Record<string, string> = { z: 'ArrowUp', w: 'ArrowUp', s: 'ArrowDown', q: 'ArrowLeft', a: 'ArrowLeft', d: 'ArrowRight', ' ': 'character:Elevate', c: 'character:Descend' };
+      const aliases: Record<string, string> = { ' ': 'character:Elevate', c: 'character:Descend' };
       document.dispatchEvent(new CustomEvent('drone-arrow-keys', { detail: [...droneInput.keys].map(key => aliases[key] ?? (key.startsWith('Arrow') && droneInput.keys.has('Alt') ? 'Alt' + key : key)) }));
     };
     const release = () => { if (droneInput.keys.size) recordSubjectCommand('drone'); droneInput.keys.clear(); releasePointer(); publishKeys(); };
@@ -39,7 +39,7 @@ export function useDroneControls(preview: boolean) {
       if ((event.target as HTMLElement).closest('input, textarea, select, [popover], [contenteditable="true"]') || event.ctrlKey || event.metaKey) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
       if (event.altKey && !key.startsWith('Arrow') && key !== 'Alt' && key !== 'Shift') return;
-      if (!['z', 'w', 'q', 'a', 's', 'd', ' ', 'c', 'Shift', 'Alt', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
+      if (![' ', 'c', 'Shift', 'Alt', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       recordSubjectCommand('drone');

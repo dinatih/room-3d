@@ -27,7 +27,7 @@ export function HornetControls({ hidden = false }: { hidden?: boolean }) {
           <option value={40}>0,4 m/s</option><option value={160}>1,6 m/s</option><option value={480}>4,8 m/s</option>
         </select>
         <button type="button" className={`${button} btn-outline-secondary`} title={getActionLabel('drone-patrol-all')} aria-label={getActionLabel('drone-patrol-all')} onClick={() => command('drone-patrol-all')}><i className="bi bi-arrow-repeat" aria-hidden="true" /></button>
-        <details className="small"><summary className={`${button} btn-outline-secondary`} title="Commandes clavier et souris" aria-label="Commandes clavier et souris">?</summary>ZQSD / WASD / flèches : déplacer · Alt + flèches / glisser : regarder · Espace ↑ · C ↓ · Maj + déplacement : vitesse ×3 · Échap : quitter</details>
+        <details className="small"><summary className={`${button} btn-outline-secondary`} title="Commandes clavier et souris" aria-label="Commandes clavier et souris">?</summary>Flèches : déplacer · Alt + flèches / glisser : regarder · Espace ↑ · C ↓ · Maj + déplacement : vitesse ×3 · Échap : quitter</details>
       </>}
       <button type="button" className={`${button} border-0`} title="Masquer les commandes du Hornet" aria-label="Masquer les commandes du Hornet" onClick={() => useDroneControlStore.setState({ panelOpen: false })}><i className="bi bi-x" aria-hidden="true" /></button>
     </section>

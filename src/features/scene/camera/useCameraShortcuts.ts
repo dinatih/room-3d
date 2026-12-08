@@ -233,7 +233,6 @@ export function useCameraShortcuts({
     const onDown = (e: KeyboardEvent) => {
       // Plane mode or inventory owns input — bail out so arrow/WASD don't move character or camera.
       if (planeModeRef.current || cameraState.isIntroRunning || cameraState.isInventoryOpen) return;
-      if (useDroneControlStore.getState().piloting && e.key !== 'Escape') return;
 
       const target = e.target as HTMLElement;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {

@@ -24,8 +24,8 @@ export const useDroneControlStore = create<{
 /** Déplacement relatif au regard, normalisé pour conserver la vitesse en diagonale. */
 export function droneMovement(keys: Set<string>, yaw: number, pitch: number, target: Vector3): Vector3 {
   const held = (...names: string[]) => names.some(name => keys.has(name) && !(keys.has('Alt') && name.startsWith('Arrow')));
-  const forward = Number(held('z', 'w', 'ArrowUp', 'character:ArrowUp')) - Number(held('s', 'ArrowDown', 'character:ArrowDown'));
-  const right = Number(held('d', 'ArrowRight', 'character:ArrowRight')) - Number(held('q', 'a', 'ArrowLeft', 'character:ArrowLeft'));
+  const forward = Number(held('ArrowUp', 'character:ArrowUp')) - Number(held('ArrowDown', 'character:ArrowDown'));
+  const right = Number(held('ArrowRight', 'character:ArrowRight')) - Number(held('ArrowLeft', 'character:ArrowLeft'));
   const up = Number(held(' ', 'character:Elevate', 'camera:Elevate')) - Number(held('c', 'character:Descend', 'camera:Descend'));
   target.set(
     Math.sin(yaw) * Math.cos(pitch) * forward - Math.cos(yaw) * right,
@@ -36,4 +36,4 @@ export function droneMovement(keys: Set<string>, yaw: number, pitch: number, tar
   return target;
 }
 
-export const SUBJECT_KEY_DIRECTIONS: Record<string, string> = { z: 'ArrowUp', w: 'ArrowUp', s: 'ArrowDown', q: 'ArrowLeft', a: 'ArrowLeft', d: 'ArrowRight', ' ': 'Elevate', c: 'Descend' };
+export const SUBJECT_KEY_DIRECTIONS: Record<string, string> = { ' ': 'Elevate', c: 'Descend' };
