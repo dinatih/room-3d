@@ -209,7 +209,7 @@ export const ALL_LARA_COUNT = NON_EXTRA_CHARACTERS.length;
 export type LaraCountMode = number;
 
 /** Nombre de personnages par défaut */
-export const DEFAULT_LARA_COUNT: LaraCountMode = 9;
+export const DEFAULT_LARA_COUNT: LaraCountMode = 4;
 
 /** Nombres de personnages proposés dans le sélecteur d'options. */
 export const LARA_COUNT_MODES: LaraCountMode[] = [1, 2, 4, 9, 10, ALL_LARA_COUNT];
