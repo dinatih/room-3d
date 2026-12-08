@@ -22,7 +22,7 @@ import { CameraController } from '@features/scene/CameraController';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
 import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
-import { selectStudioSim } from './camera/cameraSubjects';
+import { selectFocusedSim } from './camera/cameraSubjects';
 import type { HugControls } from '../sims4-comparison/sims4Hug';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
@@ -578,7 +578,7 @@ export function Studio() {
     return ALL_LARA_CHARACTERS.some(c => c.id === param) ? param! : 'native';
   });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
-  const observedSim = useSceneStore(selectStudioSim);
+  const focusedSim = useSceneStore(selectFocusedSim);
   const [simsActivities] = useState(() => createStore<SimsActivities>(() => ({})));
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
     const previous = simsActivities.getState()[actor];
@@ -661,6 +661,7 @@ export function Studio() {
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => simsNeeds.setState(values), [simsNeeds]);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const [selectedSim, setSelectedSim] = useState<StudioSimId>('simsa');
+  const observedSim = focusedSim ?? selectedSim;
   const [selectedGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
   const [agendaChanges, setAgendaChanges] = useState<SimsAppointment[]>();
   const [agenda] = useState(() => createSimsAgenda(window.localStorage, setAgendaChanges));
@@ -1464,7 +1465,7 @@ export function Studio() {
       )}
       {showSimsHud && !hideUI && (
         <Suspense fallback={null}>
-          <Sims4StudioHud status={simsaStatus} observedSim={observedSim} activitiesStore={simsActivities} laraLook={laraSim.look}
+          <Sims4StudioHud status={simsaStatus} focusedSim={focusedSim} activitiesStore={simsActivities} laraLook={laraSim.look}
             laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}

@@ -1,17 +1,17 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { selectStudioSim } = require('../../src/features/scene/camera/cameraSubjects.ts');
+const { selectFocusedSim } = require('../../src/features/scene/camera/cameraSubjects.ts');
 const { simsActivity, simsDuoWait, sameSimsActivity } = require('../../src/features/scene/character/simsActivity.ts');
 const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
 
-it('sélectionne le Sim suivi ou vu en FPV et revient à Simsa en vue Studio', () => {
+it('sélectionne le Sim suivi ou vu en FPV et renvoie null pour les autres vues', () => {
   for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) {
-    assert.equal(selectStudioSim({ cameraMode: 'follow', cameraTarget: id }), id);
-    assert.equal(selectStudioSim({ cameraMode: 'fpv', cameraTarget: id }), id);
-    assert.equal(selectStudioSim({ cameraMode: 'orbit', cameraTarget: id }), 'simsa');
+    assert.equal(selectFocusedSim({ cameraMode: 'follow', cameraTarget: id }), id);
+    assert.equal(selectFocusedSim({ cameraMode: 'fpv', cameraTarget: id }), id);
+    assert.equal(selectFocusedSim({ cameraMode: 'orbit', cameraTarget: id }), null);
   }
-  assert.equal(selectStudioSim({ cameraMode: 'follow', cameraTarget: 'shiba' }), 'simsa');
+  assert.equal(selectFocusedSim({ cameraMode: 'follow', cameraTarget: 'shiba' }), null);
 });
 
 it('affiche la cause de navigation prioritaire et abandonne la raison dès la reprise', () => {

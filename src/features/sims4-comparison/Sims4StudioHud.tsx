@@ -11,13 +11,13 @@ import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActiviti
 import type { HugControls } from './sims4Hug';
 import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsMissingStock, type SimsCommand, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
 import type { SimsAppointment, SimsAppointmentInput } from '../scene/character/simsAgenda';
-import { activeSimsMood, SIMS_MOODS, type SimsMoods } from '../scene/character/simsMoods';
+import { activeSimsMood, type SimsMoods } from '../scene/character/simsMoods';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import { ALL_LARA_CHARACTERS } from '../scene/characterConfig';
-import { EXTRA_SIMS, SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
+import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import { otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHouseholdState } from '../scene/character/simsHousehold';
@@ -28,31 +28,12 @@ import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
 import { useWeather } from '../scene/Weather';
 import './Sims4StudioHud.scss';
 
-const MAIN_SIMS = [['simsa', 'Simsa'], ['lara-sim', 'Lara Sim']] as const;
-const SIMS = [...MAIN_SIMS, ...EXTRA_SIMS.map(({ id, label }) => [id, label] as const)] as const;
+const SIMS = Object.keys(SIMS_LABELS) as StudioSimId[];
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
-
-const CAMERA_MODES = [['follow', 'Suivre'], ['fpv', 'FPV']] as const;
-
-function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: string; loading: boolean }) {
-  const activeMode = useSceneStore(state => state.cameraTarget === id ? state.cameraMode : null);
-  return (
-    <div className="btn-group btn-group-sm" role="group" aria-label={`Caméra de ${label}`}>
-      {CAMERA_MODES.map(([mode, title]) => (
-        <button key={mode} type="button" className={`btn ${activeMode === mode ? 'btn-light' : 'btn-outline-light'}`}
-          disabled={loading} aria-pressed={activeMode === mode} onClick={() => {
-            if (activeMode === mode) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
-            else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id, mode } }));
-          }}>{title} {label}</button>
-      ))}
-    </div>
-  );
-}
-
-export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook, lucia, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, favoriteHair, onSocialDecision }: {
+export function Sims4StudioHud({ status, focusedSim, activitiesStore, laraLook, lucia, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, favoriteHair, onSocialDecision }: {
   status: SimsaStatus;
-  observedSim: StudioSimId;
+  focusedSim: StudioSimId | null;
   activitiesStore: StoreApi<SimsActivities>;
   laraLook: Sims4LaraLook;
   laraAurigId: string;
@@ -91,14 +72,7 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
 }) {
   const activities = useStore(activitiesStore);
   const needs = useStore(needsStore);
-  useSimulationTime(state => state.minute);
-  const { minutes } = simulationClock;
-  const moodLine = (id: StudioSimId) => {
-    const mood = activeSimsMood(moods[id], minutes);
-    if (!mood) return 'Humeur neutre';
-    const { label, cause } = SIMS_MOODS[mood.kind];
-    return `${label} · ${cause} · ${Math.ceil(mood.until - minutes)} min`;
-  };
+  const canRecover = useSimulationTime(() => activeSimsMood(moods[initiator], simulationClock.minutes)?.kind === 'exercised');
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
   const [editing, setEditing] = useState(false);
@@ -116,13 +90,13 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
   const commandsDisabled = status === 'loading' || checkpoint.reviewing || sessions.busy && !sessions.observing;
   const groupUnavailable = commandsDisabled || guests.length < 2;
   const hugging = Object.values(activities).some(isPausableSimsHug);
-  const canRecover = activeSimsMood(moods[initiator], minutes)?.kind === 'exercised';
   const stylingQueued = commands['lara-sim']?.some(request => request.command === 'hairStyling') ?? false;
   const busy = hugging || commandsDisabled;
   const onCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
+  const observedSim = focusedSim ?? initiator;
   const contactModel = modelContact ? observedSim === 'sims-native' ? laraAurigId
     : observedSim === 'lara-sim' ? `lara-sim:${laraLook.morph}`
     : observedSim === 'sims-mannequin' ? 'mannequin' : observedSim : undefined;
@@ -134,12 +108,11 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
-      aria-label="Commandes de Simsa et Lara Sim"
+      aria-label="Commandes du foyer Sims"
     >
       <header className="d-flex align-items-start justify-content-between gap-2">
-        <div aria-live="polite" aria-label="Activité du Sim observé">
+        <div aria-live="polite" aria-label="Activité du Sim affiché">
           <strong>{simLabel(observedSim)}</strong>
-          <div className="text-info">{moodLine(observedSim)}</div>
           <div className="text-light opacity-75">{SIMS_ACTIVITY_LABELS[currentActivity.status]}</div>
           {currentActivity.reason && <small className="d-block text-light text-break">{currentActivity.reason}</small>}
           {currentActivity.next && <small className="d-block text-info text-break">
@@ -148,32 +121,33 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
         </div>
         <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
       </header>
-      {MAIN_SIMS.map(([id, label]) => (
-        <SimsCameraButtons key={id} id={id} label={id === 'lara-sim' ? simLabel(id) : label} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
-      ))}
+      <label className="d-grid gap-1">
+        Personnage actif
+        <select className="form-select form-select-sm" value={initiator} onChange={event => {
+          const id = event.currentTarget.value as StudioSimId;
+          onSelectSim(id);
+          setGuests(otherSims(id));
+        }}>
+          {SIMS.map(id => <option key={id} value={id}>{simLabel(id)}</option>)}
+        </select>
+      </label>
+      <label className="d-grid gap-1">
+        Focus caméra
+        <select className="form-select form-select-sm" value={focusedSim ?? ''} onChange={event => {
+          const id = event.currentTarget.value;
+          if (!id) document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
+          else if (cameraState.animalViews[id]) document.dispatchEvent(new CustomEvent('camera-subject', { detail: id }));
+        }}>
+          <option value="">Aucun Sim</option>
+          {SIMS.map(id => <option key={id} value={id} disabled={(activities[id] ?? SIM_LOADING).status === 'loading'}>{simLabel(id)}</option>)}
+        </select>
+      </label>
       <button type="button" className="btn btn-sm btn-outline-light" disabled={editing || commandsDisabled}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
       {hugging && <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
         onClick={() => onHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
-      <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Laras auRig et mannequin</summary>
-        <div className="d-grid gap-2 mt-2">
-          <label className="d-grid gap-1">
-            <span>Variante Lara auRig</span>
-            <select aria-label="Variante Lara auRig" className="form-select form-select-sm" value={activeLaraAurig.id} disabled={commandsDisabled}
-              onChange={event => onLaraAurigChange(event.target.value)}>
-              {ALL_LARA_CHARACTERS.map(c => (
-                <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>
-              ))}
-            </select>
-          </label>
-          {EXTRA_SIMS.map(({ id }) => (
-            <SimsCameraButtons key={id} id={id} label={simLabel(id)} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
-          ))}
-        </div>
-      </details>
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Contacts des meubles</summary>
         <div className="d-grid gap-2 mt-2">
@@ -232,7 +206,7 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
         <div className="d-grid gap-2 mt-2">
           {group?.hug && <div className="border border-secondary rounded p-2" aria-label="Câlin collectif">
             <div className="fw-semibold">Câlin collectif</div>
-            {SIMS.map(([id]) => {
+            {SIMS.map(id => {
               const present = group.seated.includes(id);
               const coming = group.arriving.includes(id);
               return <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
@@ -248,7 +222,7 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
           </div>}
           {group && !group.hug && <div className="border border-secondary rounded p-2" aria-label="Discussion en cours">
             <div className="fw-semibold">{group.indoors ? 'Discussion à l’intérieur' : 'Discussion en cours'}</div>
-            {SIMS.map(([id]) => {
+            {SIMS.map(id => {
               const attending = group.seated.includes(id);
               const arriving = group.arriving.includes(id);
               const away = group.away.includes(id);
@@ -266,18 +240,9 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
             {household.portions} {household.portions === 1 ? 'portion au frigo' : 'portions au frigo'}
           </div>
           <div className="row g-1">
-            <label className="col-6">Sim à commander
-              <select className="form-select form-select-sm" value={initiator} onChange={event => {
-                const id = event.target.value as StudioSimId;
-                onSelectSim(id);
-                setGuests(otherSims(id));
-              }}>
-                {SIMS.map(([id]) => <option key={id} value={id}>{simLabel(id)}</option>)}
-              </select>
-            </label>
             <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
               <select className="form-select form-select-sm" value={guest} onChange={event => onGuest(event.target.value as StudioSimId)}>
-                {SIMS.filter(([id]) => id !== initiator).map(([id]) => <option key={id} value={id}>{simLabel(id)}</option>)}
+                {otherSims(initiator).map(id => <option key={id} value={id}>{simLabel(id)}</option>)}
               </select>
             </label>
             <label className="col">Scène sociale
@@ -318,7 +283,7 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
             {otherSims(initiator).map(id => <label key={id} className="form-check">
               <input className="form-check-input" type="checkbox" checked={guests.includes(id)}
                 onChange={event => setGuests(event.target.checked ? [...guests, id] : guests.filter(actor => actor !== id))} />
-              {SIMS_LABELS[id]}
+              {simLabel(id)}
             </label>)}
           </fieldset>}
           {duoKind === 'groupTable' && <>
@@ -430,7 +395,7 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
           <div>Vaisselle sale · {household.dishes}</div>
           <div>Plan de travail · {household.counter ? 'À nettoyer' : 'Propre'}</div>
           <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>
-          <ul className="list-unstyled mb-0" aria-label={`Relations de ${SIMS_LABELS[observedSim]}`}>
+          <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(observedSim)}`}>
             {otherSims(observedSim).map(id => {
               const { affinity, encounters, memories, disagreement } = relationship(relations, observedSim, id);
               return <li key={id} className="mb-1">
@@ -452,10 +417,9 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Besoins</summary>
         <div className="row g-2 mt-1">
-          {SIMS.map(([id, label]) => (
+          {SIMS.map(id => (
             <div className="col-6" key={id}>
-              <strong>{label}</strong>
-              <div className="text-info">{moodLine(id)}</div>
+              <strong>{simLabel(id)}</strong>
               <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
               {(Object.keys(NEEDS) as Need[]).map(need => {
                 const value = Math.round((needs[id]?.[need] ?? 0) * 100);
@@ -472,6 +436,13 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
       }}>
         <summary className="text-light user-select-none">Options</summary>
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <label className="d-grid gap-1 w-100">
+            Variante Lara auRig
+            <select className="form-select form-select-sm" value={activeLaraAurig.id} disabled={commandsDisabled}
+              onChange={event => onLaraAurigChange(event.currentTarget.value)}>
+              {ALL_LARA_CHARACTERS.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
+            </select>
+          </label>
           <button type="button" className={`btn btn-sm ${hugControls.showContacts ? 'btn-info' : 'btn-outline-info'}`}
             aria-pressed={hugControls.showContacts}
             onClick={() => onHugControls({ ...hugControls, showContacts: !hugControls.showContacts })}>Contacts du câlin</button>
