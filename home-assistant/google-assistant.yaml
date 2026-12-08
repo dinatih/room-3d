@@ -18,6 +18,7 @@ entity_config:
     aliases:
       - Purificateur Séjour
       - Air Performer
+      - Ventilateur
   cover.volet:
     expose: true
   media_player.tele:
