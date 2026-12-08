@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import * as THREE from 'three';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import type { CharacterParts } from '../characterParts';
@@ -68,7 +68,7 @@ export function useCharacterPhysics() {
 
   const hairAccumulator = useRef(0);
 
-  const initPhysicsBones = (parts: CharacterParts) => {
+  const initPhysicsBones = useCallback((parts: CharacterParts) => {
     hipsBoneRef.current = parts.bones.hips;
     spine2BoneRef.current = parts.bones.spine2;
     headBoneRef.current = parts.bones.head;
@@ -96,7 +96,7 @@ export function useCharacterPhysics() {
       });
     }
     breastChainRef.current = breastChain;
-  };
+  }, []);
 
   const updatePhysics = (delta: number, ctx: CharacterPhysicsContext, scene: THREE.Object3D) => {
     const layers = useSceneStore.getState().layers;

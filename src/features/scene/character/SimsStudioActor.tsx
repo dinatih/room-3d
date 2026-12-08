@@ -8,7 +8,7 @@ import { bindStudioSkinToAurig, createAurigPoseBinder } from '../../sims4-compar
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { CHARACTERS, findCharacter, isMakeHumanLaraId } from '../characterConfig';
 import { normalizeNonLaraCharacterMaterials } from '../characterParts';
-import { NUDE_MODEL_CLOTHING } from './modelClothing';
+import { isOnePieceTop } from './laraOutfits';
 import type { PreviewOutfit } from './characterTypes';
 import { useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
@@ -95,20 +95,17 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       laraNeckBandana: layers.laraNeckBandana ?? false,
       laraWristBandana: layers.laraWristBandana ?? false,
       accessories: layers.accessories ?? true,
-      laraPistols: false,
+      laraPistols: layers.laraPistols,
       characterWireframe: layers.characterWireframe ?? false,
     };
-    if (isMakeHumanLaraId(source.id) && base.laraTop === 'native') {
-      return {
-        ...NUDE_MODEL_CLOTHING,
-        laraTop: 'tank-rib',
-        laraBottom: 'legging',
-        laraSneakers: true,
-        characterWireframe: base.characterWireframe,
-      };
-    }
-    return base;
-  }, [layers.accessories, layers.characterWireframe, layers.laraBottom, layers.laraGlasses, layers.laraHoodieZip, layers.laraNeckBandana, layers.laraShoes, layers.laraSneakers, layers.laraSocks, layers.laraTop, layers.laraWristBandana, source.id]);
+    if (!isMakeHumanLaraId(source.id)) return base;
+    return {
+      ...base,
+      laraTop: layers.laraTop === 'native' ? 'tank-rib' : layers.laraTop === 'bikini' ? 'bikini-red' : layers.laraTop,
+      laraBottom: layers.laraBottom === 'native' ? (isOnePieceTop(layers.laraTop) ? 'none' : 'legging')
+        : layers.laraBottom === 'bikini' ? 'bikini-slip-sol-high' : layers.laraBottom,
+    };
+  }, [layers.accessories, layers.characterWireframe, layers.laraBottom, layers.laraGlasses, layers.laraHoodieZip, layers.laraNeckBandana, layers.laraPistols, layers.laraShoes, layers.laraSneakers, layers.laraSocks, layers.laraTop, layers.laraWristBandana, source.id]);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const hygieneAssets = useGLTF(HYGIENE_CLIPS.map(getSims4CacheAurigUrl));
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
@@ -701,6 +698,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
                 instanceId={`${id}-${source.id}`}
                 register={registerSkin}
                 outfit={laraOutfit}
+                haircut={layers.laraHaircut}
+                hairColor={layers.laraHairColor}
               />
             </Suspense>
           </group>

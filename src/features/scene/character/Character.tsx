@@ -31,13 +31,14 @@ export function Character({
   previewRig, renderPreviewSkin, previewMorph, previewOutfit: outfit,
   previewHaircut, previewHairColor, useNativeHead = false,
   previewPosition, previewRotationY = 0, instanceId,
-  isAnimationMaster = false,
+  isAnimationMaster = false, externallyPosed = false,
 }: CharacterProps) {
   const isMakeHumanLara = id === LARA_ASTRA.id || id === 'lara-gemini-4-neon-xhight-mka';
   const canWearLaraClothing = isLara || isMakeHumanLara;
   const haircut = isMakeHumanLara && (!previewHaircut || previewHaircut === 'original')
     ? 'hair_lara_native' : previewHaircut ?? (variant === 'helena' ? 'hair_111' : 'original');
-  const hairColor = previewHairColor ?? (variant === 'helena' ? 'noir' : undefined);
+  const hairColor = previewHairColor ?? (variant === 'helena' && haircut !== 'original' ? 'noir' : undefined);
+  const rainbowHair = useRef<THREE.MeshStandardMaterial[]>([]);
   const showWallhack = useSceneStore(state => state.layers.wallhack);
   const showAccessories = useSceneStore(state => outfit?.accessories ?? state.layers.accessories ?? true);
   const laraPistols = useSceneStore(state => outfit?.laraPistols ?? state.layers.laraPistols ?? true);
@@ -121,7 +122,7 @@ export function Character({
   const setWigBones = useCallback((bones: THREE.Bone[]) => {
     customHairChainRef.current = buildHairChain(bones);
   }, [customHairChainRef]);
-  const equipment = { holster: true, pistols: true, backpack: true };
+
 
   // Setup échelle, offsets hanches, physiques et matériaux
   useLayoutEffect(() => {
@@ -203,10 +204,10 @@ export function Character({
       laraGlasses,
       showAccessories,
       laraPistols,
-      equipment
+      equipment: { holster: true, pistols: true, backpack: true },
     });
     invalidate();
-  }, [parts, scene, equipment, laraTop, laraBottom, laraShoes, laraSneakers, laraGlasses, showAccessories, laraPistols, invalidate, isLara]);
+  }, [parts, scene, laraTop, laraBottom, laraShoes, laraSneakers, laraGlasses, showAccessories, laraPistols, invalidate, isLara]);
 
   // Propriétés de rendu : ombres, wallhack, fil de fer
   useEffect(() => {
@@ -219,54 +220,60 @@ export function Character({
     invalidate();
   }, [parts, scene, characterShadows, showWallhack, characterWireframe, invalidate]);
 
-  // Dynamic Haircut Swap system
-  useEffect(() => {
-    if (!scene) return;
-
-    // 1. Visibilité et coloration de la chevelure d'origine
-    const showNativeHair = haircut === 'original';
-    const targetColor = hairColor && HAIR_COLORS[hairColor] ? HAIR_COLORS[hairColor] : null;
-
-    for (const item of parts.nativeHairMeshes) {
-      const meshName = (item.mesh.name || '').toLowerCase();
-      const isBraid = meshName.includes('braid') || meshName.includes('pony');
-      
-      const visible = showNativeHair ? !(variant === 'angelina' && isBraid) : false;
-      item.mesh.visible = visible;
-      const mat = item.mesh.material;
-      if (mat) {
-        const mats = Array.isArray(mat) ? mat : [mat];
-        mats.forEach(m => {
-          if (!m) return;
-          m.visible = visible;
-          if (targetColor && 'color' in m) {
-            (m as any).map = null;
-            (m as any).color.copy(targetColor);
-            if (hairColor === 'rouge') {
-              (m as any).color.setHex(0xcc0000);
-              (m as any).roughness = 0.85;
-            }
-            if ('emissive' in m) {
-              (m as any).emissive.copy(targetColor);
-              (m as any).emissiveIntensity = hairColor === 'rouge' ? 0 : 0.15;
-            }
-            m.needsUpdate = true;
-          }
+  useLayoutEffect(() => {
+    const originalHair = haircut === 'original';
+    const rainbow = originalHair && hairColor === 'arc-en-ciel';
+    const tint = originalHair && hairColor ? HAIR_COLORS[hairColor] : undefined;
+    const restore: Array<() => void> = [];
+    const tintedMaterials = new Set<THREE.MeshStandardMaterial>();
+    for (const { mesh } of parts.nativeHairMeshes) {
+      const isBraid = /braid|pony/i.test(mesh.name);
+      const visible = originalHair && !(variant === 'angelina' && isBraid);
+      mesh.visible = visible;
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        material.visible = visible;
+        if ((!tint && !rainbow) || !('color' in material) || !('map' in material)) continue;
+        const hair = material as THREE.MeshStandardMaterial;
+        if (tintedMaterials.has(hair)) continue;
+        tintedMaterials.add(hair);
+        const { map } = hair;
+        const color = hair.color.clone();
+        restore.push(() => {
+          hair.map = map;
+          hair.color.copy(color);
+          hair.needsUpdate = true;
         });
+        hair.map = null;
+        if (tint) hair.color.copy(tint);
+        if (rainbow) rainbowHair.current.push(hair);
+        hair.needsUpdate = true;
       }
     }
-
     invalidate();
-  }, [scene, parts, haircut, hairColor, variant, invalidate]);
+    return () => {
+      for (const reset of restore) reset();
+      rainbowHair.current = [];
+    };
+  }, [parts, haircut, hairColor, variant, laraRealisticTextures, invalidate]);
 
-  // Register after the appearance effects have set the scale and the rest pose.
-  useEffect(() => {
+  // Release the pose binding in the same commit that detaches the skin.
+  useLayoutEffect(() => {
     if (!previewRig) return;
     previewRig(scene);
     return () => previewRig(null);
   }, [previewRig, scene]);
 
-  useCharacterFrame(renderId, { simulate: () => {}, animate: (_state, delta) => {
+  useCharacterFrame(renderId, { simulate: () => {}, animate: (state, delta) => {
+    const elapsedTime = state.clock.elapsedTime;
+    for (const material of rainbowHair.current) material.color.setHSL((elapsedTime * 0.2) % 1, 0.8, 0.5);
+
+    if (externallyPosed) {
+      const physicsDelta = isPaused ? 0 : delta;
+      updatePhysics(physicsDelta, { haircut, targetAnim: '', clockElapsedTime: elapsedTime }, scene);
+      pendantRef.current?.update(physicsDelta, false);
+      return;
+    }
+
     const mixer = mixerRef.current;
     if (!mixer) return;
     const target = resolveAnimationId(characterAnim);

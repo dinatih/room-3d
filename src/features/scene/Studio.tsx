@@ -80,6 +80,7 @@ import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
+import { LaraAurigMenu } from './LaraAurigMenu';
 import { ALL_LARA_CHARACTERS } from './characterConfig';
 import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
 import { isPausableSimsHug, sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
@@ -1334,6 +1335,10 @@ export function Studio() {
             onToggleLidarOpacity={onToggleLidarOpacity}
             hideUI={hideUI || planeMode || (isMobile && showInventory)}
           />
+        }
+        characterMenu={
+          <LaraAurigMenu modelId={laraAurigId} onModelChange={setLaraAurigId} modelLocked={simsaStatus === 'loading' || checkpoint.reviewing || (sessions.busy && !sessions.observing)}
+            hideUI={hideUI || planeMode || showInventory} />
         }
         actionsMenu={
           <PanelPopover

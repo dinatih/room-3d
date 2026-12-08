@@ -59,7 +59,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   showAllLaraStyles: true,
   accessories: true,
   laraGlasses: true,
-  laraPistols: true,
+  laraPistols: false,
   laraShoes: true,
   laraSocks: false,
   laraSneakers: false,

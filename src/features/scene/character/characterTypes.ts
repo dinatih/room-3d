@@ -34,6 +34,7 @@ export interface CharacterGroupProps {
 }
 
 export interface CharacterProps extends CharacterGroupProps {
+  externallyPosed?: boolean;
   renderPreviewSkin?: (rig: THREE.Object3D) => ReactNode;
   gridPosition?: { x: number; y: number; z: number };
   id: string;

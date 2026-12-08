@@ -360,6 +360,7 @@ export function AppConsole({
   onToggleHideUI,
   onOpenInventory,
   layersMenu,
+  characterMenu,
   actionsMenu,
 }: {
   logActor?: { id: string; label: string };
@@ -368,6 +369,7 @@ export function AppConsole({
   onToggleHideUI?: () => void;
   onOpenInventory?: () => void;
   layersMenu?: ReactNode;
+  characterMenu?: ReactNode;
   actionsMenu?: ReactNode;
 }) {
   const isMobile = useIsMobile();
@@ -777,6 +779,7 @@ export function AppConsole({
 
         {/* 5. Calques, Personnages, Inventaire & + Chevrons (à la suite du btn Preset) */}
         {layersMenu}
+        {characterMenu}
         {onOpenInventory && (
           <button
             type="button"

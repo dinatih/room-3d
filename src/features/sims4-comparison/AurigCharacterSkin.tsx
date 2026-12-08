@@ -13,16 +13,20 @@ export function AurigCharacterSkin({
   instanceId,
   register,
   outfit,
+  haircut,
+  hairColor,
 }: {
   model: CharacterConfig;
   instanceId: string;
   register: (rig: Object3D | null) => void;
   outfit?: PreviewOutfit;
+  haircut?: string;
+  hairColor?: string;
 }) {
   const isMakeHuman = isMakeHumanLaraId(model.id);
   return (
     <NavigationEnabledContext.Provider value={false}>
-      <CharacterRuntimeProvider isPreview framePriority={-1}>
+      <CharacterRuntimeProvider isPreview>
         <Character
           key={model.id}
           id={model.id}
@@ -37,8 +41,9 @@ export function AurigCharacterSkin({
           isGridPartner
           useNativeHead={isMakeHuman}
           previewRig={register}
-          previewHaircut={isMakeHuman ? 'hair_lara_native' : undefined}
-          previewHairColor={isMakeHuman ? 'naturel' : undefined}
+          externallyPosed
+          previewHaircut={haircut}
+          previewHairColor={hairColor ?? (isMakeHuman ? 'naturel' : undefined)}
           previewOutfit={outfit}
         />
       </CharacterRuntimeProvider>

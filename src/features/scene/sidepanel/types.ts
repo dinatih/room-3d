@@ -142,6 +142,8 @@ export interface LayerState {
   robots:       boolean;
   accessories:  boolean;
   laraGlasses?: boolean;
+  laraHaircut?: string;
+  laraHairColor?: string;
   laraPistols:  boolean;
   laraTop: LaraClothing;
   laraBottom: LaraClothing;
