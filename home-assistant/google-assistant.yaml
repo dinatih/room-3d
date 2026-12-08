@@ -14,6 +14,8 @@ entity_config:
     expose: true
   fan.living_room:
     expose: true
+    aliases:
+      - Radiateur
   cover.volet:
     expose: true
   media_player.tele:
