@@ -27,6 +27,7 @@ const { createNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.
   './simsaHygiene': {},
   './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
   './simsHousehold': require('../../src/features/scene/character/simsHousehold.ts'),
+  './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
 });
 
 function buildSleepRig() {

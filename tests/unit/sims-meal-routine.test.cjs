@@ -19,6 +19,7 @@ const {
   './simsaHygiene': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsHousehold': require(root + 'simsHousehold.ts'),
+  './simsToilet': require(root + 'simsToilet.ts'),
 });
 
 it('termine l’étape en cours avant de faire une pause et reprend au même endroit', () => {

@@ -1,9 +1,7 @@
 import type { AgentInstruction } from '../ai/aiTypes';
 import type { createSimsDuoScenes } from './simsDuoScenes';
 import type { StudioSimId } from './simsProfiles';
-import type { Needs } from './simsaLife';
-
-const URGENT_TOILET_NEED = 0.85;
+import { URGENT_TOILET_NEED, type Needs } from './simsaLife';
 
 export function createSimsGroupIntermission(id: StudioSimId, scenes: ReturnType<typeof createSimsDuoScenes>, needs: Needs) {
   let visited = false;

@@ -44,7 +44,8 @@ import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPa
 import { SIM_LOADING, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 
-import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, SEATED, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Need, type Needs } from './simsaLife';
+import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, SEATED, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Need, type Needs } from './simsaLife';
+import { resetToiletSchedule } from './simsToilet';
 import type { SimsHousehold } from './simsHousehold';
 import { createSimsMorning, isMorningChore } from './simsMorning';
 import { isSimsTable, TABLE_SEATS } from '../simsDining';
@@ -83,7 +84,7 @@ const GARDEN_MEETING: AgentInstruction[] = [
 ];
 const ACTIVITY_INTERVALS = {
   bath: 175, cleanSink: 125, cleanBasin: 135, cleanCounter: 145, oven: 155, freezer: 170, fridge: 165,
-  cup: 45, mirror: 130, lounge: 60, teeth: 150, toilet: 100, shower: 180, dishes: 120, sleep: 90, chair: 25, social: 50, garden: 30,
+  cup: 45, mirror: 130, lounge: 60, teeth: 150, toilet: 0, shower: 180, dishes: 120, sleep: 90, chair: 25, social: 50, garden: 30,
 };
 const ACTIVITIES = Object.keys(ACTIVITY_INTERVALS) as (keyof typeof ACTIVITY_INTERVALS)[];
 
@@ -362,9 +363,11 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       return score(b, second) - score(a, first);
     };
     const simsaActivities = () => moods.leisureOrder(ID, ACTIVITIES
-      .filter(activity => due[activity] <= elapsed).sort((a, b) => compareActivities(ID, a, b) || due[a] - due[b]));
+      .filter(activity => due[activity] <= elapsed && (activity !== 'toilet' || lives[ID].toilet >= TOILET_NEED_THRESHOLD))
+      .sort((a, b) => compareActivities(ID, a, b) || due[a] - due[b]));
     const laraActivities = () => moods.leisureOrder(PARTNER_ID, (Object.keys(partnerDue) as (keyof typeof partnerDue)[])
-      .filter(activity => partnerDue[activity] <= elapsed).sort((a, b) => compareActivities(PARTNER_ID, a, b) || partnerDue[a] - partnerDue[b]));
+      .filter(activity => partnerDue[activity] <= elapsed && (activity !== 'toilet' || lives[PARTNER_ID].toilet >= TOILET_NEED_THRESHOLD))
+      .sort((a, b) => compareActivities(PARTNER_ID, a, b) || partnerDue[a] - partnerDue[b]));
     const pending = (actor: SimsActor) => {
       const request = commands.head(actor);
       return request?.phase === 'waiting' ? request : undefined;
@@ -548,7 +551,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         if (!meal.completed && meal.steps[meal.step] === 'eat') moods.set(actor, 'satisfied');
         meal.completed = true;
       }
-      satisfyNeeds(lives[actor], clip);
+      satisfyNeeds(lives[actor], clip, actor);
       if (clip === loungeRiseClip.name || clip === riseClip.name) lives[actor].rest = 0;
     };
     const takeCommand = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
@@ -896,7 +899,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       const recovery = sleepRestRecovery(delta);
       const sleepingActors = { [ID]: domestic.isSleeping(), [PARTNER_ID]: partnerSleeping };
       for (const actor of [ID, PARTNER_ID] as const) {
-        if (!checkpoint.isHeld(actor)) tickNeeds(lives[actor], delta, night, sleepingActors[actor] ? recovery : undefined);
+        if (!checkpoint.isHeld(actor)) tickNeeds(lives[actor], delta, night, sleepingActors[actor] ? recovery : undefined, actor);
       }
       const second = Math.floor(elapsed);
       if (second !== lastNeedsSecond) {
@@ -1162,6 +1165,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         furnitureQueue.cancel(actor);
         furnitureQueue.release(actor);
         releaseSimsMeal(actor, meals[actor], household);
+        resetToiletSchedule(actor);
       }
       domestic.stop(true);
       partnerDomestic.stop(true);

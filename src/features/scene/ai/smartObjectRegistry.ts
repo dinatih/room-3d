@@ -254,7 +254,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         exitAnimation: 'sit-to-stand',
         rotY: 0,
         animation: 'sit-idle',
-        duration: 6.0,
+        duration: 4.2,
       },
       {
         slotId: 'flush',

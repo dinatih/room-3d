@@ -12,6 +12,7 @@ import { SIMS_KITCHEN_RESOURCE } from './simsFurnitureQueue';
 import { useSceneStore } from '../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
+import { nextToiletDuration } from './simsToilet';
 
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
@@ -86,6 +87,7 @@ export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower
     return [{
       ...instruction,
       animation: sofaClip ?? SIMS4_HOUSEHOLD[phase][0],
+      duration: phase === 'toilet' ? nextToiletDuration(actor) : instruction.duration,
       waitForAnimation: phase !== 'toilet',
       repeatCount: 1,
       repeatVariation: false,

@@ -10,6 +10,9 @@ import type { MealProps } from './SimsaMealProps';
 import { HOUSEHOLD_SIZE, type SimsHousehold } from './simsHousehold';
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { SimsCommandRequest } from './simsaCommands';
+import { TOILET_NEED_PERIOD, TOILET_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from './simsToilet';
+
+export { TOILET_NEED_THRESHOLD };
 
 export type MealStep = 'fridge' | 'prepare' | 'oven' | 'eat';
 export type MealMenu = 'breakfast' | 'cold' | 'hot';
@@ -171,7 +174,7 @@ export const NEEDS = {
   hygiene: { period: 175, label: 'Hygiène' },
   rest: { period: 220, label: 'Fatigue' },
   company: { period: 115, label: 'Compagnie' },
-  toilet: { period: 130, label: 'Toilettes' },
+  toilet: { period: TOILET_NEED_PERIOD, label: 'Toilettes' },
 } as const;
 export type Need = keyof typeof NEEDS;
 export type Needs = Record<Need, number>;
@@ -184,22 +187,30 @@ const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
 };
 export const createNeeds = (actor: StudioSimId = 'simsa'): Needs => ({ ...INITIAL_NEEDS[actor] });
 
-export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecovery?: number) {
+export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecovery?: number, actor?: string) {
+  const sleeping = restRecovery !== undefined;
   for (const key of Object.keys(NEEDS) as Need[]) {
-    if (key === 'rest' && restRecovery !== undefined) {
+    if (key === 'rest' && sleeping) {
       needs.rest = Math.max(0, needs.rest - restRecovery);
       continue;
     }
-    needs[key] = Math.min(1, needs[key] + delta * (night && key === 'rest' ? 2 : 1) / NEEDS[key].period);
+    const rate = key === 'rest' && night ? 2 : key === 'toilet' && sleeping ? 0.5 : 1;
+    needs[key] = Math.min(1, needs[key] + delta * rate / NEEDS[key].period);
+  }
+  if (actor && tickToiletSchedule(actor, delta * (sleeping ? 0.5 : 1))) {
+    needs.toilet = Math.max(needs.toilet, TOILET_NEED_THRESHOLD);
   }
 }
 
 const HYGIENE_ENDINGS = [SIMS4_HOUSEHOLD.bath, SIMS4_HOUSEHOLD.teeth, SIMS4_HOUSEHOLD.shower]
   .map(clips => clips[clips.length - 1]);
 
-export function satisfyNeeds(needs: Needs, clip: string) {
+export function satisfyNeeds(needs: Needs, clip: string, actor?: string) {
   if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = 0;
-  if (clip === FLUSH || clip === WASHED_HANDS) needs.toilet = 0;
+  if (clip === FLUSH || clip === WASHED_HANDS) {
+    needs.toilet = 0;
+    if (actor) completeToiletVisit(actor);
+  }
   if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = 0;
 }
 
