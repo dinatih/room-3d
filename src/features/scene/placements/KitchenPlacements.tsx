@@ -15,7 +15,6 @@ import { TrashBin } from '../items/TrashBin';
 import { W5Bleach, CifInfiniteClean, Plogsvaeng } from '../items/CleaningProducts';
 import { BellaromChicoreeCafe, BellaromCappuccinoChocolat } from '../items/BellaromTins';
 import { CompoteVergersGourmands } from '../items/CompoteVergersGourmands';
-import { SaladierRouge } from '../items/SaladierRouge';
 import { PaperTowelRoll } from '../items/PaperRolls';
 import { SevenProngHook } from '../items/SevenProngHook';
 import { Tackan } from '../items/Tackan';
@@ -192,11 +191,6 @@ export function KitchenFurnishings() {
       </group>
       <group position={[KITCHEN_WEST_WALL + 73, HOOD_CABINET_BOTTOM_TOP, ROOM_D + 25.1]} userData={{ sceneItemRoot: true, itemName: 'CITRONHAJ Herbes de Provence 8 cm' }}>
         <Citronhaj40553211 contents="herbes-de-provence" />
-      </group>
-
-      {/* Saladier rouge en plastique posé sur les plaques à induction (Valbildad top Y = 93,8 cm). */}
-      <group position={[KITCHEN_WEST_WALL + 70, 93.8, ROOM_D + 22]} userData={{ sceneItemRoot: true, itemName: 'Saladier rouge en plastique' }}>
-        <SaladierRouge />
       </group>
       <group position={[KITCHEN_WEST_WALL + 50, HOOD_SHELF_TOP, ROOM_D + 41.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Cuiseur à riz Senya SYCK-RC003/A' }}>
         <KitchenCookingMotion vessel recipe="rice"><SyckRc003a actionState={as} onSize={size => cookingSizes.current.rice.copy(size)} /></KitchenCookingMotion>
