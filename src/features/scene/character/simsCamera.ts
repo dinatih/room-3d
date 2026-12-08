@@ -6,6 +6,7 @@ import { cameraState } from '../cameraState';
 import type { StudioSimId } from './simsProfiles';
 
 const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(32);
+const RETARGETED_FPV_DOWNWARD_PITCH = MathUtils.degToRad(18);
 
 export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, height: number, initialSkin: Object3D | null = rig) {
   const head = rig.getObjectByName('b__Head__');
@@ -23,8 +24,9 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
   const otherPoint = new Vector3();
   const headPosition = new Vector3();
   const pitchAxis = headUp.clone().cross(headForward);
-  const fpvForward = headForward.clone().applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH);
-  const fpvUp = headUp.clone().applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH);
+  const forward = new Vector3();
+  const up = new Vector3();
+  let visibleFace: { head: Object3D; leftEye: Object3D; rightEye: Object3D } | null = null;
   const fpv = { eyes: new Vector3(), forward: new Vector3(), up: new Vector3() };
   const view = { eyes: new Vector3(), forward: new Vector3(), radius: height / 2, fpv };
   const headParts: Object3D[] = [];
@@ -50,11 +52,21 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
     restoreHeadParts();
     restoreRenderHooks.splice(0).forEach(restore => restore());
     headParts.length = 0;
+    visibleFace = null;
     if (!skin) return;
 
-    const headName = resolveTargetBoneName(skin, 'Head');
-    const skinHead = (headName ? skin.getObjectByName(headName) : undefined) as Bone | undefined;
-    if (!skinHead?.isBone) throw new Error(`Os de tête du modèle visible introuvable pour ${id}`);
+    const bone = (name: string) => {
+      const match = resolveTargetBoneName(skin, name);
+      return (match ? skin.getObjectByName(match) : undefined) as Bone | undefined;
+    };
+    const skinHead = bone('Head');
+    const skinNeck = bone('Neck');
+    if (!skinHead?.isBone || !skinNeck?.isBone) throw new Error(`Os de tête ou de cou du modèle visible introuvable pour ${id}`);
+    const skinLeftEye = bone('FaceLeftEye');
+    const skinRightEye = bone('FaceRightEye');
+    if (skin !== rig && skinLeftEye?.isBone && skinRightEye?.isBone) {
+      visibleFace = { head: skinHead, leftEye: skinLeftEye, rightEye: skinRightEye };
+    }
 
     skin.traverse(object => {
       const mesh = object as Mesh;
@@ -64,7 +76,7 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
         return;
       }
       const skinned = mesh as SkinnedMesh;
-      if (!skinned.isSkinnedMesh || !skinned.skeleton.bones.includes(skinHead)) return;
+      if (!skinned.isSkinnedMesh || !skinned.skeleton.bones.includes(skinNeck)) return;
 
       const before = skinned.onBeforeRender;
       const after = skinned.onAfterRender;
@@ -72,17 +84,17 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
       skinned.onBeforeRender = function (...args) {
         before.apply(this, args);
         if (!firstPerson || (args[2].layers.mask & mirrorLayer) !== 0) return;
-        // Collapse the head of combined meshes for this camera draw only.
-        originalScale.copy(skinHead.scale);
-        skinHead.scale.setScalar(0);
-        skinHead.updateMatrixWorld(true);
+        // Collapse the neck and its head subtree for this camera draw only.
+        originalScale.copy(skinNeck.scale);
+        skinNeck.scale.setScalar(0);
+        skinNeck.updateMatrixWorld(true);
         this.skeleton.update();
         collapsed = true;
       };
       skinned.onAfterRender = function (...args) {
         if (collapsed) {
-          skinHead.scale.copy(originalScale);
-          skinHead.updateMatrixWorld(true);
+          skinNeck.scale.copy(originalScale);
+          skinNeck.updateMatrixWorld(true);
           this.skeleton.update();
           collapsed = false;
         }
@@ -112,17 +124,26 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
       head.getWorldPosition(headPosition);
       view.eyes.copy(headPosition).lerp(chest.getWorldPosition(otherPoint), 0.5);
       view.forward.set(Math.sin(body.rotation.y), 0, Math.cos(body.rotation.y));
-      leftEye.getWorldPosition(fpv.eyes);
-      rightEye.getWorldPosition(otherPoint);
+      const fpvLeftEye = visibleFace?.leftEye ?? leftEye;
+      fpvLeftEye.getWorldPosition(fpv.eyes);
+      (visibleFace?.rightEye ?? rightEye).getWorldPosition(otherPoint);
       const eyeSpacing = fpv.eyes.distanceTo(otherPoint);
       fpv.eyes.lerp(otherPoint, 0.5);
       head.getWorldQuaternion(headRotation);
-      fpv.forward.copy(headForward).applyQuaternion(headRotation);
-      // At eye level in head space, move one eye spacing behind the head pivot.
-      const eyeDepth = otherPoint.copy(fpv.eyes).sub(headPosition).dot(fpv.forward);
-      fpv.eyes.addScaledVector(fpv.forward, -(eyeDepth + eyeSpacing));
-      fpv.forward.copy(fpvForward).applyQuaternion(headRotation);
-      fpv.up.copy(fpvUp).applyQuaternion(headRotation);
+      forward.copy(headForward).applyQuaternion(headRotation);
+      up.copy(headUp).applyQuaternion(headRotation);
+      const pitch = visibleFace ? RETARGETED_FPV_DOWNWARD_PITCH : SIMS_FPV_DOWNWARD_PITCH;
+      if (visibleFace) {
+        // Use the rendered skin's proportions and stay in front of its neck opening.
+        otherPoint.copy(fpv.eyes).sub(visibleFace.head.getWorldPosition(headPosition));
+        fpv.eyes.addScaledVector(up, -otherPoint.dot(up) / 2);
+        fpv.eyes.addScaledVector(forward, -otherPoint.dot(forward) / 2);
+      } else {
+        const eyeDepth = otherPoint.copy(fpv.eyes).sub(headPosition).dot(forward);
+        fpv.eyes.addScaledVector(forward, -(eyeDepth + eyeSpacing));
+      }
+      fpv.forward.copy(headForward).applyAxisAngle(pitchAxis, pitch).applyQuaternion(headRotation);
+      fpv.up.copy(headUp).applyAxisAngle(pitchAxis, pitch).applyQuaternion(headRotation);
       cameraState.animalViews[id] = view;
     },
     dispose() {
