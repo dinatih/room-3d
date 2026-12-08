@@ -1,8 +1,8 @@
 export const MAX_SIMS_FRAME_DELTA = 0.1;
 
 export const EXTRA_SIMS = [
-  { id: 'sims-native', model: 'native', label: 'Lara Native auRig', zone: 'garden' },
-  { id: 'sims-mannequin', model: 'mannequin', label: 'Mannequin auRig', zone: 'corridor' },
+  { id: 'sims-native', model: 'native', label: 'Lara Native auRig', spawnZone: 'garden' },
+  { id: 'sims-mannequin', model: 'mannequin', label: 'Mannequin auRig', spawnZone: 'corridor' },
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type StudioSimId = 'simsa' | 'lara-sim' | ExtraSim['id'];

@@ -17,6 +17,7 @@ import { useGLTFClone } from '../useGLTFClone';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
+import { SpatialZoneManager } from '../ai/SpatialZone';
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navigation/obstacles';
@@ -73,7 +74,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   moods: SimsMoodState;
   mealService: SimsMealService;
 }) {
-  const { id, model, label, zone } = actor;
+  const { id, model, label, spawnZone } = actor;
   const resolvedModelId = modelId ?? model;
   const source = findCharacter(resolvedModelId) ?? CHARACTERS.find(item => item.id === model)!;
   const usesCharacterSkin = resolvedModelId !== 'mannequin';
@@ -219,8 +220,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     // Measure the animated auRig feet before the display skin's joints can take precedence.
     const speed = measureWalkCycleSpeed(walkClip, supportRig);
     setAgentProfile(id, profile);
-    const spawn = getZoneDestination(zone);
-    const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: zone }];
+    const spawn = getZoneDestination(spawnZone);
+    const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: spawnZone }];
     const controller = createAgentController(id, first, false, () => ({
       x: body.visible ? body.position.x : spawn.x, y: body.position.y, z: body.visible ? body.position.z : spawn.z, rotY: body.rotation.y,
     }), undefined, 0, false, undefined, true, { animation: WALK, speed, recoverStalls: true });
@@ -254,8 +255,11 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     let lastSleepDay = checkpoint.actor(id)?.sleepDay ?? 0;
     let plan: DomesticPlan | undefined;
     let step = 0;
-    const cycle = [SIM_PROFILES[id].leisure, 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'living', zone] as const;
-    const leisureCycle = () => moods.leisureOrder(id, [...cycle.slice(step), ...cycle.slice(0, step)]);
+    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'garden'] as const)];
+    const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
+      [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
+        !(sheltered && simsOutdoorLeisure(activity))
+        && !(activity === 'garden' && SpatialZoneManager.getZone('garden')?.contains(controller.state))));
     let rested = false;
     const urgentActivity = () => needs.toilet >= 0.7 ? 'toilet'
       : needs.hygiene >= 0.7 ? (hasShower() ? 'shower' : 'bath') : undefined;
@@ -478,10 +482,9 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         configure(urgent);
         return;
       }
-      for (const activity of leisureCycle()) {
+      for (const activity of leisureCycle(sheltered)) {
         step = (cycle.indexOf(activity) + 1) % cycle.length;
-        if (sheltered && simsOutdoorLeisure(activity)) continue;
-        if (activity === 'living' || activity === 'garden' || activity === 'corridor') {
+        if (activity === 'garden') {
           configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
           return;
         }
@@ -519,9 +522,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
         const available = (candidate: string) => !sheltered || !simsOutdoorLeisure(candidate);
-        const next = leisureCycle()[0];
         routinePreview = (urgent && available(urgent) ? urgent : undefined)
-          ?? morning.tasks(phase, hasShower()).find(available) ?? (available(next) ? next : 'living');
+          ?? morning.tasks(phase, hasShower()).find(available) ?? leisureCycle(sheltered)[0];
         onNeeds(id, { ...needs });
       }
       if (sleeping) {
@@ -673,7 +675,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, exerciseAssets, hugData, hygieneAssets, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, source.height, staticPose, supportRig, usesCharacterSkin, visibleSkin, world, zone]);
+  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, exerciseAssets, hugData, hygieneAssets, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, source.height, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
 
   useFrame((_, delta) => { if (!checkpoint.restoring) tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta)); }, -1);
   return <>

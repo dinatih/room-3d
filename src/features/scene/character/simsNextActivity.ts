@@ -13,7 +13,7 @@ const MEAL_LABELS: Record<MealStep, string> = {
 const ROUTINE_LABELS: Record<string, string> = {
   cup: 'Boire une tasse', sleep: 'Dormir', chair: 'S’asseoir sur la chaise',
   social: 'Retrouver Lara Sim au jardin', garden: 'Aller au jardin', living: 'Aller dans le séjour',
-  corridor: 'Aller dans le couloir', bathroom: 'Aller dans la salle de bains',
+  bathroom: 'Aller dans la salle de bains',
   breakfast: 'Prendre le petit-déjeuner',
 };
 
