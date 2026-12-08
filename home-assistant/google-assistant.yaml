@@ -14,11 +14,16 @@ entity_config:
     expose: true
   fan.living_room:
     expose: true
-    name: Radiateur
+    name: Purificateur Séjour
     aliases:
-      - Purificateur Séjour
       - Air Performer
       - Ventilateur
+  climate.radiateur:
+    expose: true
+    name: Radiateur
+    aliases:
+      - Radiateur Séjour
+      - Chauffage Séjour
   cover.volet:
     expose: true
   media_player.tele:
