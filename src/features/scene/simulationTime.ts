@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 export const LIFE_SPEEDS = [1, 3, 10] as const;
 export const LIFE_MINUTES_PER_SECOND = 2;
+export const SLEEP_BLOCK_MINUTES = 2 * 60;
 const MINUTES_PER_DAY = 24 * 60;
 const START_MINUTE = 8 * 60;
 const WAKE_HOUR = 6;
@@ -24,6 +25,19 @@ export function lifeNightDay({ day, hour }: ReturnType<typeof lifeClock>) {
 
 export function lifeWakeDay({ day, hour }: ReturnType<typeof lifeClock>) {
   return hour < WAKE_HOUR ? day - 1 : day;
+}
+
+/** Return sleep length in 2-hour virtual blocks (at least 2 h), targeting wake-up at night. */
+export function sleepDurationMinutes(simulatedMinutes: number) {
+  const clock = lifeClock(simulatedMinutes);
+  if (lifeNightDay(clock) === null) return SLEEP_BLOCK_MINUTES;
+  const minuteOfDay = Math.floor(START_MINUTE + simulatedMinutes) % MINUTES_PER_DAY;
+  const minutesUntilWake = (WAKE_HOUR * 60 - minuteOfDay + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return Math.max(1, Math.round(minutesUntilWake / SLEEP_BLOCK_MINUTES)) * SLEEP_BLOCK_MINUTES;
+}
+
+export function sleepRestRecovery(seconds: number) {
+  return (seconds * useSimulationTime.getState().speed * LIFE_MINUTES_PER_SECOND) / SLEEP_BLOCK_MINUTES;
 }
 
 /** Called once per scene frame before character and environment simulation. */

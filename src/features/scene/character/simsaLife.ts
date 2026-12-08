@@ -177,8 +177,12 @@ export type Need = keyof typeof NEEDS;
 export type Needs = Record<Need, number>;
 export const createNeeds = (): Needs => ({ hunger: 0.6, hygiene: 0.35, rest: 0.2, company: 0.5, toilet: 0.1 });
 
-export function tickNeeds(needs: Needs, delta: number, night: boolean) {
+export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecovery?: number) {
   for (const key of Object.keys(NEEDS) as Need[]) {
+    if (key === 'rest' && restRecovery !== undefined) {
+      needs.rest = Math.max(0, needs.rest - restRecovery);
+      continue;
+    }
     needs[key] = Math.min(1, needs[key] + delta * (night && key === 'rest' ? 2 : 1) / NEEDS[key].period);
   }
 }

@@ -1,0 +1,184 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { load } = require('../support/load-ts.cjs');
+const three = require('three');
+const { AnimationClip, AnimationMixer, BoxGeometry, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Object3D } = three;
+const simulationTime = require('../../src/features/scene/simulationTime.ts');
+const { SLEEP_BLOCK_MINUTES, restoreSimulationClock, simulationClock, sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
+const cuddlePose = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
+const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer } = load('src/features/scene/character/simsaDomestic.ts', {
+  three,
+  '../../sims4-comparison/sims4CuddlePose': cuddlePose,
+  '../ai/agent/agentAvoidance': { isAgentDestinationFree: () => true },
+  '../ai/occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
+  '../ai/smartObjectRegistry': { getSmartObject: () => undefined },
+  '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
+  '../items/KitchenCabinet': { KITCHEN_CABINET_HINGE: 'hinge', KITCHEN_CABINET_OPEN_ANGLE: 1, KITCHEN_CUP: 'cup', KITCHEN_CUP_SHELF: 'shelf' },
+  '../simulationTime': simulationTime,
+  '../store/useSceneStore': { useSceneStore: { getState: () => ({ furniture: { bedDouble: false, cabinet: false }, triggerAction() {} }) } },
+});
+const { createNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.ts', {
+  '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
+  '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
+  '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
+  '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD: { flush: ['flush'], hands: ['hands'], eat: ['eat'], bath: ['bath'], teeth: ['teeth'], shower: ['shower'], dishes: ['dishes'], cleanCounter: ['cleanCounter'], cleanSink: ['cleanSink'] } },
+  './simsaHygiene': {},
+  './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+  './simsHousehold': require('../../src/features/scene/character/simsHousehold.ts'),
+});
+
+function buildSleepRig() {
+  const rig = new Object3D();
+  const root = new Object3D();
+  root.name = 'b__ROOT_bind__';
+  root.position.set(0, 1, 0);
+  const upperArm = new Object3D();
+  upperArm.name = 'b__R_UpperArm__';
+  const forearm = new Object3D();
+  forearm.name = 'b__R_Forearm__';
+  const hand = new Object3D();
+  hand.name = 'b__R_Hand__';
+  const grip = new Object3D();
+  grip.name = 'b__R_Stigmata';
+  hand.add(grip);
+  forearm.add(hand);
+  upperArm.add(forearm);
+  root.add(upperArm);
+  const torso = new Mesh(new BoxGeometry(0.2, 0.2, 0.2), new MeshBasicMaterial());
+  torso.position.set(0, 0.5, 0);
+  rig.add(root, torso);
+  const world = new Object3D();
+  world.add(rig);
+  return { world, rig };
+}
+
+function makeClip(name, duration) {
+  return new AnimationClip(name, duration, [
+    new NumberKeyframeTrack('b__ROOT_bind__.position[1]', [0, duration], [1, 1]),
+  ]);
+}
+
+it('calcule les durées de sommeil par tranches de 2 heures virtuelles (minimum 2 h)', () => {
+  assert.equal(SLEEP_BLOCK_MINUTES, 120);
+  // Journée (08:00, 15:00) : sieste de 2 h virtuelles
+  assert.equal(sleepDurationMinutes(0), 120);
+  assert.equal(sleepDurationMinutes(7 * 60), 120);
+  // Nuit (22:00 -> 8 h, 00:00 -> 6 h, 02:00 -> 4 h, 04:00 -> 2 h, 05:30 -> 2 h)
+  assert.equal(sleepDurationMinutes(14 * 60), 480);
+  assert.equal(sleepDurationMinutes(16 * 60), 360);
+  assert.equal(sleepDurationMinutes(18 * 60), 240);
+  assert.equal(sleepDurationMinutes(20 * 60), 120);
+  assert.equal(sleepDurationMinutes(21 * 60 + 30), 120);
+  for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
+    const duration = sleepDurationMinutes(minutes);
+    assert.equal(duration >= SLEEP_BLOCK_MINUTES, true);
+    assert.equal(duration % SLEEP_BLOCK_MINUTES, 0);
+  }
+});
+
+it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', () => {
+  const manifest = JSON.parse(readFileSync(join(process.cwd(), 'public/animations/sims4/cache/domestic-interactions-v2.json'), 'utf8'));
+  const { world, rig } = buildSleepRig();
+  const mixer = new AnimationMixer(rig);
+  const clips = [
+    makeClip('idle_standing', 1),
+    ...manifest.cup.clips.map(name => makeClip(name, 1.5)),
+    makeClip(manifest.sleep[0].clip, 3),
+    makeClip(manifest.sleep[1].clip, 2.4),
+    makeClip(manifest.sleep[2].clip, 3),
+  ];
+  const player = createDomesticPlayer(world, rig, mixer, manifest, clips);
+  const surface = new Object3D();
+  surface.position.set(100, 50, 100);
+  world.add(surface);
+
+  const savedMinutes = simulationClock.minutes;
+  try {
+    // 04:00 du matin (nuit du jour 1 -> tranche de 2 h virtuelles = 120 min, réveil à 06:00)
+    restoreSimulationClock(20 * 60);
+    player.start({ kind: 'sleep', objectId: 'bed-west', slotId: 'lie-down-1', position: [0, 0, 0], yaw: 0, surface, bedYaw: 0 });
+    assert.equal(player.isSleeping(), true);
+
+    // Phase d'installation (3 s)
+    let frame = player.update(3);
+    assert.equal(frame.status, 'sleeping');
+    assert.equal(frame.reason, 'Jusqu’à 06:00');
+
+    // Après plusieurs cycles d'animation (ex. 15 s = 30 min virtuelles à ×1), le Sim dort toujours
+    for (let i = 0; i < 15; i++) {
+      simulationClock.minutes += 2;
+      frame = player.update(1);
+      assert.equal(frame.status, 'sleeping');
+      assert.equal(frame.reason, 'Jusqu’à 06:00');
+    }
+
+    // Juste avant 06:00 (119 min écoulées), le Sim dort toujours
+    restoreSimulationClock(20 * 60 + 119);
+    frame = player.update(0.5);
+    assert.equal(frame.status, 'sleeping');
+
+    // À 06:00 (2 h virtuelles écoulées), le Sim passe au réveil
+    restoreSimulationClock(20 * 60 + 120);
+    frame = player.update(0.1);
+    assert.equal(frame.status, 'waking-up');
+
+    // Fin de l'animation de réveil (3 s)
+    assert.equal(player.update(3), null);
+    assert.equal(player.isSleeping(), false);
+    const outcome = player.takeSleepOutcome();
+    assert.deepEqual(outcome, { completed: true, nightDay: 1 });
+
+    const needs = createNeeds();
+    needs.rest = 0.7;
+    let relaxed = false;
+    const nextSleepDay = applySleepOutcome(outcome, needs, 0, () => { relaxed = true; });
+    assert.equal(needs.rest, 0);
+    assert.equal(relaxed, true);
+    assert.equal(nextSleepDay, 1);
+    assert.equal(canSleepDuringRound(1, 0, 0.48, nextSleepDay), false);
+    assert.equal(canSleepDuringRound(2, 0.5, 0.48, nextSleepDay), true);
+  } finally {
+    restoreSimulationClock(savedMinutes);
+  }
+});
+
+it('permet un réveil anticipé sur interruption sans marquer le sommeil comme complet', () => {
+  const manifest = JSON.parse(readFileSync(join(process.cwd(), 'public/animations/sims4/cache/domestic-interactions-v2.json'), 'utf8'));
+  const { world, rig } = buildSleepRig();
+  const mixer = new AnimationMixer(rig);
+  const clips = [
+    makeClip('idle_standing', 1),
+    ...manifest.cup.clips.map(name => makeClip(name, 1.5)),
+    makeClip(manifest.sleep[0].clip, 2),
+    makeClip(manifest.sleep[1].clip, 2.4),
+    makeClip(manifest.sleep[2].clip, 2),
+  ];
+  const player = createDomesticPlayer(world, rig, mixer, manifest, clips);
+  const surface = new Object3D();
+  world.add(surface);
+
+  const savedMinutes = simulationClock.minutes;
+  const savedSpeed = useSimulationTime.getState().speed;
+  try {
+    restoreSimulationClock(14 * 60); // 22:00
+    player.start({ kind: 'sleep', objectId: 'bed-west', slotId: 'lie-down-1', position: [0, 0, 0], yaw: 0, surface, bedYaw: 0 });
+    assert.equal(player.update(2).status, 'sleeping');
+    assert.equal(player.update(0.1, true).status, 'waking-up');
+    assert.equal(player.update(2), null);
+
+    const outcome = player.takeSleepOutcome();
+    assert.deepEqual(outcome, { completed: false, nightDay: 1 });
+
+    const needs = createNeeds();
+    needs.rest = 0.6;
+    useSimulationTime.setState({ speed: 1 });
+    tickNeeds(needs, 15, true, sleepRestRecovery(15));
+    assert.equal(needs.rest < 0.6, true);
+    assert.equal(applySleepOutcome(outcome, needs, 0, () => { throw new Error('ne doit pas relaxer'); }), 0);
+  } finally {
+    useSimulationTime.setState({ speed: savedSpeed });
+    restoreSimulationClock(savedMinutes);
+  }
+});

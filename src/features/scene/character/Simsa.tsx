@@ -25,7 +25,8 @@ import { computeRotYStep, isAgentDestinationFree } from '../ai/agent/agentAvoida
 import { segmentFree } from '../ai/navigation/geometry';
 import { bindHugContacts, hugPartnerTransform, SIMS4_HUG_MANIFEST, type HugControls, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 import { CuddleActorPose } from '../../sims4-comparison/sims4CuddlePose';
-import { createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
+import { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
+import { sleepRestRecovery } from '../simulationTime';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
@@ -611,7 +612,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       if (commandToilet(PARTNER_ID, setPartnerRoute)) return;
       if (!pending(PARTNER_ID) && !direct[PARTNER_ID] && !meals[PARTNER_ID]) {
         const day = simsDayPhase();
-        if (day.night && partnerSleepDay !== day.day && lives[PARTNER_ID].rest >= SIM_PROFILES[PARTNER_ID].restAt) {
+        if (day.nightDay !== null && partnerSleepDay !== day.nightDay && lives[PARTNER_ID].rest >= SIM_PROFILES[PARTNER_ID].restAt) {
           const bed = partnerDomestic.sleepPlan(PARTNER_ID, partnerAgent.state, getNavigationGraph(getAgentProfile(PARTNER_ID)));
           if (bed) {
             partnerSleepPlan = bed;
@@ -704,7 +705,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       if (parkForSave(ID)) return;
       if (commandToilet(ID, route => setRoute(route, route.some(step => step.smartObjectId === 'toilet')))) return;
       const phase = simsDayPhase();
-      if (!pending(ID) && !direct[ID] && !meals[ID] && phase.night && lastSleepDay !== phase.day
+      if (!pending(ID) && !direct[ID] && !meals[ID] && phase.nightDay !== null && lastSleepDay !== phase.nightDay
         && lives[ID].rest >= SIM_PROFILES[ID].restAt) {
         const bed = domestic.sleepPlan(ID, agent.state, getNavigationGraph(getAgentProfile(ID)));
         if (bed) {
@@ -738,7 +739,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         if (mornings[ID].applies(phase) && isMorningChore(activity, hasShower())) continue;
         if (activity === 'cup' || activity === 'sleep') {
           if (activity === 'cup' && duoScenes.preparingMeal) continue;
-          if (activity === 'sleep' && !phase.night && lives[ID].rest < 0.8) continue;
+          if (activity === 'sleep' && !canSleepDuringRound(phase.nightDay, lives[ID].rest, SIM_PROFILES[ID].restAt, lastSleepDay)) continue;
           const plan = activity === 'cup' ? domestic.cupPlan(ID, start, graph) : domestic.sleepPlan(ID, start, graph);
           if (!plan) continue;
           const route = plan.kind === 'cup' ? furnitureQueue.take(ID, SIMS_KITCHEN_RESOURCE, () => domesticRoute(plan), false) : domesticRoute(plan);
@@ -770,15 +771,18 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       if (completed && !rested[actor]) moods.set(actor, 'relaxed');
       rested[actor] = completed;
     };
+    const wakeEarly = (actor: SimsActor) => checkpoint.stabilizing || commands.head(actor)?.phase === 'waiting' || duoScenes.hasIncomingRequest(actor);
     const updatePartner = (delta: number) => {
       if (checkpoint.isHeld(PARTNER_ID)) return;
       if (partnerSleeping) {
-        const frame = partnerDomestic.update(delta);
-        if (frame) { cameraState.positions[PARTNER_ID].anim = frame.animation; activity[PARTNER_ID] = { status: frame.status }; return; }
+        const frame = partnerDomestic.update(delta, wakeEarly(PARTNER_ID));
+        if (frame) {
+          cameraState.positions[PARTNER_ID].anim = frame.animation;
+          activity[PARTNER_ID] = { status: frame.status, reason: frame.reason };
+          return;
+        }
         partnerSleeping = false;
-        partnerSleepDay = simsDayPhase().day;
-        lives[PARTNER_ID].rest = 0;
-        moods.set(PARTNER_ID, 'relaxed');
+        partnerSleepDay = applySleepOutcome(partnerDomestic.takeSleepOutcome(), lives[PARTNER_ID], partnerSleepDay, () => moods.set(PARTNER_ID, 'relaxed'));
         partnerActive = partnerIdle.reset().play();
         partnerRoutine = homeRoute;
       }
@@ -884,8 +888,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         knownCommands[actor] = request?.id;
       }
       const night = simsDayPhase().night;
+      const recovery = sleepRestRecovery(delta);
+      const sleepingActors = { [ID]: domestic.isSleeping(), [PARTNER_ID]: partnerSleeping };
       for (const actor of [ID, PARTNER_ID] as const) {
-        if (!checkpoint.isHeld(actor)) tickNeeds(lives[actor], delta, night);
+        if (!checkpoint.isHeld(actor)) tickNeeds(lives[actor], delta, night, sleepingActors[actor] ? recovery : undefined);
       }
       const second = Math.floor(elapsed);
       if (second !== lastNeedsSecond) {
@@ -955,18 +961,14 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         return;
       }
       if (playingDomestic) {
-        const frame = domestic.update(delta);
+        const frame = domestic.update(delta, wakeEarly(ID));
         if (frame) {
           cameraState.positions[ID].anim = frame.animation;
-          activity[ID] = { status: frame.status };
+          activity[ID] = { status: frame.status, reason: frame.reason };
           if (lastStatus !== frame.status) onStatus(lastStatus = frame.status);
           return;
         }
-        if (lastStatus === 'waking-up') {
-          lives[ID].rest = 0;
-          moods.set(ID, 'relaxed');
-          lastSleepDay = simsDayPhase().day;
-        }
+        lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), lives[ID], lastSleepDay, () => moods.set(ID, 'relaxed'));
         playingDomestic = false;
         active = idle.reset().play();
       }
@@ -1110,7 +1112,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         const available = (candidate: string) => !sheltered || !simsOutdoorLeisure(candidate);
         simsaPreview = mornings[ID].tasks(phase, shower).find(available) ?? simsaActivities().find(candidate =>
           available(candidate) && (!mornings[ID].applies(phase) || !isMorningChore(candidate, shower))
-          && (candidate !== 'sleep' || phase.night || lives[ID].rest >= 0.8)
+          && (candidate !== 'sleep' || canSleepDuringRound(phase.nightDay, lives[ID].rest, SIM_PROFILES[ID].restAt, lastSleepDay))
           && (candidate !== 'social' || partnerAvailable()) && (candidate !== 'chair' || canUseChair(ID)));
         const nextZone = partnerRound()[0];
         laraPreview = mornings[PARTNER_ID].tasks(phase, shower).find(available)

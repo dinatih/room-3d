@@ -28,7 +28,8 @@ import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
 import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
-import { createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
+import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
+import { sleepRestRecovery } from '../simulationTime';
 import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
@@ -458,7 +459,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
           return;
         }
       }
-      if (!request && phase.night && lastSleepDay !== phase.day && needs.rest >= SIM_PROFILES[id].restAt) {
+      if (!request && phase.nightDay !== null && lastSleepDay !== phase.nightDay && needs.rest >= SIM_PROFILES[id].restAt) {
         const bed = domestic.sleepPlan(id, controller.state, getNavigationGraph(getAgentProfile(id)));
         if (bed) {
           plan = bed;
@@ -515,7 +516,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         invitedWait = undefined;
       }
       knownCommand = request?.id;
-      tickNeeds(needs, delta, phase.night);
+      tickNeeds(needs, delta, phase.night, sleeping ? sleepRestRecovery(delta) : undefined);
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
         checkpoint.record(id, needs, controller, morning.snapshot());
@@ -527,16 +528,15 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         onNeeds(id, { ...needs });
       }
       if (sleeping) {
-        const frame = domestic.update(delta);
+        const wakeEarly = checkpoint.stabilizing || commands.head(id)?.phase === 'waiting' || duoScenes.hasIncomingRequest(id);
+        const frame = domestic.update(delta, wakeEarly);
         if (frame) {
           cameraState.positions[id].anim = frame.animation;
-          activity = { status: frame.status };
+          activity = { status: frame.status, reason: frame.reason };
           return;
         }
         sleeping = false;
-        lastSleepDay = phase.day;
-        needs.rest = 0;
-        moods.set(id, 'relaxed');
+        lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), needs, lastSleepDay, () => moods.set(id, 'relaxed'));
         active = idle.reset().play();
       }
       if (controller.hasResolvedSpawn && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
