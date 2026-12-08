@@ -764,7 +764,106 @@ INVENTORY.push({
   notes: `Drone de sécurité intérieur autonome (165 g, 17,18 × 13,69 × 3,32 cm) avec 4 rotors carénés, caméra 2K 148° à double projecteur LED et base de charge à obturateur physique de confidentialité (27 × 23,35 × 7,83 cm). Placé dans le DRONA sur la Kallax NE.`
 });
 
+import { SIMS_LABELS } from '@features/scene/character/simsProfiles';
+import { SIMS4_STANDARD, findCharacter } from '@features/scene/characterConfig';
+import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lara';
+import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
+import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 import { UNITREE_H2 } from '@features/scene/characterConfig';
+
+const simsNativeChar = findCharacter('native')!;
+const simsMannequinChar = findCharacter('mannequin')!;
+
+const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
+  {
+    id: 'simsa',
+    name: SIMS_LABELS.simsa,
+    brand: 'The Sims 4',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 50, d: 30, h: SIMS4_STANDARD.height },
+    glbPath: SIMS4_REAL_VARIANTS[0].glbPath.replace(/^\//, ''),
+    links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
+    notes: 'Sim principal du foyer du Studio (modèle Sims 4 standard sur rig auRig, 184,3 cm).',
+  },
+  {
+    id: 'lara-sim',
+    name: SIMS_LABELS['lara-sim'],
+    brand: 'The Sims 4',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 45, d: 25, h: SIMS4_LARA_HEIGHT_CM },
+    glbPath: SIMS4_LARA_GLB_PATH.replace(/^\//, ''),
+    links: [
+      { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
+      { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
+    ],
+    notes: 'Sim Lara Croft du foyer du Studio (tenue et tresse CAS, rig auRig Sims 4, 173,4 cm).',
+  },
+  {
+    id: 'sims-native',
+    name: SIMS_LABELS['sims-native'],
+    brand: 'Lara Croft Style',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 45, d: 25, h: simsNativeChar.height },
+    glbPath: simsNativeChar.path,
+    referenceSheet: 'references/xray/lara-native-xray.png',
+    photos: [
+      ...['anterior', 'lateral', 'posterior', 'dorsal'].map(view => `references/xray/lara-native-${view}.png`),
+      'references/xray/lara-native-anatomical-xray.png',
+    ],
+    links: [
+      { label: 'Lucia Styles (Hair & Makeup)', href: `${import.meta.env.BASE_URL}lucia-styles/` },
+      { label: 'Lucia Clothes & Accessories', href: `${import.meta.env.BASE_URL}lucia-clothes/` },
+      { label: 'Lara–Lucia Coiffures', href: `${import.meta.env.BASE_URL}lara-lucia-coiffure/` },
+      { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
+    ],
+    notes: 'Lara Native liée au rig auRig (Sims 4) dans le foyer du Studio (173,4 cm).',
+  },
+  {
+    id: 'sims-mannequin',
+    name: SIMS_LABELS['sims-mannequin'],
+    brand: 'The Sims 4',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 50, d: 30, h: simsMannequinChar.height },
+    glbPath: simsMannequinChar.path,
+    photos: ['characters/mannequin/mannequin_3d_preview.png'],
+    notes: 'Mannequin du Studio lié au rig auRig (Sims 4) dans le foyer du Studio (181 cm).',
+  },
+  {
+    id: 'lucia-sim',
+    name: 'Lucia Sim',
+    brand: 'The Sims 4',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 45, d: 25, h: SIMS4_LUCIA_HEIGHT_CM },
+    glbPath: SIMS4_LUCIA_GLB_PATH.replace(/^\//, ''),
+    links: [
+      { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
+      { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
+    ],
+    notes: 'Sim Lucia Caminos (tenue inspirée de GTA VI, rig auRig Sims 4, 170 cm).',
+  },
+  ...SIMS4_REAL_VARIANTS.slice(1).map(variant => ({
+    id: `sims4-${variant.id}`,
+    name: variant.title,
+    brand: 'The Sims 4',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 50, d: 30, h: Math.round(SIMS4_STANDARD.height * variant.heightRatio * 10) / 10 },
+    glbPath: variant.glbPath.replace(/^\//, ''),
+    links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
+    notes: `Variante morphologique Sims 4 (${variant.badge}) sur rig auRig.`,
+  })),
+];
+
+for (const sim of SIMS_CHARACTER_ITEMS) {
+  if (!INVENTORY.some(item => item.id === sim.id)) {
+    INVENTORY.push(sim);
+  }
+}
 
 INVENTORY.push({
   id: UNITREE_H2.id,

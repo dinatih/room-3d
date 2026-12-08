@@ -341,6 +341,13 @@ export function Sims4ReferenceCharacter({
     if (animationName === null) {
       activeActionRef.current?.stop();
       activeActionRef.current = null;
+      if (!previewRig) {
+        rootGroup.traverse((obj) => {
+          if ((obj as THREE.SkinnedMesh).isSkinnedMesh) {
+            (obj as THREE.SkinnedMesh).skeleton.pose();
+          }
+        });
+      }
       onClipLoadingRef.current?.(false);
       invalidate();
       return;

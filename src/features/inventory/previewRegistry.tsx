@@ -106,6 +106,11 @@ import { ElectricRacket }                             from '@features/scene/item
 import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
 import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes';
+import { findCharacter } from '@features/scene/characterConfig';
+import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_SCALE } from '@features/sims4-comparison/sims4Lara';
+import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '@features/sims4-comparison/sims4Lucia';
+import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
+import { SimsCharacterPreview } from './SimsCharacterPreview';
 import { BlackHornetDrone }                            from '@features/scene/items/BlackHornetDrone';
 import { RingDroneCam }                               from '@features/scene/items/RingDroneCam';
 import { BirdFeeder }                                 from '@features/scene/items/BirdFeeder';
@@ -253,6 +258,30 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'raskog-large-stack':        RaskogLargeGroup,
   'cuisine-stack':          CuisineGroup,
 };
+
+const simsNativeModel = findCharacter('native')!;
+const simsMannequinModel = findCharacter('mannequin')!;
+
+SCENE_REGISTRY['simsa'] = function SimsaPreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsCharacterPreview glbPath={SIMS4_REAL_VARIANTS[0].glbPath} breastIntensity={SIMS4_REAL_VARIANTS[0].breastIntensity} actionState={actionState} onSize={onSize} />;
+};
+SCENE_REGISTRY['lara-sim'] = function LaraSimPreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsCharacterPreview glbPath={SIMS4_LARA_GLB_PATH} scale={SIMS4_LARA_SCALE} actionState={actionState} onSize={onSize} />;
+};
+SCENE_REGISTRY['lucia-sim'] = function LuciaSimPreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsCharacterPreview glbPath={SIMS4_LUCIA_GLB_PATH} scale={SIMS4_LUCIA_SCALE} actionState={actionState} onSize={onSize} />;
+};
+SCENE_REGISTRY['sims-native'] = function SimsNativePreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsCharacterPreview glbPath={SIMS4_REAL_VARIANTS[0].glbPath} studioModel={simsNativeModel} studioHeightCm={simsNativeModel.height} actionState={actionState} onSize={onSize} />;
+};
+SCENE_REGISTRY['sims-mannequin'] = function SimsMannequinPreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsCharacterPreview glbPath={`/${simsMannequinModel.path}`} studioSkin="mannequin" studioHeightCm={simsMannequinModel.height} actionState={actionState} onSize={onSize} />;
+};
+for (const variant of SIMS4_REAL_VARIANTS.slice(1)) {
+  SCENE_REGISTRY[`sims4-${variant.id}`] = function SimsVariantPreview({ actionState, onSize }: SceneItemProps) {
+    return <SimsCharacterPreview glbPath={variant.glbPath} breastIntensity={variant.breastIntensity} actionState={actionState} onSize={onSize} />;
+  };
+}
 
 SCENE_REGISTRY['ushiro'] = function UshiroPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
