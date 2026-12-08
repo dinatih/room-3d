@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useStore, type StoreApi } from 'zustand';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { findCharacter } from '../characterConfig';
 import { simsName, type SimsActivities } from './simsActivity';
@@ -6,10 +7,11 @@ import { KITCHEN_CLEARANCE_REASON } from './simsKitchenPassage';
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { StudioSimId } from './simsProfiles';
 
-export type SimsReservations = { queue: ReturnType<typeof createSimsFurnitureQueue>; activities: SimsActivities };
+export type SimsReservations = { queue: ReturnType<typeof createSimsFurnitureQueue>; activitiesStore: StoreApi<SimsActivities> };
 const RESERVATION_REFRESH_MS = 500;
 
-export function SimsFurnitureReservations({ actions, queue, activities }: SimsReservations & { actions: string[] }) {
+export function SimsFurnitureReservations({ actions, queue, activitiesStore }: SimsReservations & { actions: string[] }) {
+  const activities = useStore(activitiesStore);
   const [, refresh] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => refresh(value => value + 1), RESERVATION_REFRESH_MS);

@@ -48,10 +48,10 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, observedSim, activities, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
+export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
   status: SimsaStatus;
   observedSim: StudioSimId;
-  activities: SimsActivities;
+  activitiesStore: StoreApi<SimsActivities>;
   laraLook: Sims4LaraLook;
   laraAurigId: string;
   onLaraAurigChange: (id: string) => void;
@@ -83,6 +83,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
+  const activities = useStore(activitiesStore);
   const needs = useStore(needsStore);
   useSimulationTime(state => state.minute);
   const { minutes } = simulationClock;

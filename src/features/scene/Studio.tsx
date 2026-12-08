@@ -9,7 +9,7 @@ import { simsSeekShelter } from './character/simsComfort';
  */
 import { useState, useCallback, useEffect, useLayoutEffect, useRef, Suspense, lazy } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { createStore } from 'zustand';
+import { createStore, useStore } from 'zustand';
 
 import { useProgress } from '@react-three/drei';
 import {
@@ -576,21 +576,19 @@ export function Studio() {
   });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const observedSim = useSceneStore(selectStudioSim);
-  const [simsActivities, setSimsActivities] = useState<SimsActivities>({});
-  const reportedActivities = useRef<SimsActivities>({});
+  const [simsActivities] = useState(() => createStore<SimsActivities>(() => ({})));
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
-    const previous = reportedActivities.current[actor];
+    const previous = simsActivities.getState()[actor];
     const sameCurrent = sameSimsActivity(previous, activity);
     if (sameCurrent && previous?.next?.label === activity.next?.label && previous?.next?.tentative === activity.next?.tentative) return;
-    reportedActivities.current = { ...reportedActivities.current, [actor]: activity };
-    setSimsActivities(reportedActivities.current);
+    simsActivities.setState({ [actor]: activity });
     // The navigation controller records its own stops and resumptions with extra diagnostics.
     if (!sameCurrent && activity.status !== 'loading' && !activity.navigation) {
       const label = SIMS_ACTIVITY_LABELS[activity.status];
       appLog(actor, activity.reason ? `${label} · ${activity.reason}` : label,
         { category: 'life', action: 'sims_activity', actors: [actor], reason: activity.reason, object: activity.object });
     }
-  }, []);
+  }, [simsActivities]);
   const [simsMoods, setSimsMoods] = useState<SimsMoods>({});
   const [moods] = useState(() => createSimsMoods(() => simulationClock.minutes, setSimsMoods));
   const [simsNeeds] = useState(() => createStore<Partial<Record<StudioSimId, Needs>>>(() => ({})));
@@ -700,7 +698,7 @@ export function Studio() {
   const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
   const sessions = useSimsDaySessions({
     checkpoint, household: simsHousehold, agenda, moods, relationships, commands: simsCommandQueue, mealService,
-    activities: () => reportedActivities.current, readHome: readSimsHome, restoreHome: restoreSimsHome,
+    activities: simsActivities.getState, readHome: readSimsHome, restoreHome: restoreSimsHome,
   }, () => {
     setFurnitureContacts(current => ({ ...current, paused: false }));
     setHugControls(current => ({ ...current, paused: false }));
@@ -719,7 +717,7 @@ export function Studio() {
     setFurnitureContacts(current => ({ ...current, paused: false }));
     setReplayEpoch(epoch => epoch + 1);
   };
-  const anySimHugging = Object.values(simsActivities).some(activity => activity.status === 'hugging');
+  const anySimHugging = useStore(simsActivities, activities => Object.values(activities).some(activity => activity.status === 'hugging'));
   useEffect(() => {
     if (!anySimHugging && hugControls.paused) setHugControls(controls => ({ ...controls, paused: false }));
   }, [anySimHugging, hugControls.paused]);
@@ -1257,7 +1255,7 @@ export function Studio() {
           onToggleHideUI={toggleHideUI}
           directionalControls={<Controller visible={!hideUI && !planeMode && !showInventory} />}
         />
-        {!isHaView && <HoverOverlay simsReservations={{ queue: simsFurnitureQueue, activities: simsActivities }}
+        {!isHaView && <HoverOverlay simsReservations={{ queue: simsFurnitureQueue, activitiesStore: simsActivities }}
           simsActions={{
             label: SIMS_LABELS[selectedSim],
             disabled: simsaStatus === 'loading' || checkpoint.reviewing || sessions.busy,
@@ -1432,7 +1430,7 @@ export function Studio() {
       )}
       {showSimsHud && !hideUI && (
         <Suspense fallback={null}>
-          <Sims4StudioHud status={simsaStatus} observedSim={observedSim} activities={simsActivities} laraLook={laraSim.look}
+          <Sims4StudioHud status={simsaStatus} observedSim={observedSim} activitiesStore={simsActivities} laraLook={laraSim.look}
             laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}

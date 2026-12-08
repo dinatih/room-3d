@@ -9,6 +9,7 @@
  *   - GardenPlacements.tsx    (canapés, baignoire balnéo, mangeoire, animaux Robin & Shiba...)
  */
 
+import { memo } from 'react';
 import { BathroomEquipment, BathroomFurniture, BathroomFurnishings } from './placements/BathroomPlacements';
 import { KitchenEquipment, KitchenFurniture, KitchenFurnishings } from './placements/KitchenPlacements';
 import { CorridorEquipment, CorridorFurnishings } from './placements/CorridorPlacements';
@@ -21,7 +22,7 @@ import { useSceneStore } from './store/useSceneStore';
 import { GardenLightStrips } from './placements/GardenLightStrips';
 
 // Layer 1 — Équipements sanitaires, cuisine et technique
-export function Equipment() {
+export const Equipment = memo(function Equipment() {
   return (
     <>
       <BathroomEquipment />
@@ -34,10 +35,10 @@ export function Equipment() {
       </MergedStaticGroup>
     </>
   );
-}
+});
 
 // Pass 1 — Furniture : Structure & gros volumes (collisions strictes au sol, bloque le passage, définit les zones)
-export function Furniture() {
+export const Furniture = memo(function Furniture() {
   return (
     <>
       <BathroomFurniture />
@@ -46,10 +47,10 @@ export function Furniture() {
       <GardenFurniture />
     </>
   );
-}
+});
 
 // Pass 2 — Furnishings : Habillage & confort fonctionnel (s'ancre murs/sols/fenêtres, sans bloquer la circulation)
-export function Furnishings() {
+export const Furnishings = memo(function Furnishings() {
   return (
     <>
       <BathroomFurnishings />
@@ -59,10 +60,10 @@ export function Furnishings() {
       <GardenLightStrips />
     </>
   );
-}
+});
 
 // Pass 3 — Decor : Détails & habillage de surface (props sur meubles, décorations murales, plantes)
-export function Decor() {
+export const Decor = memo(function Decor() {
   const enabled = useSceneStore(state => state.layers.decor ?? true);
   if (!enabled) return null;
   return (
@@ -71,19 +72,19 @@ export function Decor() {
       <GardenDecor />
     </>
   );
-}
+});
 
 // Pass 4 — Animals : Animaux autonomes (Robin Bird, Shiba Inu, poissons, étoiles de mer)
-export function Animals() {
+export const Animals = memo(function Animals() {
   const enabled = useSceneStore(state => state.layers.animals ?? true);
   if (!enabled) return null;
   return <GardenAnimals />;
-}
+});
 
 // Pass 5 — Robots : Robots autonomes (Unitree G1, Go2, H2, As2-W, Jumper, Microduck, Rover)
-export function Robots() {
+export const Robots = memo(function Robots() {
   const enabled = useSceneStore(state => state.layers.robots ?? true);
   if (!enabled) return null;
   return <RobotPlacements />;
-}
+});
 

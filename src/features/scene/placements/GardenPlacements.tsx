@@ -119,7 +119,9 @@ export function GardenDecor() {
   );
 }
 
-// Animaux autonomes (Robin Bird & Shiba Inu)
+const USHIRO_START_POSITION: [number, number, number] = [180, 0, -120];
+
+// Animaux autonomes
 export function GardenAnimals() {
   const visible = useRobotVisibility(state => state.visible);
   const visibleAnimals = useAnimalVisibility(state => state.visible);
@@ -131,7 +133,7 @@ export function GardenAnimals() {
       {visibleAnimals.includes('ushiro') && (
         <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Shiba Inu' }}>
           <Suspense fallback={null}>
-            <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} startPosition={[180, 0, -120]} startYaw={-Math.PI / 4} />
+            <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} startPosition={USHIRO_START_POSITION} startYaw={-Math.PI / 4} />
           </Suspense>
         </group>
       )}
