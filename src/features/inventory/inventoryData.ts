@@ -169,17 +169,6 @@ export const INVENTORY: InventoryItem[] = [
     photos: ['characters/ushiro/three-quarter.png', 'characters/ushiro/front.png', 'characters/ushiro/back.png'],
     notes: `Shiba Inu : rig alRig (Sims 4) et animations Sims 4.`
   },
-  {
-    id: 'robin-bird',
-    name: 'Oiseau Robin',
-    brand: 'Animal',
-    category: 'animals',
-    qty: 1,
-    dims: { w: 10, d: 10, h: 10 },
-    glbPath: 'characters/robin/robin.glb',
-    photos: ['characters/robin/robin_3d_preview.png'],
-    notes: `Personnage : Oiseau Robin.`
-  },
   // Imported household products and red hats.
   {"id": "spray-cleaner", "name": "Spray nettoyant", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 14.18, "d": 6.59, "h": 29.37}, "glbPath": "items/spray-cleaner/SprayCleaner.glb", "photos": ["items/spray-cleaner/preview-three-quarter.png", "items/spray-cleaner/preview-front.png", "items/spray-cleaner/preview-back.png"], "notes": "Pulvérisateur texturé importé de Spray+cleaner.zip. Échelle estimée."},
   {"id": "transparent-spray-cleaner", "name": "Spray nettoyant transparent", "brand": "", "category": "bathroom", "qty": 1, "dims": {"w": 4.49, "d": 10.41, "h": 28.0}, "glbPath": "items/transparent-spray-cleaner/TransparentSprayCleaner.glb", "photos": ["items/transparent-spray-cleaner/preview-three-quarter.png", "items/transparent-spray-cleaner/preview-front.png", "items/transparent-spray-cleaner/preview-back.png"], "notes": "Flacon transparent, liquide rouge et gâchette rouge importés de cleaners.zip. Hauteur estimée de 28 cm."},
@@ -707,74 +696,6 @@ Commandes & Suivi :
 
 ];
 
-import { CHARACTERS, LARA_ASTRA, SIMS4_STANDARD, UNITREE_H2 } from '@features/scene/characterConfig';
-
-const sortedCharacters = [
-  ...CHARACTERS.filter(char => char.isLara !== false),
-  ...CHARACTERS.filter(char => char.isLara === false),
-];
-
-const CHARACTER_BRANDS: Record<string, string> = {
-  xbot: 'Mixamo',
-  xbot_studio: 'Mixamo',
-  skeleton: 'Anatomy',
-  curious_skeleton: 'Skeleton',
-  [LARA_ASTRA.id]: 'MakeHuman',
-  [SIMS4_STANDARD.id]: 'The Sims 4',
-  'lara-gemini-4-neon-xhight-mka': 'MakeHuman',
-  valby: 'The First Descendant',
-  lucia: 'GTA VI',
-};
-
-const CHARACTER_NOTES: Record<string, string> = {
-  skeleton: 'Personnage animé : Squelette anatomique complet avec organes internes et cage thoracique.',
-  curious_skeleton: 'Personnage animé : Squelette stylisé Curious Skeleton en T-pose anatomique calibrée.',
-  [SIMS4_STANDARD.id]: 'Sim standard texturé de 184,3 cm sur rig auRig.',
-  [LARA_ASTRA.id]: 'Mannequin adulte MPFB2 de 173,4 cm avec rig Mixamo et deux galbes du buste, Naturel et Classic 2.',
-  'lara-gemini-4-neon-xhight-mka': 'Mannequin MakeHuman indépendant de Lara, calibré à 173,4 cm avec galbes Naturel et Classic 2 sur rig Mixamo.',
-  valby: 'Personnage animé : Valby en combinaison nano body suit avec casque et physique de buste dynamique.',
-  lucia: 'Personnage animé : Lucia Caminos (GTA VI) en sweat à capuche court et short en jean.',
-};
-
-sortedCharacters.forEach(char => {
-  if (!INVENTORY.some((item: InventoryItem) => item.id === char.id)) {
-    const photos = char.id === SIMS4_STANDARD.id ? undefined : char.id === 'native'
-      ? [
-        ...['anterior', 'lateral', 'posterior', 'dorsal'].map(view => `references/xray/lara-native-${view}.png`),
-        'references/xray/lara-native-anatomical-xray.png',
-      ]
-      : char.path.includes('xbot')
-      ? ['characters/xbot/Xbot_official_3d_preview.png']
-      : (!char.isLara ? [char.path.replace(/\.glb$/, '_3d_preview.png')] : undefined);
-    INVENTORY.push({
-      id: char.id,
-      name: char.name,
-      brand: CHARACTER_BRANDS[char.id] ?? (!char.isLara ? 'Mixamo' : 'Lara Croft Style'),
-      category: char.isRobot ? 'robots' : 'characters',
-      qty: 1,
-      dims: {
-        w: !char.isLara ? 50 : 45,
-        d: !char.isLara ? 30 : 25,
-        h: char.height
-      },
-      glbPath: char.path,
-      ...(char.id === 'native' ? {
-        referenceSheet: 'references/xray/lara-native-xray.png',
-        links: [
-          { label: 'Lucia Styles (Hair & Makeup)', href: `${import.meta.env.BASE_URL}lucia-styles/` },
-          { label: 'Lucia Clothes & Accessories', href: `${import.meta.env.BASE_URL}lucia-clothes/` },
-          { label: 'Lara–Lucia Coiffures', href: `${import.meta.env.BASE_URL}lara-lucia-coiffure/` },
-          { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
-        ],
-      } : {}),
-      ...(photos ? { photos } : {}),
-      notes: CHARACTER_NOTES[char.id] ?? (!char.isLara ? `Personnage animé standard Mixamo : ${char.name}.` : `Personnage : ${char.name}.`),
-    });
-  }
-});
-
-
-
 INVENTORY.push({
   id: 'ulotte-bowl', name: 'Gamelle d’Ulotte', brand: 'Animal', category: 'decor', qty: 1,
   dims: { w: 20, d: 20, h: 6 },
@@ -843,38 +764,7 @@ INVENTORY.push({
   notes: `Drone de sécurité intérieur autonome (165 g, 17,18 × 13,69 × 3,32 cm) avec 4 rotors carénés, caméra 2K 148° à double projecteur LED et base de charge à obturateur physique de confidentialité (27 × 23,35 × 7,83 cm). Placé dans le DRONA sur la Kallax NE.`
 });
 
-INVENTORY.push({
-  id: 'jikin-goldfish',
-  name: 'Poisson rouge Jikin',
-  brand: 'Animal',
-  category: 'animals',
-  qty: 1,
-  dims: { w: 18.48, d: 17.85, h: 9.47 },
-  glbPath: 'characters/jikin-goldfish/jikin-goldfish.glb',
-  notes: 'Poisson rouge animé : repos, nage, repas et virages gauche/droite. Vit dans la baignoire.',
-});
-
-INVENTORY.push({
-  id: 'tosakin-goldfish',
-  name: 'Poisson rouge Tosakin',
-  brand: 'Animal',
-  category: 'animals',
-  qty: 1,
-  dims: { w: 18.0, d: 16.37, h: 11.42 },
-  glbPath: 'characters/tosakin-goldfish/tosakin-goldfish.glb',
-  notes: 'Poisson rouge à queue en éventail : repos, nage, repas et virages gauche/droite. Vit avec le Jikin dans la baignoire.',
-});
-
-INVENTORY.push({
-  id: 'comet-goldfish',
-  name: 'Poisson rouge Comète',
-  brand: 'Animal',
-  category: 'animals',
-  qty: 1,
-  dims: { w: 4.9, d: 17.4, h: 9.45 },
-  glbPath: 'characters/comet-goldfish/comet-goldfish.glb',
-  notes: 'Poisson rouge Comète animé : repos, nage, repas et virages gauche/droite. Vit dans la baignoire avec le Jikin et le Tosakin.',
-});
+import { UNITREE_H2 } from '@features/scene/characterConfig';
 
 INVENTORY.push({
   id: UNITREE_H2.id,

@@ -8,8 +8,6 @@ import '../scene/utils/zeroEnergyLights';
 import { disposeModelResources } from '../scene/utils/disposeModelResources';
 import { enableWireframe } from '../scene/utils/wireframe';
 import { OptimizedGlassContext, SCENE_GLASS_ITEM_IDS } from '../scene/utils/useSceneGlass';
-import { SmartActionPreview } from './SmartActionPreview';
-import type { SmartActionPreviewRequest } from './InventorySmartActions';
 import type { SceneItemProps } from '@shared/types';
 import { useState, useRef, useLayoutEffect, useCallback, useEffect, Suspense, useMemo, type ReactNode } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
@@ -17,7 +15,7 @@ import { Html, Line, Grid } from '@react-three/drei';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import * as THREE from 'three';
-import { type InventoryItem, type StorageSpace, WIGS_ITEMS } from './inventoryData';
+import { type InventoryItem, type StorageSpace } from './inventoryData';
 import { SCENE_REGISTRY } from './previewRegistry';
 import { getActionDef, getPreviewActionIds, getActionLabel, toggleObjectAction } from '@features/scene/objectActionRegistry';
 import { GlobalSkeletonHelpers } from '@features/scene/utils/GlobalSkeletonHelpers';
@@ -27,14 +25,13 @@ import type { SkeletonGroup } from '@features/scene/utils/skeletonTypes';
 import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
-import { CHARACTERS, LARA_ASTRA, isExtraCharacter } from '@features/scene/characterConfig';
+import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
 import { SkySphere } from '@features/scene/SkySphere';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import { AnimationHeatmapPreview } from './AnimationHeatmapPreview';
 import { WigFitPanel } from './WigFitPanel';
 import { AnimFrameController } from './AnimFrameController';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
-import { CharacterSection } from '@features/scene/sidepanel/sections/CharacterSection';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
 import { DevToolsCollector } from '@features/scene/DevToolsCollector';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
@@ -374,9 +371,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
     <group>
       <group ref={outerRef}>
         <group ref={innerRef}>
-          {actionState.smartAction
-            ? <SmartActionPreview key={actionState.smartAction.runId} Component={PreviewComponent} item={item ?? {} as any} isPreview actionState={actionState} onSize={fit} request={actionState.smartAction} />
-            : <PreviewComponent item={item ?? {} as any} isPreview actionState={actionState} onSize={fit} />}
+          <PreviewComponent item={item ?? {} as any} isPreview actionState={actionState} onSize={fit} />
         </group>
       </group>
       {showDims && item?.dims && worldSize && <Dimensions dims={item.dims} worldSize={worldSize} grounded={grounded} />}
@@ -384,7 +379,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
   );
 }
 
-const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'robin-bird', 'jikin-goldfish', 'tosakin-goldfish', 'comet-goldfish', 'black-hornet-drone', 'ring-drone-cam'];
+const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'black-hornet-drone', 'ring-drone-cam'];
 const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
 const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
@@ -454,12 +449,10 @@ export function InventoryPreview({
   externalHairColor,
   externalLaraVariant,
   onGlbStats,
-  smartAction,
   toolbarPrefix,
   afterToolbarActions,
 }: {
   item: PreviewTarget;
-  smartAction?: SmartActionPreviewRequest;
   width?: string | number;
   height?: string | number;
   hideFooter?: boolean;
@@ -533,34 +526,11 @@ export function InventoryPreview({
     }
   }, [toggleLayer]);
 
-  const [showPnjPanel, setShowPnjPanel] = useState<boolean>(false);
   const [selectedBoneName, setSelectedBoneName] = useState<string | null>(null);
   const [skeletonGroups, setSkeletonGroups] = useState<SkeletonGroup[]>([]);
   const [showBoneTree, setShowBoneTree] = useState<boolean>(false);
   const [simulateMotion, setSimulateMotion] = useState<boolean>(true);
-  const [globalHaircut, setGlobalHaircut] = useState<string>('original');
-  const [globalHairColor, setGlobalHairColor] = useState<string>('rose');
-  const lastWigRef = useRef<string>('hair_101');
   const lastSoloAnimRef = useRef<string>('idle');
-
-  const handleRandomHairColor = () => {
-    const allColors = ['rose', 'naturel', 'noir', 'brun', 'chatain', 'blond', 'roux', 'rouge', 'bleu', 'vert', 'violet', 'arc-en-ciel'];
-    const otherColors = allColors.filter(c => c !== globalHairColor);
-    const newColor = otherColors[Math.floor(Math.random() * otherColors.length)];
-    setGlobalHairColor(newColor);
-    setActionStates(s => ({ ...s, previewHairColor: newColor }));
-    document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'lara-haircolor', value: newColor } }));
-  };
-
-  const handleRandomHaircut = () => {
-    const allHaircuts = ['original', ...WIGS_ITEMS.map(w => w.id)];
-    const otherHaircuts = allHaircuts.filter(h => h !== globalHaircut);
-    const newHaircut = otherHaircuts[Math.floor(Math.random() * otherHaircuts.length)];
-    setGlobalHaircut(newHaircut);
-    if (newHaircut !== 'original') lastWigRef.current = newHaircut;
-    setActionStates(s => ({ ...s, previewHaircut: newHaircut }));
-    document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'lara-haircut', value: newHaircut } }));
-  };
 
   useEffect(() => {
     if (preserveStateOnItemChange) return;
@@ -573,7 +543,6 @@ export function InventoryPreview({
     setTarget([0, 0, 0]);
     setBoundsRadius(50);
     setPhotoIdx(0);
-    setShowPnjPanel(false);
     setSelectedBoneName(null);
     setSkeletonGroups([]);
     setShowBoneTree(false);
@@ -641,7 +610,6 @@ export function InventoryPreview({
   const baseActionStates = {
     ...actionStates,
     showBones: showSkeleton,
-    smartAction,
     simulateMotion,
     ...(externalHairColor ? { previewHairColor: externalHairColor } : {}),
     ...(externalLaraVariant ? { previewLaraVariant: externalLaraVariant } : {}),
@@ -650,7 +618,7 @@ export function InventoryPreview({
     ? { ...baseActionStates, duoPartnerId: duoParticipants.partnerId }
     : baseActionStates;
 
-  const showing3D = has3D && (Boolean(smartAction) || !hasPhotos || viewMode === '3d'), showingPhotos = !smartAction && hasPhotos && (!has3D || viewMode === 'photos');
+  const showing3D = has3D && (!hasPhotos || viewMode === '3d'), showingPhotos = hasPhotos && (!has3D || viewMode === 'photos');
 
   const isCharacterItem = showing3D && item && 'category' in item && ['characters', 'animals', 'robots'].includes(item.category) && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id);
   const isHumanCharacter = Boolean(isCharacterItem && !NON_HUMAN_CHARACTER_IDS.includes(item.id));
@@ -665,35 +633,9 @@ export function InventoryPreview({
       { value: 'Drone_Scan', label: 'Observation' },
       { value: 'Drone_Landed', label: 'Au sol' },
     ];
-    if (['jikin-goldfish', 'tosakin-goldfish', 'comet-goldfish'].includes(item.id)) {
-      return [
-        { value: 'idle', label: 'Idle' },
-        { value: 'swim', label: 'Swim' },
-        { value: 'eat', label: 'Eat' },
-        { value: 'turn-left', label: 'Turn Left' },
-        { value: 'turn-right', label: 'Turn Right' },
-      ];
-    }
-    if (item.id === 'robin-bird') {
-      return [
-        { value: 'Robin_Bird_Idle', label: 'Idle' },
-        { value: 'Robin_Bird_Idle2', label: 'Idle 2' },
-        { value: 'Robin_Bird_Walk', label: 'Walk' },
-        { value: 'Robin_Bird_WalkBack', label: 'Walk Back' },
-        { value: 'Robin_Bird_Fly', label: 'Fly' },
-        { value: 'Robin_Bird_Eat', label: 'Eat' },
-        { value: 'Robin_Bird_Eat2', label: 'Eat 2' },
-        { value: 'Robin_Bird_Eat3', label: 'Eat 3' },
-        { value: 'Robin_Bird_Call', label: 'Call' },
-        { value: 'Robin_Bird_Call2', label: 'Call 2' },
-        { value: 'Robin_Bird_Hit', label: 'Hit' },
-        { value: 'Robin_Bird_Die', label: 'Die' },
-      ];
-    }
     return undefined;
   }, [item?.id]);
 
-  const datumBannerBottom = 8;
   const currentTargetId = resolveAnimationId(actionStates.characterAnim || 'idle');
   const currentAnimOpt = isHumanCharacter ? WALKER_ANIM_OPTIONS.find(a => a.value === currentTargetId || a.value === actionStates.characterAnim) : null;
   const currentAnimLabel = actionStates.characterAnim === 't-pose'
@@ -824,7 +766,7 @@ export function InventoryPreview({
           {showing3D ? (
             <>
             <Canvas className="inventory-preview-renderer" shadows={{ type: THREE.PCFShadowMap }} frameloop="always" events={() => ({ enabled: false } as any)} camera={{ fov: 45, near: 0.5, far: 10000, position: [70, 50, 90] }} gl={{ powerPreference: 'default', antialias: true, alpha: false, toneMapping: THREE.AgXToneMapping }} onCreated={({ scene, camera, gl }) => { camera.layers.enableAll(); scene.background = new THREE.Color('#d2d2d2'); gl.toneMapping = THREE.AgXToneMapping; }}>
-              <PreviewEnvironment showGrid={showGrid || walkDebug} neutralLighting={neutralLighting || Boolean(smartAction)} />
+              <PreviewEnvironment showGrid={showGrid || walkDebug} neutralLighting={neutralLighting} />
               <ambientLight intensity={0.7} />
               <directionalLight position={[boundsRadius * 2, boundsRadius * 3, boundsRadius * 2]} intensity={1.0} castShadow
                 onUpdate={light => { light.layers.enableAll(); light.shadow.camera.layers.enableAll(); light.shadow.camera.updateProjectionMatrix(); }}
@@ -836,7 +778,7 @@ export function InventoryPreview({
                 <shadowMaterial transparent opacity={0.35} depthWrite={false} />
               </mesh>
               <PreviewCameraControls mode={previewView} target={target} boundsRadius={boundsRadius}
-                autoRotate={autoRotate && !smartAction} onInteraction={() => setAutoRotate(false)} />
+                autoRotate={autoRotate} onInteraction={() => setAutoRotate(false)} />
               {cameraProjection === 'ortho' &&
                 <GroundDatumLines mode={previewView} />}
               <PreviewCameraKeyboardController onResetView={handleResetPreviewView} onUserInteraction={() => setAutoRotate(false)} />
@@ -897,84 +839,6 @@ export function InventoryPreview({
             )}
 
           </div>
-          {/* Panneau latéral Section PNJ (Persistant en DOM pour préserver le scroll) */}
-          <div
-              style={{
-                display: isHumanCharacter && item?.id !== 'unitree-h2' && showPnjPanel ? 'flex' : 'none',
-                position: 'absolute',
-                top: 40,
-                right: 8,
-                bottom: datumBannerBottom + (actionStates.characterAnim && actionStates.characterAnim !== 'idle' ? 68 : 12),
-                width: 330,
-                maxWidth: 'calc(100% - 16px)',
-                zIndex: 9,
-                background: '#ffffff',
-                boxShadow: '-4px 4px 24px rgba(0, 0, 0, 0.35)',
-                borderRadius: 8,
-                border: '1px solid #ced4da',
-                flexDirection: 'column',
-                overflow: 'hidden'
-              }}
-              onClick={e => e.stopPropagation()}
-            >
-              <div
-                style={{
-                  padding: '8px 12px',
-                  background: '#f8f9fa',
-                  borderBottom: '1px solid #dee2e6',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexShrink: 0
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 12, color: '#212529' }}>
-                  <span>💃</span>
-                  <span>Section PNJ</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPnjPanel(false)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    fontSize: 16,
-                    lineHeight: 1,
-                    cursor: 'pointer',
-                    color: '#6c757d',
-                    padding: '0 4px'
-                  }}
-                  title="Fermer"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div style={{ flex: 1, overflowY: 'auto', padding: '4px 6px 16px 6px' }}>
-                <CharacterSection
-                  layers={layers}
-                  onToggleLayer={toggleLayer}
-                  isMobile={false}
-                  globalHairColor={globalHairColor}
-                  setGlobalHairColor={(c) => {
-                    setGlobalHairColor(c);
-                    setActionStates(s => ({ ...s, previewHairColor: c }));
-                    document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'lara-haircolor', value: c } }));
-                  }}
-                  globalHaircut={globalHaircut}
-                  setGlobalHaircut={(h) => {
-                    setGlobalHaircut(h);
-                    if (h !== 'original') lastWigRef.current = h;
-                    setActionStates(s => ({ ...s, previewHaircut: h }));
-                    document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'lara-haircut', value: h } }));
-                  }}
-                  lastWigRef={lastWigRef}
-                  handleRandomHairColor={handleRandomHairColor}
-                  handleRandomHaircut={handleRandomHaircut}
-                />
-              </div>
-          </div>
-
           {showing3D && actionKeys.length > 0 && (
             <div className="position-absolute end-0 top-0 m-2 z-3 d-flex flex-column gap-1">
               {actionKeys.map(key => {
@@ -1026,12 +890,6 @@ export function InventoryPreview({
     {item && !hideViewControlBar && (
       <ViewControlBar inline inventoryLayout activeCameraPos={showing3D && previewView !== 'free' ? previewView : null} showOrbitControls={showing3D} toolbarPrefix={toolbarPrefix} afterToolbarActions={afterToolbarActions} beforeAmbianceActions={showing3D && (
         <>
-        {isHumanCharacter && CHARACTERS.some(c => c.id === item?.id && c.isLara !== false) && (
-          <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html">Comparer les tenues de Lara</a>
-        )}
-        {isHumanCharacter && (item.id === 'native' || item.id === LARA_ASTRA.id || item.id === 'lara-gemini-4-neon-xhight-mka') && (
-          <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html?models=1">Comparer les modèles de Lara</a>
-        )}
         {item && ['ushiro', 'shiba-inu'].includes(item.id) && (
           <a className="btn btn-sm btn-outline-primary" href={`/dog-comparison.html${showSkeleton ? '?skeleton=1' : ''}`} title="Comparer les chiens alRig">Comparer les chiens</a>
         )}
@@ -1118,15 +976,6 @@ export function InventoryPreview({
           >
             <i className="bi bi-thermometer-half" aria-hidden="true" />
           </button>
-        )}
-        {isHumanCharacter && item?.id !== 'unitree-h2' && (
-          <button
-            type="button"
-            className={`${TOOLBAR_BUTTON_CLASS} ${showPnjPanel ? 'btn-danger' : 'btn-outline-secondary'}`}
-            onClick={() => setShowPnjPanel(v => !v)}
-            title={showPnjPanel ? 'Masquer la section PNJ' : 'Afficher la section PNJ (Physique buste, tenues, perruques...)'}
-            aria-pressed={showPnjPanel}
-          >💃 <span className="fw-semibold">Section PNJ</span></button>
         )}
         </>
       )}>

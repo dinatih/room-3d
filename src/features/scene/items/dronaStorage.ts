@@ -1,4 +1,3 @@
-import { getAnimationDef } from '../animations/animationResolver';
 import { KALLAX_SE_DRONA_POSITIONS } from './kallaxSeDrona';
 import { FURNITURE_WALL_CLEARANCE } from '../wallData';
 import { KALLAX_NW_WALL_EXTENTS } from '../furniturePositions';
@@ -38,4 +37,4 @@ export const DRONA_SPECIAL_ITEMS = {
   label: string; interaction: string; approach: number;
 }>;
 
-export const SPECIAL_DRONA_SLIDE_DURATION = getAnimationDef('opening')!.duration! / 4;
+export const SPECIAL_DRONA_SLIDE_DURATION = 1.2;

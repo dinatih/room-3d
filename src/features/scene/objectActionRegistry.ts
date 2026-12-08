@@ -222,7 +222,6 @@ const ACTIONS: Record<string, ActionConfig> = {
   'desk2-toggle': { label: ['Debout', 'Assis'] },
   'desk2-screen-toggle': { label: ['▶ Vidéo bureau / TV', '⏹ Couper vidéo'], icon: 'bi-display' },
   'shiba-replay': { label: 'Rejouer', sceneOnly: true },
-  'robin-bird-replay': { label: 'Rejouer' },
   'drone-pilot': { label: 'Piloter le Hornet', icon: 'bi-controller', sceneOnly: true },
   'drone-level': { label: 'Remettre à plat (0°)', icon: 'bi-horizon', sceneOnly: true },
   'animal-drone-fpv': { label: 'Vue Hornet', icon: 'bi-eye', sceneOnly: true },
@@ -268,7 +267,7 @@ export function getActionDef(id: string): ActionDef | undefined {
     }
   }
   if (id.startsWith('sims-reservations:::')) return { id, label: 'Réservations des Sims', sceneOnly: true };
-  if (/^animal-(robin|shiba|jikin|tosakin|comet|drone)-(fpv|follow)$/.test(id)) {
+  if (/^animal-(shiba|drone)-(fpv|follow)$/.test(id)) {
     const fpv = id.endsWith('-fpv');
     return { id, label: fpv ? 'Vue FPV' : 'Suivre', icon: fpv ? 'bi-eye' : 'bi-camera-video', sceneOnly: true };
   }

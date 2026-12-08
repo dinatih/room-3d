@@ -8,8 +8,6 @@ import { useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
 import { droneInput, useDroneControlStore } from '../droneControls';
 import { appLog } from '@features/ui/AppConsole';
-import { CHARACTERS, isCharacterVisibleInMode } from '../characterConfig';
-import { frameCharacterGridOrtho, frameCharacterGridCamera, getCharacterGridCameraView } from '../character/characterGridUtils';
 import { dispatchView } from '../sidepanel/types';
 import { PERSP_POS, PERSP_TARGET } from './cameraConstants';
 import { releaseSubjectInputs, setSubjectInput } from './subjectControls';
@@ -116,6 +114,10 @@ export function useCameraShortcuts({
       document.dispatchEvent(new CustomEvent('camera-arrow-keys', { detail: allKeys }));
     };
     const chooseFollow = (x: number, z: number, mode: 'follow' | 'fpv' = 'follow') => {
+      if (!cameraState.animalTarget && cameraState.animalViews.simsa) {
+        document.dispatchEvent(new CustomEvent('camera-subject', { detail: { id: 'simsa', mode } }));
+        return;
+      }
       const pilot = cameraState.animalTarget === 'drone' && mode === 'fpv';
       if (pilot) {
         const view = cameraState.animalViews.drone;
@@ -206,45 +208,17 @@ export function useCameraShortcuts({
       }
     };
 
-    const toggleNpcGrid = () => {
-      const store = useSceneStore.getState();
-      const wasActive = store.layers.characterGrid;
-      if (!wasActive) {
-        // Enregistre la configuration caméra avant d'entrer dans la grille
-        if (!store.layers.inventoryGrid && !store.layers.wigGrid) savedGridPrevConfig.current = captureGridView();
-        store.toggleLayer('characterGrid');
-        if (modeRef.current === 'follow' || modeRef.current === 'fpv') exitFollow();
-        store.setCameraTarget('charactersGrid');
-        changeMode('orbit');
-        store.setActiveCameraPos('front');
-        store.setCameraProjection('persp');
-        store.setOrbitMouseMode('rotate');
-      } else {
-        store.toggleLayer('characterGrid');
-        store.setActiveCameraPos(null);
-        exitGridAndRestore();
-      }
-    };
-
     const goToDefaultOrbit = () => {
       const current = useSceneStore.getState();
       current.setArrowControl('camera');
-      if (!current.layers.characterGrid) current.setCameraTarget('studio');
+      current.setCameraTarget('studio');
       current.setCameraMovement('fix');
       if (modeRef.current === 'follow' || modeRef.current === 'fpv') exitFollow();
       else if (modeRef.current === 'top') exitTop();
       else if (modeRef.current === 'iso' && exitOrtho) exitOrtho();
       const store = useSceneStore.getState();
-      if (store.layers.characterGrid) {
-        store.setActiveCameraPos('front');
-        store.setCameraProjection('persp');
-        store.setOrbitMouseMode('rotate');
-        const view = getCharacterGridCameraView();
-        toggleOrbitType?.('persp', { pos: view.pos, target: view.target });
-      } else {
-        store.setActiveCameraPos('north-west');
-        toggleOrbitType?.('persp', { pos: PERSP_POS, target: PERSP_TARGET });
-      }
+      store.setActiveCameraPos('north-west');
+      toggleOrbitType?.('persp', { pos: PERSP_POS, target: PERSP_TARGET });
     };
 
     const toggleOrbitMouseMode = (requestedMode?: 'rotate' | 'translate') => {
@@ -273,12 +247,6 @@ export function useCameraShortcuts({
         return;
       }
 
-      // Raccourci G / g : basculer la grille de personnages (NPC)
-      if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'g' || e.key === 'G')) {
-        e.preventDefault();
-        toggleNpcGrid();
-        return;
-      }
 
       // Raccourci ? : basculer le contrôle clavier (personnage vs caméra)
       if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?') {
@@ -342,67 +310,7 @@ export function useCameraShortcuts({
         const view = viewByCode[e.code];
         if (view) {
           e.preventDefault();
-          if (useSceneStore.getState().layers.characterGrid && view === 'front') {
-            frameCharacterGridCamera(undefined, useSceneStore.getState().cameraProjection);
-            return;
-          }
-          const target = useSceneStore.getState().layers.characterGrid
-            ? getCharacterGridCameraView().target
-            : undefined;
-          dispatchView(view, target, modeRef.current === 'follow');
-          return;
-        }
-      }
-
-      // Raccourcis grille de personnages (vues orthographiques)
-      const characterGridActive = useSceneStore.getState().layers.characterGrid;
-      if (characterGridActive) {
-        const isNum1 = e.code === 'Numpad1' && !e.ctrlKey;
-        const isNum2 = (e.code === 'Numpad1' && e.ctrlKey) || (e.code === 'Numpad2');
-        const isNum3 = e.code === 'Numpad3' && e.ctrlKey;
-        const isNum4 = (e.code === 'Numpad3' && !e.ctrlKey) || (e.code === 'Numpad4');
-        const isNum7 = e.code === 'Numpad7' && !e.ctrlKey;
-        const isNum9 = (e.code === 'Numpad7' && e.ctrlKey) || (e.code === 'Numpad9') || (e.code === 'Numpad8');
-        const isNum5 = e.code === 'Numpad5';
-
-        if (isNum1) {
-          e.preventDefault();
-          frameCharacterGridOrtho('front');
-          return;
-        }
-        if (isNum2) {
-          e.preventDefault();
-          frameCharacterGridOrtho('back');
-          return;
-        }
-        if (isNum3) {
-          e.preventDefault();
-          frameCharacterGridOrtho('left');
-          return;
-        }
-        if (isNum4) {
-          e.preventDefault();
-          frameCharacterGridOrtho('right');
-          return;
-        }
-        if (isNum7) {
-          e.preventDefault();
-          frameCharacterGridOrtho('top');
-          return;
-        }
-        if (isNum9) {
-          e.preventDefault();
-          frameCharacterGridOrtho('bottom');
-          return;
-        }
-        if (isNum5) {
-          e.preventDefault();
-          if (modeRef.current === 'iso' && exitOrtho) {
-            exitOrtho();
-            frameCharacterGridCamera();
-          } else {
-            frameCharacterGridOrtho('front');
-          }
+          dispatchView(view, undefined, modeRef.current === 'follow');
           return;
         }
       }
@@ -453,16 +361,6 @@ export function useCameraShortcuts({
       if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (!e.repeat) chooseRandomCharacter();
-        return;
-      }
-
-      if (e.key === 'l' || e.key === 'L') {
-        const store = useSceneStore.getState();
-        const laraCount = store.layers.laraCount;
-        const visibleChars = CHARACTERS.filter(c => isCharacterVisibleInMode(c.id, laraCount, store.activeCharacterId, store.layers.extraCharacters ?? false, store.activeExtraIds, store.activeMainIds));
-        const currentIndex = visibleChars.findIndex(c => c.id === store.activeCharacterId);
-        const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % visibleChars.length;
-        store.setActiveCharacterId(visibleChars[nextIndex].id);
         return;
       }
 
@@ -603,7 +501,6 @@ export function useCameraShortcuts({
       const targetProj = projection ?? 'persp';
       const store = useSceneStore.getState();
       if (store.layers.inventoryGrid || store.layers.wigGrid) store.setCameraTarget('inventoryObjectGrid');
-      else if (store.layers.characterGrid) store.setCameraTarget('charactersGrid');
       if (keepFollow) {
         setFollowCameraView(pos, target);
         toggleOrbitType?.(targetProj);
@@ -632,7 +529,7 @@ export function useCameraShortcuts({
 
     const onCameraMode = (e: Event) => {
       if (planeModeRef.current || cameraState.isIntroRunning) return;
-      const requestedMode = (e as CustomEvent<'toggle-follow' | 'fpv' | 'orbit' | 'reset-orbit' | 'toggle-npc-grid' | 'toggle-inventory-grid'>).detail;
+      const requestedMode = (e as CustomEvent<'toggle-follow' | 'fpv' | 'orbit' | 'reset-orbit' | 'toggle-inventory-grid'>).detail;
       const curX = cameraState.characterX ?? followPos.current.x;
       const curZ = cameraState.characterZ ?? followPos.current.z;
       if (requestedMode === 'fpv') {
@@ -648,15 +545,13 @@ export function useCameraShortcuts({
         }
       } else if (requestedMode === 'reset-orbit') {
         goToDefaultOrbit();
-      } else if (requestedMode === 'toggle-npc-grid') {
-        toggleNpcGrid();
       } else if (requestedMode === 'toggle-inventory-grid') {
         const store = useSceneStore.getState();
         if (store.layers.inventoryGrid || store.layers.wigGrid) {
           store.setActiveCameraPos(null);
           exitGridAndRestore();
         } else {
-          if (!store.layers.characterGrid) savedGridPrevConfig.current = captureGridView();
+          savedGridPrevConfig.current = captureGridView();
           if (modeRef.current === 'follow' || modeRef.current === 'fpv') exitFollow();
           changeMode('orbit');
           store.setActiveCameraPos('front');

@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Box3, Group, Mesh, MeshDepthMaterial, MeshDistanceMaterial, MeshStandardMaterial, RGBADepthPacking, Vector2 } from 'three';
 import { useWeather } from './Weather';
-import { simulationClock } from './ai/laraLifeStore';
+import { simulationClock } from './simulationTime';
 
 /** Smooth shared gusts; the world clock also freezes vegetation during a pause. */
 export function windGust(minutes: number) {

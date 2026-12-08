@@ -62,7 +62,6 @@ import {
 import type { CameraTarget } from './camera/types';
 import { resolveCameraView, CAMERA_VIEW_HEIGHT, type CameraViewPreset } from './camera/cameraViews';
 import { getOrbitMouseButtons, getOrbitTouches } from './camera/orbitMouseButtons';
-import { getCharacterGridCameraView, getCharacterGridActiveTarget } from './character/characterGridUtils';
 import { getInventoryGridCameraTarget } from './inventoryGridCamera';
 
 const FPV_DEFAULT_FOV = 120;
@@ -114,7 +113,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   }, [planeMode]);
 
   const activeCharacterId = useSceneStore(state => state.activeCharacterId);
-  const characterGridActive = useSceneStore(state => state.layers.characterGrid);
   const prevCharacterId = useRef<string | null>(null);
 
   // OrbitControls ref
@@ -174,8 +172,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     switch (targetKey) {
       case 'studio':
         return PERSP_TARGET;
-      case 'charactersGrid':
-        return getCharacterGridActiveTarget();
       case 'inventoryObjectGrid':
         return getInventoryGridCameraTarget() ?? PERSP_TARGET;
       case 'character': {
@@ -190,16 +186,8 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         const view = cameraState.animalViews['shiba'];
         return view ? [view.eyes.x, view.eyes.y, view.eyes.z] : [180, 25, -120];
       }
-      case 'bird': {
-        const view = cameraState.animalViews['robin'];
-        return view ? [view.eyes.x, view.eyes.y, view.eyes.z] : [200, 50, -50];
-      }
       case 'plane':
         return [cameraState.planeX ?? 150, 75, cameraState.planeZ ?? 80];
-      case 'cat': {
-        const view = cameraState.animalViews['cat'];
-        return view ? [view.eyes.x, view.eyes.y, view.eyes.z] : [100, 25, -100];
-      }
       default:
         return PERSP_TARGET;
     }
@@ -605,7 +593,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       const subject = typeof selection === 'string' ? selection : selection?.id;
       const key = subject ? '' : (event as CustomEvent<{ key: string }>).detail.key;
       const pilot = key === 'drone-pilot' || key === 'drone-level' || key === 'animal-drone-fpv' || subject === 'drone' && modeRef.current === 'fpv';
-      const match = /^animal-(robin|shiba|jikin|tosakin|comet|drone)-(fpv|follow)$/.exec(pilot ? 'animal-drone-fpv' : key);
+      const match = /^animal-(shiba|drone)-(fpv|follow)$/.exec(pilot ? 'animal-drone-fpv' : key);
       if (!subject && !match) return;
       if (planeModeRef.current || cameraState.isXR || cameraState.isIntroRunning) return;
       if (subject && !resolveCameraSubject(subject)) throw new Error(`Objet caméra inconnu : ${subject}`);
@@ -786,9 +774,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     const targetKey = store.cameraTarget;
     const target = resolveTargetPosition(targetKey);
 
-    const view: CameraViewPreset | undefined = posKey === 'front' && store.layers.characterGrid
-      ? getCharacterGridCameraView()
-      : posKey ? resolveCameraView(posKey, store.cameraProjection, undefined, store.cameraElevation) : undefined;
+    const view: CameraViewPreset | undefined = posKey ? resolveCameraView(posKey, store.cameraProjection, undefined, store.cameraElevation) : undefined;
 
     if (view && ctrlRef.current) {
       const offset = [
@@ -1177,7 +1163,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       const currentCameraTarget = useSceneStore.getState().cameraTarget;
       if (
         currentCameraTarget !== 'studio' &&
-        currentCameraTarget !== 'charactersGrid' &&
         currentCameraTarget !== 'inventoryObjectGrid'
       ) {
         const curTarget = resolveTargetPosition(currentCameraTarget);
@@ -1355,7 +1340,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         ref={ctrlRef}
         zoomScope="scene"
         zoomSpeed={3}
-        showTargetMarker={!characterGridActive}
+        showTargetMarker
         target={
           mode === 'iso'
             ? orthoConfig.target

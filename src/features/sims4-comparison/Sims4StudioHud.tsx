@@ -9,8 +9,7 @@ import type { HugControls } from './sims4Hug';
 import { isSimsDuo, SIMS_COMMANDS, simsMissingStock, type SimsCommand, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
 import type { SimsAppointment, SimsAppointmentInput } from '../scene/character/simsAgenda';
 import { activeSimsMood, SIMS_MOODS, type SimsMoods } from '../scene/character/simsMoods';
-import { simulationClock, useLaraLifeStore } from '../scene/ai/laraLifeStore';
-import { lifeClock } from '../scene/ai/laraLife';
+import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
@@ -83,7 +82,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
-  useLaraLifeStore(() => Math.floor(simulationClock.minutes));
+  useSimulationTime(state => state.minute);
   const { minutes } = simulationClock;
   const moodLine = (id: StudioSimId) => {
     const mood = activeSimsMood(moods[id], minutes);
@@ -134,7 +133,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
           </small>}
         </div>
-        <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim" />
+        <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
       </header>
       {MAIN_SIMS.map(([id, label]) => (
         <SimsCameraButtons key={id} id={id} label={label} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />

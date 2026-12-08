@@ -14,13 +14,12 @@ import { DevToolsCollector } from '@features/scene/DevToolsCollector';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { CategoryLayerGroup, LayerRegistryContext } from '@features/scene/sceneLayer';
 import { SceneModelContext } from '@features/scene/useGLTFClone';
-import { CharacterGroup } from '@features/scene/character';
 import { Animals } from '@features/scene/Placements';
 import { Neighbors } from '@features/scene/Neighbors';
 import { LidarScan } from '@features/scene/LidarScan';
 import { WallEdgesLayer } from '@features/scene/WallEdgesLayer';
 import {
-  LAYER_WALKER_DETAIL, LAYER_WALKER, LAYER_WALL_STRUCTURE, LAYER_DOORS, LAYER_EQUIPMENT,
+  LAYER_WALKER_DETAIL, LAYER_WALL_STRUCTURE, LAYER_DOORS, LAYER_EQUIPMENT,
   LAYER_FURNITURE, LAYER_FURNISHINGS, LAYER_DECOR, LAYER_ANIMALS,
   LAYER_MIRRORS, LAYER_NEIGHBORS, LAYER_LIDAR,
 } from '@config';
@@ -172,9 +171,6 @@ function StudioCroppedScene({ zone }: { zone: SpatialZone }) {
           {!layers.pillarsOnly && <DoorsPlacement />}
         </PreviewCategoryLayerGroup>
         <Floor />
-        <PreviewCategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-          <CharacterGroup isPaused />
-        </PreviewCategoryLayerGroup>
         <PreviewCategoryLayerGroup layer={LAYER_EQUIPMENT} visible={layers.equipment}><Equipment /></PreviewCategoryLayerGroup>
         <PreviewCategoryLayerGroup layer={LAYER_FURNITURE} visible={layers.furniture}><Furniture /></PreviewCategoryLayerGroup>
         <PreviewCategoryLayerGroup layer={LAYER_FURNISHINGS} visible={layers.furnishings}>

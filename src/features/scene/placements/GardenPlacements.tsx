@@ -23,9 +23,6 @@ import { PottedPalm } from '../items/PottedPalm';
 import { PottedYucca } from '../items/PottedYucca';
 import { BirdFeeder } from '../items/BirdFeeder';
 import { Vatterso20562909 } from '../items/Vatterso20562909';
-import { BathtubStarfish } from '../items/Starfish';
-import { Goldfish } from '../items/Goldfish';
-import { RobinBird } from '../items/RobinBird';
 import { BlackHornetDrone } from '../items/BlackHornetDrone';
 import { DogBowl } from '../items/DogBowl';
 import { ULOTTE_BOWL_POSITION } from '../items/dogBowlData';
@@ -128,22 +125,6 @@ export function GardenAnimals() {
   const visibleAnimals = useAnimalVisibility(state => state.visible);
   return (
     <>
-      {visibleAnimals.includes('jikin-goldfish') && (
-        <group position={BATHTUB.position} rotation={BATHTUB.rotation}
-               userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Poisson rouge Jikin' }}>
-          <Goldfish />
-        </group>
-      )}
-      <group position={BATHTUB.position} rotation={BATHTUB.rotation}>
-        {visibleAnimals.includes('tosakin-goldfish') && <Goldfish species="tosakin" />}
-        {visibleAnimals.includes('comet-goldfish') && <Goldfish species="comet" />}
-        <BathtubStarfish />
-      </group>
-      {visibleAnimals.includes('robin-bird') && (
-        <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Oiseau Robin', hoverAction: { label: 'Oiseau Robin', actions: ['robin-bird-replay', 'animal-robin-fpv', 'animal-robin-follow'] } }}>
-          <RobinBird />
-        </group>
-      )}
       <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Drone Black Hornet Nano', hoverAction: { label: 'Black Hornet Nano Drone', actions: getObjectActionIds('black-hornet-drone') } }}>
         {visible.includes('black-hornet-drone') && <BlackHornetDrone />}
       </group>

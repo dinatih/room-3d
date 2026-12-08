@@ -4,12 +4,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSceneStore } from './store/useSceneStore';
 import { CARDINAL_VIEWS, dispatchView, ELEVATION_VIEWS } from './sidepanel/types';
-import { getCharacterGridCameraView } from './character/characterGridUtils';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { HDRI_LIST } from './hdriConfig';
 import { chooseRandomCharacter } from './store/randomCharacter';
-import { CharacterCountSelect } from './CharacterCountSelect';
-import { CharacterSelect } from './CharacterSelect';
 
 export interface ViewControlBarProps {
   /** Position du dock flottant. Ignoré quand inline=true. Défaut : 'bottom-right' */
@@ -118,7 +115,6 @@ export function ViewControlBar({
   showOrbitControls = false,
   activeCameraPos: previewCameraPos,
   inventoryLayout = false,
-  hideUI = false,
   onToggleHideUI: _onToggleHideUI,
   onEnterFlight: _onEnterFlight,
   toolbarPrefix,
@@ -133,7 +129,6 @@ export function ViewControlBar({
   const cameraProjection = useSceneStore(s => s.cameraProjection);
   const cameraMode = useSceneStore(s => s.cameraMode);
   const orbitMouseMode = useSceneStore(s => s.orbitMouseMode);
-  const npcGridActive = useSceneStore(s => s.layers.characterGrid);
   const sceneCameraPos = useSceneStore(s => s.activeCameraPos);
   const activeCameraPos = previewCameraPos === undefined ? sceneCameraPos : previewCameraPos;
   const toggleCameraProjection = useSceneStore(s => s.toggleCameraProjection);
@@ -177,7 +172,7 @@ export function ViewControlBar({
   const mouseTitle = isTranslate
     ? 'Translation (clic gauche : déplacer, clic droit : tourner) — Passer en Rotation (R / T)'
     : 'Rotation (clic gauche : tourner, clic droit : déplacer) — Passer en Translation (R / T)';
-  const dispatchCameraMode = (mode: 'toggle-follow' | 'fpv' | 'orbit' | 'reset-orbit' | 'toggle-npc-grid') => {
+  const dispatchCameraMode = (mode: 'toggle-follow' | 'fpv' | 'orbit' | 'reset-orbit') => {
     document.dispatchEvent(new CustomEvent('camera-mode', { detail: mode }));
   };
   const positionStyle: React.CSSProperties | undefined = inline ? undefined : {
@@ -247,11 +242,10 @@ export function ViewControlBar({
       type="button"
       className={`${TOOLBAR_BUTTON_CLASS} ${isTopView ? 'view-control-bar__btn--purple' : 'view-control-bar__outline--cyan'}`}
       onClick={() => {
-        const targetOverride = npcGridActive ? getCharacterGridCameraView().target : undefined;
         if (isTopView) {
-          dispatchView('north-west', targetOverride, false, 45);
+          dispatchView('north-west', undefined, false, 45);
         } else {
-          dispatchView('west', targetOverride, false, 90);
+          dispatchView('west', undefined, false, 90);
         }
       }}
       title={topIsoTitle}
@@ -270,7 +264,7 @@ export function ViewControlBar({
       iconOnly
       items={CARDINAL_VIEWS.map(v => ({ value: v.key, icon: v.icon, label: v.label }))}
       value={activeCameraPos}
-      onPick={key => dispatchView(key, npcGridActive ? getCharacterGridCameraView().target : undefined)}
+      onPick={key => dispatchView(key, undefined)}
     />
   );
 
@@ -280,7 +274,7 @@ export function ViewControlBar({
       color="green"
       items={ELEVATION_VIEWS.map(e => ({ value: e.angle, icon: e.icon, label: `${e.angle}°` }))}
       value={currentElevation}
-      onPick={angle => dispatchView(activeCameraPos ?? 'north', npcGridActive ? getCharacterGridCameraView().target : undefined, false, angle)}
+      onPick={angle => dispatchView(activeCameraPos ?? 'north', undefined, false, angle)}
     />
   );
 
@@ -290,7 +284,6 @@ export function ViewControlBar({
       <div className="d-flex flex-nowrap align-items-center gap-1 view-control-bar__row">
         {showCharacterModes && (
           <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Sélection et suivi des personnages">
-            <CharacterCountSelect />
             <button
               type="button"
               className={`${TOOLBAR_BUTTON_CLASS} view-control-bar__btn--yellow`}
@@ -301,7 +294,6 @@ export function ViewControlBar({
             >
               <i className="bi bi-shuffle" aria-hidden="true" />
             </button>
-            <CharacterSelect hideUI={hideUI} />
             <button
               type="button"
               className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'follow' ? 'view-control-bar__btn--green' : 'btn-outline-secondary'}`}

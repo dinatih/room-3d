@@ -7,11 +7,8 @@ import { cameraState } from './cameraState';
 import { useDroneControlStore } from './droneControls';
 import { ORBIT_CAMERA_LERP } from './camera/cameraConstants';
 import { ALL_HAIR_COLORS } from './sidepanel/types';
-import { CAMERA_SUBJECTS, CHARACTER_CONTROL_ANIMATIONS, isFlyingSubject, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
-import { selectSceneSubject } from './camera/selectSceneSubject';
-import { getAnimationDef } from './animations/animationResolver';
+import { CAMERA_SUBJECTS, isFlyingSubject, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
 import { PanelPopover } from './sidepanel/PanelPopover';
-import { CHARACTERS, npcLabel } from './characterConfig';
 import './Controller.scss';
 
 type ArrowKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
@@ -134,17 +131,16 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   ] as const;
   const subjectId = animal ?? (mode === 'follow' || mode === 'fpv' ? 'character' : '');
   const subjects = [
-    ...CHARACTERS.map(character => ({ id: character.id, label: npcLabel(character), icon: 'bi-person-bounding-box', cameraSubject: 'character' })),
     ...CAMERA_SUBJECTS.filter(choice => choice.id !== 'character'
       && (!isSimsCameraSubject(choice.id) || availableSubjects.includes(choice.id) || animal === choice.id)
       && isRobotSubjectVisible(choice.id, visibleRobots) && isAnimalSubjectVisible(choice.id, visibleAnimals)).map(choice => ({ ...choice, cameraSubject: choice.id })),
   ];
-  const selectedSubjectId = subjectId === 'character' ? activeCharacterId : subjectId;
-  const subject = subjects.find(choice => choice.id === (animal ?? activeCharacterId)) ?? CAMERA_SUBJECTS[0];
+  const selectedSubjectId = subjectId;
+  const subject = subjects.find(choice => choice.id === animal) ?? CAMERA_SUBJECTS[0];
   const refreshSubjects = () => setAvailableSubjects(Object.keys(cameraState.animalViews));
   const pickSubject = (choice: typeof subjects[number], button: HTMLButtonElement) => {
     releaseAll();
-    selectSceneSubject(choice.id, choice.cameraSubject);
+    document.dispatchEvent(new CustomEvent('camera-subject', { detail: choice.id }));
     (button.closest('[popover]') as HTMLDivElement).hidePopover();
   };
 
@@ -215,7 +211,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
           const isCamera = inputControl === 'camera';
           const extras = !isCamera
             ? EXTRA_CAMERA_CONTROLS.map(button => ({ ...button, label: !piloting && !animal
-              ? getAnimationDef(CHARACTER_CONTROL_ANIMATIONS[button.key])!.label
+              ? button.label
               : animal === 'shiba' ? `${button.key === 'Elevate' ? 'Sauter' : 'Assis'} : ${subject.label}`
               : `${piloting || isFlyingSubject(animal) ? button.key === 'Elevate' ? 'Monter' : 'Descendre' : button.key === 'Elevate' ? 'Action haute' : 'Action basse'} : ${piloting ? 'Hornet' : subject.label}` }))
             : [];

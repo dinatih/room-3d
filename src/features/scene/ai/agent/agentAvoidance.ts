@@ -2,7 +2,6 @@ import { cameraState } from '../../cameraState';
 import { useSceneStore } from '../../store/useSceneStore';
 import { getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from '../navigation/obstacles';
 import { inflate, CLEARANCE_ERROR, BOOLEAN_PRECISION, pointInRing, projectToSegment, distance, type Point, type Polygon } from '../navigation/geometry';
-import { duoSessionManager } from '../duoSessionManager';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 
 export interface SteeringResult { steerX: number; steerZ: number }
@@ -26,7 +25,7 @@ export type ActorBlockers = Map<string, string>;
 const observedBlockers = new Map<string, ActorBlockers>();
 function actorState(id: string): string {
   const p = cameraState.positions[id], d = destinations.get(id);
-  return JSON.stringify([p?.x, p?.y, p?.z, hasAgentProfile(id) ? getAgentProfile(id) : null, d, duoSessionManager.getSessionFor(id)?.sessionId]);
+  return JSON.stringify([p?.x, p?.y, p?.z, hasAgentProfile(id) ? getAgentProfile(id) : null, d]);
 }
 export function beginActorBlockCheck(id: string): void { observedBlockers.set(id, new Map()); }
 export function endActorBlockCheck(id: string): ActorBlockers {
@@ -38,10 +37,6 @@ export function actorBlocksUnchanged(blockers: ActorBlockers): boolean {
   if (!blockers.size) return true;
   return useSceneStore.getState().layers.npcCollisions && [...blockers].every(([id, state]) => actorState(id) === state);
 }
-const areDuoPartners = (id: string, otherId: string) => {
-  const session = duoSessionManager.getSessionFor(id);
-  return Boolean(session && session === duoSessionManager.getSessionFor(otherId));
-};
 const actorOverlap = (point: Point, center: Point, radius: number) =>
   distance(point, center) <= radius + CLEARANCE_ERROR + Math.SQRT2 * BOOLEAN_PRECISION
   && pointInRing(point, inflate([{ x:center.x, z:center.z }], radius));
@@ -63,7 +58,7 @@ export function isAgentDestinationFree(id: string, target: Point): boolean {
   if (!useSceneStore.getState().layers.npcCollisions) return true;
   const profile = getAgentProfile(id);
   for (const otherId in cameraState.positions) {
-    if (otherId === id || !hasAgentProfile(otherId) || areDuoPartners(id, otherId)) continue;
+    if (otherId === id || !hasAgentProfile(otherId)) continue;
     const other = cameraState.positions[otherId];
     const body = getAgentProfile(otherId);
     const separation = actorClearance(profile, body);
@@ -89,7 +84,7 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
     let sides = passingSides.get(characterId);
     if (!sides) { sides = new Map(); passingSides.set(characterId, sides); }
     for (const otherId in cameraState.positions) {
-      if (otherId === characterId || !hasAgentProfile(otherId) || areDuoPartners(characterId, otherId)) continue;
+      if (otherId === characterId || !hasAgentProfile(otherId)) continue;
       const other = cameraState.positions[otherId], body = getAgentProfile(otherId);
       if (other.y >= y + profile.height || other.y + body.height <= y) continue;
       const dx = other.x - currentX, dz = other.z - currentZ;
@@ -140,7 +135,7 @@ export function limitAgentMovement(id: string, start: Point, proposed: Point): P
   const y = cameraState.positions[id]?.y ?? 0;
   let fraction = 1;
   for (const otherId in cameraState.positions) {
-    if (otherId === id || !hasAgentProfile(otherId) || areDuoPartners(id, otherId)) continue;
+    if (otherId === id || !hasAgentProfile(otherId)) continue;
     const other = cameraState.positions[otherId], body = getAgentProfile(otherId);
     if (other.y >= y + profile.height || other.y + body.height <= y) continue;
     const dx = start.x - other.x, dz = start.z - other.z;
@@ -188,7 +183,7 @@ export function getAgentObstacles(id: string, start?: Point): Polygon[] {
   const y = start ? cameraState.positions[id]?.y ?? 0 : 0;
   const obstacles: Polygon[] = [];
   for (const otherId in cameraState.positions) {
-    if (otherId === id || !hasAgentProfile(otherId) || areDuoPartners(id, otherId)) continue;
+    if (otherId === id || !hasAgentProfile(otherId)) continue;
     const other = cameraState.positions[otherId], body = getAgentProfile(otherId);
     if (other.y >= y + profile.height || other.y + body.height <= y) continue;
     const radius = actorClearance(profile, body);
@@ -230,6 +225,6 @@ export function getActorNavigationDiagnostics() {
     id, position, destination: destinations.get(id), velocity: velocities.get(id),
     profile: hasAgentProfile(id) ? getAgentProfile(id) : undefined,
     avoidanceRadius: hasAgentProfile(id) ? actorRadius(getAgentProfile(id)) : undefined,
-    passingSides: [...(passingSides.get(id) ?? [])], sessionId: duoSessionManager.getSessionFor(id)?.sessionId,
+    passingSides: [...(passingSides.get(id) ?? [])],
   }));
 }

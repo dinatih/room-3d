@@ -8,7 +8,7 @@ import { bindStudioSkinToAurig, createAurigPoseBinder } from '../../sims4-compar
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { CHARACTERS, findCharacter, isMakeHumanLaraId } from '../characterConfig';
 import { normalizeNonLaraCharacterMaterials } from '../characterParts';
-import { NUDE_MODEL_CLOTHING } from '../../lara-outfit-comparison/modelClothing';
+import { NUDE_MODEL_CLOTHING } from './modelClothing';
 import type { PreviewOutfit } from './characterTypes';
 import { useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';

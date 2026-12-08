@@ -12,7 +12,7 @@ function deferred() {
 }
 
 function warmup() {
-  const shaders = deferred(), animation = deferred(), sky = deferred(), timers = new Map();
+  const shaders = deferred(), sky = deferred(), timers = new Map();
   let effect, error = null, nextId = 0, ready = 0, invalidations = 0, compilations = 0, renders = 0, hook = 0;
   const compilationTargets = [];
   const elements = { 'loading-bar': { style: {}, classList: { add() {} } }, 'loading-item': {} };
@@ -42,7 +42,6 @@ function warmup() {
       }, scene, camera, invalidate: () => invalidations++,
     }) },
     './SkySphere': { preloadCurrentSkyTexture: () => sky.promise },
-    './character/useCharacterAnimations': { cacheDynamicGLTF: () => animation.promise },
     'test-frame': {
       document: { hidden: false, getElementById: id => elements[id] },
       setTimeout: fn => { timers.set(++nextId, fn); return nextId; },
@@ -54,22 +53,20 @@ function warmup() {
     return `import { useLayoutEffect, useRef, useState } from 'react';
       import { useThree, useFrame } from '@react-three/fiber';
       import { preloadCurrentSkyTexture } from './SkySphere';
-      import { cacheDynamicGLTF } from './character/useCharacterAnimations';
       import { document, setTimeout, clearTimeout } from 'test-frame';
-      const WARMUP_ANIM_PATHS = ['/walk.glb'];
       export ${component.getText(file)}`;
   });
   const render = () => { hook = 0; return GpuWarmup({ active: true, onReady: () => ready++ }); };
   render();
   return {
-    shaders, animation, sky, timers, render, elements, mirror, group, scene, compilationTargets, start: () => effect(),
+    shaders, sky, timers, render, elements, mirror, group, scene, compilationTargets, start: () => effect(),
     get compilations() { return compilations; }, get renders() { return renders; },
     get ready() { return ready; }, get invalidations() { return invalidations; },
     async timer() { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(fn => fn()); await tick(); },
   };
 }
 
-it('attend HDRI, shaders et animations puis prépare un rendu et restaure les miroirs', async () => {
+it('attend HDRI et shaders puis prépare un rendu et restaure les miroirs', async () => {
   const test = warmup(), stop = test.start();
   assert.equal(test.compilations, 0);
   await test.timer();
@@ -79,8 +76,6 @@ it('attend HDRI, shaders et animations puis prépare un rendu et restaure les mi
   test.shaders.resolve(); await tick();
   assert.equal(test.compilations, 1);
   assert.deepEqual(test.compilationTargets, [test.scene]);
-  assert.equal(test.timers.size, 0);
-  test.animation.resolve(); await tick();
   assert.match(test.elements['loading-item'].textContent, /Initialisation du rendu 3D/);
   assert.equal(test.ready, 0);
   await test.timer();
@@ -98,11 +93,11 @@ it('annule la préparation au démontage, pendant le chargement ou avant le rend
     const test = warmup(), stop = test.start();
     if (phase !== 'pause') await test.timer();
     if (phase === 'render') {
-      test.sky.resolve(); test.shaders.resolve(); test.animation.resolve(); await tick();
+      test.sky.resolve(); test.shaders.resolve(); await tick();
       assert.equal(test.timers.size, 1);
     }
     stop();
-    test.sky.resolve(); test.shaders.resolve(); test.animation.resolve(); await tick();
+    test.sky.resolve(); test.shaders.resolve(); await tick();
     assert.equal(test.timers.size, 0);
     assert.equal(test.ready, 0);
     assert.equal(test.renders, 0);
@@ -110,10 +105,10 @@ it('annule la préparation au démontage, pendant le chargement ou avant le rend
 });
 
 it('remonte les erreurs de chargement au lieu de lancer une scène incomplète', async () => {
-  const test = warmup(), stop = test.start(), error = new Error('animation indisponible');
+  const test = warmup(), stop = test.start(), error = new Error('compilation GPU indisponible');
   await test.timer();
-  test.sky.resolve(); test.shaders.resolve(); await tick();
-  test.animation.reject(error); await tick();
+  test.sky.resolve(); await tick();
+  test.shaders.reject(error); await tick();
   assert.throws(test.render, value => value === error);
   assert.equal(test.ready, 0);
   assert.equal(test.timers.size, 0);

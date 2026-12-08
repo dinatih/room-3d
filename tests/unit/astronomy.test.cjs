@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const clock = { minutes: 0 };
 const astronomy = load('src/features/scene/astronomy.ts', {
-  three: require('three'), suncalc: require('suncalc'), './ai/laraLifeStore': { simulationClock: clock },
+  three: require('three'), suncalc: require('suncalc'), './simulationTime': { simulationClock: clock },
 }, source => source.replaceAll('import.meta.env', '({ VITE_STUDIO_AZ: 270 })'));
 
 it('utilise la date réelle à Paris et l’heure du jeu, indépendamment du jour de vie', () => {
@@ -91,7 +91,7 @@ it('partage le calcul céleste entre consommateurs et ne calcule pas la lune pou
   let sunCalls = 0, moonCalls = 0;
   const suncalc = require('suncalc');
   const measured = load('src/features/scene/astronomy.ts', {
-    three: require('three'), './ai/laraLifeStore': { simulationClock: { minutes: 0 } },
+    three: require('three'), './simulationTime': { simulationClock: { minutes: 0 } },
     suncalc: { ...suncalc,
       getPosition: (...args) => { sunCalls++; return suncalc.getPosition(...args); },
       getMoonPosition: (...args) => { moonCalls++; return suncalc.getMoonPosition(...args); } },

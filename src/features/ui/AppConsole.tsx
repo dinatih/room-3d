@@ -12,7 +12,6 @@ import { getDebugPreset } from '@features/scene/store/debugPresets';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '@features/scene/toolbarStyles';
 import { Minimap } from '@features/scene/Minimap';
-import { LaraLifePanel } from '@features/scene/sidepanel/sections/LaraLifePanel';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
 import { useAppIdle } from '@features/scene/idleState';
 import { ProfileButton } from '@features/scene/ProfileButton';
@@ -172,7 +171,7 @@ function getContrastTextColor(hexColor: string): string {
 }
 
 /** État des panneaux partageable dans la query string, y compris les URL avec hash. */
-function useUrlPanelToggle(key: 'minimap' | 'laraLife' | 'perfGraph') {
+function useUrlPanelToggle(key: 'minimap' | 'perfGraph') {
   const [visible, setVisible] = useState(() => {
     const { search, hash } = window.location;
     const query = search || (hash.includes('?') ? hash.slice(hash.indexOf('?')) : '');
@@ -205,7 +204,6 @@ export function AppConsole({
   onToggleHideUI,
   onOpenInventory,
   layersMenu,
-  characterMenu,
   actionsMenu,
 }: {
   logActor?: { id: string; label: string };
@@ -214,7 +212,6 @@ export function AppConsole({
   onToggleHideUI?: () => void;
   onOpenInventory?: () => void;
   layersMenu?: ReactNode;
-  characterMenu?: ReactNode;
   actionsMenu?: ReactNode;
 }) {
   const isMobile = useIsMobile();
@@ -237,7 +234,6 @@ export function AppConsole({
   const [bottomDockRight, setBottomDockRight] = useState<number | null>(null);
   const [isMaximized, setIsMaximized] = useState(false);
   const [showMinimap, setShowMinimap] = useUrlPanelToggle('minimap');
-  const [showLife, setShowLife] = useUrlPanelToggle('laraLife');
   const [showPerf, setShowPerf] = useUrlPanelToggle('perfGraph');
   const [isPlayingMusic, setIsPlayingMusic] = useState(isHouseMusicPlaying);
 
@@ -250,14 +246,11 @@ export function AppConsole({
   useEffect(() => {
     const onToggleMinimap = () => setShowMinimap(v => !v);
     const onTogglePerf = () => setShowPerf(v => !v);
-    const onToggleLife = () => setShowLife(visible => !visible);
     document.addEventListener('toggle-minimap', onToggleMinimap);
     document.addEventListener('toggle-perf', onTogglePerf);
-    document.addEventListener('toggle-life', onToggleLife);
     return () => {
       document.removeEventListener('toggle-minimap', onToggleMinimap);
       document.removeEventListener('toggle-perf', onTogglePerf);
-      document.removeEventListener('toggle-life', onToggleLife);
     };
   }, []);
 
@@ -732,18 +725,6 @@ export function AppConsole({
         {/* 2b. Environnement & Météo */}
         <EnvironmentButton hideUI={hideUI} />
 
-        <button
-          type="button"
-          className={`${TOOLBAR_BUTTON_CLASS} ${showLife ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-          onClick={() => setShowLife(v => !v)}
-          title="Vie de la colocation (Touche N)"
-          aria-label="Afficher ou masquer la vie de la colocation (Touche N)"
-          aria-expanded={showLife}
-          aria-controls="lara-life-panel"
-        >
-          <i className="bi bi-heart-pulse-fill" aria-hidden="true" />
-        </button>
-
         {/* Indicateur de veille */}
         {isIdle && (
           <span
@@ -770,7 +751,6 @@ export function AppConsole({
 
         {/* 5. Calques, Personnages, Inventaire & + Chevrons (à la suite du btn Preset) */}
         {layersMenu}
-        {characterMenu}
         {onOpenInventory && (
           <button
             type="button"
@@ -809,16 +789,6 @@ export function AppConsole({
           }}
         >
           <Minimap embedded showGroup={false} />
-        </div>
-      )}
-
-      {showLife && (
-        <div
-          id="lara-life-panel"
-          className="glass-card shadow-lg rounded-2 align-self-end overflow-hidden life-panel"
-          style={{ pointerEvents: 'auto', width: panelWidth, maxWidth: 'calc(100vw - 16px)' }}
-        >
-          <LaraLifePanel />
         </div>
       )}
 

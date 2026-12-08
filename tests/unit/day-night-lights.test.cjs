@@ -4,7 +4,7 @@ const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
 const fixedDate = new Date('2026-11-24T12:00:00Z');
 const astronomy = load('src/features/scene/astronomy.ts', {
-  three: THREE, suncalc: require('suncalc'), './ai/laraLifeStore': { simulationClock: { minutes: 0 } },
+  three: THREE, suncalc: require('suncalc'), './simulationTime': { simulationClock: { minutes: 0 } },
 }, source => source.replaceAll('import.meta.env', '({})'));
 
 it('allume les lampes la nuit sans modifier la qualité HD', () => {

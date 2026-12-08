@@ -5,7 +5,7 @@ const { createSimsCommandQueues, simsMissingStock } = require('../../src/feature
 const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
 const { createSimsAgenda } = require('../../src/features/scene/character/simsAgenda.ts');
 const { createSimsHousehold, simsGroceryWait } = require('../../src/features/scene/character/simsHousehold.ts');
-const { lifeClock, lifeWakeDay, LIFE_MINUTES_PER_SECOND } = require('../../src/features/scene/ai/laraLife.ts');
+const { lifeClock, lifeWakeDay, LIFE_MINUTES_PER_SECOND } = require('../../src/features/scene/simulationTime.ts');
 
 const host = 'simsa', guest = 'lara-sim';
 function memoryStorage() {

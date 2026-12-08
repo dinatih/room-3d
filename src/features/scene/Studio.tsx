@@ -20,14 +20,13 @@ import {
 import { CameraController } from '@features/scene/CameraController';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
-import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, parseUrlCameraSubject, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
-import { isSimsCameraSubject, selectStudioSim } from './camera/cameraSubjects';
+import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
+import { selectStudioSim } from './camera/cameraSubjects';
 import type { HugControls } from '../sims4-comparison/sims4Hug';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
 import { ToolbarPanelsRow } from './ToolbarPanelsRow';
 import { LayersButton } from './LayersButton';
-import { CharacterButton } from './CharacterButton';
 import { PanelPopover } from './sidepanel/PanelPopover';
 import { TOOLBAR_BUTTON_CLASS } from './toolbarStyles';
 import { ShortcutsModal } from './sidepanel/modals/ShortcutsModal';
@@ -38,12 +37,8 @@ import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { Neighbors }        from '@features/scene/Neighbors';
 import { CategoryLayerGroup, SceneLayerController } from '@features/scene/sceneLayer';
 import { Equipment, Furniture, Furnishings, Decor, Animals, Robots } from './Placements';
-import { CharacterGroup } from './character';
 import { AiZonesHelper } from './ai/AiZonesHelper';
-import { ZoneAiDebugOverlay } from './ai/ZoneAiDebugOverlay';
 import { CollisionDebugHelper } from './ai/CollisionDebugHelper';
-import { AnimationHeatmapHelper } from './ai/AnimationHeatmapHelper';
-import { AnimationHeatmapOverlay } from './ai/AnimationHeatmapOverlay';
 import { WireframeLayer }   from '@features/scene/WireframeLayer';
 import { WallEdgesLayer, EdgeHoverRaycaster, EdgeHoverOverlay } from '@features/scene/WallEdgesLayer';
 import { GridLayer }        from '@features/scene/Grid';
@@ -76,13 +71,12 @@ import { AppConsole, appLog, type AppLogEntry }                 from '@features/
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import { createSimsCommandQueues, simsMissingStock, type SimsActor, type SimsCommandQueues, type SimsCommandRequest } from './character/simsaCommands';
 import { canEditAppointment, createSimsAgenda, type SimsAppointment, type SimsAppointmentInput } from './character/simsAgenda';
-import { lifeClock, lifeWakeDay } from './ai/laraLife';
+import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
 import { positionState } from './positionState';
 import type { SimsHome } from './character/simsNamedSaves';
 import { useSimsDaySessions } from './character/useSimsDaySessions';
 import { createSimsMoods, type SimsMoods } from './character/simsMoods';
 import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
-import { restoreSimulationClock, simulationClock } from './ai/laraLifeStore';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
@@ -97,17 +91,7 @@ import { createSimsMealService, type ServicePlate } from './character/simsMealSe
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
-import { frameCharacterGridCamera } from './character/characterGridUtils';
-import { useCharacterGridStore } from './character/useCharacterGridStore';
-import { isExtraCharacter, ALL_LARA_COUNT } from './characterConfig';
 import { ViewControlBar }        from './ViewControlBar';
-import { AnimFrameController }   from '@features/inventory/AnimFrameController';
-import { useAnimPreviewStore }   from '@features/inventory/useAnimPreviewStore';
-import { WALKER_ANIM_OPTIONS }   from '@features/scene/animOptions';
-import { resolveAnimationId, resolveAnimationPath }    from './animations/animationResolver';
-import { NPC_WALK_ANIMATIONS }   from './ai/agent/agentWalkAnimations';
-import { cacheDynamicGLTF }      from './character/useCharacterAnimations';
-import { duoSessionManager }     from './ai/duoSessionManager';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
 import { getObjectActionIds } from './objectActions';
@@ -205,16 +189,8 @@ function ShadowWarmup() {
   return null;
 }
 
-const WARMUP_ANIM_PATHS = [
-  resolveAnimationPath('idle'),
-  resolveAnimationPath('pistol-kneel-to-stand'),
-  resolveAnimationPath('falling'),
-  resolveAnimationPath('falling-idle'),
-  ...NPC_WALK_ANIMATIONS.map(animKey => resolveAnimationPath(animKey)),
-].filter(Boolean);
-
 /** Compilation asynchrone de la scène éclairée, animations et premières ombres. */
-function GpuWarmup({ active, onReady, preloadAnimations = true }: { active: boolean; onReady: () => void; preloadAnimations?: boolean }) {
+function GpuWarmup({ active, onReady }: { active: boolean; onReady: () => void }) {
   const { gl, scene, camera, invalidate } = useThree();
   const readyRef = useRef(false);
   const [compiling, setCompiling] = useState(true);
@@ -251,9 +227,6 @@ function GpuWarmup({ active, onReady, preloadAnimations = true }: { active: bool
       });
       await pause();
       if (cancelled) return;
-      const animsPromise = preloadAnimations
-        ? Promise.all(WARMUP_ANIM_PATHS.map(path => cacheDynamicGLTF(path)))
-        : Promise.resolve([]);
       phase('⚡ Chargement de l’environnement HDRI…');
       await preloadCurrentSkyTexture(scene).catch((err) => {
         console.warn('Préchargement HDRI ignoré :', err);
@@ -265,7 +238,7 @@ function GpuWarmup({ active, onReady, preloadAnimations = true }: { active: bool
       // and are redundant with this complete compilation.
       phase('⚡ Préparation 3D : compilation des shaders et animations…');
       updateShaders();
-      await Promise.all([gl.compileAsync(scene, camera), animsPromise]);
+      await gl.compileAsync(scene, camera);
       if (cancelled) return;
       updateShaders();
       phase('⚡ Préparation des textures GPU…');
@@ -341,7 +314,7 @@ function GpuWarmup({ active, onReady, preloadAnimations = true }: { active: bool
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [active, gl, scene, camera, invalidate, onReady, preloadAnimations]);
+  }, [active, gl, scene, camera, invalidate, onReady]);
 
   if (warmupError) throw warmupError;
   return null;
@@ -594,8 +567,7 @@ export function Studio() {
   const [showInventory, setShowInventory] = useState(initialInvUrl.open);
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
-  const [showSimsa, setShowSimsa] = useState(() => new URLSearchParams(window.location.search).get('sims4') === '1'
-    || isSimsCameraSubject(parseUrlCameraSubject()));
+  const [showSimsHud, setShowSimsHud] = useState(!isHaView);
   const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
   const [laraAurigId, setLaraAurigId] = useState<string>(() => {
     const param = new URLSearchParams(window.location.search).get('laraAurig');
@@ -633,7 +605,6 @@ export function Studio() {
     },
   }));
   useEffect(() => {
-    if (!showSimsa) return;
     const onLog = (event: Event) => {
       const entry = (event as CustomEvent<AppLogEntry>).detail;
       if (checkpoint.reviewing || entry.reason !== 'Trajet abandonné après recalcul') return;
@@ -643,15 +614,15 @@ export function Studio() {
     };
     document.addEventListener('app-log', onLog);
     return () => document.removeEventListener('app-log', onLog);
-  }, [showSimsa, moods, checkpoint]);
+  }, [moods, checkpoint]);
   const [replayEpoch, setReplayEpoch] = useState(0);
   const restoredClock = useRef(false);
   useLayoutEffect(() => {
-    if (!showSimsa || restoredClock.current) return;
+    if (restoredClock.current) return;
     restoredClock.current = true;
     const savedTime = checkpoint.resume();
     if (savedTime !== undefined) restoreSimulationClock(savedTime);
-  }, [showSimsa, checkpoint]);
+  }, [checkpoint]);
   const [householdState, setHouseholdState] = useState(() => loadSimsHousehold(window.localStorage));
   const [simsHousehold] = useState(() => createSimsHousehold(setHouseholdState, window.localStorage));
   const [simsRelations, setSimsRelations] = useState<SimsRelations>({});
@@ -735,13 +706,12 @@ export function Studio() {
   });
   const currentSimsJob = sessions.currentJob;
   useEffect(() => {
-    if (!showSimsa) return;
     const save = () => {
       if (!currentSimsJob()) checkpoint.autoSave();
     };
     window.addEventListener('pagehide', save);
     return () => window.removeEventListener('pagehide', save);
-  }, [showSimsa, checkpoint, currentSimsJob]);
+  }, [checkpoint, currentSimsJob]);
   const applySimsCheckpoint = (minutes: number | undefined) => {
     if (minutes === undefined) return;
     restoreSimulationClock(minutes);
@@ -755,18 +725,6 @@ export function Studio() {
   const updateSimsaStatus = useCallback((status: SimsaStatus) => {
     setSimsaStatus(status);
   }, []);
-  const hideSims = useCallback(() => {
-    if (sessions.busy) return;
-    if (isSimsCameraSubject(useSceneStore.getState().cameraTarget)) {
-      document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
-    }
-    updateSimsaStatus('loading');
-    setSimsNeeds({});
-    reportedActivities.current = {};
-    setSimsActivities({});
-    setFurnitureContacts(current => ({ ...current, paused: false }));
-    setShowSimsa(false);
-  }, [updateSimsaStatus, sessions.busy]);
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
@@ -872,65 +830,6 @@ export function Studio() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Recadrage dynamique de la caméra sur la grille de comparaison (centrée sur tous les PNJ de la scène)
-  const characterGridActive = useSceneStore(state => state.layers.characterGrid);
-  const gridActiveCharacterId = useSceneStore(state => state.activeCharacterId);
-  const laraCount = useSceneStore(state => state.layers.laraCount);
-  const extraCharacters = useSceneStore(state => state.layers.extraCharacters);
-  const activeExtraIds = useSceneStore(state => state.activeExtraIds);
-  const activeMainIds = useSceneStore(state => state.activeMainIds);
-
-  const characterGridAnim = useCharacterGridStore(state => state.animation);
-  const characterGridDuo = useCharacterGridStore(state => state.duo);
-  const characterGridPartner = useCharacterGridStore(state => state.partnerId);
-  const firstGridFrame = useRef(true);
-  const setCharacterGridAnim = useCallback((animation: string) => {
-    useCharacterGridStore.setState({ animation, duo: undefined });
-  }, []);
-
-  useEffect(() => {
-    if (characterGridActive) {
-      useCharacterGridStore.setState({ animation: 'idle', duo: undefined });
-      useAnimPreviewStore.getState().reset();
-      duoSessionManager.leaveAllSessions();
-    } else {
-      useCharacterGridStore.setState({ duo: undefined });
-    }
-  }, [characterGridActive]);
-
-  useEffect(() => {
-    if (firstGridFrame.current) {
-      firstGridFrame.current = false;
-      if (characterGridActive) return;
-    }
-    if (characterGridActive && !showInventory) {
-      frameCharacterGridCamera(undefined, useSceneStore.getState().cameraProjection === 'ortho' ? 'ortho' : 'persp');
-    }
-  }, [characterGridActive, gridActiveCharacterId, laraCount, extraCharacters, activeExtraIds, activeMainIds, characterGridDuo, characterGridPartner, showInventory]);
-
-  useEffect(() => {
-    if (!extraCharacters && isExtraCharacter(characterGridPartner)) {
-      useCharacterGridStore.setState({ partnerId: 'native' });
-    }
-  }, [extraCharacters, characterGridPartner]);
-
-  // Synchronisation avec les changements d'animation de Lara
-  useEffect(() => {
-    const handleToggle = (e: any) => {
-      if (e.detail?.key === 'character-anim-lara' && e.detail?.value) {
-        setCharacterGridAnim(e.detail.value);
-      }
-    };
-    document.addEventListener('furniture-toggle', handleToggle);
-    return () => document.removeEventListener('furniture-toggle', handleToggle);
-  }, [setCharacterGridAnim]);
-
-  const currentLaraAnimOpt = WALKER_ANIM_OPTIONS.find(a => a.value === characterGridAnim || a.value === resolveAnimationId(characterGridAnim));
-  const currentLaraAnimLabel = characterGridAnim === 't-pose'
-    ? 'T-Pose'
-    : (currentLaraAnimOpt ? currentLaraAnimOpt.label : characterGridAnim);
-
-  // G → toggle mode grille de personnages (ignoré quand un input/textarea est focus)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -947,60 +846,7 @@ export function Studio() {
         return;
       }
 
-      // Alt+<key> → actions non-calques
-      if (e.altKey && !e.ctrlKey && !e.metaKey) {
-        const k = e.key.toLowerCase();
-        if (k === 'k') {
-          e.preventDefault();
-          if (e.repeat) return;
-          const store = useSceneStore.getState();
-          store.setLaraCount(store.layers.laraCount === ALL_LARA_COUNT ? 4 : ALL_LARA_COUNT);
-          return;
-        }
-        if (k === 'p' && !e.shiftKey) {
-          e.preventDefault();
-          setInventoryInitialCat('characters');
-          setShowInventory(true);
-          return;
-        }
-        if (k === 'z') { e.preventDefault(); useSceneStore.getState().setLaraClothing('laraTop', useSceneStore.getState().layers.laraTop === 'none' ? 'native' : 'none'); cameraState.invalidate?.(); return; }
-        if (k === 'c') { e.preventDefault(); useSceneStore.getState().setLaraClothing('laraBottom', useSceneStore.getState().layers.laraBottom === 'none' ? 'native' : 'none'); cameraState.invalidate?.(); return; }
-        if (k === 'x') { e.preventDefault(); const store = useSceneStore.getState(); const value = store.layers.laraTop === 'none' && store.layers.laraBottom === 'none' ? 'native' : 'none'; store.setLaraClothing('laraTop', value); store.setLaraClothing('laraBottom', value); cameraState.invalidate?.(); return; }
-        if (k === 'r') { e.preventDefault(); if (!e.repeat) useSceneStore.getState().randomizeLaraOutfit(); return; }
-        return;
-      }
-
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      if (e.shiftKey) {
-        const k = e.key.toLowerCase();
-        if (k === 'z' || e.code === 'KeyZ') {
-          e.preventDefault();
-          if (e.repeat) return;
-          const store = useSceneStore.getState();
-          store.setLaraClothing('laraTop', store.layers.laraTop === 'bikini' ? 'native' : 'bikini');
-          cameraState.invalidate?.();
-          return;
-        }
-        if (k === 'c' || e.code === 'KeyC') {
-          e.preventDefault();
-          if (e.repeat) return;
-          const store = useSceneStore.getState();
-          store.setLaraClothing('laraBottom', store.layers.laraBottom === 'bikini' ? 'native' : 'bikini');
-          cameraState.invalidate?.();
-          return;
-        }
-        if (k === 'x' || e.code === 'KeyX') {
-          e.preventDefault();
-          if (e.repeat) return;
-          const store = useSceneStore.getState();
-          const value = store.layers.laraTop === 'bikini' && store.layers.laraBottom === 'bikini' ? 'native' : 'bikini';
-          store.setLaraClothing('laraTop', value);
-          store.setLaraClothing('laraBottom', value);
-          cameraState.invalidate?.();
-          return;
-        }
-      }
 
       if (e.key === 'i' || e.key === 'I') {
         e.preventDefault();
@@ -1025,7 +871,7 @@ export function Studio() {
         document.dispatchEvent(new CustomEvent('toggle-minimap'));
       } else if (e.key === 'n' || e.key === 'N') {
         e.preventDefault();
-        document.dispatchEvent(new CustomEvent('toggle-life'));
+        setShowSimsHud(visible => !visible);
       } else if (e.key === 'F10' || e.code === 'F10') {
         e.preventDefault();
         useSceneStore.getState().setPhotoModeOpen(true);
@@ -1216,7 +1062,7 @@ export function Studio() {
         }}
       >
         <ActiveCameraCapture onCapture={handleCaptureCamera} />
-        <SimulationClock paused={showSimsa && checkpoint.reviewing} onFrame={showSimsa ? automateSims : undefined} />
+        <SimulationClock paused={checkpoint.reviewing} onFrame={automateSims} />
         <SkySphere />
         <WeatherSystem />
         <SceneAmbientLight />
@@ -1248,7 +1094,7 @@ export function Studio() {
         {showLandingStrips && <LandingStrips />}
         <VRMode />
         <ImmersiveMode />
-        <HoverRaycaster showSimsReservations={showSimsa && !isHaView} />
+        <HoverRaycaster showSimsReservations={!isHaView} />
         {!showInventory && <DevToolsCollector />}
         <GlbReveal />
         <PresenceLightController />
@@ -1258,7 +1104,6 @@ export function Studio() {
         <Suspense fallback={null}>
           {layers.aiZones && <AiZonesHelper />}
           {(layers.debugNpcCollisions || layers.debugFurnitureCollisions) && <CollisionDebugHelper />}
-          {layers.debugAnimationHeatmap && <AnimationHeatmapHelper />}
         </Suspense>
         {layers.wallEdges   && <WallEdgesLayer />}
         {layers.measuredDimensions && <RealMeasurementsLayer />}
@@ -1276,7 +1121,7 @@ export function Studio() {
         {/* Contenu 3D — masqué en mode Plan */}
         <Suspense fallback={null}>
         <CameraController planeMode={planeMode} />
-        <GpuWarmup active={assetsLoaded} onReady={handleReady} preloadAnimations={Boolean(layers.character && layers.laraCount !== 0)} />
+        <GpuWarmup active={assetsLoaded} onReady={handleReady} />
         <group visible={!layers.plan}>
 
           {/*
@@ -1298,11 +1143,8 @@ export function Studio() {
           </CategoryLayerGroup>
           <Floor />
           {/* LAYER_WALKER (18) — Personnages 3D */}
-          <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-            <CharacterGroup characterAnim={characterGridActive ? characterGridAnim : undefined} duoAnimDef={characterGridActive ? characterGridDuo : undefined} duoPartnerId={characterGridPartner} />
-          </CategoryLayerGroup>
-          {showSimsa && sessions.mounted && (
-            <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
+          {sessions.mounted && (
+            <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
               <Suspense fallback={null}><SimsHouseholdProps stock={simsHousehold.inventory()} dirtyOnTables={servicePlates.filter(plate => plate.dirty).length} /><SimsDiningPlacement plates={servicePlates} trayTables={simsGroup?.trayTables} /><Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} /></Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
                 <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : actor.model} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
@@ -1412,49 +1254,15 @@ export function Studio() {
           showCharacterModes
           hideUI={hideUI}
           onToggleHideUI={toggleHideUI}
-          directionalControls={<Controller visible={!hideUI && !planeMode && !showInventory && !characterGridActive} />}
-        >
-          {characterGridActive && (
-            <AnimFrameController
-              compact
-              className="mw-100 scene-anim-controller"
-              keyboardEnabled={!showInventory && !planeMode}
-              isHumanCharacter
-              allowSamePartner
-              duoAnimDef={characterGridDuo}
-              duoPartnerId={characterGridPartner}
-              onSelectDuoAnim={(duo) => {
-                useCharacterGridStore.setState({ duo });
-                useAnimPreviewStore.getState().seekToTime(0);
-                useAnimPreviewStore.getState().play();
-              }}
-              onSelectDuoPartner={(partnerId) => useCharacterGridStore.setState({ partnerId })}
-              animName={characterGridDuo?.label ?? currentLaraAnimLabel}
-              animKey={characterGridAnim}
-              onSelectAnim={(nextVal) => {
-                setCharacterGridAnim(nextVal);
-                document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'character-anim-lara', value: nextVal } }));
-                useAnimPreviewStore.getState().play();
-              }}
-              style={{
-                position: 'relative',
-                inset: 'auto',
-                width: 'fit-content',
-                margin: 0,
-                zIndex: 96,
-              }}
-            />
-          )}
-        </ViewControlBar>
-        {!isHaView && <HoverOverlay simsReservations={showSimsa ? { queue: simsFurnitureQueue, activities: simsActivities } : undefined}
-          simsActions={showSimsa ? {
+          directionalControls={<Controller visible={!hideUI && !planeMode && !showInventory} />}
+        />
+        {!isHaView && <HoverOverlay simsReservations={{ queue: simsFurnitureQueue, activities: simsActivities }}
+          simsActions={{
             label: SIMS_LABELS[selectedSim],
             disabled: simsaStatus === 'loading' || checkpoint.reviewing || sessions.busy,
             reason: input => simsMissingStock(input, householdState, HOUSEHOLD_SIZE),
             run: input => simsCommandQueue.enqueue(selectedSim, input.command === 'table' ? { ...input, partner: selectedGuest } : input),
-          } : undefined} />}
-        {layers.aiZones && <ZoneAiDebugOverlay />}
-        {layers.debugAnimationHeatmap && <AnimationHeatmapOverlay />}
+          }} />}
         {layers.wallEdges && <EdgeHoverOverlay />}
       </div>
       {showInventory && (
@@ -1471,12 +1279,12 @@ export function Studio() {
         </Suspense>
       )}
       <AppConsole
-        logActor={showSimsa ? {
+        logActor={{
           id: observedSim,
           label: observedSim === 'sims-native'
             ? `${ALL_LARA_CHARACTERS.find(c => c.id === laraAurigId)?.name ?? 'Lara Native'} auRig`
             : SIMS_LABELS[observedSim],
-        } : undefined}
+        }}
         hidden={showInventory || planeMode}
         hideUI={hideUI}
         onToggleHideUI={toggleHideUI}
@@ -1492,13 +1300,6 @@ export function Studio() {
             onCycleLidar={onCycleLidar}
             lidarOpacity={lidarOpacity}
             onToggleLidarOpacity={onToggleLidarOpacity}
-            hideUI={hideUI || planeMode || (isMobile && showInventory)}
-          />
-        }
-        characterMenu={
-          <CharacterButton
-            layers={layers}
-            onToggleLayer={toggleLayer}
             hideUI={hideUI || planeMode || (isMobile && showInventory)}
           />
         }
@@ -1545,13 +1346,13 @@ export function Studio() {
               />
               <button
                 type="button"
-                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsa ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
-                onClick={() => showSimsa ? hideSims() : setShowSimsa(true)}
-                title="Afficher ou masquer Simsa et Lara Sim"
-                aria-pressed={showSimsa}
+                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
+                onClick={() => setShowSimsHud(visible => !visible)}
+                title="Afficher ou masquer le panneau du foyer"
+                aria-pressed={showSimsHud}
               >
                 <i className="bi bi-diamond-fill" aria-hidden="true" />
-                <span className="fw-semibold">Simsa et Lara Sim en scène</span>
+                <span className="fw-semibold">Foyer Sims 4</span>
               </button>
               {!isMobile && (
                 <>
@@ -1628,7 +1429,7 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      {showSimsa && !hideUI && (
+      {showSimsHud && !hideUI && (
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} observedSim={observedSim} activities={simsActivities} laraLook={laraSim.look}
             laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
@@ -1644,26 +1445,12 @@ export function Studio() {
             group={simsGroup} onGroupJoin={simsScenes.requestJoin} onGroupLeave={simsScenes.requestLeave}
             checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
             onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
-            onLaraLook={(look, path) => setLaraSim({ look, path })} onClose={hideSims} />
+            onLaraLook={(look, path) => setLaraSim({ look, path })} onClose={() => setShowSimsHud(false)} />
         </Suspense>
       )}
       {showSims4Catalog && !hideUI && (
         <Suspense fallback={null}>
           <Sims4CatalogModal
-            onSelectClip={(_, mixamoPath) => {
-              const gridWasOff = !useSceneStore.getState().layers.characterGrid;
-              if (gridWasOff) {
-                useSceneStore.getState().toggleLayer('characterGrid');
-              }
-              const apply = () => {
-                setCharacterGridAnim(mixamoPath);
-                document.dispatchEvent(new CustomEvent('furniture-toggle', {
-                  detail: { key: 'character-anim-lara', value: mixamoPath },
-                }));
-              };
-              if (gridWasOff) window.setTimeout(apply, 60);
-              else apply();
-            }}
             onClose={() => setShowSims4Catalog(false)}
           />
         </Suspense>

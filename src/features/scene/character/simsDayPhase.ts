@@ -1,7 +1,6 @@
-import { lifeClock, lifeNightDay, routineActivities } from '../ai/laraLife';
-import { simulationClock } from '../ai/laraLifeStore';
+import { lifeClock, lifeNightDay, simulationClock } from '../simulationTime';
 
 export function simsDayPhase() {
   const clock = lifeClock(simulationClock.minutes);
-  return { ...clock, night: lifeNightDay(clock) !== null, mealtime: routineActivities(clock.hour).includes('meal') };
+  return { ...clock, night: lifeNightDay(clock) !== null, mealtime: [6, 7, 8, 12, 13, 19, 20].includes(clock.hour) };
 }

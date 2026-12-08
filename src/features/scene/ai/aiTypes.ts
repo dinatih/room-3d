@@ -1,4 +1,3 @@
-import type { LifePhase } from './laraLife';
 
 export type SmartObjectCategory =
   | 'seating'      // Canapés, chaises, fauteuils
@@ -97,8 +96,6 @@ export type InstructionType = 'MOVE_TO' | 'PREPARE_OBJECT' | 'INTERACT' | 'WAIT'
 
 export interface AgentInstruction {
   skipWhenUnavailable?: boolean;
-  laundryStep?: boolean;
-  laundryEvent?: import('./laundry').LaundryEvent;
   /** Departure step consumed when the rise already reached free standing space. */
   type: InstructionType;
   /** Déplacement de dégagement hors du débattement d'une porte. */
@@ -114,7 +111,6 @@ export interface AgentInstruction {
   /** Wait for real one-shot playback, including asynchronous clip loading. */
   waitForAnimation?: boolean;
   animation?: string; // animation to play
-  lifePhase?: LifePhase; // Preparation, flushing and exit never restore the activity's main need.
   duration?: number; // for WAIT, INTERACT, ROTATE_360 or OBSERVE_OBJECT
   repeatCount?: number; // number of repetitions if duration is not set (default 1)
   repeatVariation?: boolean; // whether to re-randomize animation on each repeat cycle

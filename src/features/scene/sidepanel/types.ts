@@ -123,7 +123,6 @@ export interface LayerState {
   plan:         boolean;
   grid:         boolean;
   gridDepth:    boolean;
-  characterGrid:     boolean;
 
   skeleton:     boolean;
   ceiling:      boolean;
@@ -161,7 +160,6 @@ export interface LayerState {
   npcCollisions: boolean;
   debugNpcCollisions: boolean;
   debugFurnitureCollisions: boolean;
-  debugAnimationHeatmap: boolean;
   windowStepElevation?: boolean;
   breastPhysics: boolean;
   breastIntensity?: number;

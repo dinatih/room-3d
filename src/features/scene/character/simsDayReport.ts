@@ -1,5 +1,5 @@
 import type { AppLogEntry } from '../../ui/AppConsole';
-import { LIFE_SPEEDS } from '../ai/laraLife';
+import { LIFE_SPEEDS } from '../simulationTime';
 import type { SimsActivities } from './simsActivity';
 import { SIMS_LABELS } from './simsProfiles';
 

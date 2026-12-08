@@ -12,13 +12,12 @@ export interface AnimOption {
   label: string;
 }
 
-const REFERENCE_POSES = ['t-pose', 'a-pose'];
 
 export const WALKER_ANIM_OPTIONS: AnimOption[] = [
-  { value: 'idle', label: 'Idle / Return to Default' },
-  ...REFERENCE_POSES.map(value => ({ value, label: getAnimationDef(value)!.label! })),
+  { value: 'sims4-idle-standing', label: 'Attente debout' },
+  { value: 't-pose', label: 'T-Pose' },
   ...ANIMATION_DEFINITIONS
-    .filter(d => d.id !== 'idle' && !REFERENCE_POSES.includes(d.id) && d.id !== 'miley-armature-idle01-f')
+    .filter(d => d.id !== 'sims4-idle-standing')
     .map(d => ({
       value: d.id,
       label: d.label || d.id,

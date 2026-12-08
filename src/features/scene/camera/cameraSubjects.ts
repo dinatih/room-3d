@@ -16,7 +16,6 @@ export const CAMERA_SUBJECTS = [
   { id: 'drone', target: 'hornet', label: 'Hornet', icon: 'bi-airplane', category: 'Robots' },
   { id: 'ring-drone-cam', target: 'ring-drone-cam', label: 'Ring Drone', icon: 'bi-airplane', category: 'Robots' },
   { id: 'shiba', target: 'ushiro', label: 'Ushiro', icon: 'bi-heart', category: 'Animaux' },
-  { id: 'robin', target: 'bird', label: 'Oiseau', icon: 'bi-twitter', category: 'Animaux' },
   { id: 'unitree-g1', target: 'g1', label: 'G1', icon: 'bi-robot', category: 'Robots' },
   { id: 'unitree-as2w', target: 'as2', label: 'As2', icon: 'bi-robot', category: 'Robots' },
   { id: 'microduck', target: 'microduck', label: 'Microduck', icon: 'bi-robot', category: 'Robots' },
@@ -25,19 +24,18 @@ export const CAMERA_SUBJECTS = [
   { id: 'jumper-robot', target: 'jumper', label: 'Jumper', icon: 'bi-robot', category: 'Robots' },
 ] as const;
 
-export type CameraSubjectId = typeof CAMERA_SUBJECTS[number]['id'] | 'jikin' | 'tosakin' | 'comet' | 'cat';
+export type CameraSubjectId = typeof CAMERA_SUBJECTS[number]['id'];
 export function isSimsCameraSubject(id: string | null | undefined): id is StudioSimId {
   return id === 'simsa' || id === 'lara-sim' || EXTRA_SIMS.some(sim => sim.id === id);
 }
 export function isFlyingSubject(id: string | null): boolean {
-  return id === 'drone' || id === 'robin' || id === 'ring-drone-cam';
+  return id === 'drone' || id === 'ring-drone-cam';
 }
 
 export function resolveCameraSubject(value: string): CameraSubjectId | undefined {
   const choice = CAMERA_SUBJECTS.find(subject => subject.id === value || subject.target === value);
   if (choice) return choice.id;
   if (value === 'dog') return 'shiba';
-  if (value === 'jikin' || value === 'tosakin' || value === 'comet' || value === 'cat') return value;
 }
 
 /** The selected subject is observed only while a follow/FPV camera is active. */

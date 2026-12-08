@@ -10,7 +10,7 @@ import { create } from 'zustand';
 import { CategoryLayerGroup } from './sceneLayer';
 import { LAYER_ENVIRONMENT } from '@config';
 import { SKY_CENTER, SKY_RADIUS } from './skyBounds';
-import { simulationClock } from './ai/laraLifeStore';
+import { simulationClock } from './simulationTime';
 import { simulatedHour, daylight } from './astronomy';
 import { getUrlParams } from './camera/cameraUrlParams';
 import { useSceneStore } from './store/useSceneStore';

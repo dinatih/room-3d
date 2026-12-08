@@ -7,7 +7,6 @@ import { retargetH2Clip } from './unitreeH2Retarget';
 import { bakeFootContacts } from './footContacts';
 import { groundWalkClip } from './walkGrounding';
 import { ANIMATION_WALK_SPEEDS } from '../ai/agent/agentWalkAnimations';
-import { isSeatedInterXClip } from '../animations/interxSeatedDuos';
 
 // Sternoclavicular joint anatomical depression limit from neutral/T-pose (~5°; blocked by the 1st rib).
 // Excessive clavicle depression authored on CC4/Mixamo rigs collapses shoulders on external characters,
@@ -1113,33 +1112,6 @@ export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE
   synthesizeProceduralTwistTracks(targetInstance, tracks, sourceHairMap);
 
   const result = new THREE.AnimationClip(`${workingClip.name}_retargeted`, workingClip.duration, tracks);
-  if (isSeatedInterXClip(rawClip.name)) {
-    const hips = targetInstance.getObjectByName(resolveTargetBoneName(targetInstance, 'Hips')!)!;
-    const feet = ['Left', 'Right'].map(side => targetInstance.getObjectByName(resolveTargetBoneName(targetInstance, `${side}${supportBone}`)!)!);
-    const saved: Array<{ node: THREE.Object3D; position: THREE.Vector3; quaternion: THREE.Quaternion }> = [];
-    targetInstance.traverse((node: any) => {
-      saved.push({ node, position: node.position.clone(), quaternion: node.quaternion.clone() });
-      if (node.defaultPosition) node.position.copy(node.defaultPosition);
-      if (node.restLocalQuaternion) node.quaternion.copy(node.restLocalQuaternion);
-    });
-    targetInstance.updateMatrixWorld(true);
-    const support = () => Math.min(...feet.map(foot => foot.getWorldPosition(new THREE.Vector3()).y));
-    const restSupport = support();
-    const mixer = new THREE.AnimationMixer(targetInstance);
-    try {
-      mixer.clipAction(result).play(); mixer.setTime(0); targetInstance.updateMatrixWorld(true);
-      const correction = new THREE.Vector3(0, restSupport - support(), 0)
-        .applyMatrix3(new THREE.Matrix3().setFromMatrix4(hips.parent!.matrixWorld).invert());
-      const position = tracks.find(track => track.name === `${hips.name}.position`)!;
-      for (let index = 0; index < position.values.length; index += 3) {
-        new THREE.Vector3().fromArray(position.values, index).add(correction).toArray(position.values, index);
-      }
-    } finally {
-      mixer.stopAllAction(); mixer.uncacheRoot(targetInstance);
-      saved.forEach(({ node, position, quaternion }) => { node.position.copy(position); node.quaternion.copy(quaternion); });
-      targetInstance.updateMatrixWorld(true);
-    }
-  }
   // H2 uses its constrained motors and mesh sole bounds, without humanoid toe joints.
   if (supportBone === 'ToeBase' && Object.prototype.hasOwnProperty.call(ANIMATION_WALK_SPEEDS, rawClip.name) && !rawClip.name.includes('run')) {
     return groundWalkClip(targetInstance, result);

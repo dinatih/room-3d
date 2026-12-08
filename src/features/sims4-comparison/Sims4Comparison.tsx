@@ -9,7 +9,7 @@ import { CharacterRuntimeProvider } from '../scene/character/CharacterRuntimePro
 import type { PreviewOutfit, PreviewPlayback } from '../scene/character/characterTypes';
 import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationContext';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
-import { WALKER_ANIM_OPTIONS } from '../scene/animOptions';
+import { getAnimationDef } from '../scene/animations/animationResolver';
 import {
   CHARACTERS,
   LARA_ASTRA,
@@ -62,7 +62,7 @@ import {
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
 } from './sims4Types';
-import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../lara-outfit-comparison/modelClothing';
+import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../scene/character/modelClothing';
 import './sims4Comparison.css';
 
 const SIMS4_TIMELINE_FPS = 30;
@@ -74,18 +74,7 @@ const DOUBLE_BED_SIDE_CM = 38.6;
 const DOUBLE_BED_PILLOW_Z_CM = -96.3;
 
 const COMPARE_CHARACTER_IDS = [
-  'native',
-  ...STYLIZED_LARA_CHARACTERS.map((c) => c.id),
-  'xbot',
-  'ybot',
-  'mannequin',
-  LARA_ASTRA.id,
-  LARA_GEMINI_4_NEON_XHIGHT_MKA.id,
-  'lucia',
-  'david',
-  'alex',
-  'james',
-  'ivy',
+  'native', 'mannequin', ...STYLIZED_LARA_CHARACTERS.map(character => character.id), LARA_ASTRA.id,
 ] as const;
 
 const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
@@ -104,7 +93,6 @@ const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
 
 const MAKEHUMAN_CARDS: readonly { id: string; label: string; badge: string; model: CharacterConfig }[] = [
   { id: 'mha-astra', label: LARA_ASTRA.name, badge: 'MakeHuman', model: LARA_ASTRA },
-  { id: 'mha-gemini', label: LARA_GEMINI_4_NEON_XHIGHT_MKA.name, badge: 'MakeHuman', model: LARA_GEMINI_4_NEON_XHIGHT_MKA },
 ];
 
 const ANGLE_PRESETS: readonly [string, number][] = [
@@ -761,9 +749,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
     const mapped = sims4ClipToProjectAnimId(name);
-    if (WALKER_ANIM_OPTIONS.some((o) => o.value === mapped)) {
-      setProjectAnim(mapped);
-    }
+    setProjectAnim(getAnimationDef(mapped) ? mapped : getSims4CacheMixamoPath(name, true));
   }, []);
 
   const handleSelectCatalogClip = useCallback((clip: Sims4CatalogClip) => {
@@ -775,6 +761,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     projectTimeRef.current = 0;
     setProjectAnim(getSims4CacheMixamoPath(clip.name, true));
   }, []);
+
+  const requestedClip = useRef(new URLSearchParams(window.location.search).get('clip'));
+  useEffect(() => {
+    const key = requestedClip.current;
+    if (!key || catalogState.loading) return;
+    const clip = catalogState.clips.find(candidate => sims4CatalogClipKey(candidate) === key)
+      ?? importedClips.find(candidate => sims4CatalogClipKey(candidate) === key);
+    if (!clip) return;
+    requestedClip.current = null;
+    setSourceMode('catalog');
+    handleSelectCatalogClip(clip);
+  }, [catalogState.clips, catalogState.loading, importedClips, handleSelectCatalogClip]);
 
   const handleDuoSelect = useCallback((loop: Sims4DuoLoop) => {
     handleSelectCatalogClip(loop.x);
@@ -1192,9 +1190,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
           <a className="btn btn-sm btn-outline-primary" href={duoPage ? "/sims4-comparison.html" : "/sims4-duo-comparison.html"}>
             {duoPage ? 'Comparer par clip' : 'Comparer les duos'}
           </a>
-          <a className="btn btn-sm btn-outline-primary" href="/lara-outfit-comparison.html?models=1">
-            Comparer modèles Lara
-          </a>
           <a className="btn btn-sm btn-outline-secondary" href="/">
             <i className="bi bi-arrow-left me-1" aria-hidden="true" />
             Retour au studio
@@ -1463,7 +1458,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
               <label className="form-check-label d-inline-flex align-items-center gap-2 small">
                 <input type="checkbox" className="form-check-input m-0" checked={showExtraCards}
                   onChange={event => setShowExtraCards(event.target.checked)} />
-                Cartes supplémentaires (Gemini Mixamo, Curvy, Maigre, Fit, Petite)
+                Silhouettes Sims 4 supplémentaires
               </label>
 
               <div className="d-flex flex-wrap align-items-center gap-3 small pt-1 border-top">
@@ -1754,7 +1749,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 objectScale={isBedDuo || importedScene ? 100 : (projectChar.height / restHeightCm) * 100}
               />
             </ComparisonCard>
-            {MAKEHUMAN_CARDS.filter(card => showExtraCards || card.model.id === LARA_ASTRA.id).map((card) => (
+            {MAKEHUMAN_CARDS.map((card) => (
               <ComparisonCard
                 key={card.id}
                 title={card.label}

@@ -5,21 +5,19 @@ import { HDRI_LIST, type HdriResolution } from '@features/scene/hdriConfig';
 import type { GroundType, LayerState } from './sidepanel/types';
 import { PanelPopover } from './sidepanel/PanelPopover';
 import { WeatherControls, useWeather, WEATHER_PERIOD, WEATHER_PHASES } from './Weather';
-import { advanceToTime, useLaraLifeStore } from './ai/laraLifeStore';
+import { advanceToTime, useSimulationTime, lifeClock, LIFE_SPEEDS } from './simulationTime';
 import { cameraState } from './cameraState';
-import { isLifeCharacter, lifeClock, LIFE_SPEEDS } from './ai/laraLife';
-import { HOME_ROOMS, HOME_TASKS, roomDirt, type HomeTask } from './ai/lifeHousekeeping';
 import { TOOLBAR_BUTTON_CLASS } from './toolbarStyles';
 
 export function LifeSpeedButton({ className = 'btn btn-sm btn-outline-dark py-0 px-2 text-nowrap small' }: { className?: string }) {
-  const speed = useLaraLifeStore(state => state.speed);
+  const speed = useSimulationTime(state => state.speed);
   return (
     <button
       type="button"
       className={className}
       aria-label="Vitesse de la colocation"
       title="Accélérer la vie de la colocation : ×1, ×3, ×10"
-      onClick={() => useLaraLifeStore.setState({ speed: LIFE_SPEEDS[(LIFE_SPEEDS.indexOf(speed) + 1) % LIFE_SPEEDS.length] })}
+      onClick={() => useSimulationTime.setState({ speed: LIFE_SPEEDS[(LIFE_SPEEDS.indexOf(speed) + 1) % LIFE_SPEEDS.length] })}
     >
       <i className="bi bi-fast-forward-fill me-1" aria-hidden="true" />×{speed}
     </button>
@@ -54,22 +52,7 @@ export function EnvironmentButton({ hideUI = false }: { hideUI?: boolean }) {
   const setGroundType = useSceneStore(state => state.setGroundType);
   const currentGroundType = layers.groundType ?? 'bermuda';
 
-  // Système de vie : heure simulée & besoin environnement (sélecteurs fins pour éviter les re-rendus inutiles)
-  const activeCharacterId = useSceneStore(state => state.activeCharacterId);
-  const selectedCharacterId = isLifeCharacter(activeCharacterId) ? activeCharacterId : 'native';
-  const elapsedSeconds = useLaraLifeStore(state => state.characters[selectedCharacterId]?.elapsedSeconds ?? 0);
-  const selectedRoom = useLaraLifeStore(state => state.characters[selectedCharacterId]?.room ?? 'living');
-  const cleanlinessInfo = useLaraLifeStore(state => {
-    const h = state.home;
-    const dirt = roomDirt(h, selectedRoom);
-    const details = (Object.keys(HOME_TASKS) as HomeTask[])
-      .filter(key => HOME_TASKS[key].room === selectedRoom)
-      .map(key => `${HOME_TASKS[key].label} : ${Math.round(h[key])} %`).join(' · ');
-    return `${Math.round(dirt)}|${details}`;
-  });
-  const sepIdx = cleanlinessInfo.indexOf('|');
-  const envNeed = Number(cleanlinessInfo.slice(0, sepIdx));
-  const cleanliness = `${HOME_ROOMS[selectedRoom]} · 0 % = propre. ${cleanlinessInfo.slice(sepIdx + 1)}`;
+  const elapsedSeconds = useSimulationTime(state => state.minute);
   const clock = lifeClock(elapsedSeconds);
   const hourFloat = simulatedHour();
   const currentPhase = WEATHER_PHASES[Math.floor(elapsedSeconds / WEATHER_PERIOD) % WEATHER_PHASES.length];
@@ -151,17 +134,6 @@ export function EnvironmentButton({ hideUI = false }: { hideUI?: boolean }) {
             <span>24h</span>
           </div>
 
-          {/* Jauge Environnement du système de vie */}
-          <div className="d-flex align-items-center justify-content-between gap-2 mt-2 pt-2 border-top" title={cleanliness}>
-            <span className="small text-muted text-nowrap">Environnement :</span>
-            <div className="progress flex-grow-1" style={{ height: '7px' }}>
-              <div
-                className={`progress-bar ${envNeed > 70 ? 'bg-danger' : envNeed > 40 ? 'bg-warning' : 'bg-success'}`}
-                style={{ width: `${Math.min(100, Math.max(0, envNeed))}%` }}
-              />
-            </div>
-            <span className="small fw-semibold text-end" style={{ width: '36px' }}>{Math.round(envNeed)}%</span>
-          </div>
         </div>
 
         {/* 2. Contrôles de météo */}

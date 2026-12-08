@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { MAX_SIMS_FRAME_DELTA } from './character/simsProfiles';
-import { advanceSimulationClock, simulationClock } from './ai/laraLifeStore';
+import { advanceSimulationClock, simulationClock } from './simulationTime';
 import { cameraState } from './cameraState';
 import { isAppIdle } from './idleState';
 

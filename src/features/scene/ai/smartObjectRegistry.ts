@@ -3,9 +3,8 @@ import { SmartObjectDef, SmartObjectCategory, AgentInstruction, ResolvedSmartObj
 import { OccupancyManager } from './occupancyManager';
 import { getObjectTransform } from '../objectTransforms';
 import { DUO_ANIMATIONS, getAllDuoAnimationIds } from '../animations/duoAnimations';
-import { INTERX_DUO_ANIMATIONS } from '../animations/interxManifest';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
-import { BATH_WEST_WALL, BATH_EAST_WALL, BATH_NORTH_WALL, CORRIDOR_NORTH_WALL, KITCHEN_WEST_WALL, DiagWall, ROOM_D, ROOM_W, pNorth } from '../wallData';
+import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, pNorth } from '../wallData';
 import { TOILET_HINGE_DURATION } from '../items/toiletAnimation';
 import { TOILET_BOWL_CENTER, TOILET_D } from '../items/Toilet';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
@@ -14,7 +13,6 @@ import { FRIDGE_DOOR_DURATION, FRIDGE_CRISPER_DURATION } from '../items/Fridge';
 import { DRONA_CATCHALL_POSITION } from '../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../items/dronaStorage';
-import { getAnimationDef } from '../animations/animationResolver';
 import { positionState } from '../positionState';
 import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, BED_FRAME_LENGTH } from '../furniturePositions';
 import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../items/bathroomStorage';
@@ -23,7 +21,6 @@ import { BATHTUB } from '../bathtubData';
 import { TV_POSITION } from '../tvData';
 import { EXTERIOR_GROUND } from '../environmentData';
 
-import { HOME_TASKS, type HomeRoom } from './lifeHousekeeping';
 
 export const CLOSET_DOOR_DURATION = 0.8;
 
@@ -37,30 +34,14 @@ const SHOWER_APPROACH: [number, number, number] = [
 
 // At 90°, p2 starts in the chest-bench; date_bearhug's walk crosses the fence and garden furniture.
 const INYEONG_CHA_DUO_IDS = ['slow_dance', 'eye_to_eye', 'farewell_kiss', 'kiss_man_woman', 'kiss', 'pop_dance', 'energetic_dance'];
-const INTERX_MASSAGE_DUO_IDS = INTERX_DUO_ANIMATIONS.filter(duo => duo.tags?.some(tag => tag.startsWith('massage-'))).map(duo => duo.id);
-const INTERX_AFFECTION_DUO_IDS = INTERX_DUO_ANIMATIONS.filter(duo => duo.tags?.some(tag => [
-  'hug', 'kiss-on-cheek', 'pat-on-cheek', 'touch-head', 'imitate',
-  'massage-shoulder', 'carry-back', 'posing', 'pat-on-back',
-].includes(tag))).map(duo => duo.id);
-
 /**
  * SMART_OBJECTS — Registre des objets intelligents avec affordances (Sims-like).
  * Chaque meuble déclare ses slots d'interaction, ses animations, ses positions et ses orientations.
  */
-const diagonalZ = (x: number) => DiagWall.A.z + (x - DiagWall.A.x) * DiagWall.slope;
-const bathX = (BATH_WEST_WALL + BATH_EAST_WALL) / 2, corridorX = (BATH_EAST_WALL + ROOM_W) / 2;
-const floorCenters: Record<HomeRoom, [number, number, number]> = {
-  living: [ROOM_W / 2, 0, ROOM_D / 2], bathroom: [bathX, 0, (BATH_NORTH_WALL + diagonalZ(bathX)) / 2],
-  corridor: [corridorX, 0, (CORRIDOR_NORTH_WALL + diagonalZ(corridorX)) / 2], garden: BATHTUB.position,
-};
 const BED_SEAT_EDGE = (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2;
 const BED_SEAT_TRANSITIONS = { entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' };
 
 export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
-  ...Object.fromEntries(Object.values(HOME_TASKS).filter(task => task.slotId === 'sweep').map(task => [task.objectId, {
-    id: task.objectId, name: task.label, category: 'hygiene', position: floorCenters[task.room],
-    slots: [{ slotId: task.slotId, name: task.label, animationsRandom: ['sweeping-floor', 'cmu-sweep-floor-alt'] }],
-  }])),
   'tv-view': {
     id: 'tv-view', name: 'Regarder la télé', category: 'appliance',
     exclusiveGroup: 'desk-tv-standing',
@@ -985,9 +966,9 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'interx-random',
       name: 'Jouer un duo Inter-X aléatoire',
       isDuo: true,
-      duoPool: INTERX_AFFECTION_DUO_IDS,
+      duoPool: [],
       duoCount: 1,
-    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoPool: INTERX_MASSAGE_DUO_IDS, duoCount: 1 }],
+    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoPool: [], duoCount: 1 }],
   },
   'interx-affection-sequence-point': {
     id: 'interx-affection-sequence-point',
@@ -998,7 +979,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'interx-random-10',
       name: 'Enchaîner 10 duos Inter-X aléatoires',
       isDuo: true,
-      duoPool: INTERX_AFFECTION_DUO_IDS,
+      duoPool: [],
       duoCount: 10,
     }],
   },
@@ -1012,9 +993,9 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'interx-random',
       name: 'Jouer un duo Inter-X aléatoire',
       isDuo: true,
-      duoPool: INTERX_AFFECTION_DUO_IDS,
+      duoPool: [],
       duoCount: 1,
-    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoPool: INTERX_MASSAGE_DUO_IDS, duoCount: 1 }],
+    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoPool: [], duoCount: 1 }],
   },
   'inyeong-cha-hugs-point': {
     id: 'inyeong-cha-hugs-point',
@@ -1289,7 +1270,7 @@ export function buildSmartObjectInstructionSequence(
       baseInstruction,
       {
         type: 'WAIT', smartObjectId: obj.id, slotId: slot.slotId,
-        animation: 'crouch-to-stand', duration: getAnimationDef('crouch-to-stand')!.duration,
+        animation: 'crouch-to-stand', duration: 3.4,
         rotY: slot.rotY,
       },
       {

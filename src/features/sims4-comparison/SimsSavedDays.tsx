@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { lifeClock } from '../scene/ai/laraLife';
+import { lifeClock } from '../scene/simulationTime';
 import { SIMS_DAY_MINUTES } from '../scene/character/simsDayReport';
 import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
 import { SimsDayComparison, SimsDayReport } from './SimsDayReport';

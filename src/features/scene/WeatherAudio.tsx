@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { roofHeightAt } from './building/roofData';
 import { useWeather } from './Weather';
 import { windGust } from './WindPlant';
-import { simulationClock } from './ai/laraLifeStore';
+import { simulationClock } from './simulationTime';
 import { isAppIdle, useAppIdle } from './idleState';
 
 export function WeatherAudio() {

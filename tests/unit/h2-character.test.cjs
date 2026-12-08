@@ -96,7 +96,7 @@ it('anime le H2 avec ses 31 moteurs URDF, face au déplacement (+Z), sans dépla
   const sourceLoader = new GLTFLoader();
   sourceLoader.setDRACOLoader({ preload() {} });
   sourceLoader.register(() => ({ name: 'SkeletonOnly', loadMesh: () => Promise.resolve(new THREE.Group()) }));
-  const bytes = fs.readFileSync('public/animations/mixamo/anim_walking.glb');
+  const bytes = fs.readFileSync('public/animations/sims4/sims4-walk-default.glb');
   const source = await sourceLoader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   source.animations[0].name = 'walking';
   const clip = retargetClip(source.animations[0], scene, source.scene);
@@ -117,7 +117,7 @@ it('anime le H2 avec ses 31 moteurs URDF, face au déplacement (+Z), sans dépla
     scene.updateMatrixWorld(true);
     scene.traverse(node => assert(node.matrixWorld.elements.every(Number.isFinite)));
     assert(new THREE.Vector3().fromArray(head.userData.lookUp).transformDirection(head.matrixWorld).y > 0.8, 'la marche reste debout');
-    assert(new THREE.Vector3().fromArray(head.userData.lookForward).transformDirection(head.matrixWorld).z > 0.8, 'la marche Mixamo fait face au déplacement (+Z)');
+    assert(new THREE.Vector3().fromArray(head.userData.lookForward).transformDirection(head.matrixWorld).z > 0.8, 'la marche Sims 4 fait face au déplacement (+Z)');
     for (const motor of motors) {
       assert(motor.position.equals(motor.defaultPosition), `${motor.name}: pivot URDF fixe`);
       const delta = motor.restLocalQuaternion.clone().invert().multiply(motor.quaternion);
@@ -128,9 +128,9 @@ it('anime le H2 avec ses 31 moteurs URDF, face au déplacement (+Z), sans dépla
       assert([-1, 0, 1].some(turn => angle + turn * 2 * Math.PI >= lower - 1e-6 && angle + turn * 2 * Math.PI <= upper + 1e-6), `${motor.name}: limites respectées`);
     }
   }
-  const idleBytes = fs.readFileSync('public/animations/miley/miley_armature_idle01_f.glb');
+  const idleBytes = fs.readFileSync('public/animations/sims4/sims4-idle-standing.glb');
   const idleSource = await sourceLoader.parseAsync(idleBytes.buffer.slice(idleBytes.byteOffset, idleBytes.byteOffset + idleBytes.byteLength), '');
-  idleSource.animations[0].name = 'miley-armature-idle01-f';
+  idleSource.animations[0].name = 'sims4-idle-standing';
   mixer.stopAllAction();
   const idle = retargetClip(idleSource.animations[0], scene, idleSource.scene);
   mixer.clipAction(idle).setLoop(THREE.LoopOnce, 1).play().clampWhenFinished = true;
@@ -138,40 +138,7 @@ it('anime le H2 avec ses 31 moteurs URDF, face au déplacement (+Z), sans dépla
     mixer.setTime(seconds);
     scene.updateMatrixWorld(true);
     const direction = new THREE.Vector3().fromArray(head.userData.lookForward).transformDirection(head.matrixWorld);
-    assert(direction.z > 0.8, 'le repos Miley conserve le même avant (+Z) que la marche Mixamo');
+    assert(direction.z > 0.8, 'le repos Miley conserve le même avant (+Z) que la marche Sims 4');
   }
-  const { ANIMATION_DEFINITIONS } = require('../../src/features/scene/animations/animationRegistry.ts');
-  const contactDef = ANIMATION_DEFINITIONS.find(animation => animation.id === 'snake-hip-hop-dance');
-  const contactBytes = fs.readFileSync(`public/${contactDef.path}`);
-  const contactSource = await sourceLoader.parseAsync(contactBytes.buffer.slice(contactBytes.byteOffset, contactBytes.byteOffset + contactBytes.byteLength), '');
-  assert(contactSource.scene.userData.footContacts.length > 0);
-  contactSource.animations[0].name = contactDef.id;
-  const contactClip = retargetClip(contactSource.animations[0], restoreAnimationRig(structuredClone(captureAnimationRig(scene))), contactSource.scene, contactDef.rootMotionSpace);
-  assert(contactClip.tracks.every(track => Array.from(track.values).every(Number.isFinite)), 'Authored human contacts must remain playable on the H2 motor rig');
   t.diagnostic(`H2 : ${height.toFixed(2)} cm, rayon ${profile.radius.toFixed(2)} cm, marche ${speed.toFixed(2)} cm/s`);
-});
-
-it('retargete un duo assis InterX sur le H2 sans articulations d’orteils, après transfert au worker', async () => {
-  const { INTERX_MANIFEST, INTERX_ANIMATION_DEFINITIONS } = require('../../src/features/scene/animations/interxManifest.ts');
-  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-  const loader = new GLTFLoader();
-  loader.setDRACOLoader({ preload() {} });
-  loader.register(() => ({ name: 'SkeletonOnly', loadMesh: () => Promise.resolve(new THREE.Group()) }));
-  const read = file => {
-    const bytes = fs.readFileSync(`public/${file}`);
-    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-  };
-  const { scene } = await read('items/unitree-h2/unitree-h2.glb');
-  scene.scale.setScalar(100);
-  const duo = INTERX_MANIFEST.duos.find(duo => duo.tags.includes('seated-front'));
-  for (const person of ['p1', 'p2']) {
-    const definition = INTERX_ANIMATION_DEFINITIONS.find(clip => clip.id === `${duo.id}-${person}`);
-    const source = await read(definition.path.replace(/^\//, ''));
-    source.animations[0].name = definition.id;
-    const clip = retargetClip(source.animations[0], restoreAnimationRig(structuredClone(captureAnimationRig(scene))),
-      restoreAnimationRig(structuredClone(captureAnimationRig(source.scene))), definition.rootMotionSpace);
-    assert.equal(clip.tracks.length, 33);
-    assert.equal(clip.duration, source.animations[0].duration);
-    assert(clip.tracks.every(track => [...track.values].every(Number.isFinite)));
-  }
 });

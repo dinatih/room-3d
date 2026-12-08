@@ -13,7 +13,6 @@ import { MergedStaticGroup } from '../Building';
 import { positionState } from '@features/scene/positionState';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 import { PositionTransition } from '../utils/PositionTransition';
-import { mountBedRoutine } from '../ai/bedRoutine';
 import { bedDaytimePositions, bedLayoutBlock } from '../ai/bedLayout';
 import { appLog } from '@features/ui/AppConsole';
 
@@ -140,7 +139,6 @@ export function Beds() {
   const [restoredPositions, setRestoredPositions] = useState<Record<string, number>>();
   const appliedPositions = useRef(restoredPositions);
 
-  useEffect(mountBedRoutine, []);
 
   useEffect(() => {
     const handler = (e: Event) => {

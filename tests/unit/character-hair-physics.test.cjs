@@ -35,53 +35,6 @@ async function loadRig(path) {
   return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 }
 
-test('la tresse native se stabilise sur une image fixe de la pose lean et se fige en pause', async () => {
-  const [{ scene }, source] = await Promise.all([
-    loadRig('public/characters/lara/lara_native.glb'),
-    loadRig('public/animations/fab/injured/lean-on-wall-rest.glb'),
-  ]);
-  scene.scale.setScalar(100);
-  const hairBones = [];
-  scene.updateMatrixWorld(true);
-  scene.traverse(node => {
-    node.defaultPosition = node.position.clone();
-    node.restLocalQuaternion = node.quaternion.clone();
-    node.restWorldQuaternion = node.getWorldQuaternion(new THREE.Quaternion());
-    if (node.isBone && /hair.*ponytail/.test(node.name)) hairBones.push(node);
-  });
-  const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
-  const findBone = name => scene.getObjectByName(resolveTargetBoneName(scene, name));
-  const physics = createPhysics();
-  const chain = buildHairChain(hairBones);
-  physics.hairChainRef.current = chain;
-  assert.equal(chain.length, 6);
-  assert.ok(chain.at(-1).length < 2 * chain.at(-2).length);
-  physics.initPhysicsBones({
-    bones: {
-      head: findBone('Head'), hips: findBone('Hips'), spine2: findBone('Spine2'),
-      lShoulder: findBone('LeftShoulder'), rShoulder: findBone('RightShoulder'), breastBones: [],
-    },
-    backpacks: [{ mesh: { visible: true } }],
-  });
-
-  const clip = retargetClip(source.animations[0], scene, source.scene);
-  const mixer = new THREE.AnimationMixer(scene);
-  const action = mixer.clipAction(clip).play();
-  action.time = 41 / 30;
-  mixer.update(0);
-  const context = { haircut: 'original', clockElapsedTime: action.time, targetAnim: 'fab-injured-lean-on-wall-rest' };
-
-  for (let frame = 0; frame < 600; frame++) physics.updatePhysics(1 / 60, context, scene);
-  const settled = chain.map(node => node.bone.quaternion.clone());
-  for (let frame = 0; frame < 60; frame++) {
-    physics.updatePhysics(frame % 2 === 0 ? 1 / 120 : 1 / 40, context, scene);
-    chain.forEach((node, index) => assert.ok(node.bone.quaternion.angleTo(settled[index]) < 1e-4));
-  }
-
-  for (let frame = 0; frame < 60; frame++) physics.updatePhysics(0, context, scene);
-  chain.forEach((node, index) => assert.ok(node.bone.quaternion.angleTo(settled[index]) < 1e-4));
-});
-
 test('la perruque respecte son échelle, répond au mouvement et retrouve sa forme si la physique est coupée', () => {
   const physics = createPhysics();
   const scene = new THREE.Group();

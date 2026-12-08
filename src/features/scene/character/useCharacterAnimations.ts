@@ -63,7 +63,7 @@ export interface UseCharacterAnimationsProps {
   animations?: THREE.AnimationClip[];
   sittingScene?: THREE.Group;
   invalidate: () => void;
-  onRelease: (animationId: string) => void;
+  onRelease?: (animationId: string) => void;
 }
 
 export function useCharacterAnimations({
@@ -98,7 +98,7 @@ export function useCharacterAnimations({
       mixer.uncacheAction(action.getClip());
       if (actionsRef.current[id] && actionsRef.current[id] !== action) continue;
       for (const key in actionsRef.current) if (actionsRef.current[key] === action) delete actionsRef.current[key];
-      onRelease(id);
+      onRelease?.(id);
       const def = getAnimationDef(id);
       libraryRef.current!.discard(def?.path ?? resolveAnimationPath(id), id, def?.rootMotionSpace);
     }
@@ -233,11 +233,6 @@ export function useCharacterAnimations({
     failedLoadsRef.current.clear();
 
     // Pré-chargement automatique de la pose idle et des animations de chute
-    loadAndPlayClip('idle');
-    loadAndPlayClip('sad-idle');
-    loadAndPlayClip(ANIMATION_LOADING_IDLE);
-    loadAndPlayClip('falling');
-    loadAndPlayClip('falling-idle');
 
     return () => {
       library.release();

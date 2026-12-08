@@ -14,11 +14,9 @@ export interface CameraZoomDetail {
 export type CameraTarget =
   | CameraSubjectId
   | 'studio'
-  | 'charactersGrid'
   | 'inventoryObjectGrid'
   | 'dog'
-  | 'plane'
-  | 'bird';
+  | 'plane';
 
 export type OrbitMouseMode = 'rotate' | 'translate';
 

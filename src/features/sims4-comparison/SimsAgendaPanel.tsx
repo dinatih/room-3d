@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { simulationClock } from '../scene/ai/laraLifeStore';
-import { lifeClock } from '../scene/ai/laraLife';
+import { simulationClock, lifeClock } from '../scene/simulationTime';
 import { canEditAppointment, simsAppointmentMinute, type SimsAppointment, type SimsAppointmentInput } from '../scene/character/simsAgenda';
 import { SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 

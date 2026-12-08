@@ -163,7 +163,6 @@ export function parseUrlCameraTarget(): CameraTarget | null {
   const subject = resolveCameraSubject(raw);
   if (subject) return subject;
   if (raw === 'studio' || raw === 'plane') return raw;
-  if (raw === 'charactersgrid') return 'charactersGrid';
   if (raw === 'inventoryobjectgrid') return 'inventoryObjectGrid';
   throw new Error(`Cible caméra inconnue : ${raw}`);
 }
@@ -236,12 +235,12 @@ export function updateUrlCameraProjection(projection: CameraProjection) {
 
 /**
  * Analyse l'URL pour détecter le mode caméra initial :
- *  - FPV par défaut, vue Studio avec sims4=1
+ *  - Vue Studio par défaut
  *  - fpv=subject et follow=subject sélectionnent aussi la cible
  *  - Orbit pour une cible statique ou un angle de position
  */
 export function parseUrlCameraMode(): CameraMode {
-  if (typeof window === 'undefined') return 'fpv';
+  if (typeof window === 'undefined') return 'orbit';
   const posParsed = parseUrlCameraPos();
 
   const params = getUrlParams();
@@ -259,7 +258,7 @@ export function parseUrlCameraMode(): CameraMode {
 
   if (isSimsCameraSubject(target)) return 'follow';
   if ((target && !resolveCameraSubject(target)) || posParsed?.type === 'angle' || parseUrlCameraProjection() === 'ortho' || parseUrlCameraMovement() === 'orbit') return 'orbit';
-  if (!target && params.get('sims4') === '1') return 'orbit';
+  if (!target) return 'orbit';
   return 'fpv';
 }
 
@@ -275,7 +274,7 @@ export function updateUrlCameraMode(mode: CameraMode, target: CameraTarget | nul
     else params.delete('target');
     if (mode === 'fpv') {
       for (const key of ['cameraPos', 'cameraElevation', 'projection', 'cameraMovement']) params.delete(key);
-      if (value && (!subject || isSimsCameraSubject(subject))) params.set('fpv', '1');
+      if (!subject || isSimsCameraSubject(subject) || subject === 'character') params.set('fpv', '1');
     } else if (mode === 'follow') params.set('follow', '1');
     else {
       if (!value) params.set('target', 'studio');

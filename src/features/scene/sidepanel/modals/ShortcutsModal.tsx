@@ -50,7 +50,6 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <R label="Basculer Ortho / Perspective" keys={['O', 'P']} />
               <R label="Inventaire Personnages (direct)" keys={['Alt+P']} />
               <R label="Sélecteur d'animations (toggle)" keys={['A']} />
-              <R label="Sélecteur animations Duo (toggle)" keys={['Z']} />
               <R label="Debug gabarits PNJ + trajets et obstacles (toggle)" keys={['J']} />
               <R label="Basculer Rotation / Translation" keys={['R', 'T']} />
               <R label="Vue Orbit perspective par défaut (Nord-Ouest)" keys={['Alt+O', '[', '{']} />
@@ -59,21 +58,13 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <R label={<>Ambiance HDRI aléatoire <i className="bi bi-shuffle" aria-hidden="true" /></>} keys={['5']} />
               <R label={<><i className="bi bi-chat-dots me-1" aria-hidden="true" />Bulle de pensées (toggle)</>} keys={['6']} />
               <R label="Minimap 2D (toggle)"        keys={['M', '9']} />
-              <R label={<><i className="bi bi-heart-pulse-fill me-1 text-danger" aria-hidden="true" />Vie du personnage actif (ouvrir/fermer)</>} keys={['N']} />
+              <R label={<><i className="bi bi-heart-pulse-fill me-1 text-danger" aria-hidden="true" />Panneau du foyer Sims 4</>} keys={['N']} />
               <R label="Performances & Stats (toggle)" keys={['H']} />
               <R label="Masquer toute l'UI (Vue clean)" keys={['0']} />
               <R label="Console de logs (toggle)"   keys={['B']} />
               <R label="Vue du dessus"               keys={['Alt+T']} />
               <R label="Vue top-down suivi perso (toggle)" keys={['Y']} />
               <R label="Avion en papier (toggle)"   keys={['Alt+V']} />
-              <R label="Grille de personnages (toggle)"       keys={['G']} />
-              <R label="Enlever le haut (toggle)"   keys={['Alt+Z']} />
-              <R label="Enlever le bas (toggle)"    keys={['Alt+C']} />
-              <R label="Déshabiller les Lara (toggle)" keys={['Alt+X']} />
-              <R label="Haut bikini (toggle)"       keys={['Shift+Z']} />
-              <R label="Bas bikini (toggle)"        keys={['Shift+C']} />
-              <R label="Haut et bas bikini (toggle)" keys={['Shift+X']} />
-              <R label={<>Outfit Lara aléatoire <i className="bi bi-shuffle" aria-hidden="true" /></>} keys={['Alt+R']} />
               <R label="Miroirs HD (toggle)"        keys={['Alt+G']} />
               {LAYER_SHORTCUTS.map(entry => (
                 <R
@@ -85,7 +76,6 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
                 />
               ))}
               <R label="Quitter follow / top-down / ortho" keys={['Échap']} />
-              <R label="Changer de personnage"      keys={['L']} />
             </div>
 
             <div>
@@ -93,14 +83,6 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <R label="Face / Dos / Gauche / Droite" keys={['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4']} />
               <R label="Dessus / Dessous"         keys={['Alt+5', 'Alt+6']} />
               <R label="ISO Sud-Est / Sud-Ouest"  keys={['Alt+7', 'Alt+8']} />
-              <Section title="Grille de personnages (pavé numérique)" />
-              <R label="Vue Ortho Face / Dos"      keys={['Num 1', 'Ctrl+Num 1']} />
-              <R label="Vue Ortho Gauche / Droite" keys={['Ctrl+Num 3', 'Num 3']} />
-              <R label="Vue Ortho Dessus / Dessous" keys={['Num 7', 'Ctrl+Num 7']} />
-              <R label="Bascule Ortho / Persp 3D"  keys={['Num 5']} />
-            </div>
-
-            <div>
               <Section title="Avion (mode vol)" />
               <R label="Décoller (pré-vol)"         keys={['Espace', 'C']} />
               <R label="Changer de vue"             keys={['C']} />
@@ -117,8 +99,6 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               <p className="small text-body-secondary mb-1">Les touches du clavier et la croix virtuelle utilisent le même contrôle. Le choix est conservé dans l’URL.</p>
               <R label="Basculer contrôle clavier : personnage / caméra" keys={['?']} />
               <R label="Caméra · Studio / Caméra · PNJ : tourner et incliner" keys={['↑↓←→']} />
-              <R label="Déplacer · PNJ : avancer / reculer" keys={['↑', '↓']} />
-              <R label="Déplacer · PNJ : tourner le personnage" keys={['←', '→']} />
               <Section title="Vue libre — commandes supplémentaires" />
               <R label="Orbiter autour"             keys={['Shift + ↑↓←→']} />
               <R label="Zoomer / dézoomer"          keys={['Ctrl + ↑↓', 'PageUp/Down']} />

@@ -9,17 +9,13 @@ import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } fr
 import { INVENTORY, CATEGORIES, STORAGE_SPACES, WIG_SOURCES, getWigSource, type InventoryItem, type StorageSpace } from './inventoryData';
 import { InventoryPreview } from './InventoryPreview';
 import { ModelFileStats } from './ModelFileStats';
-import { InventorySmartActions, getInventorySmartObjects, type SmartActionPreviewRequest } from './InventorySmartActions';
+import { getInventorySmartObjects } from './InventorySmartActions';
 import { SpatialZonePreview, SpatialZoneAiToggle } from './SpatialZonePreview';
 import { SpatialZoneManager, SpatialZone } from '@features/scene/ai/SpatialZone';
-import { DUO_ANIMATIONS } from '@features/scene/animations/duoAnimations';
-import { LaraLifePanel } from '@features/scene/sidepanel/sections/LaraLifePanel';
-import { isLifeCharacter } from '@features/scene/ai/laraLife';
 import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
-import { AnimationStudioView } from './AnimationStudioView';
 import { DevAnnotationPanel } from './DevAnnotationPanel';
 import { useItemAnnotations, ANNOTATION_STATUSES } from './useItemAnnotations';
 import { InventoryLinkButton } from './InventoryLinkButton';
@@ -89,12 +85,9 @@ function AnimalVisibility({ id }: { id: string }) {
   return <SceneVisibilityToggle visible={visible} onToggle={() => toggle(id)} />;
 }
 
-function ItemDetailContent({ item, wigColor, wigBustVariant, initialSmartAction }: { item: PreviewTarget; wigColor?: string; wigBustVariant?: string; initialSmartAction?: SmartActionPreviewRequest }) {
+function ItemDetailContent({ item, wigColor, wigBustVariant }: { item: PreviewTarget; wigColor?: string; wigBustVariant?: string }) {
   if (!item) return null;
 
-  const requestedAction = initialSmartAction && getInventorySmartObjects(item.id).some(object => object.id === initialSmartAction.objectId) ? initialSmartAction : undefined;
-  const [smartAction, setSmartAction] = useState(requestedAction);
-  useEffect(() => setSmartAction(requestedAction), [requestedAction]);
   const [glbStats, setGlbStats] = useState<{ fileSize?: number; triangles: number; drawCalls: number; glbPath?: string } | null>(null);
 
   const handleGlbStats = useCallback((s: { fileSize?: number; triangles: number; drawCalls: number; glbPath?: string } | null) => {
@@ -223,14 +216,12 @@ function ItemDetailContent({ item, wigColor, wigBustVariant, initialSmartAction 
 
   return (
     <div className="d-flex flex-column w-100">
-      <InventorySmartActions itemId={item.id} request={smartAction} onPreview={setSmartAction} />
       {/* 3D Preview Canvas / Photo Gallery as Hero (Ratio Carré) */}
       <div className="w-100 position-relative">
         <InventoryPreview
           item={item as any}
           height="100%"
           hideFooter={true}
-          smartAction={smartAction}
           externalHairColor={!isStorage && (item as InventoryItem).category === 'wigs' ? (wigColor || undefined) : undefined}
           externalLaraVariant={!isStorage && (item as InventoryItem).category === 'wigs' ? (wigBustVariant || 'native') : undefined}
           onGlbStats={handleGlbStats}
@@ -279,11 +270,6 @@ function ItemDetailContent({ item, wigColor, wigBustVariant, initialSmartAction 
             </span>
           )}
         </div>
-
-        {!isStorage && (item as InventoryItem).category === 'characters' && (
-          isLifeCharacter(item.id) ? <LaraLifePanel characterId={item.id} />
-            : <p className="small text-muted">Ce personnage ne participe pas au système de vie.</p>
-        )}
 
         <div className="row g-2 mb-3">
           <div className="col-6">
@@ -491,12 +477,8 @@ export function Inventory({
       ?? (['all', 'storage', 'actionnable'].includes(initialCategory) ? STORAGE_SPACES.find(i => i.id === id) : null) ?? null;
   };
   const [selected, setSelectedState] = useState<PreviewTarget>(resolveInitialTarget);
-  const [smartActionTarget, setSmartActionTarget] = useState<SmartActionPreviewRequest>();
-  const [animationTarget, setAnimationTarget] = useState<import('@features/ui/AppConsole').AppLogAnimationRef>();
   const [missingTarget, setMissingTarget] = useState(() => initialUrl.target?.type === 'item' && !resolveInitialTarget());
   const setSelected = (target: PreviewTarget, category = activeCat) => {
-    setSmartActionTarget(undefined);
-    setAnimationTarget(undefined);
     if (target && 'category' in target && !['all', 'actionnable', 'glbs'].includes(category)) {
       category = target.category;
       setActiveCatState(category);
@@ -583,9 +565,6 @@ export function Inventory({
     const applyTarget = (detail: import('@features/ui/AppConsole').OpenInventoryTargetDetail) => {
       import('@features/ui/AppConsole').then(({ consumePendingInventoryTarget }) => consumePendingInventoryTarget());
       if (detail.type === 'animation') {
-        setAnimationTarget(detail.animation);
-        updateUrlInventory(true, 'animations', { type: 'animation', id: detail.animation.id,
-          mode: detail.animation.mode ?? (DUO_ANIMATIONS.some(animation => animation.id === detail.animation.id) ? 'duo' : 'solo') });
         setMissingTarget(false);
         setActiveCatState('animations');
         return;
@@ -598,12 +577,6 @@ export function Inventory({
           const category = found instanceof SpatialZone ? 'spaces' : !('category' in found) ? 'storage' : 'all';
           setActiveCatState(category);
           setSelected(found, category);
-          const slotId = detail.object.slotId?.replace(/:role[AB]$/, '');
-          const object = getInventorySmartObjects(found.id).find(object => object.id === detail.object.id);
-          if (slotId && object?.slots.some(slot => slot.slotId === slotId && !slot.isDuo)) {
-            setSmartActionTarget({ objectId: object.id, slotId, characterId: detail.object.actorId ?? CHARACTERS[0].id,
-              animation: detail.object.animationId, runId: performance.now(), playing: true });
-          }
           setShowMobileModal(isMobile);
           requestAnimationFrame(() => {
             const rowEl = tableContainerRef.current?.querySelector(`div[data-item-id="${found.id}"]`);
@@ -890,7 +863,10 @@ function normalizeSearchStr(str: string): string {
         {/* CONTENU PRINCIPAL */}
         {missingTarget ? <div className="p-4" role="alert">Fiche introuvable. <button className="btn btn-sm btn-outline-secondary" onClick={() => setActiveCat(activeCat)}>Revenir à la catégorie</button></div> : activeCat === 'animations' ? (
           <div className="d-flex flex-grow-1 overflow-hidden" style={{ userSelect: isResizing ? 'none' : undefined }}>
-            <AnimationStudioView initialTarget={parseUrlInventory().target} externalTarget={animationTarget} isMobile={isMobile} listWidth={listWidth} onResizeStart={handleResizeStart} />
+            <div className="p-3">
+              <a className="btn btn-primary" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">Ouvrir le catalogue Sims 4</a>
+              <a className="btn btn-outline-primary ms-2" href="/sims4-duo-comparison.html" target="_blank" rel="noopener noreferrer">Explorer les duos</a>
+            </div>
           </div>
         ) : (
           <div className="d-flex flex-grow-1 overflow-hidden" style={{ userSelect: isResizing ? 'none' : undefined }}>
@@ -1155,7 +1131,7 @@ function normalizeSearchStr(str: string): string {
                 <p className="small mb-0">Sélectionnez un item<br />pour afficher son détail</p>
               </div>
             ) : (
-              visible && !isMobile && <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} initialSmartAction={smartActionTarget} />
+              visible && !isMobile && <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} />
             )}
           </div>
         </div>
@@ -1173,7 +1149,7 @@ function normalizeSearchStr(str: string): string {
                 <button type="button" className="btn-close" aria-label="Close" onClick={() => setShowMobileModal(false)}></button>
               </div>
               <div className="modal-body p-0 pb-5" style={{ overflowY: 'auto' }}>
-                <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} initialSmartAction={smartActionTarget} />
+                <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} />
               </div>
               <div className="modal-footer glass-card position-absolute bottom-0 start-0 end-0 p-2">
                 <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowMobileModal(false)}>Fermer</button>

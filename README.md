@@ -2,7 +2,7 @@
 
 > **TL;DR** — Visualisation 3D en temps réel de mon appartement, construite depuis zéro (~300 commits). Démarré comme un prototype LEGO en fichier unique, évolué vers ES Modules + Three.js, puis migré vers React Three Fiber. Projet personnel et portfolio technique documenté commit par commit.
 
-→ **[Demo live](https://dinatih.github.io/room-3d/)**
+→ **[Studio local](http://localhost:5173/)**
 
 ---
 
@@ -173,6 +173,11 @@ npm run dev        # http://localhost:5173
 npm run build      # build de production dans dist/
 npm run visualize  # lance repo-visualizer localement
 ```
+
+Le Studio ouvre le foyer Sims 4 dès le démarrage. La touche **N** affiche ou masque son panneau. Le menu **Outils & Actions** et l’onglet **Animations** de l’inventaire donnent accès au comparateur.
+
+Le serveur Vite fournit les ressources du foyer via le pipeline Sims 4 local. Pour préparer l’installation et le cache, voir le [guide du pipeline](scripts/sims4_pipeline/README.md). La publication automatique sur GitHub Pages est suspendue tant que le lot statique du foyer est indisponible.
+
 
 ---
 

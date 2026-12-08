@@ -103,14 +103,9 @@ import { Linky }                                      from '@features/scene/item
 import { Scooter, SCOOTER_STEERING_ANGLE }              from '@features/scene/items/Scooter';
 import { LaserDistanceMaster }                        from '@features/scene/items/LaserDistanceMaster';
 import { ElectricRacket }                             from '@features/scene/items/ElectricRacket';
-import { CharacterGroup }                               from '@features/scene/character';
-import { CHARACTERS }                                 from '@features/scene/characterConfig';
 import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
 import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes';
-import { resolveAnimationId } from '@features/scene/animations/animationResolver';
-import { Goldfish } from '@features/scene/items/Goldfish';
-import { RobinBird }                                  from '@features/scene/items/RobinBird';
 import { BlackHornetDrone }                            from '@features/scene/items/BlackHornetDrone';
 import { RingDroneCam }                               from '@features/scene/items/RingDroneCam';
 import { BirdFeeder }                                 from '@features/scene/items/BirdFeeder';
@@ -259,32 +254,11 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'cuisine-stack':          CuisineGroup,
 };
 
-CHARACTERS.forEach(char => {
-  SCENE_REGISTRY[char.id] = function DynamicPreview({ actionState, onSize }: SceneItemProps) {
-    return (
-      <>
-        <CharacterGroup
-          isPreview
-          previewCharacterId={char.id}
-          isPaused={actionState?.isPaused}
-          characterAnim={actionState?.characterAnim}
-          duoAnimDef={actionState?.duoAnimDef}
-          duoPartnerId={actionState?.duoPartnerId}
-          previewHaircut={actionState?.previewHaircut}
-          previewHairColor={actionState?.previewHairColor}
-        />
-        {!actionState?.duoAnimDef && resolveAnimationId(actionState?.characterAnim || 'idle') === 'ff-dancewithdog' &&
-          <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim="al_CAS_idle_stand_x" onSize={onSize} />}
-      </>
-    );
-  };
-});
-
 SCENE_REGISTRY['ushiro'] = function UshiroPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsDogActor agentId="shiba" path={USHIRO_ALRIG_GLB_PATH} height={40} isPreview previewAnim={actionState.characterAnim} onSize={onSize} />;
 };
 for (const [id, Model] of [
-  ['robin-bird', RobinBird], ['black-hornet-drone', BlackHornetDrone],
+  ['black-hornet-drone', BlackHornetDrone],
   ['ring-drone-cam', RingDroneCam],
 ] as const) {
   SCENE_REGISTRY[id] = function AnimatedPreview({ actionState, onSize }: SceneItemProps) {
@@ -293,17 +267,6 @@ for (const [id, Model] of [
 }
 SCENE_REGISTRY['shiba-inu'] = SCENE_REGISTRY['ushiro'];
 SCENE_REGISTRY['ulotte-bowl'] = DogBowl;
-
-SCENE_REGISTRY['jikin-goldfish'] = function GoldfishPreview({ actionState, onSize }: SceneItemProps) {
-  return <Goldfish isPreview previewAnim={actionState?.characterAnim || 'idle'} onSize={onSize} />;
-};
-
-SCENE_REGISTRY['tosakin-goldfish'] = function TosakinPreview({ actionState, onSize }: SceneItemProps) {
-  return <Goldfish species="tosakin" isPreview previewAnim={actionState?.characterAnim || 'idle'} onSize={onSize} />;
-};
-SCENE_REGISTRY['comet-goldfish'] = function CometPreview({ actionState, onSize }: SceneItemProps) {
-  return <Goldfish species="comet" isPreview previewAnim={actionState?.characterAnim || 'idle'} onSize={onSize} />;
-};
 
 function AnimatedBustGroup({
   children,

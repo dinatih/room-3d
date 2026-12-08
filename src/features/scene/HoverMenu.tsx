@@ -1,4 +1,3 @@
-import { isLaundryAction } from './ai/laundry';
 /**
  * HoverMenu.tsx
  *
@@ -11,13 +10,7 @@ import * as THREE   from 'three';
 import { hoverState } from '@features/scene/hoverState';
 import { useSceneStore, getSceneActionValue, resolveStoreKey } from '@features/scene/store/useSceneStore';
 import { cameraState } from '@features/scene/cameraState';
-import { appLog } from '@features/ui/AppConsole';
 import { LAYER_NEIGHBORS, LAYER_LIDAR } from '@config';
-import { getSmartObject } from './ai/smartObjectRegistry';
-import { duoSessionManager } from './ai/duoSessionManager';
-import { resolveNavigation } from './ai/navigation/navigationScope';
-import { OccupancyManager } from './ai/occupancyManager';
-import { AUTONOMOUS_NPC_IDS, findCharacter, isCharacterVisibleInMode } from './characterConfig';
 
 import { getActionDef, getActionLabel, type ActionDef } from './objectActionRegistry';
 import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
@@ -36,7 +29,8 @@ function isReservationAction(id: string) {
 
 export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
   return haViewOnly ? actionIds.filter(isDomoticHoverAction)
-    : actionIds.filter(id => showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::')));
+    : actionIds.filter(id => !id.startsWith('smart-object:::') && !id.startsWith('select-character-')
+      && (showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::'))));
 }
 
 function resolveAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): { label: string; actionIds: string[] } | null {
@@ -502,7 +496,6 @@ function injectPulse() {
   document.head.appendChild(s);
 }
 
-const ASSIGNMENT_NOTICE_DURATION_MS = 4000;
 
 export function HoverOverlay({ simsReservations, simsActions }: {
   simsReservations?: SimsReservations;
@@ -511,14 +504,6 @@ export function HoverOverlay({ simsReservations, simsActions }: {
   const ha = useHomeAssistant();
   const dotRef = React.useRef<HTMLDivElement>(null);
   
-  const [assignment, setAssignment] = useState<{ characterId: string; actionName: string } | null>(null);
-
-  useEffect(() => {
-    if (!assignment) return;
-    const timeout = window.setTimeout(() => setAssignment(null), ASSIGNMENT_NOTICE_DURATION_MS);
-    return () => window.clearTimeout(timeout);
-  }, [assignment]);
-
   // S'abonne aux changements d'états du mobilier pour re-rendre les labels réactifs (ex: Ouvrir/Fermer)
   useSceneStore(state => state.furniture);
   useSceneStore(state => state.extraStates);
@@ -619,15 +604,6 @@ export function HoverOverlay({ simsReservations, simsActions }: {
         }}
       />
 
-      <div role="status" className="position-fixed top-0 start-50 translate-middle-x mt-3 pe-none z-3">
-        {assignment && (
-          <div className="bg-dark text-light border border-warning rounded-pill shadow px-3 py-2 small">
-            <strong>{findCharacter(assignment.characterId)?.name ?? assignment.characterId}</strong>
-            {' · '}{assignment.actionName}
-          </div>
-        )}
-      </div>
-
       {/* ── Modal épinglé au clic ── */}
       {showModal && (lockedActions.length > 0 || reservationActions.length > 0) && (
         <div
@@ -693,120 +669,8 @@ export function HoverOverlay({ simsReservations, simsActions }: {
                 key={i}
                 disabled={isHomeAssistantControlDisabled(resolveStoreKey(action.id).name, ha)}
                 className="btn btn-sm btn-outline-warning py-0 px-2 fw-semibold"
-                onClick={async () => {
-                  if (action.id.startsWith('select-character-')) {
-                    const targetCharacterId = action.id.replace('select-character-', '');
-                    useSceneStore.getState().setActiveCharacterId(targetCharacterId);
-                    appLog(targetCharacterId, `🎯 Personnage actif défini : ${state.lockedLabel}`, {
-                      category: 'system',
-                      action: 'active_character_set',
-                      actors: [targetCharacterId],
-                    });
-                  } else if (action.id.startsWith('smart-object:::')) {
-                    const [, objectId, slotId] = action.id.split(':::');
-                    const obj = getSmartObject(objectId);
-                    const slot = obj?.slots.find(s => s.slotId === slotId);
-                    const targetPos = slot?.approachOffset ?? slot?.offset ?? obj?.position ?? [0, 0, 0];
-
-                    if (slot?.isDuo) {
-                      const activeId = useSceneStore.getState().activeCharacterId;
-                      const leaderId = (activeId && activeId !== 'shiba' && activeId !== 'robin')
-                        ? activeId
-                        : undefined;
-
-                      const duoResult = await resolveNavigation(() => duoSessionManager.startDuoSession(
-                        objectId,
-                        slotId,
-                        leaderId
-                      ));
-                      // Le leader (Rôle A) doit être invité explicitement depuis le HoverMenu
-                      // (startDuoOnSmartObject ne dispatche plus d'event vers lui)
-                      if (duoResult) {
-                        document.dispatchEvent(new CustomEvent('npc-invite-duo', {
-                          detail: {
-                            targetId: duoResult.targetA,
-                            fromId: 'HoverMenu',
-                            objectId,
-                            slotId,
-                            forceRole: 'roleA',
-                            targetPos: duoResult.posA,
-                            targetRotY: duoResult.rotA,
-                          }
-                        }));
-                      }
-                    } else {
-                      const targetSlot = slotId || obj?.slots[0]?.slotId || 'default';
-                      if (OccupancyManager.isSlotOccupied(objectId, targetSlot)) {
-                        const occupant = OccupancyManager.getOccupant(objectId, targetSlot);
-                        appLog('system', `⚠️ ${obj?.name ?? objectId} est déjà occupé${occupant ? ` (${occupant})` : ''}`, {
-                          category: 'object',
-                          action: 'slot_occupied',
-                          object: { id: objectId, label: obj?.name, slotId },
-                        });
-                        hoverState.locked = false;
-                        hoverState.touchActive = false;
-                        hoverState.onUpdate?.();
-                        return;
-                      }
-
-                      // Trouver le personnage le plus proche (en excluant les animaux et les PNJs masqués)
-                      let closestCharId: string | null = null;
-                      let minDistance = Infinity;
-
-                      const store = useSceneStore.getState();
-                      const laraCount = store.layers.laraCount;
-                      const extraChars = store.layers.extraCharacters ?? false;
-                      const activeCharacterId = store.activeCharacterId;
-                      const activeExtraIds = store.activeExtraIds;
-                      const activeMainIds = store.activeMainIds;
-
-                      const candidateIds = Object.keys(cameraState.positions).filter(
-                        (charId) =>
-                          charId !== 'shiba' &&
-                          charId !== 'robin' && (!isLaundryAction(objectId, slotId) || AUTONOMOUS_NPC_IDS.has(charId)) && OccupancyManager.canUseObject(objectId, charId) &&
-                          (isCharacterVisibleInMode(charId, laraCount, activeCharacterId, extraChars, activeExtraIds, activeMainIds) ||
-                            charId === activeCharacterId)
-                      );
-
-                      for (const charId of candidateIds) {
-                        const pos = cameraState.positions[charId];
-                        if (!pos) continue;
-                        const dist = Math.hypot(pos.x - targetPos[0], pos.z - targetPos[2]);
-                        if (dist < minDistance) {
-                          minDistance = dist;
-                          closestCharId = charId;
-                        }
-                      }
-
-                      if (closestCharId) {
-                        store.setActiveCharacterId(closestCharId);
-                        setAssignment({ characterId: closestCharId, actionName: slot?.name ?? obj?.name ?? objectId });
-                        appLog(closestCharId, `🤖 Ordre SmartObject: ${closestCharId} assigné à ${obj?.name ?? objectId} (${slot?.name ?? slotId})`, {
-                          category: 'object',
-                          action: 'smartobject_assign',
-                          actors: [closestCharId],
-                          object: { id: objectId, label: obj?.name, slotId },
-                        });
-                        document.dispatchEvent(
-                          new CustomEvent('agent-force-smartobject', {
-                            detail: {
-                              targetId: closestCharId,
-                              objectId,
-                              slotId,
-                            },
-                          })
-                        );
-                      } else {
-                        appLog('system', `⚠️ Aucun personnage actif trouvé pour interagir avec ${objectId}`, {
-                          category: 'object',
-                          action: 'no_actor_available',
-                          object: { id: objectId, label: obj?.name, slotId },
-                        });
-                      }
-                    }
-                  } else {
-                    useSceneStore.getState().triggerAction(action.id, undefined, 'user');
-                  }
+                onClick={() => {
+                  useSceneStore.getState().triggerAction(action.id, undefined, 'user');
                   hoverState.locked      = false;
                   hoverState.touchActive = false;
                   hoverState.onUpdate?.();

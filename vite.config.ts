@@ -7,7 +7,6 @@ import pkg from './package.json' with { type: 'json' };
 import { devLogPlugin } from './scripts/dev-log-plugin.ts';
 import { renderServicePlugin } from './scripts/render-service-plugin.ts';
 
-import { animationCutPlugin } from './scripts/animation-cut-plugin.ts';
 import { sims4AnimationPlugin } from './scripts/sims4-animation-plugin.ts';
 
 const commitHash = (() => {
@@ -43,7 +42,7 @@ const publicSubdirIndexPlugin = (): Plugin => {
 };
 
 export default defineConfig({
-  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), animationCutPlugin(), sims4AnimationPlugin()],
+  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), sims4AnimationPlugin()],
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -79,7 +78,6 @@ export default defineConfig({
         inventory: path.resolve(import.meta.dirname, 'index.html'),
         laraLuciaCoiffure: path.resolve(import.meta.dirname, 'lara-lucia-coiffure/index.html'),
         laraLuciaStyles: path.resolve(import.meta.dirname, 'lara-lucia-styles/index.html'),
-        laraOutfitComparison: path.resolve(import.meta.dirname, 'lara-outfit-comparison.html'),
         dogComparison: path.resolve(import.meta.dirname, 'dog-comparison.html'),
         sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
         sims4DuoAstra: path.resolve(import.meta.dirname, 'sims4-duo-astra.html'),

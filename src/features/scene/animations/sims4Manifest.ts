@@ -4,6 +4,7 @@ import type { AnimationDefinition } from './animationRegistry';
 export const SIMS4_ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   {
     "id": "sims4-idle-standing",
+    "aliases": ["idle"],
     "path": "animations/sims4/sims4-idle-standing.glb",
     "category": "poses_idles",
     "label": "Sims 4 · Attente debout (CAS Idle)",

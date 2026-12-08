@@ -1,6 +1,6 @@
 import { getPosition, getMoonPosition, getMoonIllumination, type Position } from 'suncalc';
 import { Color, MathUtils, Vector3 } from 'three';
-import { simulationClock } from './ai/laraLifeStore';
+import { simulationClock } from './simulationTime';
 
 const LAT = Number(import.meta.env.VITE_STUDIO_LAT ?? 48.828);
 const LNG = Number(import.meta.env.VITE_STUDIO_LNG ?? 2.376);

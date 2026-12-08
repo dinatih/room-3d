@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
-import { getSims4CacheMixamoPath, type Sims4CatalogClip } from './sims4Types';
+import { sims4CatalogClipKey } from './sims4Types';
 
 export interface Sims4CatalogModalProps {
-  onSelectClip: (clip: Sims4CatalogClip, mixamoPath: string) => void;
   onClose: () => void;
 }
 
-export function Sims4CatalogModal({ onSelectClip, onClose }: Sims4CatalogModalProps) {
+export function Sims4CatalogModal({ onClose }: Sims4CatalogModalProps) {
   const [activeClip, setActiveClip] = useState<string | null>(null);
 
   return (
@@ -34,8 +33,10 @@ export function Sims4CatalogModal({ onSelectClip, onClose }: Sims4CatalogModalPr
         compact
         activeClipKey={activeClip}
         onSelectClip={(clip) => {
-          setActiveClip(clip.name);
-          onSelectClip(clip, getSims4CacheMixamoPath(clip.name));
+          const key = sims4CatalogClipKey(clip);
+          setActiveClip(key);
+          window.open(`/sims4-comparison.html?${new URLSearchParams({ clip: key })}`, '_blank', 'noopener,noreferrer');
+          onClose();
         }}
       />
     </div>

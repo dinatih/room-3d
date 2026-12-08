@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { restoreSimulationClock, simulationClock, useLaraLifeStore } from '../ai/laraLifeStore';
+import { restoreSimulationClock, simulationClock, useSimulationTime } from '../simulationTime';
 import { cameraState } from '../cameraState';
 import { resetAppIdle } from '../idleState';
 import { setSimsTrialWeather } from '../Weather';
@@ -8,7 +8,7 @@ import { collectSimsDayReport, SIMS_REPORT_SPEED, type SimsDayReportData } from 
 import { captureSimsDay, readSimsNamedSaves, restoreSimsDay, storeSimsNamedSaves,
   type SimsDayServices, type SimsNamedSave, type SimsSavedDay } from './simsNamedSaves';
 
-type Speed = ReturnType<typeof useLaraLifeStore.getState>['speed'];
+type Speed = ReturnType<typeof useSimulationTime.getState>['speed'];
 type Run = ReturnType<typeof collectSimsDayReport>;
 type Job =
   | { kind: 'save'; name: string }
@@ -19,8 +19,8 @@ type Swap = { day: SimsSavedDay; weather?: 'dry' | 'rain'; ready: () => void };
 type Comparison = { name: string; dry: SimsDayReportData; rain: SimsDayReportData };
 
 const storage = () => window.localStorage;
-const clockSpeed = () => useLaraLifeStore.getState().speed;
-const setSpeed = (speed: Speed) => useLaraLifeStore.setState({ speed });
+const clockSpeed = () => useSimulationTime.getState().speed;
+const setSpeed = (speed: Speed) => useSimulationTime.setState({ speed });
 const startRun = () => collectSimsDayReport(simulationClock.minutes, simulationClock.seekRevision);
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
 

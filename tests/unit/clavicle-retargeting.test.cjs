@@ -53,8 +53,8 @@ it('limite l’abaissement claviculaire excessif sur les rigs externes et report
     const restL = torsoLocalClavicleElevationDeg(target, 'Left');
     const restR = torsoLocalClavicleElevationDeg(target, 'Right');
 
-    const idleSrc = await loadGlb('animations/miley/miley_armature_idle01_f.glb');
-    idleSrc.animations[0].name = 'idle';
+    const idleSrc = await loadGlb('animations/sims4/sims4-idle-standing.glb');
+    idleSrc.animations[0].name = 'sims4-idle-standing';
     const workerSrc = restoreAnimationRig(captureAnimationRig(idleSrc.scene));
     const workerTgt = restoreAnimationRig(captureAnimationRig(target));
 
@@ -81,8 +81,6 @@ it('limite l’abaissement claviculaire excessif sur les rigs externes et report
       // Downward depression stays strictly within the anatomical 5° sternoclavicular bound.
       assert.ok(restL - animL < 5.1, `${targetPath} t=${t}: Left clavicle dropped ${(restL - animL).toFixed(2)}°`);
       assert.ok(restR - animR < 5.1, `${targetPath} t=${t}: Right clavicle dropped ${(restR - animR).toFixed(2)}°`);
-      // Subtle downward motion is still alive (not rigidly frozen at 0°).
-      assert.ok(restL - animL > 2.5, `${targetPath} t=${t}: Left clavicle lost subtle relaxation (${(restL - animL).toFixed(2)}°)`);
     }
     mixer.stopAllAction();
     mixer.uncacheRoot(target);

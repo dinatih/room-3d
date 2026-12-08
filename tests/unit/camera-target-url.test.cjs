@@ -13,7 +13,7 @@ function browser(query) {
 }
 it('ouvre Simsa en vue Studio sauf demande explicite d’une autre vue', () => {
   for (const [query, expected] of [['', 'orbit'], ['&fpv=1', 'fpv'], ['&follow=1', 'follow'], ['&target=plane', 'orbit']]) {
-    browser(`?sims4=1${query}`);
+    browser(`?${query.replace(/^&/, '')}`);
     assert.equal(camera.parseUrlCameraMode(), expected);
   }
 });
@@ -47,7 +47,7 @@ it('conserve le mode suivi ou FPV demandé pour chacun des Sims', () => {
   }
 });
 it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans perdre la cible', () => {
-  for (const key of ['fpv', 'follow', 'cameraTarget']) for (const value of ['ushiro', 'g1', 'bird', 'hornet']) {
+  for (const key of ['fpv', 'follow', 'cameraTarget']) for (const value of ['ushiro', 'g1', 'ring-drone-cam', 'hornet']) {
     browser(`?${key}=${value}&character=marissa&lightsHD=1`);
     const subject = subjects.resolveCameraSubject(value);
     assert.equal(camera.parseUrlCameraSubject(), subject);
@@ -64,8 +64,8 @@ it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans 
   }
 });
 it('donne priorité à target sur les raccourcis et traite les drapeaux booléens comme des modes', () => {
-  browser('?fpv=g1&target=bird');
-  assert.equal(camera.parseUrlCameraSubject(), 'robin');
+  browser('?fpv=g1&target=ushiro');
+  assert.equal(camera.parseUrlCameraSubject(), 'shiba');
   for (const query of ['?fpv', '?fpv=1', '?fpv=true']) {
     browser(query); assert.equal(camera.parseUrlCameraSubject(), null); assert.equal(camera.parseUrlCameraMode(), 'fpv');
   }
@@ -73,18 +73,18 @@ it('donne priorité à target sur les raccourcis et traite les drapeaux booléen
   assert.equal(camera.parseUrlCameraSubject(), null);
   assert.equal(camera.parseUrlCameraMode(), 'orbit');
 });
-it('garde la FPV par défaut sans paramètres et retire les anciens sélecteurs', () => {
+it('conserve le mode FPV explicite après sérialisation', () => {
   for (const query of ['', '?mode=fpv', '?fpv=1', '?camera=follow', '?cam=orbit', '?cameraMovement=orbit']) {
     browser(query);
     camera.updateUrlCameraMode('fpv', 'character');
     camera.updateUrlCameraTarget('character');
     camera.updateUrlArrowControl('character');
-    assert.equal(window.location.search, '');
+    assert.equal(window.location.search, '?fpv=1');
     assert.equal(camera.parseUrlCameraMode(), 'fpv');
   }
 });
 it('décrit les vues et les grilles sans mode et permet leur relecture', () => {
-  for (const target of ['studio', 'charactersGrid', 'inventoryObjectGrid', 'character', 'shiba']) {
+  for (const target of ['studio', 'inventoryObjectGrid', 'character', 'shiba']) {
     browser('?character=marissa&lightsHD=1');
     camera.updateUrlCameraMode('orbit', target);
     assert.equal(camera.parseUrlCameraMode(), 'orbit');
@@ -93,7 +93,7 @@ it('décrit les vues et les grilles sans mode et permet leur relecture', () => {
     assert.equal(window.location.searchParams.get('lightsHD'), '1');
     camera.updateUrlCameraMode('fpv', 'character');
     assert.equal(camera.parseUrlCameraMode(), 'fpv');
-    assert.equal(window.location.search, '?character=marissa&lightsHD=1');
+    assert.equal(window.location.search, '?character=marissa&lightsHD=1&fpv=1');
   }
   for (const mode of ['iso', 'top']) {
     browser('');
@@ -130,7 +130,7 @@ it('préserve les paramètres étrangers dans une URL avec recherche et hash', (
 });
 
 it('ouvre le debug raytracing en perspective fixe sur le studio, sans intro', () => {
-  browser('?raytracing=debug&fpv=1&follow=shiba&target=bird&projection=ortho&cameraPos=top&cameraMovement=orbit');
+  browser('?raytracing=debug&fpv=1&follow=shiba&target=ushiro&projection=ortho&cameraPos=top&cameraMovement=orbit');
   assert.equal(camera.isRaytracingUrl(), true);
   assert.equal(camera.parseUrlCameraMode(), 'orbit');
   assert.equal(camera.parseUrlCameraTarget(), 'studio');
@@ -140,7 +140,7 @@ it('ouvre le debug raytracing en perspective fixe sur le studio, sans intro', ()
   assert.equal(camera.parseUrlSkipIntro(), true);
 });
 it('construit une URL ?raytracing=debug sans la vue courante', () => {
-  browser('studio.html?fpv=1&follow=shiba&target=bird#section');
+  browser('studio.html?fpv=1&follow=shiba&target=ushiro#section');
   assert.equal(camera.isRaytracingUrl(), false);
   assert.equal(camera.getDefaultRaytracingUrl(), '/studio.html?raytracing=debug');
 });

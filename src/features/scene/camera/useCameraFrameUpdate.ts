@@ -111,8 +111,8 @@ export function useCameraFrameUpdate({
     }
     const store = useSceneStore.getState();
     const k = keys.current;
-    const movesCharacter = (store.arrowControl === 'character') && !store.layers.characterGrid && !cameraState.animalTarget;
-    const characterArrow = (key: string) => !store.layers.characterGrid && !cameraState.animalTarget && (k.has('character:' + key) || (movesCharacter && k.has(key)));
+    const movesCharacter = (store.arrowControl === 'character') && !cameraState.animalTarget;
+    const characterArrow = (key: string) => !cameraState.animalTarget && (k.has('character:' + key) || (movesCharacter && k.has(key)));
     const cameraArrow = (key: string) => k.has('camera:' + key) || (!movesCharacter && k.has(key));
     const hasCameraArrow = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(cameraArrow);
     const manualMove = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(characterArrow);
