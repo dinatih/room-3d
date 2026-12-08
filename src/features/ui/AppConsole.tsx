@@ -5,7 +5,7 @@
  * Utilise le composant Group (glass-card accordion) pour l'harmonie visuelle
  * avec les autres composants (Minimap, DevTools).
  */
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CHARACTERS, findCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { getDebugPreset } from '@features/scene/store/debugPresets';
@@ -118,6 +118,34 @@ const LOG_CATEGORY_LABELS: Record<AppLogCategory, string> = {
 let _logCounter = 0;
 export const APP_LOG_HISTORY: AppLogEntry[] = [];
 const MAX_LOGS = 1_000;
+const LOG_ROWS_PER_GROUP = 64;
+const EMPTY_LOG_SNAPSHOT: AppLogEntry[] = [];
+let logSnapshot = EMPTY_LOG_SNAPSHOT;
+
+function getLogSnapshot() {
+  if (logSnapshot[logSnapshot.length - 1] !== APP_LOG_HISTORY[APP_LOG_HISTORY.length - 1]) {
+    logSnapshot = APP_LOG_HISTORY.slice();
+  }
+  return logSnapshot;
+}
+
+const getEmptyLogSnapshot = () => EMPTY_LOG_SNAPSHOT;
+const subscribeWhileHidden = () => () => {};
+
+function subscribeToLogs(listener: () => void) {
+  let frame: number | undefined;
+  const scheduleUpdate = () => {
+    frame ??= requestAnimationFrame(() => {
+      frame = undefined;
+      listener();
+    });
+  };
+  document.addEventListener('app-log', scheduleUpdate);
+  return () => {
+    document.removeEventListener('app-log', scheduleUpdate);
+    if (frame !== undefined) cancelAnimationFrame(frame);
+  };
+}
 
 function inferLogCategory(tag: string, meta?: AppLogMetadata): AppLogCategory {
   if (meta?.category) return meta.category;
@@ -196,6 +224,134 @@ function useUrlPanelToggle(key: 'minimap' | 'perfGraph') {
   return [visible, setVisible] as const;
 }
 
+interface ConsoleLogRowOptions {
+  filteredActorId: string | undefined;
+  onSelectCharacter: (id: string) => void;
+}
+
+const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSelectCharacter }: ConsoleLogRowOptions & {
+  entry: AppLogEntry;
+}) {
+  const tagParts = entry.tag.split('+').map(part => part.trim());
+  const isSoloActiveTag = tagParts.length === 1 && tagParts[0].toLowerCase() === filteredActorId;
+  return (
+    <div
+      className="app-console__row d-flex align-items-baseline gap-1 px-1 py-0.5 text-break lh-sm flex-shrink-0 flex-wrap"
+    >
+      <span
+        className="font-monospace flex-shrink-0 user-select-none text-muted small"
+        style={{ fontSize: '10px' }}
+      >
+        {formatTime(entry.timestamp)}
+      </span>
+      {!isSoloActiveTag && (
+        <span className="d-inline-flex align-items-center gap-0.5 flex-shrink-0">
+          {entry.tag.toLowerCase() === 'system' ? (
+            <span
+              className="badge py-0 px-1 font-monospace"
+              style={{ backgroundColor: `${getTagColor('system')}18`, color: getTagColor('system'), border: `1px solid ${getTagColor('system')}40`, fontSize: '10px' }}
+            >
+              <><i className="bi bi-gear-fill me-1" aria-hidden="true" />sys</>
+            </span>
+          ) : tagParts.map((part, i) => {
+            const ch = findCharacter(part);
+            const partColor = ch?.color ?? getTagColor(part);
+            const Tag = ch ? 'button' : 'span';
+            return (
+              <span key={i}>
+                {i > 0 && <span className="text-muted mx-0.5" style={{ fontSize: '8px' }}>+</span>}
+                <Tag
+                  type={ch ? 'button' : undefined}
+                  onClick={ch ? () => onSelectCharacter(ch.id) : undefined}
+                  title={ch ? `Activer ${ch.name} et afficher ses logs` : undefined}
+                  className="badge py-0 px-1 font-monospace"
+                  style={{ backgroundColor: `${partColor}18`, color: partColor, border: `1px solid ${partColor}40`, fontSize: '10px' }}
+                >
+                  {ch ? `${ch.emoji} ${ch.name}` : part}
+                </Tag>
+              </span>
+            );
+          })}
+        </span>
+      )}
+      <span className="badge bg-light text-secondary border py-0 px-1 font-monospace flex-shrink-0">
+        {LOG_CATEGORY_LABELS[entry.category]}
+      </span>
+      {entry.action && (
+        <span className="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle py-0 px-1 font-monospace flex-shrink-0">
+          {entry.action}
+        </span>
+      )}
+      <span className="text-dark fw-normal">{entry.message}</span>
+      {entry.object && (
+        <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+          <span
+            className="user-select-all font-monospace bg-body-secondary text-dark border rounded px-1"
+            title={entry.object.label ? `Objet : ${entry.object.label}` : `Objet ID : ${entry.object.id}`}
+          >
+            {entry.object.id}{entry.object.slotId ? `:${entry.object.slotId}` : ''}
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary py-0 px-1 lh-1"
+            onClick={(e) => {
+              e.stopPropagation();
+              openInventoryTarget({
+                type: 'object',
+                object: { ...entry.object!, actorId: entry.object!.actorId ?? entry.actors[0] },
+              });
+            }}
+            title={`Ouvrir l'objet "${entry.object.label ?? entry.object.id}" dans l'Inventaire`}
+            aria-label={`Ouvrir l'objet ${entry.object.id} dans l'inventaire`}
+          >
+            <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+          </button>
+        </span>
+      )}
+      {entry.animation && (
+        <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+          <span
+            className="user-select-all font-monospace bg-body-secondary text-dark border rounded px-1"
+            title={entry.animation.label ? `Animation : ${entry.animation.label}` : `Animation ID : ${entry.animation.id}`}
+          >
+            {entry.animation.id}
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-danger py-0 px-1 lh-1"
+            onClick={(e) => {
+              e.stopPropagation();
+              openInventoryTarget({
+                type: 'animation',
+                animation: {
+                  ...entry.animation!,
+                  actorId: entry.animation!.actorId ?? entry.actors[0],
+                  partnerId: entry.animation!.partnerId ?? entry.actors[1],
+                },
+              });
+            }}
+            title={`Ouvrir l'animation "${entry.animation.label ?? entry.animation.id}" dans Inventaire > Animations`}
+            aria-label={`Ouvrir l'animation ${entry.animation.id} dans Inventaire > Animations`}
+          >
+            <i className="bi bi-film" aria-hidden="true" />
+          </button>
+        </span>
+      )}
+    </div>
+  );
+});
+
+const ConsoleLogGroup = memo(function ConsoleLogGroup({ entries, filteredActorId, onSelectCharacter }: ConsoleLogRowOptions & {
+  entries: AppLogEntry[];
+}) {
+  return entries.map(entry => (
+    <ConsoleLogRow key={entry.id} entry={entry} filteredActorId={filteredActorId} onSelectCharacter={onSelectCharacter} />
+  ));
+}, (previous, next) => previous.filteredActorId === next.filteredActorId
+  && previous.onSelectCharacter === next.onSelectCharacter
+  && previous.entries.length === next.entries.length
+  && previous.entries.every((entry, index) => entry === next.entries[index]));
+
 // ── Composant ──────────────────────────────────────────────────────────────
 export function AppConsole({
   logActor,
@@ -221,8 +377,10 @@ export function AppConsole({
   const logActorLabel = logActor?.label ?? activeChar?.name ?? activeCharacterId;
   const isIdle = useAppIdle();
 
-  const [logs, setLogs] = useState<AppLogEntry[]>(() => [...APP_LOG_HISTORY]);
   const [open, setOpen] = useState(false);
+  const consoleVisible = open && !hidden && !hideUI;
+  const logs = useSyncExternalStore(consoleVisible ? subscribeToLogs : subscribeWhileHidden,
+    consoleVisible ? getLogSnapshot : getEmptyLogSnapshot);
   const [isPaused, setIsPaused] = useState(false);
   const [filterBubbleOnly, setFilterBubbleOnly] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'' | AppLogCategory>('');
@@ -254,31 +412,10 @@ export function AppConsole({
     };
   }, []);
 
-  // Écoute des CustomEvents 'app-log' : ne re-render que lorsque le tiroir console est ouvert.
-  const openRef = useRef(open);
-  openRef.current = open;
-  useEffect(() => {
-    if (open) setLogs([...APP_LOG_HISTORY]);
-  }, [open]);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      if (!openRef.current) return;
-      const detail = (e as CustomEvent<AppLogEntry>).detail;
-      setLogs(prev => {
-        const next = [...prev, { ...detail, id: detail.id ?? ++_logCounter }];
-        return next.length > MAX_LOGS ? next.slice(-MAX_LOGS) : next;
-      });
-    };
-    document.addEventListener('app-log', handler);
-    if (openRef.current) setLogs([...APP_LOG_HISTORY]);
-    return () => document.removeEventListener('app-log', handler);
-  }, []);
-
   // À l'ouverture, montrer les derniers messages même si le défilement est en pause.
   useLayoutEffect(() => {
     if (logAreaRef.current) logAreaRef.current.scrollTop = logAreaRef.current.scrollHeight;
-  }, [open, hidden, logActorId, filterBubbleOnly]);
+  }, [consoleVisible, logActorId, filterBubbleOnly]);
 
   // Auto-scroll du panneau de logs si non en pause
   useEffect(() => {
@@ -319,26 +456,26 @@ export function AppConsole({
     ).sort() : []
   ), [open, logs, categoryFilter]);
 
-  const displayedLogs = useMemo(() => (
-    open ? logs.filter(entry => {
-      if (filterBubbleOnly) {
-        const activeId = logActorId.toLowerCase();
-        if (entry.tag.toLowerCase() !== 'system') {
-          const tagParts = entry.tag.toLowerCase().split('+').map(s => s.trim());
-          const actorMatch = entry.actors.some(a => a.toLowerCase() === activeId) || tagParts.some(t => t === activeId);
-          if (!actorMatch) return false;
-        }
+  const filteredActorId = filterBubbleOnly ? logActorId.toLowerCase() : undefined;
+  const logGroups = useMemo(() => {
+    const groups = new Map<number, AppLogEntry[]>();
+    for (const entry of logs) {
+      if (filteredActorId && entry.tag.toLowerCase() !== 'system') {
+        const tagParts = entry.tag.toLowerCase().split('+').map(part => part.trim());
+        const actorMatch = entry.actors.some(actor => actor.toLowerCase() === filteredActorId) || tagParts.includes(filteredActorId);
+        if (!actorMatch) continue;
       }
-      if (categoryFilter && entry.category !== categoryFilter) return false;
-      if (actionFilter && entry.action !== actionFilter) return false;
-      return true;
-    }) : []
-  ), [open, logs, filterBubbleOnly, logActorId, categoryFilter, actionFilter]);
-  const latestLog = displayedLogs[displayedLogs.length - 1];
-  const latestLogTag = latestLog?.tag.split('+').map(part => {
-    const character = findCharacter(part.trim());
-    return character ? `${character.emoji} ${character.name}` : part.trim();
-  }).join(' + ');
+      if (categoryFilter && entry.category !== categoryFilter) continue;
+      if (actionFilter && entry.action !== actionFilter) continue;
+
+      // IDs keep groups stable when the bounded history evicts its oldest entry.
+      const key = Math.floor(entry.id / LOG_ROWS_PER_GROUP);
+      const group = groups.get(key);
+      if (group) group.push(entry);
+      else groups.set(key, [entry]);
+    }
+    return [...groups];
+  }, [logs, filteredActorId, categoryFilter, actionFilter]);
 
   // Réserver l'espace et aligner les dimensions/espacements sur le menu principal du bas.
   useLayoutEffect(() => {
@@ -367,6 +504,14 @@ export function AppConsole({
       window.removeEventListener('resize', updateBottomDockDims);
     };
   }, [hidden, isMobile]);
+
+  const selectLogCharacter = useCallback((id: string) => {
+    useSceneStore.getState().setActiveCharacterId(id);
+    setFilterBubbleOnly(true);
+    setCategoryFilter('');
+    setActionFilter('');
+    setCycleStep(2);
+  }, []);
 
   if (hidden) return null;
 
@@ -406,14 +551,6 @@ export function AppConsole({
     }
   };
 
-  const selectLogCharacter = (id: string) => {
-    useSceneStore.getState().setActiveCharacterId(id);
-    setFilterBubbleOnly(true);
-    setCategoryFilter('');
-    setActionFilter('');
-    setCycleStep(2);
-  };
-
   return (
     <div
       className={`app-console position-fixed ui-panel-top d-flex flex-column align-items-end gap-1 ${hideUI ? 'ui-hidden' : ''}`}
@@ -428,7 +565,7 @@ export function AppConsole({
       }}
     >
       <div
-        className={`${TOOLBAR_CLASS} mw-100 overflow-hidden ${open ? 'w-100 flex-column align-items-stretch' : ''}`}
+        className={`${TOOLBAR_CLASS} mw-100 overflow-hidden ${open ? 'app-console__journal w-100 flex-column align-items-stretch' : ''}`}
         style={{
           pointerEvents: 'auto',
           ...(open ? { height: isMaximized ? availableHeight : '140px', minHeight: 0 } : {}),
@@ -442,11 +579,6 @@ export function AppConsole({
           onClick={handleToggle}
           title={open ? `Fermer la console (B) [${__COMMIT_HASH__}]` : `Ouvrir la console (B) [${__COMMIT_HASH__}]`}
         >
-          {!open && latestLog && (
-            <span className="small font-monospace text-truncate flex-grow-1" title={`[${latestLogTag}] ${latestLog.message}`}>
-              <small>[{latestLogTag}] {latestLog.message}</small>
-            </span>
-          )}
           <button
             type="button"
             className={`${TOOLBAR_BUTTON_CLASS} flex-shrink-0 ${open ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
@@ -565,123 +697,17 @@ export function AppConsole({
             className="overflow-auto px-1 pt-1 d-flex flex-column gap-1 user-select-text bg-transparent flex-grow-1 border-top border-light-subtle"
             style={{ minHeight: 0, fontSize: '11px' }}
           >
-            {displayedLogs.length === 0 && (
+            {logGroups.length === 0 && (
               <div className="text-muted fst-italic py-1 px-1">
                 {filterBubbleOnly
                   ? `Aucun log pour ${logActorLabel}…`
                   : 'En attente de logs…'}
               </div>
             )}
-            {displayedLogs.map((entry, idx) => {
-              const tagParts = entry.tag.split('+').map(s => s.trim());
-              const isSoloActiveTag = filterBubbleOnly && tagParts.length === 1 && tagParts[0].toLowerCase() === logActorId.toLowerCase();
-              return (
-                <div
-                  key={`${entry.id}_${idx}`}
-                  className="d-flex align-items-baseline gap-1 px-1 py-0.5 text-break lh-sm flex-shrink-0 flex-wrap"
-                >
-                  <span
-                    className="font-monospace flex-shrink-0 user-select-none text-muted small"
-                    style={{ fontSize: '10px' }}
-                  >
-                    {formatTime(entry.timestamp)}
-                  </span>
-                  {!isSoloActiveTag && (
-                    <span className="d-inline-flex align-items-center gap-0.5 flex-shrink-0">
-                      {entry.tag.toLowerCase() === 'system' ? (
-                        <span
-                          className="badge py-0 px-1 font-monospace"
-                          style={{ backgroundColor: `${getTagColor('system')}18`, color: getTagColor('system'), border: `1px solid ${getTagColor('system')}40`, fontSize: '10px' }}
-                        >
-                          <><i className="bi bi-gear-fill me-1" aria-hidden="true" />sys</>
-                        </span>
-                      ) : tagParts.map((part, i) => {
-                        const ch = findCharacter(part);
-                        const partColor = ch?.color ?? getTagColor(part);
-                        const Tag = ch ? 'button' : 'span';
-                        return (
-                          <span key={i}>
-                            {i > 0 && <span className="text-muted mx-0.5" style={{ fontSize: '8px' }}>+</span>}
-                            <Tag
-                              type={ch ? 'button' : undefined}
-                              onClick={ch ? () => selectLogCharacter(ch.id) : undefined}
-                              title={ch ? `Activer ${ch.name} et afficher ses logs` : undefined}
-                              className="badge py-0 px-1 font-monospace"
-                              style={{ backgroundColor: `${partColor}18`, color: partColor, border: `1px solid ${partColor}40`, fontSize: '10px' }}
-                            >
-                              {ch ? `${ch.emoji} ${ch.name}` : part}
-                            </Tag>
-                          </span>
-                        );
-                      })}
-                    </span>
-                  )}
-                  <span className="badge bg-light text-secondary border py-0 px-1 font-monospace flex-shrink-0">
-                    {LOG_CATEGORY_LABELS[entry.category]}
-                  </span>
-                  {entry.action && (
-                    <span className="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle py-0 px-1 font-monospace flex-shrink-0">
-                      {entry.action}
-                    </span>
-                  )}
-                  <span className="text-dark fw-normal">{entry.message}</span>
-                  {entry.object && (
-                    <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
-                      <span
-                        className="user-select-all font-monospace bg-body-secondary text-dark border rounded px-1"
-                        title={entry.object.label ? `Objet : ${entry.object.label}` : `Objet ID : ${entry.object.id}`}
-                      >
-                        {entry.object.id}{entry.object.slotId ? `:${entry.object.slotId}` : ''}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-secondary py-0 px-1 lh-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openInventoryTarget({
-                            type: 'object',
-                            object: { ...entry.object!, actorId: entry.object!.actorId ?? entry.actors[0] },
-                          });
-                        }}
-                        title={`Ouvrir l'objet "${entry.object.label ?? entry.object.id}" dans l'Inventaire`}
-                        aria-label={`Ouvrir l'objet ${entry.object.id} dans l'inventaire`}
-                      >
-                        <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
-                      </button>
-                    </span>
-                  )}
-                  {entry.animation && (
-                    <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
-                      <span
-                        className="user-select-all font-monospace bg-body-secondary text-dark border rounded px-1"
-                        title={entry.animation.label ? `Animation : ${entry.animation.label}` : `Animation ID : ${entry.animation.id}`}
-                      >
-                        {entry.animation.id}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-danger py-0 px-1 lh-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openInventoryTarget({
-                            type: 'animation',
-                            animation: {
-                              ...entry.animation!,
-                              actorId: entry.animation!.actorId ?? entry.actors[0],
-                              partnerId: entry.animation!.partnerId ?? entry.actors[1],
-                            },
-                          });
-                        }}
-                        title={`Ouvrir l'animation "${entry.animation.label ?? entry.animation.id}" dans Inventaire > Animations`}
-                        aria-label={`Ouvrir l'animation ${entry.animation.id} dans Inventaire > Animations`}
-                      >
-                        <i className="bi bi-film" aria-hidden="true" />
-                      </button>
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+            {logGroups.map(([key, entries]) => (
+              <ConsoleLogGroup key={key} entries={entries} filteredActorId={filteredActorId}
+                onSelectCharacter={selectLogCharacter} />
+            ))}
           </div>
         )}
       </div>
