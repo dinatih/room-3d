@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, FileLoader, LoopOnce, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
@@ -55,6 +55,7 @@ import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
 import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose, SIMS_EXERCISE_CLIP } from './simsCare';
+import { Sims4SalonHair } from '../../sims4-comparison/Sims4SalonHair';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
@@ -96,7 +97,7 @@ function measureSimHeight(rig: Object3D, scale: number) {
   return height;
 }
 
-export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, onNeeds, onActivity, furnitureContacts, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, scheduledWait }: {
+export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath, commands, onNeeds, onActivity, furnitureContacts, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, scheduledWait }: {
   onStatus: (status: SimsaStatus) => void;
   hugControls: HugControls;
   commands: SimsCommandQueue;
@@ -112,6 +113,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
   onNeeds: (values: Record<SimsActor, Needs>) => void;
   laraPath: string;
   laraMorph: string;
+  laraHairPath?: string;
 }) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
@@ -139,6 +141,8 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
   const world = useThree(state => state.scene);
   const navigationEnabled = useNavigationEnabled();
   const tick = useRef<((delta: number) => void) | null>(null);
+  const laraCameraRef = useRef<ReturnType<typeof bindSimsCamera>>(null);
+  const refreshLaraSkin = useCallback(() => laraCameraRef.current?.setSkin(lara), [lara]);
 
   useLayoutEffect(() => {
     const body = group.current!;
@@ -183,6 +187,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
     const partnerObjectContacts = bindObjectContacts(world, lara, partnerBody, `lara-sim:${laraMorph}`);
     const simsaCamera = bindSimsCamera(ID, scene, body, height);
     const laraCamera = bindSimsCamera(PARTNER_ID, lara, partnerBody, partnerHeight);
+    laraCameraRef.current = laraCamera;
     const partnerTransform = hugPartnerTransform(hugData);
     const up = new Vector3(0, 1, 0);
     let hugTime: number | null = null;
@@ -415,7 +420,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       duoScenes.registerCareRig(PARTNER_ID, bindSimsCareRig(lara))];
     const bindDuo = (actor: SimsActor, route: (steps: AgentInstruction[]) => void) => bindSimsDuoActor(actor, duoScenes, route,
       request => commandCancelled(actor, request), (session, success) => {
-        if (success) completeSimsScene(session.host === actor, session.kind, actor, lives[actor], moods);
+        if (success) completeSimsScene(session.host === actor, session.kind, actor, lives[actor], moods, session.massageReceivers?.has(actor));
         if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(actor)?.played) {
           lives[actor].hunger = 0;
           mornings[actor].observe(mealCompletionClip('eat'), simsDayPhase());
@@ -427,7 +432,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
         }
         if (session.host !== actor || !session.request) return;
         commands.phase(actor, session.request.id, commandCancelled(actor, session.request) ? 'cancelled'
-          : success || session.request.eventId !== undefined ? 'done' : 'waiting');
+          : success || session.declined || session.request.eventId !== undefined ? 'done' : 'waiting');
       }, () => moods.set(actor, 'satisfied'));
     const duos = { [ID]: bindDuo(ID, setRoute), [PARTNER_ID]: bindDuo(PARTNER_ID, route => {
       partnerRoutine = route;
@@ -800,7 +805,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       const action = entry ? (partnerUsingToilet ? partnerToiletSit : partnerUsingSofa ? partnerLoungeSit : partnerSit)
         : exit ? (partnerUsingToilet ? partnerToiletRise : partnerUsingSofa ? partnerLoungeRise : partnerRise)
         : held || sceneFrame?.pose ? sceneFrame.seated ? partnerSeated : partnerIdle
-          : frame?.action ?? partnerDuoActions.get(state.animation) ?? (state.animation === SEATED ? partnerSeated : travel > 0 ? partnerWalk : partnerIdle);
+          : frame?.action ?? partnerDuoActions.get(sceneFrame?.animation ?? state.animation) ?? (state.animation === SEATED ? partnerSeated : travel > 0 ? partnerWalk : partnerIdle);
       if (action !== partnerActive) {
         action.reset().play();
         partnerActive.crossFadeTo(action, BLEND_SECONDS, false);
@@ -1015,7 +1020,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       const isExit = state.animation === exitId;
       const action = isEntry ? (usingToilet ? toiletSit : usingSofa ? loungeSit : sit) : isExit ? (usingToilet ? toiletRise : usingSofa ? loungeRise : rise)
         : held || sceneFrame?.pose ? sceneFrame.seated ? seated : idle
-          : hygieneFrame?.action ?? duoActions.get(state.animation) ?? (state.animation === SEATED ? seated : distance > 0 ? walk : idle);
+          : hygieneFrame?.action ?? duoActions.get(sceneFrame?.animation ?? state.animation) ?? (state.animation === SEATED ? seated : distance > 0 ? walk : idle);
       if (action !== active) {
         action.reset().play();
         active.crossFadeTo(action, BLEND_SECONDS, false);
@@ -1164,6 +1169,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       removeAgentProfile(PARTNER_ID);
       delete cameraState.positions[PARTNER_ID];
       simsaCamera.dispose();
+      laraCameraRef.current = null;
       laraCamera.dispose();
       detachCheckpoint.forEach(detach => detach());
       partnerBody.visible = false;
@@ -1179,12 +1185,13 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
   useFrame((_, delta) => {
     const elapsed = Math.min(delta, MAX_SIMS_FRAME_DELTA);
     if (checkpoint.restoring) { invalidate(); return; }
-    if (cameraState.isSceneLaunched) duoScenes.tick(elapsed, controls.current.paused);
+    if (cameraState.isSceneLaunched) duoScenes.tick(elapsed, controls.current.paused, checkpoint.stabilizing);
     tick.current?.(elapsed);
     if (tick.current) invalidate();
   }, -1);
 
   return <>
+    {laraHairPath && <Suspense fallback={null}><Sims4SalonHair rig={lara} path={laraHairPath} onSkinChanged={refreshLaraSkin} /></Suspense>}
     <SimsaHygieneProps rig={scene} actorId={ID} meal={simsaMealProps} />
     <SimsaMealProps rig={scene} actorId={ID} world={world} state={simsaMealProps} />
     <SimsaHygieneProps rig={lara} actorId={PARTNER_ID} meal={laraMealProps} />

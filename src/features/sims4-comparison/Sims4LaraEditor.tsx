@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SIMS4_LARA_DEFAULT_LOOK, sims4LaraLookPath, type Sims4LaraLook } from './sims4Lara';
+import { fetchSims4Look, SIMS4_LARA_DEFAULT_LOOK, sims4LaraLookPath, type Sims4LaraLook } from './sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH } from './sims4Lucia';
 import { SIMS4_CLOTHING_INDEX_PATH, type Sims4ClothingIndexJson } from './sims4Types';
 
@@ -44,12 +44,7 @@ export function Sims4LaraEditor({ look, disabled, onApply, onClose }: {
     setError('');
     try {
       const path = sims4LaraLookPath(draft, categories);
-      const response = await fetch(path);
-      if (!response.ok) throw new Error(`Le Studio n’a pas pu générer cette tenue (${response.status}).`);
-      const bytes = await response.arrayBuffer();
-      if (bytes.byteLength < 12 || new DataView(bytes).getUint32(0, true) !== 0x46546c67) {
-        throw new Error('Le Studio n’a pas reçu de modèle Sims 4.');
-      }
+      await fetchSims4Look(path);
       onApply(draft, path);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

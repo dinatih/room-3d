@@ -3,7 +3,7 @@ import { solveLimb } from '../../sims4-comparison/sims4CuddlePose';
 import type { SimsActivityStatus } from './simsActivity';
 import type { SimsMoodState } from './simsMoods';
 import type { Needs } from './simsaLife';
-import { isSimsExercise, isSimsMassage, type SimsDuoKind, type SimsExercise } from './simsaCommands';
+import { isSimsExercise, isSimsMassage, type SimsDuoKind, type SimsExercise, type SimsMassage } from './simsaCommands';
 import type { StudioSimId } from './simsProfiles';
 
 export const SIMS_EXERCISE_CLIP: Record<SimsExercise, string> = {
@@ -11,22 +11,26 @@ export const SIMS_EXERCISE_CLIP: Record<SimsExercise, string> = {
   dance: 'a2o_stereo_dance_bustAMove01_x',
 };
 export const CARE_POSE = 'sims-care-pose';
-const SECONDS = { embrace: 5, massage: 9, transition: 0.8 };
+const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
 const EXERCISE_FATIGUE = 0.18;
 const DOWN = new Vector3(0, -1, 0);
 
-export const isCarePose = (kind?: SimsDuoKind) =>
-  kind === 'comfortHug' || kind === 'groupHug' || (kind !== undefined && isSimsMassage(kind));
-export const careDuration = (kind: SimsDuoKind) => isSimsMassage(kind) ? SECONDS.massage : SECONDS.embrace;
+export const isCarePose = (kind?: SimsDuoKind): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
+  kind === 'comfortHug' || kind === 'groupHug' || kind === 'mutualMassage' || kind === 'hairStyling'
+  || (kind !== undefined && isSimsMassage(kind));
+export const careDuration = (kind: SimsDuoKind) => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
+  : kind === 'hairStyling' ? SECONDS.styling : SECONDS.embrace;
 
 export function careStatus(kind: SimsDuoKind): SimsActivityStatus {
   if (kind === 'hug') return 'hugging';
-  if (kind === 'comfortHug' || kind === 'groupHug' || isSimsExercise(kind) || isSimsMassage(kind)) return kind;
+  if (isCarePose(kind) || isSimsExercise(kind) || kind === 'danceTogether') return kind;
   return 'waiting';
 }
 
-export function completeSimsScene(host: boolean, kind: SimsDuoKind, actor: StudioSimId, needs: Needs, moods: SimsMoodState) {
+export function completeSimsScene(host: boolean, kind: SimsDuoKind, actor: StudioSimId, needs: Needs, moods: SimsMoodState,
+  receivedMassage = false) {
   if (!isSimsExercise(kind)) needs.company = 0;
+  if (receivedMassage) moods.set(actor, 'massaged');
   if (!host) return;
   if (kind === 'comfortHug') moods.set(actor, 'comforted');
   if (isSimsExercise(kind)) {
@@ -51,6 +55,8 @@ export function bindSimsCareRig(rig: Object3D, refresh?: () => void) {
     thigh: bone(`${side}_Thigh`), knee: bone(`${side}_Calf`),
   }));
   const bones = arms.flatMap(({ chain }) => chain);
+  const head = bone('Head');
+  const pelvis = bone('Pelvis');
   const rotations = bones.map(() => new Quaternion());
   const at = (node: Object3D) => node.getWorldPosition(new Vector3());
   let modified = false;
@@ -75,6 +81,8 @@ export function bindSimsCareRig(rig: Object3D, refresh?: () => void) {
       return at(arms[0].chain[0]).distanceToSquared(point) <= at(arms[1].chain[0]).distanceToSquared(point) ? 0 : 1;
     },
     shoulder(index: number) { return at(arms[index].chain[0]); },
+    scalp() { return at(head); },
+    waist() { return at(pelvis); },
     leg(index: number, along: number) {
       return at(arms[index].thigh).lerp(at(arms[index].knee), along);
     },
@@ -84,7 +92,7 @@ export function bindSimsCareRig(rig: Object3D, refresh?: () => void) {
 type CareRig = ReturnType<typeof bindSimsCareRig>;
 
 export function poseSimsCare(kind: SimsDuoKind, rigs: CareRig[], time: number) {
-  const weight = MathUtils.smoothstep(Math.min(time, careDuration(kind) - time), 0, SECONDS.transition);
+  const weight = MathUtils.smoothstep(kind === 'danceTogether' ? time : Math.min(time, careDuration(kind) - time), 0, SECONDS.transition);
   if (kind === 'groupHug') {
     const touches = rigs.map((rig, index) => {
       const neighbours = rigs.filter((_, other) => other !== index);
@@ -95,6 +103,21 @@ export function poseSimsCare(kind: SimsDuoKind, rigs: CareRig[], time: number) {
       });
     });
     rigs.forEach((rig, index) => rig.reach(touches[index], weight));
+  } else if (kind === 'hairStyling') {
+    const [client, stylist] = rigs;
+    const head = client.scalp();
+    const left = client.shoulder(0).sub(client.shoulder(1));
+    const reach = left.length() / 4;
+    const stroke = Math.sin(time * Math.PI);
+    left.normalize();
+    stylist.reach([head.clone().addScaledVector(left, reach).addScaledVector(DOWN, -reach * (1 + stroke / 3)),
+      head.clone().addScaledVector(left, -reach).addScaledVector(DOWN, -reach * (1 - stroke / 3))], weight);
+  } else if (kind === 'danceTogether') {
+    const [host, guest] = rigs;
+    const arm = host.nearArm(guest.waist());
+    const hands: (Vector3 | undefined)[] = [];
+    hands[arm] = host.waist().lerp(guest.waist(), 0.65);
+    host.reach(hands, weight);
   } else {
     const [receiver, helper] = rigs;
     const helperArm = helper.nearArm(receiver.shoulder(0));

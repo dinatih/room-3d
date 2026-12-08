@@ -20,6 +20,7 @@ import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../items/ka
 import { BATHTUB } from '../bathtubData';
 import { TV_POSITION } from '../tvData';
 import { EXTERIOR_GROUND } from '../environmentData';
+import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../character/simsSalonSeat';
 
 
 export const CLOSET_DOOR_DURATION = 0.8;
@@ -671,6 +672,18 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         duration: 3.5,
       }
     ]
+  },
+  [SIMS_SALON_SEAT]: {
+    id: SIMS_SALON_SEAT,
+    name: 'Tabouret devant le miroir Sud',
+    category: 'seating',
+    position: SALON_SEAT_POSITION,
+    slots: [{
+      slotId: 'seat-salon', name: 'S’asseoir devant le miroir', relative: true,
+      offset: [0, 0, 0], approachOffset: [0, 0, SALON_SEAT_DIAMETER / 2 + HUMAN_BODY_RADIUS],
+      rotY: 0, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand',
+      animationsRandom: 'seated-front',
+    }],
   },
 
 

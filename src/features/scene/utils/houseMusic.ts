@@ -21,10 +21,11 @@ document.addEventListener('furniture-toggle', e => {
 });
 
 /** The scene reacts to audible playback, never to requesting play. */
-export async function playHouseMusic() {
+export function playHouseMusic(tempo = 1) {
   stopHouseMusic();
   const track = TRACKS[Math.floor(Math.random() * TRACKS.length)];
   const audio = new Audio(track);
+  audio.playbackRate = tempo;
   let running = false, audible = false, disposed = false;
   const notify = () => {
     const next = running && !audio.muted && audio.volume > 0;
@@ -52,10 +53,10 @@ export async function playHouseMusic() {
     dispose();
   }, { once: true });
   cleanup = dispose;
-  try { await audio.play(); }
-  catch (error) {
+  void audio.play().catch(error => {
     if (disposed) return;
     dispose();
     appLog('Musique', 'Lecture de la musique refusée.', { category: 'object', action: 'music_error', data: { error: String(error) } });
-  }
+  });
+  return { stop: dispose, setTempo: (rate: number) => { if (!disposed) audio.playbackRate = rate; } };
 }

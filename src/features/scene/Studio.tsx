@@ -37,7 +37,7 @@ import { MagazineCutController } from './building/MagazineCutController';
 import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { Neighbors }        from '@features/scene/Neighbors';
 import { CategoryLayerGroup, SceneLayerController } from '@features/scene/sceneLayer';
-import { Equipment, Furniture, Furnishings, Decor, Animals, Robots } from './Placements';
+import { Equipment, Furniture, Furnishings, Decor, Animals, Robots, SimsSalonSeatPlacement } from './Placements';
 import { AiZonesHelper } from './ai/AiZonesHelper';
 import { CollisionDebugHelper } from './ai/CollisionDebugHelper';
 import { WireframeLayer }   from '@features/scene/WireframeLayer';
@@ -91,6 +91,9 @@ import { createSimsRelationships, type SimsRelations } from './character/simsRel
 import { createSimsMealService, type ServicePlate } from './character/simsMealService';
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS4_LARA_DEFAULT_LOOK, SIMS4_LARA_GLB_PATH } from '../sims4-comparison/sims4Lara';
+import { SIMS4_LUCIA_GLB_PATH } from '../sims4-comparison/sims4Lucia';
+import { SIMS_DANCE_TEMPOS, type SimsHairChoice, type SimsHairStyle, type SimsSocialDecision, type SimsSocialInteraction } from './character/simsSocial';
+import { playHouseMusic } from './utils/houseMusic';
 import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
 import { ViewControlBar }        from './ViewControlBar';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
@@ -629,9 +632,32 @@ export function Studio() {
   const [servicePlates, setServicePlates] = useState<ServicePlate[]>([]);
   const [mealService] = useState(() => createSimsMealService(setServicePlates, () => simsHousehold.snapshot().dishes > 0));
   const [simsGroup, setSimsGroup] = useState<SimsGroupSnapshot>();
+  const [simsSocial, setSimsSocial] = useState<SimsSocialInteraction>();
+  const [laraHair, setLaraHair] = useState<SimsHairChoice>();
+  const [favoriteHair, setFavoriteHair] = useState<SimsHairStyle[]>([]);
+  const danceMusic = useRef<ReturnType<typeof playHouseMusic>>(null);
   const [simsScenes] = useState(() => createSimsDuoScenes(table =>
     simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, setSimsGroup, mealService, simsSeekShelter,
-    actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors })));
+    actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), setSimsSocial));
+  const decideSimsSocial = (decision: SimsSocialDecision) => {
+    if (!simsScenes.decide(decision)) return;
+    if (decision.type === 'hair' && decision.action === 'keep' && simsSocial?.kind === 'hairStyling') {
+      const { hair } = simsSocial;
+      setLaraHair(hair);
+      setFavoriteHair(current => current.includes(hair.style) ? current : [...current, hair.style]);
+    }
+    if (decision.type === 'dance' && decision.action === 'accept') danceMusic.current = playHouseMusic();
+  };
+  useEffect(() => {
+    if (simsSocial?.kind === 'danceTogether' && simsSocial.accepted) {
+      danceMusic.current?.setTempo(SIMS_DANCE_TEMPOS[simsSocial.tempo]);
+    } else {
+      danceMusic.current?.stop();
+      danceMusic.current = null;
+    }
+  }, [simsSocial]);
+  useEffect(() => () => danceMusic.current?.stop(), []);
+  const visibleHair = simsSocial?.kind === 'hairStyling' && simsSocial.reviewing ? simsSocial.hair : laraHair;
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => simsNeeds.setState(values), [simsNeeds]);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const [selectedSim, setSelectedSim] = useState<StudioSimId>('simsa');
@@ -1144,7 +1170,15 @@ export function Studio() {
           {/* LAYER_WALKER (18) — Personnages 3D */}
           {sessions.mounted && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-              <Suspense fallback={null}><SimsHouseholdProps stock={simsHousehold.inventory()} dirtyOnTables={servicePlates.filter(plate => plate.dirty).length} /><SimsDiningPlacement plates={servicePlates} trayTables={simsGroup?.trayTables} /><Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} /></Suspense>
+              <Suspense fallback={null}>
+                <SimsHouseholdProps stock={simsHousehold.inventory()} dirtyOnTables={servicePlates.filter(plate => plate.dirty).length} />
+                <SimsDiningPlacement plates={servicePlates} trayTables={simsGroup?.trayTables} />
+                {simsCommands['lara-sim']?.some(request => request.command === 'hairStyling') && <SimsSalonSeatPlacement />}
+                <Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} laraHairPath={visibleHair?.path}
+                  onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugControls={hugControls} furnitureContacts={furnitureContacts}
+                  commands={simsCommandQueue} scheduledWait={scheduledWait} onNeeds={updatePairNeeds} duoScenes={simsScenes}
+                  furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
+              </Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
                 <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : actor.model} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
                   onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
@@ -1444,7 +1478,8 @@ export function Studio() {
             group={simsGroup} onGroupJoin={simsScenes.requestJoin} onGroupLeave={simsScenes.requestLeave}
             checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
             onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
-            onLaraLook={(look, path) => setLaraSim({ look, path })} onClose={() => setShowSimsHud(false)} />
+            lucia={laraSim.path === SIMS4_LUCIA_GLB_PATH} interaction={simsSocial} favoriteHair={favoriteHair} onSocialDecision={decideSimsSocial}
+            onLaraLook={(look, path) => { setLaraSim({ look, path }); setLaraHair(undefined); }} onClose={() => setShowSimsHud(false)} />
         </Suspense>
       )}
       {showSims4Catalog && !hideUI && (

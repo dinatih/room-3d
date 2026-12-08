@@ -8,6 +8,7 @@ import { CHAIR_SEAT_HEIGHT } from '../simsDining';
 import { positionState } from '../positionState';
 import { SOFA_CUSHION_TOP } from './simsFurnitureContacts';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
+import { SIMS_SALON_SEAT } from './simsSalonSeat';
 
 export const WEST_SOFA = 'sofa-garden-west';
 export const EAST_SOFA = 'sofa-garden-east';
@@ -17,7 +18,7 @@ const BED_IDS = ['bed-west', 'bed-east', 'bed-double'];
 const REST_SECONDS = 12;
 
 export const bedSeatObjects = () => BED_IDS;
-const isBench = (object: string) => object === WEST_SOFA || object === EAST_SOFA || BED_IDS.includes(object);
+const isBench = (object: string) => object === WEST_SOFA || object === EAST_SOFA || object === SIMS_SALON_SEAT || BED_IDS.includes(object);
 export const isRestSeat = (step: AgentInstruction) => step.type === 'USE_OBJECT' && isBench(step.smartObjectId ?? '') && !!step.slotId?.startsWith('seat-');
 
 export function freeSimsSeats(actor: StudioSimId, objects: string[]) {
@@ -59,7 +60,8 @@ export function uprightSupport(world: Object3D, scenario: AgentInstruction[], sc
     : step.smartObjectId;
   const surface = bed === 'bed-west' ? 'BedWestSleepSurface' : bed === 'bed-east' ? 'BedEastSleepSurface' : undefined;
   const y = surface ? world.getObjectByName(surface)?.getWorldPosition(new Vector3()).y
-    : step.smartObjectId === WEST_SOFA ? GARDEN_SOFA_SEAT_Y : SOFA_CUSHION_TOP;
+    : step.smartObjectId === SIMS_SALON_SEAT ? CHAIR_SEAT_HEIGHT
+      : step.smartObjectId === WEST_SOFA ? GARDEN_SOFA_SEAT_Y : SOFA_CUSHION_TOP;
   if (y === undefined) throw new Error(`Surface d’assise manquante · ${surface}`);
   return { travel: Math.hypot(slot.approachOffset[0] - slot.offset[0], slot.approachOffset[2] - slot.offset[2]),
     rise: y - CHAIR_SEAT_HEIGHT * scale / 100 };

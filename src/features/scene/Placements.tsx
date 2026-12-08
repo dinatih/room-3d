@@ -20,6 +20,30 @@ import { BuildingPipes } from './items/BuildingPipes';
 import { MergedStaticGroup } from './Building';
 import { useSceneStore } from './store/useSceneStore';
 import { GardenLightStrips } from './placements/GardenLightStrips';
+import { NavigationObstacle } from './ai/navigation/NavigationObstacle';
+import { CHAIR_SEAT_HEIGHT } from './simsDining';
+import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from './character/simsSalonSeat';
+
+export function SimsSalonSeatPlacement() {
+  const radius = SALON_SEAT_DIAMETER / 2;
+  const cushion = 5;
+  return <group position={SALON_SEAT_POSITION}>
+    <NavigationObstacle id={SIMS_SALON_SEAT}>
+      <mesh position-y={CHAIR_SEAT_HEIGHT - cushion / 2} castShadow>
+        <cylinderGeometry args={[radius, radius, cushion, 24]} />
+        <meshStandardMaterial color="#574641" roughness={0.85} />
+      </mesh>
+      <mesh position-y={CHAIR_SEAT_HEIGHT / 2}>
+        <cylinderGeometry args={[3, 3, CHAIR_SEAT_HEIGHT, 16]} />
+        <meshStandardMaterial color="#262626" metalness={0.75} roughness={0.4} />
+      </mesh>
+      <mesh position-y={1.5}>
+        <cylinderGeometry args={[radius, radius, 3, 24]} />
+        <meshStandardMaterial color="#231f20" roughness={0.6} />
+      </mesh>
+    </NavigationObstacle>
+  </group>;
+}
 
 // Layer 1 — Équipements sanitaires, cuisine et technique
 export const Equipment = memo(function Equipment() {

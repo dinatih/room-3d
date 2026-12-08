@@ -38,3 +38,12 @@ export function sims4LaraLookPath(look: Sims4LaraLook, categories: Sims4Clothing
   }
   return `/animations/sims4/cache/outfit_lara_${look.morph}_${look.kind}${main}_${bottom}_${shoes}_${hair}_${Number(look.glasses)}_${Number(look.gloves)}.glb`;
 }
+
+export async function fetchSims4Look(path: string) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Le Studio n’a pas pu générer le modèle Sims 4 (${response.status}).`);
+  const bytes = await response.arrayBuffer();
+  if (bytes.byteLength < 12 || new DataView(bytes).getUint32(0, true) !== 0x46546c67) {
+    throw new Error('Le Studio n’a pas reçu de modèle Sims 4.');
+  }
+}

@@ -21,7 +21,7 @@ it('lit les rôles et les trois phases d’un apéro sur une horloge commune', (
   assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, transition.seconds + loop.seconds, 'guest').loop, false);
   assert.equal(studioSequenceDuration(APERITIF_SEQUENCE), transition.seconds + loop.seconds + APERITIF_SEQUENCE.exit.seconds);
 });
-function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter) {
+function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter, onSocial) {
   const seats = new Map();
   const house = createSimsHousehold(() => {});
   const relationships = createSimsRelationships(onRelations);
@@ -57,6 +57,8 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     './simsStudioAsm': require('../../src/features/scene/character/simsStudioAsm.ts'),
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
     './simsCare': require('../../src/features/scene/character/simsCare.ts'),
+    './simsSocial': require('../../src/features/scene/character/simsSocial.ts'),
+    './simsSalonSeat': { SALON_SEAT_DIAMETER: 36, SALON_SEAT_POSITION: [150, 0, 270], SIMS_SALON_SEAT: 'sims-salon-seat' },
     './simsaLife': {
       preferredSimsTables: actor => [profiles.SIM_PROFILES[actor].table, ...dining.SIMS_TABLE_IDS.filter(table => table !== profiles.SIM_PROFILES[actor].table)],
       preferredTableSeat: actor => actor === 'simsa' || actor === 'sims-native' ? 'south' : 'north',
@@ -64,8 +66,95 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
   });
-  return { scenes: createSimsDuoScenes(tableReserved, house, relationships, undefined, undefined, seekShelter), bindSimsDuoActor, duoMealProps, seats, house };
+  return { scenes: createSimsDuoScenes(tableReserved, house, relationships, undefined, undefined, seekShelter, undefined, onSocial), bindSimsDuoActor, duoMealProps, seats, house };
 }
+
+it('échange les rôles et prolonge le massage sans rendre les assises', () => {
+  let social;
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, undefined, value => { social = value; });
+  const [host, guest] = ids;
+  const command = 'mutualMassage';
+  const request = { id: 1, command, phase: 'running', partner: guest };
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined);
+  assert(scenes.invite(host, command, {}, request));
+  const actors = [host, guest].map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+  actors.forEach(actor => { assert(actor.boundary()); actor.frame(CARE_POSE, true); });
+  scenes.tick(1);
+  const scene = scenes.current;
+  assert.equal(social.receiver, host);
+  scenes.tick(2);
+  assert(scenes.decide({ type: 'massage', action: 'swap' }));
+  assert.equal(social.receiver, guest);
+  assert.equal(scene.time, 0);
+  const reserved = [...seats.keys()];
+  scenes.tick(2);
+  assert(scenes.decide({ type: 'massage', action: 'extend' }));
+  assert.deepEqual([...seats.keys()], reserved);
+  assert(scenes.decide({ type: 'massage', action: 'finish' }));
+  assert.deepEqual([...scene.massageReceivers], [host, guest]);
+  assert(actors.every(actor => actor.frame(CARE_POSE, true).complete));
+  actors.forEach(actor => actor.boundary());
+  assert.equal(seats.size, 0);
+  assert.equal(social, undefined);
+});
+
+it('garde le tabouret pendant la retouche et clôt la coiffure après le choix', () => {
+  let social;
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, undefined, value => { social = value; });
+  const [guest, host] = ids;
+  const command = 'hairStyling';
+  const request = { id: 1, command, phase: 'running', partner: guest, hair: { style: 'braid', path: '/braid' } };
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined);
+  assert(scenes.invite(host, command, {}, request));
+  const actors = [host, guest].map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+  const frames = actors.map(actor => { assert(actor.boundary()); return actor.frame(CARE_POSE, true); });
+  assert(frames[0].seated && !frames[1].seated);
+  scenes.tick(1);
+  scenes.tick(careDuration(command));
+  assert(social.reviewing);
+  assert(!frames[0].complete);
+  assert(scenes.decide({ type: 'hair', action: 'retouch', hair: { style: 'bun', path: '/bun' } }));
+  assert(!social.reviewing);
+  assert.equal(seats.size, 1);
+  scenes.tick(careDuration(command));
+  assert.equal(social.hair.style, 'bun');
+  assert(scenes.decide({ type: 'hair', action: 'keep' }));
+  assert(frames.every(frame => frame.complete));
+  actors.forEach(actor => actor.boundary());
+  assert.equal(seats.size, 0);
+});
+
+it('attend la réponse à la danse et change le tempo sans réinitialiser les pas', () => {
+  let social, relations;
+  const { scenes, bindSimsDuoActor } = fixture(undefined, value => { relations = value; }, undefined, value => { social = value; });
+  const [host, guest] = ids;
+  const command = 'danceTogether';
+  const request = { id: 1, command, phase: 'running', partner: guest };
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined);
+  const start = () => {
+    assert(scenes.invite(host, command, {}, request));
+    const actors = [host, guest].map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+    actors.forEach(actor => { assert(actor.boundary()); actor.frame(CARE_POSE, true); });
+    scenes.tick(1);
+    return actors;
+  };
+  let actors = start();
+  assert(!social.accepted);
+  assert(scenes.decide({ type: 'dance', action: 'decline' }));
+  actors.forEach(actor => actor.boundary());
+  assert.equal(relations, undefined);
+  actors = start();
+  assert(scenes.decide({ type: 'dance', action: 'accept' }));
+  scenes.tick(1);
+  const frame = () => actors[0].frame(CARE_POSE, true);
+  assert.equal(frame().time, 1);
+  assert.equal(frame().animation, SIMS_EXERCISE_CLIP.dance);
+  assert(scenes.decide({ type: 'dance', action: 'tempo', tempo: 'fast' }));
+  assert.equal(frame().time, 1);
+  scenes.tick(1);
+  assert.equal(frame().time, 2.2);
+  assert.equal(actors[1].frame(CARE_POSE, true).time, frame().time);
+});
 
 it('réserve deux assises voisines et applique le réconfort seulement à la fin du geste', () => {
   const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, () => true);

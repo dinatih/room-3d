@@ -283,7 +283,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       characterPoseRef.current?.();
     }));
     const duo = bindSimsDuoActor(id, duoScenes, configure, cancel, (session, success) => {
-      if (success) completeSimsScene(session.host === id, session.kind, id, needs, moods);
+      if (success) completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
       if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
         needs.hunger = 0;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
@@ -295,7 +295,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       }
       if (session.host !== id || !session.request) return;
       commands.phase(id, session.request.id, cancel(session.request) ? 'cancelled'
-        : success || session.request.eventId !== undefined ? 'done' : 'waiting');
+        : success || session.declined || session.request.eventId !== undefined ? 'done' : 'waiting');
     }, () => moods.set(id, 'satisfied'));
     const invite = (kind: SimsDuoKind, request?: SimsCommandRequest) => {
       if (!duoScenes.invite(id, kind, hugData, request)) {
@@ -559,7 +559,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       const action = entry ? (posture === 'table' || posture === 'upright' ? tableSit : posture === 'toilet' ? toiletSit : sit)
         : exit ? (posture === 'table' || posture === 'upright' ? tableRise : posture === 'toilet' ? toiletRise : rise)
         : held || sceneFrame?.pose ? sceneFrame.seated ? tableSeated : idle
-          : frame?.action ?? sharedActions.get(state.animation) ?? (state.animation === SIMS_SEAT_IDLE ? tableSeated : state.animation === WALK && distance > 0 ? walk : idle);
+          : frame?.action ?? sharedActions.get(sceneFrame?.animation ?? state.animation) ?? (state.animation === SIMS_SEAT_IDLE ? tableSeated : state.animation === WALK && distance > 0 ? walk : idle);
       if (active !== action) {
         action.reset().play();
         active.crossFadeTo(action, 0.15, false);

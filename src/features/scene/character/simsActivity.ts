@@ -9,6 +9,7 @@ import { isSimsTable, SIMS_TABLE, SIMS_TABLES } from '../simsDining';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging' | 'comfortHug' | 'groupHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
+  | 'mutualMassage' | 'hairStyling' | 'danceTogether'
   | 'socialTalk' | 'socialListen' | DomesticStatus | HygieneStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
 export type SimsNextActivity = { label: string; tentative?: boolean };
@@ -36,6 +37,9 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   dance: 'Danse',
   shoulderMassage: 'Massage des épaules',
   legMassage: 'Massage des jambes',
+  mutualMassage: 'Massage à tour de rôle',
+  hairStyling: 'Coiffure devant le miroir',
+  danceTogether: 'Danse à deux',
   'opening-cabinet': 'Ouvre le placard',
   'taking-cup': 'Prend la tasse',
   drinking: 'Boit',
@@ -89,7 +93,9 @@ export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
   const venue = scene.group?.venue ?? scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
-  if (scene.kind === 'comfortHug' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
+  if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };
+  if (scene.kind === 'comfortHug' || scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
+  if (scene.kind === 'danceTogether') return { reason: `Attend ${partners.join(', ')} sur la piste` };
   const atTable = scene.kind !== 'hug' && scene.kind !== 'groupHug' && !isSimsExercise(scene.kind);
   const table = scene.places.get(id)?.table ?? SIMS_TABLE;
   return { reason: `Attend ${partners.join(', ')}${atTable ? ' à table' : ' au jardin'}`,

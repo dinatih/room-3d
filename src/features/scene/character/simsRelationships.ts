@@ -7,6 +7,7 @@ const POSITIVE_MEMORY_BONUS = 3;
 export const SIMS_MEMORY_LABELS = {
   meal: 'Repas partagé', visit: 'Visite', hug: 'Câlin', disagreement: 'Désaccord', reconciliation: 'Réconciliation',
   comfortHug: 'Câlin de réconfort', groupHug: 'Câlin collectif',
+  danceTogether: 'Danse à deux',
 } as const;
 type MemoryKind = keyof typeof SIMS_MEMORY_LABELS;
 type Relation = {

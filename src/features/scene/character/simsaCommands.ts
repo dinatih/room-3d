@@ -1,6 +1,7 @@
 import type { StudioSimId } from './simsProfiles';
 import type { StudioSceneProp, StudioSceneSequence } from './simsStudioAsm';
 import type { SimsTableId } from '../simsDining';
+import type { SimsHairChoice } from './simsSocial';
 
 export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
@@ -8,6 +9,7 @@ export const SIMS_COMMANDS = {
   hug: 'Câlin au jardin', groupTable: 'Discussion de groupe', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
   comfortHug: 'Demander un câlin de réconfort', groupHug: 'Câlin à trois au jardin',
   yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
+  mutualMassage: 'Massage à tour de rôle', hairStyling: 'Se coiffer entre amies', danceTogether: 'Inviter à danser',
   visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
 } as const;
 
@@ -16,10 +18,12 @@ export type SimsExercise = 'yoga' | 'dance';
 export type SimsMassage = 'shoulderMassage' | 'legMassage';
 export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'yoga' || command === 'dance';
 export const isSimsMassage = (command: SimsCommand): command is SimsMassage => command === 'shoulderMassage' || command === 'legMassage';
-export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'> | SimsExercise | SimsMassage;
+export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'
+  | 'mutualMassage' | 'hairStyling' | 'danceTogether'> | SimsExercise | SimsMassage;
 export const isSimsDuo = (command: SimsCommand): command is SimsDuoKind =>
   command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'comfortHug' || command === 'groupHug'
   || command === 'groupTable' || command === 'visit' || command === 'disagreement' || command === 'reconciliation'
+  || command === 'mutualMassage' || command === 'hairStyling' || command === 'danceTogether'
   || isSimsExercise(command) || isSimsMassage(command);
 export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchMeal' | 'leftover' | 'mealTogether' =>
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
@@ -27,7 +31,7 @@ export type SimsActor = 'simsa' | 'lara-sim';
 export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
-export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId };
+export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId; hair?: SimsHairChoice };
 export type SimsCommandInput = SimsSceneOptions & { command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number };
 export type SimsCommandRequest = SimsCommandInput & { id: number; phase: SimsCommandPhase };
 export type SimsCommandQueues = Partial<Record<StudioSimId, readonly SimsCommandRequest[]>>;
