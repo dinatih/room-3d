@@ -5,8 +5,7 @@ import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import { cameraState } from '../cameraState';
 import type { StudioSimId } from './simsProfiles';
 
-const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(32);
-const RETARGETED_FPV_DOWNWARD_PITCH = MathUtils.degToRad(18);
+const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(18);
 
 export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, height: number, initialSkin: Object3D | null = rig) {
   const head = rig.getObjectByName('b__Head__');
@@ -26,7 +25,8 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
   const pitchAxis = headUp.clone().cross(headForward);
   const forward = new Vector3();
   const up = new Vector3();
-  let visibleFace: { head: Object3D; leftEye: Object3D; rightEye: Object3D } | null = null;
+  let visibleHead: Object3D = head;
+  let visibleFace: { leftEye: Object3D; rightEye: Object3D } | null = null;
   const fpv = { eyes: new Vector3(), forward: new Vector3(), up: new Vector3() };
   const view = { eyes: new Vector3(), forward: new Vector3(), radius: height / 2, fpv };
   const headParts: Object3D[] = [];
@@ -52,6 +52,7 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
     restoreHeadParts();
     restoreRenderHooks.splice(0).forEach(restore => restore());
     headParts.length = 0;
+    visibleHead = head;
     visibleFace = null;
     if (!skin) return;
 
@@ -62,10 +63,11 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
     const skinHead = bone('Head');
     const skinNeck = bone('Neck');
     if (!skinHead?.isBone || !skinNeck?.isBone) throw new Error(`Os de tête ou de cou du modèle visible introuvable pour ${id}`);
+    visibleHead = skinHead;
     const skinLeftEye = bone('FaceLeftEye');
     const skinRightEye = bone('FaceRightEye');
     if (skin !== rig && skinLeftEye?.isBone && skinRightEye?.isBone) {
-      visibleFace = { head: skinHead, leftEye: skinLeftEye, rightEye: skinRightEye };
+      visibleFace = { leftEye: skinLeftEye, rightEye: skinRightEye };
     }
 
     skin.traverse(object => {
@@ -127,23 +129,20 @@ export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, heig
       const fpvLeftEye = visibleFace?.leftEye ?? leftEye;
       fpvLeftEye.getWorldPosition(fpv.eyes);
       (visibleFace?.rightEye ?? rightEye).getWorldPosition(otherPoint);
-      const eyeSpacing = fpv.eyes.distanceTo(otherPoint);
       fpv.eyes.lerp(otherPoint, 0.5);
       head.getWorldQuaternion(headRotation);
       forward.copy(headForward).applyQuaternion(headRotation);
       up.copy(headUp).applyQuaternion(headRotation);
-      const pitch = visibleFace ? RETARGETED_FPV_DOWNWARD_PITCH : SIMS_FPV_DOWNWARD_PITCH;
-      if (visibleFace) {
-        // Use the rendered skin's proportions and stay in front of its neck opening.
-        otherPoint.copy(fpv.eyes).sub(visibleFace.head.getWorldPosition(headPosition));
-        fpv.eyes.addScaledVector(up, -otherPoint.dot(up) / 2);
-        fpv.eyes.addScaledVector(forward, -otherPoint.dot(forward) / 2);
-      } else {
-        const eyeDepth = otherPoint.copy(fpv.eyes).sub(headPosition).dot(forward);
-        fpv.eyes.addScaledVector(forward, -(eyeDepth + eyeSpacing));
+      // Frame the torso from between the eye line and head pivot. For skins
+      // without eye joints, transfer the driver's eye offset to the visible head.
+      if (!visibleFace && visibleHead !== head) {
+        fpv.eyes.sub(headPosition).add(visibleHead.getWorldPosition(otherPoint));
       }
-      fpv.forward.copy(headForward).applyAxisAngle(pitchAxis, pitch).applyQuaternion(headRotation);
-      fpv.up.copy(headUp).applyAxisAngle(pitchAxis, pitch).applyQuaternion(headRotation);
+      otherPoint.copy(fpv.eyes).sub(visibleHead.getWorldPosition(headPosition));
+      fpv.eyes.addScaledVector(up, -otherPoint.dot(up) / 2);
+      fpv.eyes.addScaledVector(forward, -otherPoint.dot(forward) / 2);
+      fpv.forward.copy(headForward).applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH).applyQuaternion(headRotation);
+      fpv.up.copy(headUp).applyAxisAngle(pitchAxis, SIMS_FPV_DOWNWARD_PITCH).applyQuaternion(headRotation);
       cameraState.animalViews[id] = view;
     },
     dispose() {
