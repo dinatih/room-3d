@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { createSnowFootprintMask, snowFootprints } from '../snowFootprints';
 import { weatherSurface } from '../weatherSurface';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { useWeather } from '../Weather';
 import * as THREE from 'three';
 import { EXTERIOR_GROUND } from '../environmentData';
@@ -98,11 +98,22 @@ function WeatherSurfaceUniforms({ uniforms, mask }: {
 
 function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: number }) {
   const enabled = useWeather(state => state.enabled);
-  const textures = useTexture({
-    map: config.diffuse,
-    normalMap: config.normal,
-    roughnessMap: config.roughness,
-  });
+  const [map, normalMap, roughnessMap] = useTexture([config.diffuse, config.normal, config.roughness]);
+
+  useLayoutEffect(() => {
+    const repeatX = EXTERIOR_GROUND.width / config.tileSize;
+    const repeatY = EXTERIOR_GROUND.depth / config.tileSize;
+    for (const texture of [map, normalMap, roughnessMap]) {
+      texture.repeat.set(repeatX, repeatY);
+      const colorSpace = texture === map ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      if (texture.wrapS === THREE.RepeatWrapping && texture.wrapT === THREE.RepeatWrapping && texture.colorSpace === colorSpace) continue;
+
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.colorSpace = colorSpace;
+      texture.needsUpdate = true;
+    }
+  }, [map, normalMap, roughnessMap, config.tileSize]);
 
   const mask = useMemo(() => enabled ? createSnowFootprintMask() : null, [enabled]);
   useEffect(() => () => mask?.texture.dispose(), [mask]);
@@ -110,27 +121,11 @@ function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: numb
     gardenSnow: { value: 0 }, gardenWater: { value: 0 }, gardenFootprints: { value: mask?.texture },
   }), [mask]);
   const material = useMemo(() => {
-    const repeatX = EXTERIOR_GROUND.width / config.tileSize;
-    const repeatY = EXTERIOR_GROUND.depth / config.tileSize;
-
-    [textures.map, textures.normalMap, textures.roughnessMap].forEach((tex) => {
-      if (tex) {
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(repeatX, repeatY);
-        tex.needsUpdate = true;
-      }
-    });
-
-    if (textures.map) {
-      textures.map.colorSpace = THREE.SRGBColorSpace;
-    }
-
     const ground = new THREE.MeshStandardMaterial({
-      map: textures.map,
-      normalMap: textures.normalMap,
+      map,
+      normalMap,
       normalScale: new THREE.Vector2(1.0, 1.0),
-      roughnessMap: textures.roughnessMap,
+      roughnessMap,
       roughness: 0.9,
       metalness: 0.02,
       transparent: true,
@@ -175,7 +170,7 @@ function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: numb
       `);
     };
     return ground;
-  }, [textures, config.tileSize, surfaceUniforms, enabled]);
+  }, [map, normalMap, roughnessMap, surfaceUniforms, enabled]);
   useEffect(() => () => material.dispose(), [material]);
 
   return (

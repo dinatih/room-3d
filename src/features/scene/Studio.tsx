@@ -9,6 +9,7 @@ import { simsSeekShelter } from './character/simsComfort';
  */
 import { useState, useCallback, useEffect, useLayoutEffect, useRef, Suspense, lazy } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { createStore } from 'zustand';
 
 import { useProgress } from '@react-three/drei';
 import {
@@ -592,7 +593,7 @@ export function Studio() {
   }, []);
   const [simsMoods, setSimsMoods] = useState<SimsMoods>({});
   const [moods] = useState(() => createSimsMoods(() => simulationClock.minutes, setSimsMoods));
-  const [simsNeeds, setSimsNeeds] = useState<Partial<Record<StudioSimId, Needs>>>({});
+  const [simsNeeds] = useState(() => createStore<Partial<Record<StudioSimId, Needs>>>(() => ({})));
   const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
   const [checkpoint] = useState(() => createSimsDayCheckpoint(window.localStorage, () => simulationClock.minutes, {
     read: () => Object.fromEntries(SIMS_REPLAY_DOORS.map(door => [door, Boolean(getSceneActionValue(door))])),
@@ -633,8 +634,8 @@ export function Studio() {
   const [simsScenes] = useState(() => createSimsDuoScenes(table =>
     simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, setSimsGroup, mealService, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors })));
-  const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => setSimsNeeds(current => ({ ...current, ...values })), []);
-  const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => setSimsNeeds(current => ({ ...current, [actor]: needs })), []);
+  const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => simsNeeds.setState(values), [simsNeeds]);
+  const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const [selectedSim, setSelectedSim] = useState<StudioSimId>('simsa');
   const [selectedGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
   const [agendaChanges, setAgendaChanges] = useState<SimsAppointment[]>();
@@ -1435,7 +1436,7 @@ export function Studio() {
             laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
-            needs={simsNeeds} moods={simsMoods} commands={simsCommands} household={householdState} inventory={simsHousehold.inventory()} relations={simsRelations}
+            needsStore={simsNeeds} moods={simsMoods} commands={simsCommands} household={householdState} inventory={simsHousehold.inventory()} relations={simsRelations}
             selectedSim={selectedSim} onSelectSim={id => {
               setSelectedSim(id);
               if (id === selectedGuest) setSelectedGuest(defaultSimsPartner[id]);

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useStore, type StoreApi } from 'zustand';
 import { Sims4LaraEditor } from './Sims4LaraEditor';
 import type { Sims4LaraLook } from './sims4Lara';
 import type { SimsaStatus } from '../scene/character/Simsa';
@@ -47,7 +48,7 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, observedSim, activities, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needs, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
+export function Sims4StudioHud({ status, observedSim, activities, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
   status: SimsaStatus;
   observedSim: StudioSimId;
   activities: SimsActivities;
@@ -63,7 +64,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   furnitureContacts: FurnitureContacts;
   onFurnitureContacts: (controls: FurnitureContacts) => void;
   moods: SimsMoods;
-  needs: Partial<Record<StudioSimId, Needs>>;
+  needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
   commandQueue: SimsCommandQueue;
   selectedSim: StudioSimId;
   onSelectSim: (id: StudioSimId) => void;
@@ -82,6 +83,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
+  const needs = useStore(needsStore);
   useSimulationTime(state => state.minute);
   const { minutes } = simulationClock;
   const moodLine = (id: StudioSimId) => {
