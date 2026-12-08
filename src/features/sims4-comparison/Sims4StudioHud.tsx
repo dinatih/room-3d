@@ -8,6 +8,8 @@ import { SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene
 import type { HugControls } from './sims4Hug';
 import { isSimsDuo, SIMS_COMMANDS, simsMissingStock, type SimsCommand, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
 import type { SimsAppointment, SimsAppointmentInput } from '../scene/character/simsAgenda';
+import { activeSimsMood, SIMS_MOODS, type SimsMoods } from '../scene/character/simsMoods';
+import { simulationClock, useLaraLifeStore } from '../scene/ai/laraLifeStore';
 import { lifeClock } from '../scene/ai/laraLife';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
@@ -17,9 +19,10 @@ import { EXTRA_SIMS, SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scen
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import { otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHouseholdState } from '../scene/character/simsHousehold';
-import { relationship, type SimsRelations } from '../scene/character/simsRelationships';
+import { relationship, SIMS_MEMORY_LABELS, type SimsRelations } from '../scene/character/simsRelationships';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/character/simsStudioAsm';
-import { SimsDayReport } from './SimsDayReport';
+import { SimsSavedDays } from './SimsSavedDays';
+import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
 import { useWeather } from '../scene/Weather';
 import './Sims4StudioHud.scss';
 
@@ -45,7 +48,7 @@ function SimsCameraButtons({ id, label, loading }: { id: StudioSimId; label: str
   );
 }
 
-export function Sims4StudioHud({ status, observedSim, activities, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needs, furnitureContacts, onFurnitureContacts, checkpoint, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
+export function Sims4StudioHud({ status, observedSim, activities, laraLook, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, onSelectSim, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needs, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave }: {
   status: SimsaStatus;
   observedSim: StudioSimId;
   activities: SimsActivities;
@@ -60,6 +63,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   relations: SimsRelations;
   furnitureContacts: FurnitureContacts;
   onFurnitureContacts: (controls: FurnitureContacts) => void;
+  moods: SimsMoods;
   needs: Partial<Record<StudioSimId, Needs>>;
   commandQueue: SimsCommandQueue;
   selectedSim: StudioSimId;
@@ -70,6 +74,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   onSaveAppointment: (input: SimsAppointmentInput, id?: number) => string | undefined;
   onCancelAppointment: (id: number) => void;
   checkpoint: SimsDayCheckpoint;
+  sessions: SimsDaySessions;
   onReplay: () => void;
   onResumeDay: () => void;
   group?: SimsGroupSnapshot;
@@ -78,6 +83,14 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
+  useLaraLifeStore(() => Math.floor(simulationClock.minutes));
+  const { minutes } = simulationClock;
+  const moodLine = (id: StudioSimId) => {
+    const mood = activeSimsMood(moods[id], minutes);
+    if (!mood) return 'Humeur neutre';
+    const { label, cause } = SIMS_MOODS[mood.kind];
+    return `${label} · ${cause} · ${Math.ceil(mood.until - minutes)} min`;
+  };
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
   const [editing, setEditing] = useState(false);
@@ -91,10 +104,10 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
   const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
   const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
   const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
-  const commandsDisabled = status === 'loading' || checkpoint.reviewing;
+  const commandsDisabled = status === 'loading' || checkpoint.reviewing || sessions.busy && !sessions.observing;
   const groupUnavailable = commandsDisabled || guests.length < 2;
   const hugging = Object.values(activities).some(activity => activity.status === 'hugging');
-  const busy = hugging || status === 'loading';
+  const busy = hugging || commandsDisabled;
   const onCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
@@ -114,20 +127,21 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
       <header className="d-flex align-items-start justify-content-between gap-2">
         <div aria-live="polite" aria-label="Activité du Sim observé">
           <strong>{simLabel(observedSim)}</strong>
+          <div className="text-info">{moodLine(observedSim)}</div>
           <div className="text-light opacity-75">{SIMS_ACTIVITY_LABELS[currentActivity.status]}</div>
           {currentActivity.reason && <small className="d-block text-light text-break">{currentActivity.reason}</small>}
           {currentActivity.next && <small className="d-block text-info text-break">
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
           </small>}
         </div>
-        <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim" />
+        <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer Simsa et Lara Sim" title="Masquer Simsa et Lara Sim" />
       </header>
       {MAIN_SIMS.map(([id, label]) => (
         <SimsCameraButtons key={id} id={id} label={label} loading={(activities[id] ?? SIM_LOADING).status === 'loading'} />
       ))}
       <button type="button" className="btn btn-sm btn-outline-light" disabled={editing || commandsDisabled}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
-      {hugging && <button type="button" className="btn btn-sm btn-outline-light"
+      {hugging && <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
         onClick={() => onHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
@@ -136,7 +150,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
         <div className="d-grid gap-2 mt-2">
           <label className="d-grid gap-1">
             <span>Variante Lara auRig</span>
-            <select aria-label="Variante Lara auRig" className="form-select form-select-sm" value={activeLaraAurig.id}
+            <select aria-label="Variante Lara auRig" className="form-select form-select-sm" value={activeLaraAurig.id} disabled={commandsDisabled}
               onChange={event => onLaraAurigChange(event.target.value)}>
               {ALL_LARA_CHARACTERS.map(c => (
                 <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>
@@ -191,7 +205,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
               onClick={() => onFurnitureContacts({ ...furnitureContacts, show: !furnitureContacts.show })}>Repères des meubles</button>
             <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.ik}
               onClick={() => onFurnitureContacts({ ...furnitureContacts, ik: !furnitureContacts.ik })}>IK des membres</button>
-            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.paused}
+            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.paused} disabled={commandsDisabled}
               onClick={() => onFurnitureContacts({ ...furnitureContacts, paused: !furnitureContacts.paused })}>
               {furnitureContacts.paused ? 'Reprendre' : 'Figer la pose'}
             </button>
@@ -214,7 +228,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
               const member = attending || arriving || away;
               return <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
                 <span>{simLabel(id)}{attending ? ' · Présent' : away ? ' · Aux toilettes' : arriving ? ' · Rejoint le groupe' : departing ? ' · S’en va' : ''}</span>
-                <button type="button" className="btn btn-sm btn-outline-light" disabled={departing}
+                <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled || departing}
                   aria-label={`${member ? 'Quitter le groupe' : 'Rejoindre le groupe'} pour ${simLabel(id)}`}
                   onClick={() => member ? onGroupLeave(id) : onGroupJoin(id)}>{member ? 'Quitter' : 'Rejoindre'}</button>
               </div>;
@@ -240,11 +254,12 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
             </label>}
             <label className="col">Scène sociale
               <select className="form-select form-select-sm" value={duoKind} onChange={event => setDuoKind(event.target.value as SimsDuoKind)}>
-                {(['table', 'groupTable', 'hug', 'mealTogether', 'visit'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
+                {(['table', 'groupTable', 'hug', 'mealTogether', 'visit', 'disagreement', 'reconciliation'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
               </select>
             </label>
             <div className="col-auto align-self-end">
               <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled
+                || (duoKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
                 || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
                 onClick={() => duoKind === 'groupTable' ? onCommand(initiator, duoKind, undefined, guests, venue) : onCommand(initiator, duoKind, guest)}>
                 {duoKind === 'groupTable' ? 'Ajouter le groupe' : duoKind === 'visit' ? 'Ajouter la visite' : 'Ajouter le duo'}</button>
@@ -332,13 +347,13 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
                   {(request.phase !== 'cancelling' && (request.eventId === undefined || request.phase !== 'waiting')) &&
                     <div className="d-flex gap-1 mt-1">
                       {movable && <>
-                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={!canMove(index - 1)}
+                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={commandsDisabled || !canMove(index - 1)}
                           aria-label={`Monter ${SIMS_COMMANDS[request.command]}`} onClick={() => commandQueue.move(initiator, request.id, -1)}>↑</button>
-                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={!canMove(index + 1)}
+                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={commandsDisabled || !canMove(index + 1)}
                           aria-label={`Descendre ${SIMS_COMMANDS[request.command]}`} onClick={() => commandQueue.move(initiator, request.id, 1)}>↓</button>
                       </>}
                       <button type="button" className="btn btn-sm btn-outline-light py-0"
-                        onClick={() => commandQueue.remove(initiator, request.id)}>{movable ? 'Retirer' : 'Annuler'}</button>
+                        disabled={commandsDisabled} onClick={() => commandQueue.remove(initiator, request.id)}>{movable ? 'Retirer' : 'Annuler'}</button>
                     </div>}
                 </li>;
               })}
@@ -346,17 +361,17 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
           </div>
         </div>
       </details>
-      <SimsAgendaPanel events={appointments} disabled={checkpoint.reviewing} save={onSaveAppointment} cancel={onCancelAppointment} />
+      <SimsAgendaPanel events={appointments} disabled={commandsDisabled} save={onSaveAppointment} cancel={onCancelAppointment} />
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Journée et navigation</summary>
         <div className="d-grid gap-2 mt-2">
-          <SimsDayReport disabled={status === 'loading' || checkpoint.reviewing} activities={activities} />
-          <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing}
+          <SimsSavedDays sessions={sessions} disabled={!checkpoint.allReady || checkpoint.reviewing} />
+          <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing || sessions.busy}
             onClick={() => { checkpoint.save(); setSavedDay(true); }}>
             Sauvegarder la journée
           </button>
           {savedDay && <small role="status">Journée sauvegardée</small>}
-          <button type="button" className="btn btn-sm btn-outline-light" disabled={!checkpoint.block || status === 'loading'} onClick={onReplay}>
+          <button type="button" className="btn btn-sm btn-outline-light" disabled={!checkpoint.block || status === 'loading' || sessions.busy} onClick={onReplay}>
             Rejouer le dernier trajet bloqué
           </button>
           {checkpoint.reviewing && <button type="button" className="btn btn-sm btn-outline-light" onClick={onResumeDay}>
@@ -378,8 +393,19 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
           <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${SIMS_LABELS[observedSim]}`}>
             {otherSims(observedSim).map(id => {
-              const { affinity, encounters } = relationship(relations, observedSim, id);
-              return <li key={id}>{SIMS_LABELS[id]} · Affinité {affinity}/20 · {encounters} rencontre{encounters === 1 ? '' : 's'}</li>;
+              const { affinity, encounters, memories, disagreement } = relationship(relations, observedSim, id);
+              return <li key={id} className="mb-1">
+                <details>
+                  <summary>{simLabel(id)} · Affinité {affinity}/20 · {encounters} rencontre{encounters === 1 ? '' : 's'}</summary>
+                  {disagreement && <div className="text-warning">Désaccord en cours</div>}
+                  {memories.length ? <ul className="ps-3 mb-1">
+                    {memories.map(({ kind, minutes }, index) => {
+                      const { day, time } = lifeClock(minutes);
+                      return <li key={index}>{SIMS_MEMORY_LABELS[kind]} · J{day} à {time}</li>;
+                    })}
+                  </ul> : <div>Aucun souvenir marquant</div>}
+                </details>
+              </li>;
             })}
           </ul>
         </div>
@@ -390,6 +416,7 @@ export function Sims4StudioHud({ status, observedSim, activities, laraLook, lara
           {SIMS.map(([id, label]) => (
             <div className="col-6" key={id}>
               <strong>{label}</strong>
+              <div className="text-info">{moodLine(id)}</div>
               <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
               {(Object.keys(NEEDS) as Need[]).map(need => {
                 const value = Math.round((needs[id]?.[need] ?? 0) * 100);

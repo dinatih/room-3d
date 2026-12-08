@@ -30,18 +30,27 @@ export function loadSimsHousehold(storage: Storage): SimsHouseholdState {
 }
 
 export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => void, storage?: Storage) {
-  const state: SimsHouseholdState = storage ? loadSimsHousehold(storage) : { ...INITIAL };
+  let state: SimsHouseholdState = storage ? loadSimsHousehold(storage) : { ...INITIAL };
+  let temporary = false;
   const portions = new Map<StudioSimId, number>();
   const ingredients = new Map<StudioSimId, number>();
   const availableIngredients = () => state.ingredients - [...ingredients.values()].reduce((total, count) => total + count, 0);
   const availablePortions = () => state.portions - [...portions.values()].reduce((total, count) => total + count, 0);
   const snapshot = () => ({ ...state, portions: availablePortions(), ingredients: availableIngredients() });
   const update = () => {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (!temporary) storage?.setItem(STORAGE_KEY, JSON.stringify(state));
     onChange(snapshot());
   };
   return {
     snapshot,
+    persist: update,
+    setTemporary(value: boolean) { temporary = value; },
+    restore(snapshot: SimsHouseholdState) {
+      portions.clear();
+      ingredients.clear();
+      state = { ...snapshot };
+      update();
+    },
     inventory: () => ({ ...state }),
     shop(minutes: number, wakeDay: number) {
       const newDay = wakeDay > state.groceryDay;

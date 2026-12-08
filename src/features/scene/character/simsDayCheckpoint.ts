@@ -2,12 +2,14 @@ import type { Object3D } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
 import type { createAgentController } from '../ai/agentController';
 import type { SimsMorningProgress } from './simsMorning';
-import type { StudioSimId } from './simsProfiles';
-import type { Needs } from './simsaLife';
+import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
+import type { MealProgress, Needs } from './simsaLife';
 
 type Agent = ReturnType<typeof createAgentController>;
 type Position = { x: number; z: number; y: number; rotY: number };
 type ActorCheckpoint = { needs: Needs; position: Position; morning: SimsMorningProgress; movement?: AgentInstruction };
+export type StableSimsActor = Omit<ActorCheckpoint, 'movement'> & { meal?: MealProgress; sleepDay: number };
+export type StableSimsActors = Record<StudioSimId, StableSimsActor>;
 type Day = { minutes: number; actors: Partial<Record<StudioSimId, ActorCheckpoint>>; doors?: Record<string, boolean> };
 type Block = { day: Day; actor: StudioSimId; reason: string; instruction: AgentInstruction; doors?: Record<string, boolean> };
 type File = { day?: Day; block?: Block };
@@ -20,7 +22,13 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
   let file: File = {};
   try { file = JSON.parse(storage.getItem(KEY) ?? 'null') ?? {}; }
   catch (error) { console.warn('Journée des Sims illisible', error); }
-  let actors = { ...file.day?.actors };
+  let actors: Partial<Record<StudioSimId, ActorCheckpoint & Partial<StableSimsActor>>> = { ...file.day?.actors };
+  const attached = new Set<StudioSimId>();
+  const ready = new Set<StudioSimId>();
+  const held = new Map<StudioSimId, StableSimsActor>();
+  let stabilizing = false;
+  let restoring = false;
+  let temporary = false;
   let replay: Block | undefined;
   let reviewing = false;
   const previous = new Map<StudioSimId, string>();
@@ -28,7 +36,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
   const movement = (instruction: AgentInstruction | undefined) => instruction?.type === 'MOVE_TO'
     && !instruction.smartObjectId && !instruction.navigation ? { ...instruction } : undefined;
   const save = () => {
-    if (!Object.keys(actors).length) return;
+    if (temporary || !Object.keys(actors).length) return;
     file.day = { minutes: clock(), actors: { ...actors }, doors: doors?.read() };
     persist();
   };
@@ -36,6 +44,33 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
     get minutes() { return file.day?.minutes; },
     get block() { return file.block; },
     get reviewing() { return reviewing; },
+    get restoring() { return restoring; },
+    get stabilizing() { return stabilizing; },
+    get detached() { return attached.size === 0; },
+    get allReady() { return ready.size === Object.keys(SIMS_LABELS).length; },
+    attach(id: StudioSimId) {
+      attached.add(id);
+      if (restoring) ready.add(id);
+      return () => { attached.delete(id); ready.delete(id); held.delete(id); };
+    },
+    beginStabilizing() { stabilizing = true; },
+    resumeActors() { stabilizing = false; held.clear(); },
+    isHeld: (id: StudioSimId) => held.has(id),
+    hold(id: StudioSimId, needs: Needs, agent: Agent, morning: SimsMorningProgress, sleepDay: number, meal?: MealProgress) {
+      const { x, y, z, rotY } = agent.state;
+      held.set(id, { needs: { ...needs }, position: { x, y, z, rotY }, morning, sleepDay, meal });
+    },
+    stableActors() {
+      if (held.size === Object.keys(SIMS_LABELS).length) return Object.fromEntries(held) as StableSimsActors;
+    },
+    restoreActors(snapshot: StableSimsActors) {
+      actors = snapshot;
+      restoring = true;
+      previous.clear();
+      replay = undefined;
+    },
+    completeRestore() { restoring = false; },
+    setTemporary(value: boolean) { temporary = value; },
     actor(id: StudioSimId) { return actors[id]; },
     takeReplay(id: StudioSimId) {
       if (replay?.actor !== id) return;
@@ -45,6 +80,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
     },
     record(id: StudioSimId, needs: Needs, agent: Agent, morning: SimsMorningProgress) {
       if (!agent.hasResolvedSpawn) return;
+      ready.add(id);
       const { x, y, z, rotY } = agent.state;
       const status = agent.getStatus();
       const stable = status !== 'INTERACTING' && status !== 'TRANSITIONING';
@@ -52,7 +88,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
         movement: stable ? movement(agent.currentInstruction) : undefined };
     },
     captureBlock(id: StudioSimId, agent: Agent) {
-      if (reviewing) return;
+      if (reviewing || temporary) return;
       const stop = agent.navigationStop;
       const step = agent.currentInstruction;
       if (!stop || stop.pending || agent.getStatus() !== 'BLOCKED' || !step || !actors[id]) { previous.delete(id); return; }

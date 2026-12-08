@@ -23,13 +23,20 @@ export function createSimsAgenda(storage: Storage, onChange: (events: SimsAppoin
   try { events = JSON.parse(storage.getItem(STORAGE_KEY) ?? '[]'); }
   catch (error) { console.warn('Agenda Sims illisible', error); }
   let serial = Math.max(0, ...events.map(event => event.id));
+  let temporary = false;
   const persist = (next: SimsAppointment[]) => {
-    storage.setItem(STORAGE_KEY, JSON.stringify(next));
+    if (!temporary) storage.setItem(STORAGE_KEY, JSON.stringify(next));
     events = next;
     onChange(events);
   };
   const change = (id: number, patch: Partial<SimsAppointment>) => persist(events.map(event => event.id === id ? { ...event, ...patch } : event));
   return {
+    persist: () => { if (!temporary) storage.setItem(STORAGE_KEY, JSON.stringify(events)); },
+    setTemporary(value: boolean) { temporary = value; },
+    restore(snapshot: SimsAppointment[]) {
+      serial = Math.max(0, ...snapshot.map(event => event.id));
+      persist(snapshot);
+    },
     get events() { return events; },
     get: (id: number) => events.find(event => event.id === id),
     save(input: SimsAppointmentInput, now: number, id?: number) {

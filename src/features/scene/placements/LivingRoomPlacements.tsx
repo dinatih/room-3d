@@ -137,13 +137,20 @@ export function Beds() {
   const toggles = useFurnitureToggles(['bed-double']);
   const isDouble = !!toggles['bed-double'];
   const [doublePosIdx, setDoublePosIdx] = useState(0);
+  const [restoredPositions, setRestoredPositions] = useState<Record<string, number>>();
+  const appliedPositions = useRef(restoredPositions);
 
   useEffect(mountBedRoutine, []);
 
   useEffect(() => {
     const handler = (e: Event) => {
-      const { key } = (e as CustomEvent).detail as { key: string };
+      const { key, index, positions } = (e as CustomEvent).detail as { key: string; index?: number; positions?: Record<string, number> };
       if (key === 'bed-position') {
+        if (index !== undefined) {
+          setDoublePosIdx(index);
+          setRestoredPositions(positions);
+          return;
+        }
         const next = (doublePosIdx + 1) % DOUBLE_BED_POSITIONS.length;
         const reason = bedLayoutBlock(isDouble, next);
         if (reason) appLog('system', `Réaménagement des lits différé : ${reason}`, { category: 'object', action: 'bed_layout_blocked', reason });
@@ -151,7 +158,11 @@ export function Beds() {
       }
     };
     document.addEventListener('furniture-toggle', handler);
-    return () => document.removeEventListener('furniture-toggle', handler);
+    document.addEventListener('furniture-position-set', handler);
+    return () => {
+      document.removeEventListener('furniture-toggle', handler);
+      document.removeEventListener('furniture-position-set', handler);
+    };
   }, [isDouble, doublePosIdx]);
 
   useEffect(() => {
@@ -168,8 +179,12 @@ export function Beds() {
     if (isDouble && !previousDouble.current) {
       for (const key of keys) bedDaytimePositions[key] = positionState[key]?.idx ?? 0;
     }
+    const explicit = restoredPositions && appliedPositions.current !== restoredPositions;
+    appliedPositions.current = restoredPositions;
     const east = doublePosIdx === 1;
-    const positions: Record<string, number> = isDouble ? {
+    const positions: Record<string, number> = explicit
+      ? Object.fromEntries(keys.flatMap(key => key in restoredPositions ? [[key, restoredPositions[key]]] : []))
+      : isDouble ? {
       'smorkull-position': east ? SMORKULL_POSITIONS.length - 1 : 0,
       'desk1-position': east ? DESK1_POSITIONS.length - 1 : 1,
       'desk2-position': east ? DESK2_POSITIONS.length - 1 : 1,
@@ -178,7 +193,7 @@ export function Beds() {
     for (const [key, index] of Object.entries(positions)) {
       document.dispatchEvent(new CustomEvent('furniture-position-set', { detail: { key, index } }));
     }
-  }, [isDouble, doublePosIdx]);
+  }, [isDouble, doublePosIdx, restoredPositions]);
 
   const currentDoublePos = DOUBLE_BED_POSITIONS[doublePosIdx];
 
@@ -249,7 +264,7 @@ export function Desks() {
   useEffect(() => {
     const handler = (e: Event) => {
       const { key, index } = (e as CustomEvent).detail as { key: string; index?: number };
-      if (key === 'desk1-toggle') setD1H(h => h === SIT_H ? STAND_H : SIT_H);
+      if (key === 'desk1-toggle') setD1H(h => (index ?? Number(h === SIT_H)) ? STAND_H : SIT_H);
       if (key === 'desk1-position') {
         setD1Pos(i => {
           const next = index ?? (i + 1) % DESK1_POSITIONS.length;
@@ -257,7 +272,7 @@ export function Desks() {
           return next;
         });
       }
-      if (key === 'desk2-toggle') setD2H(h => h === SIT_H ? STAND_H : SIT_H);
+      if (key === 'desk2-toggle') setD2H(h => (index ?? Number(h === SIT_H)) ? STAND_H : SIT_H);
       if (key === 'desk2-position') {
         setD2Pos(i => {
           const next = index ?? (i + 1) % DESK2_POSITIONS.length;
@@ -274,6 +289,10 @@ export function Desks() {
     };
   }, []);
 
+  useEffect(() => {
+    positionState['desk1-toggle'] = { idx: Number(d1H === STAND_H), total: 2 };
+    positionState['desk2-toggle'] = { idx: Number(d2H === STAND_H), total: 2 };
+  }, [d1H, d2H]);
   useEffect(() => { positionState['desk1-position'] = { idx: d1Pos, total: DESK1_POSITIONS.length }; }, [d1Pos]);
   useEffect(() => { positionState['desk2-position'] = { idx: d2Pos, total: DESK2_POSITIONS.length }; }, [d2Pos]);
 
@@ -317,9 +336,9 @@ export function DeskDecor() {
   useEffect(() => {
     const handler = (e: Event) => {
       const { key, index } = (e as CustomEvent).detail as { key: string; index?: number };
-      if (key === 'desk1-toggle') setD1H(h => h === SIT_H ? STAND_H : SIT_H);
+      if (key === 'desk1-toggle') setD1H(h => (index ?? Number(h === SIT_H)) ? STAND_H : SIT_H);
       if (key === 'desk1-position') setD1Pos(i => index ?? (i + 1) % DESK1_POSITIONS.length);
-      if (key === 'desk2-toggle') setD2H(h => h === SIT_H ? STAND_H : SIT_H);
+      if (key === 'desk2-toggle') setD2H(h => (index ?? Number(h === SIT_H)) ? STAND_H : SIT_H);
       if (key === 'desk2-position') setD2Pos(i => index ?? (i + 1) % DESK2_POSITIONS.length);
     };
     document.addEventListener('furniture-toggle', handler);

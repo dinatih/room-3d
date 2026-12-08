@@ -4,7 +4,7 @@ import { homeDirt, type HomeDirt, type HomeRoom } from './lifeHousekeeping';
 
 // Keep these objects stable: controllers hold references to their character's life.
 export const characterLives = Object.fromEntries(LIFE_CHARACTER_IDS.map(id => [id, createLife(id)])) as Record<LifeCharacterId, ReturnType<typeof createLife>>;
-export const simulationClock = { minutes: 0, restoreRevision: 0, seekRevision: 0 };
+export const simulationClock = { minutes: 0, restoreRevision: 0, seekRevision: 0, simsTrial: false };
 
 export type LifeSnapshot = Pick<ReturnType<typeof createLife>, 'needs' | 'elapsedSeconds' | 'pajamas'> & { activity: string; reason: string; room: HomeRoom;
   current?: { status: string; animation: string; smartObjectId?: string; slotId?: string; animationRequest?: string } };
@@ -25,10 +25,10 @@ export function publishLife(id: LifeCharacterId, patch: Partial<LifeSnapshot>) {
 }
 
 /** Called once per scene frame, before any character or environment simulation. */
-export function advanceSimulationClock(seconds: number) {
+export function advanceSimulationClock(seconds: number, limit = Infinity) {
   if (!Number.isFinite(seconds) || seconds < 0) throw new Error('Invalid simulation duration');
   if (!seconds) return;
-  updateSimulationClock(simulationClock.minutes + seconds * useLaraLifeStore.getState().speed * LIFE_MINUTES_PER_SECOND);
+  updateSimulationClock(Math.min(limit, simulationClock.minutes + seconds * useLaraLifeStore.getState().speed * LIFE_MINUTES_PER_SECOND));
 }
 
 /** Seek to the next occurrence of a clock time without inventing lived activities. */

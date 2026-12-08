@@ -1,0 +1,107 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+require('../support/load-ts.cjs');
+const { createSimsMoods, activeSimsMood } = require('../../src/features/scene/character/simsMoods.ts');
+const { createSimsRelationships, relationship } = require('../../src/features/scene/character/simsRelationships.ts');
+const { createSimsDayCheckpoint } = require('../../src/features/scene/character/simsDayCheckpoint.ts');
+const { collectSimsDayReport, SIMS_DAY_MINUTES } = require('../../src/features/scene/character/simsDayReport.ts');
+const { readSimsNamedSaves, storeSimsNamedSaves, captureSimsDay, restoreSimsDay } = require('../../src/features/scene/character/simsNamedSaves.ts');
+
+const actor = 'simsa';
+const partner = 'lara-sim';
+const other = 'sims-native';
+const blankStorage = () => {
+  const values = new Map();
+  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+};
+
+it('remplace l’humeur pour exactement une heure et départage seulement les loisirs', () => {
+  let now = 100.25;
+  const moods = createSimsMoods(() => now, () => {});
+  moods.set(actor, 'satisfied');
+  now += 10;
+  moods.set(actor, 'upset');
+  const choices = ['garden', 'toilet', 'lounge', 'dishes'];
+  assert.deepEqual(moods.leisureOrder(actor, choices), ['lounge', 'toilet', 'garden', 'dishes']);
+  assert.equal(moods.snapshot()[actor].until, 170.25);
+  assert.equal(activeSimsMood(moods.snapshot()[actor], 170).kind, 'upset');
+  assert.equal(activeSimsMood(moods.snapshot()[actor], 170.25), undefined);
+  now = 170.25;
+  assert.deepEqual(moods.leisureOrder(actor, choices), choices);
+});
+
+it('garde le désaccord ouvert même après cinq souvenirs et rend la préférence à la réconciliation', () => {
+  let now = 30;
+  const relations = createSimsRelationships(() => {}, () => now++);
+  const rank = () => relations.rank(actor, [partner, other], other);
+  relations.met([actor, partner], 1, ['visit']);
+  assert.equal(rank()[0], partner);
+  relations.met([actor, partner], 0, ['disagreement']);
+  for (let count = 0; count < 5; count++) relations.met([actor, partner], 2, ['hug']);
+  assert.equal(rank()[0], other);
+  const conflict = relationship(relations.snapshot(), partner, actor);
+  assert.equal(conflict.memories.length, 5);
+  assert.equal(conflict.memories.some(memory => memory.kind === 'disagreement'), false);
+  assert.equal(conflict.disagreement, true);
+  relations.met([actor, partner], 1, ['reconciliation']);
+  assert.deepEqual(relationship(relations.snapshot(), actor, partner).memories[0], { kind: 'reconciliation', minutes: 37 });
+  assert.equal(rank()[0], partner);
+  relations.restore({ ['lara-sim:simsa']: conflict });
+  assert.equal(rank()[0], other);
+});
+
+it('attend les quatre Sims et charge des copies indépendantes du même état', () => {
+  const storage = blankStorage();
+  const checkpoint = createSimsDayCheckpoint(storage, () => 55);
+  const agent = { state: { x: 45, y: 0, z: 80, rotY: 1.5 } };
+  const morning = { day: 1, done: ['teeth'] };
+  const needs = { hunger: 0.53, hygiene: 0.2, rest: 0.5, company: 0.4, toilet: 0.56 };
+  checkpoint.beginStabilizing();
+  for (const id of [actor, partner, other]) checkpoint.hold(id, needs, agent, morning, 0);
+  assert.equal(checkpoint.stableActors(), undefined);
+  checkpoint.hold('sims-mannequin', needs, agent, morning, 0);
+  const stock = { ingredients: 6, groceryCredits: 4 };
+  const events = [{ id: 1, status: 'planned' }];
+  const relations = createSimsRelationships(() => {});
+  const moods = createSimsMoods(() => 55, () => {});
+  moods.set(actor, 'upset');
+  const restored = {};
+  const services = {
+    checkpoint, moods, relationships: relations,
+    household: { inventory: () => stock, restore: value => { restored.stock = value; } },
+    mealService: { snapshot: () => ({}), restore() {} },
+    agenda: { events, restore: value => { restored.agenda = value; } },
+    commands: { snapshot: () => ({}), restore() {} },
+    readHome: () => ({ furniture: {}, extraStates: { entryDoor: true }, positions: {} }),
+    restoreHome: value => { restored.home = value; },
+  };
+  const day = captureSimsDay(services, 55, checkpoint.stableActors());
+  storeSimsNamedSaves(storage, [{ name: 'Matin', day }]);
+  stock.ingredients = 2;
+  agent.state.x = 100;
+  events[0].status = 'started';
+  for (let trial = 0; trial < 2; trial++) {
+    restoreSimsDay(services, day);
+    assert.deepEqual(restored.stock, { ingredients: 6, groceryCredits: 4 });
+    assert.equal(checkpoint.actor(actor).position.x, 45);
+    assert.equal(restored.agenda[0].status, 'planned');
+    assert.equal(restored.home.extraStates.entryDoor, true);
+    assert.equal(moods.snapshot()[actor].kind, 'upset');
+    restored.stock.ingredients = 0;
+    checkpoint.actor(actor).position.x = 777;
+    restored.agenda[0].status = 'cancelled';
+  }
+  assert.deepEqual(readSimsNamedSaves(storage), JSON.parse(JSON.stringify([{ name: 'Matin', day }])));
+});
+
+it('arrête le bilan à 24 h et ne double pas la saturation quand deux Sims attendent le même meuble', () => {
+  const run = collectSimsDayReport(130, 0);
+  const wait = { status: 'waiting', reason: 'Attend la disponibilité du meuble', object: { id: 'fridge', label: 'Frigo' } };
+  run.log({ action: 'sims_shared_meal' });
+  run.log({ reason: 'Trajet abandonné après recalcul', actors: ['native'] });
+  run.log({ reason: 'Trajet abandonné après recalcul', actors: [actor] });
+  run.sample(135, { [actor]: wait, [partner]: wait });
+  const result = run.sample(9999, {});
+  assert.deepEqual(result, { minutes: SIMS_DAY_MINUTES, meals: 1, abandoned: 1,
+    waits: { [actor]: 5, [partner]: 5 }, furniture: { Frigo: 5 } });
+});

@@ -80,6 +80,14 @@ export function startSimsMeal(actor: StudioSimId, house: SimsHousehold, request?
   return { menu, steps: stored ? MEAL_ROUTES.breakfast : MEAL_ROUTES[menu], step: 0, playing: false, completed: false, request, guests, stored, servings };
 }
 
+export function restoreSimsMeal(actor: StudioSimId, saved: MealProgress | undefined, house: SimsHousehold) {
+  if (!saved) return;
+  const reserved = saved.stored ? house.reserve(actor, saved.servings)
+    : saved.step !== 0 || house.reserveIngredients(actor, saved.servings);
+  if (!reserved) throw new Error(`Stock incohérent pour le repas de ${actor}`);
+  return { ...saved };
+}
+
 export function finishMealStep(actor: StudioSimId, meal: MealProgress, house: SimsHousehold) {
   if (meal.playing && meal.completed) {
     const step = meal.steps[meal.step++];

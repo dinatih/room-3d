@@ -28,7 +28,7 @@ import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, hy
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
-import { SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
+import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 
@@ -38,7 +38,7 @@ import { fitPostureTransition } from '../animations/postureTransition';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
 import { isSimsTable, TABLE_SEATS } from '../simsDining';
-import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, satisfyNeeds, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './simsaLife';
+import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './simsaLife';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import type { SimsHousehold } from './simsHousehold';
 import { createSimsMorning, isMorningChore } from './simsMorning';
@@ -46,6 +46,7 @@ import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScen
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 
+import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE, uprightSupport } from './simsSeating';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
@@ -59,7 +60,7 @@ const WALK = 'walk_default';
 const IDLE = 'idle_standing';
 const PAUSE = 3;
 
-export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, mealService }: {
+export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
   actor: ExtraSim; modelId?: string; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
@@ -68,6 +69,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   household: SimsHousehold;
   checkpoint: SimsDayCheckpoint;
+  moods: SimsMoodState;
   mealService: SimsMealService;
 }) {
   const { id, model, label, zone } = actor;
@@ -247,14 +249,18 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     let needsSecond = -1;
     let routinePreview: string | undefined;
     let sleeping = false;
-    let lastSleepDay = 0;
+    let lastSleepDay = checkpoint.actor(id)?.sleepDay ?? 0;
     let plan: DomesticPlan | undefined;
     let step = 0;
     const cycle = [SIM_PROFILES[id].leisure, 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'living', zone] as const;
+    const leisureCycle = () => moods.leisureOrder(id, [...cycle.slice(step), ...cycle.slice(0, step)]);
+    let rested = false;
     const urgentActivity = () => needs.toilet >= 0.7 ? 'toilet'
       : needs.hygiene >= 0.7 ? (hasShower() ? 'shower' : 'bath') : undefined;
     let direct: { request: SimsCommandRequest; clip: string; done: boolean } | undefined;
-    let meal: MealProgress | undefined;
+    let meal: MealProgress | undefined = restoreSimsMeal(id, checkpoint.actor(id)?.meal, household);
+    if (meal && !meal.request) duoScenes.resumeCook(id);
+    const detachCheckpoint = checkpoint.attach(id);
     const cancel = (request: SimsCommandRequest) => {
       const current = commands.head(id);
       return current?.id !== request.id || current.phase === 'cancelling' || current.phase === 'cancelled';
@@ -284,7 +290,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       if (session.host !== id || !session.request) return;
       commands.phase(id, session.request.id, cancel(session.request) ? 'cancelled'
         : success || session.request.eventId !== undefined ? 'done' : 'waiting');
-    });
+    }, () => moods.set(id, 'satisfied'));
     const invite = (kind: SimsDuoKind, request?: SimsCommandRequest) => {
       if (!duoScenes.invite(id, kind, hugData, request)) {
         if (request) {
@@ -311,14 +317,14 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       if (checkpoint.reviewing) { wait('Simulation en pause pendant la revue de journée'); return; }
       clearanceFailed = clearingKitchen && controller.getStatus() === 'BLOCKED';
       clearingKitchen = false;
-      if (clearKitchen()) return;
+      if (!checkpoint.stabilizing && clearKitchen()) return;
       const phase = simsDayPhase();
       furnitureQueue.release(id);
       invitedWait = undefined;
       if (duo.boundary(controller.getStatus() === 'FINISHED')) return;
       if (intermission.boundary(() => chores('toilet', id, true), configure, duo.boundary, wait)) return;
       if (mealWork.boundary(controller.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
-        () => chores('dishes', id, true), configure)) return;
+        () => chores('dishes', id, true), configure, !checkpoint.stabilizing)) return;
       if (direct) {
         commands.phase(id, direct.request.id, cancel(direct.request) ? 'cancelled' : direct.done ? 'done' : 'waiting');
         direct = undefined;
@@ -329,6 +335,21 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         duoScenes.releaseCook(id);
         commands.phase(id, meal.request.id, 'cancelled');
         meal = undefined;
+      }
+      if (checkpoint.stabilizing) {
+        if (meal) {
+          finishMealStep(id, meal, household);
+          if (meal.step === meal.steps.length) {
+            releaseSimsMeal(id, meal, household);
+            duoScenes.releaseCook(id);
+            if (meal.request) commands.phase(id, meal.request.id, 'done');
+            meal = undefined;
+          }
+        }
+        furnitureQueue.cancel(id);
+        checkpoint.hold(id, needs, controller, morning.snapshot(), lastSleepDay, meal);
+        activity = { status: 'waiting', reason: 'Prêt pour la sauvegarde du foyer' };
+        return;
       }
       const head = commands.head(id);
       if (!meal && head) {
@@ -451,8 +472,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         configure(urgent);
         return;
       }
-      for (let choice = 0; choice < cycle.length; choice++) {
-        const activity = cycle[step++ % cycle.length];
+      for (const activity of leisureCycle()) {
+        step = (cycle.indexOf(activity) + 1) % cycle.length;
         if (sheltered && simsOutdoorLeisure(activity)) continue;
         if (activity === 'living' || activity === 'garden' || activity === 'corridor') {
           configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
@@ -468,7 +489,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     };
     let knownCommand = commands.head(id)?.id;
     tick.current = delta => {
-      if (!cameraState.isSceneLaunched) return;
+      if (!cameraState.isSceneLaunched || checkpoint.isHeld(id)) return;
       const phase = simsDayPhase();
       elapsed += delta;
       const request = commands.head(id);
@@ -492,7 +513,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
         const available = (candidate: string) => !sheltered || !simsOutdoorLeisure(candidate);
-        const next = cycle[step % cycle.length];
+        const next = leisureCycle()[0];
         routinePreview = (urgent && available(urgent) ? urgent : undefined)
           ?? morning.tasks(phase, hasShower()).find(available) ?? (available(next) ? next : 'living');
         onNeeds(id, { ...needs });
@@ -507,6 +528,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         sleeping = false;
         lastSleepDay = phase.day;
         needs.rest = 0;
+        moods.set(id, 'relaxed');
         active = idle.reset().play();
       }
       if (controller.hasResolvedSpawn && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
@@ -517,6 +539,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
           wait(error.message);
         }
       }
+      if (checkpoint.isHeld(id)) return;
       const { x, z } = controller.state;
       const state = controller.update(delta);
       if (!controller.hasResolvedSpawn) { activity = simsActivity('loading', controller); return; }
@@ -557,7 +580,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         observeSimsCleaning(household, clip, controller.currentObject?.slotId);
         observeMealToiletBreak(meal, clip);
         if (direct?.clip === clip) direct.done = true;
-        if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])) meal.completed = true;
+        if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])) {
+          if (!meal.completed && meal.steps[meal.step] === 'eat') moods.set(id, 'satisfied');
+          meal.completed = true;
+        }
         satisfyNeeds(needs, clip);
       }
       const sofaWeight = posture === 'sofa' ? loungeWeight(action, entry, exit, Boolean(frame?.status === 'lounge'
@@ -571,7 +597,12 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       const uplift = (upright?.rise ?? 0) * seatedWeight;
       body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * 100), state.z);
       body.rotation.y = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
-      if (action === rise && finished) needs.rest = 0;
+      const finishedRest = exit && finished && (posture === 'sofa' || controller.currentInstruction?.animation === SIMS_SEAT_IDLE);
+      if (finishedRest && !rested) {
+        needs.rest = 0;
+        moods.set(id, 'relaxed');
+      }
+      rested = finishedRest;
       body.visible = true;
       cameraState.positions[id] = { x: state.x, y: state.y, z: state.z, yaw: body.rotation.y, anim: clip };
       const status = frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : action === tableSeated ? 'seated'
@@ -630,12 +661,13 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       delete cameraState.positions[id];
       cameraRef.current = null;
       camera.dispose();
+      detachCheckpoint();
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, mealService, hugAssets, hugData, hygieneAssets, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, source.height, staticPose, supportRig, usesCharacterSkin, visibleSkin, world, zone]);
+  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, hugData, hygieneAssets, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, source.height, staticPose, supportRig, usesCharacterSkin, visibleSkin, world, zone]);
 
-  useFrame((_, delta) => { tick.current?.(Math.min(0.1, delta)); }, -1);
+  useFrame((_, delta) => { if (!checkpoint.restoring) tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta)); }, -1);
   return <>
     <group ref={markers} name={`${id}-furniture-contact`} visible={false}>
       <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>

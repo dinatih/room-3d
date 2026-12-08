@@ -6,13 +6,13 @@ export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
   leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Discuter à table',
   hug: 'Câlin au jardin', groupTable: 'Discussion de groupe', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
-  visit: 'Inviter à la maison',
+  visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
 } as const;
 
 export type SimsCommand = keyof typeof SIMS_COMMANDS;
-export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'groupTable' | 'visit'>;
+export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'>;
 export const isSimsDuo = (command: SimsCommand): command is SimsDuoKind =>
-  command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'groupTable' || command === 'visit';
+  command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'groupTable' || command === 'visit' || command === 'disagreement' || command === 'reconciliation';
 export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchMeal' | 'leftover' | 'mealTogether' =>
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
 export type SimsActor = 'simsa' | 'lara-sim';
@@ -55,6 +55,12 @@ export function createSimsCommandQueues(onChange: (queues: SimsCommandQueues) =>
   };
   return {
     head, phase,
+    snapshot: () => queues,
+    restore(snapshot: SimsCommandQueues) {
+      queues = snapshot;
+      serial = Math.max(0, ...Object.values(queues).flatMap(items => items.map(item => item.id)));
+      onChange(queues);
+    },
     enqueue(actor: StudioSimId, input: SimsCommandInput) {
       const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting' };
       replace(actor, [...(queues[actor] ?? []), request]);

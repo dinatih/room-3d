@@ -19,6 +19,11 @@ export function createSimsMealService(onPlates: (plates: ServicePlate[]) => void
     ...(cleanup && !cleanup.cleared ? cleanup.clear.places.map(place => ({ ...place, dirty: true })) : []),
   ]);
   return {
+    snapshot: () => ({ preparation, cleanup, prepared }),
+    restore(snapshot: { preparation?: typeof preparation; cleanup?: typeof cleanup; prepared?: typeof prepared }) {
+      ({ preparation, cleanup, prepared } = snapshot);
+      publish();
+    },
     prepare(host: StudioSimId, helper: StudioSimId, places: ServicePlace[]) {
       if (preparation || prepared || cleanup && !cleanup.cleared) return;
       preparation = { host, task: { kind: 'set', actor: helper, places, running: false } };
@@ -75,11 +80,12 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
     get active() { return task !== undefined; },
     get reason() { return task ? LABELS[task.kind] : undefined; },
     carriesPlate(step?: AgentInstruction) { return task?.kind === 'set' || task?.kind === 'clear' && step?.smartObjectId === 'cuisine-group'; },
-    boundary(reached: boolean, clean: boolean, wash: () => AgentInstruction[], configure: (steps: AgentInstruction[]) => void) {
+    boundary(reached: boolean, clean: boolean, wash: () => AgentInstruction[], configure: (steps: AgentInstruction[]) => void, allowStart = true) {
       if (task) {
         service.finish(task, task.kind === 'wash' ? clean : reached);
         task = undefined;
       }
+      if (!allowStart) return false;
       const next = service.task(id);
       if (!next || next.running) return false;
       if (next.kind === 'wash' && clean) { service.finish(next, true); return false; }

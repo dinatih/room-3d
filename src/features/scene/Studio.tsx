@@ -72,11 +72,15 @@ import { HDRI_LIST, getHdriById }  from '@features/scene/hdriConfig';
 import { resetAppIdle, useAppIdle }    from './idleState';
 import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
-import { AppConsole, appLog }                 from '@features/ui/AppConsole';
+import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
 import { createSimsCommandQueues, simsMissingStock, type SimsActor, type SimsCommandQueues, type SimsCommandRequest } from './character/simsaCommands';
 import { canEditAppointment, createSimsAgenda, type SimsAppointment, type SimsAppointmentInput } from './character/simsAgenda';
 import { lifeClock, lifeWakeDay } from './ai/laraLife';
+import { positionState } from './positionState';
+import type { SimsHome } from './character/simsNamedSaves';
+import { useSimsDaySessions } from './character/useSimsDaySessions';
+import { createSimsMoods, type SimsMoods } from './character/simsMoods';
 import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
 import { restoreSimulationClock, simulationClock } from './ai/laraLifeStore';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
@@ -115,6 +119,22 @@ import { useHomeAssistant } from '../home-assistant/connection';
 
 const CEILING_CAMERA_POS: [number, number, number] = [ROOM_W / 2, WALL_H, ROOM_D / 2];
 const SIMS_REPLAY_DOORS = ['entryDoor', 'livingDoor', 'bathroomDoor', 'showerDoor', 'eastGlassDoor', 'glassDoorV2LeftOpen'];
+const SIMS_HOME_POSITIONS = ['bed-position', 'desk1-position', 'desk2-position', 'smorkull-position', 'desk1-toggle', 'desk2-toggle'];
+
+function readSimsHome(): SimsHome {
+  const { furniture, extraStates } = useSceneStore.getState();
+  return { furniture, extraStates, positions: Object.fromEntries(
+    SIMS_HOME_POSITIONS.flatMap(key => positionState[key] ? [[key, positionState[key].idx]] : []),
+  ) };
+}
+
+function restoreSimsHome({ furniture, extraStates, positions }: SimsHome) {
+  useSceneStore.setState({ furniture, extraStates });
+  for (const [key, index] of Object.entries(positions)) {
+    document.dispatchEvent(new CustomEvent('furniture-position-set', { detail: { key, index, positions } }));
+  }
+}
+
 const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H - 6, ROOM_D / 2];
 
 // The inventory pulls in a second R3F canvas, its GLTF loaders and a large
@@ -598,6 +618,8 @@ export function Studio() {
         { category: 'life', action: 'sims_activity', actors: [actor], reason: activity.reason, object: activity.object });
     }
   }, []);
+  const [simsMoods, setSimsMoods] = useState<SimsMoods>({});
+  const [moods] = useState(() => createSimsMoods(() => simulationClock.minutes, setSimsMoods));
   const [simsNeeds, setSimsNeeds] = useState<Partial<Record<StudioSimId, Needs>>>({});
   const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
   const [checkpoint] = useState(() => createSimsDayCheckpoint(window.localStorage, () => simulationClock.minutes, {
@@ -610,6 +632,18 @@ export function Studio() {
       }
     },
   }));
+  useEffect(() => {
+    if (!showSimsa) return;
+    const onLog = (event: Event) => {
+      const entry = (event as CustomEvent<AppLogEntry>).detail;
+      if (checkpoint.reviewing || entry.reason !== 'Trajet abandonné après recalcul') return;
+      for (const actor of entry.actors) {
+        if (Object.prototype.hasOwnProperty.call(SIMS_LABELS, actor)) moods.set(actor as StudioSimId, 'upset');
+      }
+    };
+    document.addEventListener('app-log', onLog);
+    return () => document.removeEventListener('app-log', onLog);
+  }, [showSimsa, moods, checkpoint]);
   const [replayEpoch, setReplayEpoch] = useState(0);
   const restoredClock = useRef(false);
   useLayoutEffect(() => {
@@ -618,15 +652,10 @@ export function Studio() {
     const savedTime = checkpoint.resume();
     if (savedTime !== undefined) restoreSimulationClock(savedTime);
   }, [showSimsa, checkpoint]);
-  useEffect(() => {
-    if (!showSimsa) return;
-    window.addEventListener('pagehide', checkpoint.autoSave);
-    return () => window.removeEventListener('pagehide', checkpoint.autoSave);
-  }, [showSimsa, checkpoint]);
   const [householdState, setHouseholdState] = useState(() => loadSimsHousehold(window.localStorage));
   const [simsHousehold] = useState(() => createSimsHousehold(setHouseholdState, window.localStorage));
   const [simsRelations, setSimsRelations] = useState<SimsRelations>({});
-  const [relationships] = useState(() => createSimsRelationships(setSimsRelations));
+  const [relationships] = useState(() => createSimsRelationships(setSimsRelations, () => simulationClock.minutes));
   const [servicePlates, setServicePlates] = useState<ServicePlate[]>([]);
   const [mealService] = useState(() => createSimsMealService(setServicePlates, () => simsHousehold.snapshot().dishes > 0));
   const [simsGroup, setSimsGroup] = useState<SimsGroupSnapshot>();
@@ -676,11 +705,13 @@ export function Studio() {
     clearAppointmentCommand(event);
   };
   const agendaClock = useRef({ ...simulationClock });
-  const automateSims = () => {
+  const automateSims = (): false | number | void => {
+    const limit = sessions.frame();
+    if (limit === false || checkpoint.stabilizing) return limit;
     const { minutes, seekRevision, restoreRevision } = simulationClock;
     const previous = agendaClock.current;
     const skipped = previous.seekRevision !== seekRevision && previous.restoreRevision === restoreRevision;
-    agendaClock.current = { minutes, seekRevision, restoreRevision };
+    agendaClock.current = { ...simulationClock };
     simsHousehold.shop(minutes, lifeWakeDay(lifeClock(minutes)));
     agenda.tick(minutes, event => {
       const queued = simsCommandQueue.head(event.host);
@@ -690,10 +721,27 @@ export function Studio() {
       if (!request) simsCommandQueue.enqueue(event.host, { command: event.kind === 'dinner' ? 'mealTogether' : 'visit', partner: event.guest, eventId: event.id });
     }, skipped ? previous.minutes : undefined);
     for (const event of agenda.events) if (event.status === 'missed') clearAppointmentCommand(event);
+    return limit;
   };
   const [furnitureContacts, setFurnitureContacts] = useState<FurnitureContacts>(initialFurnitureContacts);
   useEffect(() => saveFurnitureContacts(furnitureContacts.calibrations), [furnitureContacts.calibrations]);
   const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
+  const sessions = useSimsDaySessions({
+    checkpoint, household: simsHousehold, agenda, moods, relationships, commands: simsCommandQueue, mealService,
+    activities: () => reportedActivities.current, readHome: readSimsHome, restoreHome: restoreSimsHome,
+  }, () => {
+    setFurnitureContacts(current => ({ ...current, paused: false }));
+    setHugControls(current => ({ ...current, paused: false }));
+  });
+  const currentSimsJob = sessions.currentJob;
+  useEffect(() => {
+    if (!showSimsa) return;
+    const save = () => {
+      if (!currentSimsJob()) checkpoint.autoSave();
+    };
+    window.addEventListener('pagehide', save);
+    return () => window.removeEventListener('pagehide', save);
+  }, [showSimsa, checkpoint, currentSimsJob]);
   const applySimsCheckpoint = (minutes: number | undefined) => {
     if (minutes === undefined) return;
     restoreSimulationClock(minutes);
@@ -708,6 +756,7 @@ export function Studio() {
     setSimsaStatus(status);
   }, []);
   const hideSims = useCallback(() => {
+    if (sessions.busy) return;
     if (isSimsCameraSubject(useSceneStore.getState().cameraTarget)) {
       document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
     }
@@ -717,7 +766,7 @@ export function Studio() {
     setSimsActivities({});
     setFurnitureContacts(current => ({ ...current, paused: false }));
     setShowSimsa(false);
-  }, [updateSimsaStatus]);
+  }, [updateSimsaStatus, sessions.busy]);
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
@@ -1252,12 +1301,12 @@ export function Studio() {
           <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
             <CharacterGroup characterAnim={characterGridActive ? characterGridAnim : undefined} duoAnimDef={characterGridActive ? characterGridDuo : undefined} duoPartnerId={characterGridPartner} />
           </CategoryLayerGroup>
-          {showSimsa && (
+          {showSimsa && sessions.mounted && (
             <CategoryLayerGroup layer={LAYER_WALKER} register={false}>
-              <Suspense fallback={null}><SimsHouseholdProps stock={simsHousehold.inventory()} dirtyOnTables={servicePlates.filter(plate => plate.dirty).length} /><SimsDiningPlacement plates={servicePlates} trayTables={simsGroup?.trayTables} /><Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} mealService={mealService} /></Suspense>
+              <Suspense fallback={null}><SimsHouseholdProps stock={simsHousehold.inventory()} dirtyOnTables={servicePlates.filter(plate => plate.dirty).length} /><SimsDiningPlacement plates={servicePlates} trayTables={simsGroup?.trayTables} /><Simsa key={replayEpoch} laraPath={laraSim.path} laraMorph={laraSim.look.morph} onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugControls={hugControls} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait} onNeeds={updatePairNeeds} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} /></Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
                 <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : actor.model} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
-                  onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} mealService={mealService} />
+                  onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
               </Suspense>)}
             </CategoryLayerGroup>
           )}
@@ -1400,7 +1449,7 @@ export function Studio() {
         {!isHaView && <HoverOverlay simsReservations={showSimsa ? { queue: simsFurnitureQueue, activities: simsActivities } : undefined}
           simsActions={showSimsa ? {
             label: SIMS_LABELS[selectedSim],
-            disabled: simsaStatus === 'loading' || checkpoint.reviewing,
+            disabled: simsaStatus === 'loading' || checkpoint.reviewing || sessions.busy,
             reason: input => simsMissingStock(input, householdState, HOUSEHOLD_SIZE),
             run: input => simsCommandQueue.enqueue(selectedSim, input.command === 'table' ? { ...input, partner: selectedGuest } : input),
           } : undefined} />}
@@ -1585,7 +1634,7 @@ export function Studio() {
             laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
-            needs={simsNeeds} commands={simsCommands} household={householdState} inventory={simsHousehold.inventory()} relations={simsRelations}
+            needs={simsNeeds} moods={simsMoods} commands={simsCommands} household={householdState} inventory={simsHousehold.inventory()} relations={simsRelations}
             selectedSim={selectedSim} onSelectSim={id => {
               setSelectedSim(id);
               if (id === selectedGuest) setSelectedGuest(defaultSimsPartner[id]);
@@ -1593,7 +1642,7 @@ export function Studio() {
             commandQueue={simsCommandQueue}
             appointments={agendaChanges ?? agenda.events} onSaveAppointment={saveAppointment} onCancelAppointment={cancelAppointment}
             group={simsGroup} onGroupJoin={simsScenes.requestJoin} onGroupLeave={simsScenes.requestLeave}
-            checkpoint={checkpoint} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
+            checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
             onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
             onLaraLook={(look, path) => setLaraSim({ look, path })} onClose={hideSims} />
         </Suspense>

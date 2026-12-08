@@ -30,11 +30,11 @@ const weatherRuntime: Pick<WeatherSave, 'transition' | 'offset'> = { transition:
 if (saved) Object.assign(weatherSurface, saved.surface);
 const initialUrlParams = typeof window === 'undefined' ? null : getUrlParams();
 const automaticParam = initialUrlParams?.get('weatherAuto') ?? null;
-export const useWeather = create(() => ({ ...DEFAULT_WEATHER, ...saved?.settings, enabled: !initialUrlParams || initialUrlParams.get('weather') !== '0', ...(automaticParam === null ? {} : { automatic: automaticParam !== '0' }), saveError: loadError }));
+export const useWeather = create(() => ({ ...DEFAULT_WEATHER, ...saved?.settings, enabled: !initialUrlParams || initialUrlParams.get('weather') !== '0', ...(automaticParam === null ? {} : { automatic: automaticParam !== '0' }), saveError: loadError, trial: false }));
 if (saved && saved.settings.automatic !== useWeather.getState().automatic) weatherRuntime.transition = null;
 
 function saveWeather() {
-  if (loadError) return;
+  if (loadError || useWeather.getState().trial) return;
   try {
     const state = useWeather.getState();
     const settings = Object.fromEntries(Object.keys(DEFAULT_WEATHER).map(key => [key, state[key as keyof WeatherSettings]])) as WeatherSettings;
@@ -48,6 +48,7 @@ function saveWeather() {
 }
 if (typeof window !== 'undefined') {
   useWeather.subscribe((state, previous) => {
+    if (state.trial || previous.trial) return;
     if (state.enabled !== previous.enabled) {
       const url = new URL(window.location.href);
       url.searchParams.set('weather', state.enabled ? '1' : '0');
@@ -60,6 +61,7 @@ if (typeof window !== 'undefined') {
     window.history.replaceState(window.history.state, '', url);
   });
   window.addEventListener('popstate', () => {
+    if (useWeather.getState().trial) return;
     const params = getUrlParams();
     useWeather.setState({ enabled: params.get('weather') !== '0', automatic: params.get('weatherAuto') !== '0' });
   });
@@ -75,6 +77,30 @@ export const WEATHER_PHASES = [
   { icon: 'bi-cloud-rain-fill', label: 'Pluie', weather: { coverage: 1, rain: 0.8, snow: 0, windSpeed: 7, windDirection: 150 } },
   { icon: 'bi-snow', label: 'Neige', weather: { coverage: 0.9, rain: 0, snow: 0.8, windSpeed: 2, windDirection: 90 } },
 ];
+let previousTrialWeather: {
+  state: ReturnType<typeof useWeather.getState>;
+  surface: typeof weatherSurface;
+  runtime: typeof weatherRuntime;
+} | undefined;
+let trialWeatherRevision = -1;
+
+export function setSimsTrialWeather(mode?: 'dry' | 'rain') {
+  if (mode) {
+    previousTrialWeather ??= {
+      state: useWeather.getState(), surface: { ...weatherSurface }, runtime: structuredClone(weatherRuntime),
+    };
+    Object.assign(weatherSurface, { snow: 0, water: 0 });
+    Object.assign(weatherRuntime, { transition: null, offset: [0, 0] });
+    useWeather.setState({ ...WEATHER_PHASES[mode === 'dry' ? 0 : 2].weather, automatic: false, enabled: true, trial: true });
+  } else if (previousTrialWeather) {
+    Object.assign(weatherSurface, previousTrialWeather.surface);
+    Object.assign(weatherRuntime, previousTrialWeather.runtime);
+    useWeather.setState(previousTrialWeather.state);
+    previousTrialWeather = undefined;
+  }
+  trialWeatherRevision = simulationClock.restoreRevision;
+}
+
 const weatherKeys = Object.keys(WEATHER_PHASES[0].weather) as (keyof typeof WEATHER_PHASES[number]['weather'])[];
 export function automaticWeather(minutes: number) {
   if (!Number.isFinite(minutes) || minutes < 0) throw new Error('Invalid weather time');
@@ -95,7 +121,7 @@ const settings = [
 
 export function WeatherControls() {
   const weather = useWeather(useShallow(state => ({ ...state, ...Object.fromEntries(settings.map(({ key, step }) => [key, Math.round(state[key] / step) * step])) })));
-  return <fieldset className="p-2 border-bottom" onKeyDown={event => event.stopPropagation()}>
+  return <fieldset disabled={weather.trial} className="p-2 border-bottom" onKeyDown={event => event.stopPropagation()}>
     <legend className="small fw-semibold mb-1">Météo</legend>
     <div className="form-check form-switch small">
       <input id="weather-enabled" type="checkbox" className="form-check-input" checked={weather.enabled} onChange={event => useWeather.setState({ enabled: event.target.checked })} />
@@ -145,7 +171,10 @@ export function Weather() {
     const elapsed = restored ? 0 : minutes - previousMinutes.current;
     previousMinutes.current = minutes;
     previousRestore.current = simulationClock.restoreRevision;
-    if (restored) weatherRuntime.transition = null;
+    if (restored) {
+      if (trialWeatherRevision === simulationClock.restoreRevision) material.current.uniforms.offset.value.set(...weatherRuntime.offset);
+      else weatherRuntime.transition = null;
+    }
     if (state.automatic) {
       weatherRuntime.transition ??= { at: minutes, weather: state };
       const elapsed = Math.max(0, minutes - weatherRuntime.transition.at);

@@ -118,6 +118,9 @@ const READY_TO_SHARE_HUNGER = 0.5;
 const URGENT_HUNGER = 0.8;
 const GROUP_SECONDS = 28;
 const GROUP_RETURN_DEADLINE = GROUP_SECONDS * 3;
+const isConversation = (kind: SimsDuoKind) =>
+  kind === 'table' || kind === 'groupTable' || kind === 'disagreement' || kind === 'reconciliation';
+
 export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boolean, house: SimsHousehold, relationships: ReturnType<typeof createSimsRelationships>,
   onGroup: (state: SimsGroupSnapshot | undefined) => void = () => {}, mealService?: SimsMealService, seekShelter: () => boolean = () => false,
   onSharedMeal?: (diners: StudioSimId[]) => void) {
@@ -207,7 +210,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     if (unavailable) return `${SIMS_LABELS[unavailable]} termine son activité`;
     if (kind === 'hug') return;
     const participants = [host, ...guests];
-    const venue = (kind === 'table' || kind === 'groupTable') && seekShelter() && !request?.table ? 'beds' : request?.venue ?? 'tables';
+    const venue = isConversation(kind) && seekShelter() && !request?.table ? 'beds' : request?.venue ?? 'tables';
     const placement = venue === 'tables' ? sit(kind, participants, request?.table) : sitOnFurniture(venue, participants);
     if (!placement) return venue === 'tables' ? 'Attend des places libres à table' : 'Attend des assises libres';
   };
@@ -232,11 +235,11 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     const leader = actors.get(host);
     if (!leader || guests.includes(host) || guests.some(actor => !actors.get(actor)?.canAccept())) return false;
     const participants = [host, ...guests];
-    const venue = (kind === 'table' || kind === 'groupTable') && seekShelter() && !request?.table ? 'beds' : request?.venue ?? 'tables';
+    const venue = isConversation(kind) && seekShelter() && !request?.table ? 'beds' : request?.venue ?? 'tables';
     const visitMeal = kind === 'visit' && house.portions >= participants.length && participants.every(id => actors.get(id)!.hunger() >= READY_TO_SHARE_HUNGER);
     const placement = kind === 'hug'
       ? gardenRoutes(host, guests[0], leader.position(), actors.get(guests[0])!.position(), hug)?.map(route => ({ route, seat: undefined, table: undefined }))
-      : (kind === 'groupTable' || kind === 'table') && venue !== 'tables' ? sitOnFurniture(venue, participants)
+      : isConversation(kind) && venue !== 'tables' ? sitOnFurniture(venue, participants)
       : sit(visitMeal ? 'mealTogether' : kind, participants, request?.table);
     if (!placement) return false;
     const places = reservePlaces(participants, placement);
@@ -300,7 +303,13 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
         }
       }
       const members = scene.group ? [...scene.group.talked] : [...scene.places.keys()];
-      if (!scene.aborted && members.length > 1) relationships.met(members, scene.kind === 'hug' ? 2 : 1);
+      if (!scene.aborted && members.length > 1) {
+        const kind = scene.kind;
+        relationships.met(members, kind === 'hug' ? 2 : kind === 'disagreement' ? 0 : 1,
+          kind === 'visit' ? scene.visit?.meal ? ['visit', 'meal'] : ['visit']
+            : kind === 'mealTogether' ? ['meal']
+            : kind === 'hug' || kind === 'disagreement' || kind === 'reconciliation' ? [kind] : []);
+      }
       current = undefined;
       if (scene.group) publishGroup();
     }
@@ -435,11 +444,12 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
         mealService.prepare(host, helper, seats);
       }
     },
+    resumeCook(id: StudioSimId) { cook = id; },
     releaseCook(id: StudioSimId) {
       if (cook === id) cook = undefined;
       mealService?.cancelPreparation(id);
     },
-    recordHug(first: StudioSimId, second: StudioSimId) { relationships.met([first, second], 2); },
+    recordHug(first: StudioSimId, second: StudioSimId) { relationships.met([first, second], 2, ['hug']); },
     tick(delta: number, hugPaused = false) {
       const scene = current, group = scene?.group;
       const request = scene && actors.get(scene.host)?.request();
@@ -519,7 +529,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
 
 export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof createSimsDuoScenes>,
   configure: (route: AgentInstruction[]) => void, cancelled: (request: SimsCommandRequest) => boolean,
-  settled: (scene: SimsDuoScene, success: boolean) => void) {
+  settled: (scene: SimsDuoScene, success: boolean) => void, ate?: () => void) {
   let scene: SimsDuoScene | undefined;
   let suspended: SimsDuoScene | undefined;
   let visitStage: VisitStage | undefined;
@@ -591,7 +601,10 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
       return { time: scene.aborted ? null : authored?.time ?? scene.time, seated: scene.kind !== 'hug', loop: authored?.loop ?? Boolean(group),
         animation: authored?.animation ?? (scene.visit?.sipping && scene.host !== id ? SIMS4_HOUSEHOLD.visitDrink[0]
           : group ? SIMS4_HOUSEHOLD[speaker?.[0] === id ? 'tableTalk' : 'tableListen'][0] : undefined),
-        played() { place.played = true; },
+        played() {
+          if (!place.played && (scene?.kind === 'mealTogether' || scene?.visit?.meal)) ate?.();
+          place.played = true;
+        },
         get complete() { return scene!.aborted || place.toiletBreak === 'leaving' || (group ? group.closing || !!place.departing || !!place.replacement
           : (!scene!.visit || scene!.visit.meal || scene!.visit.sipping)
             && [...scene!.places.values()].every(item => item.played && !item.toiletBreak)); },

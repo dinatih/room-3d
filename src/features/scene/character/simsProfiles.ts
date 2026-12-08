@@ -1,3 +1,5 @@
+export const MAX_SIMS_FRAME_DELTA = 0.1;
+
 export const EXTRA_SIMS = [
   { id: 'sims-native', model: 'native', label: 'Lara Native auRig', zone: 'garden' },
   { id: 'sims-mannequin', model: 'mannequin', label: 'Mannequin auRig', zone: 'corridor' },

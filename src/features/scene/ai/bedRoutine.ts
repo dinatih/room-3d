@@ -14,7 +14,7 @@ export function mountBedRoutine() {
   let assigning = false;
   const attempted = new Set<string>();
   const update = () => {
-    if (assigning) return;
+    if (assigning || simulationClock.simsTrial) return;
     const { day, hour } = lifeClock(simulationClock.minutes);
     const night = hour >= 20 || hour < 6;
     const nextPhase = `${day}:${night}`;

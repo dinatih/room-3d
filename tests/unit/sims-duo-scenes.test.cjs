@@ -276,6 +276,38 @@ it('répartit quatre Sims sur les deux canapés du jardin', () => {
   assert.deepEqual(new Set([...seats.keys()].map(slot => slot.split(':')[0])), new Set(['sofa-garden-west', 'sofa-garden-east']));
 });
 
+it('inscrit le désaccord et la réconciliation seulement après une discussion terminée', () => {
+  const members = ids.slice(0, 2);
+  let observed, request;
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, state => { observed = state; }, () => true);
+  members.forEach(id => scenes.register(id, () => true, () => ({}), () => id === members[0] ? request : undefined));
+  const routes = new Map();
+  const actors = members.map(id => bindSimsDuoActor(id, scenes, route => routes.set(id, route), () => false, () => {}));
+  const play = (command, completes) => {
+    request = { id: 1, command, phase: 'waiting', partner: members[1] };
+    assert(scenes.invite(members[0], command, {}, request));
+    actors.forEach(actor => assert(actor.boundary()));
+    assert([...routes.values()].every(([step]) => step.smartObjectId.startsWith('bed')));
+    const frames = () => actors.map((actor, index) => actor.frame(index === 0 ? 'tableTalk' : 'tableListen', true));
+    frames();
+    scenes.tick(1);
+    if (completes) frames().forEach(frame => frame.played());
+    actors.forEach(actor => actor.boundary());
+    actors.forEach(actor => actor.boundary());
+    assert.equal(scenes.current, undefined);
+    assert.equal(seats.size, 0);
+  };
+  play('disagreement', false);
+  assert.equal(observed, undefined);
+  play('disagreement', true);
+  assert.equal(observed['lara-sim:simsa'].disagreement, true);
+  play('reconciliation', false);
+  assert.equal(observed['lara-sim:simsa'].disagreement, true);
+  play('reconciliation', true);
+  assert.equal(observed['lara-sim:simsa'].disagreement, false);
+  assert.deepEqual(observed['lara-sim:simsa'].memories.map(memory => memory.kind), ['reconciliation', 'disagreement']);
+});
+
 it('privilégie une affinité durable et alterne après une rencontre récente', () => {
   const relations = createSimsRelationships(() => {});
   const rank = () => relations.rank('simsa', ['lara-sim', 'sims-native'], 'lara-sim')[0];

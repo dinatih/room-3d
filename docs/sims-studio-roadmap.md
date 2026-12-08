@@ -1,6 +1,6 @@
 # Feuille de route du Studio Sims
 
-**Les points 1 à 14, 17 et 18 sont traités.** Les points 13, 14, 17 et 18 suivent le plan approuvé « Actions, agenda et courses ».
+**Les points 1 à 18, 23 et 24 sont traités.**
 
 Pour les commits qui réalisent un point, préfixer le titre par « Studio Sims — point N » et indiquer le prochain point dans le corps du message. Le commit `5e1e8cd9`, intitulé « Mettre les Sims à l’abri quand la météo se dégrade », correspond au point 8.
 
@@ -20,5 +20,9 @@ Pour les commits qui réalisent un point, préfixer le titre par « Studio Sims 
 | 12 | Accélérer une journée des quatre Sims et produire un bilan des attentes, repas partagés, meubles saturés et trajets abandonnés. | Livré dans Journée et navigation. L’horloge avance à ×10, le bilan comptabilise les attentes et occupations observées ainsi que les repas partagés et les trajets abandonnés. |
 | 13 | Diriger les quatre Sims avec une file d’actions par Sim. | Les files durent le temps de la session. Le joueur peut déplacer et retirer les commandes en attente, puis annuler celle en cours. Les interruptions urgentes passent par une étape sûre. Tests de l’ordre sur deux Sims, de l’annulation avec une douche réservée et de la reprise du repas ou de la discussion. |
 | 14 | Commander le Sim sélectionné depuis les menus d’objets. | Frigo, cabine de douche, canapé Ouest et tables du jardin utilisent le registre commun. Vérification du choix de la table en test unitaire et de l’ajout au menu du frigo dans le Studio. |
+| 15 | Donner aux Sims des humeurs temporaires. | Les repas terminés, les repos terminés et les trajets abandonnés modifient l’humeur pour une heure simulée. Elle départage les loisirs disponibles. |
+| 16 | Garder des souvenirs entre Sims. | Chaque duo conserve cinq moments marquants. Les désaccords influencent les invitations spontanées jusqu’à une réconciliation. |
 | 17 | Planifier un dîner ou une visite à une date et une heure simulées. | L’agenda sauvegarde le rendez-vous et son statut. Il réessaie pendant une heure simulée et ignore les rendez-vous dépassés par un saut d’horloge. Tests du retard à ×10, du lancement unique, de la modification, de l’annulation, de l’expiration et du rechargement. |
 | 18 | Acheter des ingrédients à partir de quatre portions physiques. | Un crédit par portion, 12 crédits au réveil simulé. Le débit et le stock sont sauvegardés ensemble. Tests de l’achat partiel, du motif de budget épuisé et du renouvellement. Solde et dernier achat vérifiés dans Maison et relations. |
+| 23 | Enregistrer et charger des sauvegardes nommées du foyer. | Les quatre Sims se placent à une étape stable. L’enregistrement conserve les besoins, les humeurs, les relations, la maison, le stock, le budget et l’agenda. |
+| 24 | Comparer deux journées simulées. | Deux essais de 24 h à ×10, par temps sec puis sous la pluie, utilisent la même sauvegarde. Le bilan affiche les écarts et la session est restaurée à la fin ou à l’annulation. |

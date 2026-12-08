@@ -1,13 +1,16 @@
 import { useFrame } from '@react-three/fiber';
-import { advanceSimulationClock } from './ai/laraLifeStore';
+import { MAX_SIMS_FRAME_DELTA } from './character/simsProfiles';
+import { advanceSimulationClock, simulationClock } from './ai/laraLifeStore';
 import { cameraState } from './cameraState';
 import { isAppIdle } from './idleState';
 
-export function SimulationClock({ onFrame, paused = false }: { onFrame?: () => void; paused?: boolean }) {
+export function SimulationClock({ onFrame, paused = false }: { onFrame?: () => false | number | void; paused?: boolean }) {
   useFrame((_, delta) => {
     if (!document.hidden && cameraState.isSceneLaunched && !isAppIdle() && !paused) {
-      onFrame?.();
-      advanceSimulationClock(delta);
+      const limit = onFrame?.();
+      if (limit === false) return;
+      const elapsed = simulationClock.simsTrial ? Math.min(delta, MAX_SIMS_FRAME_DELTA) : delta;
+      advanceSimulationClock(elapsed, typeof limit === 'number' ? limit : undefined);
     }
   }, -1);
   return null;
