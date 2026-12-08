@@ -1485,13 +1485,13 @@ export function Studio() {
           />
         </Suspense>
       )}
-      <div className="position-fixed bottom-0 end-0 m-2 d-flex align-items-center gap-1" style={{ zIndex: 9999 }}>
+      <div className="position-fixed bottom-0 end-0 m-2 d-flex align-items-center gap-1 pe-none" style={{ zIndex: 9999 }}>
         {isHaView && (
-          <HomeAssistantModalButton onClick={() => setShowHaModal(true)} />
+          <div className="pe-auto"><HomeAssistantModalButton onClick={() => setShowHaModal(true)} /></div>
         )}
         <button
           onClick={showUI}
-          className={`btn btn-dark btn-sm opacity-50 hover-opacity-100 shadow-sm ui-fade-overlay ${!hideUI ? 'ui-hidden' : ''}`}
+          className={`btn btn-dark btn-sm opacity-50 hover-opacity-100 shadow-sm ui-fade-overlay ${hideUI ? 'pe-auto' : 'ui-hidden'}`}
           title="Réafficher l'interface (Touche 0)"
         >
           👁️ Afficher UI
