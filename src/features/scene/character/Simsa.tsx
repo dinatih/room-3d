@@ -54,6 +54,7 @@ import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type StudioSimId } from
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
+import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose, SIMS_EXERCISE_CLIP } from './simsCare';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
@@ -120,6 +121,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
   const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
   const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4Hug, [hugJson]);
   const hugAssets = useGLTF([hugData.x.clip, hugData.y.clip].map(getSims4CacheAurigUrl));
+  const exerciseAssets = useGLTF(Object.values(SIMS_EXERCISE_CLIP).map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
   const domesticAssets = useGLTF([...domesticData.cup.clips, ...domesticData.sleep.map(state => state.clip)].map(getSims4CacheAurigUrl));
@@ -156,8 +158,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
     const partnerMixer = new AnimationMixer(lara);
     const [hugClip, partnerHugClip] = hugAssets.map(asset => asset.animations[0]);
     if (!hugClip || !partnerHugClip) throw new Error('Pistes du duo de Simsa introuvables');
-    const duoActions = new Map([hugClip, partnerHugClip].map(clip => [clip.name, mixer.clipAction(clip)]));
-    const partnerDuoActions = new Map([hugClip, partnerHugClip].map(clip => [clip.name, partnerMixer.clipAction(clip)]));
+    const sharedClips = [hugClip, partnerHugClip, ...exerciseAssets.map(asset => asset.animations[0])];
+    const duoActions = new Map(sharedClips.map(clip => [clip.name, mixer.clipAction(clip)]));
+    const partnerDuoActions = new Map(sharedClips.map(clip => [clip.name, partnerMixer.clipAction(clip)]));
     const hugPose = new CuddleActorPose(scene, { [hugClip.name]: hugClip }, true);
     const partnerHugPose = new CuddleActorPose(lara, { [partnerHugClip.name]: partnerHugClip }, true);
     const hugDuration = Math.max(hugClip.duration, partnerHugClip.duration);
@@ -408,9 +411,11 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => (actor === ID ? agent : partnerAgent).state, () => commands.head(actor), () => lives[actor].hunger,
     () => simsBetweenActions(actor === ID ? agent : partnerAgent)));
+    const careListeners = [duoScenes.registerCareRig(ID, bindSimsCareRig(scene)),
+      duoScenes.registerCareRig(PARTNER_ID, bindSimsCareRig(lara))];
     const bindDuo = (actor: SimsActor, route: (steps: AgentInstruction[]) => void) => bindSimsDuoActor(actor, duoScenes, route,
       request => commandCancelled(actor, request), (session, success) => {
-        if (success) lives[actor].company = 0;
+        if (success) completeSimsScene(session.host === actor, session.kind, actor, lives[actor], moods);
         if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(actor)?.played) {
           lives[actor].hunger = 0;
           mornings[actor].observe(mealCompletionClip('eat'), simsDayPhase());
@@ -794,7 +799,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       const exit = state.animation === exitId;
       const action = entry ? (partnerUsingToilet ? partnerToiletSit : partnerUsingSofa ? partnerLoungeSit : partnerSit)
         : exit ? (partnerUsingToilet ? partnerToiletRise : partnerUsingSofa ? partnerLoungeRise : partnerRise)
-        : held ? sceneFrame.seated ? partnerSeated : partnerIdle
+        : held || sceneFrame?.pose ? sceneFrame.seated ? partnerSeated : partnerIdle
           : frame?.action ?? partnerDuoActions.get(state.animation) ?? (state.animation === SEATED ? partnerSeated : travel > 0 ? partnerWalk : partnerIdle);
       if (action !== partnerActive) {
         action.reset().play();
@@ -802,7 +807,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
         partnerActive = action;
       }
       partnerWalk.setEffectiveTimeScale(walkTimeScale(travel, delta, partnerSpeed));
-      const syncTime = sceneFrame?.time;
+      const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
       if (syncTime != null) {
         const duration = action.getClip().duration;
@@ -823,8 +828,8 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       if (sitting && direct[PARTNER_ID] && isRestCommand(direct[PARTNER_ID].request.command)) direct[PARTNER_ID].completed = true;
       observeRest(PARTNER_ID, exit && (partnerUsingSofa || partnerAgent.currentInstruction?.animation === SIMS_SEAT_IDLE)
         && action.time >= action.getClip().duration);
-      if (partnerUpright && exit) lives[PARTNER_ID].rest = 0;
-      partnerSeatedWeight = partnerUpright ? loungeWeight(action, entry, exit, sitting || Boolean(frame || held)) : 0;
+      if (partnerUpright && exit && !isCarePose(duos[PARTNER_ID].scene?.kind)) lives[PARTNER_ID].rest = 0;
+      partnerSeatedWeight = partnerUpright ? loungeWeight(action, entry, exit, sitting || Boolean(frame || sceneFrame?.seated)) : 0;
       const uplift = (partnerUpright?.rise ?? 0) * partnerSeatedWeight;
       partnerBody.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * SIMS4_LARA_SCALE), state.z);
       const tableTurn = partnerUsingTable ? loungeWeight(action, entry, exit, Boolean(frame || sceneFrame))
@@ -833,9 +838,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       partnerBody.rotation.set(0, yaw, 0);
       partnerBody.visible = true;
       cameraState.positions[PARTNER_ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };
-      const partnerStatus = frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : action === partnerSeated ? 'seated'
+      const partnerStatus = frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(duos[PARTNER_ID].scene!.kind)
+        : action === partnerSeated ? 'seated'
         : travel > 0 ? 'walking' : partnerAgent.getStatus() === 'BLOCKED' ? 'blocked'
-          : sceneFrame && !held ? 'hugging' : 'waiting');
+          : 'waiting');
       activity[PARTNER_ID] = simsActivity(partnerStatus, partnerAgent, held && !sceneFrame.complete ? simsDuoWait(PARTNER_ID, duos[PARTNER_ID].scene)
         : partnerStatus === 'waiting' ? furnitureQueue.getWait(PARTNER_ID) ?? invitedWait[PARTNER_ID] : undefined);
       if (clearingKitchen[PARTNER_ID] && activity[PARTNER_ID].status === 'walking') activity[PARTNER_ID].reason = KITCHEN_CLEARANCE_REASON;
@@ -1008,7 +1014,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       const isEntry = state.animation === entryId;
       const isExit = state.animation === exitId;
       const action = isEntry ? (usingToilet ? toiletSit : usingSofa ? loungeSit : sit) : isExit ? (usingToilet ? toiletRise : usingSofa ? loungeRise : rise)
-        : held ? sceneFrame.seated ? seated : idle
+        : held || sceneFrame?.pose ? sceneFrame.seated ? seated : idle
           : hygieneFrame?.action ?? duoActions.get(state.animation) ?? (state.animation === SEATED ? seated : distance > 0 ? walk : idle);
       if (action !== active) {
         action.reset().play();
@@ -1016,7 +1022,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
         active = action;
       }
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, cycleSpeed));
-      const syncTime = sceneFrame?.time;
+      const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
       if (syncTime != null) {
         const duration = action.getClip().duration;
@@ -1037,8 +1043,8 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       if (sitting && direct[ID] && isRestCommand(direct[ID].request.command)) direct[ID].completed = true;
       observeRest(ID, isExit && (usingSofa || agent.currentInstruction?.animation === SIMS_SEAT_IDLE)
         && action.time >= action.getClip().duration);
-      if (upright && isExit) lives[ID].rest = 0;
-      seatedWeight = upright ? loungeWeight(action, isEntry, isExit, sitting || Boolean(hygieneFrame || held)) : 0;
+      if (upright && isExit && !isCarePose(duos[ID].scene?.kind)) lives[ID].rest = 0;
+      seatedWeight = upright ? loungeWeight(action, isEntry, isExit, sitting || Boolean(hygieneFrame || sceneFrame?.seated)) : 0;
       const uplift = (upright?.rise ?? 0) * seatedWeight;
       body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * CENTIMETRES_PER_METRE), state.z);
       const tableTurn = usingTable ? loungeWeight(action, isEntry, isExit, Boolean(hygieneFrame || sceneFrame))
@@ -1056,8 +1062,8 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
         playingDomestic = true;
       }
       const status = meeting ? 'meeting' : agent.getStatus() === 'BLOCKED' ? 'blocked' : hygieneFrame?.status
-        ?? (isEntry ? 'sitting-down' : action === seated ? 'seated' : isExit ? 'standing-up' : distance > 0 ? 'walking'
-          : sceneFrame && !held ? 'hugging' : 'waiting');
+        ?? (isEntry ? 'sitting-down' : isExit ? 'standing-up' : sceneFrame && !held ? careStatus(duos[ID].scene!.kind)
+          : action === seated ? 'seated' : distance > 0 ? 'walking' : 'waiting');
       activity[ID] = simsActivity(status, agent, held && !sceneFrame.complete ? simsDuoWait(ID, duos[ID].scene)
         : state.animation === GARDEN_IDLE && wantsCompany ? { reason: 'Attend Lara Sim au jardin' }
           : status === 'waiting' ? furnitureQueue.getWait(ID) ?? invitedWait[ID] : undefined);
@@ -1138,6 +1144,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
         partnerHugPose.resetPose();
       }
       body.visible = false;
+      careListeners.forEach(unregister => unregister());
       duoListeners.forEach(unregister => unregister());
       for (const actor of [ID, PARTNER_ID] as const) {
         furnitureQueue.cancel(actor);
@@ -1165,8 +1172,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, commands, on
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, lara, laraMorph, chairAssets, hygieneAssets, hugAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, commands, scheduledWait, world, invalidate, navigationEnabled, onStatus, onNeeds, onActivity]);
+  }, [scene, animations, lara, laraMorph, chairAssets, hygieneAssets, hugAssets, exerciseAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, commands, scheduledWait, world, invalidate, navigationEnabled, onStatus, onNeeds, onActivity]);
 
+  useFrame(() => duoScenes.restoreCarePose(), -2);
+  useFrame(() => { if (!checkpoint.restoring) duoScenes.applyCarePose(); }, -0.5);
   useFrame((_, delta) => {
     const elapsed = Math.min(delta, MAX_SIMS_FRAME_DELTA);
     if (checkpoint.restoring) { invalidate(); return; }

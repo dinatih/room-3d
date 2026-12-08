@@ -4,16 +4,19 @@ import type { DomesticStatus } from './simsaDomestic';
 import type { HygieneStatus } from './simsaHygiene';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import type { SimsDuoScene } from './simsDuoScenes';
+import { isSimsExercise, isSimsMassage } from './simsaCommands';
 import { isSimsTable, SIMS_TABLE, SIMS_TABLES } from '../simsDining';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
-  | 'meeting' | 'meeting-blocked' | 'hugging' | 'socialTalk' | 'socialListen' | DomesticStatus | HygieneStatus;
+  | 'meeting' | 'meeting-blocked' | 'hugging' | 'comfortHug' | 'groupHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
+  | 'socialTalk' | 'socialListen' | DomesticStatus | HygieneStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
 export type SimsNextActivity = { label: string; tentative?: boolean };
 export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean; next?: SimsNextActivity };
 export type SimsActivities = Partial<Record<StudioSimId, SimsActivity>>;
 export type SimsActivityListener = (id: StudioSimId, activity: SimsActivity) => void;
 export const SIM_LOADING: SimsActivity = { status: 'loading' };
+export const isPausableSimsHug = (activity: SimsActivity) => activity.status === 'hugging' || activity.status === 'groupHug';
 
 export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   loading: 'Préparation de la ronde',
@@ -27,6 +30,12 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   meeting: 'Rendez-vous',
   'meeting-blocked': 'Rendez-vous bloqué',
   hugging: 'Câlin au jardin',
+  comfortHug: 'Câlin de réconfort',
+  groupHug: 'Câlin collectif au jardin',
+  yoga: 'Fait du yoga',
+  dance: 'Danse',
+  shoulderMassage: 'Massage des épaules',
+  legMassage: 'Massage des jambes',
   'opening-cabinet': 'Ouvre le placard',
   'taking-cup': 'Prend la tasse',
   drinking: 'Boit',
@@ -80,7 +89,8 @@ export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
   const venue = scene.group?.venue ?? scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
-  const atTable = scene.kind !== 'hug';
+  if (scene.kind === 'comfortHug' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
+  const atTable = scene.kind !== 'hug' && scene.kind !== 'groupHug' && !isSimsExercise(scene.kind);
   const table = scene.places.get(id)?.table ?? SIMS_TABLE;
   return { reason: `Attend ${partners.join(', ')}${atTable ? ' à table' : ' au jardin'}`,
     object: atTable ? { id: table, label: SIMS_TABLES[table].label } : undefined };

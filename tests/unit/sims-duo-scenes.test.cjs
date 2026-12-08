@@ -7,6 +7,8 @@ const { createSimsHousehold } = require('../../src/features/scene/character/sims
 const { createSimsRelationships } = require('../../src/features/scene/character/simsRelationships.ts');
 const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/character/simsStudioAsm.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const { CARE_POSE, careDuration, completeSimsScene, SIMS_EXERCISE_CLIP } = require('../../src/features/scene/character/simsCare.ts');
+const { createSimsMoods } = require('../../src/features/scene/character/simsMoods.ts');
 
 const ids = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
 it('lit les rôles et les trois phases d’un apéro sur une horloge commune', () => {
@@ -25,8 +27,13 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
   const relationships = createSimsRelationships(onRelations);
   const { createSimsDuoScenes, bindSimsDuoActor, duoMealProps } = load('src/features/scene/character/simsDuoScenes.ts', {
     three: {},
-    '../ai/agent/agentAvoidance': {}, '../ai/navigation/destinations': {}, '../ai/navigation/geometry': {},
-    '../ai/navigation/groundElevation': {}, '../ai/navigation/obstacles': {}, '../ai/navigation/service': {},
+    '../ai/agent/agentAvoidance': { isAgentDestinationFree: () => true },
+    '../ai/navigation/destinations': { getZoneDestination: () => ({ x: 50, z: 50 }) },
+    '../ai/navigation/geometry': { segmentFree: () => true },
+    '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
+    '../ai/navigation/obstacles': { getAgentProfile: () => ({}) },
+    '../ai/navigation/service': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
     '../ai/navigation/navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
     '../ai/occupancyManager': { OccupancyManager: {
       claimSlot(object, seat, actor) {
@@ -45,10 +52,11 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     './simsSeating': {
       bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
-        Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}` }))),
+        Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))),
     },
     './simsStudioAsm': require('../../src/features/scene/character/simsStudioAsm.ts'),
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
+    './simsCare': require('../../src/features/scene/character/simsCare.ts'),
     './simsaLife': {
       preferredSimsTables: actor => [profiles.SIM_PROFILES[actor].table, ...dining.SIMS_TABLE_IDS.filter(table => table !== profiles.SIM_PROFILES[actor].table)],
       preferredTableSeat: actor => actor === 'simsa' || actor === 'sims-native' ? 'south' : 'north',
@@ -58,6 +66,95 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
   });
   return { scenes: createSimsDuoScenes(tableReserved, house, relationships, undefined, undefined, seekShelter), bindSimsDuoActor, duoMealProps, seats, house };
 }
+
+it('réserve deux assises voisines et applique le réconfort seulement à la fin du geste', () => {
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, () => true);
+  const [host, guest] = ids;
+  const request = { id: 1, command: 'comfortHug', phase: 'running', partner: guest };
+  const moods = createSimsMoods(() => 0, () => {});
+  moods.set(host, 'upset');
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined);
+  assert(scenes.invite(host, request.command, {}, request));
+  const actors = [host, guest].map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, (scene, success) => {
+    if (success) completeSimsScene(id === host, scene.kind, id, { company: 0.4 }, moods);
+  }));
+  actors.forEach(actor => assert(actor.boundary()));
+  assert.deepEqual([...seats.keys()], ['bed-west:seat-0', 'bed-west:seat-1']);
+  const frames = () => actors.map(actor => actor.frame(CARE_POSE, true));
+  assert(frames().every(frame => frame.seated && frame.pose));
+  scenes.tick(1);
+  frames().forEach(frame => frame.played());
+  assert(!frames()[0].complete);
+  assert.equal(moods.snapshot()[host].kind, 'upset');
+  scenes.tick(careDuration(request.command));
+  frames();
+  assert(frames()[0].complete);
+  actors.forEach(actor => actor.boundary());
+  actors.forEach(actor => actor.boundary());
+  assert.equal(moods.snapshot()[host].kind, 'comforted');
+  assert.equal(moods.snapshot()[guest], undefined);
+  assert.equal(seats.size, 0);
+});
+
+it('suspend le câlin collectif pendant l’approche du troisième Sim et partage le souvenir', () => {
+  let relations;
+  const { scenes, bindSimsDuoActor } = fixture(undefined, value => { relations = value; });
+  const [host, guest, joiner, fourth] = ids;
+  const request = { id: 1, command: 'groupHug', phase: 'running', partner: guest };
+  for (const id of ids) scenes.register(id, () => true, () => ({ x: 0, z: 0 }), () => id === host ? request : undefined);
+  assert(scenes.invite(host, request.command, {}, request));
+  const actors = [host, guest, joiner].map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+  const frames = () => actors.map(actor => actor.frame(CARE_POSE, true));
+  actors.slice(0, 2).forEach(actor => assert(actor.boundary()));
+  frames();
+  scenes.tick(1);
+  scenes.tick(1);
+  assert(scenes.requestJoin(joiner));
+  assert(!scenes.requestJoin(fourth));
+  assert(actors[2].boundary());
+  scenes.tick(careDuration(request.command));
+  assert.equal(scenes.current.time, 1);
+  frames();
+  assert.equal(scenes.current.time, 0);
+  scenes.tick(careDuration(request.command));
+  frames();
+  assert(frames().every(frame => frame.complete));
+  actors.forEach(actor => actor.boundary());
+  assert.equal(scenes.current, undefined);
+  assert.equal(Object.keys(relations).length, 3);
+  assert(Object.values(relations).every(relation => relation.memories[0].kind === 'groupHug'));
+});
+
+it('joue l’exercice en solo et distingue détente des épaules et récupération des jambes', () => {
+  const { scenes, bindSimsDuoActor } = fixture();
+  const [host] = ids;
+  const request = { id: 1, command: 'yoga', phase: 'running' };
+  const moods = createSimsMoods(() => 0, () => {});
+  const needs = { rest: 0.25, company: 0.4 };
+  scenes.register(host, () => true, () => ({}), () => request);
+  assert(scenes.invite(host, request.command, {}, request));
+  assert.equal(scenes.current.places.size, 1);
+  const actor = bindSimsDuoActor(host, scenes, () => {}, () => false, (scene, success) => {
+    if (success) completeSimsScene(true, scene.kind, host, needs, moods);
+  });
+  assert(actor.boundary());
+  const frame = actor.frame(SIMS_EXERCISE_CLIP.yoga, true);
+  assert(!frame.seated && !frame.pose);
+  scenes.tick(1);
+  frame.played();
+  assert(frame.complete);
+  actor.boundary();
+  const fatigue = needs.rest;
+  assert(fatigue > 0.25);
+  assert.equal(needs.company, 0.4);
+  assert.equal(moods.snapshot()[host].kind, 'exercised');
+  completeSimsScene(true, 'shoulderMassage', host, needs, moods);
+  assert.equal(needs.rest, fatigue);
+  assert.equal(moods.snapshot()[host].kind, 'massaged');
+  completeSimsScene(true, 'legMassage', host, needs, moods);
+  assert.equal(needs.rest, 0.25);
+  assert.equal(moods.snapshot()[host].kind, 'recovered');
+});
 
 it('déplace une discussion du jardin aux assises intérieures quand il pleut', () => {
   let rain = false;

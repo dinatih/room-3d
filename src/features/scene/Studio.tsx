@@ -83,7 +83,7 @@ import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
 import { ALL_LARA_CHARACTERS } from './characterConfig';
 import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
-import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
+import { isPausableSimsHug, sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsDuoScenes, defaultSimsPartner, type SimsGroupSnapshot } from './character/simsDuoScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
 import { createSimsHousehold, HOUSEHOLD_SIZE, loadSimsHousehold } from './character/simsHousehold';
@@ -717,7 +717,7 @@ export function Studio() {
     setFurnitureContacts(current => ({ ...current, paused: false }));
     setReplayEpoch(epoch => epoch + 1);
   };
-  const anySimHugging = useStore(simsActivities, activities => Object.values(activities).some(activity => activity.status === 'hugging'));
+  const anySimHugging = useStore(simsActivities, activities => Object.values(activities).some(isPausableSimsHug));
   useEffect(() => {
     if (!anySimHugging && hugControls.paused) setHugControls(controls => ({ ...controls, paused: false }));
   }, [anySimHugging, hugControls.paused]);

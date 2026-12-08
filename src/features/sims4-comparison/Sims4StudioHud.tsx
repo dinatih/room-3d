@@ -5,9 +5,9 @@ import type { Sims4LaraLook } from './sims4Lara';
 import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
-import { SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/character/simsActivity';
+import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/character/simsActivity';
 import type { HugControls } from './sims4Hug';
-import { isSimsDuo, SIMS_COMMANDS, simsMissingStock, type SimsCommand, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
+import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsMissingStock, type SimsCommand, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
 import type { SimsAppointment, SimsAppointmentInput } from '../scene/character/simsAgenda';
 import { activeSimsMood, SIMS_MOODS, type SimsMoods } from '../scene/character/simsMoods';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
@@ -78,7 +78,7 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
   onReplay: () => void;
   onResumeDay: () => void;
   group?: SimsGroupSnapshot;
-  onGroupJoin: (actor: StudioSimId) => void;
+  onGroupJoin: (actor: StudioSimId) => boolean;
   onGroupLeave: (actor: StudioSimId) => void;
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
@@ -105,10 +105,12 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
   const [guests, setGuests] = useState(() => otherSims(initiator));
   const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
   const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
+  const [hugJoinError, setHugJoinError] = useState<StudioSimId>();
   const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
   const commandsDisabled = status === 'loading' || checkpoint.reviewing || sessions.busy && !sessions.observing;
   const groupUnavailable = commandsDisabled || guests.length < 2;
-  const hugging = Object.values(activities).some(activity => activity.status === 'hugging');
+  const hugging = Object.values(activities).some(isPausableSimsHug);
+  const canRecover = activeSimsMood(moods[initiator], minutes)?.kind === 'exercised';
   const busy = hugging || commandsDisabled;
   const onCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
@@ -220,7 +222,23 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
-          {group && <div className="border border-secondary rounded p-2" aria-label="Discussion en cours">
+          {group?.hug && <div className="border border-secondary rounded p-2" aria-label="Câlin collectif">
+            <div className="fw-semibold">Câlin collectif</div>
+            {SIMS.map(([id]) => {
+              const present = group.seated.includes(id);
+              const coming = group.arriving.includes(id);
+              return <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
+                <span>{simLabel(id)}{present ? ' · Présent' : coming ? ' · En route' : ''}</span>
+                {!present && !coming && group.seated.length + group.arriving.length === 2 && <>
+                  <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
+                    aria-label={`Rejoindre le câlin pour ${simLabel(id)}`}
+                    onClick={() => setHugJoinError(onGroupJoin(id) ? undefined : id)}>Rejoindre</button>
+                  {hugJoinError === id && <small role="status">Ce Sim est occupé. Réessayez quand il est disponible.</small>}
+                </>}
+              </div>;
+            })}
+          </div>}
+          {group && !group.hug && <div className="border border-secondary rounded p-2" aria-label="Discussion en cours">
             <div className="fw-semibold">{group.indoors ? 'Discussion à l’intérieur' : 'Discussion en cours'}</div>
             {SIMS.map(([id]) => {
               const attending = group.seated.includes(id);
@@ -249,14 +267,14 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
                 {SIMS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
-            {duoKind !== 'groupTable' && <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
+            <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
               <select className="form-select form-select-sm" value={guest} onChange={event => onGuest(event.target.value as StudioSimId)}>
                 {SIMS.filter(([id]) => id !== initiator).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
-            </label>}
+            </label>
             <label className="col">Scène sociale
               <select className="form-select form-select-sm" value={duoKind} onChange={event => setDuoKind(event.target.value as SimsDuoKind)}>
-                {(['table', 'groupTable', 'hug', 'mealTogether', 'visit', 'disagreement', 'reconciliation'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
+                {(['table', 'groupTable', 'hug', 'comfortHug', 'groupHug', 'mealTogether', 'visit', 'disagreement', 'reconciliation'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
               </select>
             </label>
             <div className="col-auto align-self-end">
@@ -266,6 +284,13 @@ export function Sims4StudioHud({ status, observedSim, activitiesStore, laraLook,
                 onClick={() => duoKind === 'groupTable' ? onCommand(initiator, duoKind, undefined, guests, venue) : onCommand(initiator, duoKind, guest)}>
                 {duoKind === 'groupTable' ? 'Ajouter le groupe' : duoKind === 'visit' ? 'Ajouter la visite' : 'Ajouter le duo'}</button>
             </div>
+          </div>
+          <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Activité et récupération pour ${simLabel(initiator)}`}>
+            {(['yoga', 'dance'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-light"
+              disabled={commandsDisabled} onClick={() => onCommand(initiator, command)}>{SIMS_COMMANDS[command]}</button>)}
+            {canRecover && (['shoulderMassage', 'legMassage'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-light"
+              disabled={commandsDisabled || commands[initiator]?.some(request => isSimsMassage(request.command))}
+              onClick={() => onCommand(initiator, command, guest)}>{SIMS_COMMANDS[command]}</button>)}
           </div>
           {duoKind === 'groupTable' && <label className="d-grid gap-1">
             Lieu de la discussion

@@ -6,13 +6,21 @@ export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
   leftover: 'Prendre une portion', mealTogether: 'Repas à deux', table: 'Discuter à table',
   hug: 'Câlin au jardin', groupTable: 'Discussion de groupe', westRest: 'Se reposer', bedRest: 'Repos sur un lit',
+  comfortHug: 'Demander un câlin de réconfort', groupHug: 'Câlin à trois au jardin',
+  yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
   visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
 } as const;
 
 export type SimsCommand = keyof typeof SIMS_COMMANDS;
-export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'>;
+export type SimsExercise = 'yoga' | 'dance';
+export type SimsMassage = 'shoulderMassage' | 'legMassage';
+export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'yoga' || command === 'dance';
+export const isSimsMassage = (command: SimsCommand): command is SimsMassage => command === 'shoulderMassage' || command === 'legMassage';
+export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'> | SimsExercise | SimsMassage;
 export const isSimsDuo = (command: SimsCommand): command is SimsDuoKind =>
-  command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'groupTable' || command === 'visit' || command === 'disagreement' || command === 'reconciliation';
+  command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'comfortHug' || command === 'groupHug'
+  || command === 'groupTable' || command === 'visit' || command === 'disagreement' || command === 'reconciliation'
+  || isSimsExercise(command) || isSimsMassage(command);
 export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchMeal' | 'leftover' | 'mealTogether' =>
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
 export type SimsActor = 'simsa' | 'lara-sim';

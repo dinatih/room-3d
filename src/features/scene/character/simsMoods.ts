@@ -5,6 +5,10 @@ export const SIMS_MOODS = {
   satisfied: { label: 'Satisfait', cause: 'Repas terminé' },
   relaxed: { label: 'Détendu', cause: 'Repos terminé' },
   upset: { label: 'Contrarié', cause: 'Trajet abandonné' },
+  comforted: { label: 'Réconforté', cause: 'Câlin de réconfort' },
+  exercised: { label: 'Après l’effort', cause: 'Yoga ou danse terminé' },
+  massaged: { label: 'Détendu', cause: 'Massage des épaules' },
+  recovered: { label: 'Revigoré', cause: 'Massage des jambes' },
 } as const;
 type Mood = { kind: keyof typeof SIMS_MOODS; until: number };
 export type SimsMoods = Partial<Record<StudioSimId, Mood>>;
