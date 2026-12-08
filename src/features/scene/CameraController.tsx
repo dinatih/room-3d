@@ -65,7 +65,6 @@ import { getOrbitMouseButtons, getOrbitTouches } from './camera/orbitMouseButton
 import { getInventoryGridCameraTarget } from './inventoryGridCamera';
 
 const FPV_DEFAULT_FOV = 120;
-const SIMS_FPV_VERTICAL_FOV = 128;
 const FPV_DEFAULT_PITCH = -0.30;
 
 const _tmpEyeTargetVec = new THREE.Vector3();
@@ -572,7 +571,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
           savedFov.current = cam.fov;
         }
         if (!cameraState.isXR) {
-          cam.fov = isSimsCameraSubject(subject) ? SIMS_FPV_VERTICAL_FOV : FPV_DEFAULT_FOV;
+          cam.fov = FPV_DEFAULT_FOV;
           cam.updateProjectionMatrix();
         }
       } else {
@@ -1194,7 +1193,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         if (cameraState.isXR) {
           cam.fov = savedFov.current;
         } else if (modeRef.current === 'fpv') {
-          cam.fov = isSimsCameraSubject(cameraState.animalTarget) ? SIMS_FPV_VERTICAL_FOV : FPV_DEFAULT_FOV;
+          cam.fov = FPV_DEFAULT_FOV;
         }
         cam.updateProjectionMatrix();
         invalidate();
