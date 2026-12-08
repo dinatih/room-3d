@@ -330,8 +330,8 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const chairRoute = (): AgentInstruction[] => [{ type: 'USE_OBJECT', smartObjectId: CHAIR, slotId: 'sit', animation: SEATED,
       duration: 5, skipWhenUnavailable: true }];
     const partnerDue: Record<Exclude<HygieneActivity, 'prepare' | 'hands'>, number> = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, lounge: 0 };
-    const lives = { [ID]: { ...(checkpoint.actor(ID)?.needs ?? createNeeds()) },
-      [PARTNER_ID]: { ...(checkpoint.actor(PARTNER_ID)?.needs ?? createNeeds()) } };
+    const lives = { [ID]: { ...(checkpoint.actor(ID)?.needs ?? createNeeds(ID)) },
+      [PARTNER_ID]: { ...(checkpoint.actor(PARTNER_ID)?.needs ?? createNeeds(PARTNER_ID)) } };
     let lastNeedsSecond = -1;
     type Meal = MealProgress & { retryAt?: number };
     const meals: Partial<Record<SimsActor, Meal>> = {};
@@ -354,6 +354,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const mealWork = { [ID]: bindSimsMealWork(ID, mealService, IDLE), [PARTNER_ID]: bindSimsMealWork(PARTNER_ID, mealService, IDLE) };
     const direct: Partial<Record<SimsActor, { request: SimsCommandRequest; completed: boolean }>> = {};
     const retryAt: Record<SimsActor, number> = { [ID]: 0, [PARTNER_ID]: 0 };
+    const socialRetryAt: Record<SimsActor, number> = { [ID]: 0, [PARTNER_ID]: 0 };
     const compareActivities = (actor: SimsActor, a: string, b: string) => {
       const first = activityNeed(a), second = activityNeed(b);
       const score = (activity: string, need: Need | undefined) =>
@@ -413,7 +414,8 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       const actorAgent = actor === ID ? agent : partnerAgent;
       const request = commands.head(actor);
       return actorAgent.hasResolvedSpawn && !meeting && hugTime === null
-        && !(actor === ID ? playingDomestic : partnerSleeping) && !meals[actor] && !direct[actor] && !mealWork[actor].active
+        && !(actor === ID ? playingDomestic || Boolean(domesticPlan) : partnerSleeping || Boolean(partnerSleepPlan))
+        && !meals[actor] && !direct[actor] && !mealWork[actor].active
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => (actor === ID ? agent : partnerAgent).state, () => commands.head(actor), () => lives[actor].hunger,
     () => simsBetweenActions(actor === ID ? agent : partnerAgent)));
@@ -431,7 +433,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
           duoScenes.releaseCook(actor);
           delete meals[actor];
         }
-        if (session.host !== actor || !session.request) return;
+        if (session.host !== actor || !session.request) {
+          if (!success && !session.request) socialRetryAt[actor] = elapsed + PAUSE_SECONDS;
+          return;
+        }
         commands.phase(actor, session.request.id, commandCancelled(actor, session.request) ? 'cancelled'
           : success || session.declined || session.request.eventId !== undefined ? 'done' : 'waiting');
       }, () => moods.set(actor, 'satisfied'));
@@ -640,7 +645,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         const refuge = simsShelterRoute(partnerAgent.state);
         if (refuge.length) { partnerRoutine = refuge; setPartnerRoute(refuge); return; }
       }
-      if (!pending(PARTNER_ID) && lives[PARTNER_ID].company >= SIM_PROFILES[PARTNER_ID].socialAt && invite(PARTNER_ID, 'table')) return;
+      if (!pending(PARTNER_ID) && elapsed >= socialRetryAt[PARTNER_ID] && lives[PARTNER_ID].company >= SIM_PROFILES[PARTNER_ID].socialAt && invite(PARTNER_ID, 'table')) return;
       if (!pending(PARTNER_ID) && lives[PARTNER_ID].rest >= SIM_PROFILES[PARTNER_ID].restAt) {
         const rest = restRoute(PARTNER_ID, sheltered ? true : undefined, partnerAgent.state);
         if (rest.length) { partnerRoutine = rest; setPartnerRoute(rest); return; }
@@ -724,7 +729,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         const refuge = simsShelterRoute(agent.state);
         if (refuge.length) { setRoute(refuge); return; }
       }
-      if (!pending(ID) && lives[ID].company >= SIM_PROFILES[ID].socialAt && invite(ID, 'table')) return;
+      if (!pending(ID) && elapsed >= socialRetryAt[ID] && lives[ID].company >= SIM_PROFILES[ID].socialAt && invite(ID, 'table')) return;
       if (!pending(ID) && lives[ID].rest >= SIM_PROFILES[ID].restAt) {
         const rest = restRoute(ID, sheltered ? true : undefined, agent.state);
         if (rest.length) { setRoute(rest); return; }

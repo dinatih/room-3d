@@ -182,3 +182,13 @@ it('permet un réveil anticipé sur interruption sans marquer le sommeil comme c
     restoreSimulationClock(savedMinutes);
   }
 });
+
+it('les besoins initiaux sont décalés entre les 4 Sims pour éviter qu’ils dorment tous en même temps', () => {
+  const actors = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
+  const allNeeds = actors.map((actor) => createNeeds(actor));
+  const restValues = allNeeds.map((needs) => needs.rest);
+  assert.equal(new Set(restValues).size, actors.length);
+  assert.ok(allNeeds[2].rest < allNeeds[3].rest);
+  assert.ok(allNeeds[3].rest < allNeeds[1].rest);
+  assert.ok(allNeeds[1].rest < allNeeds[0].rest);
+});

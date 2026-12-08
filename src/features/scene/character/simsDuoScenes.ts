@@ -789,7 +789,12 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
       scene = next;
       suspended = undefined;
       visitStage = next.visit?.stage;
-      configure((next.visit ? visitRoute(next, id) : place.route).map(instruction => ({ ...instruction })));
+      const route = next.visit ? visitRoute(next, id) : place.route;
+      configure(route.map(instruction => ({ ...instruction })));
+      const first = place.route[0];
+      if (first?.smartObjectId && first.slotId && (!next.visit || next.visit.stage === 'table')) {
+        OccupancyManager.claimSlot(first.smartObjectId, first.slotId, id);
+      }
       return true;
     },
     frame(animation: string, interacting: boolean) {

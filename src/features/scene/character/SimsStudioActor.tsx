@@ -243,7 +243,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     let activity: SimsActivity = SIM_LOADING;
     let invitedWait: ReturnType<typeof simsDuoWait> | undefined;
     configure(first);
-    const needs = { ...(checkpoint.actor(id)?.needs ?? createNeeds()) };
+    const needs = { ...(checkpoint.actor(id)?.needs ?? createNeeds(id)) };
     const intermission = createSimsGroupIntermission(id, duoScenes, needs);
     const mealWork = bindSimsMealWork(id, mealService, IDLE);
     const morning = createSimsMorning(id, checkpoint.actor(id)?.morning);
@@ -255,6 +255,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     let sleeping = false;
     let lastSleepDay = checkpoint.actor(id)?.sleepDay ?? 0;
     let plan: DomesticPlan | undefined;
+    let socialRetryAt = 0;
     let step = 0;
     const cycle = [...new Set([SIM_PROFILES[id].leisure, 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'garden'] as const)];
     const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
@@ -280,7 +281,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     };
     const unregister = duoScenes.register(id, () => {
       const request = commands.head(id);
-      return controller.hasResolvedSpawn && !sleeping && !meal && !direct && !mealWork.active
+      return controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller));
     const unregisterCare = duoScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
@@ -298,7 +299,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         duoScenes.releaseCook(id);
         meal = undefined;
       }
-      if (session.host !== id || !session.request) return;
+      if (session.host !== id || !session.request) {
+        if (!success && !session.request) socialRetryAt = elapsed + PAUSE;
+        return;
+      }
       commands.phase(id, session.request.id, cancel(session.request) ? 'cancelled'
         : success || session.declined || session.request.eventId !== undefined ? 'done' : 'waiting');
     }, () => moods.set(id, 'satisfied'));
@@ -472,7 +476,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         const refuge = simsShelterRoute(controller.state);
         if (refuge.length) { configure(refuge); return; }
       }
-      if (!request && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
+      if (!request && elapsed >= socialRetryAt && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
       if (!request && needs.rest >= SIM_PROFILES[id].restAt) {
         const rest = restRoute(id, sheltered ? true : undefined, controller.state);
         if (rest.length) { configure(rest); return; }

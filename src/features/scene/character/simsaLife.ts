@@ -175,7 +175,14 @@ export const NEEDS = {
 } as const;
 export type Need = keyof typeof NEEDS;
 export type Needs = Record<Need, number>;
-export const createNeeds = (): Needs => ({ hunger: 0.6, hygiene: 0.35, rest: 0.2, company: 0.5, toilet: 0.1 });
+// Stagger starting needs across the 4 residents so two beds aren't claimed simultaneously.
+const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
+  simsa: { hunger: 0.65, hygiene: 0.45, rest: 0.36, company: 0.55, toilet: 0.25 },
+  'lara-sim': { hunger: 0.52, hygiene: 0.32, rest: 0.28, company: 0.42, toilet: 0.15 },
+  'sims-native': { hunger: 0.38, hygiene: 0.18, rest: 0.04, company: 0.28, toilet: 0.05 },
+  'sims-mannequin': { hunger: 0.25, hygiene: 0.08, rest: 0.12, company: 0.15, toilet: 0.35 },
+};
+export const createNeeds = (actor: StudioSimId = 'simsa'): Needs => ({ ...INITIAL_NEEDS[actor] });
 
 export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecovery?: number) {
   for (const key of Object.keys(NEEDS) as Need[]) {
