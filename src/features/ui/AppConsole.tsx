@@ -565,7 +565,7 @@ export function AppConsole({
       }}
     >
       <div
-        className={`${TOOLBAR_CLASS} mw-100 overflow-hidden ${open ? 'app-console__journal w-100 flex-column align-items-stretch' : ''}`}
+        className={`${TOOLBAR_CLASS} mw-100 overflow-hidden ${open ? 'w-100 flex-column align-items-stretch' : ''}`}
         style={{
           pointerEvents: 'auto',
           ...(open ? { height: isMaximized ? availableHeight : '140px', minHeight: 0 } : {}),
