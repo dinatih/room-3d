@@ -392,7 +392,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
           if (invite(command, request)) return;
         } else {
           if (command === 'shower' && !hasShower()) { wait('La cabine de douche doit être visible'); return; }
-          const route = isRestCommand(command) ? restRoute(id, command === 'bedRest') : chores(command, id, true);
+          const route = isRestCommand(command) ? restRoute(id, command === 'bedRest' ? 'beds' : 'westSofa') : chores(command, id, true);
           if (route.length) {
             direct = { request, clip: isRestCommand(command) ? SIMS_SEAT_IDLE : mealCompletionClip(command), done: false };
             commands.phase(id, request.id, 'running');
@@ -476,7 +476,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       }
       if (!request && elapsed >= socialRetryAt && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
       if (!request && needs.rest >= SIM_PROFILES[id].restAt) {
-        const rest = restRoute(id, sheltered ? true : undefined, controller.state);
+        const rest = restRoute(id, sheltered ? 'indoors' : undefined, controller.state);
         if (rest.length) { configure(rest); return; }
       }
       const urgentTask = urgentActivity();
@@ -488,6 +488,12 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       for (const activity of leisureCycle(sheltered)) {
         step = (cycle.indexOf(activity) + 1) % cycle.length;
         if (activity === 'garden') {
+          try {
+            getZoneDestination(activity, id, controller.state);
+          } catch (error) {
+            if (error instanceof NavigationBlockedError) continue;
+            throw error;
+          }
           configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
           return;
         }
@@ -497,7 +503,9 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         const route = chores(activity, id);
         if (route.length) { configure(route); return; }
       }
-      wait('Aucune activité de la ronde disponible');
+      const seat = restRoute(id, 'indoors', controller.state);
+      if (seat.length) { configure(seat); return; }
+      wait('Aucune activité ni assise intérieure disponible');
     };
     let knownCommand = commands.head(id)?.id;
     tick.current = delta => {

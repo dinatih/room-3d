@@ -243,15 +243,32 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
   };
   const sitOnFurniture = (venue: SimsVenue, participants: StudioSimId[], used = new Set<string>()) => {
     const objects = venue === 'beds' ? bedSeatObjects() : [WEST_SOFA, EAST_SOFA];
-    const places: Pick<Place, 'route'>[] = [];
-    for (const [index, actor] of participants.entries()) {
-      const place = freeSimsSeats(actor, objects).find(place => !used.has(`${place.id}:${place.slot}`));
-      if (!place) return;
-      used.add(`${place.id}:${place.slot}`);
-      places.push({ route: [{ type: 'USE_OBJECT', smartObjectId: place.id, slotId: place.slot, waitForAnimation: true,
-        animation: SIMS4_HOUSEHOLD[index === 0 ? 'tableTalk' : 'tableListen'][0], skipWhenUnavailable: true, repeatCount: 1 }] });
-    }
-    return places;
+    const candidates = participants.map(actor => freeSimsSeats(actor, objects,
+      venue === 'beds' ? actors.get(actor)?.position() : undefined));
+    const facingBeds = venue === 'beds' && objects.length === 2;
+    const perBed = Math.ceil((participants.length + used.size) / objects.length);
+    const taken = new Set(used);
+    const assign = (index: number): Pick<Place, 'route'>[] | undefined => {
+      if (index === participants.length) return [];
+      const count = (id: string) => [...taken].filter(key => key.startsWith(`${id}:`)).length;
+      const facing = ({ id, slot }: typeof candidates[number][number]) => {
+        if (objects.some(other => other !== id && taken.has(`${other}:${slot}`))) return 2;
+        return Number(candidates.slice(index + 1).some(seats =>
+          seats.some(other => other.id !== id && other.slot === slot && !taken.has(`${other.id}:${slot}`))));
+      };
+      const seats = candidates[index].filter(({ id, slot }) =>
+        !taken.has(`${id}:${slot}`) && (!facingBeds || count(id) < perBed));
+      if (facingBeds) seats.sort((a, b) => count(a.id) - count(b.id) || facing(b) - facing(a));
+      for (const { id, slot } of seats) {
+        const key = `${id}:${slot}`;
+        taken.add(key);
+        const remaining = assign(index + 1);
+        if (remaining) return [{ route: [{ type: 'USE_OBJECT', smartObjectId: id, slotId: slot, waitForAnimation: true,
+          animation: SIMS4_HOUSEHOLD[index === 0 ? 'tableTalk' : 'tableListen'][0], skipWhenUnavailable: true, repeatCount: 1 }] }, ...remaining];
+        taken.delete(key);
+      }
+    };
+    return assign(0);
   };
   const seatCarePair = (host: StudioSimId, guest: StudioSimId) => {
     const objects = seekShelter() ? bedSeatObjects() : [EAST_SOFA, WEST_SOFA, ...bedSeatObjects()];

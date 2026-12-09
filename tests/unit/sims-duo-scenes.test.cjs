@@ -443,14 +443,14 @@ it('restitue les portions si l’accueil échoue puis les décompte quand la vis
   assert.equal(scenes.current, undefined);
 });
 
-it('sélectionne deux invités et trois places sur le même lit', () => {
+it('répartit trois participants entre les deux lits et forme une paire face à face', () => {
   const { scenes, seats } = fixture();
   const request = { id: 1, command: 'groupTable', phase: 'waiting', guests: ['lara-sim', 'sims-mannequin'], venue: 'beds' };
   ids.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
   assert(scenes.invite('simsa', 'groupTable', {}, request));
   assert.deepEqual([...scenes.current.places.keys()], ['simsa', ...request.guests]);
   assert.equal(seats.size, 3);
-  assert([...seats.keys()].every(slot => slot.startsWith('bed-west:')));
+  assert.deepEqual([...seats.keys()], ['bed-west:seat-0', 'bed-east:seat-0', 'bed-west:seat-1']);
 });
 
 it('répartit quatre Sims sur les deux canapés du jardin', () => {
@@ -473,7 +473,9 @@ it('inscrit le désaccord et la réconciliation seulement après une discussion 
     request = { id: 1, command, phase: 'waiting', partner: members[1] };
     assert(scenes.invite(members[0], command, {}, request));
     actors.forEach(actor => assert(actor.boundary()));
-    assert([...routes.values()].every(([step]) => step.smartObjectId.startsWith('bed')));
+    const [west, east] = [...routes.values()].map(([step]) => step);
+    assert.deepEqual([west.smartObjectId, east.smartObjectId], ['bed-west', 'bed-east']);
+    assert.equal(west.slotId, east.slotId);
     const frames = () => actors.map((actor, index) => actor.frame(index === 0 ? 'tableTalk' : 'tableListen', true));
     frames();
     scenes.tick(1);

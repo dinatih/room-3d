@@ -42,6 +42,28 @@ const INYEONG_CHA_DUO_IDS = ['slow_dance', 'eye_to_eye', 'farewell_kiss', 'kiss_
 const BED_SEAT_EDGE = (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2;
 const BED_SEAT_TRANSITIONS = { entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' };
 
+// The facing edges share three rows within the overlap of the two mattresses.
+const BED_SEAT_ROWS = [
+  { id: 'north', label: 'Nord', z: Math.max(SINGLE_BED_POSITIONS.west.z, SINGLE_BED_POSITIONS.east.z) - BED_FRAME_LENGTH / 2 + HUMAN_BODY_RADIUS },
+  { id: 'middle', label: 'Milieu', z: (SINGLE_BED_POSITIONS.west.z + SINGLE_BED_POSITIONS.east.z) / 2 },
+  { id: 'south', label: 'Sud', z: Math.min(SINGLE_BED_POSITIONS.west.z, SINGLE_BED_POSITIONS.east.z) + BED_FRAME_LENGTH / 2 - HUMAN_BODY_RADIUS },
+];
+
+function singleBedSeats(side: keyof typeof SINGLE_BED_POSITIONS): SmartObjectDef['slots'] {
+  const facing = side === 'west' ? 1 : -1;
+  return BED_SEAT_ROWS.map(({ id, label, z }) => {
+    const x = SINGLE_BED_POSITIONS[side].z - z;
+    return {
+      slotId: `seat-${id}`, name: `S'asseoir (${label})`,
+      offset: [x, 0, facing * BED_SEAT_EDGE],
+      approachOffset: [x, 0, facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS)],
+      rotY: side === 'west' ? 0 : Math.PI,
+      ...BED_SEAT_TRANSITIONS,
+      animationsRandom: 'seated-front',
+    };
+  });
+}
+
 export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   'tv-view': {
     id: 'tv-view', name: 'Regarder la télé', category: 'appliance',
@@ -94,33 +116,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     name: 'Lit Utåker Ouest (Principal)',
     category: 'bed',
     itemId: 'bed-west',
-    position: [74, 0, 151.5],
+    position: [SINGLE_BED_POSITIONS.west.x, 0, SINGLE_BED_POSITIONS.west.z],
     rotationY: Math.PI / 2,
     slots: [
-      {
-        slotId: 'seat-north',
-        name: 'S\'asseoir (Nord)',
-        offset: [71.5, 0, BED_SEAT_EDGE],
-        ...BED_SEAT_TRANSITIONS,
-        approachOffset: [71.5, 0, 40 + HUMAN_BODY_RADIUS],
-        animationsRandom: 'seated-front',
-      },
-      {
-        slotId: 'seat-middle',
-        name: 'S\'asseoir (Milieu)',
-        offset: [1.5, 0, BED_SEAT_EDGE],
-        ...BED_SEAT_TRANSITIONS,
-        approachOffset: [1.5, 0, 40 + HUMAN_BODY_RADIUS],
-        animationsRandom: 'seated-front',
-      },
-      {
-        slotId: 'seat-south',
-        name: 'S\'asseoir (Sud)',
-        offset: [-68.5, 0, BED_SEAT_EDGE],
-        ...BED_SEAT_TRANSITIONS,
-        approachOffset: [-68.5, 0, 40 + HUMAN_BODY_RADIUS],
-        animationsRandom: 'seated-front',
-      },
+      ...singleBedSeats('west'),
       {
         slotId: 'lie-down',
         excludes: ['seat-north', 'seat-middle', 'seat-south'],
@@ -137,36 +136,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     name: 'Lit Utåker Est (Secondaire)',
     category: 'bed',
     itemId: 'bed-east',
-    position: [270, 0, 190],
+    position: [SINGLE_BED_POSITIONS.east.x, 0, SINGLE_BED_POSITIONS.east.z],
     rotationY: Math.PI / 2,
     slots: [
-      {
-        slotId: 'seat-north',
-        name: 'S\'asseoir (Nord)',
-        offset: [70, 0, -BED_SEAT_EDGE],
-        ...BED_SEAT_TRANSITIONS,
-        approachOffset: [70, 0, -40 - HUMAN_BODY_RADIUS],
-        rotY: Math.PI,
-        animationsRandom: 'seated-front',
-      },
-      {
-        slotId: 'seat-middle',
-        name: 'S\'asseoir (Milieu)',
-        offset: [0, 0, -BED_SEAT_EDGE],
-        ...BED_SEAT_TRANSITIONS,
-        approachOffset: [0, 0, -40 - HUMAN_BODY_RADIUS],
-        rotY: Math.PI,
-        animationsRandom: 'seated-front',
-      },
-      {
-        slotId: 'seat-south',
-        name: 'S\'asseoir (Sud)',
-        offset: [-70, 0, -BED_SEAT_EDGE],
-        ...BED_SEAT_TRANSITIONS,
-        approachOffset: [0, 0, -40 - HUMAN_BODY_RADIUS],
-        rotY: Math.PI,
-        animationsRandom: 'seated-front',
-      },
+      ...singleBedSeats('east'),
       {
         slotId: 'lie-down',
         excludes: ['seat-north', 'seat-middle', 'seat-south'],

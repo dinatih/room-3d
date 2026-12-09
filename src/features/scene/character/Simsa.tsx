@@ -577,7 +577,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         invitedWait[actor] = { reason: 'La cabine de douche doit être visible' };
         return false;
       }
-      const route = isRestCommand(request.command) ? restRoute(actor, request.command === 'bedRest') : chores(request.command, actor, true);
+      const route = isRestCommand(request.command) ? restRoute(actor, request.command === 'bedRest' ? 'beds' : 'westSofa') : chores(request.command, actor, true);
       if (!route.length) {
         invitedWait[actor] = { reason: request.command === 'westRest' ? 'Canapé Ouest occupé ou inaccessible'
           : 'Attend une place libre' };
@@ -650,7 +650,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       }
       if (!pending(PARTNER_ID) && elapsed >= socialRetryAt[PARTNER_ID] && lives[PARTNER_ID].company >= SIM_PROFILES[PARTNER_ID].socialAt && invite(PARTNER_ID, 'table')) return;
       if (!pending(PARTNER_ID) && lives[PARTNER_ID].rest >= SIM_PROFILES[PARTNER_ID].restAt) {
-        const rest = restRoute(PARTNER_ID, sheltered ? true : undefined, partnerAgent.state);
+        const rest = restRoute(PARTNER_ID, sheltered ? 'indoors' : undefined, partnerAgent.state);
         if (rest.length) { partnerRoutine = rest; setPartnerRoute(rest); return; }
       }
       for (const activity of laraActivities()) {
@@ -684,7 +684,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         setPartnerRoute(partnerRoutine);
         return;
       }
-      invitedWait[PARTNER_ID] = { reason: 'Aucun trajet de la ronde disponible' };
+      const seat = restRoute(PARTNER_ID, 'indoors', partnerAgent.state);
+      if (seat.length) { partnerRoutine = seat; setPartnerRoute(seat); return; }
+      invitedWait[PARTNER_ID] = { reason: 'Aucune activité ni assise intérieure disponible' };
       partnerRetryAt = elapsed + PAUSE_SECONDS;
     };
     const partnerCanFinishRoute = () => partnerAgent.getStatus() === 'FINISHED' || partnerAgent.getStatus() === 'BLOCKED';
@@ -734,7 +736,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       }
       if (!pending(ID) && elapsed >= socialRetryAt[ID] && lives[ID].company >= SIM_PROFILES[ID].socialAt && invite(ID, 'table')) return;
       if (!pending(ID) && lives[ID].rest >= SIM_PROFILES[ID].restAt) {
-        const rest = restRoute(ID, sheltered ? true : undefined, agent.state);
+        const rest = restRoute(ID, sheltered ? 'indoors' : undefined, agent.state);
         if (rest.length) { setRoute(rest); return; }
       }
       const graph = getNavigationGraph(getAgentProfile(ID));
@@ -770,7 +772,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         due[activity] = elapsed + ACTIVITY_INTERVALS[activity];
         return;
       }
-      invitedWait[ID] ??= { reason: 'Aucune activité de la ronde disponible' };
+      const seat = restRoute(ID, 'indoors', agent.state);
+      if (seat.length) { setRoute(seat); return; }
+      invitedWait[ID] ??= { reason: 'Aucune activité ni assise intérieure disponible' };
       setRoute([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
     };
 

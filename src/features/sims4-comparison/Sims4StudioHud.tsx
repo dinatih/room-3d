@@ -76,7 +76,7 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraA
   const [editing, setEditing] = useState(false);
   const [contactClip, setContactClip] = useState<string>();
   const [modelContact, setModelContact] = useState(true);
-  const [venue, setVenue] = useState<SimsVenue>('tables');
+  const [venue, setVenue] = useState<SimsVenue>('beds');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
