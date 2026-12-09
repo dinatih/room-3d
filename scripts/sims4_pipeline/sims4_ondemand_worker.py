@@ -296,6 +296,7 @@ def main() -> int:
     cuddle_bed_rig = None
     clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
     clothing_worker_index: Optional[Dict] = None
+    clothing_revision = None
     read_clothing_blob = partial(read_dbpf_blob, pkg_handles, sims4_dir)
 
     @lru_cache(maxsize=1)
@@ -347,10 +348,14 @@ def main() -> int:
                 )
             elif mode == "outfit":
                 outfit_spec = req.get("outfit") or req["clip"]
-                if clothing_worker_index is None:
-                    if not clothing_idx_path.is_file():
-                        raise FileNotFoundError(f"Clothing index missing: {clothing_idx_path}")
-                    clothing_worker_index = json.loads(clothing_idx_path.read_text(encoding="utf-8"))
+                with clothing_idx_path.open(encoding="utf-8") as index_file:
+                    info = os.fstat(index_file.fileno())
+                    revision = f"{info.st_ino}-{info.st_mtime_ns}"
+                    if req.get("outfitRevision", revision) != revision:
+                        raise ValueError("Le catalogue de vêtements a changé. Rechargez la page.")
+                    if clothing_worker_index is None or revision != clothing_revision:
+                        clothing_worker_index = json.load(index_file)
+                        clothing_revision = revision
                 if outfit_spec.startswith('lara_'):
                     nbytes = export_lara_sim(rig, clothing_worker_index, outfit_spec.removeprefix('lara_'),
                                              out_path, read_clothing_blob, lara_accessories)

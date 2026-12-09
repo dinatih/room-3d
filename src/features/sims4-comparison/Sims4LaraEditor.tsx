@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchSims4Look, SIMS4_LARA_DEFAULT_LOOK, sims4LaraLookPath, type Sims4LaraLook } from './sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH } from './sims4Lucia';
-import { SIMS4_CLOTHING_INDEX_PATH, type Sims4ClothingIndexJson } from './sims4Types';
+import { loadSims4ClothingIndex, type Sims4ClothingIndexJson } from './sims4Types';
 
 const MORPHS: Record<Sims4LaraLook['morph'], string> = {
   standard: 'Standard',
@@ -23,27 +23,25 @@ export function Sims4LaraEditor({ look, disabled, onApply, onClose }: {
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState(look);
-  const [categories, setCategories] = useState<Sims4ClothingIndexJson['categories']>();
+  const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson>();
+  const categories = clothingIndex?.categories;
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const request = new AbortController();
-    void fetch(SIMS4_CLOTHING_INDEX_PATH, { signal: request.signal }).then(async response => {
-      if (!response.ok) throw new Error(`Catalogue Sims 4 indisponible (${response.status}).`);
-      setCategories(((await response.json()) as Sims4ClothingIndexJson).categories);
-    }).catch((failure: unknown) => {
+    void loadSims4ClothingIndex(request.signal).then(setClothingIndex).catch((failure: unknown) => {
       if (!request.signal.aborted) setError(String(failure));
     });
     return () => request.abort();
   }, []);
 
   async function apply() {
-    if (!categories) return;
+    if (!clothingIndex) return;
     setSaving(true);
     setError('');
     try {
-      const path = sims4LaraLookPath(draft, categories);
+      const path = sims4LaraLookPath(draft, clothingIndex);
       await fetchSims4Look(path);
       onApply(draft, path);
     } catch (failure) {

@@ -55,6 +55,15 @@ function getToiletState(actor: string): ToiletState {
   return state;
 }
 
+export function bowelTimeRemaining(actor: string) {
+  return getToiletState(actor).bowelDueIn;
+}
+
+export function restoreToiletSchedule(actor: string, bowelDueIn: number) {
+  if (!Number.isFinite(bowelDueIn) || bowelDueIn < 0) throw new Error(`Délai des toilettes invalide pour ${actor}`);
+  toiletStates.set(actor, { bowelDueIn });
+}
+
 /** Sample a bowel interval between 3/day and 3/week with peak density at 1/day. */
 export function sampleBowelInterval(random: () => number = Math.random) {
   const min = BOWEL_MIN_INTERVAL;

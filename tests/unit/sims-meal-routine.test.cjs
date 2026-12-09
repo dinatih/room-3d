@@ -15,6 +15,7 @@ const {
     ...dining.SIMS_TABLE_IDS.map(id => [id, { owner: id }]), ['sink', { owner: 'vasque-sdb' }],
   ]) },
   '../simsDining': dining,
+  '../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
   './simsaHygiene': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),

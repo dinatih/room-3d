@@ -312,10 +312,10 @@ export function Character({
     mixer.update(0);
     collectActions();
 
-    if (previewPlayback) {
+    if (previewPlayback && !previewPlayback.externalDuration) {
       previewPlayback.ready = true;
       previewPlayback.duration = previewPlayback.sceneDuration ?? duration;
-    } else if (isAnimationMaster) {
+    } else if (!previewPlayback && isAnimationMaster) {
       store.setClipInfo(target, duration, false);
     }
 

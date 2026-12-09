@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
@@ -7,7 +7,7 @@ import { isOnePieceTop } from '@features/scene/character/laraOutfits';
 import { isMakeHumanLaraId, type CharacterConfig } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { AurigCharacterSkin } from '@features/sims4-comparison/AurigCharacterSkin';
-import { Sims4ReferenceCharacter, type Sims4PlaybackState } from '@features/sims4-comparison/Sims4ReferenceCharacter';
+import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 
 function resolveSims4ClipName(characterAnim?: string): string | null {
@@ -59,15 +59,10 @@ export function SimsCharacterPreview({
   const laraHairColor = useSceneStore(state => state.layers.laraHairColor);
   const [loadedTick, setLoadedTick] = useState(0);
   const animName = resolveSims4ClipName(actionState?.characterAnim);
-  const playbackRef = useRef<PreviewPlayback>({ time: 0, duration: 0, ready: false, playing: true });
-  const simsPlaybackRef = useRef<Sims4PlaybackState>({ time: 0, duration: 0 });
-  const lastAnimRef = useRef<string | null>(animName);
+  const playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: false, loop: false }), [animName]);
 
-  useEffect(() => {
-    if (lastAnimRef.current !== animName) {
-      lastAnimRef.current = animName;
-      useAnimPreviewStore.getState().setCurrentTime(0);
-    }
+  useLayoutEffect(() => {
+    useAnimPreviewStore.getState().seekToTime(0);
   }, [animName]);
 
   useLayoutEffect(() => {
@@ -79,18 +74,15 @@ export function SimsCharacterPreview({
     const playing = !actionState?.isPaused && store.isPlaying && !store.isScrubbing;
     if (animName === null) {
       store.setClipInfo('t-pose', 0.1, true);
-      playbackRef.current.ready = false;
       return;
     }
-    const duration = simsPlaybackRef.current.duration;
+    const { duration } = playback;
     if (duration > 0) {
       const animId = resolveAnimationId(actionState?.characterAnim || 'idle');
       store.setClipInfo(animId, duration, false);
       const time = playing ? store.tick(delta) : store.currentTime;
-      playbackRef.current.playing = playing;
-      playbackRef.current.duration = duration;
-      playbackRef.current.time = store.isLooping ? time % duration : Math.min(time, duration);
-      playbackRef.current.ready = true;
+      playback.playing = playing;
+      playback.time = store.isLooping ? time % duration : Math.min(time, duration);
       if (playing) invalidate();
     }
   }, -2);
@@ -134,8 +126,12 @@ export function SimsCharacterPreview({
       showSkeleton={false}
       breastPhysics={breastPhysics}
       breastIntensity={breastIntensity * breastIntensityLayer}
-      playbackRef={simsPlaybackRef}
-      previewPlayback={playbackRef.current}
+      previewPlayback={playback}
+      onClipDuration={(name, duration) => {
+        if (name !== animName) return;
+        playback.duration = duration;
+        playback.ready = duration > 0;
+      }}
       onLoaded={notifyLoaded}
     />
   );

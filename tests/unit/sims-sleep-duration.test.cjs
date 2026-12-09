@@ -23,6 +23,7 @@ const { createNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
+  '../simulationTime': simulationTime,
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD: { flush: ['flush'], hands: ['hands'], eat: ['eat'], bath: ['bath'], teeth: ['teeth'], shower: ['shower'], dishes: ['dishes'], cleanCounter: ['cleanCounter'], cleanSink: ['cleanSink'] } },
   './simsaHygiene': {},
   './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),

@@ -4,6 +4,7 @@ require('../support/load-ts.cjs');
 const { createSimsMoods, activeSimsMood } = require('../../src/features/scene/character/simsMoods.ts');
 const { createSimsRelationships, relationship } = require('../../src/features/scene/character/simsRelationships.ts');
 const { createSimsDayCheckpoint } = require('../../src/features/scene/character/simsDayCheckpoint.ts');
+const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/character/simsToilet.ts');
 const { collectSimsDayReport, SIMS_DAY_MINUTES } = require('../../src/features/scene/character/simsDayReport.ts');
 const { readSimsNamedSaves, storeSimsNamedSaves, captureSimsDay, restoreSimsDay } = require('../../src/features/scene/character/simsNamedSaves.ts');
 
@@ -56,6 +57,9 @@ it('attend les quatre Sims et charge des copies indépendantes du même état', 
   const agent = { state: { x: 45, y: 0, z: 80, rotY: 1.5 } };
   const morning = { day: 1, done: ['teeth'] };
   const needs = { hunger: 0.53, hygiene: 0.2, rest: 0.5, company: 0.4, toilet: 0.56 };
+  resetToiletSchedule(actor);
+  tickToiletSchedule(actor, 41);
+  const bowelDueIn = bowelTimeRemaining(actor);
   checkpoint.beginStabilizing();
   for (const id of [actor, partner, other]) checkpoint.hold(id, needs, agent, morning, 0);
   assert.equal(checkpoint.stableActors(), undefined);
@@ -77,6 +81,7 @@ it('attend les quatre Sims et charge des copies indépendantes du même état', 
   };
   const day = captureSimsDay(services, 55, checkpoint.stableActors());
   storeSimsNamedSaves(storage, [{ name: 'Matin', day }]);
+  resetToiletSchedule(actor);
   stock.ingredients = 2;
   agent.state.x = 100;
   events[0].status = 'started';
@@ -84,6 +89,7 @@ it('attend les quatre Sims et charge des copies indépendantes du même état', 
     restoreSimsDay(services, day);
     assert.deepEqual(restored.stock, { ingredients: 6, groceryCredits: 4 });
     assert.equal(checkpoint.actor(actor).position.x, 45);
+    assert.equal(checkpoint.actor(actor).bowelDueIn, bowelDueIn);
     assert.equal(restored.agenda[0].status, 'planned');
     assert.equal(restored.home.extraStates.entryDoor, true);
     assert.equal(moods.snapshot()[actor].kind, 'upset');

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const root = '../../src/features/scene/character/';
 const simsToilet = require(root + 'simsToilet.ts');
+const simulationTime = require('../../src/features/scene/simulationTime.ts');
 const {
   BOWEL_MAX_INTERVAL,
   BOWEL_MIN_INTERVAL,
@@ -28,11 +29,31 @@ const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
+  '../simulationTime': simulationTime,
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
   './simsaHygiene': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsHousehold': require(root + 'simsHousehold.ts'),
   './simsToilet': simsToilet,
+});
+
+it('fait évoluer les besoins et le délai des toilettes de la même façon à ×1 et ×10', () => {
+  const { useSimulationTime, sleepRestRecovery } = simulationTime;
+  const savedSpeed = useSimulationTime.getState().speed;
+  const actor = 'simsa';
+  const after = (speed, realSeconds) => {
+    resetToiletSchedule(actor);
+    useSimulationTime.setState({ speed });
+    const needs = createNeeds(actor);
+    tickNeeds(needs, realSeconds, true, sleepRestRecovery(realSeconds), actor);
+    return { needs, bowelDueIn: simsToilet.bowelTimeRemaining(actor) };
+  };
+  try {
+    assert.deepEqual(after(10, 3), after(1, 30));
+  } finally {
+    useSimulationTime.setState({ speed: savedSpeed });
+    resetToiletSchedule(actor);
+  }
 });
 
 const { hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {

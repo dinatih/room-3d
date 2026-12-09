@@ -1,10 +1,12 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { access, mkdir, readFile, stat } from 'node:fs/promises';
+import { access, mkdir, open, readFile, stat } from 'node:fs/promises';
+import type { BigIntStats } from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import type { Plugin } from 'vite';
 
 const CACHE_PREFIX = '/animations/sims4/cache/';
+const CLOTHING_INDEX_URL = '/animations/sims4/clothing_index.json';
 const MIXAMO_CACHE_VERSION = 'mixamo-v2';
 const BED_DUO_CACHE_VERSION = 'mixamo-bed-v1';
 const CUDDLE_MANIFEST = 'bed-cuddle-asm-v1.json';
@@ -15,6 +17,9 @@ const SAFE_WW_FILE_RE = /^ww\/(ww-[a-f0-9]{24})(\.aurig)?\.glb$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_(?:[tf]\d+|n)_-?\d+_-?\d+_\d+)\.glb$/;
 const SAFE_LARA_OUTFIT_FILE_RE = /^outfit_(lara_(?:standard|curvy|thin|fit)_(?:t\d+_\d+|f\d+_-1)_\d+_\d+_[01]_[01])\.glb$/;
+const OUTFIT_CACHE_PATH_RE = /^outfits\/(\d+-\d+)\/(outfit_[^/]+\.glb)$/;
+const STALE_OUTFIT = 'Le catalogue de vêtements a changé. Rechargez la page.';
+const clothingRevision = ({ ino, mtimeNs }: BigIntStats) => `${ino}-${mtimeNs}`;
 
 type ConversionMode = 'mixamo' | 'aurig' | 'alrig' | 'object' | 'outfit' | 'cuddle' | 'hug' | 'domestic';
 
@@ -100,14 +105,14 @@ class Sims4PythonWorker {
     this.readyPromise = null;
   }
 
-  async convert(clip: string, mode: ConversionMode, outPath: string, comparison: boolean): Promise<number> {
+  async convert(clip: string, mode: ConversionMode, outPath: string, comparison: boolean, outfitRevision?: string): Promise<number> {
     await this.ensureStarted();
     const proc = this.proc;
     if (!proc) throw new Error('Sims 4 worker unavailable');
     const id = this.nextId++;
     return new Promise<number>((resolve, reject) => {
       this.jobs.set(id, { resolve, reject });
-      proc.stdin.write(JSON.stringify({ id, clip, mode, out: outPath, comparison }) + '\n');
+      proc.stdin.write(JSON.stringify({ id, clip, mode, out: outPath, comparison, outfitRevision }) + '\n');
     });
   }
 
@@ -127,6 +132,7 @@ export function sims4AnimationPlugin(): Plugin {
     configureServer(server) {
       const publicDir = server.config.publicDir;
       const cacheDir = path.join(publicDir, 'animations/sims4/cache');
+      const clothingPath = path.join(publicDir, 'animations/sims4/clothing_worker_index.json');
       worker = new Sims4PythonWorker(server.config.root, publicDir);
       let cuddleExtracted = false;
       const objectSources = ['sims4_objects.py', 'sims4_textures.py'].map(file =>
@@ -140,6 +146,30 @@ export function sims4AnimationPlugin(): Plugin {
         worker = null;
       });
 
+      server.middlewares.use(async (req, res, next) => {
+        if (req.url?.split('?')[0] !== CLOTHING_INDEX_URL || req.method !== 'GET') return next();
+        try {
+          // Use the same index snapshot for the category order and the asset URLs.
+          const indexFile = await open(clothingPath);
+          try {
+            const revision = clothingRevision(await indexFile.stat({ bigint: true }));
+            const { items, counts } = JSON.parse(await indexFile.readFile('utf8')) as {
+              items: Record<string, [string, ...unknown[]][]>;
+              counts: Record<string, number>;
+            };
+            const categories = Object.fromEntries(Object.entries(items).map(([category, rows]) =>
+              [category, rows.map(([name]) => name)]));
+            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+            res.end(JSON.stringify({ revision, counts, categories }));
+          } finally {
+            await indexFile.close();
+          }
+        } catch (error) {
+          res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: String(error) }));
+        }
+      });
+
       server.middlewares.use(CACHE_PREFIX, async (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         const requestPath = (req.url || '').split('?')[0].replace(/^\/+/, '');
@@ -150,9 +180,10 @@ export function sims4AnimationPlugin(): Plugin {
         const isDomesticManifest = urlPath === DOMESTIC_MANIFEST;
         const isManifest = isCuddleManifest || isHugManifest || isDomesticManifest;
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
-        const outfitMatch = objMatch ? null : SAFE_OUTFIT_FILE_RE.exec(urlPath) ?? SAFE_LARA_OUTFIT_FILE_RE.exec(urlPath);
+        const outfitPath = OUTFIT_CACHE_PATH_RE.exec(urlPath);
+        const outfitMatch = outfitPath && (SAFE_OUTFIT_FILE_RE.exec(outfitPath[2]) ?? SAFE_LARA_OUTFIT_FILE_RE.exec(outfitPath[2]));
         const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
-        const clipMatch = objMatch || outfitMatch ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
+        const clipMatch = objMatch || urlPath.startsWith('outfit_') ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
         if (comparison && (isManifest || !clipMatch || wwMatch)) return next();
         if (!isManifest && !objMatch && !outfitMatch && !clipMatch) return next();
 
@@ -187,8 +218,12 @@ export function sims4AnimationPlugin(): Plugin {
           let job = inflight.get(outPath);
           if (!job) {
             job = (async () => {
-              await mkdir(outputDir, { recursive: true });
-              await worker!.convert(targetKey, mode, outPath, comparison);
+              const revision = outfitPath?.[1];
+              if (revision && revision !== clothingRevision(await stat(clothingPath, { bigint: true }))) {
+                throw new Error(STALE_OUTFIT);
+              }
+              await mkdir(path.dirname(outPath), { recursive: true });
+              await worker!.convert(targetKey, mode, outPath, comparison, revision);
               if (isCuddleManifest) cuddleExtracted = true;
             })().finally(() => {
               inflight.delete(outPath);
@@ -201,7 +236,8 @@ export function sims4AnimationPlugin(): Plugin {
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             const isMissing = message.includes('Unknown Sims 4 clip') || message.includes('No Sims 4 object indexed');
-            res.writeHead(isMissing ? 404 : 500, { 'Content-Type': 'application/json; charset=utf-8' });
+            const status = isMissing ? 404 : message === STALE_OUTFIT ? 409 : 500;
+            res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify({ error: message }));
             return;
           }

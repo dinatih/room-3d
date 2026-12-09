@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { SIMS_HAIRSTYLES, type SimsDanceTempo, type SimsHairChoice, type SimsHairStyle, type SimsSocialDecision, type SimsSocialInteraction } from '../scene/character/simsSocial';
 import { fetchSims4Look, SIMS4_LARA_DEFAULT_LOOK, sims4LaraLookPath, type Sims4LaraLook } from './sims4Lara';
-import { SIMS4_CLOTHING_INDEX_PATH, type Sims4ClothingIndexJson } from './sims4Types';
+import { loadSims4ClothingIndex } from './sims4Types';
 
 export function Sims4SocialControls({ interaction, ready, disabled, recipient, favoriteHair, morph, label, onStyle, onDecision }: {
   interaction?: SimsSocialInteraction;
@@ -24,10 +24,8 @@ export function Sims4SocialControls({ interaction, ready, disabled, recipient, f
     setPreparing(true);
     setError('');
     try {
-      const response = await fetch(SIMS4_CLOTHING_INDEX_PATH);
-      if (!response.ok) throw new Error(`Catalogue de coiffures indisponible (${response.status}).`);
-      const { categories } = await response.json() as Sims4ClothingIndexJson;
-      const path = sims4LaraLookPath({ ...SIMS4_LARA_DEFAULT_LOOK, morph, hair: SIMS_HAIRSTYLES[style].part, glasses: false, gloves: false }, categories);
+      const index = await loadSims4ClothingIndex();
+      const path = sims4LaraLookPath({ ...SIMS4_LARA_DEFAULT_LOOK, morph, hair: SIMS_HAIRSTYLES[style].part, glasses: false, gloves: false }, index);
       await fetchSims4Look(path);
       const hair = { path, style };
       if (retouch) onDecision({ type: 'hair', action: 'retouch', hair });

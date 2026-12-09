@@ -1,5 +1,5 @@
 import preset from './sims4LaraPreset.json';
-import type { Sims4ClothingIndexJson } from './sims4Types';
+import { getSims4OutfitPath, type Sims4ClothingIndexJson } from './sims4Types';
 
 export const SIMS4_LARA_GLB_PATH = '/models/sims4_lara.glb';
 export const SIMS4_LARA_HEIGHT_CM = 173.4;
@@ -22,7 +22,7 @@ export const SIMS4_LARA_DEFAULT_LOOK: Sims4LaraLook = {
   ...preset, morph: 'standard', kind: 't', fullBody: '', glasses: true, gloves: true,
 };
 
-export function sims4LaraLookPath(look: Sims4LaraLook, categories: Sims4ClothingIndexJson['categories']): string {
+export function sims4LaraLookPath(look: Sims4LaraLook, { categories, revision }: Sims4ClothingIndexJson): string {
   if (look.morph === 'standard' && look.kind === 't' && look.glasses && look.gloves
     && look.top === preset.top && look.bottom === preset.bottom && look.shoes === preset.shoes && look.hair === preset.hair) {
     return SIMS4_LARA_GLB_PATH;
@@ -36,11 +36,12 @@ export function sims4LaraLookPath(look: Sims4LaraLook, categories: Sims4Clothing
   if (main < 0 || (!fullBody && bottom < 0) || shoes < 0 || hair < 0) {
     throw new Error('Une pièce sélectionnée est absente du catalogue Sims 4.');
   }
-  return `/animations/sims4/cache/outfit_lara_${look.morph}_${look.kind}${main}_${bottom}_${shoes}_${hair}_${Number(look.glasses)}_${Number(look.gloves)}.glb`;
+  return getSims4OutfitPath(revision, `lara_${look.morph}_${look.kind}${main}_${bottom}_${shoes}_${hair}_${Number(look.glasses)}_${Number(look.gloves)}`);
 }
 
 export async function fetchSims4Look(path: string) {
   const response = await fetch(path);
+  if (response.status === 409) throw new Error('Le catalogue de vêtements a changé. Rechargez la page.');
   if (!response.ok) throw new Error(`Le Studio n’a pas pu générer le modèle Sims 4 (${response.status}).`);
   const bytes = await response.arrayBuffer();
   if (bytes.byteLength < 12 || new DataView(bytes).getUint32(0, true) !== 0x46546c67) {

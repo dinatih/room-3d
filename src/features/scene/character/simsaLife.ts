@@ -11,6 +11,7 @@ import { HOUSEHOLD_SIZE, type SimsHousehold } from './simsHousehold';
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { SimsCommandRequest } from './simsaCommands';
 import { TOILET_NEED_PERIOD, TOILET_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from './simsToilet';
+import { simulationSeconds } from '../simulationTime';
 
 export { TOILET_NEED_THRESHOLD };
 
@@ -188,6 +189,7 @@ const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
 export const createNeeds = (actor: StudioSimId = 'simsa'): Needs => ({ ...INITIAL_NEEDS[actor] });
 
 export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecovery?: number, actor?: string) {
+  const elapsed = simulationSeconds(delta);
   const sleeping = restRecovery !== undefined;
   for (const key of Object.keys(NEEDS) as Need[]) {
     if (key === 'rest' && sleeping) {
@@ -195,9 +197,9 @@ export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecov
       continue;
     }
     const rate = key === 'rest' && night ? 2 : key === 'toilet' && sleeping ? 0.5 : 1;
-    needs[key] = Math.min(1, needs[key] + delta * rate / NEEDS[key].period);
+    needs[key] = Math.min(1, needs[key] + elapsed * rate / NEEDS[key].period);
   }
-  if (actor && tickToiletSchedule(actor, delta * (sleeping ? 0.5 : 1))) {
+  if (actor && tickToiletSchedule(actor, elapsed * (sleeping ? 0.5 : 1))) {
     needs.toilet = Math.max(needs.toilet, TOILET_NEED_THRESHOLD);
   }
 }

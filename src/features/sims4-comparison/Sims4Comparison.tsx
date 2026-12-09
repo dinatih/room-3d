@@ -21,7 +21,7 @@ import { AurigCharacterSkin } from './AurigCharacterSkin';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
-import { Sims4ReferenceCharacter, type Sims4PlaybackState, type Sims4PoseSample } from './Sims4ReferenceCharacter';
+import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4StudioSkin } from './Sims4StudioSkin';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
@@ -42,7 +42,7 @@ import {
 } from './SyncedCardCamera';
 import {
   SIMS4_CATEGORY_LABELS,
-  SIMS4_CLOTHING_INDEX_PATH,
+  loadSims4ClothingIndex,
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
@@ -116,13 +116,11 @@ class ViewportErrorBoundary extends Component<{ children: ReactNode }, { error: 
 
 function SharedModelClock({
   playback,
-  fallbackDurationRef,
   playing,
   speed,
   timeRef,
 }: {
   playback: PreviewPlayback;
-  fallbackDurationRef: React.MutableRefObject<Sims4PlaybackState>;
   playing: boolean;
   speed: number;
   timeRef: React.MutableRefObject<number>;
@@ -130,18 +128,13 @@ function SharedModelClock({
   useEffect(() => {
     return runVisibleFrames(elapsed => {
       const delta = Math.min(elapsed, 0.1);
-      const activeDur = playback.duration > 0 ? playback.duration : fallbackDurationRef.current.duration;
-      if (activeDur > 0 && playback.duration <= 0) {
-        playback.duration = activeDur;
-        playback.ready = true;
-      }
       if (playing && playback.ready && playback.duration > 0) {
         timeRef.current = (timeRef.current + delta * speed) % playback.duration;
       }
       playback.time = timeRef.current;
       playback.playing = playing;
     });
-  }, [playback, fallbackDurationRef, playing, speed, timeRef]);
+  }, [playback, playing, speed, timeRef]);
   return null;
 }
 
@@ -242,22 +235,20 @@ function ComparisonCard({
 
 function Sims4Timeline({
   playback,
-  fallbackRef,
   onSeek,
   disabled = false,
 }: {
   playback: PreviewPlayback;
-  fallbackRef: React.MutableRefObject<Sims4PlaybackState>;
   onSeek: (t: number) => void;
   disabled?: boolean;
 }) {
   const range = useRef<HTMLInputElement>(null);
   const label = useRef<HTMLSpanElement>(null);
-  const getPosition = () => playback.duration > 0 ? playback : fallbackRef.current;
   useEffect(() => {
     return runVisibleFrames(() => {
-      const { time, duration } = playback.duration > 0 ? playback : fallbackRef.current;
-      if (range.current && duration > 0) {
+      const { time, duration } = playback;
+      if (range.current) {
+        range.current.disabled = disabled || duration <= 0;
         const max = String(duration);
         if (range.current.max !== max) range.current.max = max;
         const value = String(Math.min(time, duration));
@@ -266,25 +257,25 @@ function Sims4Timeline({
       const text = `${time.toFixed(2)} / ${duration.toFixed(2)} s`;
       if (label.current && label.current.textContent !== text) label.current.textContent = text;
     });
-  }, [playback, fallbackRef]);
+  }, [playback, disabled]);
 
   return (
     <div className="d-flex align-items-center gap-2 flex-grow-1">
       <input
         ref={range}
         aria-label="Position temporelle Sims 4"
-        disabled={disabled}
+        disabled={disabled || playback.duration <= 0}
         type="range"
         className="form-range mb-0"
         min={0}
-        max={getPosition().duration}
+        max={playback.duration}
         step="any"
         defaultValue={0}
         onChange={event => onSeek(Number(event.target.value))}
         onKeyDown={event => {
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
           event.preventDefault();
-          const { time, duration } = getPosition();
+          const { time, duration } = playback;
           const direction = event.key === 'ArrowRight' ? 1 : -1;
           const frame = Math.round(time * SIMS4_TIMELINE_FPS) + direction;
           onSeek(Math.max(0, Math.min(duration, frame / SIMS4_TIMELINE_FPS)));
@@ -471,6 +462,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
+  const [clothingError, setClothingError] = useState<string>();
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
@@ -542,11 +534,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     return bus;
   }, [duoPage]);
   const [seekState, setSeekState] = useState<{ time: number | null; version: number }>({ time: null, version: 0 });
-  const simsPlaybackRef = useRef<Sims4PlaybackState>({ time: 0, duration: 0 });
   const projectTimeRef = useRef<number>(0);
   const projectPlayback = useMemo<PreviewPlayback>(
-    () => ({ time: 0, duration: importedScene?.duration ?? 0, sceneDuration: importedScene?.duration, ready: Boolean(importedScene), playing: true }),
-    [projectAnim, importedScene]
+    () => ({ time: 0, duration: importedScene?.duration ?? 0, sceneDuration: importedScene?.duration,
+      externalDuration: true, ready: Boolean(importedScene), playing: true }),
+    [simsAnim, importedScene]
   );
 
   // Load companion metadata & Sims 4 objects lookup JSON
@@ -567,12 +559,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       })
       .catch(() => {});
 
-    fetch(SIMS4_CLOTHING_INDEX_PATH)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: Sims4ClothingIndexJson | null) => {
-        if (alive && data) setClothingIndex(data);
+    loadSims4ClothingIndex()
+      .then(data => {
+        if (alive) setClothingIndex(data);
       })
-      .catch(() => {});
+      .catch(error => {
+        if (alive) setClothingError(String(error));
+      });
 
     return () => {
       alive = false;
@@ -811,11 +804,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
         return;
       }
       setSeekState((prev) => ({ time: t, version: prev.version + 1 }));
-      const dur = projectPlayback.duration > 0 ? projectPlayback.duration : simsPlaybackRef.current.duration;
-      if (dur > 0) {
-        projectTimeRef.current = projectPlayback.sceneDuration ? Math.min(t, dur) : t % dur;
-        projectPlayback.time = projectTimeRef.current;
-      }
+      projectTimeRef.current = Math.min(t, projectPlayback.duration);
+      projectPlayback.time = projectTimeRef.current;
     },
     [cuddlePlayer, projectPlayback]
   );
@@ -826,6 +816,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     const defaultHair = hairList.indexOf('yfHair_PonyMidBraid_Brown');
     const hairIdx = customOutfit?.hairIdx ?? (defaultHair >= 0 ? defaultHair : 0);
     return {
+      revision: clothingIndex.revision,
       mainType: 'n',
       mainIdx: 0,
       bottomIdx: -1,
@@ -849,6 +840,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     const hairIdx = hair.indexOf('yfHair_AfroMedium_Auburn');
     if (mainIdx === -1 || shoesIdx === -1 || hairIdx === -1) return null;
     return {
+      revision: clothingIndex.revision,
       mainType: 'f', mainIdx, bottomIdx: -1, shoesIdx, hairIdx,
       mainName: fullBody[mainIdx], bottomName: null, shoesName: shoes[shoesIdx], hairName: hair[hairIdx],
     };
@@ -870,6 +862,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       const shoesIdx = Math.floor(Math.random() * shoes.length);
       const hairIdx = Math.floor(Math.random() * hair.length);
       return {
+        revision: clothingIndex.revision,
         mainType: useFullBody ? 'f' : 't',
         mainIdx,
         bottomIdx,
@@ -1157,7 +1150,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     <main className="container-fluid p-2 p-lg-3 d-flex flex-column sims4-page">
       {!cuddle.active && <SharedModelClock
         playback={projectPlayback}
-        fallbackDurationRef={simsPlaybackRef}
         playing={playing}
         speed={speed}
         timeRef={projectTimeRef}
@@ -1401,7 +1393,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 <Sims4Timeline
                   playback={cuddlePlayer?.clock ?? projectPlayback}
                   disabled={cuddle.active && !cuddlePlayer}
-                  fallbackRef={simsPlaybackRef}
                   onSeek={handleSeek}
                 />
               </div>
@@ -1540,6 +1531,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     </button>
                   )}
                 </div>
+                {clothingError && <span className="small text-warning" role="status">{clothingError}</span>}
                 {clothingIndex && (
                   <span
                     className="small text-secondary"
@@ -1623,8 +1615,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                       wireframe={wireframe}
                       showSkeleton={showSkeleton}
                       breastPhysics={false}
-                      playbackRef={simsPlaybackRef}
                       previewPlayback={projectPlayback}
+                      onClipDuration={(name, duration) => {
+                        if (name !== simsAnim || importedScene) return;
+                        projectPlayback.duration = duration;
+                        projectPlayback.ready = duration > 0;
+                      }}
                       onLoaded={(info) => {
                         setLoadedInfo(info);
                         setLoadError(null);

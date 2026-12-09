@@ -49,9 +49,11 @@ interface BreastBoneState {
   restScale: THREE.Vector3;
 }
 
-export interface Sims4PlaybackState {
-  time: number;
-  duration: number;
+function previewTime(playback: PreviewPlayback, duration: number) {
+  if (playback.sceneDuration !== undefined || playback.loop === false || playback.time === duration) {
+    return Math.min(playback.time, duration);
+  }
+  return playback.time % duration;
 }
 
 export interface Sims4PoseSample {
@@ -80,10 +82,10 @@ export interface Sims4ReferenceCharacterProps {
   showSkeleton?: boolean;
   breastPhysics?: boolean;
   breastIntensity?: number;
-  playbackRef?: React.MutableRefObject<Sims4PlaybackState>;
   previewPlayback?: PreviewPlayback;
   previewRig?: (rig: THREE.Object3D | null) => void;
   onLoaded?: (info: Sims4LoadedInfo) => void;
+  onClipDuration?: (name: string, duration: number) => void;
   onClipLoading?: (loading: boolean) => void;
   onPoseSample?: (sample: Sims4PoseSample) => void;
   onError?: (message: string) => void;
@@ -107,10 +109,10 @@ export function Sims4ReferenceCharacter({
   showSkeleton = false,
   breastPhysics = true,
   breastIntensity = 1,
-  playbackRef,
   previewPlayback,
   previewRig,
   onLoaded,
+  onClipDuration,
   onClipLoading,
   onPoseSample,
   onError,
@@ -148,10 +150,12 @@ export function Sims4ReferenceCharacter({
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
   const onLoadedRef = useRef(onLoaded);
+  const onClipDurationRef = useRef(onClipDuration);
   const onClipLoadingRef = useRef(onClipLoading);
   const onPoseSampleRef = useRef(onPoseSample);
   const onErrorRef = useRef(onError);
   onLoadedRef.current = onLoaded;
+  onClipDurationRef.current = onClipDuration;
   onClipLoadingRef.current = onClipLoading;
   onPoseSampleRef.current = onPoseSample;
   onErrorRef.current = onError;
@@ -395,16 +399,10 @@ export function Sims4ReferenceCharacter({
         target.setLoop(THREE.LoopOnce, 1);
         target.clampWhenFinished = true;
       }
-      target.time = pb?.ready && dur > 0
-        ? (pb.sceneDuration === undefined ? pb.time % dur : Math.min(pb.time, dur))
-        : 0;
+      target.time = pb?.ready && dur > 0 ? previewTime(pb, dur) : 0;
       mixer.update(0);
       activeActionRef.current = target;
-
-      if (playbackRef) {
-        playbackRef.current.time = target.time;
-        playbackRef.current.duration = target.getClip().duration;
-      }
+      onClipDurationRef.current?.(animationName, dur);
       invalidate();
     };
 
@@ -444,7 +442,7 @@ export function Sims4ReferenceCharacter({
     return () => {
       cancelled = true;
     };
-  }, [rootGroup, animationName, playbackRef, invalidate]);
+  }, [rootGroup, animationName, invalidate]);
 
   // Manual timeline scrubbing
   useEffect(() => {
@@ -454,12 +452,8 @@ export function Sims4ReferenceCharacter({
     const clamped = Math.max(0, Math.min(dur, seekTime));
     action.time = clamped;
     mixerRef.current.update(0);
-    if (playbackRef) {
-      playbackRef.current.time = clamped;
-      playbackRef.current.duration = dur;
-    }
     invalidate();
-  }, [seekTime, seekVersion, playbackRef, invalidate]);
+  }, [seekTime, seekVersion, invalidate]);
 
   // Toggle wireframe on mannequin materials
   useEffect(() => {
@@ -487,16 +481,12 @@ export function Sims4ReferenceCharacter({
     const dur = action.getClip().duration || 0;
     const pb = previewPlaybackRef.current;
     if (pb && pb.ready && dur > 0) {
-      action.time = pb.sceneDuration === undefined ? pb.time % dur : Math.min(pb.time, dur);
+      action.time = previewTime(pb, dur);
       mixer.update(0);
     } else if (playing) {
       const clampedDelta = Math.min(delta, 0.1);
       mixer.update(clampedDelta * speed);
       invalidate();
-    }
-    if (playbackRef) {
-      playbackRef.current.duration = dur;
-      playbackRef.current.time = dur > 0 ? action.time % dur : 0;
     }
 
     // Damped spring physics + gravity response on Sims 4 CAS breast bones (b__CAS_L/R_Breast__)

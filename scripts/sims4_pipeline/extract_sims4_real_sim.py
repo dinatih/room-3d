@@ -703,7 +703,7 @@ MORPH_VARIANTS = {
 }
 
 
-_LAST_OUTFIT_BASE: Optional[Tuple[str, List[Tuple[str, GeomMesh, int]], List[bytes]]] = None
+_LAST_OUTFIT_BASE: Optional[Tuple[Dict, str, List[Tuple[str, GeomMesh, int]], List[bytes]]] = None
 
 
 def export_custom_outfit_glb(
@@ -732,8 +732,8 @@ def export_custom_outfit_glb(
         raise ValueError(f"Invalid outfit main token: {main_tok}")
 
     base_key = f"{main_tok}_{bottom_tok}_{shoes_tok}_{hair_tok}"
-    if _LAST_OUTFIT_BASE is not None and _LAST_OUTFIT_BASE[0] == base_key:
-        base_primitives, images_png = _LAST_OUTFIT_BASE[1], _LAST_OUTFIT_BASE[2]
+    if _LAST_OUTFIT_BASE is not None and _LAST_OUTFIT_BASE[0] is worker_index and _LAST_OUTFIT_BASE[1] == base_key:
+        _, _, base_primitives, images_png = _LAST_OUTFIT_BASE
     else:
         packages: List[str] = worker_index["packages"]
         assets: Dict[str, List] = worker_index["assets"]
@@ -826,7 +826,7 @@ def export_custom_outfit_glb(
             rgba_to_png_bytes(body_tex, max_dim=1024),
             rgba_to_png_bytes(hair_tex, max_dim=1024),
         ]
-        _LAST_OUTFIT_BASE = (base_key, base_primitives, images_png)
+        _LAST_OUTFIT_BASE = (worker_index, base_key, base_primitives, images_png)
 
     morph_fn, rig_scale = MORPH_VARIANTS[morph_id]
     primitives = (

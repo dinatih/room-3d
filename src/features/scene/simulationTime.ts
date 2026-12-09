@@ -36,14 +36,18 @@ export function sleepDurationMinutes(simulatedMinutes: number) {
   return Math.max(1, Math.round(minutesUntilWake / SLEEP_BLOCK_MINUTES)) * SLEEP_BLOCK_MINUTES;
 }
 
+export function simulationSeconds(seconds: number) {
+  return seconds * useSimulationTime.getState().speed;
+}
+
 export function sleepRestRecovery(seconds: number) {
-  return (seconds * useSimulationTime.getState().speed * LIFE_MINUTES_PER_SECOND) / SLEEP_BLOCK_MINUTES;
+  return simulationSeconds(seconds) * LIFE_MINUTES_PER_SECOND / SLEEP_BLOCK_MINUTES;
 }
 
 /** Called once per scene frame before character and environment simulation. */
 export function advanceSimulationClock(seconds: number, limit = Infinity) {
   if (!Number.isFinite(seconds) || seconds < 0) throw new Error('Invalid simulation duration');
-  if (seconds) updateSimulationClock(Math.min(limit, simulationClock.minutes + seconds * useSimulationTime.getState().speed * LIFE_MINUTES_PER_SECOND));
+  if (seconds) updateSimulationClock(Math.min(limit, simulationClock.minutes + simulationSeconds(seconds) * LIFE_MINUTES_PER_SECOND));
 }
 
 export function advanceToTime(minute: number) {

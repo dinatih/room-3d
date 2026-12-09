@@ -44,6 +44,7 @@ export const SIMS4_OBJECTS_INDEX_PATH = '/animations/sims4/objects_index.json';
 export const SIMS4_CLOTHING_INDEX_PATH = '/animations/sims4/clothing_index.json';
 
 export interface Sims4ClothingIndexJson {
+  revision: string;
   counts: {
     top: number;
     bottom: number;
@@ -62,6 +63,7 @@ export interface Sims4ClothingIndexJson {
 }
 
 export interface Sims4OutfitSelection {
+  revision: string;
   mainType: 't' | 'f' | 'n';
   mainIdx: number;
   bottomIdx: number;
@@ -148,7 +150,19 @@ export function getSims4CacheObjectUrl(category: string): string {
 /** URL for on-demand custom Sims 4 outfit + body morph GLB loaded strictly inside Sims4Comparison */
 export function getSims4CacheOutfitUrl(morphId: Sims4MorphId, outfit: Sims4OutfitSelection): string {
   const mainToken = outfit.mainType === 'n' ? 'n' : `${outfit.mainType}${outfit.mainIdx}`;
-  return `/animations/sims4/cache/outfit_${morphId}_${mainToken}_${outfit.bottomIdx}_${outfit.shoesIdx}_${outfit.hairIdx}.glb`;
+  return getSims4OutfitPath(outfit.revision, `${morphId}_${mainToken}_${outfit.bottomIdx}_${outfit.shoesIdx}_${outfit.hairIdx}`);
+}
+
+export function getSims4OutfitPath(revision: string, outfit: string) {
+  return `/animations/sims4/cache/outfits/${revision}/outfit_${outfit}.glb`;
+}
+
+export async function loadSims4ClothingIndex(signal?: AbortSignal): Promise<Sims4ClothingIndexJson> {
+  const response = await fetch(SIMS4_CLOTHING_INDEX_PATH, { signal });
+  if (!response.ok) throw new Error(`Catalogue de vêtements Sims 4 indisponible (${response.status}).`);
+  const index = await response.json() as Sims4ClothingIndexJson;
+  if (!index.revision) throw new Error('Le catalogue de vêtements Sims 4 nécessite le serveur de conversion Vite.');
+  return index;
 }
 
 export const SIMS4_CATEGORY_LABELS: Record<Sims4Category | 'all', string> = {

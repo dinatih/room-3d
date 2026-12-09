@@ -4,10 +4,11 @@ import type { createAgentController } from '../ai/agentController';
 import type { SimsMorningProgress } from './simsMorning';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import type { MealProgress, Needs } from './simsaLife';
+import { bowelTimeRemaining, restoreToiletSchedule } from './simsToilet';
 
 type Agent = ReturnType<typeof createAgentController>;
 type Position = { x: number; z: number; y: number; rotY: number };
-type ActorCheckpoint = { needs: Needs; position: Position; morning: SimsMorningProgress; movement?: AgentInstruction };
+type ActorCheckpoint = { needs: Needs; position: Position; morning: SimsMorningProgress; bowelDueIn?: number; movement?: AgentInstruction };
 export type StableSimsActor = Omit<ActorCheckpoint, 'movement'> & { meal?: MealProgress; sleepDay: number };
 export type StableSimsActors = Record<StudioSimId, StableSimsActor>;
 type Day = { minutes: number; actors: Partial<Record<StudioSimId, ActorCheckpoint>>; doors?: Record<string, boolean> };
@@ -58,7 +59,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
     isHeld: (id: StudioSimId) => held.has(id),
     hold(id: StudioSimId, needs: Needs, agent: Agent, morning: SimsMorningProgress, sleepDay: number, meal?: MealProgress) {
       const { x, y, z, rotY } = agent.state;
-      held.set(id, { needs: { ...needs }, position: { x, y, z, rotY }, morning, sleepDay, meal });
+      held.set(id, { needs: { ...needs }, position: { x, y, z, rotY }, morning, bowelDueIn: bowelTimeRemaining(id), sleepDay, meal });
     },
     stableActors() {
       if (held.size === Object.keys(SIMS_LABELS).length) return Object.fromEntries(held) as StableSimsActors;
@@ -84,7 +85,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
       const { x, y, z, rotY } = agent.state;
       const status = agent.getStatus();
       const stable = status !== 'INTERACTING' && status !== 'TRANSITIONING';
-      actors[id] = { needs: { ...needs }, morning, position: stable ? { x, y, z, rotY } : actors[id]?.position ?? { x, y, z, rotY },
+      actors[id] = { needs: { ...needs }, morning, bowelDueIn: bowelTimeRemaining(id), position: stable ? { x, y, z, rotY } : actors[id]?.position ?? { x, y, z, rotY },
         movement: stable ? movement(agent.currentInstruction) : undefined };
     },
     captureBlock(id: StudioSimId, agent: Agent) {
@@ -130,6 +131,7 @@ export function restoreSimsActor(checkpoint: SimsDayCheckpoint, id: StudioSimId,
   configure: (steps: AgentInstruction[]) => void, idle: string) {
   const saved = checkpoint.actor(id);
   if (!saved) return;
+  if (saved.bowelDueIn !== undefined) restoreToiletSchedule(id, saved.bowelDueIn);
   const { x, y, z, rotY } = saved.position;
   body.position.set(x, y, z);
   body.rotation.y = rotY;

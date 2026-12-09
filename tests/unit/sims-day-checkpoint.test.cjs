@@ -2,6 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const { createSimsDayCheckpoint, restoreSimsActor } = require('../../src/features/scene/character/simsDayCheckpoint.ts');
+const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/character/simsToilet.ts');
 const { Object3D } = require('three');
 
 it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => {
@@ -12,6 +13,9 @@ it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => 
   const position = { x: 45, y: 0, z: 80, rotY: 1.5 };
   const agent = { hasResolvedSpawn: true, state: position, getStatus: () => 'MOVING',
     currentInstruction: { type: 'MOVE_TO', targetZoneId: 'garden' }, setPosition() {}, setRotation() {} };
+  resetToiletSchedule('simsa');
+  tickToiletSchedule('simsa', 41);
+  const before = bowelTimeRemaining('simsa');
   day.record('simsa', { hunger: 0.53 }, agent, { day: 1, done: ['teeth'] });
   day.save();
   const loaded = create();
@@ -19,7 +23,10 @@ it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => 
   assert.equal(loaded.actor('simsa').needs.hunger, 0.53);
   assert.deepEqual(loaded.actor('simsa').morning.done, ['teeth']);
   const body = new Object3D();
+  resetToiletSchedule('simsa');
   restoreSimsActor(loaded, 'simsa', agent, body, route => assert.equal(route[0].targetZoneId, 'garden'), 'idle');
+  assert.equal(bowelTimeRemaining('simsa'), before);
+  resetToiletSchedule('simsa');
   assert.deepEqual(body.position.toArray(), [45, 0, 80]);
   assert.equal(body.rotation.y, 1.5);
 });
