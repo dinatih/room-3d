@@ -477,7 +477,7 @@ function StudioCardBody({
   );
 }
 
-export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugControls }: { duoPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
+export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControls }: { duoPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
   const [clothingIndex, setClothingIndex] = useState<Sims4ClothingIndexJson | null>(null);
