@@ -88,8 +88,7 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "floatlounger": ("floatlounger", "poolfloat"),
     "chess": ("tablechess", "chess"),
     "phone": ("cellphone", "phone"),
-    "plate": ("foodplategen_",),
-    "chopstick": ("toolchopsticks",),
+    "plate": ("foodplate", "plate"),
     "pottedplants": ("sculptplant", "plant"),
     "gardening": ("gardenplanter", "planter", "plant"),
     "fabricator": ("fabricator",),
@@ -145,11 +144,35 @@ def read_blob(pkg_handles: Dict[str, object], s4_dir: Path, loc: Tuple[str, int,
     raise ValueError(f"Unsupported DBPF compression 0x{comp:04x} in {rel_pkg}")
 
 
-def _objd_score(name: str) -> Tuple[int, int, str]:
+EXCLUDED_OBJD_TERMS = ("debug", "fx", "vfx", "spawn", "jig", "marker", "placeholder", "missing")
+DEPRIORITIZED_OBJD_TERMS = ("infant", "toddler", "prop_")
+
+
+def _tokenize_objd(name: str) -> Tuple[str, ...]:
+    return tuple(t.lower() for t in re.findall(r"[A-Z]+(?=[A-Z][a-z]|\d|_|$)|[A-Z]?[a-z]+|\d+", name))
+
+
+def _objd_score(name: str) -> Tuple[int, int, int, str]:
     low = name.lower()
-    is_set1 = 0 if "_set1" in low else 1
-    bad = 1 if any(b in low for b in ("debug", "fx", "vfx", "spawn", "jig", "prop_")) else 0
-    return (bad, is_set1, len(name), low)
+    is_catalog_or_prop = 0 if ("_set1" in low or low.endswith("_prop")) else 1
+    deprioritized = 1 if any(term in low for term in DEPRIORITIZED_OBJD_TERMS) else 0
+    return (deprioritized, is_catalog_or_prop, len(name), low)
+
+
+def _match_hint_tokens(tokens: Tuple[str, ...], hint: str, hint_tokens: Tuple[str, ...]) -> Optional[int]:
+    """Match hint only on CamelCase/snake_case word boundaries (never arbitrary substrings)."""
+    if not tokens:
+        return None
+    if tokens[:len(hint_tokens)] == hint_tokens or tokens[0] == hint or "".join(tokens[:2]) == hint:
+        return 0
+    for idx in range(1, len(tokens)):
+        if (
+            tokens[idx:idx + len(hint_tokens)] == hint_tokens
+            or tokens[idx] == hint
+            or (idx + 1 < len(tokens) and tokens[idx] + tokens[idx + 1] == hint)
+        ):
+            return 1
+    return None
 
 
 def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dict:
@@ -162,7 +185,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     modl_lookup = build_asset_lookup(s4_dir, (TYPE_MODL,))
 
     # Collect OBJD -> MODL instance mapping from ClientFullBuild0 + DeltaBuild0
-    objds: List[Tuple[str, int]] = []
+    objds: List[Tuple[str, int, Tuple[str, ...], Tuple[int, int, int, str]]] = []
     for p in [client_dir / "ClientFullBuild0.package", client_dir / "ClientDeltaBuild0.package"]:
         if not p.is_file():
             continue
@@ -177,56 +200,34 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
                 if 10 + nl > len(d):
                     continue
                 nm = d[10 : 10 + nl].decode("utf-8", errors="ignore")
-                if not nm or "tuning" in nm.lower():
+                low = nm.lower()
+                if not nm or "tuning" in low or any(term in low for term in EXCLUDED_OBJD_TERMS):
                     continue
                 for off in range(10 + nl, len(d) - 15):
                     if struct.unpack_from("<I", d, off + 8)[0] == TYPE_MODL:
                         lo, hi = struct.unpack_from("<II", d, off)
                         cand = (lo << 32) | hi
                         if (TYPE_MODL, cand) in modl_lookup:
-                            objds.append((nm, cand))
+                            objds.append((nm, cand, _tokenize_objd(nm), _objd_score(nm)))
                             break
 
-    # Tokenize object names for clean lookup
-    objds.sort(key=lambda item: _objd_score(item[0]))
-    by_lower: List[Tuple[str, str, int]] = [(nm.lower(), nm, inst) for nm, inst in objds]
-
     cat_map: Dict[str, Dict] = {}
-    for c in sorted(set(a2o_categories) | {"chopstick"}):
+    for c in a2o_categories:
         clow = c.lower()
         hints = CATEGORY_OBJD_HINTS.get(clow, (clow,))
-        match = None
-        # First pass: prefix match on non-bad objects
-        for h in hints:
-            for nm_low, nm, inst in by_lower:
-                if nm_low.startswith(h) and "_set1" in nm_low:
-                    match = (nm, inst)
-                    break
-            if match:
-                break
-        # Second pass: prefix match any set
-        if not match:
-            for h in hints:
-                for nm_low, nm, inst in by_lower:
-                    if nm_low.startswith(h):
-                        match = (nm, inst)
-                        break
-                if match:
-                    break
-        # Third pass: substring match with min length >= 4
-        if not match:
-            for h in hints:
-                if len(h) < 4:
+        best: Optional[Tuple[Tuple[int, int, int, int, int, int, str], str, int]] = None
+        for hint_idx, hint in enumerate(hints):
+            hint_tokens = _tokenize_objd(hint)
+            for nm, inst, tokens, base_score in objds:
+                pos = _match_hint_tokens(tokens, hint, hint_tokens)
+                if pos is None:
                     continue
-                for nm_low, nm, inst in by_lower:
-                    if h in nm_low and not any(b in nm_low for b in ("debug", "spawn", "jig")):
-                        match = (nm, inst)
-                        break
-                if match:
-                    break
+                rank = (base_score[0], hint_idx, pos, base_score[1], base_score[2], base_score[3])
+                if best is None or rank < best[0]:
+                    best = (rank, nm, inst)
 
-        if match:
-            nm, inst = match
+        if best:
+            _, nm, inst = best
             rel, off, sz, comp = modl_lookup[(TYPE_MODL, inst)]
             cat_map[c] = {
                 "name": nm,

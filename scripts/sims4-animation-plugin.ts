@@ -135,11 +135,15 @@ export function sims4AnimationPlugin(): Plugin {
       const clothingPath = path.join(publicDir, 'animations/sims4/clothing_worker_index.json');
       worker = new Sims4PythonWorker(server.config.root, publicDir);
       let cuddleExtracted = false;
-      const objectSources = ['sims4_objects.py', 'sims4_textures.py'].map(file =>
-        path.join(server.config.root, 'scripts/sims4_pipeline', file));
-      const objectVersion = Promise.all(objectSources.map(file => stat(file))).then(
-        files => Math.max(...files.map(file => file.mtimeMs)),
-      );
+      const objectSources = [
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_objects.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_textures.py'),
+        path.join(publicDir, 'animations/sims4/objects_index.json'),
+      ];
+      const getObjectVersion = async () => {
+        const stats = await Promise.all(objectSources.map(file => stat(file)));
+        return Math.max(...stats.map(file => file.mtimeMs));
+      };
 
       server.httpServer?.once('close', () => {
         worker?.dispose();
@@ -205,7 +209,7 @@ export function sims4AnimationPlugin(): Plugin {
         let cacheHit = false;
         try {
           if (mode === 'object') {
-            cacheHit = (await stat(outPath)).mtimeMs >= await objectVersion;
+            cacheHit = (await stat(outPath)).mtimeMs >= await getObjectVersion();
           } else {
             await access(outPath);
             cacheHit = !isCuddleManifest || cuddleExtracted;

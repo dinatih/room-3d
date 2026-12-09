@@ -21,7 +21,6 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   bowl: 'dual_hands',
   mixingbowl: 'dual_hands',
   plate: 'single_hand',
-  chopstick: 'single_hand',
   dirtydish: 'single_hand',
   dirtydishes: 'single_hand',
   phone: 'single_hand',

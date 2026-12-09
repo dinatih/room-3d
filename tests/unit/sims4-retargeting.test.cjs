@@ -229,7 +229,7 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
   const objIndex = JSON.parse(fs.readFileSync(objIndexPath, 'utf8'));
   assert.ok(objIndex.categories.bed && objIndex.categories.guitar, 'Expected bed and guitar in objects_index.json');
   assert.ok(objIndex.categories.plate?.name.startsWith('foodPlate'), `Expected foodPlate for plate, got ${objIndex.categories.plate?.name}`);
-  assert.ok(objIndex.categories.chopstick?.name.startsWith('toolChopsticks'), `Expected toolChopsticks for chopstick, got ${objIndex.categories.chopstick?.name}`);
+  assert.ok(!objIndex.categories.crow && objIndex.categories.microphone?.name !== 'microwaveDS_01_set1', 'Token matcher must avoid substring false positives');
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sims4-ondemand-'));
   try {

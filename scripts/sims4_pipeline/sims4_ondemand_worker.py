@@ -292,6 +292,7 @@ def main() -> int:
 
     objects_idx_path = catalog_path.parent / "objects_index.json"
     objects_meta: Optional[Dict[str, Dict]] = None
+    objects_revision: Optional[str] = None
     object_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None
     cuddle_bed_rig = None
     clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
@@ -324,10 +325,14 @@ def main() -> int:
                 nbytes = extract_domestic(sims4_dir, read_sim_clip, rig, out_path)
             elif mode == "object":
                 obj_key = req.get("object") or req["clip"]
-                if objects_meta is None:
-                    if not objects_idx_path.is_file():
-                        raise FileNotFoundError(f"Objects index missing: {objects_idx_path}")
-                    objects_meta = json.loads(objects_idx_path.read_text(encoding="utf-8")).get("categories", {})
+                if not objects_idx_path.is_file():
+                    raise FileNotFoundError(f"Objects index missing: {objects_idx_path}")
+                with objects_idx_path.open(encoding="utf-8") as index_file:
+                    info = os.fstat(index_file.fileno())
+                    revision = f"{info.st_ino}-{info.st_mtime_ns}"
+                    if objects_meta is None or revision != objects_revision:
+                        objects_meta = json.load(index_file).get("categories", {})
+                        objects_revision = revision
                 if object_asset_lookup is None:
                     object_asset_lookup = build_asset_lookup(sims4_dir, (TYPE_MLOD, TYPE_DST))
                 is_cuddle_bed = obj_key == "bed_cuddle"
