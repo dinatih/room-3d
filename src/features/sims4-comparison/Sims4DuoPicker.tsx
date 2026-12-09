@@ -14,11 +14,13 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
 }) {
   const [query, setQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [hideShortPoses, setHideShortPoses] = useState(false);
   const { favorites, toggleFavorite } = useSims4Favorites();
   const search = query.trim().toLowerCase();
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
   const matching = loops.filter(loop =>
     (!onlyFavorites || favorites.has(sims4CatalogClipKey(loop.x))) &&
+    (!hideShortPoses || loop.x.ticks > 5) &&
     (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
   );
   return (
@@ -31,16 +33,27 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
       </select>
       <input type="search" className="form-control form-control-sm" aria-label="Rechercher une boucle"
         placeholder="Rechercher une boucle" value={query} onChange={event => setQuery(event.target.value)} />
-      <label className="form-check-label small d-inline-flex align-items-center gap-1">
-        <input
-          type="checkbox"
-          className="form-check-input mt-0"
-          checked={onlyFavorites}
-          onChange={event => setOnlyFavorites(event.target.checked)}
-        />
-        <i className={`bi ${onlyFavorites ? 'bi-star-fill' : 'bi-star'} text-warning`} aria-hidden="true" />
-        Favoris ({favoriteCount})
-      </label>
+      <div className="d-flex flex-wrap gap-3">
+        <label className="form-check-label small d-inline-flex align-items-center gap-1">
+          <input
+            type="checkbox"
+            className="form-check-input mt-0"
+            checked={onlyFavorites}
+            onChange={event => setOnlyFavorites(event.target.checked)}
+          />
+          <i className={`bi ${onlyFavorites ? 'bi-star-fill' : 'bi-star'} text-warning`} aria-hidden="true" />
+          Favoris ({favoriteCount})
+        </label>
+        <label className="form-check-label small d-inline-flex align-items-center gap-1">
+          <input
+            type="checkbox"
+            className="form-check-input mt-0"
+            checked={hideShortPoses}
+            onChange={event => setHideShortPoses(event.target.checked)}
+          />
+          Masquer poses ≤ 5 ticks
+        </label>
+      </div>
       <div className="d-flex justify-content-between align-items-center">
         <span className="form-label small mb-0 fw-semibold">Animation</span>
         <span className="small text-secondary">{matching.length}</span>
