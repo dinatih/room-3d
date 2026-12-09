@@ -85,7 +85,7 @@ function AnimalVisibility({ id }: { id: string }) {
   return <SceneVisibilityToggle visible={visible} onToggle={() => toggle(id)} />;
 }
 
-function ItemDetailContent({ item, wigColor, wigBustVariant }: { item: PreviewTarget; wigColor?: string; wigBustVariant?: string }) {
+function ItemDetailContent({ item, wigColor, wigBustVariant, onSelectItemId }: { item: PreviewTarget; wigColor?: string; wigBustVariant?: string; onSelectItemId?: (id: string) => void }) {
   if (!item) return null;
 
   const [glbStats, setGlbStats] = useState<{ fileSize?: number; triangles: number; drawCalls: number; glbPath?: string } | null>(null);
@@ -225,6 +225,7 @@ function ItemDetailContent({ item, wigColor, wigBustVariant }: { item: PreviewTa
           externalHairColor={!isStorage && (item as InventoryItem).category === 'wigs' ? (wigColor || undefined) : undefined}
           externalLaraVariant={!isStorage && (item as InventoryItem).category === 'wigs' ? (wigBustVariant || 'native') : undefined}
           onGlbStats={handleGlbStats}
+          onSelectItemId={onSelectItemId}
         />
       </div>
 
@@ -486,6 +487,12 @@ export function Inventory({
     setMissingTarget(false);
     setSelectedState(target);
     updateUrlInventory(true, category, target ? { type: 'item', id: target.id } : undefined);
+  };
+  const handleSelectItemById = (id: string) => {
+    const target = INVENTORY.find(entry => entry.id === id);
+    if (!target) return;
+    setSearch('');
+    setSelected(target);
   };
   const [focusedIndex, setFocusedIndex]   = useState(-1);
   const [showMobileModal, setShowMobileModal] = useState(isMobile && initialUrl.target?.type === 'item');
@@ -1131,7 +1138,7 @@ function normalizeSearchStr(str: string): string {
                 <p className="small mb-0">Sélectionnez un item<br />pour afficher son détail</p>
               </div>
             ) : (
-              visible && !isMobile && <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} />
+              visible && !isMobile && <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} onSelectItemId={handleSelectItemById} />
             )}
           </div>
         </div>
@@ -1149,7 +1156,7 @@ function normalizeSearchStr(str: string): string {
                 <button type="button" className="btn-close" aria-label="Close" onClick={() => setShowMobileModal(false)}></button>
               </div>
               <div className="modal-body p-0 pb-5" style={{ overflowY: 'auto' }}>
-                <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} />
+                <ItemDetailContent key={selected.id} item={selected} wigColor={wigColor} wigBustVariant={wigBustVariant} onSelectItemId={handleSelectItemById} />
               </div>
               <div className="modal-footer glass-card position-absolute bottom-0 start-0 end-0 p-2">
                 <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowMobileModal(false)}>Fermer</button>

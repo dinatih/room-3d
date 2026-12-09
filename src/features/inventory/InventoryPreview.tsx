@@ -25,7 +25,8 @@ import type { SkeletonGroup } from '@features/scene/utils/skeletonTypes';
 import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
-import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
+import { ALL_LARA_CHARACTERS, CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
+import { LaraAurigMenu } from '@features/scene/LaraAurigMenu';
 import { SkySphere } from '@features/scene/SkySphere';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import { AnimationHeatmapPreview } from './AnimationHeatmapPreview';
@@ -449,6 +450,7 @@ export function InventoryPreview({
   externalHairColor,
   externalLaraVariant,
   onGlbStats,
+  onSelectItemId,
   toolbarPrefix,
   afterToolbarActions,
 }: {
@@ -470,6 +472,7 @@ export function InventoryPreview({
   externalHairColor?: string;
   externalLaraVariant?: string;
   onGlbStats?: (s: GlbDebugStats | null) => void;
+  onSelectItemId?: (id: string) => void;
   toolbarPrefix?: ReactNode;
   afterToolbarActions?: ReactNode;
 }) {
@@ -966,16 +969,24 @@ export function InventoryPreview({
           </button>
         )}
         {isHumanCharacter && (
-          <button
-            type="button"
-            className={`${TOOLBAR_BUTTON_CLASS} ${heatmapDebug ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-            onClick={toggleHeatmapDebug}
-            title={heatmapDebug ? 'Masquer la heatmap d’espace (Sol 2D + Volume 3D)' : 'Afficher la heatmap d’espace de l’animation (Sol 2D + Volume 3D)'}
-            aria-label="Heatmap d’espace"
-            aria-pressed={heatmapDebug}
-          >
-            <i className="bi bi-thermometer-half" aria-hidden="true" />
-          </button>
+          <>
+            <LaraAurigMenu
+              modelId={ALL_LARA_CHARACTERS.find(c => `sims-${c.id}` === item.id)?.id ?? 'native'}
+              onModelChange={nextId => onSelectItemId?.(`sims-${nextId}`)}
+              modelLocked={!onSelectItemId}
+              hideUI={false}
+            />
+            <button
+              type="button"
+              className={`${TOOLBAR_BUTTON_CLASS} ${heatmapDebug ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+              onClick={toggleHeatmapDebug}
+              title={heatmapDebug ? 'Masquer la heatmap d’espace (Sol 2D + Volume 3D)' : 'Afficher la heatmap d’espace de l’animation (Sol 2D + Volume 3D)'}
+              aria-label="Heatmap d’espace"
+              aria-pressed={heatmapDebug}
+            >
+              <i className="bi bi-thermometer-half" aria-hidden="true" />
+            </button>
+          </>
         )}
         </>
       )}>

@@ -50,7 +50,9 @@ export function SimsCharacterPreview({
   onSize,
 }: SimsCharacterPreviewProps) {
   const { invalidate } = useThree();
-  const wireframe = useSceneStore(state => Boolean(state.layers.wireframe));
+  const wireframe = useSceneStore(state => Boolean(state.layers.wireframe || state.layers.characterWireframe));
+  const breastPhysics = useSceneStore(state => state.layers.breastPhysics ?? true);
+  const breastIntensityLayer = useSceneStore(state => state.layers.breastIntensity ?? 1);
   const laraTop = useSceneStore(state => state.layers.laraTop);
   const laraBottom = useSceneStore(state => state.layers.laraBottom);
   const laraHaircut = useSceneStore(state => state.layers.laraHaircut);
@@ -130,8 +132,8 @@ export function SimsCharacterPreview({
       playing={false}
       wireframe={wireframe}
       showSkeleton={false}
-      breastPhysics
-      breastIntensity={breastIntensity}
+      breastPhysics={breastPhysics}
+      breastIntensity={breastIntensity * breastIntensityLayer}
       playbackRef={simsPlaybackRef}
       previewPlayback={playbackRef.current}
       onLoaded={notifyLoaded}
