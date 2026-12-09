@@ -4,6 +4,8 @@ import { Sims4FavoriteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites } from './sims4Favorites';
 import { sims4CatalogClipKey, sims4CatalogSearchText } from './sims4Types';
 
+const PAGE_SIZE = 60;
+
 export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onCategory, onSelect }: {
   loops: Sims4DuoLoop[];
   categories: string[];
@@ -15,6 +17,7 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
   const [query, setQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [hideShortPoses, setHideShortPoses] = useState(false);
+  const [page, setPage] = useState(0);
   const { favorites, toggleFavorite } = useSims4Favorites();
   const search = query.trim().toLowerCase();
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
@@ -23,23 +26,35 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
     (!hideShortPoses || loop.x.ticks > 5) &&
     (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
   );
+  const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageItems = matching.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   return (
     <>
       <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo-category">Catégorie</label>
       <select id="sims4-duo-category" className="form-select form-select-sm" value={category}
-        onChange={event => onCategory(event.target.value)}>
+        onChange={event => {
+          onCategory(event.target.value);
+          setPage(0);
+        }}>
         <option value="all">Toutes</option>
         {categories.map(name => <option key={name} value={name}>{name}</option>)}
       </select>
       <input type="search" className="form-control form-control-sm" aria-label="Rechercher une boucle"
-        placeholder="Rechercher une boucle" value={query} onChange={event => setQuery(event.target.value)} />
+        placeholder="Rechercher une boucle" value={query} onChange={event => {
+          setQuery(event.target.value);
+          setPage(0);
+        }} />
       <div className="d-flex flex-wrap gap-3">
         <label className="form-check-label small d-inline-flex align-items-center gap-1">
           <input
             type="checkbox"
             className="form-check-input mt-0"
             checked={onlyFavorites}
-            onChange={event => setOnlyFavorites(event.target.checked)}
+            onChange={event => {
+              setOnlyFavorites(event.target.checked);
+              setPage(0);
+            }}
           />
           <i className={`bi ${onlyFavorites ? 'bi-star-fill' : 'bi-star'} text-warning`} aria-hidden="true" />
           Favoris ({favoriteCount})
@@ -49,25 +64,50 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
             type="checkbox"
             className="form-check-input mt-0"
             checked={hideShortPoses}
-            onChange={event => setHideShortPoses(event.target.checked)}
+            onChange={event => {
+              setHideShortPoses(event.target.checked);
+              setPage(0);
+            }}
           />
           Masquer poses ≤ 5 ticks
         </label>
       </div>
-      <div className="d-flex justify-content-between align-items-center">
-        <span className="form-label small mb-0 fw-semibold">Animation</span>
-        <span className="small text-secondary">{matching.length}</span>
+      <div className="d-flex justify-content-between align-items-center gap-2">
+        <span className="form-label small mb-0 fw-semibold">
+          Animation <span className="fw-normal text-secondary">({matching.length})</span>
+        </span>
+        <div className="btn-group btn-group-sm">
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            disabled={safePage === 0}
+            onClick={() => setPage(p => Math.max(0, p - 1))}
+          >
+            Préc.
+          </button>
+          <span className="btn btn-outline-secondary disabled font-monospace">
+            {safePage + 1} / {pageCount}
+          </span>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            disabled={safePage >= pageCount - 1}
+            onClick={() => setPage(p => Math.min(pageCount - 1, p + 1))}
+          >
+            Suiv.
+          </button>
+        </div>
       </div>
       <div
         className="list-group overflow-auto border rounded"
         style={{ maxHeight: '32vh' }}
       >
-        {matching.length === 0 ? (
+        {pageItems.length === 0 ? (
           <div className="p-3 text-center small text-secondary">
             Aucune boucle trouvée.
           </div>
         ) : (
-          matching.map(loop => {
+          pageItems.map(loop => {
             const key = sims4CatalogClipKey(loop.x);
             const active = activeClipKey === key;
             const isFavorite = favorites.has(key);
