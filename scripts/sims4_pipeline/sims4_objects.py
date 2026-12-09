@@ -23,7 +23,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from sims4_formats import COMP_NONE, COMP_ZLIB, DBPFArchive, Sims4Rig, TYPE_RIG, discover_sims4_dir
+from sims4_formats import COMP_NONE, COMP_ZLIB, DBPFArchive, Sims4Rig, TYPE_CLIP, TYPE_CLIP_HEADER, TYPE_RIG, discover_sims4_dir, peek_s3clip_header
 from sims4_textures import decode_dst_rgba, rgba_to_png_bytes
 from export_sims4_mixamo_clips import compute_s4_fk
 
@@ -384,6 +384,8 @@ def export_modl_to_glb(
 
     decoded_ibufs: Dict[int, np.ndarray] = {}
     primitives_data: List[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[int], Tuple[float, float, float, float], bool]] = []
+    skin_chunks = [chunk for chunk in chunks if chunk[:4] == b"SKIN"]
+    skin_rig = rig if (rig is not None and skin_chunks) else None
     skin_data = []
     # Keep track of unique diffuse DST textures
     png_cache: Dict[int, int] = {}
@@ -487,22 +489,27 @@ def export_modl_to_glb(
         # this translucent shader while the frame uses ordinary Phong.
         translucent = matd is not None and struct.unpack_from("<I", matd, 12)[0] == 0xFC5FC212
         primitives_data.append((pos, nrm, uv0, sub_idx.copy(), img_idx, diffuse_col, translucent))
-        if rig is not None:
+        if skin_rig is not None:
             joint_count, = struct.unpack_from("<I", mlod, subset + 76)
             if joint_count:
                 # The MLOD subset stores its own palette of RIG bone hashes.
                 hashes = struct.unpack_from(f"<{joint_count}I", mlod, subset + 80)
-                index_offset, = (foff for usage, _, fmt, foff in fields if usage == 3 and fmt == 4)
-                weight_offset, = (foff for usage, _, fmt, foff in fields if usage == 4 and fmt == 8)
-                palette = np.array([rig.index_by_hash[h] for h in hashes], dtype="<u2")
-                weights = vraw[:, weight_offset:weight_offset + 4].astype(np.float32)
-                joints = palette[vraw[:, index_offset:index_offset + 4]]
-                totals = weights.sum(axis=1, keepdims=True)
-                if np.any(totals == 0):
-                    raise ValueError("MLOD skin vertex has no joint weight")
-                weights /= totals
+                idx_offs = [foff for usage, _, fmt, foff in fields if usage == 3 and fmt == 4]
+                wgt_offs = [foff for usage, _, fmt, foff in fields if usage == 4 and fmt == 8]
+                if idx_offs and wgt_offs:
+                    palette = np.array([skin_rig.index_by_hash[h] for h in hashes], dtype="<u2")
+                    weights = vraw[:, wgt_offs[0]:wgt_offs[0] + 4].astype(np.float32)
+                    joints = palette[vraw[:, idx_offs[0]:idx_offs[0] + 4]]
+                    totals = weights.sum(axis=1, keepdims=True)
+                    if np.any(totals == 0):
+                        raise ValueError("MLOD skin vertex has no joint weight")
+                    weights /= totals
+                else:
+                    joints = np.full((vc, 4), skin_rig.index_by_hash[hashes[0]], dtype="<u2")
+                    weights = np.zeros((vc, 4), dtype=np.float32)
+                    weights[:, 0] = 1
             else:
-                joints = np.full((vc, 4), rig.index_by_name["b__ROOT__"], dtype="<u2")
+                joints = np.full((vc, 4), skin_rig.index_by_name["b__ROOT__"], dtype="<u2")
                 weights = np.zeros((vc, 4), dtype=np.float32)
                 weights[:, 0] = 1
             skin_data.append((joints, weights))
@@ -583,7 +590,7 @@ def export_modl_to_glb(
             "material": mat_idx,
             "mode": 4,
         })
-        if rig is not None:
+        if skin_rig is not None:
             joints, weights = skin_data[primitive_index]
             for name, array, component in (("JOINTS_0", joints, 5123), ("WEIGHTS_0", weights, 5126)):
                 primitives[-1]["attributes"][name] = len(accessors)
@@ -593,21 +600,21 @@ def export_modl_to_glb(
     nodes = [{"name": "Sims4_Object", "mesh": 0}]
     roots = [0]
     skins = []
-    if rig is not None:
-        # SKIN contains inverse bind matrices as three rows of four floats.
-        skin_chunk, = (chunk for chunk in chunks if chunk[:4] == b"SKIN")
-        count, = struct.unpack_from("<I", skin_chunk, 8)
-        hashes = struct.unpack_from(f"<{count}I", skin_chunk, 12)
-        inverse_binds = np.repeat(np.eye(4, dtype="<f4")[None, :, :], len(rig.bones), axis=0)
-        for i, bone_hash in enumerate(hashes):
-            bone_index = rig.index_by_hash.get(bone_hash)
-            if bone_index is None:
-                # The shared SKIN table contains slots unused by this model's vertex palettes.
-                continue
-            inverse_binds[bone_index, :3] = np.frombuffer(
-                skin_chunk, dtype="<f4", count=12, offset=12 + count * 4 + i * 48,
-            ).reshape(3, 4)
-        for bone in rig.bones:
+    if skin_rig is not None:
+        # SKIN contains inverse bind matrices as three rows of four floats (one chunk per submesh).
+        inverse_binds = np.repeat(np.eye(4, dtype="<f4")[None, :, :], len(skin_rig.bones), axis=0)
+        for skin_chunk in skin_chunks:
+            count, = struct.unpack_from("<I", skin_chunk, 8)
+            hashes = struct.unpack_from(f"<{count}I", skin_chunk, 12)
+            for i, bone_hash in enumerate(hashes):
+                bone_index = skin_rig.index_by_hash.get(bone_hash)
+                if bone_index is None:
+                    # The shared SKIN table contains slots unused by this model's vertex palettes.
+                    continue
+                inverse_binds[bone_index, :3] = np.frombuffer(
+                    skin_chunk, dtype="<f4", count=12, offset=12 + count * 4 + i * 48,
+                ).reshape(3, 4)
+        for bone in skin_rig.bones:
             nodes.append({"name": bone.name, "translation": bone.pos, "rotation": bone.quat, "scale": bone.scale})
             if bone.parent == -1:
                 roots.append(bone.index + 1)
@@ -616,7 +623,7 @@ def export_modl_to_glb(
         skins.append({"joints": list(range(1, len(nodes))), "inverseBindMatrices": len(accessors)})
         nodes[0]["skin"] = 0
         accessors.append({"bufferView": append_bytes(inverse_binds.transpose(0, 2, 1).tobytes()),
-                          "componentType": 5126, "count": len(rig.bones), "type": "MAT4"})
+                          "componentType": 5126, "count": len(skin_rig.bones), "type": "MAT4"})
 
     while len(bin_buf) % 4 != 0:
         bin_buf.append(0)
@@ -666,6 +673,68 @@ def export_modl_to_glb(
     return total_len
 
 
+def build_object_clips_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dict:
+    """Index companion object animation CLIPs (e.g. a2o_coffin_sleep_getIn_coffin) keyed by clip stem."""
+    from collections import defaultdict
+    cat = json.loads(catalog_path.read_text(encoding="utf-8"))
+    sim_clip_names = {row[0] for row in cat["clips"] if row[1] in (1, 2)}
+    sim_stems = {re.sub(r"_(x|y|a|b|0|1)$", "", name) for name in sim_clip_names}
+
+    pkgs = sorted(s4_dir.rglob("*.package"), key=lambda p: ("delta" in p.name.lower(), p.as_posix()))
+    clip_by_inst: Dict[int, object] = {}
+    hdr_by_pkg: Dict[Path, List[object]] = defaultdict(list)
+    for p in pkgs:
+        arc = DBPFArchive(p)
+        for e in arc.entries:
+            if e.type_id == TYPE_CLIP:
+                clip_by_inst[e.instance_id] = e
+            elif e.type_id == TYPE_CLIP_HEADER:
+                hdr_by_pkg[p].append(e)
+
+    matched: Dict[str, Tuple[str, str, int, int, int]] = {}
+    for p, entries in hdr_by_pkg.items():
+        with DBPFArchive(p) as arc:
+            for e in entries:
+                if e.instance_id not in clip_by_inst:
+                    continue
+                d = arc.read_entry(e)
+                if not d:
+                    continue
+                info = peek_s3clip_header(d)
+                if not info or not info.name:
+                    continue
+                nm = info.name
+                if not (nm.startswith("a2o_") or nm.startswith("a2a_")) or nm in sim_clip_names:
+                    continue
+                if "_" not in nm or re.search(r"_(x|y|a|b|0|1|carryObject|prop)$", nm, re.I):
+                    continue
+                stem = nm.rsplit("_", 1)[0]
+                if stem not in sim_stems:
+                    continue
+                ce = clip_by_inst[e.instance_id]
+                rel = ce.package_path.relative_to(s4_dir).as_posix()
+                matched[nm] = (stem, rel, ce.offset, ce.file_size, ce.compression)
+
+    packages = sorted({v[1] for v in matched.values()})
+    pkg_idx = {p: i for i, p in enumerate(packages)}
+    clips_by_stem: Dict[str, Dict[str, List]] = defaultdict(dict)
+    for nm, (stem, rel, off, sz, comp) in sorted(matched.items()):
+        suffix = nm.rsplit("_", 1)[1]
+        clips_by_stem[stem][suffix] = [nm, pkg_idx[rel], off, sz, comp]
+
+    payload = {
+        "totalObjectClips": len(matched),
+        "totalMatchedStems": len(clips_by_stem),
+        "packages": packages,
+        "clipsByStem": dict(clips_by_stem),
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    os.replace(tmp, out_path)
+    return payload
+
+
 def main() -> int:
     s4_dir, _ = discover_sims4_dir()
     if s4_dir is None:
@@ -675,6 +744,9 @@ def main() -> int:
     out_idx = Path("public/animations/sims4/objects_index.json")
     payload = build_objects_index(s4_dir, cat_path, out_idx)
     print(f"Indexed {payload['matchedCategories']}/{payload['totalA2oCategories']} a2o categories -> {out_idx}")
+    out_clips = Path("public/animations/sims4/object_clips_index.json")
+    clip_payload = build_object_clips_index(s4_dir, cat_path, out_clips)
+    print(f"Indexed {clip_payload['totalObjectClips']} object clips across {clip_payload['totalMatchedStems']} stems -> {out_clips}")
     return 0
 
 

@@ -100,6 +100,7 @@ export interface Sims4ClipPlacement {
   clip: string;
   referenceNamespace: number;
   referenceName: string | null;
+  objectClip?: string | null;
   initialPosition: Vec3Tuple;
   initialRotation: QuatTuple;
   rootBindStartPos: Vec3Tuple;
@@ -126,6 +127,10 @@ export interface Sims4ClipPlacement {
 
 export function getSims4ClipPlacementUrl(clipName: string): string {
   return `/animations/sims4/cache/comparison/${clipName.startsWith('ww-') ? 'ww/' : ''}${encodeURIComponent(clipName)}.placement.json`;
+}
+
+export function getSims4ObjectAnimUrl(objectKey: string, objectClip: string): string {
+  return `/animations/sims4/cache/objanim/${encodeURIComponent(objectKey)}/${encodeURIComponent(objectClip)}.glb`;
 }
 
 export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o';

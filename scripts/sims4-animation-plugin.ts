@@ -17,13 +17,14 @@ const SAFE_PLACEMENT_FILE_RE = /^([a-zA-Z0-9_.-]+?)\.placement\.json$/;
 const SAFE_WW_FILE_RE = /^ww\/(ww-[a-f0-9]{24})(\.aurig)?\.glb$/;
 const SAFE_WW_PLACEMENT_FILE_RE = /^ww\/(ww-[a-f0-9]{24})\.placement\.json$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
+const SAFE_OBJANIM_FILE_RE = /^objanim\/([a-zA-Z0-9_.-]+?)\/([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_(?:[tf]\d+|n)_-?\d+_-?\d+_\d+)\.glb$/;
 const SAFE_LARA_OUTFIT_FILE_RE = /^outfit_(lara_(?:standard|curvy|thin|fit)_(?:t\d+_\d+|f\d+_-1)_\d+_\d+_[01]_[01])\.glb$/;
 const OUTFIT_CACHE_PATH_RE = /^outfits\/(\d+-\d+)\/(outfit_[^/]+\.glb)$/;
 const STALE_OUTFIT = 'Le catalogue de vêtements a changé. Rechargez la page.';
 const clothingRevision = ({ ino, mtimeNs }: BigIntStats) => `${ino}-${mtimeNs}`;
 
-type ConversionMode = 'mixamo' | 'aurig' | 'alrig' | 'placement' | 'object' | 'outfit' | 'cuddle' | 'hug' | 'domestic';
+type ConversionMode = 'mixamo' | 'aurig' | 'alrig' | 'placement' | 'object' | 'objanim' | 'outfit' | 'cuddle' | 'hug' | 'domestic';
 
 interface WorkerJob {
   resolve: (bytes: number) => void;
@@ -107,14 +108,21 @@ class Sims4PythonWorker {
     this.readyPromise = null;
   }
 
-  async convert(clip: string, mode: ConversionMode, outPath: string, comparison: boolean, outfitRevision?: string): Promise<number> {
+  async convert(
+    clip: string,
+    mode: ConversionMode,
+    outPath: string,
+    comparison: boolean,
+    outfitRevision?: string,
+    objectKey?: string,
+  ): Promise<number> {
     await this.ensureStarted();
     const proc = this.proc;
     if (!proc) throw new Error('Sims 4 worker unavailable');
     const id = this.nextId++;
     return new Promise<number>((resolve, reject) => {
       this.jobs.set(id, { resolve, reject });
-      proc.stdin.write(JSON.stringify({ id, clip, mode, out: outPath, comparison, outfitRevision }) + '\n');
+      proc.stdin.write(JSON.stringify({ id, clip, mode, out: outPath, comparison, outfitRevision, object: objectKey }) + '\n');
     });
   }
 
@@ -146,10 +154,17 @@ export function sims4AnimationPlugin(): Plugin {
       const placementSources = [
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_formats.py'),
+        path.join(publicDir, 'animations/sims4/object_clips_index.json'),
+      ];
+      const comparisonClipSources = [
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_formats.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/export_sims4_mixamo_clips.py'),
       ];
       const maxMtimeMs = async (files: string[]) => Math.max(...(await Promise.all(files.map(file => stat(file)))).map(s => s.mtimeMs));
       const getObjectVersion = () => maxMtimeMs(objectSources);
       const getPlacementVersion = () => maxMtimeMs(placementSources);
+      const getComparisonClipVersion = () => maxMtimeMs(comparisonClipSources);
 
       server.httpServer?.once('close', () => {
         worker?.dispose();
@@ -190,27 +205,31 @@ export function sims4AnimationPlugin(): Plugin {
         const isDomesticManifest = urlPath === DOMESTIC_MANIFEST;
         const isManifest = isCuddleManifest || isHugManifest || isDomesticManifest;
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
+        const objAnimMatch = SAFE_OBJANIM_FILE_RE.exec(urlPath);
         const outfitPath = OUTFIT_CACHE_PATH_RE.exec(urlPath);
         const outfitMatch = outfitPath && (SAFE_OUTFIT_FILE_RE.exec(outfitPath[2]) ?? SAFE_LARA_OUTFIT_FILE_RE.exec(outfitPath[2]));
         const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
         const wwPlacementMatch = SAFE_WW_PLACEMENT_FILE_RE.exec(urlPath);
-        const placementMatch = objMatch || urlPath.startsWith('outfit_') ? null : wwPlacementMatch ?? SAFE_PLACEMENT_FILE_RE.exec(urlPath);
-        const clipMatch = objMatch || placementMatch || urlPath.startsWith('outfit_') ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
+        const placementMatch = objMatch || objAnimMatch || urlPath.startsWith('outfit_') ? null : wwPlacementMatch ?? SAFE_PLACEMENT_FILE_RE.exec(urlPath);
+        const clipMatch = objMatch || objAnimMatch || placementMatch || urlPath.startsWith('outfit_') ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
         if (comparison && (isManifest || (!clipMatch && !placementMatch) || wwMatch || wwPlacementMatch)) return next();
-        if (!isManifest && !objMatch && !outfitMatch && !clipMatch && !placementMatch) return next();
+        if (!isManifest && !objMatch && !objAnimMatch && !outfitMatch && !clipMatch && !placementMatch) return next();
 
-        const targetKey = objMatch?.[1] ?? outfitMatch?.[1] ?? placementMatch?.[1] ?? clipMatch?.[1] ?? urlPath;
-        const mode: ConversionMode = isDomesticManifest ? 'domestic' : isHugManifest ? 'hug' : isCuddleManifest ? 'cuddle' : objMatch
-          ? 'object'
-          : outfitMatch
-            ? 'outfit'
-            : placementMatch
-              ? 'placement'
-              : clipMatch![2] === '.aurig'
-                ? 'aurig'
-                : clipMatch![2] === '.alrig'
-                  ? 'alrig'
-                  : 'mixamo';
+        const targetKey = objAnimMatch?.[2] ?? objMatch?.[1] ?? outfitMatch?.[1] ?? placementMatch?.[1] ?? clipMatch?.[1] ?? urlPath;
+        const objectKey = objAnimMatch?.[1];
+        const mode: ConversionMode = isDomesticManifest ? 'domestic' : isHugManifest ? 'hug' : isCuddleManifest ? 'cuddle' : objAnimMatch
+          ? 'objanim'
+          : objMatch
+            ? 'object'
+            : outfitMatch
+              ? 'outfit'
+              : placementMatch
+                ? 'placement'
+                : clipMatch![2] === '.aurig'
+                  ? 'aurig'
+                  : clipMatch![2] === '.alrig'
+                    ? 'alrig'
+                    : 'mixamo';
         const mixamoCache = targetKey.startsWith('a2a_bed_') ? BED_DUO_CACHE_VERSION : MIXAMO_CACHE_VERSION;
         const baseDir = comparison ? path.join(cacheDir, 'comparison') : cacheDir;
         const outputDir = mode === 'mixamo' && !wwMatch ? path.join(baseDir, mixamoCache) : baseDir;
@@ -218,10 +237,12 @@ export function sims4AnimationPlugin(): Plugin {
 
         let cacheHit = false;
         try {
-          if (mode === 'object') {
+          if (mode === 'object' || mode === 'objanim') {
             cacheHit = (await stat(outPath)).mtimeMs >= await getObjectVersion();
           } else if (mode === 'placement') {
             cacheHit = (await stat(outPath)).mtimeMs >= await getPlacementVersion();
+          } else if (comparison && (mode === 'aurig' || mode === 'alrig' || mode === 'mixamo')) {
+            cacheHit = (await stat(outPath)).mtimeMs >= await getComparisonClipVersion();
           } else {
             await access(outPath);
             cacheHit = !isCuddleManifest || cuddleExtracted;
@@ -239,7 +260,7 @@ export function sims4AnimationPlugin(): Plugin {
                 throw new Error(STALE_OUTFIT);
               }
               await mkdir(path.dirname(outPath), { recursive: true });
-              await worker!.convert(targetKey, mode, outPath, comparison, revision);
+              await worker!.convert(targetKey, mode, outPath, comparison, revision, objectKey);
               if (isCuddleManifest) cuddleExtracted = true;
             })().finally(() => {
               inflight.delete(outPath);

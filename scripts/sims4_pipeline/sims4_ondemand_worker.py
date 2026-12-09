@@ -86,25 +86,48 @@ def keep_initial_reference_frame(clip: Sims4Clip, rig: Sims4Rig) -> None:
         return  # Object and prop clips can have no Sim root track.
 
     # Keep the preview's starting placement and express each later segment in
-    # the initial frame. Each event supplies an absolute offset in the same namespace.
+    # the initial frame without interpolating across reference-frame boundaries.
     initial_inverse = qinv(qnorm(clip.initial_rotation))
-    offsets = {round(change.time / clip.tick_duration): (
-        qmul(initial_inverse, qnorm(change.rotation)),
-        qrot(initial_inverse, vsub(change.position, clip.initial_position)),
-    ) for change in sorted(changes, key=lambda change: change.time)}
+    sorted_changes = sorted(changes, key=lambda change: change.time)
+    seg_starts = [max(0, min(clip.tick_count, round(change.time / clip.tick_duration))) for change in sorted_changes]
+    seg_offsets = [((0.0, 0.0, 0.0, 1.0), (0.0, 0.0, 0.0))] + [
+        (
+            qmul(initial_inverse, qnorm(change.rotation)),
+            qrot(initial_inverse, vsub(change.position, clip.initial_position)),
+        )
+        for change in sorted_changes
+    ]
+    bounds = [0, *seg_starts, clip.tick_count]
+
     original_positions = sorted(root.positions)
     original_rotations = sorted(root.rotations)
-    offset_rotation = (0.0, 0.0, 0.0, 1.0)
-    offset_position = (0.0, 0.0, 0.0)
     root.positions = []
     root.rotations = []
-    for tick in range(clip.tick_count):
-        if tick in offsets:
-            offset_rotation, offset_position = offsets[tick]
-        position = sample_vec_track(original_positions, tick) or root_bone.pos
-        rotation = sample_quat_track(original_rotations, tick) or root_bone.quat
-        root.positions.append((tick, vadd(offset_position, qrot(offset_rotation, position))))
-        root.rotations.append((tick, qmul(offset_rotation, rotation)))
+    last_pos = root_bone.pos
+    last_rot = root_bone.quat
+    prev_out_rot: Optional[Tuple[float, float, float, float]] = None
+
+    for seg_idx in range(len(seg_offsets)):
+        s0, s1 = bounds[seg_idx], bounds[seg_idx + 1]
+        if s0 >= s1:
+            continue
+        offset_rotation, offset_position = seg_offsets[seg_idx]
+        seg_pos = [kv for kv in original_positions if s0 <= kv[0] < s1]
+        seg_rot = [kv for kv in original_rotations if s0 <= kv[0] < s1]
+        for tick in range(s0, s1):
+            position = (sample_vec_track(seg_pos, tick) if seg_pos else None) or last_pos
+            rotation = (sample_quat_track(seg_rot, tick) if seg_rot else None) or last_rot
+            last_pos = position
+            last_rot = rotation
+            out_pos = vadd(offset_position, qrot(offset_rotation, position))
+            out_rot = qmul(offset_rotation, rotation)
+            if prev_out_rot is not None:
+                dot = sum(a * b for a, b in zip(prev_out_rot, out_rot))
+                if dot < 0.0:
+                    out_rot = (-out_rot[0], -out_rot[1], -out_rot[2], -out_rot[3])
+            prev_out_rot = out_rot
+            root.positions.append((tick, out_pos))
+            root.rotations.append((tick, out_rot))
 
 
 def write_aurig_animation_glb(out_path: Path, rig: Sims4Rig, clip: Sims4Clip) -> int:
@@ -246,7 +269,12 @@ def _sample_scalar_at_tick0(keys: Sequence[Tuple[int, float]]) -> float:
     return float(min(keys, key=lambda kv: kv[0])[1])
 
 
-def write_clip_placement_json(out_path: Path, rig: Sims4Rig, clip: Sims4Clip) -> int:
+def write_clip_placement_json(
+    out_path: Path,
+    rig: Sims4Rig,
+    clip: Sims4Clip,
+    object_clip: Optional[str] = None,
+) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     po: Dict[int, Tuple[float, float, float]] = {}
     ro: Dict[int, Tuple[float, float, float, float]] = {}
@@ -310,6 +338,7 @@ def write_clip_placement_json(out_path: Path, rig: Sims4Rig, clip: Sims4Clip) ->
         "clip": clip.name,
         "referenceNamespace": clip.reference_namespace,
         "referenceName": ref_name,
+        "objectClip": object_clip,
         "initialPosition": [round(float(v), 5) for v in clip.initial_position],
         "initialRotation": [round(float(v), 5) for v in clip.initial_rotation],
         "rootBindStartPos": [round(float(v), 5) for v in wp[rb_idx]],
@@ -387,8 +416,61 @@ def main() -> int:
     objects_idx_path = catalog_path.parent / "objects_index.json"
     objects_meta: Optional[Dict[str, Dict]] = None
     objects_revision: Optional[str] = None
+    object_clips_idx_path = catalog_path.parent / "object_clips_index.json"
+    object_clips_data: Optional[Dict] = None
+    object_clips_revision: Optional[str] = None
     object_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None
     cuddle_bed_rig = None
+
+    def get_objects_meta() -> Dict[str, Dict]:
+        nonlocal objects_meta, objects_revision
+        if not objects_idx_path.is_file():
+            raise FileNotFoundError(f"Objects index missing: {objects_idx_path}")
+        with objects_idx_path.open(encoding="utf-8") as index_file:
+            info = os.fstat(index_file.fileno())
+            revision = f"{info.st_ino}-{info.st_mtime_ns}"
+            if objects_meta is None or revision != objects_revision:
+                objects_meta = json.load(index_file).get("categories", {})
+                objects_revision = revision
+        return objects_meta
+
+    def get_object_clips_index() -> Optional[Dict]:
+        nonlocal object_clips_data, object_clips_revision
+        if not object_clips_idx_path.is_file():
+            return None
+        with object_clips_idx_path.open(encoding="utf-8") as index_file:
+            info = os.fstat(index_file.fileno())
+            revision = f"{info.st_ino}-{info.st_mtime_ns}"
+            if object_clips_data is None or revision != object_clips_revision:
+                raw_idx = json.load(index_file)
+                by_name = {}
+                for suffix_map in raw_idx.get("clipsByStem", {}).values():
+                    for row in suffix_map.values():
+                        by_name[row[0]] = row
+                raw_idx["byName"] = by_name
+                object_clips_data = raw_idx
+                object_clips_revision = revision
+        return object_clips_data
+
+    def resolve_companion_object_clip(clip_name: str, ref_name: Optional[str]) -> Optional[str]:
+        idx = get_object_clips_index()
+        if not idx:
+            return None
+        stem = re.sub(r"_(x|y|a|b|0|1)$", "", clip_name)
+        suffix_map: Dict[str, List] = idx.get("clipsByStem", {}).get(stem)
+        if not suffix_map:
+            return None
+        cat_token = (clip_name.split("_")[1] if "_" in clip_name else "").lower()
+        ref_low = (ref_name or "").lower()
+        for preferred in (ref_low, cat_token):
+            if not preferred:
+                continue
+            for sfx, row in suffix_map.items():
+                if sfx.lower() == preferred:
+                    return row[0]
+        if len(suffix_map) == 1:
+            return next(iter(suffix_map.values()))[0]
+        return None
     clothing_idx_path = catalog_path.parent / "clothing_worker_index.json"
     clothing_worker_index: Optional[Dict] = None
     clothing_revision = None
@@ -419,18 +501,11 @@ def main() -> int:
                 nbytes = extract_domestic(sims4_dir, read_sim_clip, rig, out_path)
             elif mode == "object":
                 obj_key = req.get("object") or req["clip"]
-                if not objects_idx_path.is_file():
-                    raise FileNotFoundError(f"Objects index missing: {objects_idx_path}")
-                with objects_idx_path.open(encoding="utf-8") as index_file:
-                    info = os.fstat(index_file.fileno())
-                    revision = f"{info.st_ino}-{info.st_mtime_ns}"
-                    if objects_meta is None or revision != objects_revision:
-                        objects_meta = json.load(index_file).get("categories", {})
-                        objects_revision = revision
+                cur_objects_meta = get_objects_meta()
                 if object_asset_lookup is None:
                     object_asset_lookup = build_asset_lookup(sims4_dir, (TYPE_MLOD, TYPE_DST))
                 is_cuddle_bed = obj_key == "bed_cuddle"
-                meta = objects_meta.get("bed" if is_cuddle_bed else obj_key)
+                meta = cur_objects_meta.get("bed" if is_cuddle_bed else obj_key)
                 if meta is None:
                     raise KeyError(f"No Sims 4 object indexed for category: {obj_key}")
                 if is_cuddle_bed and cuddle_bed_rig is None:
@@ -449,9 +524,27 @@ def main() -> int:
                     object_asset_lookup,
                     (meta["pkg"], meta["offset"], meta["fileSize"], meta["compression"]),
                     out_path,
-                    rig=cuddle_bed_rig if is_cuddle_bed else None,
+                    rig=anchor_rig,
                     anchor_rig=anchor_rig,
                 )
+            elif mode == "objanim":
+                obj_key = req["object"]
+                obj_clip_name = req["clip"]
+                cur_objects_meta = get_objects_meta()
+                meta = cur_objects_meta.get(obj_key)
+                if meta is None or not meta.get("rig"):
+                    raise KeyError(f"No Sims 4 object RIG indexed for category: {obj_key}")
+                idx = get_object_clips_index()
+                if not idx or obj_clip_name not in idx.get("byName", {}):
+                    raise KeyError(f"Unknown Sims 4 object clip: {obj_clip_name}")
+                rm = meta["rig"]
+                obj_rig = parse_rig(read_dbpf_blob(
+                    pkg_handles, sims4_dir, rm["pkg"], rm["offset"], rm["fileSize"], rm["compression"]
+                ))
+                _, pkg_i, off, sz, comp = idx["byName"][obj_clip_name]
+                raw_obj_clip = read_dbpf_blob(pkg_handles, sims4_dir, idx["packages"][pkg_i], off, sz, comp)
+                obj_clip_obj = parse_clip(raw_obj_clip)
+                nbytes = write_aurig_animation_glb(out_path, obj_rig, obj_clip_obj)
             elif mode == "outfit":
                 outfit_spec = req.get("outfit") or req["clip"]
                 with clothing_idx_path.open(encoding="utf-8") as index_file:
@@ -484,7 +577,12 @@ def main() -> int:
                     keep_initial_reference_frame(clip_obj, target_rig)
 
                 if mode == "placement":
-                    nbytes = write_clip_placement_json(out_path, target_rig, clip_obj)
+                    ref_name = next(
+                        (ns for ns in clip_obj.explicit_namespaces if _fnv32_exact(ns) == clip_obj.reference_namespace or fnv32(ns) == clip_obj.reference_namespace),
+                        None,
+                    )
+                    companion_obj_clip = resolve_companion_object_clip(clip_name, ref_name)
+                    nbytes = write_clip_placement_json(out_path, target_rig, clip_obj, companion_obj_clip)
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)
                 elif mode == "mixamo":

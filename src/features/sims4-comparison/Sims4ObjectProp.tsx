@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { getSims4CacheObjectUrl } from './sims4Types';
+import type { PreviewPlayback } from '../scene/character/characterTypes';
+import { getSims4CacheObjectUrl, getSims4ObjectAnimUrl } from './sims4Types';
 
 type PropAttachMode = 'world' | 'guitar' | 'violin' | 'dual_hands' | 'single_hand' | 'follow_root';
 
@@ -120,8 +121,17 @@ export function isSims4WorldObject(objectKey: string | null): boolean {
   return !objectKey || !PROP_MODES[objectKey.toLowerCase()];
 }
 
+function previewTime(playback: PreviewPlayback, duration: number) {
+  if (playback.sceneDuration !== undefined || playback.loop === false || playback.time === duration) {
+    return Math.min(playback.time, duration);
+  }
+  return playback.time % duration;
+}
+
 export interface Sims4ObjectPropProps {
   objectKey: string | null;
+  objectClip?: string | null;
+  previewPlayback?: PreviewPlayback;
   scale?: number;
   wireframe?: boolean;
   worldPosition?: [number, number, number];
@@ -132,6 +142,8 @@ export interface Sims4ObjectPropProps {
 
 export function Sims4ObjectProp({
   objectKey,
+  objectClip = null,
+  previewPlayback,
   scale = 100,
   wireframe = false,
   worldPosition,
@@ -145,6 +157,11 @@ export function Sims4ObjectProp({
   const [localSize, setLocalSize] = useState<[number, number, number]>([0, 0, 0]);
   const wrapperRef = useRef<THREE.Group | null>(null);
   const bonesRef = useRef<ResolvedRigBones | null>(null);
+  const restBonesRef = useRef<Array<{ bone: THREE.Bone; pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 }>>([]);
+  const objMixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const objActionRef = useRef<THREE.AnimationAction | null>(null);
+  const previewPlaybackRef = useRef(previewPlayback);
+  previewPlaybackRef.current = previewPlayback;
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
   const onLoadedRef = useRef(onLoaded);
@@ -170,6 +187,7 @@ export function Sims4ObjectProp({
 
   useEffect(() => {
     if (!objectKey) {
+      restBonesRef.current = [];
       setGroup(null);
       onStatusRef.current?.({ loading: false, error: null });
       return;
@@ -185,7 +203,17 @@ export function Sims4ObjectProp({
       (gltf) => {
         if (cancelled) return;
         loaded = gltf.scene;
+        const restBones: Array<{ bone: THREE.Bone; pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 }> = [];
         loaded.traverse((obj) => {
+          if ((obj as THREE.Bone).isBone) {
+            const bone = obj as THREE.Bone;
+            restBones.push({
+              bone,
+              pos: bone.position.clone(),
+              quat: bone.quaternion.clone(),
+              scale: bone.scale.clone(),
+            });
+          }
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -196,8 +224,11 @@ export function Sims4ObjectProp({
             }
             mesh.castShadow = true;
             mesh.receiveShadow = true;
+            // Animated skinned parts (e.g. coffin lid) can swing outside the static rest bounds.
+            mesh.frustumCulled = false;
           }
         });
+        restBonesRef.current = restBones;
         const box = new THREE.Box3().setFromObject(loaded);
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
@@ -219,6 +250,7 @@ export function Sims4ObjectProp({
 
     return () => {
       cancelled = true;
+      restBonesRef.current = [];
       if (loaded) {
         loaded.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
@@ -232,6 +264,68 @@ export function Sims4ObjectProp({
       setGroup(null);
     };
   }, [objectKey, invalidate]);
+
+  useEffect(() => {
+    objActionRef.current = null;
+    if (objMixerRef.current) {
+      objMixerRef.current.stopAllAction();
+      if (group) objMixerRef.current.uncacheRoot(group);
+      objMixerRef.current = null;
+    }
+    for (const entry of restBonesRef.current) {
+      entry.bone.position.copy(entry.pos);
+      entry.bone.quaternion.copy(entry.quat);
+      entry.bone.scale.copy(entry.scale);
+    }
+    if (!group || !objectKey || !objectClip) {
+      invalidate();
+      return;
+    }
+
+    let cancelled = false;
+    const mixer = new THREE.AnimationMixer(group);
+    const loader = new GLTFLoader();
+    loader.load(
+      getSims4ObjectAnimUrl(objectKey, objectClip),
+      (gltf) => {
+        if (cancelled) {
+          mixer.stopAllAction();
+          mixer.uncacheRoot(group);
+          return;
+        }
+        const clip = gltf.animations[0];
+        if (!clip) return;
+        const action = mixer.clipAction(clip);
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.play();
+        const pb = previewPlaybackRef.current;
+        if (pb && pb.ready && clip.duration > 0) {
+          action.time = previewTime(pb, clip.duration);
+        }
+        mixer.update(0);
+        objMixerRef.current = mixer;
+        objActionRef.current = action;
+        invalidate();
+      },
+      undefined,
+      () => {
+        // Companion clip missing or unindexed; keep object in rest pose without failing object display.
+      },
+    );
+
+    return () => {
+      cancelled = true;
+      objActionRef.current = null;
+      mixer.stopAllAction();
+      mixer.uncacheRoot(group);
+      if (objMixerRef.current === mixer) objMixerRef.current = null;
+      for (const entry of restBonesRef.current) {
+        entry.bone.position.copy(entry.pos);
+        entry.bone.quaternion.copy(entry.quat);
+        entry.bone.scale.copy(entry.scale);
+      }
+    };
+  }, [group, objectKey, objectClip, invalidate]);
 
   useEffect(() => {
     if (!group) return;
@@ -250,8 +344,19 @@ export function Sims4ObjectProp({
     invalidate();
   }, [group, wireframe, invalidate]);
 
-  // Synchronize handheld/wearable/moving props directly onto the active character bones each frame
+  // Synchronize object clip playback and handheld/wearable props each frame
   useFrame(() => {
+    const mixer = objMixerRef.current;
+    const action = objActionRef.current;
+    const pb = previewPlaybackRef.current;
+    if (mixer && action && pb && pb.ready) {
+      const dur = action.getClip().duration || 0;
+      if (dur > 0) {
+        action.time = previewTime(pb, dur);
+        mixer.update(0);
+      }
+    }
+
     const wrapper = wrapperRef.current;
     if (!wrapper || !group || attachMode === 'world') return;
 

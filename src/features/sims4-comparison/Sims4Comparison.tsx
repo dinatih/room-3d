@@ -335,6 +335,7 @@ function StudioCardBody({
   cuddleActive,
   cuddle,
   objectKey = null,
+  objectClip = null,
   objectScale = 100,
   objectPosition,
   objectQuaternion,
@@ -357,6 +358,7 @@ function StudioCardBody({
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
   objectKey?: string | null;
+  objectClip?: string | null;
   objectScale?: number;
   objectPosition?: [number, number, number];
   objectQuaternion?: [number, number, number, number];
@@ -456,6 +458,8 @@ function StudioCardBody({
               {!cuddle?.pose && objectKey && (
                 <Sims4ObjectProp
                   objectKey={objectKey}
+                  objectClip={objectClip}
+                  previewPlayback={playback}
                   scale={objectScale}
                   worldPosition={objectPosition}
                   worldQuaternion={objectQuaternion}
@@ -772,6 +776,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
 
   const activeObjectEntry = activeObjectCategory ? objectsIndex?.categories[activeObjectCategory] ?? null : null;
   const visibleObjectKey = showObjects ? (cuddle.active ? 'bed' : activeObjectCategory) : null;
+  const activeObjectClip =
+    visibleObjectKey && usesWorldPlacement && clipPlacementState?.leadClip === simsAnim
+      ? (clipPlacementState.lead.objectClip ?? null)
+      : null;
 
   const setSyncedViewAngle = useCallback(
     (yaw: number) => {
@@ -1218,6 +1226,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             {!cuddle.active && visibleObjectKey && (
               <Sims4ObjectProp
                 objectKey={visibleObjectKey}
+                objectClip={activeObjectClip}
+                previewPlayback={projectPlayback}
                 worldPosition={solvedPlacement?.objectPosition}
                 worldQuaternion={solvedPlacement?.objectQuaternion}
                 wireframe={wireframe}
@@ -1770,6 +1780,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   {!cuddle.active && visibleObjectKey && (
                     <Sims4ObjectProp
                       objectKey={visibleObjectKey}
+                      objectClip={activeObjectClip}
+                      previewPlayback={projectPlayback}
                       worldPosition={solvedPlacement?.objectPosition}
                       worldQuaternion={solvedPlacement?.objectQuaternion}
                       wireframe={wireframe}
@@ -1835,6 +1847,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     cuddleActive={cuddle.active}
                     cuddle={cuddle.interaction}
                     objectKey={visibleObjectKey}
+                    objectClip={activeObjectClip}
                     objectPosition={solvedPlacement?.objectPosition}
                     objectQuaternion={solvedPlacement?.objectQuaternion}
                   />
