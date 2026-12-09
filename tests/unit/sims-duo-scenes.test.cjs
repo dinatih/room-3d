@@ -6,7 +6,7 @@ const dining = require('../../src/features/scene/simsDining.ts');
 const { createSimsHousehold } = require('../../src/features/scene/character/simsHousehold.ts');
 const { createSimsRelationships } = require('../../src/features/scene/character/simsRelationships.ts');
 const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/character/simsStudioAsm.ts');
-const { SIMS4_HOUSEHOLD, SIMS_MEAL_BITES } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { CARE_POSE, careDuration, completeSimsScene, SIMS_EXERCISE_CLIP } = require('../../src/features/scene/character/simsCare.ts');
 const { createSimsMoods } = require('../../src/features/scene/character/simsMoods.ts');
 
@@ -48,7 +48,6 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     './simsProfiles': profiles,
     '../../sims4-comparison/sims4Hug': {}, '../../sims4-comparison/sims4HouseholdAnimations': {
       SIMS4_HOUSEHOLD: { tableTalk: ['tableTalk'], tableListen: ['tableListen'], visitDrink: ['sip'], eat: ['eat'] },
-      SIMS_MEAL_BITES,
     },
     './simsSeating': {
       bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
@@ -444,7 +443,7 @@ it('restitue les portions si l’accueil échoue puis les décompte quand la vis
   assert.equal(scenes.current, undefined);
 });
 
-it('fait discuter les convives assis avant de commencer les bouchées ensemble', () => {
+it('fait discuter les convives assis avant de commencer le repas ensemble', () => {
   const { scenes, house, bindSimsDuoActor, duoMealProps } = fixture();
   const [host, guest, late] = ids;
   const diners = [host, guest, late];
@@ -475,18 +474,12 @@ it('fait discuter les convives assis avant de commencer les bouchées ensemble',
   assert.equal(frame(0).waitingForDiners, false);
   assert.equal(frame(0).animation, undefined);
   const biteSeconds = 3;
-  scenes.tick(biteSeconds + 0.5);
-  assert.equal(frame(0).clipTime(biteSeconds), 0.5);
-  assert.equal(frame(1).clipTime(biteSeconds), 2.5);
+  scenes.tick(biteSeconds - 0.5);
+  assert.equal(frame(0).clipTime(biteSeconds), biteSeconds - 0.5);
   assert.equal(frame(2).complete, false);
 
-  scenes.tick((SIMS_MEAL_BITES - 1) * biteSeconds - 0.5);
-  assert.equal(frame(0).clipTime(biteSeconds), biteSeconds);
-  assert(frame(1).clipTime(biteSeconds) < biteSeconds);
-  frame(0).played();
-  assert.equal(frame(0).complete, false);
-  scenes.tick(biteSeconds);
-  for (const index of [1, 2]) {
+  scenes.tick(0.5);
+  for (const index of [0, 1, 2]) {
     assert.equal(frame(index).clipTime(biteSeconds), biteSeconds);
     frame(index).played();
   }

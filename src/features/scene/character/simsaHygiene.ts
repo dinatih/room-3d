@@ -1,9 +1,9 @@
-import { LoopOnce, LoopRepeat, type AnimationAction, type AnimationClip, type AnimationMixer } from 'three';
+import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { buildSmartObjectInstructionSequence, getSmartObject } from '../ai/smartObjectRegistry';
-import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS, SIMS_MEAL_BITES } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 
@@ -146,23 +146,6 @@ const APPLIANCES = {
 type ApplianceAnimation = keyof typeof APPLIANCES;
 export const FRIDGE_PICKUP_TIME = Math.max(0.6, FRIDGE_DOOR_DURATION);
 
-// Target times for the repeatable gestures, rounded up to whole animation cycles.
-const GESTURE_SECONDS: Partial<Record<string, number>> = {
-  [SIMS4_HOUSEHOLD.teeth[1]]: 20,
-  [SIMS4_HOUSEHOLD.hands[1]]: 10,
-  [SIMS4_HOUSEHOLD.dishes[1]]: 15,
-  [SIMS4_HOUSEHOLD.cleanSink[1]]: 12,
-  [SIMS4_HOUSEHOLD.cleanCounter[1]]: 12,
-  [SIMS4_HOUSEHOLD.bath[1]]: 18,
-  [SIMS4_HOUSEHOLD.shower[0]]: 12,
-  [SIMS4_HOUSEHOLD.shower[1]]: 8,
-  [SIMS4_HOUSEHOLD.lounge[0]]: 12,
-  [SIMS4_HOUSEHOLD.relax[0]]: 12,
-  [SIMS4_HOUSEHOLD.nap[1]]: 20,
-  [SIMS4_HOUSEHOLD.sunbathe[1]]: 15,
-  [SIMS4_HOUSEHOLD.sunbatheLegUp[1]]: 15,
-};
-
 export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationClip[]) {
   const getClip = (name: string) => {
     const clip = clips.find(clip => clip.name === name);
@@ -173,12 +156,9 @@ export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationCli
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as HygieneStatus,
     actions: (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => {
-      const animation = getClip(clip);
-      const action = mixer.clipAction(animation);
+      const action = mixer.clipAction(getClip(clip));
       if (name !== 'toilet') {
-        const seconds = GESTURE_SECONDS[clip];
-        const repeats = name === 'eat' ? SIMS_MEAL_BITES : seconds ? Math.ceil(seconds / animation.duration) : 1;
-        action.setLoop(repeats === 1 ? LoopOnce : LoopRepeat, repeats);
+        action.setLoop(LoopOnce, 1);
         action.clampWhenFinished = true;
       }
       return action;

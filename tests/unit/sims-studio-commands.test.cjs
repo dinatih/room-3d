@@ -153,7 +153,7 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
     smartObject: { objectId: 'sofa-garden-east', slotId: 'lounge', label: 'Canapé Jardin Est · Se détendre au centre' },
   }), 'Canapé Jardin Est · Se détendre au centre');
 
-  const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+  const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
   const { LOUNGE_DRINK_SEQUENCES } = require('../../src/features/sims4-comparison/sims4LoungeDrinks.ts');
   const { hygieneActivityForSlot, hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {
     three: require('three'),
@@ -163,7 +163,7 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
       buildSmartObjectInstructionSequence: (id, slotId) => [{ type: 'USE_OBJECT', smartObjectId: id, slotId }],
       getSmartObject: () => undefined,
     },
-    '../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
+    '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
     '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
     './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
     './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },

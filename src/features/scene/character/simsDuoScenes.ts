@@ -11,7 +11,7 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { SIMS_TABLE_IDS, type SimsTableId } from '../simsDining';
 import { hugPartnerTransform, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
-import { SIMS4_HOUSEHOLD, SIMS_MEAL_BITES } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type SimsVenue } from './simsaCommands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './simsCare';
 import { preferredSimsTables, preferredTableSeat, startSimsMeal, tableRoute, type MealProgress, type TableSeat } from './simsaLife';
@@ -847,8 +847,6 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
       if (pose && !scene.social && !scene.aborted && (scene.time ?? 0) >= careDuration(scene.kind)) place.played = true;
       const time = scene.aborted ? null : dancing ? scene.beatTime! : chatting ? chatTime % MEAL_CHAT_TURN_SECONDS : authored?.time ?? scene.time;
       const loop = authored?.loop ?? (dancing || chatting || Boolean(group));
-      const eating = meal && !waitingForDiners && !scene.aborted;
-      const biteOffset = eating ? [...scene.places.keys()].indexOf(id) / scene.places.size : 0;
       return { time, waitingForDiners,
         seated: scene.kind === 'hairStyling' ? scene.host === id
           : scene.kind !== 'hug' && scene.kind !== 'groupHug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
@@ -856,9 +854,7 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
           : authored?.animation ?? (scene.visit?.sipping && scene.host !== id ? SIMS4_HOUSEHOLD.visitDrink[0]
           : group || chatting ? SIMS4_HOUSEHOLD[speaker?.[0] === id ? 'tableTalk' : 'tableListen'][0] : undefined),
         clipTime(duration: number) {
-          const elapsed = Math.max(0, (time ?? 0) - biteOffset * duration);
-          const repetitions = eating ? SIMS_MEAL_BITES : 1;
-          return loop || elapsed < repetitions * duration ? elapsed % duration : duration;
+          return loop ? (time ?? 0) % duration : Math.min(time ?? 0, duration);
         },
         played() {
           if (pose || waitingForDiners) return;
