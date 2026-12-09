@@ -1,0 +1,268 @@
+import * as THREE from 'three';
+import type { QuatTuple, Sims4ClipPlacement, Sims4ObjectMeta, Sims4RigAnchor, Vec3Tuple } from './sims4Types';
+
+const CM_PER_METER = 100;
+
+export interface SolvedSims4PartnerPlacement {
+  position: Vec3Tuple;
+  yaw: number;
+}
+
+export interface SolvedSims4Placement {
+  objectPosition: Vec3Tuple;
+  objectQuaternion: QuatTuple;
+  leadPosition: Vec3Tuple;
+  leadYaw: number;
+  partners: SolvedSims4PartnerPlacement[];
+}
+
+interface RigidTransform {
+  pos: THREE.Vector3;
+  rot: THREE.Quaternion;
+}
+
+function makeTransform(pos: Vec3Tuple, rot: QuatTuple): RigidTransform {
+  return {
+    pos: new THREE.Vector3(pos[0], pos[1], pos[2]),
+    rot: new THREE.Quaternion(rot[0], rot[1], rot[2], rot[3]).normalize(),
+  };
+}
+
+function mulTransform(a: RigidTransform, b: RigidTransform): RigidTransform {
+  return {
+    pos: b.pos.clone().applyQuaternion(a.rot).add(a.pos),
+    rot: a.rot.clone().multiply(b.rot).normalize(),
+  };
+}
+
+function invertTransform(t: RigidTransform): RigidTransform {
+  const rotInv = t.rot.clone().invert();
+  return {
+    pos: t.pos.clone().negate().applyQuaternion(rotInv),
+    rot: rotInv,
+  };
+}
+
+function isNonZeroVec(v: THREE.Vector3, eps = 1e-4): boolean {
+  return v.lengthSq() > eps * eps;
+}
+
+function isNonIdentityQuat(q: THREE.Quaternion, eps = 1e-4): boolean {
+  return Math.abs(Math.abs(q.w) - 1) > eps;
+}
+
+function resolveRigAnchorBone(
+  rigAnchors: Record<string, Sims4RigAnchor> | undefined,
+  boneName: string,
+  namespace: string,
+): Sims4RigAnchor | null {
+  if (!rigAnchors) return null;
+  if (rigAnchors[boneName]) return rigAnchors[boneName];
+
+  if (boneName === '_IKtarget_adult_butt_' && rigAnchors['_IKtarget_butt_']) {
+    return rigAnchors['_IKtarget_butt_'];
+  }
+
+  // Multi-slot furniture (sofas, hot tubs) suffixes IK target bones with _0, _1, ...
+  if (boneName.endsWith('_')) {
+    if (rigAnchors[`${boneName}1`]) return rigAnchors[`${boneName}1`];
+    if (rigAnchors[`${boneName}0`]) return rigAnchors[`${boneName}0`];
+    const numbered = Object.keys(rigAnchors)
+      .filter(name => name.startsWith(boneName) && /^\d+$/.test(name.slice(boneName.length)))
+      .sort((a, b) => Number(a.slice(boneName.length)) - Number(b.slice(boneName.length)));
+    if (numbered.length > 0) return rigAnchors[numbered[0]];
+    const stripped = boneName.slice(0, -1);
+    if (rigAnchors[stripped]) return rigAnchors[stripped];
+  }
+
+  if (boneName === 'b__ROOT__') {
+    if (namespace === 'sitTemplate' && rigAnchors['b__subroot__0']) {
+      return rigAnchors['b__subroot__0'];
+    }
+    return rigAnchors['b__ROOT__'] ?? null;
+  }
+
+  return null;
+}
+
+function computeSimInObject(
+  clip: Sims4ClipPlacement,
+  objectMeta: Sims4ObjectMeta | null,
+): { simInObj: RigidTransform; usedRootIk: boolean } {
+  const rigAnchors = objectMeta?.rigAnchors;
+  const rootIk = clip.rootIk;
+
+  if (rootIk && rootIk.weight > 0.5) {
+    const anchor = resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace);
+    if (anchor) {
+      const targetInObj = mulTransform(
+        makeTransform(anchor.pos, anchor.rot),
+        makeTransform(rootIk.pos, rootIk.rot),
+      );
+      const rootBindLocal = makeTransform(clip.rootBindStartPos, clip.rootBindStartRot);
+      return {
+        simInObj: mulTransform(targetInObj, invertTransform(rootBindLocal)),
+        usedRootIk: true,
+      };
+    }
+  }
+
+  // Base object frame: bathtubs author clips relative to transformBone (-0.5, 0, 0);
+  // sitTemplate lounge chairs use b__subroot__0 (-90 deg Y).
+  let baseTransform: RigidTransform = {
+    pos: new THREE.Vector3(),
+    rot: new THREE.Quaternion(),
+  };
+  const tb = rigAnchors?.['transformBone'];
+  if (tb) {
+    const tbT = makeTransform(tb.pos, tb.rot);
+    if (isNonZeroVec(tbT.pos) || isNonIdentityQuat(tbT.rot)) {
+      baseTransform = tbT;
+    }
+  } else if (clip.referenceName === 'sitTemplate' && rigAnchors?.['b__subroot__0']) {
+    baseTransform = makeTransform(rigAnchors['b__subroot__0'].pos, rigAnchors['b__subroot__0'].rot);
+  }
+
+  const initTransform = makeTransform(clip.initialPosition, clip.initialRotation);
+  return {
+    simInObj: mulTransform(baseTransform, initTransform),
+    usedRootIk: false,
+  };
+}
+
+function solveObjectFromHandIks(
+  clip: Sims4ClipPlacement,
+  objectMeta: Sims4ObjectMeta,
+): RigidTransform | null {
+  const rigAnchors = objectMeta.rigAnchors;
+  if (!rigAnchors || clip.handIks.length === 0) return null;
+
+  const pairs: Array<{ objPt: THREE.Vector3; simPt: THREE.Vector3 }> = [];
+  for (const hik of clip.handIks) {
+    const anchor = rigAnchors[hik.bone];
+    if (!anchor) continue;
+    const objPt = new THREE.Vector3(...hik.pos)
+      .applyQuaternion(new THREE.Quaternion(...anchor.rot).normalize())
+      .add(new THREE.Vector3(...anchor.pos));
+    pairs.push({
+      objPt,
+      simPt: new THREE.Vector3(...hik.simHandPos),
+    });
+  }
+  if (pairs.length === 0) return null;
+
+  let yaw = Math.PI;
+  if (pairs.length >= 2) {
+    const dObjX = pairs[1].objPt.x - pairs[0].objPt.x;
+    const dObjZ = pairs[1].objPt.z - pairs[0].objPt.z;
+    const dSimX = pairs[1].simPt.x - pairs[0].simPt.x;
+    const dSimZ = pairs[1].simPt.z - pairs[0].simPt.z;
+    if (dObjX * dObjX + dObjZ * dObjZ > 1e-4 && dSimX * dSimX + dSimZ * dSimZ > 1e-4) {
+      yaw = Math.atan2(dSimX, dSimZ) - Math.atan2(dObjX, dObjZ);
+    }
+  }
+
+  const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  const pos = new THREE.Vector3();
+  for (const { objPt, simPt } of pairs) {
+    pos.add(simPt.clone().sub(objPt.clone().applyQuaternion(rot)));
+  }
+  pos.divideScalar(pairs.length);
+  return { pos, rot };
+}
+
+function yawFromQuat(q: THREE.Quaternion): number {
+  const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+  return Math.atan2(fwd.x, fwd.z);
+}
+
+/**
+ * Compute world placements (in cm) for the Sims 4 object and character(s)
+ * keeping the lead Sim centered at (0, 0) in X/Z facing +Z.
+ */
+export function computeSims4ObjectPlacement(
+  leadClip: Sims4ClipPlacement,
+  objectMeta: Sims4ObjectMeta | null,
+  objectCategory: string | null,
+  partnerClips: ReadonlyArray<Sims4ClipPlacement> = [],
+): SolvedSims4Placement {
+  const shiftX = -leadClip.rootBindStartPos[0];
+  const shiftZ = -leadClip.rootBindStartPos[2];
+
+  // Tabletop/desk objects during sitTemplate clips (e.g. computer on desk while Sim sits)
+  if (
+    objectMeta &&
+    leadClip.referenceName === 'sitTemplate' &&
+    leadClip.handIks.some(h => h.namespace.toLowerCase() === (objectCategory ?? '').toLowerCase() || objectMeta.rigAnchors?.[h.bone])
+  ) {
+    const handSolved = solveObjectFromHandIks(leadClip, objectMeta);
+    if (handSolved) {
+      return {
+        objectPosition: [
+          (handSolved.pos.x + shiftX) * CM_PER_METER,
+          handSolved.pos.y * CM_PER_METER,
+          (handSolved.pos.z + shiftZ) * CM_PER_METER,
+        ],
+        objectQuaternion: [handSolved.rot.x, handSolved.rot.y, handSolved.rot.z, handSolved.rot.w],
+        leadPosition: [shiftX * CM_PER_METER, 0, shiftZ * CM_PER_METER],
+        leadYaw: 0,
+        partners: partnerClips.map(() => ({ position: [0, 0, 0] as Vec3Tuple, yaw: 0 })),
+      };
+    }
+  }
+
+  const { simInObj, usedRootIk } = computeSimInObject(leadClip, objectMeta);
+  const objInSim = invertTransform(simInObj);
+
+  let leadY = 0;
+  let objY = objInSim.pos.y;
+
+  if (usedRootIk) {
+    // Keep seats/treadmills/workout machines grounded at Y=0 and lift/lower the Sim to the seat bone
+    leadY = simInObj.pos.y;
+    objY = 0;
+  } else if (objInSim.pos.y > 0.05) {
+    // Negative initial_position.y (e.g. -1.0m on stacked dryer or microwave) lifts countertop props,
+    // UNLESS the clip references a sub-slot on a taller floor-standing object (e.g. canvas on easel).
+    const maxY = objectMeta?.bbox?.max[1] ?? 0;
+    const minY = objectMeta?.bbox?.min[1] ?? 0;
+    const refLow = (leadClip.referenceName ?? '').toLowerCase();
+    const catLow = (objectCategory ?? '').toLowerCase();
+    const isSubSlotOnFloorObject =
+      Boolean(refLow) && refLow !== catLow && minY >= -0.02 && maxY > objInSim.pos.y + 0.1;
+    if (isSubSlotOnFloorObject) {
+      objY = 0;
+    }
+  } else if (objInSim.pos.y < -0.05) {
+    // Avoid sinking floor-standing objects underground
+    leadY = simInObj.pos.y;
+    objY = 0;
+  }
+
+  const objectPosMeters = new THREE.Vector3(objInSim.pos.x + shiftX, objY, objInSim.pos.z + shiftZ);
+  const objWorldTransform: RigidTransform = {
+    pos: objectPosMeters,
+    rot: objInSim.rot,
+  };
+
+  const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip) => {
+    const { simInObj: pSimInObj } = computeSimInObject(pClip, objectMeta);
+    const pWorld = mulTransform(objWorldTransform, pSimInObj);
+    return {
+      position: [pWorld.pos.x * CM_PER_METER, pWorld.pos.y * CM_PER_METER, pWorld.pos.z * CM_PER_METER],
+      yaw: yawFromQuat(pWorld.rot),
+    };
+  });
+
+  return {
+    objectPosition: [
+      objectPosMeters.x * CM_PER_METER,
+      objectPosMeters.y * CM_PER_METER,
+      objectPosMeters.z * CM_PER_METER,
+    ],
+    objectQuaternion: [objInSim.rot.x, objInSim.rot.y, objInSim.rot.z, objInSim.rot.w],
+    leadPosition: [shiftX * CM_PER_METER, leadY * CM_PER_METER, shiftZ * CM_PER_METER],
+    leadYaw: 0,
+    partners,
+  };
+}

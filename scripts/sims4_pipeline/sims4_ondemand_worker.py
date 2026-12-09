@@ -29,7 +29,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, parse_clip, parse_rig
+from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, fnv32, parse_clip, parse_rig
 from extract_sims4_real_sim import export_custom_outfit_glb
 from build_sims4_lara import export_lara_sim, read_accessories
 from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
@@ -37,6 +37,7 @@ from sims4_asm import BED_NAME, extract_cuddle, extract_friendly_hug, load_bed_r
 from sims4_domestic import extract_domestic
 from export_sims4_mixamo_clips import (
     build_canonical_mixamo_rest,
+    compute_s4_fk,
     qinv,
     qmul,
     qnorm,
@@ -232,6 +233,99 @@ def write_aurig_animation_glb(out_path: Path, rig: Sims4Rig, clip: Sims4Clip) ->
     return total_len
 
 
+def _fnv32_exact(text: str) -> int:
+    h = 0x811C9DC5
+    for b in text.encode("ascii", errors="ignore"):
+        h = ((h * 0x01000193) & 0xFFFFFFFF) ^ b
+    return h
+
+
+def _sample_scalar_at_tick0(keys: Sequence[Tuple[int, float]]) -> float:
+    if not keys:
+        return 0.0
+    return float(min(keys, key=lambda kv: kv[0])[1])
+
+
+def write_clip_placement_json(out_path: Path, rig: Sims4Rig, clip: Sims4Clip) -> int:
+    """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
+    po: Dict[int, Tuple[float, float, float]] = {}
+    ro: Dict[int, Tuple[float, float, float, float]] = {}
+    for bh, tr in clip.tracks.items():
+        bi = rig.index_by_hash.get(bh)
+        if bi is None:
+            continue
+        if tr.positions:
+            p0 = sample_vec_track(sorted(tr.positions), 0)
+            if p0 is not None:
+                po[bi] = p0
+        if tr.rotations:
+            r0 = sample_quat_track(sorted(tr.rotations), 0)
+            if r0 is not None:
+                ro[bi] = r0
+    wp, wr = compute_s4_fk(rig, po, ro)
+
+    rb_idx = rig.index_by_name["b__ROOT_bind__"]
+    ref_name = next(
+        (ns for ns in clip.explicit_namespaces if _fnv32_exact(ns) == clip.reference_namespace or fnv32(ns) == clip.reference_namespace),
+        None,
+    )
+
+    best_root_ik = None
+    best_root_w = 0.5
+    hand_iks = []
+    hand_bone_names = {0: "b__L_Hand__", 1: "b__R_Hand__"}
+    for ik in clip.ik_assignments:
+        if ik.namespace in ("x", "y") or not ik.weights or not ik.positions or not ik.rotations:
+            continue
+        w0 = _sample_scalar_at_tick0(ik.weights)
+        if w0 <= 0.5:
+            continue
+        p0 = sample_vec_track(sorted(ik.positions), 0)
+        r0 = sample_quat_track(sorted(ik.rotations), 0)
+        if p0 is None or r0 is None:
+            continue
+        if ik.chain == 4 and w0 >= best_root_w:
+            best_root_w = w0
+            best_root_ik = {
+                "namespace": ik.namespace,
+                "bone": ik.bone,
+                "weight": round(w0, 4),
+                "pos": [round(float(v), 5) for v in p0],
+                "rot": [round(float(v), 5) for v in r0],
+            }
+        elif ik.chain in hand_bone_names:
+            hb_idx = rig.index_by_name[hand_bone_names[ik.chain]]
+            hand_iks.append({
+                "chain": ik.chain,
+                "namespace": ik.namespace,
+                "bone": ik.bone,
+                "weight": round(w0, 4),
+                "pos": [round(float(v), 5) for v in p0],
+                "rot": [round(float(v), 5) for v in r0],
+                "simHandPos": [round(float(v), 5) for v in wp[hb_idx]],
+                "simHandRot": [round(float(v), 5) for v in wr[hb_idx]],
+            })
+
+    payload = {
+        "clip": clip.name,
+        "referenceNamespace": clip.reference_namespace,
+        "referenceName": ref_name,
+        "initialPosition": [round(float(v), 5) for v in clip.initial_position],
+        "initialRotation": [round(float(v), 5) for v in clip.initial_rotation],
+        "rootBindStartPos": [round(float(v), 5) for v in wp[rb_idx]],
+        "rootBindStartRot": [round(float(v), 5) for v in wr[rb_idx]],
+        "hasReferenceFrameChanges": bool(clip.reference_frame_changes),
+        "rootIk": best_root_ik,
+        "handIks": hand_iks,
+    }
+    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.with_suffix(".json.tmp")
+    tmp_path.write_bytes(raw)
+    os.replace(tmp_path, out_path)
+    return len(raw)
+
+
 def main() -> int:
     catalog_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("public/animations/sims4/catalog.json")
     if not catalog_path.is_file():
@@ -343,6 +437,12 @@ def main() -> int:
                     if meta["name"] != BED_NAME:
                         raise ValueError(f"Cuddle needs {BED_NAME}, found {meta['name']}")
                     _, cuddle_bed_rig = load_bed_rig(sims4_dir, pkg_handles)
+                anchor_rig = cuddle_bed_rig if is_cuddle_bed else None
+                if anchor_rig is None and meta.get("rig"):
+                    rm = meta["rig"]
+                    anchor_rig = parse_rig(read_dbpf_blob(
+                        pkg_handles, sims4_dir, rm["pkg"], rm["offset"], rm["fileSize"], rm["compression"]
+                    ))
                 nbytes = export_modl_to_glb(
                     sims4_dir,
                     pkg_handles,
@@ -350,6 +450,7 @@ def main() -> int:
                     (meta["pkg"], meta["offset"], meta["fileSize"], meta["compression"]),
                     out_path,
                     rig=cuddle_bed_rig if is_cuddle_bed else None,
+                    anchor_rig=anchor_rig,
                 )
             elif mode == "outfit":
                 outfit_spec = req.get("outfit") or req["clip"]
@@ -377,12 +478,14 @@ def main() -> int:
                 else:
                     raw_clip = read_sim_clip(clip_name)
                 comparison = req.get("comparison", False)
-                clip_obj = parse_clip(raw_clip, include_events=comparison)
+                clip_obj = parse_clip(raw_clip, include_ik=(mode == "placement"), include_events=comparison or mode == "placement")
                 target_rig = dog_rigs["alRig"] if mode == "alrig" else rig
                 if comparison:
                     keep_initial_reference_frame(clip_obj, target_rig)
 
-                if mode in ("aurig", "alrig"):
+                if mode == "placement":
+                    nbytes = write_clip_placement_json(out_path, target_rig, clip_obj)
+                elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)
                 elif mode == "mixamo":
                     if clip_name.startswith("a2a_bed_"):

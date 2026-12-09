@@ -396,6 +396,7 @@ class Sims4Clip:
     clip_duration: float = 0
     parent_events: List[Tuple[float, int, int, int]] = field(default_factory=list)
     reference_frame_changes: List[ReferenceFrameChange] = field(default_factory=list)
+    explicit_namespaces: List[str] = field(default_factory=list)
 
     @property
     def fps(self) -> float:
@@ -493,8 +494,7 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
 
         string()  # CLIP name
         string()  # Actor namespace
-        for _ in range(uint()):
-            string()  # Explicit namespace
+        explicit_namespaces = [string() for _ in range(uint())]
         for _ in range(uint()):
             chain, slot = struct.unpack_from("<HH", data, pos)
             pos += 4
@@ -503,7 +503,7 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
                 ik_tracks[fnv32(chains[chain]), slot] = IKAssignment(chain, slot, namespace, bone)
         metadata = dict(ik_assignments=list(ik_tracks.values()), reference_namespace=reference,
                         initial_rotation=tuple(offset[:4]), initial_position=tuple(offset[4:]),
-                        clip_duration=duration)
+                        clip_duration=duration, explicit_namespaces=explicit_namespaces)
         if include_events:
             events = []
             reference_frame_changes = []

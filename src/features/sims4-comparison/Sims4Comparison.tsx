@@ -24,7 +24,8 @@ import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from '
 import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4StudioSkin } from './Sims4StudioSkin';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
-import { Sims4ObjectProp } from './Sims4ObjectProp';
+import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
+import { computeSims4ObjectPlacement } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { listSims4DuoLoops, type Sims4DuoLoop } from './sims4Duos';
@@ -50,6 +51,7 @@ import {
   SIMS4_OBJECTS_INDEX_PATH,
   getSims4CacheMixamoPath,
   getSims4CacheOutfitUrl,
+  getSims4ClipPlacementUrl,
   resolveSims4DuoPartnerClip,
   resolveSims4ObjectCategory,
   sims4CatalogClipKey,
@@ -57,8 +59,10 @@ import {
   type Sims4CatalogClip,
   type Sims4Category,
   type Sims4ClipMeta,
+  type Sims4ClipPlacement,
   type Sims4ClothingIndexJson,
   type Sims4LoadedInfo,
+  type Sims4ObjectMeta,
   type Sims4ObjectsIndexJson,
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
@@ -332,6 +336,8 @@ function StudioCardBody({
   cuddle,
   objectKey = null,
   objectScale = 100,
+  objectPosition,
+  objectQuaternion,
   clothing,
   simsSkins,
   simsPartner,
@@ -352,6 +358,8 @@ function StudioCardBody({
   cuddle: CuddleCardProps | null;
   objectKey?: string | null;
   objectScale?: number;
+  objectPosition?: [number, number, number];
+  objectQuaternion?: [number, number, number, number];
   clothing?: PreviewOutfit;
   simsSkins?: { x: string; y: string };
   simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
@@ -449,6 +457,8 @@ function StudioCardBody({
                 <Sims4ObjectProp
                   objectKey={objectKey}
                   scale={objectScale}
+                  worldPosition={objectPosition}
+                  worldQuaternion={objectQuaternion}
                   wireframe={wireframe}
                 />
               )}
@@ -483,6 +493,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     loading: false,
     error: null,
   });
+  const [clipPlacementState, setClipPlacementState] = useState<{
+    leadClip: string;
+    partnerClip: string | null;
+    lead: Sims4ClipPlacement;
+    partners: Sims4ClipPlacement[];
+  } | null>(null);
+  const [objectMetaState, setObjectMetaState] = useState<{
+    key: string;
+    meta: Sims4ObjectMeta;
+  } | null>(null);
 
   const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
@@ -665,6 +685,43 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
 
   const duoUsesSharedObject = Boolean(importedScene) || cuddle.active || Boolean(activeObjectCategory);
   const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
+  const usesWorldPlacement = Boolean(
+    !cuddle.active && !isBedDuo && !importedScene && activeObjectCategory && isSims4WorldObject(activeObjectCategory)
+  );
+
+  useEffect(() => {
+    if (!usesWorldPlacement) {
+      setClipPlacementState(null);
+      return;
+    }
+    const controller = new AbortController();
+    const clipsToLoad = partnerSimsAnim ? [simsAnim, partnerSimsAnim] : [simsAnim];
+    Promise.all(
+      clipsToLoad.map((name) =>
+        fetch(getSims4ClipPlacementUrl(name), { signal: controller.signal }).then((res) => {
+          if (!res.ok) throw new Error(`Placement indisponible (${res.status})`);
+          return res.json() as Promise<Sims4ClipPlacement>;
+        })
+      )
+    )
+      .then(([lead, ...partners]) => {
+        if (!controller.signal.aborted) {
+          setClipPlacementState({ leadClip: simsAnim, partnerClip: partnerSimsAnim, lead, partners });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setClipPlacementState(null);
+      });
+    return () => controller.abort();
+  }, [usesWorldPlacement, simsAnim, partnerSimsAnim]);
+
+  const solvedPlacement = useMemo(() => {
+    if (!usesWorldPlacement || !clipPlacementState) return null;
+    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return null;
+    const objMeta = objectMetaState?.key === activeObjectCategory ? objectMetaState.meta : null;
+    return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners);
+  }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetaState, activeObjectCategory]);
+
   const contactSurface = isBedDuo && !cuddle.active ? bedSurface : null;
   const bedPlacement = { centerX: 0, leadX: 0, z: 0 };
   if (isBedDuo && !cuddle.active && leadPoseSample) {
@@ -690,14 +747,23 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject;
   const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
     ? [0, 0, -duoDistanceCm / 2]
-    : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
+    : solvedPlacement
+      ? solvedPlacement.leadPosition
+      : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
   const simsPartnerPos: [number, number, number] = separateDuo
     ? [0, 0, duoDistanceCm / 2]
-    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
-  const simsLeadYaw = importedScene?.actors[0].yaw ?? 0;
+    : solvedPlacement?.partners[0]
+      ? solvedPlacement.partners[0].position
+      : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
+  const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
     ? importedScene.actors.slice(1)
-    : [{ id: 'y', asset: partnerSimsAnim, position: simsPartnerPos, yaw: separateDuo ? Math.PI : 0 }];
+    : [{
+      id: 'y',
+      asset: partnerSimsAnim,
+      position: simsPartnerPos,
+      yaw: separateDuo ? Math.PI : (solvedPlacement?.partners[0]?.yaw ?? 0),
+    }];
 
   const hasObjectForCatalogClip = useCallback(
     (clip: Sims4CatalogClip) => Boolean(resolveSims4ObjectCategory(clip.name, clip, objectsIndex)),
@@ -1152,6 +1218,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             {!cuddle.active && visibleObjectKey && (
               <Sims4ObjectProp
                 objectKey={visibleObjectKey}
+                worldPosition={solvedPlacement?.objectPosition}
+                worldQuaternion={solvedPlacement?.objectQuaternion}
                 wireframe={wireframe}
               />
             )}
@@ -1702,9 +1770,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   {!cuddle.active && visibleObjectKey && (
                     <Sims4ObjectProp
                       objectKey={visibleObjectKey}
+                      worldPosition={solvedPlacement?.objectPosition}
+                      worldQuaternion={solvedPlacement?.objectQuaternion}
                       wireframe={wireframe}
                       onStatus={setObjectStatus}
-                      onLoaded={visibleObjectKey === 'bed' ? group => setBedSurface(makeSims4BedSurface(group)) : undefined}
+                      onLoaded={(group) => {
+                        setObjectMetaState({ key: visibleObjectKey, meta: (group.userData ?? {}) as Sims4ObjectMeta });
+                        if (visibleObjectKey === 'bed') setBedSurface(makeSims4BedSurface(group));
+                      }}
                     />
                   )}
                 </>}
@@ -1762,6 +1835,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     cuddleActive={cuddle.active}
                     cuddle={cuddle.interaction}
                     objectKey={visibleObjectKey}
+                    objectPosition={solvedPlacement?.objectPosition}
+                    objectQuaternion={solvedPlacement?.objectQuaternion}
                   />
                 </ComparisonCard>
               );

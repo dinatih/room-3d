@@ -23,8 +23,9 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from sims4_formats import COMP_NONE, COMP_ZLIB, DBPFArchive, Sims4Rig, discover_sims4_dir
+from sims4_formats import COMP_NONE, COMP_ZLIB, DBPFArchive, Sims4Rig, TYPE_RIG, discover_sims4_dir
 from sims4_textures import decode_dst_rgba, rgba_to_png_bytes
+from export_sims4_mixamo_clips import compute_s4_fk
 
 TYPE_OBJD = 0xC0DB5AE7
 TYPE_MODL = 0x01661233
@@ -182,10 +183,10 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     a2o_categories = sorted(cats[i] for i in a2o_cat_indices)
 
     client_dir = s4_dir / "Data" / "Client"
-    modl_lookup = build_asset_lookup(s4_dir, (TYPE_MODL,))
+    asset_lookup = build_asset_lookup(s4_dir, (TYPE_MODL, TYPE_RIG))
 
-    # Collect OBJD -> MODL instance mapping from ClientFullBuild0 + DeltaBuild0
-    objds: List[Tuple[str, int, Tuple[str, ...], Tuple[int, int, int, str]]] = []
+    # Collect OBJD -> (MODL, optional RIG) instance mapping from ClientFullBuild0 + DeltaBuild0
+    objds: List[Tuple[str, int, Optional[int], Tuple[str, ...], Tuple[int, int, int, str]]] = []
     for p in [client_dir / "ClientFullBuild0.package", client_dir / "ClientDeltaBuild0.package"]:
         if not p.is_file():
             continue
@@ -203,33 +204,39 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
                 low = nm.lower()
                 if not nm or "tuning" in low or any(term in low for term in EXCLUDED_OBJD_TERMS):
                     continue
+                modl_inst: Optional[int] = None
+                rig_inst: Optional[int] = None
                 for off in range(10 + nl, len(d) - 15):
-                    if struct.unpack_from("<I", d, off + 8)[0] == TYPE_MODL:
-                        lo, hi = struct.unpack_from("<II", d, off)
-                        cand = (lo << 32) | hi
-                        if (TYPE_MODL, cand) in modl_lookup:
-                            objds.append((nm, cand, _tokenize_objd(nm), _objd_score(nm)))
-                            break
+                    lo, hi, rtype = struct.unpack_from("<III", d, off)
+                    cand = (lo << 32) | hi
+                    if modl_inst is None and rtype == TYPE_MODL and (TYPE_MODL, cand) in asset_lookup:
+                        modl_inst = cand
+                    elif rig_inst is None and rtype == TYPE_RIG and (TYPE_RIG, cand) in asset_lookup:
+                        rig_inst = cand
+                    if modl_inst is not None and rig_inst is not None:
+                        break
+                if modl_inst is not None:
+                    objds.append((nm, modl_inst, rig_inst, _tokenize_objd(nm), _objd_score(nm)))
 
     cat_map: Dict[str, Dict] = {}
     for c in a2o_categories:
         clow = c.lower()
         hints = CATEGORY_OBJD_HINTS.get(clow, (clow,))
-        best: Optional[Tuple[Tuple[int, int, int, int, int, int, str], str, int]] = None
+        best: Optional[Tuple[Tuple[int, int, int, int, int, int, str], str, int, Optional[int]]] = None
         for hint_idx, hint in enumerate(hints):
             hint_tokens = _tokenize_objd(hint)
-            for nm, inst, tokens, base_score in objds:
+            for nm, inst, rig_inst, tokens, base_score in objds:
                 pos = _match_hint_tokens(tokens, hint, hint_tokens)
                 if pos is None:
                     continue
                 rank = (base_score[0], hint_idx, pos, base_score[1], base_score[2], base_score[3])
                 if best is None or rank < best[0]:
-                    best = (rank, nm, inst)
+                    best = (rank, nm, inst, rig_inst)
 
         if best:
-            _, nm, inst = best
-            rel, off, sz, comp = modl_lookup[(TYPE_MODL, inst)]
-            cat_map[c] = {
+            _, nm, inst, rig_inst = best
+            rel, off, sz, comp = asset_lookup[(TYPE_MODL, inst)]
+            entry: Dict = {
                 "name": nm,
                 "inst": f"0x{inst:016x}",
                 "pkg": rel,
@@ -237,6 +244,16 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
                 "fileSize": sz,
                 "compression": comp,
             }
+            if rig_inst is not None:
+                r_rel, r_off, r_sz, r_comp = asset_lookup[(TYPE_RIG, rig_inst)]
+                entry["rig"] = {
+                    "inst": f"0x{rig_inst:016x}",
+                    "pkg": r_rel,
+                    "offset": r_off,
+                    "fileSize": r_sz,
+                    "compression": r_comp,
+                }
+            cat_map[c] = entry
 
     payload = {
         "totalA2oCategories": len(a2o_categories),
@@ -316,6 +333,25 @@ def _decode_ibuf(ib: bytes) -> np.ndarray:
     return np.frombuffer(ib[16:], dtype=dt).astype(np.uint32)
 
 
+def _extract_rig_anchors(anchor_rig: Sims4Rig) -> Dict[str, Dict[str, List[float]]]:
+    wp, wr = compute_s4_fk(anchor_rig)
+    anchors: Dict[str, Dict[str, List[float]]] = {}
+    for bone in anchor_rig.bones:
+        low = bone.name.lower()
+        if (
+            low in ("b__root__", "transformbone")
+            or "subroot" in low
+            or "transformbone" in low
+            or "iktarget" in low
+            or "bind_seat" in low
+        ):
+            anchors[bone.name] = {
+                "pos": [round(float(v), 5) for v in wp[bone.index]],
+                "rot": [round(float(v), 5) for v in wr[bone.index]],
+            }
+    return anchors
+
+
 def export_modl_to_glb(
     s4_dir: Path,
     pkg_handles: Dict[str, object],
@@ -323,6 +359,7 @@ def export_modl_to_glb(
     modl_loc: Tuple[str, int, int, int],
     out_path: Path,
     rig: Optional[Sims4Rig] = None,
+    anchor_rig: Optional[Sims4Rig] = None,
 ) -> int:
     modl_buf = read_blob(pkg_handles, s4_dir, modl_loc)
     _, ext_tgis, chunks = _read_rcol(modl_buf)
@@ -584,10 +621,21 @@ def export_modl_to_glb(
     while len(bin_buf) % 4 != 0:
         bin_buf.append(0)
 
+    all_pos = np.concatenate([p[0] for p in primitives_data], axis=0)
+    scene_extras: Dict = {
+        "bbox": {
+            "min": [round(float(v), 5) for v in all_pos.min(axis=0)],
+            "max": [round(float(v), 5) for v in all_pos.max(axis=0)],
+        }
+    }
+    resolved_anchor_rig = anchor_rig or rig
+    if resolved_anchor_rig is not None:
+        scene_extras["rigAnchors"] = _extract_rig_anchors(resolved_anchor_rig)
+
     gltf_json: Dict = {
         "asset": {"version": "2.0", "generator": "room-3d Sims4 object extractor"},
         "scene": 0,
-        "scenes": [{"name": "Scene", "nodes": roots}],
+        "scenes": [{"name": "Scene", "nodes": roots, "extras": scene_extras}],
         "nodes": nodes,
         "meshes": [{"name": "Sims4_Object", "primitives": primitives}],
         "materials": materials,

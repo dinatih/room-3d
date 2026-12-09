@@ -83,6 +83,51 @@ export interface Sims4ObjectsIndexJson {
   categories: Record<string, { name: string; inst: string }>;
 }
 
+export type Vec3Tuple = [number, number, number];
+export type QuatTuple = [number, number, number, number];
+
+export interface Sims4RigAnchor {
+  pos: Vec3Tuple;
+  rot: QuatTuple;
+}
+
+export interface Sims4ObjectMeta {
+  bbox?: { min: Vec3Tuple; max: Vec3Tuple };
+  rigAnchors?: Record<string, Sims4RigAnchor>;
+}
+
+export interface Sims4ClipPlacement {
+  clip: string;
+  referenceNamespace: number;
+  referenceName: string | null;
+  initialPosition: Vec3Tuple;
+  initialRotation: QuatTuple;
+  rootBindStartPos: Vec3Tuple;
+  rootBindStartRot: QuatTuple;
+  hasReferenceFrameChanges: boolean;
+  rootIk: {
+    namespace: string;
+    bone: string;
+    weight: number;
+    pos: Vec3Tuple;
+    rot: QuatTuple;
+  } | null;
+  handIks: Array<{
+    chain: number;
+    namespace: string;
+    bone: string;
+    weight: number;
+    pos: Vec3Tuple;
+    rot: QuatTuple;
+    simHandPos: Vec3Tuple;
+    simHandRot: QuatTuple;
+  }>;
+}
+
+export function getSims4ClipPlacementUrl(clipName: string): string {
+  return `/animations/sims4/cache/comparison/${clipName.startsWith('ww-') ? 'ww/' : ''}${encodeURIComponent(clipName)}.placement.json`;
+}
+
 export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o';
 
 export interface Sims4CatalogClip {

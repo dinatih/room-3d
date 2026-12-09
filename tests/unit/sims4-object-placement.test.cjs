@@ -1,0 +1,247 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+require('../support/load-ts.cjs');
+const THREE = require('three');
+const { computeSims4ObjectPlacement } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+
+function approx(actual, expected, tol = 1e-2, msg = '') {
+  assert.ok(Math.abs(actual - expected) <= tol, `${msg}: expected ${expected} ± ${tol}, got ${actual}`);
+}
+
+it('aligne le cercueil avec a2o_coffin_sleep_cry_start_x au centre de la grille', () => {
+  const coffinMeta = {
+    bbox: { min: [-1.412, 0, -0.589], max: [1.413, 0.644, 0.581] },
+    rigAnchors: { b__ROOT__: { pos: [0, 0, 0], rot: [0, 0, 0, 1] } },
+  };
+  const clip = {
+    clip: 'a2o_coffin_sleep_cry_start_x',
+    referenceNamespace: 0x2fcf227e,
+    referenceName: 'Coffin',
+    initialPosition: [1.0, 0, 0],
+    initialRotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
+    rootBindStartPos: [0.0023, 0.1599, -0.9917],
+    rootBindStartRot: [-0.0909, 0.7012, -0.0909, 0.7012],
+    hasReferenceFrameChanges: false,
+    rootIk: null,
+    handIks: [],
+  };
+
+  const solved = computeSims4ObjectPlacement(clip, coffinMeta, 'coffin');
+
+  // Sim's b__ROOT_bind__ in world must land near (0, 16, 0) cm
+  approx(solved.leadPosition[0] + clip.rootBindStartPos[0] * 100, 0, 0.1, 'lead body X');
+  approx(solved.leadPosition[2] + clip.rootBindStartPos[2] * 100, 0, 0.1, 'lead body Z');
+
+  // Coffin rotated -90 deg Y around (0, 0, 0)
+  approx(solved.objectPosition[0], -0.23, 0.2, 'coffin X');
+  approx(solved.objectPosition[1], 0, 0.1, 'coffin Y');
+  approx(solved.objectPosition[2], -0.83, 0.2, 'coffin Z');
+  const q = new THREE.Quaternion(...solved.objectQuaternion);
+  const rotatedLongAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+  approx(Math.abs(rotatedLongAxis.z), 1, 1e-3, 'coffin elongated along Z');
+});
+
+it('place le cercueil devant le Sim pour a2o_coffin_sleep_getIn_x et sépare le duo a2a_coffin_woohoo_getIn', () => {
+  const coffinMeta = {
+    bbox: { min: [-1.412, 0, -0.589], max: [1.413, 0.644, 0.581] },
+    rigAnchors: { b__ROOT__: { pos: [0, 0, 0], rot: [0, 0, 0, 1] } },
+  };
+  const clipX = {
+    clip: 'a2a_coffin_woohoo_getIn_x',
+    referenceNamespace: 0x8799471e,
+    referenceName: 'coffin',
+    initialPosition: [-0.682, 0, 0.875],
+    initialRotation: [0, 1, 0, 0],
+    rootBindStartPos: [0, 1.007, 0],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    hasReferenceFrameChanges: true,
+    rootIk: null,
+    handIks: [],
+  };
+  const clipY = {
+    ...clipX,
+    clip: 'a2a_coffin_woohoo_getIn_y',
+    initialPosition: [0.521, 0, 0.875],
+  };
+
+  const solved = computeSims4ObjectPlacement(clipX, coffinMeta, 'coffin', [clipY]);
+  approx(solved.objectPosition[2], 87.5, 0.1, 'coffin Z ahead of Sim');
+  approx(solved.partners[0].position[0], -120.3, 0.2, 'partner X separated from lead');
+  approx(solved.partners[0].position[2], 0, 0.2, 'partner Z aligned with lead');
+  approx(solved.partners[0].yaw, 0, 1e-3, 'partner facing +Z');
+});
+
+it('applique transformBone sur la baignoire pour a2o_bathTub_drinkBottle_idle_breathe_x', () => {
+  const tubMeta = {
+    bbox: { min: [-0.923, 0.001, -0.417], max: [0.92, 0.671, 0.417] },
+    rigAnchors: {
+      b__ROOT__: { pos: [0, 0, 0], rot: [0, 0, 0, 1] },
+      transformBone: { pos: [-0.5, 0, 0], rot: [0, 0, 0, 1] },
+    },
+  };
+  const clip = {
+    clip: 'a2o_bathTub_drinkBottle_idle_breathe_x',
+    referenceNamespace: 0x19bdf503,
+    referenceName: 'bathtub',
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, -Math.SQRT1_2, 0, Math.SQRT1_2],
+    rootBindStartPos: [0, 0.298, -0.807],
+    rootBindStartRot: [0.165, 0.688, 0.165, 0.688],
+    hasReferenceFrameChanges: false,
+    rootIk: null,
+    handIks: [],
+  };
+
+  const solved = computeSims4ObjectPlacement(clip, tubMeta, 'bathtub');
+  approx(solved.objectPosition[2], 30.7, 0.2, 'tub centered around seated Sim');
+  approx(solved.objectPosition[1], 0, 0.1, 'tub grounded');
+});
+
+it('ajuste la hauteur assise via chain 4 IK sur chaise et canapé multi-slots', () => {
+  const chairMeta = {
+    bbox: { min: [-0.411, 0, -0.407], max: [0.411, 0.653, 0.344] },
+    rigAnchors: {
+      _IKtarget_butt_: { pos: [0, 0.5, -0.025], rot: [0, 0, 0, 1] },
+    },
+  };
+  const sitClip = {
+    clip: 'a2o_sit_kotatsu_sit_posture_x',
+    referenceNamespace: 0x06f6e5c5,
+    referenceName: 'sitTemplate',
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, 0, 0, 1],
+    rootBindStartPos: [0, 0.135, -0.025],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    hasReferenceFrameChanges: false,
+    rootIk: {
+      namespace: 'sitTemplate',
+      bone: '_IKtarget_adult_butt_',
+      weight: 1,
+      pos: [0, 0, 0],
+      rot: [0.5, 0.5, 0.5, 0.5],
+    },
+    handIks: [],
+  };
+
+  const sitSolved = computeSims4ObjectPlacement(sitClip, chairMeta, 'sit');
+  approx(sitSolved.objectPosition[1], 0, 0.1, 'chair grounded');
+  approx(sitSolved.leadPosition[1], 36.5, 0.2, 'Sim raised from floor cushion to 50 cm chair');
+
+  const sofaMeta = {
+    bbox: { min: [-1.305, -0.002, -0.406], max: [1.305, 0.746, 0.349] },
+    rigAnchors: {
+      _IKtarget_butt_0: { pos: [-0.75, 0.485, 0.05], rot: [0, 0, 0, 1] },
+      _IKtarget_butt_1: { pos: [0, 0.485, 0.05], rot: [0, 0, 0, 1] },
+    },
+  };
+  const sofaClip = {
+    clip: 'a2o_sofa_nap_LoopDoze_seated_x',
+    referenceNamespace: 0x06f6e5c5,
+    referenceName: 'sitTemplate',
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, 0, 0, 1],
+    rootBindStartPos: [0.285, 0.674, -0.079],
+    rootBindStartRot: [0.706, 0.038, -0.01, 0.707],
+    hasReferenceFrameChanges: false,
+    rootIk: {
+      namespace: 'sitTemplate',
+      bone: '_IKtarget_butt_',
+      weight: 1,
+      pos: [0.284, 0.112, -0.053],
+      rot: [0.706, 0.038, -0.01, 0.707],
+    },
+    handIks: [],
+  };
+
+  const sofaSolved = computeSims4ObjectPlacement(sofaClip, sofaMeta, 'sofa');
+  approx(sofaSolved.objectPosition[1], 0, 0.1, 'sofa grounded');
+  approx(sofaSolved.leadPosition[1], -7.7, 0.2, 'Sim lowered to 48.5 cm sofa seat');
+});
+
+it('place l’ordinateur sur le bureau devant les mains pour a2o_computer_idle_breathLoop_x', () => {
+  const computerMeta = {
+    bbox: { min: [-0.287, 0, 0.039], max: [0.235, 0.379, 0.393] },
+    rigAnchors: {
+      transformBone: { pos: [0, 0, 0], rot: [0, 0, 0, 1] },
+      _IKTarget_mouse: { pos: [0.156, 0, 0.31], rot: [0, 0, 0, 1] },
+    },
+  };
+  const compClip = {
+    clip: 'a2o_computer_idle_breathLoop_x',
+    referenceNamespace: 0x06f6e5c5,
+    referenceName: 'sitTemplate',
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, 0, 0, 1],
+    rootBindStartPos: [0, 0.562, -0.002],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    hasReferenceFrameChanges: false,
+    rootIk: {
+      namespace: 'sitTemplate',
+      bone: '_IKtarget_butt_',
+      weight: 1,
+      pos: [0, 0, 0.023],
+      rot: [0.5, 0.5, 0.5, 0.5],
+    },
+    handIks: [
+      {
+        chain: 0,
+        namespace: 'computer',
+        bone: 'transformBone',
+        weight: 1,
+        pos: [-0.138, 0.036, 0.473],
+        rot: [0, 0, 0, 1],
+        simHandPos: [0.138, 0.836, 0.227],
+        simHandRot: [0, 0, 0, 1],
+      },
+      {
+        chain: 1,
+        namespace: 'computer',
+        bone: '_IKTarget_mouse',
+        weight: 1,
+        pos: [0.043, 0.014, 0.112],
+        rot: [0, 0, 0, 1],
+        simHandPos: [-0.199, 0.814, 0.278],
+        simHandRot: [0, 0, 0, 1],
+      },
+    ],
+  };
+
+  const solved = computeSims4ObjectPlacement(compClip, computerMeta, 'computer');
+  approx(solved.objectPosition[0], 0, 0.2, 'computer X');
+  approx(solved.objectPosition[1], 80, 0.2, 'computer desk height 80 cm');
+  approx(solved.objectPosition[2], 70.2, 0.3, 'computer Z in front of Sim');
+});
+
+it('garde le chevalet au sol malgré ref=canvas et élève le micro-ondes sur le comptoir', () => {
+  const easelMeta = { bbox: { min: [-0.42, 0, -0.439], max: [0.42, 2.691, 0.054] } };
+  const easelClip = {
+    clip: 'a2o_easel_idle_breath_x',
+    referenceNamespace: 0xbc6bb669,
+    referenceName: 'canvas',
+    initialPosition: [0, -1.049, 0.619],
+    initialRotation: [0, -0.999, -0.037, 0],
+    rootBindStartPos: [0, 1.007, 0],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    hasReferenceFrameChanges: false,
+    rootIk: null,
+    handIks: [],
+  };
+  const easelSolved = computeSims4ObjectPlacement(easelClip, easelMeta, 'easel');
+  approx(easelSolved.objectPosition[1], 0, 0.1, 'easel stays on ground');
+
+  const microwaveMeta = { bbox: { min: [-0.25, 0, -0.2], max: [0.25, 0.35, 0.2] } };
+  const microClip = {
+    clip: 'a2o_microwave_clean_scrub_loop_x',
+    referenceNamespace: 0x11111111,
+    referenceName: 'microwave',
+    initialPosition: [0, -1.0, 0.743],
+    initialRotation: [0, 1, 0, 0],
+    rootBindStartPos: [0, 1.007, 0],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    hasReferenceFrameChanges: false,
+    rootIk: null,
+    handIks: [],
+  };
+  const microSolved = computeSims4ObjectPlacement(microClip, microwaveMeta, 'microwave');
+  approx(microSolved.objectPosition[1], 100, 0.1, 'microwave elevated to 100 cm counter');
+});

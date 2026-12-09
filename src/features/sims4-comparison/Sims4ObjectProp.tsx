@@ -116,10 +116,16 @@ const _tiltQuat = new THREE.Quaternion();
 const _tiltEuler = new THREE.Euler();
 const _deltaTmp = new THREE.Vector3();
 
+export function isSims4WorldObject(objectKey: string | null): boolean {
+  return !objectKey || !PROP_MODES[objectKey.toLowerCase()];
+}
+
 export interface Sims4ObjectPropProps {
   objectKey: string | null;
   scale?: number;
   wireframe?: boolean;
+  worldPosition?: [number, number, number];
+  worldQuaternion?: [number, number, number, number];
   onStatus?: (status: { loading: boolean; error: string | null }) => void;
   onLoaded?: (group: THREE.Group) => void;
 }
@@ -128,6 +134,8 @@ export function Sims4ObjectProp({
   objectKey,
   scale = 100,
   wireframe = false,
+  worldPosition,
+  worldQuaternion,
   onStatus,
   onLoaded,
 }: Sims4ObjectPropProps) {
@@ -146,11 +154,19 @@ export function Sims4ObjectProp({
 
   useEffect(() => {
     bonesRef.current = null;
-    if (wrapperRef.current) {
-      wrapperRef.current.position.set(0, 0, 0);
-      wrapperRef.current.quaternion.identity();
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    if (attachMode === 'world') {
+      if (worldPosition) wrapper.position.set(worldPosition[0], worldPosition[1], worldPosition[2]);
+      else wrapper.position.set(0, 0, 0);
+      if (worldQuaternion) wrapper.quaternion.set(worldQuaternion[0], worldQuaternion[1], worldQuaternion[2], worldQuaternion[3]).normalize();
+      else wrapper.quaternion.identity();
+      invalidate();
+    } else {
+      wrapper.position.set(0, 0, 0);
+      wrapper.quaternion.identity();
     }
-  }, [objectKey, group]);
+  }, [objectKey, group, attachMode, worldPosition, worldQuaternion, invalidate]);
 
   useEffect(() => {
     if (!objectKey) {
