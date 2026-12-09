@@ -89,6 +89,7 @@ export interface Sims4ReferenceCharacterProps {
   onClipLoading?: (loading: boolean) => void;
   onPoseSample?: (sample: Sims4PoseSample) => void;
   onError?: (message: string) => void;
+  resolveClipUrl?: (clipName: string) => string;
 }
 
 export function Sims4ReferenceCharacter({
@@ -116,6 +117,7 @@ export function Sims4ReferenceCharacter({
   onClipLoading,
   onPoseSample,
   onError,
+  resolveClipUrl = getSims4ComparisonAurigUrl,
 }: Sims4ReferenceCharacterProps) {
   const { invalidate } = useThree();
   const [rootGroup, setRootGroup] = useState<THREE.Group | null>(null);
@@ -154,11 +156,13 @@ export function Sims4ReferenceCharacter({
   const onClipLoadingRef = useRef(onClipLoading);
   const onPoseSampleRef = useRef(onPoseSample);
   const onErrorRef = useRef(onError);
+  const resolveClipUrlRef = useRef(resolveClipUrl);
   onLoadedRef.current = onLoaded;
   onClipDurationRef.current = onClipDuration;
   onClipLoadingRef.current = onClipLoading;
   onPoseSampleRef.current = onPoseSample;
   onErrorRef.current = onError;
+  resolveClipUrlRef.current = resolveClipUrl;
 
   // Load GLB via GLTFLoader + configure THREE.AnimationMixer
   useEffect(() => {
@@ -416,7 +420,7 @@ export function Sims4ReferenceCharacter({
     onClipLoadingRef.current?.(true);
     const loader = new GLTFLoader();
     loader.load(
-      getSims4ComparisonAurigUrl(animationName),
+      resolveClipUrlRef.current(animationName),
       (gltf) => {
         if (cancelled || mixerRef.current !== mixer) return;
         onClipLoadingRef.current?.(false);

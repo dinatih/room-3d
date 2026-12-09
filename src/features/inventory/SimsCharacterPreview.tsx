@@ -8,6 +8,7 @@ import { isMakeHumanLaraId, type CharacterConfig } from '@features/scene/charact
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { AurigCharacterSkin } from '@features/sims4-comparison/AurigCharacterSkin';
 import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
+import { getSims4CacheAurigUrl } from '@features/sims4-comparison/sims4Types';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 
 function resolveSims4ClipName(characterAnim?: string): string | null {
@@ -121,6 +122,7 @@ export function SimsCharacterPreview({
       studioHeightCm={studioHeightCm}
       scale={scale}
       animationName={animName}
+      resolveClipUrl={getSims4CacheAurigUrl}
       playing={false}
       wireframe={wireframe}
       showSkeleton={false}

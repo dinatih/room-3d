@@ -439,6 +439,7 @@ export function InventoryPreview({
   initialDuoAnim,
   initialDuoPartner,
   initialAnim,
+  initialActionState,
   hideAnimFrameController = false,
   hideViewControlBar = false,
   showPhotoGallery = true,
@@ -461,6 +462,7 @@ export function InventoryPreview({
   initialDuoAnim?: DuoAnimationDef;
   initialDuoPartner?: string;
   initialAnim?: string;
+  initialActionState?: Record<string, any>;
   hideAnimFrameController?: boolean;
   hideViewControlBar?: boolean;
   showPhotoGallery?: boolean;
@@ -489,7 +491,7 @@ export function InventoryPreview({
   const actionKeys = item && (!('category' in item && item.category === 'characters') || ['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id))
     ? getPreviewActionIds(item.id)
     : [];
-  const [actionStates, setActionStates] = useState<Record<string, any>>({}), [viewMode, setViewMode] = useState<'3d' | 'photos'>('3d'), [showDims, setShowDims] = useState(false), [autoRotate, setAutoRotate] = useState(defaultAutoRotate && !usePreviewViewStore.getState().pose);
+  const [actionStates, setActionStates] = useState<Record<string, any>>(() => ({ ...(initialActionState ?? {}) })), [viewMode, setViewMode] = useState<'3d' | 'photos'>('3d'), [showDims, setShowDims] = useState(false), [autoRotate, setAutoRotate] = useState(defaultAutoRotate && !usePreviewViewStore.getState().pose);
   const [target, setTarget] = useState<[number, number, number]>([0, 0, 0]);
   const [boundsRadius, setBoundsRadius] = useState<number>(50);
   const initialFraming = useRef<{ target?: [number, number, number]; radius?: number }>({});
@@ -538,9 +540,10 @@ export function InventoryPreview({
   useEffect(() => {
     if (preserveStateOnItemChange) return;
     setActionStates(initialDuoAnim ? {
+      ...(initialActionState ?? {}),
       duoAnimDef: initialDuoAnim,
       duoPartnerId: initialDuoPartner || (item?.id === 'native' ? 'rosanna' : 'native'),
-    } : {});
+    } : { ...(initialActionState ?? {}) });
     lastSoloAnimRef.current = 'idle';
     setViewMode('3d');
     setTarget([0, 0, 0]);
@@ -602,6 +605,12 @@ export function InventoryPreview({
       useAnimPreviewStore.getState().play();
     }
   }, [initialDuoAnim]);
+
+  useEffect(() => {
+    if (initialActionState) {
+      setActionStates(s => ({ ...s, ...initialActionState }));
+    }
+  }, [initialActionState]);
 
   useEffect(() => {
     if (initialDuoPartner) setActionStates(s => ({ ...s, duoPartnerId: initialDuoPartner }));

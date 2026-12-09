@@ -16,6 +16,8 @@ import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
+import { AnimationStudioView } from './AnimationStudioView';
+import { APP_ANIMATIONS_CATALOG } from './appAnimationsCatalog';
 import { DevAnnotationPanel } from './DevAnnotationPanel';
 import { useItemAnnotations, ANNOTATION_STATUSES } from './useItemAnnotations';
 import { InventoryLinkButton } from './InventoryLinkButton';
@@ -496,6 +498,11 @@ export function Inventory({
   };
   const [focusedIndex, setFocusedIndex]   = useState(-1);
   const [showMobileModal, setShowMobileModal] = useState(isMobile && initialUrl.target?.type === 'item');
+  const [externalAnimTarget, setExternalAnimTarget] = useState<import('@features/ui/AppConsole').AppLogAnimationRef | undefined>(undefined);
+  const [animCount, setAnimCount] = useState(APP_ANIMATIONS_CATALOG.length);
+  const [selectedAnimId, setSelectedAnimId] = useState<string | undefined>(
+    initialUrl.target?.type === 'animation' ? initialUrl.target.id : undefined
+  );
   const [listWidth, setListWidth]         = useState(() => {
     try {
       const saved = localStorage.getItem('inventory_list_width');
@@ -511,8 +518,8 @@ export function Inventory({
   const wigSearchInputRef                 = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (visible) searchInputRef.current?.focus();
-  }, [visible]);
+    if (visible && activeCat !== 'animations') searchInputRef.current?.focus();
+  }, [visible, activeCat]);
 
   useEffect(() => {
     const searchInput = searchInputRef.current;
@@ -573,6 +580,7 @@ export function Inventory({
       import('@features/ui/AppConsole').then(({ consumePendingInventoryTarget }) => consumePendingInventoryTarget());
       if (detail.type === 'animation') {
         setMissingTarget(false);
+        setExternalAnimTarget({ ...detail.animation });
         setActiveCatState('animations');
         return;
       }
@@ -839,9 +847,17 @@ function normalizeSearchStr(str: string): string {
             )}
           </div>
           <div className="d-flex align-items-center gap-2 ms-auto">
+            {activeCat === 'animations' && !missingTarget && (
+              <InventoryLinkButton
+                key={`anim-${selectedAnimId ?? 'list'}`}
+                state={{ open: true, category: 'animations', target: selectedAnimId ? { type: 'animation', id: selectedAnimId, mode: 'solo' } : undefined }}
+              />
+            )}
             {selected && activeCat !== 'animations' && !missingTarget && <InventoryLinkButton key={selected.id} state={{ open: true, category: activeCat, target: { type: 'item', id: selected.id } }} />}
             <span className="text-muted small text-nowrap">
-              {activeCat === 'animations' ? 'Studio animations' : `${navList.length} item${navList.length > 1 ? 's' : ''}`}
+              {activeCat === 'animations'
+                ? `${animCount} animation${animCount > 1 ? 's' : ''}`
+                : `${navList.length} item${navList.length > 1 ? 's' : ''}`}
             </span>
             <button type="button" className="btn-close" onClick={onClose} aria-label="Fermer" />
           </div>
@@ -870,10 +886,15 @@ function normalizeSearchStr(str: string): string {
         {/* CONTENU PRINCIPAL */}
         {missingTarget ? <div className="p-4" role="alert">Fiche introuvable. <button className="btn btn-sm btn-outline-secondary" onClick={() => setActiveCat(activeCat)}>Revenir à la catégorie</button></div> : activeCat === 'animations' ? (
           <div className="d-flex flex-grow-1 overflow-hidden" style={{ userSelect: isResizing ? 'none' : undefined }}>
-            <div className="p-3">
-              <a className="btn btn-primary" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">Ouvrir le catalogue Sims 4</a>
-              <a className="btn btn-outline-primary ms-2" href="/sims4-duo-comparison.html" target="_blank" rel="noopener noreferrer">Explorer les duos</a>
-            </div>
+            <AnimationStudioView
+              initialTarget={initialUrl.target}
+              externalTarget={externalAnimTarget}
+              isMobile={isMobile}
+              listWidth={listWidth}
+              onResizeStart={handleResizeStart}
+              onCountChange={setAnimCount}
+              onSelectionChange={setSelectedAnimId}
+            />
           </div>
         ) : (
           <div className="d-flex flex-grow-1 overflow-hidden" style={{ userSelect: isResizing ? 'none' : undefined }}>
