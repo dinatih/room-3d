@@ -17,7 +17,6 @@ import {
   adjacentAppAnimation,
   filterAppAnimations,
   findAppAnimation,
-  type AnimationActorGroup,
   type AppAnimationEntry,
   type AppAnimationFilters,
 } from './appAnimationsCatalog';
@@ -54,13 +53,12 @@ export function AnimationStudioView({
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const humanActors = useMemo(() => {
-    const chars = INVENTORY.filter(
+  const humanActors = useMemo(
+    () => INVENTORY.filter(
       item => item.category === 'characters' && (extraCharacters || !isExtraCharacter(item.id) || item.id === humanActorId)
-    );
-    const h2 = INVENTORY.find(item => item.id === 'unitree-h2');
-    return h2 ? [...chars, h2] : chars;
-  }, [extraCharacters, humanActorId]);
+    ),
+    [extraCharacters, humanActorId]
+  );
 
   const results = useMemo(
     () => filterAppAnimations(APP_ANIMATIONS_CATALOG, filters, allAnnotations),
@@ -73,17 +71,16 @@ export function AnimationStudioView({
   const activeIndex = active ? results.indexOf(active) : -1;
 
   const isFiltered = Boolean(
-    filters.search || filters.actorGroup || filters.category || filters.status || filters.sort !== 'catalog'
+    filters.search || filters.category || filters.status || filters.sort !== 'catalog'
   );
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const entry of APP_ANIMATIONS_CATALOG) {
-      if (filters.actorGroup && entry.actorGroup !== filters.actorGroup) continue;
       counts[entry.category] = (counts[entry.category] ?? 0) + 1;
     }
     return counts;
-  }, [filters.actorGroup]);
+  }, []);
 
   useEffect(() => {
     onCountChange?.(results.length);
@@ -184,36 +181,10 @@ export function AnimationStudioView({
     event.stopPropagation();
   };
 
-  // Resolve target item + initial props for InventoryPreview
-  const effectiveHumanId = active?.actorGroup === 'human'
-    ? (humanActorId === 'unitree-h2' && !active.supportsH2 ? DEFAULT_HUMAN_ID : humanActorId)
-    : DEFAULT_HUMAN_ID;
-  const previewItemId = active
-    ? (active.actorGroup === 'human' ? effectiveHumanId : active.defaultItemId)
-    : DEFAULT_HUMAN_ID;
   const previewItem = useMemo(
-    () => INVENTORY.find(i => i.id === previewItemId) ?? null,
-    [previewItemId]
+    () => INVENTORY.find(i => i.id === humanActorId) ?? INVENTORY.find(i => i.id === DEFAULT_HUMAN_ID) ?? null,
+    [humanActorId]
   );
-
-  const previewKey = active
-    ? (active.actorGroup === 'human'
-      ? (effectiveHumanId === 'unitree-h2' ? 'unitree-h2' : 'human')
-      : active.defaultItemId)
-    : 'human';
-
-  const initialAnim = active && !active.actionKey
-    ? (effectiveHumanId === 'unitree-h2' ? (active.aliases?.[0] ?? active.clipId) : active.clipId)
-    : undefined;
-  const initialActionState = useMemo(
-    () => (active?.actionKey ? { [active.actionKey]: active.clipId } : undefined),
-    [active?.actionKey, active?.clipId]
-  );
-
-  const availableHumanSelectOptions = useMemo(() => {
-    if (!active || active.actorGroup !== 'human') return [];
-    return active.supportsH2 ? humanActors : humanActors.filter(c => c.id !== 'unitree-h2');
-  }, [active, humanActors]);
 
   if (missingTarget) {
     return (
@@ -239,7 +210,7 @@ export function AnimationStudioView({
       style={isMobile ? undefined : { gridTemplateColumns: `${listWidth}px 5px minmax(0, 1fr)` }}
       onKeyDown={handleKeys}
     >
-      {/* LISTE DES ANIMATIONS */}
+      {/* LISTE DES ANIMATIONS HUMAINES */}
       <div className="animation-studio__list d-flex flex-column border-end bg-white overflow-hidden">
         <div className="p-2 border-bottom flex-shrink-0 d-flex flex-column gap-2">
           <div className="input-group input-group-sm">
@@ -271,32 +242,19 @@ export function AnimationStudioView({
             )}
           </div>
 
-          <div className="d-flex gap-1">
-            <select
-              aria-label="Type d’acteur"
-              className="form-select form-select-sm"
-              value={filters.actorGroup}
-              onChange={e => updateFilters({ actorGroup: e.target.value as '' | AnimationActorGroup, category: '' })}
-            >
-              <option value="">Tous acteurs ({APP_ANIMATIONS_CATALOG.length})</option>
-              <option value="human">Humains · auRig</option>
-              <option value="dog">Chien · Ushiro</option>
-              <option value="robot">Robots & Drones</option>
-            </select>
-            <select
-              aria-label="Catégorie d’animation"
-              className="form-select form-select-sm"
-              value={filters.category}
-              onChange={e => updateFilters({ category: e.target.value })}
-            >
-              <option value="">Toutes catégories</option>
-              {APP_ANIMATION_CATEGORIES.filter(c => (categoryCounts[c.id] ?? 0) > 0).map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.label} ({categoryCounts[c.id]})
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label="Catégorie d’animation"
+            className="form-select form-select-sm"
+            value={filters.category}
+            onChange={e => updateFilters({ category: e.target.value })}
+          >
+            <option value="">Toutes catégories ({APP_ANIMATIONS_CATALOG.length})</option>
+            {APP_ANIMATION_CATEGORIES.filter(c => (categoryCounts[c.id] ?? 0) > 0).map(c => (
+              <option key={c.id} value={c.id}>
+                {c.label} ({categoryCounts[c.id]})
+              </option>
+            ))}
+          </select>
 
           <div className="d-flex gap-1">
             <select
@@ -354,7 +312,7 @@ export function AnimationStudioView({
           tabIndex={-1}
           className="animation-studio__results overflow-auto flex-grow-1"
           role="listbox"
-          aria-label="Animations utilisées dans l’application"
+          aria-label="Animations humaines utilisées dans l’application"
         >
           {!results.length && (
             <p className="p-3 small text-muted mb-0">Aucune animation ne correspond aux filtres.</p>
@@ -405,7 +363,6 @@ export function AnimationStudioView({
           <div className="d-flex gap-1">
             <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">Sims 4</a>
             <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-duo-comparison.html" target="_blank" rel="noopener noreferrer">Duos</a>
-            <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/dog-comparison.html" target="_blank" rel="noopener noreferrer">Chiens</a>
           </div>
         </div>
       </div>
@@ -426,32 +383,26 @@ export function AnimationStudioView({
         <div className="w-100 position-relative">
           {active && previewItem ? (
             <InventoryPreview
-              key={previewKey}
               item={previewItem}
               height="100%"
               hideFooter
               showPhotoGallery={false}
               defaultAutoRotate={false}
               hideAnimFrameController
-              preserveStateOnItemChange={previewKey === 'human'}
-              initialAnim={initialAnim}
-              initialActionState={initialActionState}
-              onSelectItemId={active.actorGroup === 'human' ? setHumanActorId : undefined}
+              preserveStateOnItemChange
+              initialAnim={active.clipId}
+              onSelectItemId={setHumanActorId}
               toolbarPrefix={
-                active.actorGroup === 'human' ? (
-                  <select
-                    aria-label="Personnage de prévisualisation"
-                    className="form-select form-select-sm w-auto"
-                    value={effectiveHumanId}
-                    onChange={e => setHumanActorId(e.target.value)}
-                  >
-                    {availableHumanSelectOptions.map(char => (
-                      <option key={char.id} value={char.id}>{char.name}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="badge bg-secondary-subtle text-dark border">{active.actorLabel}</span>
-                )
+                <select
+                  aria-label="Personnage de prévisualisation"
+                  className="form-select form-select-sm w-auto"
+                  value={previewItem.id}
+                  onChange={e => setHumanActorId(e.target.value)}
+                >
+                  {humanActors.map(char => (
+                    <option key={char.id} value={char.id}>{char.name}</option>
+                  ))}
+                </select>
               }
             />
           ) : (
@@ -517,14 +468,13 @@ export function AnimationStudioView({
               )}
             </div>
 
-            {active && previewItem && active.supportsTimeline && (
+            {active && previewItem && (
               <AnimFrameController
-                key={previewKey}
                 compact
                 keyboardEnabled={false}
                 showAnimationSelectors={false}
                 animName={active.label}
-                animKey={initialAnim}
+                animKey={active.clipId}
                 isHumanCharacter
                 characterId={previewItem.id}
                 style={{ position: 'relative', zIndex: 'auto', inset: 'auto', width: '100%', margin: 0 }}

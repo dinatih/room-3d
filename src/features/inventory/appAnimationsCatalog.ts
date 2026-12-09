@@ -3,31 +3,19 @@ import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-compa
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
 import { SIMS_EXERCISE_CLIP } from '@features/scene/character/simsCare';
-import { SIMS4_DOG_LIFE_CLIPS } from '@features/scene/items/dogLifeClips';
-import { SIMS4_DOG_ESSENTIAL_PRESETS } from '@features/sims4-comparison/sims4DogTypes';
-import { getActionDef } from '@features/scene/objectActionRegistry';
 import type { AnnotationStatus, ItemAnnotation } from './useItemAnnotations';
 
-export type AnimationActorGroup = 'human' | 'dog' | 'robot';
-
 export interface AppAnimationEntry {
-  /** Identifiant unique dans le catalogue (clip Sims 4 ou `<robot>:<motion>`). */
+  /** Identifiant unique du clip Sims 4 auRig. */
   id: string;
-  /** Identifiant technique passé au preview / au lecteur. */
   clipId: string;
   aliases?: string[];
   annotationId: string;
   label: string;
   category: string;
   categoryLabel: string;
-  actorGroup: AnimationActorGroup;
-  actorLabel: string;
-  defaultItemId: string;
-  actionKey?: string;
   usage: string;
   duration?: number;
-  supportsTimeline: boolean;
-  supportsH2?: boolean;
   searchIndex: string;
 }
 
@@ -160,53 +148,16 @@ const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: strin
 ];
 
 export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
-  { id: 'base', label: 'Base & Locomotion (auRig)' },
+  { id: 'base', label: 'Base & Locomotion' },
   { id: 'kitchen', label: 'Cuisine & Repas' },
   { id: 'bathroom', label: 'Salle de bain & Hygiène' },
   { id: 'lounge', label: 'Salon & Jardin' },
   { id: 'seating_sleep', label: 'Assises & Sommeil' },
   { id: 'social', label: 'Social & Duo' },
   { id: 'exercise', label: 'Exercice & Danse' },
-  { id: 'dog', label: 'Chien · Ushiro (alRig)' },
-  { id: 'robots', label: 'Robots & Drones' },
 ];
 
 const CATEGORY_LABEL_MAP = Object.fromEntries(APP_ANIMATION_CATEGORIES.map(c => [c.id, c.label]));
-
-const DOG_ACTION_LABELS: Record<string, string> = {
-  idle: 'Attente debout',
-  rest: 'Assis au sol',
-  walk: 'Marche',
-  run: 'Course / Galop',
-  sniff: 'Renifler au sol',
-  shake: 'Se secouer',
-  lie: 'Sommeil détendu',
-  sleep: 'Sommeil en boule',
-  pee: 'Uriner',
-  bark: 'Aboyer',
-  eat: 'Manger à la gamelle',
-};
-
-const ROBOT_ANIMATION_SOURCES: ReadonlyArray<{
-  itemId: string;
-  actorLabel: string;
-  actionKey: string;
-  usage: string;
-}> = [
-  { itemId: 'unitree-g1', actorLabel: 'Unitree G1', actionKey: 'unitree-g1-motion', usage: 'Robot humanoïde · G1' },
-  { itemId: 'unitree-go2', actorLabel: 'Unitree Go2', actionKey: 'unitree-go2-motion', usage: 'Robot quadrupède · Go2' },
-  { itemId: 'unitree-as2w', actorLabel: 'Unitree As2-W', actionKey: 'unitree-as2w-motion', usage: 'Quadrupède à roues · As2-W' },
-  { itemId: 'jumper-robot', actorLabel: 'Jumper', actionKey: 'jumper-motion', usage: 'Robot crabe · Jumper' },
-  { itemId: 'microduck', actorLabel: 'Microduck', actionKey: 'microduck-motion', usage: 'Robot canard · Jardin' },
-  { itemId: 'raph-rover', actorLabel: 'Raph Rover', actionKey: 'raph-rover-motion', usage: 'Robot mobile · Jardin' },
-];
-
-const DRONE_ANIMATION_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'Drone_Hover', label: 'Vol stationnaire' },
-  { value: 'Drone_Fly', label: 'Vol' },
-  { value: 'Drone_Scan', label: 'Observation' },
-  { value: 'Drone_Landed', label: 'Au sol' },
-];
 
 function buildCatalog(): AppAnimationEntry[] {
   const entries: AppAnimationEntry[] = [];
@@ -223,13 +174,11 @@ function buildCatalog(): AppAnimationEntry[] {
         ...(entry.aliases ?? []),
         entry.label,
         entry.categoryLabel,
-        entry.actorLabel,
         entry.usage,
       ]),
     });
   };
 
-  // 1. Base Sims 4 animations (sims4_reference_animations.glb + Unitree H2)
   for (const def of SIMS4_ANIMATION_DEFINITIONS) {
     const clipId = def.id.startsWith('sims4-') ? def.id.slice('sims4-'.length).replace(/-/g, '_') : def.id;
     const category = def.category === 'dances' ? 'exercise'
@@ -243,17 +192,11 @@ function buildCatalog(): AppAnimationEntry[] {
       label: (def.label ?? def.id).replace(/^Sims 4 · /, ''),
       category,
       categoryLabel: CATEGORY_LABEL_MAP[category],
-      actorGroup: 'human',
-      actorLabel: 'Sims 4 auRig (+ Unitree H2)',
-      defaultItemId: 'sims-native',
-      usage: 'Studio · Locomotion, attente, danse, salut & Unitree H2',
+      usage: 'Foyer Sims 4 · Locomotion, attente, danse & salut',
       duration: def.duration,
-      supportsTimeline: true,
-      supportsH2: true,
     });
   }
 
-  // 2. Sims 4 household & smart object animations
   for (const [clip, meta] of Object.entries(HOUSEHOLD_CLIP_META)) {
     pushEntry({
       id: clip,
@@ -262,11 +205,7 @@ function buildCatalog(): AppAnimationEntry[] {
       label: meta.label,
       category: meta.category,
       categoryLabel: CATEGORY_LABEL_MAP[meta.category] ?? meta.category,
-      actorGroup: 'human',
-      actorLabel: 'Sims 4 auRig',
-      defaultItemId: 'sims-native',
       usage: meta.usage,
-      supportsTimeline: true,
     });
   }
 
@@ -278,78 +217,8 @@ function buildCatalog(): AppAnimationEntry[] {
       label: item.label,
       category: item.category,
       categoryLabel: CATEGORY_LABEL_MAP[item.category] ?? item.category,
-      actorGroup: 'human',
-      actorLabel: 'Sims 4 auRig',
-      defaultItemId: 'sims-native',
       usage: item.usage,
-      supportsTimeline: true,
     });
-  }
-
-  // 3. Dog (Ushiro) Sims 4 alRig animations
-  for (const [action, clip] of Object.entries(SIMS4_DOG_LIFE_CLIPS)) {
-    const preset = SIMS4_DOG_ESSENTIAL_PRESETS.find(p => p.value === clip);
-    const label = preset?.label ?? DOG_ACTION_LABELS[action] ?? action;
-    pushEntry({
-      id: clip,
-      clipId: clip,
-      aliases: [action],
-      annotationId: `anim:${clip}`,
-      label: `Ushiro · ${label}`,
-      category: 'dog',
-      categoryLabel: CATEGORY_LABEL_MAP.dog,
-      actorGroup: 'dog',
-      actorLabel: 'Ushiro (alRig)',
-      defaultItemId: 'ushiro',
-      usage: `Jardin · Vie autonome d’Ushiro (${action})`,
-      supportsTimeline: false,
-    });
-  }
-
-  // 4. Robots & Drones
-  for (const source of ROBOT_ANIMATION_SOURCES) {
-    const def = getActionDef(source.actionKey);
-    for (const opt of def?.options ?? []) {
-      const id = `${source.itemId}:${opt.value}`;
-      pushEntry({
-        id,
-        clipId: opt.value,
-        aliases: [opt.value],
-        annotationId: `anim:${id}`,
-        label: `${source.actorLabel} · ${opt.label}`,
-        category: 'robots',
-        categoryLabel: CATEGORY_LABEL_MAP.robots,
-        actorGroup: 'robot',
-        actorLabel: source.actorLabel,
-        defaultItemId: source.itemId,
-        actionKey: source.actionKey,
-        usage: source.usage,
-        supportsTimeline: false,
-      });
-    }
-  }
-
-  for (const drone of [
-    { itemId: 'black-hornet-drone', actorLabel: 'Black Hornet', usage: 'Nano-drone · Patrouille studio & jardin' },
-    { itemId: 'ring-drone-cam', actorLabel: 'Ring Drone Cam', usage: 'Drone caméra · Patrouille studio & jardin' },
-  ]) {
-    for (const opt of DRONE_ANIMATION_OPTIONS) {
-      const id = `${drone.itemId}:${opt.value}`;
-      pushEntry({
-        id,
-        clipId: opt.value,
-        aliases: [opt.value],
-        annotationId: `anim:${id}`,
-        label: `${drone.actorLabel} · ${opt.label}`,
-        category: 'robots',
-        categoryLabel: CATEGORY_LABEL_MAP.robots,
-        actorGroup: 'robot',
-        actorLabel: drone.actorLabel,
-        defaultItemId: drone.itemId,
-        usage: drone.usage,
-        supportsTimeline: false,
-      });
-    }
   }
 
   return entries;
@@ -359,7 +228,6 @@ export const APP_ANIMATIONS_CATALOG: AppAnimationEntry[] = buildCatalog();
 
 export interface AppAnimationFilters {
   search: string;
-  actorGroup: '' | AnimationActorGroup;
   category: string;
   status: '' | AnnotationStatus | 'unannotated';
   sort: 'catalog' | 'name' | 'id';
@@ -367,7 +235,6 @@ export interface AppAnimationFilters {
 
 export const EMPTY_APP_ANIMATION_FILTERS: AppAnimationFilters = {
   search: '',
-  actorGroup: '',
   category: '',
   status: '',
   sort: 'catalog',
@@ -390,7 +257,6 @@ export function filterAppAnimations(
 ): AppAnimationEntry[] {
   const tokens = normalizeAnimSearch(filters.search).trim().split(/\s+/).filter(Boolean);
   const result = catalog.filter(a => {
-    if (filters.actorGroup && a.actorGroup !== filters.actorGroup) return false;
     if (filters.category && a.category !== filters.category) return false;
     const annotation = annotations[a.annotationId];
     if (filters.status === 'unannotated' ? Boolean(annotation) : filters.status && annotation?.status !== filters.status) return false;
