@@ -21,7 +21,6 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
     (!onlyFavorites || favorites.has(sims4CatalogClipKey(loop.x))) &&
     (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
   );
-  const isActiveFavorite = favorites.has(activeClipKey);
   return (
     <>
       <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo-category">Catégorie</label>
@@ -42,25 +41,55 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
         <i className={`bi ${onlyFavorites ? 'bi-star-fill' : 'bi-star'} text-warning`} aria-hidden="true" />
         Favoris ({favoriteCount})
       </label>
-      <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo">Animation</label>
-      <div className="input-group input-group-sm">
-        <Sims4FavoriteButton
-          active={isActiveFavorite}
-          disabled={!activeClipKey}
-          onToggle={() => toggleFavorite(activeClipKey)}
-        />
-        <select id="sims4-duo" className="form-select form-select-sm"
-          value={matching.some(loop => sims4CatalogClipKey(loop.x) === activeClipKey) ? activeClipKey : ''}
-          disabled={matching.length === 0} onChange={event => {
-            const loop = matching.find(loop => sims4CatalogClipKey(loop.x) === event.target.value);
-            if (loop) onSelect(loop);
-          }}>
-          <option value="" disabled>{matching.length ? 'Choisir une boucle' : 'Aucune boucle trouvée'}</option>
-          {matching.map(loop => {
+      <div className="d-flex justify-content-between align-items-center">
+        <span className="form-label small mb-0 fw-semibold">Animation</span>
+        <span className="small text-secondary">{matching.length}</span>
+      </div>
+      <div
+        className="list-group overflow-auto border rounded"
+        style={{ maxHeight: '32vh' }}
+      >
+        {matching.length === 0 ? (
+          <div className="p-3 text-center small text-secondary">
+            Aucune boucle trouvée.
+          </div>
+        ) : (
+          matching.map(loop => {
             const key = sims4CatalogClipKey(loop.x);
-            return <option key={key} value={key}>{favorites.has(key) ? `★ ${loop.label}` : loop.label}</option>;
-          })}
-        </select>
+            const active = activeClipKey === key;
+            const isFavorite = favorites.has(key);
+            return (
+              <div
+                key={key}
+                aria-current={active ? 'true' : undefined}
+                className={`list-group-item list-group-item-action p-0 d-flex align-items-stretch ${
+                  active ? 'active' : ''
+                }`}
+              >
+                <Sims4FavoriteButton
+                  active={isFavorite}
+                  label={loop.label}
+                  className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
+                    isFavorite ? 'text-warning' : active ? 'text-white-50' : 'text-secondary'
+                  }`}
+                  onToggle={() => toggleFavorite(key)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm border-0 rounded-0 py-1 pe-2 ps-1 d-flex justify-content-between align-items-center gap-2 flex-grow-1 overflow-hidden text-start text-reset"
+                  onClick={() => onSelect(loop)}
+                >
+                  <span className="text-truncate" title={loop.label}>
+                    {loop.label}
+                  </span>
+                  <span className={`badge font-monospace flex-shrink-0 ${active ? 'text-bg-warning text-dark' : 'text-bg-dark'}`}>
+                    {loop.x.duration.toFixed(2)} s
+                  </span>
+                </button>
+              </div>
+            );
+          })
+        )}
       </div>
     </>
   );
