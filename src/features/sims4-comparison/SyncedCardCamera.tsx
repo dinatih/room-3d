@@ -23,6 +23,12 @@ export interface CameraSyncBus {
 
 export const SIMS4_DEFAULT_TARGET: [number, number, number] = [0, 92, 0];
 export const SIMS4_DEFAULT_DISTANCE = 440;
+export const SIMS4_DEFAULT_YAW = Math.PI / 4;
+export const SIMS4_DEFAULT_OFFSET: [number, number, number] = [
+  Math.sin(SIMS4_DEFAULT_YAW) * SIMS4_DEFAULT_DISTANCE,
+  0,
+  Math.cos(SIMS4_DEFAULT_YAW) * SIMS4_DEFAULT_DISTANCE,
+];
 const MODEL_CAMERA_FOV = 28;
 const TAN_HALF_MODEL_FOV = Math.tan((MODEL_CAMERA_FOV / 2) * (Math.PI / 180));
 const ORTHO_MIN_DISTANCE = 500;
@@ -31,7 +37,7 @@ export function createCameraSyncBus(): CameraSyncBus {
   const bus: CameraSyncBus = {
     pose: {
       target: [...SIMS4_DEFAULT_TARGET],
-      offset: [0, 0, SIMS4_DEFAULT_DISTANCE],
+      offset: [...SIMS4_DEFAULT_OFFSET],
     },
     peers: new Set(),
     broadcast(next, source) {

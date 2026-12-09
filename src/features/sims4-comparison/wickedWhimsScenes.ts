@@ -63,9 +63,14 @@ export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string
 
 export function useWickedWhimsLoops(enabled: boolean) {
   const [loops, setLoops] = useState<Sims4DuoLoop[]>([]);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState('');
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     const controller = new AbortController();
     async function loadCatalog(file: string, category: string): Promise<Sims4DuoLoop[]> {
       const response = await fetch(`/animations/sims4/cache/ww/${file}.json`, { signal: controller.signal });
@@ -80,8 +85,9 @@ export function useWickedWhimsLoops(enabled: boolean) {
         if (controller.signal.aborted) return;
         setLoops(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
         setError(results.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : []).join(' · '));
+        setLoading(false);
       });
     return () => controller.abort();
   }, [enabled]);
-  return { loops, error };
+  return { loops, loading, error };
 }

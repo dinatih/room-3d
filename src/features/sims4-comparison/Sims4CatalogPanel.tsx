@@ -20,6 +20,7 @@ export interface Sims4CatalogPanelProps {
   onSelectClip: (clip: Sims4CatalogClip) => void;
   onFilteredClipsChange?: (clips: Sims4CatalogClip[]) => void;
   hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
+  revealClipKey?: string | null;
   compact?: boolean;
   initialPrefix?: Sims4ActorPrefix | 'all';
   importedClips?: Sims4CatalogClip[];
@@ -31,6 +32,7 @@ export function Sims4CatalogPanel({
   onSelectClip,
   onFilteredClipsChange,
   hasObjectForClip,
+  revealClipKey = null,
   compact = false,
   initialPrefix = 'a',
   importedClips = NO_IMPORTED_CLIPS,
@@ -94,6 +96,14 @@ export function Sims4CatalogPanel({
       return true;
     });
   }, [clips, clipNames, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, search]);
+
+  useEffect(() => {
+    if (!revealClipKey) return;
+    const match = clips.find((clip) => sims4CatalogClipKey(clip) === revealClipKey);
+    if (match && match.ticks <= 5) {
+      setHideShortPoses(false);
+    }
+  }, [revealClipKey, clips]);
 
   useEffect(() => {
     onFilteredClipsChange?.(filtered);

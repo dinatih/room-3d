@@ -36,7 +36,9 @@ import { Sims4FavoriteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites } from './sims4Favorites';
 import {
   SIMS4_DEFAULT_DISTANCE,
+  SIMS4_DEFAULT_OFFSET,
   SIMS4_DEFAULT_TARGET,
+  SIMS4_DEFAULT_YAW,
   SyncedCardCamera,
   createCameraSyncBus,
   type CameraProjection,
@@ -67,6 +69,7 @@ import {
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
 } from './sims4Types';
+import { buildClipUrl, parseClipParam, resolveClipParam } from './sims4UrlClip';
 import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../scene/character/modelClothing';
 import './sims4Comparison.css';
 
@@ -508,15 +511,21 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     meta: Sims4ObjectMeta;
   } | null>(null);
 
+  const initialUrlClip = useMemo(() => parseClipParam(window.location.search), []);
+  const [pendingUrlClip, setPendingUrlClip] = useState<string | null>(initialUrlClip);
+  const [missingUrlClip, setMissingUrlClip] = useState<string | null>(null);
+  const [revealCatalogKey, setRevealCatalogKey] = useState<string | null>(null);
+  const didExplicitClipSelectRef = useRef<boolean>(Boolean(initialUrlClip));
+
   const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
   const [presetFavoritesOnly, setPresetFavoritesOnly] = useState(false);
   const { favorites, toggleFavorite } = useSims4Favorites();
-  const [simsAnim, setSimsAnim] = useState(duoPage ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
+  const [simsAnim, setSimsAnim] = useState(duoPage && !initialUrlClip ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
   const [projectCharId, setProjectCharId] = useState<string>('native');
-  const [projectAnim, setProjectAnim] = useState(() => duoPage
+  const [projectAnim, setProjectAnim] = useState(() => duoPage && !initialUrlClip
     ? getSims4CacheMixamoPath(DEFAULT_BED_DUO, true) : sims4ClipToProjectAnimId(DEFAULT_SOLO_CLIP));
 
   const [playing, setPlaying] = useState(autoPlay);
@@ -524,7 +533,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const cuddle = useCuddleInteraction(simsAnim, playing, speed, setPlaying);
   const cuddlePlayer = cuddle.interaction?.player;
   const cuddleVariant = cuddlePlayer?.variant;
-  const [activeAngle, setActiveAngle] = useState(duoPage ? Math.PI / 4 : 0);
+  const [activeAngle, setActiveAngle] = useState(SIMS4_DEFAULT_YAW);
   const [projection, setProjection] = useState<CameraProjection>('ortho');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
@@ -533,6 +542,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
   const [bedSurface, setBedSurface] = useState<Sims4BedSurface | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
+  const [linkCopyStatus, setLinkCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
   const imported = useWickedWhimsLoops(true);
   const allDuoLoops = useMemo(() => duoPage ? [...listSims4DuoLoops(catalogState.clips), ...imported.loops] : [], [duoPage, catalogState.clips, imported.loops]);
@@ -686,6 +696,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       setCopyStatus({ clip: currentClipName, success: false });
     }
   };
+  const copyCurrentLink = async () => {
+    const shareUrl = new URL(buildClipUrl(window.location.href, activeClipKey), window.location.origin).toString();
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setLinkCopyStatus({ clip: activeClipKey, success: true });
+    } catch {
+      setLinkCopyStatus({ clip: activeClipKey, success: false });
+    }
+  };
 
   const duoUsesSharedObject = Boolean(importedScene) || cuddle.active || Boolean(activeObjectCategory);
   const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
@@ -800,12 +819,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
       cameraBus.broadcast(BED_CAMERA_POSE);
       return;
     }
-    setActiveAngle(0);
+    setActiveAngle(SIMS4_DEFAULT_YAW);
     // The clips carry their own root motion relative to the object. Spawn
     // offsets alone can lie a full metre outside a shower containing both Sims.
     cameraBus.broadcast({
       target: [...SIMS4_DEFAULT_TARGET],
-      offset: [0, 0, SIMS4_DEFAULT_DISTANCE],
+      offset: [...SIMS4_DEFAULT_OFFSET],
     });
   }, [cameraBus, isBedDuo, importedScene]);
 
@@ -814,6 +833,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   }, [duoPage, resetSyncedCamera]);
 
   const handleSelectSimsAnim = useCallback((name: string) => {
+    didExplicitClipSelectRef.current = true;
+    setPendingUrlClip(null);
+    setMissingUrlClip(null);
     setCatalogClip(null);
     setLeadPoseSample(null);
     setPartnerPoseSample(null);
@@ -825,6 +847,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   }, []);
 
   const handleSelectCatalogClip = useCallback((clip: Sims4CatalogClip) => {
+    didExplicitClipSelectRef.current = true;
+    setPendingUrlClip(null);
+    setMissingUrlClip(null);
     setCatalogClip(clip);
     setLeadPoseSample(null);
     setPartnerPoseSample(null);
@@ -834,17 +859,75 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     setProjectAnim(getSims4CacheMixamoPath(clip.name, true));
   }, []);
 
-  const requestedClip = useRef(new URLSearchParams(window.location.search).get('clip'));
   useEffect(() => {
-    const key = requestedClip.current;
-    if (!key || catalogState.loading) return;
-    const clip = catalogState.clips.find(candidate => sims4CatalogClipKey(candidate) === key)
-      ?? importedClips.find(candidate => sims4CatalogClipKey(candidate) === key);
-    if (!clip) return;
-    requestedClip.current = null;
-    setSourceMode('catalog');
-    handleSelectCatalogClip(clip);
-  }, [catalogState.clips, catalogState.loading, importedClips, handleSelectCatalogClip]);
+    if (!pendingUrlClip || catalogState.loading) return;
+
+    const match = resolveClipParam(pendingUrlClip, {
+      catalogClips: catalogState.clips,
+      importedClips,
+      presetClips: allClips,
+    });
+
+    if (match) {
+      didExplicitClipSelectRef.current = true;
+      setPendingUrlClip(null);
+      setMissingUrlClip(null);
+      if (match.kind === 'catalog') {
+        setSourceMode('catalog');
+        setRevealCatalogKey(sims4CatalogClipKey(match.clip));
+        if (duoPage) {
+          setDuoSource((prev) => (prev !== 'all' && match.clip.source !== prev ? 'all' : prev));
+          setDuoCategory(match.clip.category);
+        }
+        handleSelectCatalogClip(match.clip);
+      } else {
+        setSourceMode('preset');
+        setCategoryFilter('all');
+        setPresetFavoritesOnly(false);
+        handleSelectSimsAnim(match.clip.name);
+      }
+      return;
+    }
+
+    if (imported.loading || (!meta && !loadedInfo)) return;
+
+    setPendingUrlClip(null);
+    setMissingUrlClip(pendingUrlClip);
+  }, [
+    pendingUrlClip,
+    catalogState.loading,
+    catalogState.clips,
+    imported.loading,
+    importedClips,
+    meta,
+    loadedInfo,
+    allClips,
+    duoPage,
+    handleSelectCatalogClip,
+    handleSelectSimsAnim,
+  ]);
+
+  useEffect(() => {
+    if (pendingUrlClip || missingUrlClip || !didExplicitClipSelectRef.current) return;
+    const nextUrl = buildClipUrl(window.location.href, activeClipKey);
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [pendingUrlClip, missingUrlClip, activeClipKey]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseClipParam(window.location.search);
+      if (next) {
+        didExplicitClipSelectRef.current = true;
+        setMissingUrlClip(null);
+        setPendingUrlClip(next);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const handleDuoSelect = useCallback((loop: Sims4DuoLoop) => {
     handleSelectCatalogClip(loop.x);
@@ -1280,6 +1363,20 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
         </div>
       )}
 
+      {missingUrlClip && (
+        <div className="alert alert-warning py-2 px-3 d-flex align-items-center justify-content-between gap-2 mb-2 flex-shrink-0 small">
+          <span>
+            Animation demandée dans l’URL introuvable : <code className="ms-1">{missingUrlClip}</code>
+          </span>
+          <button
+            type="button"
+            className="btn-close"
+            aria-label="Fermer"
+            onClick={() => setMissingUrlClip(null)}
+          />
+        </div>
+      )}
+
       <div className="row g-3 flex-grow-1 sims4-split-row">
         {/* Colonne gauche : sélection, catalogue et contrôles */}
         <aside className="col-12 col-lg-5 col-xl-4 d-flex flex-column gap-2 sims4-sidebar">
@@ -1409,6 +1506,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   importedClips={importedClips}
                   listMaxHeight="32vh"
                   activeClipKey={activeClipKey}
+                  revealClipKey={revealCatalogKey}
                   hasObjectForClip={hasObjectForCatalogClip}
                   onSelectClip={handleSelectCatalogClip}
                   onFilteredClipsChange={setFilteredCatalogClips}
@@ -1432,9 +1530,19 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                   <button type="button" className="btn btn-outline-secondary" onClick={copyCurrentClip}>
                     {copyStatus?.clip === currentClipName && copyStatus.success ? 'Copié' : 'Copier'}
                   </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    onClick={copyCurrentLink}
+                    title="Copier le lien direct vers cette animation (?clip=…)"
+                  >
+                    <i className="bi bi-link-45deg me-1" aria-hidden="true" />
+                    {linkCopyStatus?.clip === activeClipKey && linkCopyStatus.success ? 'Lien copié' : 'Lien'}
+                  </button>
                 </div>
-                {copyStatus?.clip === currentClipName && !copyStatus.success && (
-                  <div className="small text-danger" role="status">Sélectionnez le nom pour le copier manuellement.</div>
+                {((copyStatus?.clip === currentClipName && !copyStatus.success) ||
+                  (linkCopyStatus?.clip === activeClipKey && !linkCopyStatus.success)) && (
+                  <div className="small text-danger" role="status">Sélectionnez le nom ou l’URL pour copier manuellement.</div>
                 )}
               </div>
               <div className="row g-2">

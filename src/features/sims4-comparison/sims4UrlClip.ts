@@ -1,0 +1,70 @@
+import {
+  sims4CatalogClipKey,
+  type Sims4CatalogClip,
+  type Sims4ClipMeta,
+} from './sims4Types';
+
+export type ResolvedClipParam =
+  | { kind: 'catalog'; clip: Sims4CatalogClip }
+  | { kind: 'preset'; clip: Sims4ClipMeta };
+
+/** Extract the requested animation key or clip name from URL search params. */
+export function parseClipParam(search: string): string | null {
+  const raw = new URLSearchParams(search).get('clip')?.trim();
+  return raw ? raw : null;
+}
+
+/** Build a relative URL with the `clip` query parameter updated or removed while keeping all other params. */
+export function buildClipUrl(href: string, clipKey: string | null): string {
+  const url = new URL(href);
+  if (clipKey && clipKey.trim()) {
+    url.searchParams.set('clip', clipKey.trim());
+  } else {
+    url.searchParams.delete('clip');
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function findCatalogClip(clips: readonly Sims4CatalogClip[], query: string): Sims4CatalogClip | undefined {
+  const exactKey = clips.find((clip) => sims4CatalogClipKey(clip) === query);
+  if (exactKey) return exactKey;
+  const exactName = clips.find((clip) => clip.name === query);
+  if (exactName) return exactName;
+
+  const lower = query.toLowerCase();
+  return clips.find(
+    (clip) => sims4CatalogClipKey(clip).toLowerCase() === lower || clip.name.toLowerCase() === lower
+  );
+}
+
+/** Resolve a URL `clip` parameter against loaded EA catalog, imported WW loops, and preset clips. */
+export function resolveClipParam(
+  query: string,
+  sources: {
+    catalogClips: readonly Sims4CatalogClip[];
+    importedClips: readonly Sims4CatalogClip[];
+    presetClips: readonly Sims4ClipMeta[];
+  }
+): ResolvedClipParam | null {
+  const trimmed = query.trim();
+  if (!trimmed) return null;
+
+  const catalogMatch = findCatalogClip(sources.catalogClips, trimmed)
+    ?? findCatalogClip(sources.importedClips, trimmed);
+  if (catalogMatch) return { kind: 'catalog', clip: catalogMatch };
+
+  const lower = trimmed.toLowerCase();
+  const presetMatch =
+    sources.presetClips.find(
+      (clip) => clip.name === trimmed || clip.sourceClip === trimmed || clip.id === trimmed
+    ) ??
+    sources.presetClips.find(
+      (clip) =>
+        clip.name.toLowerCase() === lower ||
+        clip.sourceClip.toLowerCase() === lower ||
+        clip.id.toLowerCase() === lower
+    );
+  if (presetMatch) return { kind: 'preset', clip: presetMatch };
+
+  return null;
+}
