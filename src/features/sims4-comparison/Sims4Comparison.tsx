@@ -1540,6 +1540,41 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     {linkCopyStatus?.clip === activeClipKey && linkCopyStatus.success ? 'Lien copié' : 'Lien'}
                   </button>
                 </div>
+                <div className="small text-secondary mt-1 d-flex flex-column gap-1">
+                  <div className="font-monospace text-truncate" title={catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}>
+                    {catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}
+                    {catalogClip?.displayName && catalogClip.displayName !== catalogClip.name ? ` (${catalogClip.name})` : ''}
+                  </div>
+                  <div className="d-flex flex-wrap gap-1 align-items-center">
+                    {catalogClip && (
+                      <>
+                        <span className="badge text-bg-secondary">{catalogClip.source}</span>
+                        <span className="badge text-bg-light text-dark border">{catalogClip.prefix}</span>
+                        <span className="badge text-bg-secondary">{catalogClip.category}</span>
+                        <span className="badge text-bg-dark font-monospace">
+                          {catalogClip.duration.toFixed(2)} s · {catalogClip.ticks} ticks
+                        </span>
+                      </>
+                    )}
+                    {!catalogClip && activeClipMeta && (
+                      <>
+                        <span className="badge text-bg-secondary">Lot essentiel</span>
+                        <span className="badge text-bg-secondary">{activeClipMeta.category}</span>
+                        <span className="badge text-bg-dark font-monospace">
+                          {activeClipMeta.duration.toFixed(2)} s · {activeClipMeta.ticks} ticks · {activeClipMeta.fps} fps · {activeClipMeta.animatedBones} os
+                        </span>
+                      </>
+                    )}
+                    {activeObjectCategory && (
+                      <span className="badge text-bg-info text-dark">Objet : {activeObjectCategory}</span>
+                    )}
+                    {partnerSimsAnim && (
+                      <span className="badge text-bg-light text-dark border font-monospace">
+                        Partenaire : {partnerSimsAnim}
+                      </span>
+                    )}
+                  </div>
+                </div>
                 {((copyStatus?.clip === currentClipName && !copyStatus.success) ||
                   (linkCopyStatus?.clip === activeClipKey && !linkCopyStatus.success)) && (
                   <div className="small text-danger" role="status">Sélectionnez le nom ou l’URL pour copier manuellement.</div>

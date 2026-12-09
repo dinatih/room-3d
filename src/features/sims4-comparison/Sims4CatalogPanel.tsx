@@ -112,6 +112,10 @@ export function Sims4CatalogPanel({
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageItems = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const activeClip = useMemo(
+    () => (activeClipKey ? clips.find((clip) => sims4CatalogClipKey(clip) === activeClipKey) ?? null : null),
+    [clips, activeClipKey]
+  );
   const activeIndex = filtered.findIndex(clip => sims4CatalogClipKey(clip) === activeClipKey);
 
   useLayoutEffect(() => {
@@ -253,10 +257,20 @@ export function Sims4CatalogPanel({
       </div>
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-secondary">
-        <span>
-          <strong>{filtered.length.toLocaleString('fr-FR')}</strong> animation{filtered.length > 1 ? 's' : ''} affichée{filtered.length > 1 ? 's' : ''}
-        </span>
-        <div className="d-flex align-items-center gap-1">
+        <div className="d-flex flex-column overflow-hidden">
+          <span>
+            <strong>{filtered.length.toLocaleString('fr-FR')}</strong> animation{filtered.length > 1 ? 's' : ''} affichée{filtered.length > 1 ? 's' : ''}
+          </span>
+          {activeClip && (
+            <span
+              className="text-truncate font-monospace"
+              title={`${activeClip.displayName ?? activeClip.name} · ${activeClip.source}`}
+            >
+              {activeClip.displayName ?? activeClip.name} · {activeClip.source}
+            </span>
+          )}
+        </div>
+        <div className="d-flex align-items-center gap-1 flex-shrink-0">
           <button
             type="button"
             className="btn btn-sm btn-warning text-dark fw-semibold"
