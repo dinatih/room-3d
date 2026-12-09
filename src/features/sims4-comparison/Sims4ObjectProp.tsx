@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { getSims4CacheObjectUrl, getSims4ObjectAnimUrl } from './sims4Types';
 
-type PropAttachMode = 'world' | 'guitar' | 'violin' | 'dual_hands' | 'single_hand' | 'follow_root';
+type PropAttachMode = 'world' | 'guitar' | 'violin' | 'dual_hands' | 'single_hand' | 'palm_tray' | 'follow_root';
 
 const PROP_MODES: Record<string, PropAttachMode> = {
   guitar: 'guitar',
@@ -18,7 +18,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   magazine: 'dual_hands',
   sketchpad: 'dual_hands',
   tablet: 'dual_hands',
-  pizzabox: 'dual_hands',
+  pizzabox: 'palm_tray',
   bowl: 'dual_hands',
   mixingbowl: 'dual_hands',
   plate: 'single_hand',
@@ -52,6 +52,12 @@ interface ResolvedRigBones {
   rArm: THREE.Object3D | null;
   lHand: THREE.Object3D | null;
   rHand: THREE.Object3D | null;
+  lMid: THREE.Object3D | null;
+  rMid: THREE.Object3D | null;
+  lIndex: THREE.Object3D | null;
+  rIndex: THREE.Object3D | null;
+  lPinky: THREE.Object3D | null;
+  rPinky: THREE.Object3D | null;
   pelvis: THREE.Object3D | null;
 }
 
@@ -63,6 +69,12 @@ const BONE_ALIASES = {
   rArm: ['b__R_UpperArm__', 'mixamorigRightArm'],
   lHand: ['b__L_Hand__', 'mixamorigLeftHand'],
   rHand: ['b__R_Hand__', 'mixamorigRightHand'],
+  lMid: ['b__L_Mid0__', 'mixamorigLeftHandMiddle1'],
+  rMid: ['b__R_Mid0__', 'mixamorigRightHandMiddle1'],
+  lIndex: ['b__L_Index0__', 'mixamorigLeftHandIndex1'],
+  rIndex: ['b__R_Index0__', 'mixamorigRightHandIndex1'],
+  lPinky: ['b__L_Pinky0__', 'mixamorigLeftHandPinky1'],
+  rPinky: ['b__R_Pinky0__', 'mixamorigRightHandPinky1'],
   pelvis: ['b__ROOT_bind__', 'b__Pelvis__', 'mixamorigHips'],
 } as const;
 
@@ -89,6 +101,12 @@ function resolveCharacterBones(sceneRoot: THREE.Object3D): ResolvedRigBones | nu
         rArm: findFirstMatch(child, BONE_ALIASES.rArm),
         lHand,
         rHand,
+        lMid: findFirstMatch(child, BONE_ALIASES.lMid),
+        rMid: findFirstMatch(child, BONE_ALIASES.rMid),
+        lIndex: findFirstMatch(child, BONE_ALIASES.lIndex),
+        rIndex: findFirstMatch(child, BONE_ALIASES.rIndex),
+        lPinky: findFirstMatch(child, BONE_ALIASES.lPinky),
+        rPinky: findFirstMatch(child, BONE_ALIASES.rPinky),
         pelvis,
       };
     }
@@ -116,6 +134,12 @@ const _basisMat = new THREE.Matrix4();
 const _tiltQuat = new THREE.Quaternion();
 const _tiltEuler = new THREE.Euler();
 const _deltaTmp = new THREE.Vector3();
+const _pMid = new THREE.Vector3();
+const _pIdx = new THREE.Vector3();
+const _pPky = new THREE.Vector3();
+const _dIdx = new THREE.Vector3();
+const _dPky = new THREE.Vector3();
+const _dMid = new THREE.Vector3();
 
 export function isSims4WorldObject(objectKey: string | null): boolean {
   return !objectKey || !PROP_MODES[objectKey.toLowerCase()];
@@ -446,7 +470,7 @@ export function Sims4ObjectProp({
 
     if (attachMode === 'dual_hands') {
       const handDist = _pL.distanceTo(_pR);
-      if (handDist < 0.48 * scale) {
+      if (handDist < 0.48 * scale && Math.abs(_pR.y - _pL.y) < 0.16 * scale) {
         _pivot.addVectors(_pL, _pR).multiplyScalar(0.5);
       } else {
         const rScore = _pR.y + _deltaTmp.subVectors(_pR, _pSpine).dot(_torsoFwd);
@@ -460,6 +484,53 @@ export function Sims4ObjectProp({
       _tiltEuler.set(0.42, yaw, 0, 'YXZ');
       _tiltQuat.setFromEuler(_tiltEuler);
       wrapper.quaternion.copy(_tiltQuat);
+      return;
+    }
+
+    if (attachMode === 'palm_tray') {
+      const useRight = _pR.y >= _pL.y - 0.03 * scale;
+      const handPos = useRight ? _pR : _pL;
+      const midBone = useRight ? bones.rMid : bones.lMid;
+      const idxBone = useRight ? bones.rIndex : bones.lIndex;
+      const pkyBone = useRight ? bones.rPinky : bones.lPinky;
+
+      if (midBone) {
+        midBone.getWorldPosition(_pMid);
+        _pivot.lerpVectors(handPos, _pMid, 0.75);
+      } else {
+        _pivot.copy(handPos);
+      }
+
+      if (idxBone && pkyBone) {
+        idxBone.getWorldPosition(_pIdx);
+        pkyBone.getWorldPosition(_pPky);
+        _dIdx.subVectors(_pIdx, handPos);
+        _dPky.subVectors(_pPky, handPos);
+        if (useRight) _yAxis.crossVectors(_dIdx, _dPky);
+        else _yAxis.crossVectors(_dPky, _dIdx);
+        if (_yAxis.lengthSq() > 1e-6) {
+          _yAxis.normalize();
+          if (_yAxis.dot(_torsoUp) < 0.2) _yAxis.copy(_torsoUp);
+        } else {
+          _yAxis.copy(_torsoUp);
+        }
+      } else {
+        _yAxis.copy(_torsoUp);
+      }
+
+      if (midBone) {
+        _dMid.subVectors(_pMid, handPos);
+      } else {
+        _dMid.copy(_torsoFwd);
+      }
+      _xAxis.crossVectors(_yAxis, _dMid);
+      if (_xAxis.lengthSq() < 1e-6) _xAxis.copy(_torsoRight);
+      else _xAxis.normalize();
+      _zAxis.crossVectors(_xAxis, _yAxis).normalize();
+
+      _basisMat.makeBasis(_xAxis, _yAxis, _zAxis);
+      wrapper.quaternion.setFromRotationMatrix(_basisMat);
+      wrapper.position.copy(_pivot).addScaledVector(_yAxis, 0.015 * scale);
       return;
     }
 
