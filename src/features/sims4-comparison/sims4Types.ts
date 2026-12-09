@@ -100,6 +100,7 @@ export interface Sims4ClipPlacement {
   clip: string;
   referenceNamespace: number;
   referenceName: string | null;
+  subrootBone?: string | null;
   objectClip?: string | null;
   initialPosition: Vec3Tuple;
   initialRotation: QuatTuple;

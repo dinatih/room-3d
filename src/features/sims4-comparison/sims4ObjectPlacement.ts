@@ -55,8 +55,12 @@ function resolveRigAnchorBone(
   rigAnchors: Record<string, Sims4RigAnchor> | undefined,
   boneName: string,
   namespace: string,
+  subrootBone?: string | null,
 ): Sims4RigAnchor | null {
   if (!rigAnchors) return null;
+  if (boneName === 'b__ROOT__' && subrootBone && rigAnchors[subrootBone]) {
+    return rigAnchors[subrootBone];
+  }
   if (rigAnchors[boneName]) return rigAnchors[boneName];
 
   if (boneName === '_IKtarget_adult_butt_' && rigAnchors['_IKtarget_butt_']) {
@@ -93,7 +97,7 @@ function computeSimInObject(
   const rootIk = clip.rootIk;
 
   if (rootIk && rootIk.weight > 0.5) {
-    const anchor = resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace);
+    const anchor = resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone);
     if (anchor) {
       const targetInObj = mulTransform(
         makeTransform(anchor.pos, anchor.rot),
@@ -107,14 +111,17 @@ function computeSimInObject(
     }
   }
 
-  // Base object frame: bathtubs author clips relative to transformBone (-0.5, 0, 0);
-  // sitTemplate lounge chairs use b__subroot__0 (-90 deg Y).
+  // Base object frame: ASM-specified subroot (e.g. fountainPark b__subroot__8),
+  // bathtub transformBone (-0.5, 0, 0), or sitTemplate lounge b__subroot__0.
   let baseTransform: RigidTransform = {
     pos: new THREE.Vector3(),
     rot: new THREE.Quaternion(),
   };
+  const sub = clip.subrootBone ? rigAnchors?.[clip.subrootBone] : undefined;
   const tb = rigAnchors?.['transformBone'];
-  if (tb) {
+  if (sub) {
+    baseTransform = makeTransform(sub.pos, sub.rot);
+  } else if (tb) {
     const tbT = makeTransform(tb.pos, tb.rot);
     if (isNonZeroVec(tbT.pos) || isNonIdentityQuat(tbT.rot)) {
       baseTransform = tbT;

@@ -101,6 +101,13 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "microscope": ("microscope",),
     "piano": ("musicpiano",),
     "mailbox": ("mailbox",),
+    "fountain": ("fountainpark", "fountain"),
+    "baby": ("bassinet", "babycrib", "crib"),
+    "bunkbed": ("beddouble", "bed"),
+    "murphybed": ("beddouble", "bed"),
+    "coffeemaker": ("coffeemachine", "coffee"),
+    "marketstall": ("marketstand", "marketstall"),
+    "vipropedoor": ("door",),
     "campfire": ("campfire", "bonfire"),
     "fireplace": ("fireplace",),
     "hottub": ("hottub",),
@@ -176,6 +183,49 @@ def _match_hint_tokens(tokens: Tuple[str, ...], hint: str, hint_tokens: Tuple[st
     return None
 
 
+def _extract_asm_actor_subroots(sim_dir: Path) -> Dict[str, int]:
+    """Read default non-zero `x:subroot` slot indices per Object actor from Sims 4 ASM XML."""
+    from sims4_asm import TYPE_ASM, decode_packed_xml
+
+    asm_pkgs = [
+        sim_dir / "SimulationFullBuild0.package",
+        sim_dir / "SimulationPreload.package",
+        sim_dir / "SimulationDeltaBuild0.package",
+    ]
+    asms: Dict[int, object] = {}
+    for p in asm_pkgs:
+        if not p.is_file():
+            continue
+        with DBPFArchive(p) as arc:
+            for e in arc.entries:
+                if e.type_id != TYPE_ASM:
+                    continue
+                try:
+                    asms[e.instance_id] = decode_packed_xml(arc.read_entry(e))
+                except Exception:
+                    continue
+
+    actor_subroots: Dict[str, int] = {}
+    ignore_actors = {"sittemplate", "surface", "carryobject"}
+    for root in asms.values():
+        x_subroot = None
+        for el in root.iter("Parameter"):
+            if el.attrib.get("name") == "x:subroot":
+                default = el.attrib.get("default")
+                if default and default.isdigit() and int(default) > 0:
+                    x_subroot = int(default)
+                break
+        if x_subroot is None:
+            continue
+        for actor in root.iter("Actor"):
+            if actor.attrib.get("type") != "Object":
+                continue
+            aname = (actor.attrib.get("name") or "").lower()
+            if aname and aname not in ignore_actors:
+                actor_subroots[aname] = x_subroot
+    return actor_subroots
+
+
 def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dict:
     cat = json.loads(catalog_path.read_text(encoding="utf-8"))
     cats: List[str] = cat["categories"]
@@ -183,11 +233,19 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     a2o_categories = sorted(cats[i] for i in a2o_cat_indices)
 
     client_dir = s4_dir / "Data" / "Client"
+    sim_dir = s4_dir / "Data" / "Simulation"
     asset_lookup = build_asset_lookup(s4_dir, (TYPE_MODL, TYPE_RIG))
 
-    # Collect OBJD -> (MODL, optional RIG) instance mapping from ClientFullBuild0 + DeltaBuild0
-    objds: List[Tuple[str, int, Optional[int], Tuple[str, ...], Tuple[int, int, int, str]]] = []
-    for p in [client_dir / "ClientFullBuild0.package", client_dir / "ClientDeltaBuild0.package"]:
+    # Collect OBJD -> (MODL, optional RIG) from Client + Simulation Base/Delta packages
+    objd_pkgs = [
+        client_dir / "ClientFullBuild0.package",
+        client_dir / "ClientDeltaBuild0.package",
+        sim_dir / "SimulationFullBuild0.package",
+        sim_dir / "SimulationPreload.package",
+        sim_dir / "SimulationDeltaBuild0.package",
+    ]
+    objds_by_name: Dict[str, Tuple[str, int, Optional[int], Tuple[str, ...], Tuple[int, int, int, str]]] = {}
+    for p in objd_pkgs:
         if not p.is_file():
             continue
         with DBPFArchive(p) as arc:
@@ -216,7 +274,8 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
                     if modl_inst is not None and rig_inst is not None:
                         break
                 if modl_inst is not None:
-                    objds.append((nm, modl_inst, rig_inst, _tokenize_objd(nm), _objd_score(nm)))
+                    objds_by_name[nm] = (nm, modl_inst, rig_inst, _tokenize_objd(nm), _objd_score(nm))
+    objds = list(objds_by_name.values())
 
     cat_map: Dict[str, Dict] = {}
     for c in a2o_categories:
@@ -255,10 +314,12 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
                 }
             cat_map[c] = entry
 
+    actor_subroots = _extract_asm_actor_subroots(sim_dir)
     payload = {
         "totalA2oCategories": len(a2o_categories),
         "matchedCategories": len(cat_map),
         "categories": cat_map,
+        "actorSubroots": actor_subroots,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".json.tmp")

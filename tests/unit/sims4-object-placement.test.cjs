@@ -245,3 +245,41 @@ it('garde le chevalet au sol malgré ref=canvas et élève le micro-ondes sur le
   const microSolved = computeSims4ObjectPlacement(microClip, microwaveMeta, 'microwave');
   approx(microSolved.objectPosition[1], 100, 0.1, 'microwave elevated to 100 cm counter');
 });
+
+it('place fountainPark via subrootBone b__subroot__8 pour a2o_fountain_playIn_idle_x et a2o_fountain_getIn_x', () => {
+  const fountainMeta = {
+    bbox: { min: [-2.705, 0, -2.705], max: [2.705, 2.24, 2.705] },
+    rigAnchors: {
+      b__ROOT__: { pos: [0, 0, 0], rot: [0, 0, 0, 1] },
+      transformBone: { pos: [0, 0, 0], rot: [0, 0, 0, 1] },
+      b__subroot__8: { pos: [-1.25, 0, 1.25], rot: [0, 0.92388, 0, 0.38268] },
+    },
+  };
+  const playClip = {
+    clip: 'a2o_fountain_playIn_idle_x',
+    referenceNamespace: 1179461193,
+    referenceName: 'fountainPark',
+    subrootBone: 'b__subroot__8',
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, 0, 0, 1],
+    rootBindStartPos: [-0.00516, 0.9727, -0.0389],
+    rootBindStartRot: [0.50334, 0.49664, 0.50334, 0.49664],
+    hasReferenceFrameChanges: false,
+    rootIk: null,
+    handIks: [],
+  };
+  const playSolved = computeSims4ObjectPlacement(playClip, fountainMeta, 'fountain');
+  approx(playSolved.objectPosition[0], 0.5, 0.5, 'fountain center X near 0 in water basin');
+  approx(playSolved.objectPosition[1], 0, 0.1, 'fountain stays grounded');
+  approx(playSolved.objectPosition[2], 180.7, 0.5, 'fountain center 1.77m ahead of Sim (-pelvisZ)');
+
+  const getInClip = {
+    ...playClip,
+    clip: 'a2o_fountain_getIn_x',
+    initialPosition: [-0.00591, 0, -1.39646],
+    rootBindStartPos: [-0.00032, 1.00705, -0.00032],
+    hasReferenceFrameChanges: true,
+  };
+  const getInSolved = computeSims4ObjectPlacement(getInClip, fountainMeta, 'fountain');
+  approx(getInSolved.objectPosition[2], 316.4, 0.5, 'getIn starts outside 2.70m fountain rim');
+});

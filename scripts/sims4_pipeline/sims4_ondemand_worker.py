@@ -274,6 +274,7 @@ def write_clip_placement_json(
     rig: Sims4Rig,
     clip: Sims4Clip,
     object_clip: Optional[str] = None,
+    actor_subroots: Optional[Dict[str, int]] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     po: Dict[int, Tuple[float, float, float]] = {}
@@ -334,10 +335,17 @@ def write_clip_placement_json(
                 "simHandRot": [round(float(v), 5) for v in wr[hb_idx]],
             })
 
+    subroot_bone = None
+    if actor_subroots and ref_name and (not best_root_ik or best_root_ik["bone"] == "b__ROOT__"):
+        sub_idx = actor_subroots.get(ref_name.lower())
+        if sub_idx is not None:
+            subroot_bone = f"b__subroot__{sub_idx}"
+
     payload = {
         "clip": clip.name,
         "referenceNamespace": clip.reference_namespace,
         "referenceName": ref_name,
+        "subrootBone": subroot_bone,
         "objectClip": object_clip,
         "initialPosition": [round(float(v), 5) for v in clip.initial_position],
         "initialRotation": [round(float(v), 5) for v in clip.initial_rotation],
@@ -414,7 +422,7 @@ def main() -> int:
     bed_translations, bed_tpose_rot, _ = build_canonical_mixamo_rest(rig, bed_hips_source)
 
     objects_idx_path = catalog_path.parent / "objects_index.json"
-    objects_meta: Optional[Dict[str, Dict]] = None
+    objects_index_doc: Optional[Dict] = None
     objects_revision: Optional[str] = None
     object_clips_idx_path = catalog_path.parent / "object_clips_index.json"
     object_clips_data: Optional[Dict] = None
@@ -422,17 +430,23 @@ def main() -> int:
     object_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None
     cuddle_bed_rig = None
 
-    def get_objects_meta() -> Dict[str, Dict]:
-        nonlocal objects_meta, objects_revision
+    def get_objects_doc() -> Dict:
+        nonlocal objects_index_doc, objects_revision
         if not objects_idx_path.is_file():
             raise FileNotFoundError(f"Objects index missing: {objects_idx_path}")
         with objects_idx_path.open(encoding="utf-8") as index_file:
             info = os.fstat(index_file.fileno())
             revision = f"{info.st_ino}-{info.st_mtime_ns}"
-            if objects_meta is None or revision != objects_revision:
-                objects_meta = json.load(index_file).get("categories", {})
+            if objects_index_doc is None or revision != objects_revision:
+                objects_index_doc = json.load(index_file)
                 objects_revision = revision
-        return objects_meta
+        return objects_index_doc
+
+    def get_objects_meta() -> Dict[str, Dict]:
+        return get_objects_doc().get("categories", {})
+
+    def get_actor_subroots() -> Dict[str, int]:
+        return get_objects_doc().get("actorSubroots", {})
 
     def get_object_clips_index() -> Optional[Dict]:
         nonlocal object_clips_data, object_clips_revision
@@ -582,7 +596,8 @@ def main() -> int:
                         None,
                     )
                     companion_obj_clip = resolve_companion_object_clip(clip_name, ref_name)
-                    nbytes = write_clip_placement_json(out_path, target_rig, clip_obj, companion_obj_clip)
+                    actor_subroots = get_actor_subroots() if objects_idx_path.is_file() else None
+                    nbytes = write_clip_placement_json(out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots)
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)
                 elif mode == "mixamo":
