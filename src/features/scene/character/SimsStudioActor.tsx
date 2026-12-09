@@ -58,7 +58,7 @@ import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPassage';
-import { SIM_LOADING, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener } from './simsActivity';
+import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 
 const WALK = 'walk_default';
@@ -533,7 +533,11 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         if (route.length) { configure(route); return; }
       }
       const seat = restRoute(id, 'indoors', controller.state);
-      if (seat.length) { configure(seat); return; }
+      if (seat.length) {
+        invitedWait = SIMS_WAIT_ON_SEAT;
+        configure(seat);
+        return;
+      }
       wait('Aucune activité ni assise intérieure disponible');
     };
     let knownCommand = commands.head(id)?.id;
@@ -609,10 +613,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, speed));
       const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) {
-        const duration = action.getClip().duration;
-        action.time = sceneFrame?.loop ? syncTime % duration : Math.min(syncTime, duration);
-      }
+      if (sceneFrame && syncTime != null) action.time = sceneFrame.clipTime(action.getClip().duration);
       mixer.update(delta);
       if (frame) hygiene.updateAppliance(action);
       const clip = action.getClip().name;
@@ -656,8 +657,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         : action === tableSeated ? 'seated'
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
           : 'waiting');
-      activity = simsActivity(status, controller, held && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
-        : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : undefined);
+      activity = simsActivity(status, controller, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
+        : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
       if (clearingKitchen && activity.status === 'walking') activity.reason = KITCHEN_CLEARANCE_REASON;
       if (activity.status === 'walking' && controller.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) activity.reason = SIMS_SHELTER_REASON;
       props.current = duoMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)

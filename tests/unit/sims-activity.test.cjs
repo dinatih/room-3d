@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const { isSimsCameraSubject, selectAnimalCameraTarget } = require('../../src/features/scene/camera/cameraSubjects.ts');
-const { simsActivity, simsDuoWait, sameSimsActivity } = require('../../src/features/scene/character/simsActivity.ts');
+const { SIMS_WAIT_ON_SEAT, simsActivity, simsDuoWait, sameSimsActivity } = require('../../src/features/scene/character/simsActivity.ts');
 const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
 
 it('reconnaît les Sims parmi les sujets disponibles en suivi et en FPV', () => {
@@ -46,4 +46,14 @@ it('nomme le partenaire attendu et la table du rendez-vous', () => {
   const wait = simsDuoWait('simsa', { kind: 'mealTogether', places: new Map([['simsa', {}], ['sims-native', {}]]) });
   assert.equal(wait.reason, 'Attend Lara Native auRig à table');
   assert.equal(wait.object.id, 'sims-table');
+});
+
+it('garde le statut assis avec la raison de l’attente et le meuble utilisé', () => {
+  const object = { id: 'bed-east', label: 'Lit Utåker Est', slotId: 'seat-middle' };
+  const agent = { currentObject: object };
+  assert.deepEqual(simsActivity('seated', agent, SIMS_WAIT_ON_SEAT), {
+    status: 'seated', object, reason: 'Attend qu’une activité se libère',
+  });
+  assert.deepEqual(simsActivity('seated', agent), { status: 'seated', object });
+  assert.equal(simsActivity('tableTalk', agent, { reason: 'Attend Simsa à table' }).status, 'tableTalk');
 });

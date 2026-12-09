@@ -16,6 +16,7 @@ export type SimsNextActivity = { label: string; tentative?: boolean };
 export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean; next?: SimsNextActivity };
 export type SimsActivities = Partial<Record<StudioSimId, SimsActivity>>;
 export type SimsActivityListener = (id: StudioSimId, activity: SimsActivity) => void;
+export const SIMS_WAIT_ON_SEAT: SimsWait = { reason: 'Attend qu’une activité se libère' };
 export const SIM_LOADING: SimsActivity = { status: 'loading' };
 export const isPausableSimsHug = (activity: SimsActivity) => activity.status === 'hugging' || activity.status === 'groupHug';
 
@@ -112,8 +113,11 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
     return { status: stop.pending || door ? 'waiting' : 'blocked', reason, navigation: true,
       object: stop.objectId ? { id: stop.objectId, label: stop.label, slotId: stop.slotId } : undefined };
   }
-  if (wait) return { status: 'waiting', ...wait };
   const object = agent.currentObject;
+  if (wait) {
+    if (status === 'seated' || status === 'tableTalk' || status === 'tableListen') return { status, object, ...wait };
+    return { status: 'waiting', ...wait };
+  }
   if (status === 'waiting' && agent.getStatus() === 'MOVING') return { status: 'walking', object };
   if (status === 'waiting' && agent.getStatus() === 'INTERACTING' && object) return { status: 'working', reason: object.label, object };
   if (status === 'blocked') return { status, reason: 'Trajet sans progression' };

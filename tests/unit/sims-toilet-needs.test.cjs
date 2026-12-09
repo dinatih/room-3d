@@ -23,14 +23,15 @@ const {
   sampleDefecationDuration,
   tickToiletSchedule,
 } = simsToilet;
-const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const { SIMS4_HOUSEHOLD, SIMS_MEAL_BITES } = householdAnimations;
 
 const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.ts', {
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../simulationTime': simulationTime,
-  '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
+  '../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
   './simsaHygiene': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsHousehold': require(root + 'simsHousehold.ts'),
@@ -56,7 +57,7 @@ it('fait évoluer les besoins et le délai des toilettes de la même façon à �
   }
 });
 
-const { hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {
+const { createHygienePlayback, hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {
   three: require('three'),
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([['wc', { owner: 'toilet' }]]) },
@@ -69,7 +70,7 @@ const { hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {
     ],
     getSmartObject: () => undefined,
   },
-  '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
+  '../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
   '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
@@ -166,4 +167,32 @@ it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à 
   satisfyNeeds(needs, SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1], actor);
   assert.equal(nextToiletDuration(actor), TOILET_URINATION_DURATION);
   completeToiletVisit(actor);
+});
+
+it('répète le geste central du brossage et les bouchées du repas solo avec le mixer Three.js', () => {
+  const { AnimationClip, AnimationMixer, Object3D } = require('three');
+  const mixer = new AnimationMixer(new Object3D());
+  const clips = [...new Set(Object.values(SIMS4_HOUSEHOLD).flat())].map(name => new AnimationClip(name, 2, []));
+  const playback = createHygienePlayback(mixer, clips);
+  const [start, brush, stop] = SIMS4_HOUSEHOLD.teeth;
+
+  playback.sample(start).action.reset().play();
+  mixer.update(2);
+  const brushing = playback.sample(start);
+  assert.equal(brushing.action.getClip().name, brush);
+  assert.equal(brushing.final, false);
+  brushing.action.reset().play();
+  mixer.update(18.5);
+  assert.equal(playback.sample(start).action, brushing.action);
+  mixer.update(1.5);
+  const ending = playback.sample(start);
+  assert.equal(ending.action.getClip().name, stop);
+  assert(ending.final);
+
+  const eating = playback.sample(SIMS4_HOUSEHOLD.eat[0]).action.reset().play();
+  mixer.update(2 * SIMS_MEAL_BITES - 0.5);
+  assert.equal(eating.time, 1.5);
+  mixer.update(0.5);
+  assert.equal(eating.time, 2);
+  assert(eating.paused);
 });

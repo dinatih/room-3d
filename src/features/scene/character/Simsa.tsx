@@ -42,7 +42,7 @@ import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPassage';
-import { SIM_LOADING, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
+import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 
 import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, SEATED, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Need, type Needs } from './simsaLife';
@@ -716,7 +716,12 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         return;
       }
       const seat = restRoute(PARTNER_ID, 'indoors', partnerAgent.state);
-      if (seat.length) { partnerRoutine = seat; setPartnerRoute(seat); return; }
+      if (seat.length) {
+        invitedWait[PARTNER_ID] = SIMS_WAIT_ON_SEAT;
+        partnerRoutine = seat;
+        setPartnerRoute(seat);
+        return;
+      }
       invitedWait[PARTNER_ID] = { reason: 'Aucune activité ni assise intérieure disponible' };
       partnerRetryAt = elapsed + PAUSE_SECONDS;
     };
@@ -804,7 +809,11 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         return;
       }
       const seat = restRoute(ID, 'indoors', agent.state);
-      if (seat.length) { setRoute(seat); return; }
+      if (seat.length) {
+        invitedWait[ID] = SIMS_WAIT_ON_SEAT;
+        setRoute(seat);
+        return;
+      }
       invitedWait[ID] ??= { reason: 'Aucune activité ni assise intérieure disponible' };
       setRoute([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
     };
@@ -861,10 +870,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       partnerWalk.setEffectiveTimeScale(walkTimeScale(travel, delta, partnerSpeed));
       const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) {
-        const duration = action.getClip().duration;
-        action.time = sceneFrame?.loop ? syncTime % duration : Math.min(syncTime, duration);
-      }
+      if (sceneFrame && syncTime != null) action.time = sceneFrame.clipTime(action.getClip().duration);
       partnerMixer.update(delta);
       if (frame) partnerHygiene.updateAppliance(action);
       if (entry || exit || frame || sceneFrame) {
@@ -894,8 +900,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         : action === partnerSeated ? 'seated'
         : travel > 0 ? 'walking' : partnerAgent.getStatus() === 'BLOCKED' ? 'blocked'
           : 'waiting');
-      activity[PARTNER_ID] = simsActivity(partnerStatus, partnerAgent, held && !sceneFrame.complete ? simsDuoWait(PARTNER_ID, duos[PARTNER_ID].scene)
-        : partnerStatus === 'waiting' ? furnitureQueue.getWait(PARTNER_ID) ?? invitedWait[PARTNER_ID] : undefined);
+      activity[PARTNER_ID] = simsActivity(partnerStatus, partnerAgent, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(PARTNER_ID, duos[PARTNER_ID].scene)
+        : partnerStatus === 'waiting' ? furnitureQueue.getWait(PARTNER_ID) ?? invitedWait[PARTNER_ID]
+          : partnerStatus === 'seated' ? invitedWait[PARTNER_ID] : undefined);
       if (clearingKitchen[PARTNER_ID] && activity[PARTNER_ID].status === 'walking') activity[PARTNER_ID].reason = KITCHEN_CLEARANCE_REASON;
       if (activity[PARTNER_ID].status === 'walking' && partnerAgent.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) {
         activity[PARTNER_ID].reason = SIMS_SHELTER_REASON;
@@ -1074,10 +1081,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, cycleSpeed));
       const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) {
-        const duration = action.getClip().duration;
-        action.time = sceneFrame?.loop ? syncTime % duration : Math.min(syncTime, duration);
-      }
+      if (sceneFrame && syncTime != null) action.time = sceneFrame.clipTime(action.getClip().duration);
       mixer.update(delta);
       if (hygieneFrame) hygiene.updateAppliance(action);
       if (isEntry || isExit || hygieneFrame || sceneFrame) {
@@ -1114,9 +1118,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       const status = meeting ? 'meeting' : agent.getStatus() === 'BLOCKED' ? 'blocked' : hygieneFrame?.status
         ?? (isEntry ? 'sitting-down' : isExit ? 'standing-up' : sceneFrame && !held ? careStatus(duos[ID].scene!.kind)
           : action === seated ? 'seated' : distance > 0 ? 'walking' : 'waiting');
-      activity[ID] = simsActivity(status, agent, held && !sceneFrame.complete ? simsDuoWait(ID, duos[ID].scene)
+      activity[ID] = simsActivity(status, agent, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(ID, duos[ID].scene)
         : state.animation === GARDEN_IDLE && wantsCompany ? { reason: 'Attend Lara Sim au jardin' }
-          : status === 'waiting' ? furnitureQueue.getWait(ID) ?? invitedWait[ID] : undefined);
+          : status === 'waiting' ? furnitureQueue.getWait(ID) ?? invitedWait[ID] : status === 'seated' ? invitedWait[ID] : undefined);
       if (clearingKitchen[ID] && activity[ID].status === 'walking') activity[ID].reason = KITCHEN_CLEARANCE_REASON;
       if (activity[ID].status === 'walking' && agent.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) activity[ID].reason = SIMS_SHELTER_REASON;
       const legacyStatus = sceneFrame && status === 'hugging' ? 'meeting' : status;

@@ -33,6 +33,8 @@ export const SIMS4_HOUSEHOLD = {
   dishes: ['a2o_sink_washDishes_start_x', 'a2o_sink_washDishes_loop1_x', 'a2o_sink_washDishes_stop_x'],
 } as const;
 
+export const SIMS_MEAL_BITES = 6;
+
 export const SIMS4_TOILET_TRANSITIONS = ['a2o_toilet_getIn_seated_x', 'a2o_toilet_getOut_seated_x'];
 
 export function isSims4FaucetAnimation(slotId: string, clip: string) {
