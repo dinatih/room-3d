@@ -1,119 +1,68 @@
 /**
- * CharacterAnimSelector.tsx — Composant réutilisable de listing, recherche, filtrage
- * et sélection des animations de personnages (Barre d'outils & Previews 3D).
+ * CharacterAnimSelector.tsx — Sélecteur d'animations humaines dans la preview 3D (fiche Personnages).
+ * Partage exactement le même catalogue et les mêmes catégories que Inventaire > Animations.
  */
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { WALKER_ANIM_OPTIONS } from './animOptions';
 import { getAnimationDef } from './animations/animationResolver';
 import { resetAppIdle } from './idleState';
-import type { AnimationCategory } from './animations/animationRegistry';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { useAnimPreviewStore } from '@features/inventory/useAnimPreviewStore';
+import {
+  APP_ANIMATIONS_CATALOG,
+  APP_ANIMATION_CATEGORIES,
+  findAppAnimation,
+  normalizeAnimSearch,
+} from '@features/inventory/appAnimationsCatalog';
 
-type AnimationSource = 'custom' | 'miley' | 'mixamo' | 'npz' | 'others' | 'fab' | 'interx' | 'kit' | 'accad' | 'cmu' | 'dancedb' | 'moyo' | 'ssm' | 'sims4';
+const CATEGORY_ICONS: Record<string, string> = {
+  base: 'bi-person-walking',
+  kitchen: 'bi-cup-hot',
+  bathroom: 'bi-droplet',
+  lounge: 'bi-sun',
+  seating_sleep: 'bi-moon',
+  social: 'bi-people',
+  exercise: 'bi-music-note-beamed',
+};
 
-export const ANIM_CATEGORIES = [
-  { key: 'combat', label: 'Combat', icon: 'bi-shield-shaded' },
-  { key: 'dances', label: 'Danses', icon: 'bi-music-note-beamed' },
-  { key: 'emotes_gestures', label: 'Emotes & Gestes', icon: 'bi-hand-index' },
-  { key: 'interactions', label: 'Interactions', icon: 'bi-controller' },
-  { key: 'locomotion', label: 'Locomotion', icon: 'bi-person-walking' },
-  { key: 'poses_idles', label: 'Poses & Idles', icon: 'bi-person-standing' },
-  { key: 'sports_fitness', label: 'Sports & Fitness', icon: 'bi-dribbble' },
-  { key: 'yoga', label: 'Yoga & Mocap', icon: 'bi-person-arms-up' },
-  { key: 'custom', label: 'Créations maison', icon: 'bi-folder' },
-  { key: 'miley', label: 'Miley', icon: 'bi-folder' },
-  { key: 'mixamo', label: 'Mixamo', icon: 'bi-folder' },
-  { key: 'npz', label: 'NPZ', icon: 'bi-folder' },
-  { key: 'others', label: 'Others', icon: 'bi-folder' },
-  { key: 'fab', label: 'Fab / ActorCore', icon: 'bi-folder' },
-  { key: 'interx', label: 'Inter-X', icon: 'bi-folder' },
-  { key: 'kit', label: 'KIT', icon: 'bi-folder' },
-  { key: 'accad', label: 'ACCAD', icon: 'bi-folder' },
-  { key: 'cmu', label: 'CMU', icon: 'bi-folder' },
-  { key: 'dancedb', label: 'DanceDB', icon: 'bi-folder' },
-  { key: 'moyo', label: 'MOYO (Yoga)', icon: 'bi-folder' },
-  { key: 'ssm', label: 'SSM', icon: 'bi-folder' },
-  { key: 'sims4', label: 'Les Sims 4', icon: 'bi-diamond-fill' },
-] as const satisfies ReadonlyArray<{ key: AnimationCategory | AnimationSource; label: string; icon: string }>;
+export const ANIM_CATEGORIES = APP_ANIMATION_CATEGORIES.map(cat => ({
+  key: cat.id,
+  label: cat.label,
+  icon: CATEGORY_ICONS[cat.id] ?? 'bi-film',
+}));
+
+const VALID_CATEGORY_KEYS = new Set(ANIM_CATEGORIES.map(c => c.key));
 
 export function getAnimCategory(val: string): string {
-  if (val === 'idle' || val === 't-pose') return 'poses_idles';
-  return getAnimationDef(val)?.category ?? 'other';
+  return findAppAnimation(val)?.category ?? getAnimationDef(val)?.category ?? 'base';
 }
 
-export function normalizeSearchStr(str: string): string {
-  return str
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/œ/g, 'oe')
-    .replace(/æ/g, 'ae');
-}
+export const normalizeSearchStr = normalizeAnimSearch;
 
-/** NPZ is a format family; its second path segment identifies the dataset. */
-export function getAnimSources(path?: string): string[] {
-  if (!path) return [];
-  const [, family, dataset] = path.split('/');
-  return family === 'npz' && dataset ? ['npz', dataset] : family ? [family] : [];
-}
-
-/** Métadonnées pré-calculées une seule fois pour éviter les regex et lookups sur chaque render */
-export const ENHANCED_ANIM_OPTIONS = WALKER_ANIM_OPTIONS.map(anim => {
-  const def = getAnimationDef(anim.value);
-  const animCat = getAnimCategory(anim.value);
-  const catObj = ANIM_CATEGORIES.find(c => c.key === animCat);
-
-  let duration = def?.duration;
-  if (duration === undefined && anim.label) {
-    const m = anim.label.match(/\/ ([\d.]+)s,/);
-    if (m) duration = parseFloat(m[1]);
-  }
-  if (duration === undefined && anim.value === 't-pose') duration = 0.1;
-
-  const filename = (def?.path || anim.value).split('/').pop() || anim.value;
-  const filenameNoExt = filename.replace(/\.[^/.]+$/, '');
-  const aliases = def?.aliases ?? [];
-  const tags = def?.tags ?? [];
-
-  const rawSearchTerms = [
-    anim.label,
-    anim.value,
-    def?.id,
-    def?.path,
-    filename,
-    filenameNoExt,
-    ...aliases,
-    ...tags,
-    catObj?.label,
-    animCat,
-  ].filter(Boolean).join(' ');
-
-  const spacedTerms = rawSearchTerms.replace(/[-_.]/g, ' ');
-  const searchIndex = normalizeSearchStr(`${rawSearchTerms} ${spacedTerms}`);
-
+/** Options d'animations dérivées directement du catalogue humain de Inventaire > Animations */
+export const ENHANCED_ANIM_OPTIONS = APP_ANIMATIONS_CATALOG.map(entry => {
+  const catObj = ANIM_CATEGORIES.find(c => c.key === entry.category);
   return {
-    value: anim.value,
-    label: anim.label,
-    defId: def?.id,
-    defPath: def?.path,
-    category: animCat,
-    source: getAnimSources(def?.path).slice(-1)[0],
-    sources: getAnimSources(def?.path),
+    value: entry.clipId,
+    label: entry.label,
+    aliases: entry.aliases,
+    defId: entry.aliases?.[0],
+    defPath: undefined as string | undefined,
+    category: entry.category,
     catIcon: catObj?.icon,
-    catLabel: catObj?.label,
-    duration,
-    isPose: duration !== undefined && duration <= 0.15,
-    filename,
-    searchIndex,
+    catLabel: entry.categoryLabel,
+    duration: entry.duration,
+    isPose: false,
+    filename: entry.clipId,
+    searchIndex: entry.searchIndex,
   };
 });
 
 export function getFilteredAnimOptions(search: string, categories: string[], sortByDuration = false) {
   const q = normalizeSearchStr(search).trim();
   const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const activeCategories = categories.filter(c => VALID_CATEGORY_KEYS.has(c));
   const filtered = ENHANCED_ANIM_OPTIONS.filter(a => {
-    if (categories.length > 0 && !categories.includes(a.category) && !a.sources.some(source => categories.includes(source))) return false;
+    if (activeCategories.length > 0 && !activeCategories.includes(a.category)) return false;
     if (tokens.length === 0) return true;
     return tokens.every(token => a.searchIndex.includes(token));
   });
@@ -129,14 +78,11 @@ export function getFilteredAnimOptions(search: string, categories: string[], sor
 
 const CATEGORY_COUNTS = ENHANCED_ANIM_OPTIONS.reduce<Record<string, number>>((acc, a) => {
   acc[a.category] = (acc[a.category] || 0) + 1;
-  for (const source of a.sources) acc[source] = (acc[source] || 0) + 1;
   return acc;
 }, {});
 
 export interface CharacterAnimSelectorProps {
-  /** Identifiant de l'animation active en kebab-case strict */
   activeAnimValue?: string;
-  /** Callback de sélection d'animation */
   onSelectAnim: (animValue: string, keepOpen?: boolean) => void;
   maxHeight?: string | number;
   listMaxHeight?: string | number;
@@ -147,7 +93,7 @@ export interface CharacterAnimSelectorProps {
 }
 
 export function CharacterAnimSelector({
-  activeAnimValue = 'idle',
+  activeAnimValue = 'idle_standing',
   onSelectAnim,
   maxHeight = '70vh',
   listMaxHeight = '50vh',
@@ -160,7 +106,11 @@ export function CharacterAnimSelector({
   const isMobile = isMobileProp !== undefined ? isMobileProp : isMobileHook;
 
   const animSearch = useAnimPreviewStore(state => state.animSearch);
-  const selectedCategories = useAnimPreviewStore(state => state.selectedCategories);
+  const rawSelectedCategories = useAnimPreviewStore(state => state.selectedCategories);
+  const selectedCategories = useMemo(
+    () => rawSelectedCategories.filter(c => VALID_CATEGORY_KEYS.has(c)),
+    [rawSelectedCategories]
+  );
   const sortByDuration = useAnimPreviewStore(state => state.sortByDuration);
   const setAnimSearch = useAnimPreviewStore(state => state.setAnimSearch);
   const setSelectedCategories = useAnimPreviewStore(state => state.setSelectedCategories);
@@ -172,14 +122,6 @@ export function CharacterAnimSelector({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const animsContainerRef = useRef<HTMLDivElement>(null);
 
-  const updateSearch = (val: string) => {
-    setAnimSearch(val);
-  };
-
-  const updateCategories = (cats: string[]) => {
-    setSelectedCategories(cats);
-  };
-
   const handleSelect = (val: string) => {
     resetAppIdle();
     onSelectAnim(val);
@@ -187,13 +129,11 @@ export function CharacterAnimSelector({
 
   const handleCopy = (val: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    const path = getAnimationDef(val)?.path || val;
-    navigator.clipboard.writeText(path.split('/').pop() || path);
+    navigator.clipboard.writeText(val);
     setCopiedAnim(val);
     setTimeout(() => setCopiedAnim(null), 2000);
   };
 
-  // Fermeture du dropdown lors d'un clic extérieur
   useEffect(() => {
     if (!categoryDropdownOpen) return;
     const onClick = (e: MouseEvent) => {
@@ -205,7 +145,6 @@ export function CharacterAnimSelector({
     return () => document.removeEventListener('mousedown', onClick);
   }, [categoryDropdownOpen]);
 
-  // Focus automatique et sélection complète du texte pour saisie/écrasement direct
   useEffect(() => {
     if (autoFocus && searchInputRef.current) {
       searchInputRef.current.focus();
@@ -213,7 +152,6 @@ export function CharacterAnimSelector({
     }
   }, [autoFocus]);
 
-  // Échap pour fermer
   useEffect(() => {
     if (!onClose) return;
     const onKey = (e: KeyboardEvent) => {
@@ -226,29 +164,34 @@ export function CharacterAnimSelector({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Défilement automatique vers l'élément sélectionné
   useEffect(() => {
     if (activeAnimValue && animsContainerRef.current) {
       animsContainerRef.current.querySelector('.active-anim-item')?.scrollIntoView({ block: 'nearest' });
     }
   }, [activeAnimValue]);
 
-  const filteredAnims = useMemo(() => {
-    return getFilteredAnimOptions(animSearch, selectedCategories, sortByDuration);
-  }, [animSearch, selectedCategories, sortByDuration]);
+  const filteredAnims = useMemo(
+    () => getFilteredAnimOptions(animSearch, selectedCategories, sortByDuration),
+    [animSearch, selectedCategories, sortByDuration]
+  );
+
+  const activeEntry = useMemo(() => findAppAnimation(activeAnimValue), [activeAnimValue]);
 
   const selectNextAnim = (dir: 1 | -1) => {
     resetAppIdle();
     if (!filteredAnims.length) return;
-    const idx = filteredAnims.findIndex(a => a.value === activeAnimValue);
+    const targetVal = activeEntry?.clipId ?? activeAnimValue;
+    const idx = filteredAnims.findIndex(a => a.value === targetVal);
     const nextIdx = idx === -1 ? 0 : (idx + dir + filteredAnims.length) % filteredAnims.length;
     onSelectAnim(filteredAnims[nextIdx].value, true);
   };
 
   const playRandomAnim = () => {
     resetAppIdle();
-    const pool = filteredAnims.filter(a => a.value !== 'idle');
-    if (pool.length) handleSelect(pool[Math.floor(Math.random() * pool.length)].value);
+    const targetVal = activeEntry?.clipId ?? activeAnimValue;
+    const pool = filteredAnims.filter(a => a.value !== targetVal);
+    const list = pool.length ? pool : filteredAnims;
+    if (list.length) handleSelect(list[Math.floor(Math.random() * list.length)].value);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -267,7 +210,6 @@ export function CharacterAnimSelector({
       tabIndex={0}
       onKeyDown={handleKeyDown}
     >
-      {/* En-tête */}
       {(title || onClose) && (
         <div className="d-flex flex-shrink-0 align-items-center justify-content-between p-2 border-bottom">
           {title && <span className="fw-semibold small text-truncate"><i className="bi bi-film text-primary" aria-hidden="true" /> {title}</span>}
@@ -283,9 +225,7 @@ export function CharacterAnimSelector({
         </div>
       )}
 
-      {/* Contrôles et filtres */}
       <div className="p-2 border-bottom flex-shrink-0">
-        {/* Recherche + Bouton Aléatoire */}
         <div className="input-group input-group-sm mb-1.5">
           <span className="input-group-text bg-light text-muted border-end-0"><i className="bi bi-search" aria-hidden="true" /></span>
           <input
@@ -294,13 +234,13 @@ export function CharacterAnimSelector({
             className="form-control border-start-0 ps-0"
             placeholder="Filtrer texte ou flèches..."
             value={animSearch}
-            onChange={e => updateSearch(e.target.value)}
+            onChange={e => setAnimSearch(e.target.value)}
             onFocus={e => e.currentTarget.select()}
             onKeyDown={handleKeyDown}
             style={{ fontSize: isMobile ? '13px' : '11px' }}
           />
           {animSearch && (
-            <button className="btn btn-outline-secondary border-start-0" type="button" onClick={() => updateSearch('')} aria-label="Effacer la recherche" style={{ fontSize: '10px' }}>
+            <button className="btn btn-outline-secondary border-start-0" type="button" onClick={() => setAnimSearch('')} aria-label="Effacer la recherche" style={{ fontSize: '10px' }}>
               <i className="bi bi-x-lg" aria-hidden="true" />
             </button>
           )}
@@ -315,7 +255,6 @@ export function CharacterAnimSelector({
           </button>
         </div>
 
-        {/* Filtre de catégories */}
         <div className="mb-1.5">
           <div className="btn-group btn-group-sm w-100" role="group" aria-label="Filtres de catégories">
             <button
@@ -341,7 +280,7 @@ export function CharacterAnimSelector({
                 type="button"
                 className="btn btn-primary px-2 flex-shrink-0"
                 style={{ fontSize: '10px' }}
-                onClick={() => updateCategories([])}
+                onClick={() => setSelectedCategories([])}
                 title="Réinitialiser toutes les catégories"
                 aria-label="Tout désélectionner"
               >
@@ -376,7 +315,7 @@ export function CharacterAnimSelector({
               type="button"
               className="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
               style={{ fontSize: '10.5px' }}
-              onClick={() => updateCategories(ANIM_CATEGORIES.map(c => c.key))}
+              onClick={() => setSelectedCategories(ANIM_CATEGORIES.map(c => c.key))}
             >
               <i className="bi bi-check-all" aria-hidden="true" /> Tout cocher
             </button>
@@ -384,7 +323,7 @@ export function CharacterAnimSelector({
               type="button"
               className="btn btn-link btn-sm p-0 text-decoration-none text-secondary fw-semibold"
               style={{ fontSize: '10.5px' }}
-              onClick={() => updateCategories([])}
+              onClick={() => setSelectedCategories([])}
             >
               <i className="bi bi-x-lg" aria-hidden="true" /> Tout décocher
             </button>
@@ -406,7 +345,7 @@ export function CharacterAnimSelector({
                       type="checkbox"
                       className="form-check-input mt-0 me-1.5"
                       checked={isChecked}
-                      onChange={() => updateCategories(
+                      onChange={() => setSelectedCategories(
                         isChecked ? selectedCategories.filter(k => k !== cat.key) : [...selectedCategories, cat.key]
                       )}
                     />
@@ -422,7 +361,6 @@ export function CharacterAnimSelector({
         </div>
       )}
 
-      {/* Liste des animations */}
       <div ref={animsContainerRef} className={categoryDropdownOpen ? 'd-none' : 'overflow-auto flex-grow-1'} style={{ maxHeight: listMaxHeight, minHeight: 0, position: 'relative', scrollBehavior: 'smooth' }}>
         {filteredAnims.length === 0 ? (
           <div className="p-3 text-center text-muted small">
@@ -430,7 +368,7 @@ export function CharacterAnimSelector({
           </div>
         ) : (
           filteredAnims.map(anim => {
-            const isActive = activeAnimValue === anim.value || anim.defId === activeAnimValue || anim.defPath === activeAnimValue;
+            const isActive = (activeEntry?.clipId ?? activeAnimValue) === anim.value || anim.aliases?.includes(activeAnimValue);
 
             return (
               <div
@@ -441,31 +379,23 @@ export function CharacterAnimSelector({
                 style={{ fontSize: isMobile ? '13px' : '11px', cursor: 'pointer', transition: 'all 0.15s ease' }}
                 onClick={() => handleSelect(anim.value)}
               >
-                <div className="d-flex align-items-center flex-wrap flex-grow-1 gap-1 me-2">
-                  {isActive && <i className="bi bi-play-fill" aria-hidden="true" />}
-                  <span className="text-wrap text-break" title={anim.label}>{anim.label}</span>
-                  {sortByDuration && anim.duration !== undefined && (
-                    <span className="badge bg-light text-dark flex-shrink-0">
-                      <i className="bi bi-stopwatch" aria-hidden="true" /> {anim.duration.toFixed(1)}s
-                    </span>
-                  )}
-                  {anim.catIcon && (
-                    <span
-                      className={`badge ${isActive ? 'bg-white bg-opacity-25 text-white' : 'bg-secondary-subtle text-secondary-emphasis'} ms-1 fw-normal`}
-                      style={{ fontSize: '8px', letterSpacing: '0.02em', flexShrink: 0 }}
-                      title={`Catégorie: ${anim.catLabel}`}
-                    >
-                      <i className={`bi ${anim.catIcon}`} aria-hidden="true" />
-                    </span>
-                  )}
-                  {anim.isPose && (
-                    <span
-                      className={`badge ${isActive ? 'bg-light text-danger' : 'bg-warning text-dark'} ms-1 fw-normal`}
-                      style={{ fontSize: '8px', letterSpacing: '0.02em', flexShrink: 0 }}
-                    >
-                      POSE 10s
-                    </span>
-                  )}
+                <div className="d-flex flex-column flex-grow-1 overflow-hidden me-2">
+                  <div className="d-flex align-items-center flex-wrap gap-1">
+                    {isActive && <i className="bi bi-play-fill" aria-hidden="true" />}
+                    <span className="text-wrap text-break" title={anim.label}>{anim.label}</span>
+                    {anim.catIcon && (
+                      <span
+                        className={`badge ${isActive ? 'bg-white bg-opacity-25 text-white' : 'bg-secondary-subtle text-secondary-emphasis'} ms-1 fw-normal`}
+                        style={{ fontSize: '8px', letterSpacing: '0.02em', flexShrink: 0 }}
+                        title={`Catégorie: ${anim.catLabel}`}
+                      >
+                        <i className={`bi ${anim.catIcon}`} aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                  <code className={`text-truncate ${isActive ? 'text-white-50' : 'text-muted'}`} style={{ fontSize: '10px' }}>
+                    {anim.value}
+                  </code>
                 </div>
 
                 <button
@@ -473,7 +403,7 @@ export function CharacterAnimSelector({
                   className={`btn btn-sm ${isActive ? 'btn-light text-danger border-0' : 'btn-outline-secondary border-0'} p-1 shrink-0`}
                   style={{ fontSize: '10px', lineHeight: 1 }}
                   onClick={(e) => handleCopy(anim.value, e)}
-                  title={`Copier "${anim.filename}"`}
+                  title={`Copier "${anim.value}"`}
                 >
                   <i className={`bi ${copiedAnim === anim.value ? 'bi-check-lg' : 'bi-clipboard'}`} aria-hidden="true" />
                 </button>

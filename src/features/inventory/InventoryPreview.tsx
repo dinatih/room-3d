@@ -23,6 +23,7 @@ import { GroundPoint } from '@features/scene/character/GroundPoint';
 import { SkeletonHierarchyPanel } from '@features/scene/utils/SkeletonHierarchyPanel';
 import type { SkeletonGroup } from '@features/scene/utils/skeletonTypes';
 import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
+import { findAppAnimation } from './appAnimationsCatalog';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
 import { ALL_LARA_CHARACTERS, CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
@@ -629,6 +630,7 @@ export function InventoryPreview({
 
   const animalAnimOptions = useMemo(() => {
     if (!item?.id) return undefined;
+    if (item.id === 'unitree-h2') return WALKER_ANIM_OPTIONS;
     if (['ushiro', 'shiba-inu'].includes(item.id)) return USHIRO_SIMS4_ANIM_OPTIONS;
     if (item.id === 'black-hornet-drone' || item.id === 'ring-drone-cam') return [
       { value: 'Drone_Hover', label: 'Vol stationnaire' },
@@ -640,10 +642,13 @@ export function InventoryPreview({
   }, [item?.id]);
 
   const currentTargetId = resolveAnimationId(actionStates.characterAnim || 'idle');
+  const currentAppAnim = isHumanCharacter && item?.id !== 'unitree-h2'
+    ? findAppAnimation(actionStates.characterAnim || 'idle')
+    : undefined;
   const currentAnimOpt = isHumanCharacter ? WALKER_ANIM_OPTIONS.find(a => a.value === currentTargetId || a.value === actionStates.characterAnim) : null;
   const currentAnimLabel = actionStates.characterAnim === 't-pose'
     ? 'T-Pose'
-    : (currentAnimOpt ? currentAnimOpt.label : (actionStates.characterAnim || 'Idle'));
+    : (currentAppAnim?.label ?? (currentAnimOpt ? currentAnimOpt.label : (actionStates.characterAnim || 'Idle')));
 
   // Raccourcis clavier dans la preview 3D :
   // 'K' pour afficher / masquer le squelette

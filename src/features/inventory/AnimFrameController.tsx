@@ -17,6 +17,7 @@ import {
 } from '@features/scene/animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '@features/scene/animations/animationRegistry';
 import { CharacterAnimSelector, ANIM_CATEGORIES, getAnimCategory, getFilteredAnimOptions } from '@features/scene/CharacterAnimSelector';
+import { findAppAnimation } from './appAnimationsCatalog';
 import { DuoAnimSelector } from '@features/scene/DuoAnimSelector';
 import { DuoPartnerSelector } from '@features/scene/DuoPartnerSelector';
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
@@ -370,7 +371,7 @@ export function AnimFrameController({
   const cycleFilteredAnim = useCallback((direction: 'next' | 'prev') => {
     if (!filteredAnims.length) return;
     const currentVal = activeAnimValue;
-    const targetId = resolveAnimationId(currentVal);
+    const targetId = findAppAnimation(currentVal)?.clipId ?? resolveAnimationId(currentVal);
     const currIdx = filteredAnims.findIndex(a => a.value === targetId || a.value === currentVal);
     let nextIdx = 0;
     if (currIdx === -1) {
@@ -410,7 +411,7 @@ export function AnimFrameController({
   const handleRandomAnim = useCallback(() => {
     if (!filteredAnims.length) return;
     const currentVal = activeAnimValue;
-    const targetId = resolveAnimationId(currentVal);
+    const targetId = findAppAnimation(currentVal)?.clipId ?? resolveAnimationId(currentVal);
     let pool = filteredAnims.filter(a => a.value !== targetId && a.value !== currentVal);
     if (!pool.length) pool = filteredAnims;
     const randomIndex = Math.floor(Math.random() * pool.length);
@@ -545,9 +546,11 @@ export function AnimFrameController({
     const alignSelector = () => {
       const buttonRect = badge.getBoundingClientRect();
       const controllerRect = controller.getBoundingClientRect();
+      const paneTop = badge.closest('.inventory-pane-detail')?.getBoundingClientRect().top ?? 12;
+      const availableAbove = Math.max(180, buttonRect.top - paneTop - 8);
       const buttonLeft = buttonRect.left - controllerRect.left - controller.clientLeft;
       setSelectorPosition({
-        maxHeight: `min(70vh, ${Math.max(0, buttonRect.top)}px)`,
+        maxHeight: `min(65vh, ${Math.round(availableAbove)}px)`,
         left: Math.max(0, Math.min(buttonLeft, controller.clientWidth - selector.offsetWidth)),
         bottom: controller.clientHeight - (buttonRect.top - controllerRect.top - controller.clientTop),
       });
@@ -702,7 +705,7 @@ export function AnimFrameController({
       {showAnimSelector && (
         <div
           ref={selectorRef}
-          className="view-control-bar__character-popover view-control-bar__animation-popover glass-card rounded-2 border shadow-lg d-flex flex-column"
+          className="view-control-bar__character-popover view-control-bar__animation-popover bg-white rounded-2 border shadow-lg d-flex flex-column"
           style={{
             position: 'absolute',
             ...selectorPosition,
