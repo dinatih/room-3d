@@ -13,7 +13,6 @@ import { getAnimationDef } from '../scene/animations/animationResolver';
 import {
   CHARACTERS,
   LARA_ASTRA,
-  LARA_GEMINI_4_NEON_XHIGHT_MKA,
   STYLIZED_LARA_CHARACTERS,
   findCharacter,
   type CharacterConfig,
@@ -443,13 +442,13 @@ function StudioCardBody({
                       previewPlayback={playback}
                       previewOutfit={outfit}
                       previewHaircut={
-                        partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                        partnerModel.id === LARA_ASTRA.id
                           ? 'hair_lara_native'
                           : 'original'
                       }
                       previewHairColor="naturel"
                       useNativeHead={
-                        partnerModel.id === LARA_ASTRA.id || partnerModel.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                        partnerModel.id === LARA_ASTRA.id
                       }
                       previewPosition={actor.position}
                       previewRotationY={actor.yaw}
@@ -1032,16 +1031,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   }, [activeStylizedLara.id]);
 
   const renderRealVariant = (
-    selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'lucia' | 'native' | 'mannequin' | 'astra' | 'gemini' | CharacterConfig
+    selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'lucia' | 'native' | 'mannequin' | 'astra' | CharacterConfig
   ) => {
     const dynamicChar = typeof selection === 'object' && 'path' in selection ? selection : undefined;
     const studioSkin = selection === 'native' || selection === 'mannequin' ? selection : undefined;
     const studioModel = dynamicChar
       ?? (selection === 'astra' ? LARA_ASTRA
-        : selection === 'gemini' ? LARA_GEMINI_4_NEON_XHIGHT_MKA
         : studioSkin ? CHARACTERS.find(model => model.id === studioSkin)!
         : undefined);
-    const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra' || selection === 'gemini';
+    const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra';
     const dynamicPartnerAt = (index: number) => dynamicChar
       ? STYLIZED_LARA_CHARACTERS[(STYLIZED_LARA_CHARACTERS.findIndex((c) => c.id === dynamicChar.id) + 1 + index) % STYLIZED_LARA_CHARACTERS.length]
       : undefined;
@@ -1051,7 +1049,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
           ? `${dynamicChar.emoji} ${dynamicChar.name} × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
           : `${dynamicChar.emoji} ${dynamicChar.name} · auRig`)
       : selection === 'astra' ? 'Lara GPT · auRig'
-      : selection === 'gemini' ? 'Lara Gemini · auRig'
       : selection === 'native' ? 'Lara Native · auRig'
       : 'Mannequin Studio · auRig';
     const isLara = selection === 'lara';
@@ -1706,7 +1703,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             {renderRealVariant('native')}
             {renderRealVariant('mannequin')}
             {renderRealVariant('astra')}
-            {renderRealVariant('gemini')}
             {activeStylizedLara && renderRealVariant(activeStylizedLara)}
 
             <ComparisonCard
@@ -1731,12 +1727,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 playback={projectPlayback}
                 wireframe={wireframe}
                 haircut={
-                  projectChar.id === LARA_ASTRA.id || projectChar.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                  projectChar.id === LARA_ASTRA.id
                     ? 'hair_lara_native'
                     : 'original'
                 }
                 useNativeHead={
-                  projectChar.id === LARA_ASTRA.id || projectChar.id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id
+                  projectChar.id === LARA_ASTRA.id
                 }
                 partnerModel={duoPartnerChar}
                 partners={simsPartners}

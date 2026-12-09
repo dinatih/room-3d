@@ -41,7 +41,6 @@ it('limite l’abaissement claviculaire excessif sur les rigs externes et report
   const targets = [
     'characters/xbot/Xbot_official.glb',
     'characters/lara/lara-GPT-6.2-Astra xhigh.glb',
-    'characters/lara/lara-gemini-4-neon-xhight-mka.glb',
     'characters/david/david.glb',
   ];
 

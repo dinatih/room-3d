@@ -1,6 +1,6 @@
 /**
  * CharacterNativeHeadSwap.tsx — Remplace à la volée la tête d'un modèle MakeHuman
- * (Astra ou Gemini) par la tête complète de Lara Native
+ * (Astra) par la tête complète de Lara Native
  * (visage, yeux, cornée, cils, haut du cou / occiput), skinnée sur les os Neck/Head du rig cible.
  */
 import { useLayoutEffect } from 'react';

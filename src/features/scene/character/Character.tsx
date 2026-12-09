@@ -33,7 +33,7 @@ export function Character({
   previewPosition, previewRotationY = 0, instanceId,
   isAnimationMaster = false, externallyPosed = false,
 }: CharacterProps) {
-  const isMakeHumanLara = id === LARA_ASTRA.id || id === 'lara-gemini-4-neon-xhight-mka';
+  const isMakeHumanLara = id === LARA_ASTRA.id;
   const canWearLaraClothing = isLara || isMakeHumanLara;
   const haircut = isMakeHumanLara && (!previewHaircut || previewHaircut === 'original')
     ? 'hair_lara_native' : previewHaircut ?? (variant === 'helena' ? 'hair_111' : 'original');

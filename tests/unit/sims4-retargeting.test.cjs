@@ -63,7 +63,6 @@ it('transfère les paumes et les trois phalanges auRig aux modèles Studio', asy
     'characters/lara/lara_native.glb',
     'characters/mannequin/mannequin.glb',
     'characters/lara/lara-GPT-6.2-Astra xhigh.glb',
-    'characters/lara/lara-gemini-4-neon-xhight-mka.glb',
   ]) {
     const { scene } = await loadGlb(path);
     root.add(scene);
@@ -115,7 +114,6 @@ it('retargete les animations Sims 4 sur le Sim standard, Lara Native, Xbot, Make
     { path: 'models/sims4_real_sim.glb', minTracks: 45 },
     { path: 'characters/lara/lara_native.glb', minTracks: 20 },
     { path: 'characters/xbot/Xbot_official.glb', minTracks: 45 },
-    { path: 'characters/lara/lara-gemini-4-neon-xhight-mka.glb', minTracks: 45 },
     { path: 'characters/david/david.glb', minTracks: 45 },
   ];
 
@@ -327,7 +325,7 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
       const sourceMixer = new THREE.AnimationMixer(source.scene);
       sourceMixer.clipAction(aurig.animations[0]).play();
 
-      for (const model of ['lara_native', 'lara-GPT-6.2-Astra xhigh', 'lara-gemini-4-neon-xhight-mka']) {
+      for (const model of ['lara_native', 'lara-GPT-6.2-Astra xhigh']) {
         const { scene } = await loadGlb(`characters/lara/${model}.glb`);
         scene.scale.setScalar(100);
         prepRig(scene);
@@ -355,19 +353,19 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
 });
 
 it('retargete les 6 twist bones (Sims 4 explicites + swing-twist procedural Mixamo) et les expressions faciales Sims 4 avec parite Worker', async () => {
-  // 1. Sims 4 explicit twist tracks on canonical 73-bone lara-gemini-4-neon-xhight-mka
-  const g4nGltf = await loadGlb('characters/lara/lara-gemini-4-neon-xhight-mka.glb');
-  const g4n = g4nGltf.scene;
-  prepRig(g4n);
+  // 1. Sims 4 explicit twist tracks on Sims 4 Sim with 6 twist bones
+  const twistRigGltf = await loadGlb('models/sims4_real_sim.glb');
+  const twistRig = twistRigGltf.scene;
+  prepRig(twistRig);
 
   const robotGltf = await loadGlb('animations/sims4/sims4-dance-robot.glb');
-  const g4nMain = retargetClip(robotGltf.animations[0], g4n, robotGltf.scene);
-  const g4nWorker = retargetClip(
+  const twistMain = retargetClip(robotGltf.animations[0], twistRig, robotGltf.scene);
+  const twistWorker = retargetClip(
     robotGltf.animations[0],
-    restoreAnimationRig(captureAnimationRig(g4n)),
+    restoreAnimationRig(captureAnimationRig(twistRig)),
     restoreAnimationRig(captureAnimationRig(robotGltf.scene)),
   );
-  assert.equal(g4nWorker.tracks.length, g4nMain.tracks.length, 'twist worker track count parity');
+  assert.equal(twistWorker.tracks.length, twistMain.tracks.length, 'twist worker track count parity');
 
   const twistBases = [
     'LeftArmTwist', 'RightArmTwist',
@@ -375,17 +373,17 @@ it('retargete les 6 twist bones (Sims 4 explicites + swing-twist procedural Mixa
     'LeftUpLegTwist', 'RightUpLegTwist',
   ];
   for (const base of twistBases) {
-    const bName = resolveTargetBoneName(g4n, base);
-    assert.ok(bName, `Missing twist bone ${base} on lara-gemini-4-neon-xhight-mka`);
-    const mTr = g4nMain.tracks.find(t => t.name === `${bName}.quaternion`);
-    const wTr = g4nWorker.tracks.find(t => t.name === `${bName}.quaternion`);
+    const bName = resolveTargetBoneName(twistRig, base);
+    assert.ok(bName, `Missing twist bone ${base} on models/sims4_real_sim.glb`);
+    const mTr = twistMain.tracks.find(t => t.name === `${bName}.quaternion`);
+    const wTr = twistWorker.tracks.find(t => t.name === `${bName}.quaternion`);
     assert.ok(mTr && wTr, `Missing retargeted twist track ${bName}.quaternion`);
     assert.deepEqual([...wTr.values], [...mTr.values], `Worker parity on twist bone ${base}`);
   }
   // Verify LeftForeArmTwist actually twists non-trivially during dance-robot
-  const lFaTwistName = resolveTargetBoneName(g4n, 'LeftForeArmTwist');
-  const lFaBone = g4n.getObjectByName(lFaTwistName);
-  const lFaTrack = g4nMain.tracks.find(t => t.name === `${lFaTwistName}.quaternion`);
+  const lFaTwistName = resolveTargetBoneName(twistRig, 'LeftForeArmTwist');
+  const lFaBone = twistRig.getObjectByName(lFaTwistName);
+  const lFaTrack = twistMain.tracks.find(t => t.name === `${lFaTwistName}.quaternion`);
   let maxTwistAngleDeg = 0;
   for (let i = 0; i < lFaTrack.times.length; i++) {
     const q = new THREE.Quaternion(lFaTrack.values[4 * i], lFaTrack.values[4 * i + 1], lFaTrack.values[4 * i + 2], lFaTrack.values[4 * i + 3]);
@@ -397,15 +395,15 @@ it('retargete les 6 twist bones (Sims 4 explicites + swing-twist procedural Mixa
   // 2. Procedural swing-twist fallback when source clip has NO twist tracks (synthetic Mixamo-style hand pronation)
   const strippedTracks = robotGltf.animations[0].tracks.filter(t => !/Twist/i.test(t.name));
   const strippedClip = new THREE.AnimationClip('mixamo-no-twist', robotGltf.animations[0].duration, strippedTracks);
-  const procMain = retargetClip(strippedClip, g4n, robotGltf.scene);
+  const procMain = retargetClip(strippedClip, twistRig, robotGltf.scene);
   const procWorker = retargetClip(
     strippedClip,
-    restoreAnimationRig(captureAnimationRig(g4n)),
+    restoreAnimationRig(captureAnimationRig(twistRig)),
     restoreAnimationRig(captureAnimationRig(robotGltf.scene)),
   );
   assert.equal(procWorker.tracks.length, procMain.tracks.length, 'procedural twist worker parity');
   for (const base of twistBases) {
-    const bName = resolveTargetBoneName(g4n, base);
+    const bName = resolveTargetBoneName(twistRig, base);
     const mTr = procMain.tracks.find(t => t.name === `${bName}.quaternion`);
     const wTr = procWorker.tracks.find(t => t.name === `${bName}.quaternion`);
     assert.ok(mTr && wTr, `Procedural twist fallback missing ${bName}.quaternion`);

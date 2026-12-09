@@ -20,7 +20,6 @@ export interface CharacterConfig {
 export const UNITREE_H2: CharacterConfig = { id: 'unitree-h2', name: 'Unitree H2', emoji: '🤖', color: '#ef4444', path: 'items/unitree-h2/unitree-h2.glb', pos: [120, 0, -520], rot: 0, height: 183.23, isLara: false, isRobot: true };
 const astraName = 'lara-GPT-6.2-Astra xhigh';
 export const LARA_ASTRA: CharacterConfig = { id: astraName, name: astraName, emoji: '🧍‍♀️', color: '#be8c70', path: `characters/lara/${astraName}.glb`, pos: [0, 0, 0], rot: 0, height: 173.4, isLara: false };
-export const LARA_GEMINI_4_NEON_XHIGHT_MKA: CharacterConfig = { id: 'lara-gemini-4-neon-xhight-mka', name: 'lara-gemini-4-neon-xhight-mka', emoji: '🧍‍♀️', color: '#d49a79', path: 'characters/lara/lara-gemini-4-neon-xhight-mka.glb', pos: [0, 0, 0], rot: 0, height: 173.4, isLara: false };
 
 export const SIMS4_STANDARD: CharacterConfig = {
   id: 'sims4-standard', name: 'Sims 4 Standard', emoji: '💎', color: '#22c55e',
@@ -54,7 +53,6 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'mannequin', name: 'Mannequin',             emoji: '🧍', color: '#888888', path: 'characters/mannequin/mannequin.glb', pos: [0, 0, 0], rot: 0, variant: 'native', height: 181.0, isLara: false },
   SIMS4_STANDARD,
   LARA_ASTRA,
-  LARA_GEMINI_4_NEON_XHIGHT_MKA,
   { id: 'alex',      name: 'Alex',                  emoji: '🧢', color: '#4a90e2', path: 'characters/alex/alex.glb',           pos: [0, 0, 0], rot: 0, variant: 'native', height: 177.7, isLara: false },
   { id: 'david',     name: 'David',                 emoji: '👔', color: '#357abd', path: 'characters/david/david.glb',         pos: [0, 0, 0], rot: 0, variant: 'native', height: 176.7, isLara: false },
   { id: 'james',             name: 'James',                 emoji: '🧑', color: '#e74c3c', path: 'characters/james/james.glb',                         pos: [0, 0, 0], rot: 0, variant: 'native', height: 182.0, isLara: false },
@@ -72,11 +70,10 @@ export const ALL_LARA_CHARACTERS: readonly CharacterConfig[] = [
   CHARACTERS[0],
   ...STYLIZED_LARA_CHARACTERS,
   LARA_ASTRA,
-  LARA_GEMINI_4_NEON_XHIGHT_MKA,
 ];
 
 export function isMakeHumanLaraId(id: string): boolean {
-  return id === LARA_ASTRA.id || id === LARA_GEMINI_4_NEON_XHIGHT_MKA.id;
+  return id === LARA_ASTRA.id;
 }
 
 /** Retourne le label complet d'un NPC : "emoji nom" (utile dans les UI pour éviter les noms en dur) */
@@ -250,7 +247,6 @@ export const REDMAN_EXTRA_IDS = ['alex', 'david', 'james', 'lewis'] as const;
 export const ANATOMICAL_EXTRA_IDS = [
   'mannequin',
   LARA_ASTRA.id,
-  'lara-gemini-4-neon-xhight-mka',
   'skeleton',
   'curious_skeleton'
 ] as const;
