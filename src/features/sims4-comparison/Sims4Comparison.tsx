@@ -31,6 +31,8 @@ import { listSims4DuoLoops, type Sims4DuoLoop } from './sims4Duos';
 import { Sims4DuoPicker } from './Sims4DuoPicker';
 import { makeSims4BedSurface, Sims4BedSupport, type Sims4BedSurface } from './Sims4BedSupport';
 import { useSims4Catalog } from './useSims4Catalog';
+import { Sims4FavoriteButton } from './Sims4FavoriteButton';
+import { useSims4Favorites } from './sims4Favorites';
 import {
   SIMS4_DEFAULT_DISTANCE,
   SIMS4_DEFAULT_TARGET,
@@ -484,6 +486,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
 
   const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
+  const [presetFavoritesOnly, setPresetFavoritesOnly] = useState(false);
+  const { favorites, toggleFavorite } = useSims4Favorites();
   const [simsAnim, setSimsAnim] = useState(duoPage ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
@@ -519,6 +523,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   );
   const importedClips = useMemo(() => imported.loops.map(loop => loop.x), [imported.loops]);
   const activeClipKey = catalogClip ? sims4CatalogClipKey(catalogClip) : simsAnim;
+  const isCurrentFavorite = favorites.has(activeClipKey);
   const selectedLoop = (duoPage ? allDuoLoops : imported.loops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
@@ -589,8 +594,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   }, [meta, loadedInfo]);
 
   const filteredClips = useMemo(
-    () => (categoryFilter === 'all' ? allClips : allClips.filter((c) => c.category === categoryFilter)),
-    [allClips, categoryFilter]
+    () =>
+      allClips.filter(
+        (c) =>
+          (categoryFilter === 'all' || c.category === categoryFilter) &&
+          (!presetFavoritesOnly || favorites.has(c.name))
+      ),
+    [allClips, categoryFilter, presetFavoritesOnly, favorites]
+  );
+
+  const presetFavoriteCount = useMemo(
+    () => allClips.reduce((count, clip) => count + (favorites.has(clip.name) ? 1 : 0), 0),
+    [allClips, favorites]
   );
 
   const activeClipMeta = useMemo(
@@ -1241,7 +1256,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                         onClick={() => {
                           setCategoryFilter(cat);
                           if (cat !== 'all') {
-                            const firstInCat = allClips.find((c) => c.category === cat);
+                            const firstInCat = allClips.find((c) => c.category === cat && (!presetFavoritesOnly || favorites.has(c.name)));
                             if (firstInCat) handleSelectSimsAnim(firstInCat.name);
                           }
                         }}
@@ -1249,6 +1264,28 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                         {SIMS4_CATEGORY_LABELS[cat]}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${presetFavoritesOnly ? 'btn-warning text-dark' : 'btn-outline-secondary'}`}
+                      aria-pressed={presetFavoritesOnly}
+                      onClick={() => {
+                        const next = !presetFavoritesOnly;
+                        setPresetFavoritesOnly(next);
+                        if (next) {
+                          const firstFav = allClips.find(
+                            (c) => (categoryFilter === 'all' || c.category === categoryFilter) && favorites.has(c.name)
+                          );
+                          if (firstFav) handleSelectSimsAnim(firstFav.name);
+                        }
+                      }}
+                      title="Afficher uniquement les animations favorites"
+                    >
+                      <i
+                        className={`bi ${presetFavoritesOnly ? 'bi-star-fill' : 'bi-star text-warning'} me-1`}
+                        aria-hidden="true"
+                      />
+                      Favoris ({presetFavoriteCount})
+                    </button>
                   </div>
                   <div className="input-group input-group-sm">
                     <button
@@ -1262,12 +1299,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                     <select
                       aria-label="Animation Sims 4"
                       className="form-select form-select-sm"
-                      value={simsAnim}
+                      value={filteredClips.some((c) => c.name === simsAnim) ? simsAnim : ''}
+                      disabled={filteredClips.length === 0}
                       onChange={(e) => handleSelectSimsAnim(e.target.value)}
                     >
+                      {filteredClips.length === 0 && (
+                        <option value="" disabled>
+                          Aucune animation favorite
+                        </option>
+                      )}
                       {filteredClips.map((c) => (
                         <option key={c.name} value={c.name}>
-                          {c.label} ({c.duration.toFixed(2)} s)
+                          {favorites.has(c.name) ? `★ ${c.label}` : c.label} ({c.duration.toFixed(2)} s)
                         </option>
                       ))}
                     </select>
@@ -1304,6 +1347,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 <div className="input-group input-group-sm">
                   <input id="sims4-current-clip" className="form-control font-monospace" readOnly
                     value={currentClipName} onFocus={event => event.currentTarget.select()} />
+                  <Sims4FavoriteButton
+                    active={isCurrentFavorite}
+                    onToggle={() => toggleFavorite(activeClipKey)}
+                  />
                   <button type="button" className="btn btn-outline-secondary" onClick={copyCurrentClip}>
                     {copyStatus?.clip === currentClipName && copyStatus.success ? 'Copié' : 'Copier'}
                   </button>

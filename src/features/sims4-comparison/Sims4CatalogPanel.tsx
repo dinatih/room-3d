@@ -9,6 +9,8 @@ import {
   type Sims4CatalogClip,
 } from './sims4Types';
 import { useSims4Catalog } from './useSims4Catalog';
+import { Sims4FavoriteButton } from './Sims4FavoriteButton';
+import { useSims4Favorites } from './sims4Favorites';
 
 const PAGE_SIZE = 60;
 const NO_IMPORTED_CLIPS: Sims4CatalogClip[] = [];
@@ -48,9 +50,16 @@ export function Sims4CatalogPanel({
   const [search, setSearch] = useState<string>('');
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
   const [onlyWithObject, setOnlyWithObject] = useState(false);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const { favorites, toggleFavorite } = useSims4Favorites();
   const [page, setPage] = useState<number>(0);
   const listRef = useRef<HTMLDivElement>(null);
-  const activeRowRef = useRef<HTMLButtonElement>(null);
+  const activeRowRef = useRef<HTMLDivElement>(null);
+
+  const favoriteCount = useMemo(
+    () => clips.reduce((count, clip) => count + (favorites.has(sims4CatalogClipKey(clip)) ? 1 : 0), 0),
+    [clips, favorites]
+  );
 
   const availableCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -59,12 +68,13 @@ export function Sims4CatalogPanel({
       if (source !== 'all' && c.source !== source) continue;
       if (hideShortPoses && c.ticks <= 5) continue;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
+      if (onlyFavorites && !favorites.has(sims4CatalogClipKey(c))) continue;
       counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip]);
+  }, [clips, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites]);
 
   const filtered = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -76,13 +86,14 @@ export function Sims4CatalogPanel({
           resolveSims4DuoPartnerClip(c.name, name => clipNames.has(name)) === c.name) return false;
       if (hideShortPoses && c.ticks <= 5) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
+      if (onlyFavorites && !favorites.has(sims4CatalogClipKey(c))) return false;
       if (tokens.length > 0) {
         const hay = sims4CatalogSearchText(c);
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       return true;
     });
-  }, [clips, clipNames, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, search]);
+  }, [clips, clipNames, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, search]);
 
   useEffect(() => {
     onFilteredClipsChange?.(filtered);
@@ -209,6 +220,25 @@ export function Sims4CatalogPanel({
               Avec objet 3D
             </label>
           )}
+          <label
+            className="form-check-label small d-inline-flex align-items-center gap-1"
+            title="Afficher uniquement les animations mises en favoris"
+          >
+            <input
+              type="checkbox"
+              className="form-check-input mt-0"
+              checked={onlyFavorites}
+              onChange={(e) => {
+                setOnlyFavorites(e.target.checked);
+                setPage(0);
+              }}
+            />
+            <i
+              className={`bi ${onlyFavorites ? 'bi-star-fill' : 'bi-star'} text-warning`}
+              aria-hidden="true"
+            />
+            Favoris ({favoriteCount})
+          </label>
         </div>
       </div>
 
@@ -269,37 +299,51 @@ export function Sims4CatalogPanel({
             const key = sims4CatalogClipKey(clip);
             const active = activeClipKey === key;
             const hasObj = hasObjectForClip ? hasObjectForClip(clip) : false;
+            const isFavorite = favorites.has(key);
+            const clipLabel = clip.displayName ?? clip.name;
             return (
-              <button
+              <div
                 key={key}
                 ref={active ? activeRowRef : null}
                 aria-current={active ? 'true' : undefined}
-                type="button"
-                className={`list-group-item list-group-item-action py-1 px-2 d-flex justify-content-between align-items-center gap-2 small ${
+                className={`list-group-item list-group-item-action p-0 d-flex align-items-stretch ${
                   active ? 'active' : ''
                 }`}
-                onClick={() => onSelectClip(clip)}
               >
-                <span className="font-monospace text-truncate" title={clip.displayName ?? clip.name}>
-                  {clip.displayName ?? clip.name}
-                </span>
-                <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
-                  {hasObj && (
-                    <span
-                      className={`badge ${active ? 'text-bg-success' : 'text-bg-info text-dark'}`}
-                      title="Objet 3D Sims 4 disponible"
-                    >
-                      3D
+                <Sims4FavoriteButton
+                  active={isFavorite}
+                  label={clipLabel}
+                  className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
+                    isFavorite ? 'text-warning' : active ? 'text-white-50' : 'text-secondary'
+                  }`}
+                  onToggle={() => toggleFavorite(key)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm border-0 rounded-0 py-1 pe-2 ps-1 d-flex justify-content-between align-items-center gap-2 flex-grow-1 overflow-hidden text-start text-reset"
+                  onClick={() => onSelectClip(clip)}
+                >
+                  <span className="font-monospace text-truncate" title={clipLabel}>
+                    {clipLabel}
+                  </span>
+                  <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+                    {hasObj && (
+                      <span
+                        className={`badge ${active ? 'text-bg-success' : 'text-bg-info text-dark'}`}
+                        title="Objet 3D Sims 4 disponible"
+                      >
+                        3D
+                      </span>
+                    )}
+                    <span className={`badge ${active ? 'text-bg-light text-dark' : 'text-bg-secondary'}`}>
+                      {clip.category}
                     </span>
-                  )}
-                  <span className={`badge ${active ? 'text-bg-light text-dark' : 'text-bg-secondary'}`}>
-                    {clip.category}
+                    <span className={`badge font-monospace ${active ? 'text-bg-warning text-dark' : 'text-bg-dark'}`}>
+                      {clip.duration.toFixed(2)} s
+                    </span>
                   </span>
-                  <span className={`badge font-monospace ${active ? 'text-bg-warning text-dark' : 'text-bg-dark'}`}>
-                    {clip.duration.toFixed(2)} s
-                  </span>
-                </span>
-              </button>
+                </button>
+              </div>
             );
           })
         )}
