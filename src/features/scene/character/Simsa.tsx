@@ -33,6 +33,7 @@ import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-compariso
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsActor, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
+import { resolveSmartObjectCommand } from './simsSmartObject';
 
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
@@ -276,7 +277,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     let seatedWeight = 0;
     const setRoute = (scenario: AgentInstruction[], toiletRoute = false) => {
       usingTable = scenario.some(step => isSimsTable(step.smartObjectId));
-      usingToilet = toiletRoute;
+      usingToilet = toiletRoute || scenario.some(step => step.smartObjectId === 'toilet');
       usingSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge');
       upright = uprightSupport(world, scenario, CENTIMETRES_PER_METRE);
       const distance = upright?.travel ?? (toiletRoute ? toiletTravel : usingSofa ? sofaTravel : usingTable ? tableTravel : travel);
@@ -353,7 +354,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const intermissions = { [ID]: createSimsGroupIntermission(ID, duoScenes, lives[ID]),
       [PARTNER_ID]: createSimsGroupIntermission(PARTNER_ID, duoScenes, lives[PARTNER_ID]) };
     const mealWork = { [ID]: bindSimsMealWork(ID, mealService, IDLE), [PARTNER_ID]: bindSimsMealWork(PARTNER_ID, mealService, IDLE) };
-    const direct: Partial<Record<SimsActor, { request: SimsCommandRequest; completed: boolean }>> = {};
+    const direct: Partial<Record<SimsActor, { request: SimsCommandRequest; completed: boolean; completeOnRouteEnd?: boolean }>> = {};
     const retryAt: Record<SimsActor, number> = { [ID]: 0, [PARTNER_ID]: 0 };
     const socialRetryAt: Record<SimsActor, number> = { [ID]: 0, [PARTNER_ID]: 0 };
     const compareActivities = (actor: SimsActor, a: string, b: string) => {
@@ -379,9 +380,11 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const finishDirect = (actor: SimsActor) => {
       const task = direct[actor];
       if (!task) return;
+      const actorAgent = actor === ID ? agent : partnerAgent;
+      const completed = task.completed || Boolean(task.completeOnRouteEnd && actorAgent.getStatus() === 'FINISHED');
       const cancelled = commandCancelled(actor, task.request);
-      commands.phase(actor, task.request.id, cancelled ? 'cancelled' : task.completed ? 'done' : 'waiting');
-      if (!task.completed) retryAt[actor] = elapsed + PAUSE_SECONDS;
+      commands.phase(actor, task.request.id, cancelled ? 'cancelled' : completed ? 'done' : 'waiting');
+      if (!completed) retryAt[actor] = elapsed + PAUSE_SECONDS;
       delete direct[actor];
     };
     const commandToilet = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {
@@ -572,6 +575,34 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
           }
         }
         return false;
+      }
+      if (request.command === 'smartObject') {
+        if (!request.smartObject) throw new Error('SmartObject manquant');
+        const actorAgent = actor === ID ? agent : partnerAgent;
+        const actorDomestic = actor === ID ? domestic : partnerDomestic;
+        const resolved = resolveSmartObjectCommand({
+          actor,
+          target: request.smartObject,
+          hasShower: hasShower(),
+          furnitureQueue,
+          position: actorAgent.state,
+          graph: getNavigationGraph(getAgentProfile(actor)),
+          cupPlan: actorDomestic.cupPlan,
+          sleepPlan: actorDomestic.sleepPlan,
+          domesticRoute,
+        });
+        if (resolved.kind === 'wait') {
+          invitedWait[actor] = { reason: resolved.reason };
+          return clearKitchen(actor, setScenario);
+        }
+        if (resolved.kind === 'domestic') {
+          if (actor === ID) domesticPlan = resolved.plan;
+          else partnerSleepPlan = resolved.plan;
+        }
+        setScenario(resolved.route);
+        direct[actor] = { request, completed: false, completeOnRouteEnd: true };
+        commands.phase(actor, request.id, 'running');
+        return true;
       }
       if (request.command === 'shower' && !hasShower()) {
         invitedWait[actor] = { reason: 'La cabine de douche doit être visible' };

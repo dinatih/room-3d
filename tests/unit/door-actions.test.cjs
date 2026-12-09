@@ -6,7 +6,12 @@ const actions = load('src/features/scene/objectActionRegistry.ts', {
   '../home-assistant/airPerformer': load('src/features/home-assistant/airPerformer.ts', {}),
   './positionState': { positionState: {} },
   './furniturePositions': { DOUBLE_BED_POSITIONS: [] },
-  './ai/smartObjectRegistry': {},
+  './ai/smartObjectRegistry': {
+    getSmartObject: id => id === 'sofa-garden-east' ? {
+      id, name: 'Canapé Jardin Est',
+      slots: [{ slotId: 'lounge', name: 'Se détendre au centre' }],
+    } : undefined,
+  },
   './objectActions': {},
   './character/simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
   './simsDining': require('../../src/features/scene/simsDining.ts'),
@@ -21,6 +26,13 @@ it('utilise le registre du menu pour les commandes Sims et la table cliquée', (
   assert.equal(table.sceneOnly, true);
   assert.equal(actions.getActionDef('sims:::table:::inconnue'), undefined);
   assert.equal(actions.getActionDef('sims:::leftover').label, 'Prendre une portion');
+  const smart = actions.getActionDef('smart-object:::sofa-garden-east:::lounge');
+  assert.equal(smart.label, '⚡ Utiliser (Se détendre au centre)');
+  assert.equal(smart.sceneOnly, true);
+  assert.deepEqual(smart.simsCommand, {
+    command: 'smartObject',
+    smartObject: { objectId: 'sofa-garden-east', slotId: 'lounge', label: 'Canapé Jardin Est · Se détendre au centre' },
+  });
 });
 
 it('Air Performer : régler la vitesse passe en manuel sans changer la fonction chauffage', () => {

@@ -160,17 +160,21 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     if (placeAvailable(plan, actor, start, graph)) return plan;
   };
 
-  const sleepPlan = (actor: string, start: Point, graph: NavigationGraph): SleepPlan | undefined => {
+  const sleepPlan = (actor: string, start: Point, graph: NavigationGraph,
+    target?: { objectId: string; slotId: string }): SleepPlan | undefined => {
     const double = useSceneStore.getState().furniture.bedDouble;
-    const sides = double ? ['west', 'east'] as const : ['east', 'west'] as const;
+    const sides = (double ? ['west', 'east'] as const : ['east', 'west'] as const).filter(side =>
+      !target || (double ? target.objectId === 'bed-double' && target.slotId.endsWith(side) : target.objectId === `bed-${side}`));
     for (const side of sides) {
       const surface = world.getObjectByName(side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface');
       if (!surface) continue;
       const surfacePosition = surface.getWorldPosition(new Vector3());
       const objectId = double ? 'bed-double' : `bed-${side}`;
       const slots = getSmartObject(objectId)?.slots;
-      const slot = slots?.filter(slot => slot.slotId.startsWith('lie-down') && slot.offset)
-        .sort((a, b) => Math.abs(a.offset![0] - surfacePosition.x) - Math.abs(b.offset![0] - surfacePosition.x))[0];
+      const slot = target
+        ? slots?.find(item => item.slotId === target.slotId && item.offset)
+        : slots?.filter(slot => slot.slotId.startsWith('lie-down') && slot.offset)
+          .sort((a, b) => Math.abs(a.offset![0] - surfacePosition.x) - Math.abs(b.offset![0] - surfacePosition.x))[0];
       if (!slot) continue;
       const yaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y - Math.PI / 2;
       // The entrance is on local -X. In double-bed layout use the outside edge of each half.

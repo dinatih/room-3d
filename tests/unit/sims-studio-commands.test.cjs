@@ -1,7 +1,8 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createSimsCommandQueues, simsMissingStock } = require('../../src/features/scene/character/simsaCommands.ts');
+const { createSimsCommandQueues, simsCommandLabel, simsMissingStock } = require('../../src/features/scene/character/simsaCommands.ts');
+const { load } = require('../support/load-ts.cjs');
 const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
 const { createSimsAgenda } = require('../../src/features/scene/character/simsAgenda.ts');
 const { createSimsHousehold, simsGroceryWait } = require('../../src/features/scene/character/simsHousehold.ts');
@@ -144,4 +145,39 @@ it('achète selon le stock physique, débite un achat partiel et renouvelle le s
   restored.shop(wake + 1, lifeWakeDay(lifeClock(wake + 1)));
   restored.shop(0, lifeWakeDay(lifeClock(0)));
   assert.equal(restored.inventory().groceryCredits, 2);
+});
+
+it('libelle une commande smartObject et fait tourner les variantes du canapé sans répétition immédiate', () => {
+  assert.equal(simsCommandLabel({
+    command: 'smartObject',
+    smartObject: { objectId: 'sofa-garden-east', slotId: 'lounge', label: 'Canapé Jardin Est · Se détendre au centre' },
+  }), 'Canapé Jardin Est · Se détendre au centre');
+
+  const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+  const { LOUNGE_DRINK_SEQUENCES } = require('../../src/features/sims4-comparison/sims4LoungeDrinks.ts');
+  const { hygieneActivityForSlot, hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {
+    three: require('three'),
+    '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
+    '../ai/navigation/obstacles': { furnitureObstacles: new Map([['sofa', { owner: 'sofa-garden-east' }]]) },
+    '../ai/smartObjectRegistry': {
+      buildSmartObjectInstructionSequence: (id, slotId) => [{ type: 'USE_OBJECT', smartObjectId: id, slotId }],
+      getSmartObject: () => undefined,
+    },
+    '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
+    '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
+    './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+    './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
+    '../store/useSceneStore': { useSceneStore: {} },
+    '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
+    '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
+    './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
+  });
+
+  assert.equal(hygieneActivityForSlot('sofa-garden-east', 'lounge'), 'lounge');
+  assert.equal(hygieneActivityForSlot('cuisine-group', 'clean-counter'), 'cleanCounter');
+  const picks = Array.from({ length: 12 }, () => hygieneRoute('lounge', host, true)[0].animation);
+  assert.equal(picks[0], 'a2o_loungeChair_drinkBottle_start_x');
+  assert.equal(new Set(picks).size, 12);
+  const next = hygieneRoute('lounge', host, true)[0].animation;
+  assert.notEqual(next, picks[picks.length - 1]);
 });

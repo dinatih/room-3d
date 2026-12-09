@@ -13,7 +13,7 @@ export const SIMS_COMMANDS = {
   visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
 } as const;
 
-export type SimsCommand = keyof typeof SIMS_COMMANDS;
+export type SimsCommand = keyof typeof SIMS_COMMANDS | 'smartObject';
 export type SimsExercise = 'yoga' | 'dance';
 export type SimsMassage = 'shoulderMassage' | 'legMassage';
 export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'yoga' || command === 'dance';
@@ -32,9 +32,19 @@ export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' |
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
 export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId; hair?: SimsHairChoice };
-export type SimsCommandInput = SimsSceneOptions & { command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number };
+export type SimsSmartObjectTarget = { objectId: string; slotId: string; label?: string };
+export type SimsCommandInput = SimsSceneOptions & {
+  command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number;
+  smartObject?: SimsSmartObjectTarget;
+};
 export type SimsCommandRequest = SimsCommandInput & { id: number; phase: SimsCommandPhase };
 export type SimsCommandQueues = Partial<Record<StudioSimId, readonly SimsCommandRequest[]>>;
+
+export function simsCommandLabel(request: SimsCommandInput): string {
+  return request.command === 'smartObject'
+    ? request.smartObject?.label ?? `${request.smartObject?.objectId ?? 'Objet'} (${request.smartObject?.slotId ?? 'slot'})`
+    : SIMS_COMMANDS[request.command];
+}
 
 export function simsMissingStock(input: SimsCommandInput, stock: { portions: number; ingredients: number }, householdSize: number) {
   const { command, guests } = input;

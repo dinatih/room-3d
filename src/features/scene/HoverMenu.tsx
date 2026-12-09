@@ -29,8 +29,8 @@ function isReservationAction(id: string) {
 
 export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
   return haViewOnly ? actionIds.filter(isDomoticHoverAction)
-    : actionIds.filter(id => !id.startsWith('smart-object:::') && !id.startsWith('select-character-')
-      && (showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::'))));
+    : actionIds.filter(id => !id.startsWith('select-character-')
+      && (showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::') && !id.startsWith('smart-object:::'))));
 }
 
 function resolveAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): { label: string; actionIds: string[] } | null {

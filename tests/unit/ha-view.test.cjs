@@ -144,7 +144,8 @@ it('filtre uniquement les hover menus domotiques dans la vue HA', () => {
   assert.deepEqual(filterHoverActions(['fridge', 'fridge-crisper-toggle'], true), []);
   assert.deepEqual(filterHoverActions(['fridge', 'tv-toggle'], false), ['fridge', 'tv-toggle']);
   const reservations = 'sims-reservations:::sims-table';
-  assert.deepEqual(filterHoverActions([reservations], false, true), [reservations]);
-  assert.deepEqual(filterHoverActions([reservations], false), []);
-  assert.deepEqual(filterHoverActions([reservations], true, true), []);
+  const smartObject = 'smart-object:::sofa-garden-east:::lounge';
+  assert.deepEqual(filterHoverActions([reservations, smartObject], false, true), [reservations, smartObject]);
+  assert.deepEqual(filterHoverActions([reservations, smartObject], false), []);
+  assert.deepEqual(filterHoverActions([reservations, smartObject], true, true), []);
 });

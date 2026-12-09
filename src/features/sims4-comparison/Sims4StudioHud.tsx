@@ -9,7 +9,8 @@ import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/character/simsActivity';
 import type { HugControls } from './sims4Hug';
-import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsMissingStock, type SimsCommand, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
+import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
+type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import type { SimsAppointment, SimsAppointmentInput } from '../scene/character/simsAgenda';
 import { activeSimsMood, type SimsMoods } from '../scene/character/simsMoods';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
@@ -91,7 +92,7 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraA
   const hugging = Object.values(activities).some(isPausableSimsHug);
   const stylingQueued = commands['lara-sim']?.some(request => request.command === 'hairStyling') ?? false;
   const busy = hugging || commandsDisabled;
-  const onCommand = (actor: StudioSimId, command: SimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
+  const onCommand = (actor: StudioSimId, command: HudSimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
@@ -303,7 +304,7 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraA
             </details>
           </>}
           <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Actions pour ${simLabel(initiator)}`}>
-            {(Object.entries(SIMS_COMMANDS) as [SimsCommand, string][]).filter(([command]) => !isSimsDuo(command)).map(([command, title]) => (
+            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsDuo(command)).map(([command, title]) => (
               <button key={command} type="button" className="btn btn-sm btn-outline-light"
                 aria-label={`${title} pour ${simLabel(initiator)}`} disabled={commandsDisabled}
                 onClick={() => onCommand(initiator, command)}>{title}</button>
@@ -319,8 +320,9 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraA
                 const reason = index > 0 ? simsMissingStock(request, household, HOUSEHOLD_SIZE) ?? 'Attend son tour'
                   : (request.phase === 'waiting' ? simsMissingStock(request, household, HOUSEHOLD_SIZE) : undefined)
                     ?? (activities[initiator]?.status === 'waiting' || activities[initiator]?.status === 'blocked' ? activities[initiator]?.reason : undefined);
+                const requestLabel = simsCommandLabel(request);
                 return <li key={request.id} className="mt-1">
-                  <div className="text-info" role="status">{SIMS_COMMANDS[request.command]} · {commandLabels[request.phase]}
+                  <div className="text-info" role="status">{requestLabel} · {commandLabels[request.phase]}
                     {request.partner && ` · ${simLabel(request.partner)}`}
                     {request.guests && ` · ${request.guests.map(simLabel).join(', ')}`}
                   </div>
@@ -329,9 +331,9 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraA
                     <div className="d-flex gap-1 mt-1">
                       {movable && <>
                         <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={commandsDisabled || !canMove(index - 1)}
-                          aria-label={`Monter ${SIMS_COMMANDS[request.command]}`} onClick={() => commandQueue.move(initiator, request.id, -1)}>↑</button>
+                          aria-label={`Monter ${requestLabel}`} onClick={() => commandQueue.move(initiator, request.id, -1)}>↑</button>
                         <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={commandsDisabled || !canMove(index + 1)}
-                          aria-label={`Descendre ${SIMS_COMMANDS[request.command]}`} onClick={() => commandQueue.move(initiator, request.id, 1)}>↓</button>
+                          aria-label={`Descendre ${requestLabel}`} onClick={() => commandQueue.move(initiator, request.id, 1)}>↓</button>
                       </>}
                       <button type="button" className="btn btn-sm btn-outline-light py-0"
                         disabled={commandsDisabled} onClick={() => commandQueue.remove(initiator, request.id)}>{movable ? 'Retirer' : 'Annuler'}</button>

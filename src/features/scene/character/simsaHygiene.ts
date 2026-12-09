@@ -32,14 +32,55 @@ const LOCATIONS = {
   dishes: ['cuisine-group', 'wash-dishes'],
 } as const;
 
-const SOFA_VARIANTS = [
+const SOFA_POSES = [
   SIMS4_HOUSEHOLD.lounge[0], SIMS4_HOUSEHOLD.relax[0], SIMS4_HOUSEHOLD.nap[0],
   SIMS4_HOUSEHOLD.sunbathe[0], SIMS4_HOUSEHOLD.sunbatheLegUp[0],
-  ...LOUNGE_DRINK_SEQUENCES.map(drink => drink.clips[0]),
 ];
+const sofaDecks = new Map<string, { queue: string[]; last?: string }>();
+
+function shuffleClips(clips: readonly string[]) {
+  const copy = [...clips];
+  for (let index = copy.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy;
+}
+
+function nextSofaClip(actor: string) {
+  let state = sofaDecks.get(actor);
+  if (!state) sofaDecks.set(actor, state = { queue: [] });
+  if (!state.queue.length) {
+    const preferred = LOUNGE_DRINK_SEQUENCES.find(drink => drink.name === SIM_PROFILES[actor as StudioSimId]?.drink)?.clips[0];
+    const poses = shuffleClips(SOFA_POSES);
+    const drinks = shuffleClips(LOUNGE_DRINK_SEQUENCES.map(drink => drink.clips[0]));
+    if (!state.last && preferred) {
+      const index = drinks.indexOf(preferred);
+      if (index > 0) [drinks[0], drinks[index]] = [drinks[index], drinks[0]];
+    }
+    const deck: string[] = [];
+    const maxLen = Math.max(poses.length, drinks.length);
+    for (let index = 0; index < maxLen; index++) {
+      if (index < drinks.length) deck.push(drinks[index]);
+      if (index < poses.length) deck.push(poses[index]);
+    }
+    if (state.last && deck[0] === state.last && deck.length > 1) {
+      deck.push(deck.shift()!);
+    }
+    state.queue = deck;
+  }
+  const clip = state.queue.shift()!;
+  state.last = clip;
+  return clip;
+}
 
 export type HygieneActivity = keyof typeof LOCATIONS;
 export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush';
+
+export function hygieneActivityForSlot(objectId: string, slotId: string): HygieneActivity | undefined {
+  return (Object.keys(LOCATIONS) as HygieneActivity[]).find(activity =>
+    activity !== 'prepare' && LOCATIONS[activity][0] === objectId && LOCATIONS[activity][1] === slotId);
+}
 
 export function hygieneResource(activity: HygieneActivity) {
   const [object] = LOCATIONS[activity];
@@ -62,11 +103,9 @@ export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNG
 export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
   const [object, slot] = LOCATIONS[activity];
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
-  const preferred = LOUNGE_DRINK_SEQUENCES.find(drink => drink.name === SIM_PROFILES[actor as StudioSimId]?.drink);
-  const variants = preferred ? [...SOFA_VARIANTS, preferred.clips[0]] : SOFA_VARIANTS;
-  const sofaClip = activity === 'lounge' ? variants[Math.floor(Math.random() * variants.length)] : undefined;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
   if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
+  const sofaClip = activity === 'lounge' ? nextSofaClip(actor) : undefined;
   if (activity === 'fridge' || activity === 'oven') {
     // One claim covers the entire appliance interaction, including opening and closing.
     const use = buildSmartObjectInstructionSequence(object, slot, actor).find(step => step.type === 'USE_OBJECT');

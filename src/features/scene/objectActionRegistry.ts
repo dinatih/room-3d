@@ -274,8 +274,15 @@ export function getActionDef(id: string): ActionDef | undefined {
   if (id.startsWith('select-character-')) return { id, label: '🎯 Définir comme personnage actif' };
   if (id.startsWith('smart-object:::')) {
     const [, objectId, slotId] = id.split(':::');
-    const slot = getSmartObject(objectId)?.slots.find(s => s.slotId === slotId);
-    return { id, label: `${slot?.isDuo ? '🛋️ Duo' : '⚡ Utiliser'} (${slot?.name || slotId || 'Interagir'})` };
+    const obj = getSmartObject(objectId);
+    const slot = obj?.slots.find(s => s.slotId === slotId);
+    const slotName = slot?.name || slotId || 'Interagir';
+    return {
+      id,
+      label: `${slot?.isDuo ? '🛋️ Duo' : '⚡ Utiliser'} (${slotName})`,
+      sceneOnly: true,
+      simsCommand: { command: 'smartObject', smartObject: { objectId, slotId, label: `${obj?.name ?? objectId} · ${slotName}` } },
+    };
   }
 }
 

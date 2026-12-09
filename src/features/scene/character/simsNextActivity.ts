@@ -1,5 +1,5 @@
 import { SIMS_ACTIVITY_LABELS, type SimsActivityStatus, type SimsNextActivity } from './simsActivity';
-import { SIMS_COMMANDS, type SimsCommandRequest } from './simsaCommands';
+import { SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest } from './simsaCommands';
 import type { MealProgress, MealStep } from './simsaLife';
 import type { SimsDuoScene } from './simsDuoScenes';
 import type { StudioSimId } from './simsProfiles';
@@ -29,7 +29,7 @@ export function nextSimsActivity(
     if (scene.visit?.stage === 'farewell') return { label: 'Se dire au revoir à la porte' };
     if (scene.time === null) return { label: SIMS_COMMANDS[scene.kind] };
   }
-  if (request?.phase === 'waiting' && request.id !== meal?.request?.id) return { label: SIMS_COMMANDS[request.command] };
+  if (request?.phase === 'waiting' && request.id !== meal?.request?.id) return { label: simsCommandLabel(request) };
   if (meal && request?.phase !== 'cancelling') {
     const advancing = meal.playing || meal.completed;
     const step = meal.steps[meal.step + (advancing ? 1 : 0)];
