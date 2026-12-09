@@ -17,5 +17,5 @@ export type DogAction = keyof typeof SIMS4_DOG_LIFE_CLIPS | 'jump' | 'layDown' |
 export type DogLifeClips = Partial<Record<DogAction, string>>;
 
 export const DOG_LYING_ACTIONS: DogAction[] = ['lie', 'bedLay', 'sleep'];
-export const DOG_PAUSES: DogAction[] = ['idle', 'rest', 'jump', 'shake', 'shake2', 'lie', 'bedLay', 'sleep', 'pee', 'poop', 'bark', 'dig'];
-export const DOG_ONE_SHOTS: DogAction[] = ['jump', 'shake', 'shake2', 'pee', 'poop', 'bark', 'dig', 'layDown', 'getUp'];
+export const DOG_PAUSES: DogAction[] = ['idle', 'rest', 'jump', 'sniff', 'shake', 'shake2', 'lie', 'bedLay', 'sleep', 'pee', 'poop', 'bark', 'dig'];
+export const DOG_ONE_SHOTS: DogAction[] = ['jump', 'sniff', 'shake', 'shake2', 'pee', 'poop', 'bark', 'dig', 'layDown', 'getUp'];

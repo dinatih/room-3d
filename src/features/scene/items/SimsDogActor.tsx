@@ -31,7 +31,7 @@ import {
   type DogContext,
 } from './dogBehavior';
 
-const SIMS4_DOG_PAUSES: DogAction[] = ['idle', 'rest', 'shake', 'lie', 'sleep', 'pee', 'bark'];
+const SIMS4_DOG_PAUSES: DogAction[] = ['idle', 'rest', 'sniff', 'shake', 'lie', 'sleep', 'pee', 'bark'];
 const CLIP_NAMES = Object.values(SIMS4_DOG_LIFE_CLIPS);
 const CLIP_URLS = CLIP_NAMES.map((name) => getSims4DogCacheUrl(name, false));
 
@@ -89,7 +89,6 @@ export function SimsDogActor({
     root: root.current!,
     walkSpeed: 50,
     canWalk: true,
-    canSniff: true,
     lieTransitions: false,
     pauses: SIMS4_DOG_PAUSES,
     eatingMuzzle: muzzleRef.current,

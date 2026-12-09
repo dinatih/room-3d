@@ -15,7 +15,7 @@ export const DOG_ACTIVITY = {
   walkChance: 0.8, localTripChance: 0.8,
   runSpeed: 120, turnSpeed: Math.PI,
   fadeSeconds: 0.25, minRestCycles: 2, maxRestCycles: 4, minStaticPoseSeconds: 3,
-  restWeight: 4, oneOffWeight: 1, sniffChance: 0.5,
+  restWeight: 4, oneOffWeight: 1,
   minMealInterval: 120, maxMealInterval: 240, mealRetrySeconds: 30, mealCycles: 3,
 } as const;
 export const DOG_WALK_SPEED = { shiba: 50 } as const;
@@ -27,7 +27,7 @@ export function createDogBehavior() {
     rotation: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ'), route: createRouteState(),
     autonomous: true, mode: 'rest' as 'rest' | 'move' | 'meal-approach' | 'meal-align' | 'eat',
     action: 'idle' as DogAction, lastPause: 'idle' as DogAction,
-    remaining: 0, mealRemaining: mealInterval(), gait: 'walk' as 'walk' | 'run' | 'sniff',
+    remaining: 0, mealRemaining: mealInterval(), gait: 'walk' as 'walk' | 'run',
     driver: null as SubjectDriver | null, controlAction: null as 'jump' | 'rest' | null, controlRemaining: 0,
   };
 }
@@ -36,7 +36,6 @@ export interface DogContext {
   id: string;
   walkSpeed?: number;
   canWalk?: boolean;
-  canSniff?: boolean;
   lieTransitions?: boolean;
   pauses?: DogAction[];
   root: THREE.Group;
@@ -97,7 +96,7 @@ export function startDogPause(state: DogBehavior, context: DogContext) {
     : THREE.MathUtils.randInt(DOG_ACTIVITY.minRestCycles, DOG_ACTIVITY.maxRestCycles);
   state.remaining = state.action === 'rest' ? Math.max(duration * cycles, DOG_ACTIVITY.minStaticPoseSeconds) : duration * cycles;
 }
-export function startDogTrip(state: DogBehavior, context: DogContext, target: { x: number; z: number }, gait: 'walk' | 'run' | 'sniff', meal = false) {
+export function startDogTrip(state: DogBehavior, context: DogContext, target: { x: number; z: number }, gait: 'walk' | 'run', meal = false) {
   releaseDogRoute(state, context.id);
   state.target.set(target.x, state.position.y, target.z);
   reserveAgentDestination(context.id, target);
@@ -157,7 +156,7 @@ function advanceDogBehavior(state: DogBehavior, context: DogContext, delta: numb
       return;
     }
     const target = pickDestination(state, id);
-    if (target) startDogTrip(state, context, target, context.canWalk !== false && Math.random() < DOG_ACTIVITY.walkChance ? context.canSniff && Math.random() < DOG_ACTIVITY.sniffChance ? 'sniff' : 'walk' : 'run');
+    if (target) startDogTrip(state, context, target, context.canWalk !== false && Math.random() < DOG_ACTIVITY.walkChance ? 'walk' : 'run');
     return;
   }
   if (state.mode === 'eat') {
