@@ -88,7 +88,8 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "floatlounger": ("floatlounger", "poolfloat"),
     "chess": ("tablechess", "chess"),
     "phone": ("cellphone", "phone"),
-    "plate": ("plate", "dish"),
+    "plate": ("foodplategen_",),
+    "chopstick": ("toolchopsticks",),
     "pottedplants": ("sculptplant", "plant"),
     "gardening": ("gardenplanter", "planter", "plant"),
     "fabricator": ("fabricator",),
@@ -191,7 +192,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     by_lower: List[Tuple[str, str, int]] = [(nm.lower(), nm, inst) for nm, inst in objds]
 
     cat_map: Dict[str, Dict] = {}
-    for c in a2o_categories:
+    for c in sorted(set(a2o_categories) | {"chopstick"}):
         clow = c.lower()
         hints = CATEGORY_OBJD_HINTS.get(clow, (clow,))
         match = None

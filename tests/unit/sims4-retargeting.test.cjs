@@ -213,17 +213,23 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
   const catalogPath = path.resolve('public/animations/sims4/catalog.json');
   assert.ok(fs.existsSync(catalogPath), 'Missing catalog.json');
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-  assert.ok(catalog.clips.length > 20000, `Expected >20000 adult clips, got ${catalog.clips.length}`);
+  assert.ok(catalog.clips.length > 17000, `Expected >17000 adult auRig clips, got ${catalog.clips.length}`);
   assert.deepEqual(catalog.prefixes, ['a', 'a2a', 'a2o']);
   assert.ok(
     !catalog.clips.some(([n]) => /^(a2c|a2i|a2p|a2b)_/i.test(n)),
     'Adult catalog must not contain child/baby/toddler clips'
+  );
+  assert.ok(
+    !catalog.clips.some(([n]) => n === 'a2o_plate_eat_chopstick_playWithFood_seatedTable_utensil'),
+    'Catalog must exclude object-only utensil clips that leave Sims in A-pose'
   );
 
   const objIndexPath = path.resolve('public/animations/sims4/objects_index.json');
   assert.ok(fs.existsSync(objIndexPath), 'Missing objects_index.json');
   const objIndex = JSON.parse(fs.readFileSync(objIndexPath, 'utf8'));
   assert.ok(objIndex.categories.bed && objIndex.categories.guitar, 'Expected bed and guitar in objects_index.json');
+  assert.ok(objIndex.categories.plate?.name.startsWith('foodPlate'), `Expected foodPlate for plate, got ${objIndex.categories.plate?.name}`);
+  assert.ok(objIndex.categories.chopstick?.name.startsWith('toolChopsticks'), `Expected toolChopsticks for chopstick, got ${objIndex.categories.chopstick?.name}`);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sims4-ondemand-'));
   try {

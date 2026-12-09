@@ -338,6 +338,23 @@ def peek_s3clip_header(data: bytes) -> Optional[ClipHeaderInfo]:
     )
 
 
+def peek_s3clip_bone_hashes(data: bytes) -> set[int]:
+    """Quickly extract target bone FNV32 hashes from S3Clip transform channels (stype 1..3)."""
+    idx = data.find(b"_pilC3S_")
+    if idx == -1 or idx + 48 > len(data):
+        return set()
+    s3 = memoryview(data)[idx:]
+    _, _, _, _, chan_cnt, _, off_chan, _, _, _ = struct.unpack_from("<IIfIIIIIII", s3, 8)
+    if off_chan + chan_cnt * 20 > len(s3):
+        return set()
+    bones: set[int] = set()
+    for i in range(chan_cnt):
+        _, target_hash, _, _, _, _, stype = struct.unpack_from("<IIffHBB", s3, off_chan + i * 20)
+        if stype in (1, 2, 3):
+            bones.add(target_hash)
+    return bones
+
+
 @dataclass
 class BoneTrack:
     bone_hash: int

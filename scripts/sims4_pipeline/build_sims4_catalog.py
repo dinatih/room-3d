@@ -32,10 +32,13 @@ from sims4_formats import (
     TYPE_CLIP_HEADER,
     TYPE_RIG,
     discover_sims4_dir,
+    parse_rig,
+    peek_s3clip_bone_hashes,
     peek_s3clip_header,
 )
 
 ADULT_PREFIXES = ("a", "a2a", "a2o")
+MIN_AURIG_BONE_MATCHES = 2
 
 
 def package_priority_key(rel_path: str) -> Tuple[int, str]:
@@ -74,12 +77,18 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     if rig_entry is None:
         raise RuntimeError(f"auRig (0x{AU_RIG_INSTANCE:016x}) introuvable dans {sims4_dir}")
 
+    with DBPFArchive(rig_entry.package_path) as rig_arc:
+        rig_bytes = rig_arc.read_entry(rig_entry)
+    if not rig_bytes:
+        raise RuntimeError(f"Impossible de lire auRig depuis {rig_entry.package_path}")
+    rig_hashes = set(parse_rig(rig_bytes).index_by_hash.keys())
+
     headers_by_pkg: Dict[Path, List[DBPFEntry]] = defaultdict(list)
     for inst, h in hdr_by_inst.items():
         if inst in clip_by_inst:
             headers_by_pkg[h.package_path].append(h)
 
-    raw_items: List[Tuple[str, str, str, int, float, str, int, int, int]] = []
+    candidates: List[Tuple[DBPFEntry, Tuple[str, str, str, int, float, str, int, int, int]]] = []
     seen_names: Dict[str, int] = {}
 
     for pkg_path, entries in headers_by_pkg.items():
@@ -110,10 +119,30 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                     ce.compression,
                 )
                 if info.name in seen_names:
-                    raw_items[seen_names[info.name]] = row
+                    candidates[seen_names[info.name]] = (ce, row)
                 else:
-                    seen_names[info.name] = len(raw_items)
-                    raw_items.append(row)
+                    seen_names[info.name] = len(candidates)
+                    candidates.append((ce, row))
+
+    # Exclude object/prop/animal clips (0-1 auRig bones) that leave Sims in A-pose.
+    by_clip_pkg: Dict[Path, List[Tuple[DBPFEntry, Tuple[str, str, str, int, float, str, int, int, int]]]] = defaultdict(list)
+    for ce, row in candidates:
+        by_clip_pkg[ce.package_path].append((ce, row))
+
+    raw_items: List[Tuple[str, str, str, int, float, str, int, int, int]] = []
+    skipped_non_aurig = 0
+    for pkg_path, pkg_items in by_clip_pkg.items():
+        with DBPFArchive(pkg_path) as arc:
+            for ce, row in pkg_items:
+                clip_bytes = arc.read_entry(ce)
+                if not clip_bytes:
+                    skipped_non_aurig += 1
+                    continue
+                bone_hashes = peek_s3clip_bone_hashes(clip_bytes)
+                if sum(1 for bh in bone_hashes if bh in rig_hashes) < MIN_AURIG_BONE_MATCHES:
+                    skipped_non_aurig += 1
+                    continue
+                raw_items.append(row)
 
     raw_items.sort(key=lambda r: r[0].lower())
 
@@ -164,7 +193,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     out_path.write_text(json.dumps(catalog, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     elapsed = time.monotonic() - t0
     size_kb = out_path.stat().st_size / 1024.0
-    print(f"[sims4-catalog] {len(compact_clips)} animations adultes, {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
+    print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
     return catalog
 
 
