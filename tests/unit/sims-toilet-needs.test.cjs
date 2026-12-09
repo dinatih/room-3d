@@ -106,14 +106,15 @@ it('borne l’intervalle des selles entre 3 fois/jour et 3 fois/semaine autour d
 
 it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à l’échelle virtuelle', () => {
   resetToiletSchedule();
-  assert.equal(TOILET_URINATION_DURATION, 21 * TOILET_ACTION_SCALE);
-  assert.equal(TOILET_BOWEL_MIN_DURATION, 60 * TOILET_ACTION_SCALE);
-  assert.equal(TOILET_BOWEL_MAX_DURATION, 300 * TOILET_ACTION_SCALE);
+  assert.equal(TOILET_ACTION_SCALE, 1 / 120);
+  assert.equal(TOILET_URINATION_DURATION, 0.175);
+  assert.equal(TOILET_BOWEL_MIN_DURATION, 0.5);
+  assert.equal(TOILET_BOWEL_MAX_DURATION, 2.5);
   assert.equal(sampleDefecationDuration(() => 0), TOILET_BOWEL_MIN_DURATION);
   assert.equal(sampleDefecationDuration(() => 0.5), (TOILET_BOWEL_MIN_DURATION + TOILET_BOWEL_MAX_DURATION) / 2);
   assert.equal(sampleDefecationDuration(() => 1), TOILET_BOWEL_MAX_DURATION);
 
-  // Uriner : bowellDueIn pas encore écoulé -> 4,2 s et ne réinitialise pas le compteur de selle
+  // Uriner : bowelDueIn pas encore écoulé -> 0,175 s et ne réinitialise pas le compteur de selle
   const actor = 'simsa';
   const urineRoute = hygieneRoute('toilet', actor, true);
   const urineUse = urineRoute.find(step => step.type === 'USE_OBJECT' && step.slotId === 'use');

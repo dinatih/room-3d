@@ -1,15 +1,16 @@
 import type { StudioSimId } from './simsProfiles';
 
-/** 1 virtual day = 24h at LIFE_MINUTES_PER_SECOND (2 min/s at x1) = 720 real seconds. */
+/** 1 virtual day = 24h (86 400 virtual s) at LIFE_MINUTES_PER_SECOND (2 min/s at x1) = 720 real s. */
 export const VIRTUAL_DAY_SECONDS = 720;
+export const REAL_DAY_SECONDS = 24 * 60 * 60;
 
-/** Virtual action time scale (1/5x) adapting real human toilet durations to studio animations. */
-export const TOILET_ACTION_SCALE = 0.2;
+/** Exact virtual time scale (720 / 86400 = 1/120) matching 12 real minutes = 24 virtual hours. */
+export const TOILET_ACTION_SCALE = VIRTUAL_DAY_SECONDS / REAL_DAY_SECONDS;
 
-/** Real human average urination (21s) adapted to virtual studio action time (4.2s). */
+/** Real human average urination (21s) adapted to virtual time (0.175s at x1). */
 export const TOILET_URINATION_DURATION = 21 * TOILET_ACTION_SCALE;
 
-/** Real human bowel movement (1 to 5 minutes) adapted to virtual studio action time (12s to 60s). */
+/** Real human bowel movement (1 to 5 minutes) adapted to virtual time (0.5s to 2.5s at x1). */
 export const TOILET_BOWEL_MIN_DURATION = 60 * TOILET_ACTION_SCALE;
 export const TOILET_BOWEL_MAX_DURATION = 300 * TOILET_ACTION_SCALE;
 
