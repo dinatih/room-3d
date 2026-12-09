@@ -697,16 +697,16 @@ function normalizeSearchStr(str: string): string {
     ? STORAGE_SPACES.filter(sp => isActionable(sp.id))
     : STORAGE_SPACES;
 
-  // Unified list: Simsa first in 'all', then spatial zones, storage spaces and items
+  // Unified list: Lara Native auRig first in 'all', then spatial zones, storage spaces and items
   const navList = useMemo<PreviewTarget[]>(() => {
     if (activeCat === 'spaces') {
       return spatialZones;
     }
     return [
-      ...(activeCat === 'all' ? items.filter(item => item.id === 'simsa') : []),
+      ...(activeCat === 'all' ? items.filter(item => item.id === 'sims-native') : []),
       ...(activeCat === 'all' ? spatialZones : []),
       ...(showSpaces ? spaces : []),
-      ...(activeCat === 'all' ? items.filter(item => item.id !== 'simsa') : items),
+      ...(activeCat === 'all' ? items.filter(item => item.id !== 'sims-native') : items),
     ];
   }, [activeCat, spatialZones, showSpaces, spaces, items]);
 

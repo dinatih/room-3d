@@ -27,12 +27,13 @@ const inventoryData = load('src/features/inventory/inventoryData.ts', {
   '@features/sims4-comparison/sims4Variants': sims4Variants,
 }, source => source.replace(/import\.meta\.env\.BASE_URL/g, "'/'"));
 
-it('inclut tous les Sims du foyer et les variantes Sims 4 dans la catégorie Personnages', () => {
+it('inclut tous les Sims du foyer, toutes les variantes Lara auRig et les variantes Sims 4 dans Personnages', () => {
   const simItems = inventoryData.INVENTORY.filter(item => item.category === 'characters');
   const expectedIds = [
     ...Object.keys(simsProfiles.SIMS_LABELS),
     'lucia-sim',
     ...sims4Variants.SIMS4_REAL_VARIANTS.slice(1).map(v => `sims4-${v.id}`),
+    ...characterConfig.ALL_LARA_CHARACTERS.filter(c => c.id !== 'native').map(c => `sims-${c.id}`),
   ];
   assert.deepEqual(simItems.map(item => item.id), expectedIds);
   for (const item of simItems) {
@@ -45,13 +46,18 @@ it('inclut tous les Sims du foyer et les variantes Sims 4 dans la catégorie Per
 it('référence chaque Sim dans model-file-stats.json et previewRegistry.tsx', () => {
   const stats = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/model-file-stats.json'), 'utf8'));
   const registrySrc = fs.readFileSync(path.join(ROOT, 'src/features/inventory/previewRegistry.tsx'), 'utf8');
+  const inventorySrc = fs.readFileSync(path.join(ROOT, 'src/features/inventory/Inventory.tsx'), 'utf8');
   const simItems = inventoryData.INVENTORY.filter(item => item.category === 'characters');
+
+  assert.match(inventorySrc, /items\.filter\(item => item\.id === 'sims-native'\)/);
 
   for (const item of simItems) {
     const key = '/' + item.glbPath.replace(/^\/+/, '');
     assert.ok(stats[key] && !stats[key].error, `Statistiques absentes pour ${key}`);
     if (item.id.startsWith('sims4-')) {
       assert.match(registrySrc, /SCENE_REGISTRY\[`sims4-\$\{variant\.id\}`\]/);
+    } else if (characterConfig.ALL_LARA_CHARACTERS.some(c => `sims-${c.id}` === item.id)) {
+      assert.match(registrySrc, /SCENE_REGISTRY\[`sims-\$\{char\.id\}`\]/);
     } else {
       assert.ok(registrySrc.includes(`SCENE_REGISTRY['${item.id}']`), `${item.id} absent de previewRegistry.tsx`);
     }

@@ -765,14 +765,20 @@ INVENTORY.push({
 });
 
 import { SIMS_LABELS } from '@features/scene/character/simsProfiles';
-import { SIMS4_STANDARD, findCharacter } from '@features/scene/characterConfig';
+import { ALL_LARA_CHARACTERS, SIMS4_STANDARD, UNITREE_H2, findCharacter, isMakeHumanLaraId } from '@features/scene/characterConfig';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
-import { UNITREE_H2 } from '@features/scene/characterConfig';
 
 const simsNativeChar = findCharacter('native')!;
 const simsMannequinChar = findCharacter('mannequin')!;
+
+const LARA_NATIVE_LINKS = [
+  { label: 'Lucia Styles (Hair & Makeup)', href: `${import.meta.env.BASE_URL}lucia-styles/` },
+  { label: 'Lucia Clothes & Accessories', href: `${import.meta.env.BASE_URL}lucia-clothes/` },
+  { label: 'Lara–Lucia Coiffures', href: `${import.meta.env.BASE_URL}lara-lucia-coiffure/` },
+  { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
+];
 
 const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
   {
@@ -813,12 +819,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
       ...['anterior', 'lateral', 'posterior', 'dorsal'].map(view => `references/xray/lara-native-${view}.png`),
       'references/xray/lara-native-anatomical-xray.png',
     ],
-    links: [
-      { label: 'Lucia Styles (Hair & Makeup)', href: `${import.meta.env.BASE_URL}lucia-styles/` },
-      { label: 'Lucia Clothes & Accessories', href: `${import.meta.env.BASE_URL}lucia-clothes/` },
-      { label: 'Lara–Lucia Coiffures', href: `${import.meta.env.BASE_URL}lara-lucia-coiffure/` },
-      { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
-    ],
+    links: LARA_NATIVE_LINKS,
     notes: 'Lara Native liée au rig auRig (Sims 4) dans le foyer du Studio (173,4 cm).',
   },
   {
@@ -857,6 +858,22 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
     notes: `Variante morphologique Sims 4 (${variant.badge}) sur rig auRig.`,
   })),
+  ...ALL_LARA_CHARACTERS.filter(char => char.id !== 'native').map(char => {
+    const makeHuman = isMakeHumanLaraId(char.id);
+    return {
+      id: `sims-${char.id}`,
+      name: `${char.name} auRig`,
+      brand: makeHuman ? 'MakeHuman' : 'Lara Croft Style',
+      category: 'characters',
+      qty: 1,
+      dims: { w: 45, d: 25, h: char.height },
+      glbPath: char.path,
+      ...(makeHuman ? { photos: [char.path.replace(/\.glb$/, '_3d_preview.png')] } : {}),
+      notes: makeHuman
+        ? `Mannequin MakeHuman ${char.name} lié au rig auRig (Sims 4, ${char.height} cm).`
+        : `Variante Lara (${char.name}) liée au rig auRig (Sims 4, ${char.height} cm).`,
+    };
+  }),
 ];
 
 for (const sim of SIMS_CHARACTER_ITEMS) {

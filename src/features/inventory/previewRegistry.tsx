@@ -106,7 +106,7 @@ import { ElectricRacket }                             from '@features/scene/item
 import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
 import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes';
-import { findCharacter } from '@features/scene/characterConfig';
+import { ALL_LARA_CHARACTERS, findCharacter } from '@features/scene/characterConfig';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_SCALE } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
@@ -259,7 +259,6 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'cuisine-stack':          CuisineGroup,
 };
 
-const simsNativeModel = findCharacter('native')!;
 const simsMannequinModel = findCharacter('mannequin')!;
 
 SCENE_REGISTRY['simsa'] = function SimsaPreview({ actionState, onSize }: SceneItemProps) {
@@ -271,9 +270,11 @@ SCENE_REGISTRY['lara-sim'] = function LaraSimPreview({ actionState, onSize }: Sc
 SCENE_REGISTRY['lucia-sim'] = function LuciaSimPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsCharacterPreview glbPath={SIMS4_LUCIA_GLB_PATH} scale={SIMS4_LUCIA_SCALE} actionState={actionState} onSize={onSize} />;
 };
-SCENE_REGISTRY['sims-native'] = function SimsNativePreview({ actionState, onSize }: SceneItemProps) {
-  return <SimsCharacterPreview glbPath={SIMS4_REAL_VARIANTS[0].glbPath} studioModel={simsNativeModel} studioHeightCm={simsNativeModel.height} actionState={actionState} onSize={onSize} />;
-};
+for (const char of ALL_LARA_CHARACTERS) {
+  SCENE_REGISTRY[`sims-${char.id}`] = function LaraAurigPreview({ actionState, onSize }: SceneItemProps) {
+    return <SimsCharacterPreview glbPath={SIMS4_REAL_VARIANTS[0].glbPath} studioModel={char} studioHeightCm={char.height} actionState={actionState} onSize={onSize} />;
+  };
+}
 SCENE_REGISTRY['sims-mannequin'] = function SimsMannequinPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsCharacterPreview glbPath={`/${simsMannequinModel.path}`} studioSkin="mannequin" studioHeightCm={simsMannequinModel.height} actionState={actionState} onSize={onSize} />;
 };

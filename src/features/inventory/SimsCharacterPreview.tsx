@@ -2,8 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
-import type { PreviewPlayback } from '@features/scene/character/characterTypes';
-import type { CharacterConfig } from '@features/scene/characterConfig';
+import type { PreviewOutfit, PreviewPlayback } from '@features/scene/character/characterTypes';
+import { isOnePieceTop } from '@features/scene/character/laraOutfits';
+import { isMakeHumanLaraId, type CharacterConfig } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { AurigCharacterSkin } from '@features/sims4-comparison/AurigCharacterSkin';
 import { Sims4ReferenceCharacter, type Sims4PlaybackState } from '@features/sims4-comparison/Sims4ReferenceCharacter';
@@ -50,6 +51,8 @@ export function SimsCharacterPreview({
 }: SimsCharacterPreviewProps) {
   const { invalidate } = useThree();
   const wireframe = useSceneStore(state => Boolean(state.layers.wireframe));
+  const laraTop = useSceneStore(state => state.layers.laraTop);
+  const laraBottom = useSceneStore(state => state.layers.laraBottom);
   const laraHaircut = useSceneStore(state => state.layers.laraHaircut);
   const laraHairColor = useSceneStore(state => state.layers.laraHairColor);
   const [loadedTick, setLoadedTick] = useState(0);
@@ -94,7 +97,15 @@ export function SimsCharacterPreview({
     setLoadedTick(tick => tick + 1);
   }, []);
 
-  const skinOutfit = useMemo(() => ({ characterWireframe: wireframe }), [wireframe]);
+  const skinOutfit = useMemo<PreviewOutfit>(() => {
+    if (!studioModel || !isMakeHumanLaraId(studioModel.id)) return { characterWireframe: wireframe };
+    return {
+      characterWireframe: wireframe,
+      laraTop: laraTop === 'native' ? 'tank-rib' : laraTop === 'bikini' ? 'bikini-red' : laraTop,
+      laraBottom: laraBottom === 'native' ? (isOnePieceTop(laraTop) ? 'none' : 'legging')
+        : laraBottom === 'bikini' ? 'bikini-slip-sol-high' : laraBottom,
+    };
+  }, [studioModel, wireframe, laraTop, laraBottom]);
 
   return (
     <Sims4ReferenceCharacter
