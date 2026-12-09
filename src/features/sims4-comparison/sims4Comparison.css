@@ -45,14 +45,8 @@
 
 .sims4-card-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.75rem;
-}
-
-@media (max-width: 1199px) {
-  .sims4-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .sims4-stage-main {
@@ -94,11 +88,5 @@
   .sims4-stage {
     height: 100%;
     overflow-y: auto;
-  }
-}
-
-@media (max-width: 767px) {
-  .sims4-card-grid {
-    grid-template-columns: 1fr;
   }
 }
