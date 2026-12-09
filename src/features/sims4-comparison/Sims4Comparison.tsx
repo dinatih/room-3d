@@ -90,10 +90,6 @@ const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
   accessories: true,
 };
 
-const MAKEHUMAN_CARDS: readonly { id: string; label: string; badge: string; model: CharacterConfig }[] = [
-  { id: 'mha-astra', label: LARA_ASTRA.name, badge: 'MakeHuman', model: LARA_ASTRA },
-];
-
 const ANGLE_PRESETS: readonly [string, number][] = [
   ['Face', 0],
   ['Trois-quarts', Math.PI / 4],
@@ -538,7 +534,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
   const [showObjects, setShowObjects] = useState(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
-  const [duoPartnerCharId, setDuoPartnerCharId] = useState<string>('marissa');
   const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
 
   const cameraBus = useMemo(() => {
@@ -631,10 +626,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
     [projectCharId]
   );
 
-  const duoPartnerChar = useMemo(
-    () => findCharacter(duoPartnerCharId) ?? findCharacter('marissa') ?? CHARACTERS[0],
-    [duoPartnerCharId]
-  );
 
   const partnerSimsAnim = useMemo(() => {
     if (selectedLoop) return duoPage || showDuoPartner ? selectedLoop.y?.name ?? null : null;
@@ -1565,40 +1556,22 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
                 </div>
               )}
 
-              {partnerSimsAnim && (
-                <div className="row g-2 pt-2 border-top align-items-center">
-                  <div className="col-6">
-                    <label className="form-label small mb-1 fw-semibold">Modèle des partenaires (Studio/MHA)</label>
-                    <select
-                      className="form-select form-select-sm"
-                      value={duoPartnerCharId}
-                      onChange={(e) => setDuoPartnerCharId(e.target.value)}
-                    >
-                      {compareCharacters.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.emoji} {c.name} ({c.height} cm)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {!importedScene && !(duoPage && duoUsesSharedObject) && (
-                    <div className="col-6">
-                      <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
-                        <span>Écart duo</span>
-                        <span className="font-monospace">{duoDistanceCm} cm</span>
-                      </label>
-                      <input
-                        aria-label="Distance entre partenaires duo"
-                        type="range"
-                        className="form-range mb-0"
-                        min={25}
-                        max={150}
-                        step={5}
-                        value={duoDistanceCm}
-                        onChange={(e) => setDuoDistanceCm(Number(e.target.value))}
-                      />
-                    </div>
-                  )}
+              {partnerSimsAnim && !importedScene && !(duoPage && duoUsesSharedObject) && (
+                <div className="pt-2 border-top">
+                  <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
+                    <span>Écart duo</span>
+                    <span className="font-monospace">{duoDistanceCm} cm</span>
+                  </label>
+                  <input
+                    aria-label="Distance entre partenaires duo"
+                    type="range"
+                    className="form-range mb-0"
+                    min={25}
+                    max={150}
+                    step={5}
+                    value={duoDistanceCm}
+                    onChange={(e) => setDuoDistanceCm(Number(e.target.value))}
+                  />
                 </div>
               )}
             </div>
@@ -1704,83 +1677,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = !duoPage, debugCon
             {renderRealVariant('mannequin')}
             {renderRealVariant('astra')}
             {activeStylizedLara && renderRealVariant(activeStylizedLara)}
-
-            <ComparisonCard
-              title={`Studio · ${projectChar.name}`}
-              badge="Mixamo"
-              badgeClass="text-bg-warning text-dark"
-              footer={`${projectChar.height} cm · ${projectAnim}`}
-              cameraBus={cameraBus}
-              projection={projection}
-              showSkeleton={showSkeleton}
-              selectedBone={selectedBone}
-              onSelectBone={setSelectedBone}
-              showRuler={showRuler}
-              rulerTargetHeightCm={projectChar.height}
-              rulerSimsHeightCm={restHeightCm}
-            >
-              <StudioCardBody
-                clothing={activeLaraClothing}
-                model={projectChar}
-                instanceId={`sims4-compare-studio-${projectChar.id}`}
-                characterAnim={projectAnim}
-                playback={projectPlayback}
-                wireframe={wireframe}
-                haircut={
-                  projectChar.id === LARA_ASTRA.id
-                    ? 'hair_lara_native'
-                    : 'original'
-                }
-                useNativeHead={
-                  projectChar.id === LARA_ASTRA.id
-                }
-                partnerModel={duoPartnerChar}
-                partners={simsPartners}
-                leadPosition={simsLeadPos}
-                leadYaw={simsLeadYaw}
-                bedSurface={contactSurface}
-                cuddleActive={cuddle.active}
-                cuddle={cuddle.interaction}
-                objectKey={visibleObjectKey}
-                objectScale={isBedDuo || importedScene ? 100 : (projectChar.height / restHeightCm) * 100}
-              />
-            </ComparisonCard>
-            {MAKEHUMAN_CARDS.map((card) => (
-              <ComparisonCard
-                key={card.id}
-                title={card.label}
-                badge={card.badge}
-                footer={`${card.model.height} cm · Tête Lara Native`}
-                cameraBus={cameraBus}
-                projection={projection}
-                showSkeleton={showSkeleton}
-                selectedBone={selectedBone}
-                onSelectBone={setSelectedBone}
-                showRuler={showRuler}
-                rulerTargetHeightCm={card.model.height}
-                rulerSimsHeightCm={restHeightCm}
-              >
-                <StudioCardBody
-                  clothing={activeLaraClothing}
-                  model={card.model}
-                  instanceId={`sims4-compare-${card.id}`}
-                  characterAnim={projectAnim}
-                  playback={projectPlayback}
-                  wireframe={wireframe}
-                  haircut="hair_lara_native"
-                  useNativeHead
-                  partnerModel={duoPartnerChar}
-                  partners={simsPartners}
-                  leadPosition={simsLeadPos}
-                  leadYaw={simsLeadYaw}
-                  bedSurface={contactSurface}
-                  cuddleActive={cuddle.active}
-                  cuddle={cuddle.interaction}
-                  objectKey={visibleObjectKey}
-                  objectScale={isBedDuo || importedScene ? 100 : (card.model.height / restHeightCm) * 100}
-                />
-              </ComparisonCard>
-            ))}
 
             {duoPage && simsPartners.length > 0 && [false, true].map(mixed => {
               const native = CHARACTERS[0];
