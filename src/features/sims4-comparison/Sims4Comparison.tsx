@@ -534,7 +534,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const cuddlePlayer = cuddle.interaction?.player;
   const cuddleVariant = cuddlePlayer?.variant;
   const [activeAngle, setActiveAngle] = useState(SIMS4_DEFAULT_YAW);
-  const [projection, setProjection] = useState<CameraProjection>('ortho');
+  const [projection, setProjection] = useState<CameraProjection>('persp');
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('skeleton') === '1'
