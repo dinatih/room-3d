@@ -388,6 +388,16 @@ export function GlobalSkeletonHelpers({
       const currentTopBones = new Set<THREE.Bone>();
 
       scene.traverse((child) => {
+        if ((child as THREE.Bone).isBone && !(child.parent as THREE.Bone | null)?.isBone && child.children.some(c => (c as THREE.Bone).isBone)) {
+          let isVis = child.visible;
+          let p: THREE.Object3D | null = child.parent;
+          while (p && isVis) {
+            if (!p.visible) isVis = false;
+            p = p.parent;
+          }
+          if (isVis) currentTopBones.add(child as THREE.Bone);
+          return;
+        }
         if ((child as THREE.SkinnedMesh).isSkinnedMesh) {
           const skinnedMesh = child as THREE.SkinnedMesh;
           let isVis = skinnedMesh.visible;
