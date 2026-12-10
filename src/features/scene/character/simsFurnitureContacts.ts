@@ -81,9 +81,9 @@ export function editFurnitureOffset(settings: FurnitureContacts, clip: string | 
     : { ...calibrations, ...updated } };
 }
 
-// Navigation enters from the front. The lounge pose turns so the head rests toward
-// the raised armrest at the +Z end of the east sofa.
-export const LOUNGE_YAW_OFFSET = -Math.PI / 2;
+// Navigation enters from the front (-X). The lounge pose turns so the head rests
+// toward the -Z armrest while the legs swing in/out on the open -X side.
+export const LOUNGE_YAW_OFFSET = Math.PI / 2;
 
 // Upholstery top in cm. The calibrated auRig posture rests at 0.332 m
 // above the floor on the source rig, before either avatar is scaled.
