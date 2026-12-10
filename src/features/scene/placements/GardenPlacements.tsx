@@ -14,6 +14,7 @@ import { SimsDiningServicePlates, SimsDiningTable } from '../items/SimsDiningTab
 import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import type { ServicePlate } from '../character/simsMealService';
 import { ArmrestSofa } from '../items/ArmrestSofa';
+import { SeatSlotBones } from '../items/SeatSlotBones';
 import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
@@ -52,13 +53,21 @@ export function GardenFurniture() {
       {/* Canapé Jardin Est avec accoudoirs togglables */}
       <group position={[270, 0, -110]} rotation={[0, -Math.PI / 2, 0]}
              userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', hoverAction: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...SMART_OBJECTS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
-        <NavigationObstacle id="sofa-garden-east"><ArmrestSofa actionState={as} /></NavigationObstacle>
+        <NavigationObstacle id="sofa-garden-east">
+          <ArmrestSofa actionState={as} />
+          <group position={[-30, 0, 0]}><SeatSlotBones name="sofa-garden-east-seat-1" seatY={45} approachZ={50} /></group>
+          <group position={[30, 0, 0]}><SeatSlotBones name="sofa-garden-east-seat-2" seatY={45} approachZ={50} /></group>
+        </NavigationObstacle>
         <group name={FURNITURE_ANCHORS.sofa} position={[52, SOFA_CUSHION_TOP + 20, 0]} />
       </group>
 
       {/* Canapé Jardin Ouest */}
       <group position={[100, 0, -80]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...SMART_OBJECTS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
-        <NavigationObstacle id="sofa-garden-west"><ArmlessSofa /></NavigationObstacle>
+        <NavigationObstacle id="sofa-garden-west">
+          <ArmlessSofa />
+          <group position={[-20, 0, 0]}><SeatSlotBones name="sofa-garden-west-seat-1" seatY={45} approachZ={50} /></group>
+          <group position={[20, 0, 0]}><SeatSlotBones name="sofa-garden-west-seat-2" seatY={45} approachZ={50} /></group>
+        </NavigationObstacle>
       </group>
 
       {/* Banc Coffre */}
