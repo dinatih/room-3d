@@ -1013,7 +1013,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const mainIdx = top.indexOf('yfTop_BraSports_Black');
     const bottomIdx = bottom.indexOf('yfBottom_ShortShorts_Black');
     const shoesIdx = shoes.indexOf('yfShoes_CrossTrainersAthletic_White');
-    const hairIdx = hair.indexOf('yfHair_AfroMedium_Auburn');
+    const hairIdx = hair.indexOf('yfHair_PonyTailTight_Red');
     if (mainIdx === -1 || bottomIdx === -1 || shoesIdx === -1 || hairIdx === -1) return null;
     return {
       revision: clothingIndex.revision,
