@@ -216,6 +216,62 @@ export async function loadSims4ClothingIndex(signal?: AbortSignal): Promise<Sims
   return index;
 }
 
+const FITTED_SHORT_TOP_INCLUDE = /bra|bralette|bikini|swim|tank|cami|camisole|crop|bustier|corset|halter|tube|bodysuit|underwear|sleeveless|backless|crossstrap|bandana/i;
+const FITTED_SHORT_TOP_EXCLUDE = /jacket|hoodie|sweater|cardigan|blazer|coat|parka|sweatshirt|longsleeve|bomber|vest|flannel|apron|layered|blouson/i;
+const FITTED_SHORT_BOTTOM_INCLUDE = /short|bikini|swim|yoga|legging|jegging|skinny|skintight|stretch|mini|underwear|brief|boycut|shapewear|yfronts/i;
+const FITTED_SHORT_BOTTOM_EXCLUDE = /bermuda|loose|boyfriend/i;
+const FITTED_SHORT_FULLBODY_INCLUDE = /swim|bikini|lingerie|romper|chemise|bathingwear|athleisure|shortsoverall|shortsleather|cocktaildressshort|dressshort|mini|tankstrappy|twopiece/i;
+const FITTED_SHORT_FULLBODY_EXCLUDE = /coat|robe|suit|sweater|jacket|long|maxi|apron|uniform|pajama/i;
+const LIGHT_SHOES_EXCLUDE = /clown|villain/i;
+
+function pickIndexedClothing(
+  items: readonly string[],
+  predicate?: (name: string) => boolean,
+): { index: number; name: string } {
+  const matching: number[] = [];
+  if (predicate) {
+    for (let i = 0; i < items.length; i++) {
+      if (predicate(items[i])) matching.push(i);
+    }
+  }
+  const index = matching.length > 0
+    ? matching[Math.floor(Math.random() * matching.length)]
+    : Math.floor(Math.random() * items.length);
+  return { index, name: items[index] };
+}
+
+export function pickRandomSims4Outfit(
+  clothingIndex: Sims4ClothingIndexJson,
+  fittedShortOnly = false,
+): Sims4OutfitSelection | null {
+  const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
+  if (shoes.length === 0 || hair.length === 0) return null;
+  if (fullBody.length === 0 && (top.length === 0 || bottom.length === 0)) return null;
+
+  const useFullBody = fullBody.length > 0 && (top.length === 0 || bottom.length === 0 || Math.random() < (fittedShortOnly ? 0.25 : 0.38));
+  const mainPick = useFullBody
+    ? pickIndexedClothing(fullBody, fittedShortOnly ? name => FITTED_SHORT_FULLBODY_INCLUDE.test(name) && !FITTED_SHORT_FULLBODY_EXCLUDE.test(name) : undefined)
+    : pickIndexedClothing(top, fittedShortOnly ? name => FITTED_SHORT_TOP_INCLUDE.test(name) && !FITTED_SHORT_TOP_EXCLUDE.test(name) : undefined);
+  const bottomPick = useFullBody
+    ? { index: -1, name: null }
+    : pickIndexedClothing(bottom, fittedShortOnly ? name => FITTED_SHORT_BOTTOM_INCLUDE.test(name) && !FITTED_SHORT_BOTTOM_EXCLUDE.test(name) : undefined);
+  const shoesPick = pickIndexedClothing(shoes, fittedShortOnly ? name => !LIGHT_SHOES_EXCLUDE.test(name) : undefined);
+  const hairPick = pickIndexedClothing(hair);
+
+  return {
+    revision: clothingIndex.revision,
+    mainType: useFullBody ? 'f' : 't',
+    mainIdx: mainPick.index,
+    bottomIdx: bottomPick.index,
+    shoesIdx: shoesPick.index,
+    hairIdx: hairPick.index,
+    mainName: mainPick.name,
+    bottomName: bottomPick.name,
+    shoesName: shoesPick.name,
+    hairName: hairPick.name,
+  };
+}
+
 export const SIMS4_CATEGORY_LABELS: Record<Sims4Category | 'all', string> = {
   all: 'Toutes',
   idle: 'Attente',

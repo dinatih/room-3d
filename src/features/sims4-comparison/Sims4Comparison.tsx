@@ -48,6 +48,7 @@ import {
 import {
   SIMS4_CATEGORY_LABELS,
   loadSims4ClothingIndex,
+  pickRandomSims4Outfit,
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
@@ -488,7 +489,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
   const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
-  const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING));
+  const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING, duoPage));
   const [stylizedLaraAurigId, setStylizedLaraAurigId] = useState<string>(() => {
     const param = new URLSearchParams(window.location.search).get('laraAurig');
     return STYLIZED_LARA_CHARACTERS.some((c) => c.id === param) ? param! : 'marissa';
@@ -1022,62 +1023,25 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const extraPartnerOutfits = useMemo<Sims4OutfitSelection[]>(() => {
     if (!clothingIndex) return [];
-    const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
-    if (shoes.length === 0 || hair.length === 0) return [];
-    if (fullBody.length === 0 && (top.length === 0 || bottom.length === 0)) return [];
-    return Array.from({ length: 8 }, () => {
-      const useFullBody = fullBody.length > 0 && (top.length === 0 || bottom.length === 0 || Math.random() < 0.38);
-      const main = useFullBody ? fullBody : top;
-      const mainIdx = Math.floor(Math.random() * main.length);
-      const bottomIdx = useFullBody ? -1 : Math.floor(Math.random() * bottom.length);
-      const shoesIdx = Math.floor(Math.random() * shoes.length);
-      const hairIdx = Math.floor(Math.random() * hair.length);
-      return {
-        revision: clothingIndex.revision,
-        mainType: useFullBody ? 'f' : 't',
-        mainIdx,
-        bottomIdx,
-        shoesIdx,
-        hairIdx,
-        mainName: main[mainIdx],
-        bottomName: useFullBody ? null : bottom[bottomIdx],
-        shoesName: shoes[shoesIdx],
-        hairName: hair[hairIdx],
-      };
-    });
-  }, [clothingIndex, customPartnerOutfit]);
+    const outfits: Sims4OutfitSelection[] = [];
+    for (let i = 0; i < 8; i++) {
+      const outfit = pickRandomSims4Outfit(clothingIndex, duoPage);
+      if (!outfit) return [];
+      outfits.push(outfit);
+    }
+    return outfits;
+  }, [clothingIndex, customPartnerOutfit, duoPage]);
 
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
     setLaraOutfitCustomized(true);
-    setLaraClothing((prev) => pickRandomModelClothing(prev));
+    setLaraClothing((prev) => pickRandomModelClothing(prev, duoPage));
     if (!clothingIndex) return;
-    const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
-    if (shoes.length === 0 || hair.length === 0) return;
-    if (fullBody.length === 0 && (top.length === 0 || bottom.length === 0)) return;
-    const pickOutfit = (): Sims4OutfitSelection => {
-      const useFullBody = fullBody.length > 0 && (top.length === 0 || bottom.length === 0 || Math.random() < 0.38);
-      const main = useFullBody ? fullBody : top;
-      const mainIdx = Math.floor(Math.random() * main.length);
-      const bottomIdx = useFullBody ? -1 : Math.floor(Math.random() * bottom.length);
-      const shoesIdx = Math.floor(Math.random() * shoes.length);
-      const hairIdx = Math.floor(Math.random() * hair.length);
-      return {
-        revision: clothingIndex.revision,
-        mainType: useFullBody ? 'f' : 't',
-        mainIdx,
-        bottomIdx,
-        shoesIdx,
-        hairIdx,
-        mainName: main[mainIdx],
-        bottomName: useFullBody ? null : bottom[bottomIdx],
-        shoesName: shoes[shoesIdx],
-        hairName: hair[hairIdx],
-      };
-    };
-    setCustomOutfit(pickOutfit());
-    setCustomPartnerOutfit(pickOutfit());
-  }, [clothingIndex]);
+    const outfitX = pickRandomSims4Outfit(clothingIndex, duoPage);
+    const outfitY = pickRandomSims4Outfit(clothingIndex, duoPage);
+    if (outfitX) setCustomOutfit(outfitX);
+    if (outfitY) setCustomPartnerOutfit(outfitY);
+  }, [clothingIndex, duoPage]);
 
   const pickRandomSimsAnim = useCallback(() => {
     if (duoPage) {
