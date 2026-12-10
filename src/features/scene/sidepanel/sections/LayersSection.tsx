@@ -237,6 +237,7 @@ export function LayersSection({
       {layerBtn('Ombres',        'shadows')}
       {layerBtn(iconLabel('bi-moon', 'Ombres de la lune'), 'moonShadows')}
       {layerBtn(iconLabel('bi-person-fill', 'Ombres personnage'), 'characterShadows')}
+      {layerBtn(iconLabel('bi-bullseye', 'Repères au sol (root)'), 'groundPoint')}
       {layerBtn('Voisins',       'neighbors')}
 
       {layerBtn(iconLabel('bi-rulers', 'Mesures réelles'), 'measuredDimensions')}

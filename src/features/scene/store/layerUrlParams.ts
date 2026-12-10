@@ -74,6 +74,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   debugLaraWigs: false,
   wigPhysics: true,
   characterShadows: true,
+  groundPoint: true,
   characterWireframe: false,
   // FPV
   fpvHeadBobbing: false,

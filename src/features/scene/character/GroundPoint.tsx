@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useSceneStore } from '@features/scene/store/useSceneStore';
 
 export interface GroundPointProps {
   color?: string;
@@ -9,6 +10,7 @@ export interface GroundPointProps {
 }
 
 export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPointProps) {
+  const visible = useSceneStore(state => state.layers.groundPoint ?? true);
   const groupRef = useRef<THREE.Group>(null);
   const hipMarkerRef = useRef<THREE.Group>(null);
   const lineRef = useRef<THREE.LineSegments>(null);
@@ -45,7 +47,7 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
   }, [color]);
 
   useFrame(({ camera }) => {
-    if (!groupRef.current) return;
+    if (!visible || !groupRef.current) return;
     // Si la caméra regarde depuis le dessous (vue de dessous, Y < 0),
     // positionner le marqueur à -0.05 pour être au premier plan par rapport à la face inférieure (Y=0)
     const sign = camera.position.y < 0 ? -1 : 1;
@@ -85,7 +87,7 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
   });
 
   return (
-    <>
+    <group visible={visible}>
       {/* Ground Point root_joint (origine locale du personnage) */}
       <group ref={groupRef} position={[0, 0.05 * scale, 0]} scale={scale} name="GroundPoint">
         {/* Anneau extérieur - visible sur les 2 faces */}
@@ -125,7 +127,7 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
           </mesh>
         </group>
       )}
-    </>
+    </group>
   );
 }
 
