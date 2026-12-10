@@ -712,7 +712,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const duoUsesSharedObject = Boolean(importedScene) || cuddle.active || Boolean(activeObjectCategory);
   const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
   const usesWorldPlacement = Boolean(
-    !cuddle.active && !isBedDuo && !importedScene && activeObjectCategory && isSims4WorldObject(activeObjectCategory)
+    !cuddle.active && !isBedDuo && !importedScene && ((activeObjectCategory && isSims4WorldObject(activeObjectCategory)) || partnerSimsAnim)
   );
 
   useEffect(() => {
@@ -770,7 +770,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       }
     }
   }
-  const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject;
+  const solvedDuoPartner = solvedPlacement?.partners[0];
+  const hasSolvedDuoOffset = Boolean(
+    solvedPlacement &&
+    solvedDuoPartner &&
+    (Math.hypot(
+      solvedDuoPartner.position[0] - solvedPlacement.leadPosition[0],
+      solvedDuoPartner.position[2] - solvedPlacement.leadPosition[2]
+    ) > 1 || Math.abs(solvedDuoPartner.yaw - solvedPlacement.leadYaw) > 0.01)
+  );
+  const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject && !hasSolvedDuoOffset;
   const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
     ? [0, 0, -duoDistanceCm / 2]
     : solvedPlacement
