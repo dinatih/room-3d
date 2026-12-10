@@ -3,7 +3,13 @@ import type { AgentInstruction } from '../ai/aiTypes';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { buildSmartObjectInstructionSequence, getSmartObject } from '../ai/smartObjectRegistry';
-import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
+import {
+  SIMS4_COMPUTER_STAND_POOL,
+  SIMS4_COMPUTER_STAND_START,
+  SIMS4_COMPUTER_STAND_STOP,
+  SIMS4_HOUSEHOLD,
+  SIMS4_TOILET_TRANSITIONS,
+} from '../../sims4-comparison/sims4HouseholdAnimations';
 
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 
@@ -24,6 +30,7 @@ const LOCATIONS = {
   freezer: ['freezer', 'open-pick'],
   fridge: ['fridge', 'open-pick'],
   mirror: ['vasque-sdb', 'shave-makeup'],
+  computer: ['desk-bollsidan-2', 'work-standing'],
   lounge: ['sofa-garden-east', 'lounge'],
   teeth: ['vasque-sdb', 'brush-teeth'],
   toilet: ['toilet', 'use'],
@@ -92,7 +99,7 @@ export function interactionTarget(activity: InteractionActivity) {
   const [id, slotId] = LOCATIONS[activity];
   const object = getSmartObject(id);
   const kitchenLabels: Partial<Record<InteractionActivity, string>> = {
-    cleanSink: 'Évier', dishes: 'Évier', prepare: 'Plan de travail', cleanCounter: 'Plan de travail', oven: 'Four',
+    cleanSink: 'Évier', dishes: 'Évier', prepare: 'Plan de travail', cleanCounter: 'Plan de travail', oven: 'Four', computer: 'Ordinateur',
   };
   return { id, slotId, label: kitchenLabels[activity] ?? object?.name ?? id };
 }
@@ -152,18 +159,41 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
     if (!clip) throw new Error(`Animation d’interaction auRig introuvable : ${name}`);
     return clip;
   };
+  const makeAction = (clipName: string, loop = false) => {
+    const action = mixer.clipAction(getClip(clipName));
+    if (!loop) {
+      action.setLoop(LoopOnce, 1);
+      action.clampWhenFinished = true;
+    }
+    return action;
+  };
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as InteractionStatus,
-    actions: (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => {
-      const action = mixer.clipAction(getClip(clip));
-      if (name !== 'toilet') {
-        action.setLoop(LoopOnce, 1);
-        action.clampWhenFinished = true;
-      }
-      return action;
-    }) },
+    actions: name === 'computer' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet')) },
   ]));
+  const computerStartAction = makeAction(SIMS4_COMPUTER_STAND_START);
+  const computerStopAction = makeAction(SIMS4_COMPUTER_STAND_STOP);
+  const computerPoolActions = new Map<string, AnimationAction>(SIMS4_COMPUTER_STAND_POOL.map(clip => [clip, makeAction(clip)] as const));
+  let computerDeck: string[] = [];
+  let lastComputerClip: string | undefined;
+  const nextComputerSequence = () => {
+    const count = 3 + Math.floor(Math.random() * 3);
+    const chosen: AnimationAction[] = [computerStartAction];
+    for (let index = 0; index < count; index++) {
+      if (!computerDeck.length) {
+        computerDeck = shuffleClips(SIMS4_COMPUTER_STAND_POOL);
+        if (lastComputerClip && computerDeck[0] === lastComputerClip && computerDeck.length > 1) {
+          computerDeck.push(computerDeck.shift()!);
+        }
+      }
+      const clipName = computerDeck.shift()!;
+      lastComputerClip = clipName;
+      chosen.push(computerPoolActions.get(clipName)!);
+    }
+    chosen.push(computerStopAction);
+    return chosen;
+  };
   let current = '';
   let phase = 0;
   let doorEventPhase = -1;
@@ -175,6 +205,9 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         current = animation;
         phase = 0;
         doorEventPhase = -1;
+        if (sequence && animation === SIMS4_COMPUTER_STAND_START) {
+          sequence.actions = nextComputerSequence();
+        }
         if (sequence) return { status: sequence.status, action: sequence.actions[0], final: sequence.actions.length === 1 };
       }
       if (!sequence) return;

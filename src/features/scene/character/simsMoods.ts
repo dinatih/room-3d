@@ -13,7 +13,7 @@ export const SIMS_MOODS = {
 type Mood = { kind: keyof typeof SIMS_MOODS; until: number };
 export type SimsMoods = Partial<Record<StudioSimId, Mood>>;
 
-const QUIET_LEISURE = new Set(['lounge', 'cup', 'chair', 'mirror', 'living']);
+const QUIET_LEISURE = new Set(['lounge', 'cup', 'chair', 'mirror', 'living', 'computer']);
 const ACTIVE_LEISURE = new Set(['garden', 'social']);
 
 export function activeSimsMood(mood: Mood | undefined, minutes: number) {

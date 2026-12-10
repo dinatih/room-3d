@@ -65,6 +65,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   freezer: 'Ouvre le congélateur',
   fridge: 'Utilise le réfrigérateur',
   mirror: 'Se coiffe devant le miroir',
+  computer: 'Utilise l’ordinateur',
   lounge: 'Se détend sur le canapé Est',
   loungeDrink: 'Boit sur le canapé Est',
   nap: 'Fait une sieste sur le canapé Est',

@@ -222,7 +222,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     let plan: DomesticPlan | undefined;
     let socialRetryAt = 0;
     let step = 0;
-    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'garden'] as const)];
+    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'computer', 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'garden'] as const)];
     const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
       [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
         !(sheltered && simsOutdoorLeisure(activity))

@@ -136,6 +136,15 @@ for (const drink of LOUNGE_DRINK_SEQUENCES) {
   }
 }
 
+for (const clip of SIMS4_HOUSEHOLD.computer) {
+  const short = clip.replace(/^a2o_computerStand_/, '').replace(/_x$/, '').replace(/_/g, ' ');
+  HOUSEHOLD_CLIP_META[clip] = {
+    label: `Ordinateur debout — ${short}`,
+    category: 'seating_sleep',
+    usage: 'Simsa / Foyer · Bureau Bollsidan 2',
+  };
+}
+
 const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: string; usage: string }> = [
   { clip: 'a2o_drinkCupTeaHandle_carry_pickUp_low_x', label: 'Tasse — Prendre dans le placard', category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine' },
   { clip: 'a2o_drinkCupTeaHandle_sip_normal_x', label: 'Tasse — Boire une gorgée', category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine' },

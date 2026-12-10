@@ -83,7 +83,7 @@ const GARDEN_MEETING: AgentInstruction[] = [
 ];
 const ACTIVITY_INTERVALS = {
   bath: 175, cleanSink: 125, cleanBasin: 135, cleanCounter: 145, oven: 155, freezer: 170, fridge: 165,
-  cup: 45, mirror: 130, lounge: 60, teeth: 150, toilet: 0, shower: 180, dishes: 120, sleep: 90, chair: 25, social: 50, garden: 30,
+  cup: 45, mirror: 130, computer: 60, lounge: 60, teeth: 150, toilet: 0, shower: 180, dishes: 120, sleep: 90, chair: 25, social: 50, garden: 30,
 };
 const ACTIVITIES = Object.keys(ACTIVITY_INTERVALS) as (keyof typeof ACTIVITY_INTERVALS)[];
 
@@ -248,7 +248,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     onStatus(lastStatus);
 
     let elapsed = 0;
-    const due = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, cup: 0, mirror: 0, lounge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, sleep: 0, chair: 0, social: ACTIVITY_INTERVALS.social, garden: 0 };
+    const due = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, cup: 0, mirror: 0, computer: 0, lounge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, sleep: 0, chair: 0, social: ACTIVITY_INTERVALS.social, garden: 0 };
     let domesticPlan: DomesticPlan | undefined;
     let playingDomestic = false;
     let partnerSleeping = false;
@@ -264,7 +264,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       && OccupancyManager.canUseObject(CHAIR, id) && !OccupancyManager.isSlotOccupied(CHAIR, 'sit', id);
     const chairRoute = (): AgentInstruction[] => [{ type: 'USE_OBJECT', smartObjectId: CHAIR, slotId: 'sit', animation: SIMS_SEAT_IDLE,
       duration: 5, skipWhenUnavailable: true }];
-    const partnerDue: Record<Exclude<InteractionActivity, 'prepare' | 'hands'>, number> = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, lounge: 0 };
+    const partnerDue: Record<Exclude<InteractionActivity, 'prepare' | 'hands'>, number> = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, mirror: 0, computer: 0, lounge: 0 };
     const lives = { [ID]: { ...(checkpoint.actor(ID)?.needs ?? createNeeds(ID)) },
       [PARTNER_ID]: { ...(checkpoint.actor(PARTNER_ID)?.needs ?? createNeeds(PARTNER_ID)) } };
     let lastNeedsSecond = -1;
