@@ -9,12 +9,11 @@ import { normalizeNonLaraCharacterMaterials } from '../scene/characterParts';
 import {
   adaptClipToRootScale,
   computeAurigRootPosScale,
-  createBreastPhysicsState,
+  disposeObjectMeshes,
   loadAurigGlb,
   loadSims4ReferenceClips,
   previewPlaybackTime,
-  stepBreastSpringPhysics,
-  type BreastPhysicsState,
+  useAurigClipPlayer,
 } from '../scene/character/sims4AurigRuntime';
 import {
   SIMS4_GLB_PATH,
@@ -112,33 +111,23 @@ export function Sims4ReferenceCharacter({
     invalidate();
   }, [invalidate]);
   const studioPoseRef = useRef<ReturnType<typeof bindStudioSkinToAurig> | null>(null);
-  const mixerRef = useRef<THREE.AnimationMixer | null>(null);
-  const actionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
-  const activeActionRef = useRef<THREE.AnimationAction | null>(null);
+  const [initialClips, setInitialClips] = useState<THREE.AnimationClip[]>([]);
   const rootPosScaleRef = useRef<number>(1);
-  const breastStateRef = useRef<BreastPhysicsState | null>(null);
-  const playingRef = useRef(playing);
-  playingRef.current = playing;
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
   const onLoadedRef = useRef(onLoaded);
   const onClipDurationRef = useRef(onClipDuration);
-  const onClipLoadingRef = useRef(onClipLoading);
   const onPoseSampleRef = useRef(onPoseSample);
   const onErrorRef = useRef(onError);
-  const resolveClipUrlRef = useRef(resolveClipUrl);
   onLoadedRef.current = onLoaded;
   onClipDurationRef.current = onClipDuration;
-  onClipLoadingRef.current = onClipLoading;
   onPoseSampleRef.current = onPoseSample;
   onErrorRef.current = onError;
-  resolveClipUrlRef.current = resolveClipUrl;
 
-  // Load GLB via GLTFLoader + configure THREE.AnimationMixer
+  // Load GLB skeleton / mannequin and extract embedded clips once
   useEffect(() => {
     let cancelled = false;
     let loadedScene: THREE.Group | null = null;
-    let localMixer: THREE.AnimationMixer | null = null;
     let helper: THREE.SkeletonHelper | null = null;
 
     void loadAurigGlb(glbPath).then(
@@ -159,9 +148,7 @@ export function Sims4ReferenceCharacter({
         const tinted = new Set<THREE.Material>();
         const red = new THREE.Color('#ff414b');
         loadedScene.traverse((obj) => {
-          if ((obj as THREE.Bone).isBone && (!studioSkin || obj.name.startsWith('b__'))) {
-            bones.push(obj as THREE.Bone);
-          }
+          if ((obj as THREE.Bone).isBone && (!studioSkin || obj.name.startsWith('b__'))) bones.push(obj as THREE.Bone);
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
             if (hasStudioPreview) mesh.visible = false;
@@ -174,14 +161,11 @@ export function Sims4ReferenceCharacter({
                 }
               }
             }
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            mesh.frustumCulled = false;
+            mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
           }
         });
 
         loadedScene.updateMatrixWorld(true);
-        // Measure body mannequin height excluding the floating plumbob marker
         const bodyMesh = loadedScene.getObjectByName('Sims4_ReferenceMannequin') ?? loadedScene;
         const box = new THREE.Box3().setFromObject(bodyMesh);
         const rawHeightMeters = studioPoseRef.current?.heightMetres ?? (Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843);
@@ -192,126 +176,56 @@ export function Sims4ReferenceCharacter({
             const refClips = await loadSims4ReferenceClips(SIMS4_GLB_PATH);
             if (cancelled) return;
             sourceClips = refClips;
-          } catch {
-            // Leave sourceClips empty; on-demand .aurig.glb clips still load cleanly
-          }
+          } catch { /* Leave empty; on-demand .aurig.glb clips still load */ }
         }
-
-        const rootPosScale = computeAurigRootPosScale(bones);
-        rootPosScaleRef.current = rootPosScale;
-
-        localMixer = new THREE.AnimationMixer(loadedScene);
-        const actionMap = new Map<string, THREE.AnimationAction>();
-        const clipDurations: Record<string, number> = {};
-        const clipNames: string[] = [];
-
-        for (const clip of sourceClips) {
-          const action = localMixer.clipAction(adaptClipToRootScale(clip, rootPosScale));
-          action.setLoop(THREE.LoopRepeat, Infinity);
-          actionMap.set(clip.name, action);
-          clipNames.push(clip.name);
-          clipDurations[clip.name] = clip.duration;
-        }
-
-        mixerRef.current = localMixer;
-        actionsRef.current = actionMap;
-        activeActionRef.current = null;
-
-        breastStateRef.current = createBreastPhysicsState(loadedScene);
+        rootPosScaleRef.current = computeAurigRootPosScale(bones);
 
         helper = new THREE.SkeletonHelper(loadedScene);
         const mat = helper.material as THREE.LineBasicMaterial;
-        mat.color.set('#22d3ee');
-        mat.depthTest = false;
-        mat.transparent = true;
-        mat.opacity = 0.9;
+        mat.color.set('#22d3ee'); mat.depthTest = false; mat.transparent = true; mat.opacity = 0.9;
         helper.renderOrder = 999;
         setSkeletonHelper(helper);
-
+        setInitialClips(sourceClips);
         setRootGroup(loadedScene);
+
+        const clipDurations: Record<string, number> = {};
+        const clipNames = sourceClips.map((c) => { clipDurations[c.name] = c.duration; return c.name; });
         onLoadedRef.current?.({
-          clipNames,
-          clipDurations,
-          boneCount: bones.length,
-          rawHeightMeters,
-          measuredHeightCm: Math.round(rawHeightMeters * 1000) / 10,
+          clipNames, clipDurations, boneCount: bones.length,
+          rawHeightMeters, measuredHeightCm: Math.round(rawHeightMeters * 1000) / 10,
         });
         invalidate();
       },
     ).catch((err) => {
       if (cancelled) return;
       const msg = err instanceof Error ? err.message : String(err);
-      onErrorRef.current?.(
-        `Impossible de charger ${glbPath} (${msg}). Lancez : python3 scripts/sims4_pipeline/run_sims4_pipeline.py`
-      );
+      onErrorRef.current?.(`Impossible de charger ${glbPath} (${msg}). Lancez : python3 scripts/sims4_pipeline/run_sims4_pipeline.py`);
     });
 
     return () => {
       cancelled = true;
-      studioPoseRef.current = null;
-      bindPreviewRig.current = null;
-      previewPose.current = null;
-      if (localMixer) {
-        localMixer.stopAllAction();
-        if (loadedScene) localMixer.uncacheRoot(loadedScene);
-      }
-      mixerRef.current = null;
-      actionsRef.current = new Map();
-      activeActionRef.current = null;
-      breastStateRef.current = null;
-      if (helper) {
-        helper.geometry.dispose();
-        (helper.material as THREE.Material).dispose();
-      }
-      if (loadedScene) {
-        loadedScene.traverse((obj) => {
-          if ((obj as THREE.Mesh).isMesh) {
-            const mesh = obj as THREE.Mesh;
-            mesh.geometry?.dispose();
-            if (studioSkin && (mesh as THREE.SkinnedMesh).isSkinnedMesh) (mesh as THREE.SkinnedMesh).skeleton.dispose();
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            for (const m of mats) m?.dispose();
-          }
-        });
-      }
-      setSkeletonHelper(null);
-      setRootGroup(null);
+      studioPoseRef.current = null; bindPreviewRig.current = null; previewPose.current = null;
+      if (helper) { helper.geometry.dispose(); (helper.material as THREE.Material).dispose(); }
+      if (loadedScene) disposeObjectMeshes(loadedScene, { disposeSkeleton: Boolean(studioSkin) });
+      setSkeletonHelper(null); setInitialClips([]); setRootGroup(null);
     };
   }, [glbPath, hasStudioPreview, invalidate, redMannequin, studioHeightCm, studioSkin]);
 
-  // Switch active animation with smooth crossfade (supports on-demand .aurig.glb for full catalog)
-  useEffect(() => {
-    const actions = actionsRef.current;
-    const mixer = mixerRef.current;
-    if (!rootGroup || !mixer) return;
-    if (animationName === null) {
-      activeActionRef.current?.stop();
-      activeActionRef.current = null;
-      if (!previewRig) {
-        rootGroup.traverse((obj) => {
-          if ((obj as THREE.SkinnedMesh).isSkinnedMesh) {
-            (obj as THREE.SkinnedMesh).skeleton.pose();
-          }
-        });
-      }
-      onClipLoadingRef.current?.(false);
-      invalidate();
-      return;
-    }
-
-    let cancelled = false;
-
-    const activateAction = (target: THREE.AnimationAction) => {
-      if (cancelled) return;
-      const prev = activeActionRef.current;
-      if (prev && prev !== target) {
-        prev.stop();
-      }
-      target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+  const { stepPlayer } = useAurigClipPlayer({
+    target: rootGroup,
+    clipName: animationName,
+    initialClips,
+    prepareClip: (clip) => adaptClipToRootScale(clip, rootPosScaleRef.current),
+    resolveClipUrl,
+    resetOnStop: !previewRig,
+    seekTime,
+    seekVersion,
+    invalidate,
+    onClipLoading,
+    onError: (err, clip) => onErrorRef.current?.(`Échec chargement animation Sims 4 "${clip}" : ${err.message}`),
+    onClipActivated: (clip, target, mixer) => {
       const dur = target.getClip().duration;
-
       if (onPoseSampleRef.current && rootGroup) {
-        // Measure the authored pose in bed space, independently of the card's placement and scale.
         target.time = dur > 0 ? Math.min(0.6, dur * 0.4) : 0;
         mixer.update(0);
         rootGroup.updateMatrixWorld(true);
@@ -327,110 +241,33 @@ export function Sims4ReferenceCharacter({
           _poseRight.subVectors(_poseLArm, _poseRArm).normalize();
           _poseUp.subVectors(_poseHead, _posePelv).normalize();
           _poseFwd.crossVectors(_poseRight, _poseUp).normalize();
-          onPoseSampleRef.current({
-            pelvisX: _posePelv.x,
-            forwardX: _poseFwd.x,
-            headZ: _poseHead.z,
-            lying: Math.abs(_poseUp.y) < Math.SQRT1_2,
-          });
+          onPoseSampleRef.current({ pelvisX: _posePelv.x, forwardX: _poseFwd.x, headZ: _poseHead.z, lying: Math.abs(_poseUp.y) < Math.SQRT1_2 });
         }
       }
-
       const pb = previewPlaybackRef.current;
-      if (pb?.sceneDuration !== undefined) {
-        target.setLoop(THREE.LoopOnce, 1);
-        target.clampWhenFinished = true;
-      }
+      if (pb?.sceneDuration !== undefined) { target.setLoop(THREE.LoopOnce, 1); target.clampWhenFinished = true; }
       target.time = pb?.ready && dur > 0 ? previewPlaybackTime(pb, dur) : 0;
       mixer.update(0);
-      activeActionRef.current = target;
-      onClipDurationRef.current?.(animationName, dur);
-      invalidate();
-    };
-
-    const existing = actions.get(animationName);
-    if (existing) {
-      onClipLoadingRef.current?.(false);
-      activateAction(existing);
-      return;
-    }
-
-    onClipLoadingRef.current?.(true);
-    void loadAurigGlb(resolveClipUrlRef.current(animationName)).then(
-      (gltf) => {
-        if (cancelled || mixerRef.current !== mixer) return;
-        onClipLoadingRef.current?.(false);
-        const clip = gltf.animations[0];
-        if (!clip) {
-          onErrorRef.current?.(`Aucune piste trouvée dans ${animationName}.aurig.glb`);
-          return;
-        }
-        const action = mixer.clipAction(adaptClipToRootScale(clip, rootPosScaleRef.current));
-        action.setLoop(THREE.LoopRepeat, Infinity);
-        actions.set(animationName, action);
-        activateAction(action);
-      },
-      (err) => {
-        if (cancelled) return;
-        onClipLoadingRef.current?.(false);
-        const msg = err instanceof Error ? err.message : String(err);
-        onErrorRef.current?.(`Échec chargement animation Sims 4 "${animationName}" : ${msg}`);
-      },
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, [rootGroup, animationName, invalidate]);
-
-  // Manual timeline scrubbing
-  useEffect(() => {
-    if (seekTime === null || !mixerRef.current || !activeActionRef.current) return;
-    const action = activeActionRef.current;
-    const dur = action.getClip().duration || 1;
-    const clamped = Math.max(0, Math.min(dur, seekTime));
-    action.time = clamped;
-    mixerRef.current.update(0);
-    invalidate();
-  }, [seekTime, seekVersion, invalidate]);
+      onClipDurationRef.current?.(clip, dur);
+    },
+  });
 
   // Toggle wireframe on mannequin materials
   useEffect(() => {
     if (!rootGroup) return;
     rootGroup.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
-        const mats = Array.isArray((obj as THREE.Mesh).material)
-          ? ((obj as THREE.Mesh).material as THREE.Material[])
-          : [(obj as THREE.Mesh).material as THREE.Material];
-        for (const m of mats) {
-          if (m && 'wireframe' in m) {
-            (m as THREE.MeshStandardMaterial).wireframe = wireframe;
-          }
+        const mats = (obj as THREE.Mesh).material;
+        for (const m of Array.isArray(mats) ? mats : [mats]) {
+          if (m && 'wireframe' in m) (m as THREE.MeshStandardMaterial).wireframe = wireframe;
         }
       }
     });
     invalidate();
   }, [rootGroup, wireframe, invalidate]);
 
-  // Advance AnimationMixer + breast spring physics each frame (locked to shared previewPlayback clock when provided)
   useFrame((_, delta) => {
-    const mixer = mixerRef.current;
-    const action = activeActionRef.current;
-    if (!mixer || !action) return;
-    const dur = action.getClip().duration || 0;
-    const pb = previewPlaybackRef.current;
-    if (pb && pb.ready && dur > 0) {
-      action.time = previewPlaybackTime(pb, dur);
-      mixer.update(0);
-    } else if (playing) {
-      const clampedDelta = Math.min(delta, 0.1);
-      mixer.update(clampedDelta * speed);
-      invalidate();
-    }
-
-    if (breastStateRef.current) {
-      stepBreastSpringPhysics(breastStateRef.current, delta, breastPhysics, breastIntensity);
-    }
+    stepPlayer(delta, playing, speed, previewPlaybackRef.current, breastPhysics, breastIntensity);
   }, -1);
 
   useFrame(() => {

@@ -28,23 +28,13 @@ import { createAurigPoseBinder } from './bindStudioSkinToAurig';
 import {
   adaptClipToRootScale,
   computeAurigRootPosScale,
-  createBreastPhysicsState,
+  disposeObjectMeshes,
   loadAurigGlb,
-  loadSims4AurigClip,
-  previewPlaybackTime,
+  resetSceneSkeletonToRest,
   resolveSims4ClipName,
-  stepBreastSpringPhysics,
-  type BreastPhysicsState,
+  useAurigClipPlayer,
 } from './sims4AurigRuntime';
 import { useAnimPreviewStore } from '@features/inventory/useAnimPreviewStore';
-
-function resetSceneSkeletonToRest(scene: THREE.Object3D): void {
-  scene.traverse((obj) => {
-    if ((obj as THREE.SkinnedMesh).isSkinnedMesh) {
-      (obj as THREE.SkinnedMesh).skeleton.pose();
-    }
-  });
-}
 
 export function Character({
   id, name, modelPath, isLara, targetHeight, variant,
@@ -198,180 +188,72 @@ export function Character({
 
   // Sims 4 auRig self-playback driver (used when not externally posed by a duo controller or Sims4ReferenceCharacter)
   const selfDriven = !externallyPosed && !previewRig;
-  const targetClipName = resolveSims4ClipName(characterAnim);
+  const targetClipName = selfDriven ? resolveSims4ClipName(characterAnim) : null;
   const [aurigDriver, setAurigDriver] = useState<THREE.Group | null>(null);
   const [aurigError, setAurigError] = useState<Error | null>(null);
-  const aurigMixerRef = useRef<THREE.AnimationMixer | null>(null);
-  const aurigActionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
-  const activeAurigActionRef = useRef<THREE.AnimationAction | null>(null);
-  const activeClipNameRef = useRef<string | null>(null);
   const aurigRootPosScaleRef = useRef(1);
   const poseUpdaterRef = useRef<(() => void) | null>(null);
-  const breastStateRef = useRef<BreastPhysicsState | null>(null);
   const robotRestTemplateRef = useRef<THREE.Object3D | null>(null);
-  const resolveClipUrlRef = useRef(resolveClipUrl);
-  resolveClipUrlRef.current = resolveClipUrl;
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
 
   useLayoutEffect(() => {
-    if (!selfDriven || !isRobot) {
-      robotRestTemplateRef.current = null;
-      return;
-    }
+    if (!selfDriven || !isRobot) { robotRestTemplateRef.current = null; return; }
     scene.updateMatrixWorld(true);
     robotRestTemplateRef.current = restoreAnimationRig(captureAnimationRig(scene));
   }, [selfDriven, isRobot, scene]);
 
   useEffect(() => {
-    if (!selfDriven) {
-      setAurigDriver(null);
-      return;
-    }
+    if (!selfDriven) { setAurigDriver(null); return; }
     let cancelled = false;
     void loadAurigGlb(SIMS4_REAL_SIM_GLB_PATH)
       .then((gltf) => {
         if (cancelled) return;
-        const driver = gltf.scene;
-        const removeMeshes: THREE.Mesh[] = [];
-        driver.traverse((obj) => {
-          if ((obj as THREE.Mesh).isMesh) removeMeshes.push(obj as THREE.Mesh);
-        });
-        for (const mesh of removeMeshes) {
-          mesh.removeFromParent();
-          mesh.geometry?.dispose();
-          if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) (mesh as THREE.SkinnedMesh).skeleton.dispose();
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          for (const mat of mats) mat?.dispose();
-        }
-        setAurigDriver(driver);
+        disposeObjectMeshes(gltf.scene, { remove: true, disposeSkeleton: true });
+        setAurigDriver(gltf.scene);
       })
-      .catch((err) => {
-        if (cancelled) return;
-        setAurigError(err instanceof Error ? err : new Error(String(err)));
-      });
-    return () => {
-      cancelled = true;
-      setAurigDriver(null);
-    };
+      .catch((err) => { if (!cancelled) setAurigError(err instanceof Error ? err : new Error(String(err))); });
+    return () => { cancelled = true; setAurigDriver(null); };
   }, [selfDriven]);
 
   useLayoutEffect(() => {
-    if (!selfDriven || !aurigDriver) {
-      aurigMixerRef.current = null;
-      aurigActionsRef.current = new Map();
-      activeAurigActionRef.current = null;
-      activeClipNameRef.current = null;
-      poseUpdaterRef.current = null;
-      breastStateRef.current = null;
-      return;
-    }
-
-    const mixerTarget = isRobot ? scene : aurigDriver;
-    if (!isRobot) {
-      aurigDriver.scale.copy(scene.scale);
-      aurigDriver.position.copy(scene.position);
-      aurigDriver.quaternion.copy(scene.quaternion);
-      aurigDriver.updateMatrixWorld(true);
-      poseUpdaterRef.current = createAurigPoseBinder(aurigDriver)(scene);
-      const bones: THREE.Bone[] = [];
-      aurigDriver.traverse((obj) => {
-        if ((obj as THREE.Bone).isBone) bones.push(obj as THREE.Bone);
-      });
-      aurigRootPosScaleRef.current = computeAurigRootPosScale(bones);
-      breastStateRef.current = createBreastPhysicsState(aurigDriver);
-    } else {
+    if (!selfDriven || !aurigDriver || isRobot) {
       poseUpdaterRef.current = null;
       aurigRootPosScaleRef.current = 1;
-      breastStateRef.current = null;
+      return;
     }
-
-    const mixer = new THREE.AnimationMixer(mixerTarget);
-    aurigMixerRef.current = mixer;
-    aurigActionsRef.current = new Map();
-    activeAurigActionRef.current = null;
-    activeClipNameRef.current = null;
-
-    return () => {
-      mixer.stopAllAction();
-      mixer.uncacheRoot(mixerTarget);
-      aurigMixerRef.current = null;
-      aurigActionsRef.current = new Map();
-      activeAurigActionRef.current = null;
-      activeClipNameRef.current = null;
-      poseUpdaterRef.current = null;
-      breastStateRef.current = null;
-    };
+    aurigDriver.scale.copy(scene.scale);
+    aurigDriver.position.copy(scene.position);
+    aurigDriver.quaternion.copy(scene.quaternion);
+    aurigDriver.updateMatrixWorld(true);
+    poseUpdaterRef.current = createAurigPoseBinder(aurigDriver)(scene);
+    const bones: THREE.Bone[] = [];
+    aurigDriver.traverse((obj) => { if ((obj as THREE.Bone).isBone) bones.push(obj as THREE.Bone); });
+    aurigRootPosScaleRef.current = computeAurigRootPosScale(bones);
+    return () => { poseUpdaterRef.current = null; };
   }, [selfDriven, aurigDriver, isRobot, scene, rigVersion, targetHeight, variant, id]);
 
-  useEffect(() => {
-    if (!selfDriven || !aurigDriver) return;
-    const mixer = aurigMixerRef.current;
-    if (!mixer) return;
-
-    if (targetClipName === null) {
-      activeAurigActionRef.current?.stop();
-      activeAurigActionRef.current = null;
-      activeClipNameRef.current = null;
-      if (isRobot) resetSceneSkeletonToRest(scene);
-      else {
-        resetSceneSkeletonToRest(aurigDriver);
-        resetSceneSkeletonToRest(scene);
-      }
+  const { stepPlayer } = useAurigClipPlayer({
+    target: selfDriven && aurigDriver ? (isRobot ? scene : aurigDriver) : null,
+    clipName: targetClipName,
+    loopRepeat: false,
+    prepareClip: (rawClip) => isRobot
+      ? retargetH2FromAurig(rawClip, robotRestTemplateRef.current ?? scene, aurigDriver!)
+      : adaptClipToRootScale(rawClip, aurigRootPosScaleRef.current),
+    resolveClipUrl,
+    invalidate,
+    onStopped: () => {
+      if (!isRobot) resetSceneSkeletonToRest(scene);
+      if (!previewPlaybackRef.current && isAnimationMaster) useAnimPreviewStore.getState().setClipInfo('t-pose', 0.1, true);
+    },
+    onClipActivated: (_, action) => {
+      const dur = action.getClip().duration || 0;
       const pb = previewPlaybackRef.current;
-      if (!pb && isAnimationMaster) {
-        useAnimPreviewStore.getState().setClipInfo('t-pose', 0.1, true);
-      }
-      invalidate();
-      return;
-    }
-
-    let cancelled = false;
-    const activate = (action: THREE.AnimationAction) => {
-      if (cancelled) return;
-      const prev = activeAurigActionRef.current;
-      if (prev && prev !== action) prev.stop();
-      action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-      activeAurigActionRef.current = action;
-      activeClipNameRef.current = targetClipName;
-      const duration = action.getClip().duration || 0;
-      const pb = previewPlaybackRef.current;
-      if (pb && !pb.externalDuration && duration > 0) {
-        pb.duration = pb.sceneDuration ?? duration;
-        pb.ready = true;
-      } else if (!pb && isAnimationMaster && duration > 0) {
-        useAnimPreviewStore.getState().setClipInfo(characterAnim, duration, false);
-      }
-      invalidate();
-    };
-
-    const existing = aurigActionsRef.current.get(targetClipName);
-    if (existing) {
-      activate(existing);
-      return;
-    }
-
-    void loadSims4AurigClip(targetClipName, resolveClipUrlRef.current)
-      .then((rawClip) => {
-        if (cancelled || aurigMixerRef.current !== mixer) return;
-        const preparedClip = isRobot
-          ? retargetH2FromAurig(rawClip, robotRestTemplateRef.current ?? scene, aurigDriver)
-          : adaptClipToRootScale(rawClip, aurigRootPosScaleRef.current);
-        const action = mixer.clipAction(preparedClip);
-        action.setLoop(THREE.LoopOnce, 0);
-        action.clampWhenFinished = true;
-        aurigActionsRef.current.set(targetClipName, action);
-        activate(action);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setAurigError(err instanceof Error ? err : new Error(String(err)));
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selfDriven, aurigDriver, targetClipName, isRobot, scene, characterAnim, isAnimationMaster, invalidate]);
+      if (pb && !pb.externalDuration && dur > 0) { pb.duration = pb.sceneDuration ?? dur; pb.ready = true; }
+      else if (!pb && isAnimationMaster && dur > 0) useAnimPreviewStore.getState().setClipInfo(characterAnim, dur, false);
+    },
+    onError: setAurigError,
+  });
 
   useLayoutEffect(() => {
     if (!previewMorph) return;
@@ -474,37 +356,23 @@ export function Character({
       return;
     }
 
-    const mixer = aurigMixerRef.current;
-    const action = activeAurigActionRef.current;
-    if (!mixer || !action || targetClipName === null || activeClipNameRef.current !== targetClipName) return;
-
-    const duration = action.getClip().duration;
     const store = useAnimPreviewStore.getState();
     const playing = !isPaused && (previewPlayback?.playing ?? (store.isPlaying && !store.isScrubbing));
     const time = previewPlayback?.time ?? (isAnimationMaster && playing ? store.tick(delta) : store.currentTime);
-    action.setLoop(THREE.LoopOnce, 0);
-    action.clampWhenFinished = true;
-    action.paused = true;
-    action.time = duration > 0
-      ? (previewPlayback
-          ? previewPlaybackTime(previewPlayback, duration)
-          : (store.isLooping ? time % duration : Math.min(time, duration)))
-      : 0;
-    mixer.update(0);
+    const dur = stepPlayer(delta, playing, 1, previewPlayback, !isRobot && breastPhysicsEnabled, breastIntensityValue,
+      previewPlayback ? undefined : { time, looping: store.isLooping });
+    if (dur === null || targetClipName === null) return;
 
-    if (previewPlayback && !previewPlayback.externalDuration && duration > 0) {
+    if (previewPlayback && !previewPlayback.externalDuration && dur > 0) {
       previewPlayback.ready = true;
-      previewPlayback.duration = previewPlayback.sceneDuration ?? duration;
-    } else if (!previewPlayback && isAnimationMaster && duration > 0) {
-      store.setClipInfo(characterAnim, duration, false);
+      previewPlayback.duration = previewPlayback.sceneDuration ?? dur;
+    } else if (!previewPlayback && isAnimationMaster && dur > 0) {
+      store.setClipInfo(characterAnim, dur, false);
     }
 
-    const physicsDelta = playing ? delta : 0;
-    if (!isRobot && breastStateRef.current) {
-      stepBreastSpringPhysics(breastStateRef.current, physicsDelta, breastPhysicsEnabled, breastIntensityValue);
-    }
     poseUpdaterRef.current?.();
     if (!isRobot) {
+      const physicsDelta = playing ? delta : 0;
       updatePhysics(physicsDelta, { haircut, targetAnim: targetClipName, characterAnim, clockElapsedTime: time }, scene);
       pendantRef.current?.update(physicsDelta, store.isScrubbing);
     }

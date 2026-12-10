@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -6,257 +7,293 @@ import { getSims4CacheAurigUrl, SIMS4_GLB_PATH } from '../../sims4-comparison/si
 import { isMakeHumanLaraId, type CharacterConfig } from '../characterConfig';
 import type { PreviewPlayback } from './characterTypes';
 
-/** Map a Studio CharacterConfig into shared Character props for Sims 4 auRig skinning. */
-export function getStudioCharacterProps(model: CharacterConfig) {
-  const isMakeHuman = isMakeHumanLaraId(model.id);
-  return {
-    id: model.id,
-    variant: model.variant,
-    name: model.name,
-    modelPath: model.path,
-    targetHeight: model.height,
-    isLara: !isMakeHuman && model.isLara !== false,
-    isActive: false,
-    isPreview: true,
-    isGridPartner: true,
-    useNativeHead: isMakeHuman,
-    externallyPosed: true,
-    previewHairColor: isMakeHuman ? 'naturel' : undefined,
-  } as const;
-}
-
 export const SIMS4_AURIG_DEFAULT_ROOT_Y = 1.0122;
 
-export interface BreastBoneState {
-  bone: THREE.Bone;
-  restPos: THREE.Vector3;
-  restQuat: THREE.Quaternion;
-  restScale: THREE.Vector3;
-}
-
+export interface BreastBoneState { bone: THREE.Bone; restPos: THREE.Vector3; restQuat: THREE.Quaternion; restScale: THREE.Vector3; }
 export interface BreastPhysicsState {
-  spineBone: THREE.Bone | null;
-  breastBones: BreastBoneState[];
-  prevSpinePos: THREE.Vector3 | null;
-  prevSpineVel: THREE.Vector3;
-  disp: THREE.Vector3;
-  vel: THREE.Vector3;
+  spineBone: THREE.Bone | null; breastBones: BreastBoneState[];
+  prevSpinePos: THREE.Vector3 | null; prevSpineVel: THREE.Vector3; disp: THREE.Vector3; vel: THREE.Vector3;
 }
 
-const _spineWorldPos = new THREE.Vector3();
-const _spineDeltaVel = new THREE.Vector3();
-const _parentWorldQInv = new THREE.Quaternion();
-const _localAccel = new THREE.Vector3();
-const _localGrav = new THREE.Vector3();
-const _breastEuler = new THREE.Euler(0, 0, 0, 'ZXY');
-const _breastQ = new THREE.Quaternion();
-
+const _spineWorldPos = new THREE.Vector3(), _spineDeltaVel = new THREE.Vector3(), _parentWorldQInv = new THREE.Quaternion();
+const _localAccel = new THREE.Vector3(), _localGrav = new THREE.Vector3(), _breastEuler = new THREE.Euler(0, 0, 0, 'ZXY'), _breastQ = new THREE.Quaternion();
 const referenceClipsCache = new Map<string, Promise<THREE.AnimationClip[]>>();
 const onDemandClipCache = new Map<string, Promise<THREE.AnimationClip>>();
 
-/** Resolve an animation key, alias, or Sims 4 manifest id into its native auRig clip name. */
+export function getStudioCharacterProps(model: CharacterConfig) {
+  const isMakeHuman = isMakeHumanLaraId(model.id);
+  return {
+    id: model.id, variant: model.variant, name: model.name, modelPath: model.path, targetHeight: model.height,
+    isLara: !isMakeHuman && model.isLara !== false, isActive: false, isPreview: true, isGridPartner: true,
+    useNativeHead: isMakeHuman, externallyPosed: true, previewHairColor: isMakeHuman ? 'naturel' : undefined,
+  } as const;
+}
+
 export function resolveSims4ClipName(characterAnim?: string): string | null {
   const id = resolveAnimationId(characterAnim || 'idle');
   if (id === 't-pose') return null;
-  if (id.startsWith('sims4-')) return id.slice('sims4-'.length).replace(/-/g, '_');
-  return id;
+  return id.startsWith('sims4-') ? id.slice('sims4-'.length).replace(/-/g, '_') : id;
 }
 
-/** Map a shared preview clock sample onto an animation clip's playback time. */
 export function previewPlaybackTime(playback: PreviewPlayback, duration: number): number {
-  if (playback.sceneDuration !== undefined || playback.loop === false || playback.time === duration) {
-    return Math.min(playback.time, duration);
-  }
+  if (playback.sceneDuration !== undefined || playback.loop === false || playback.time === duration) return Math.min(playback.time, duration);
   return playback.time % duration;
 }
 
-/** Scale auRig root translation tracks so shorter/taller proportions match ground stride. */
 export function adaptClipToRootScale(clip: THREE.AnimationClip, rootScale: number): THREE.AnimationClip {
   if (Math.abs(rootScale - 1) <= 0.005) return clip;
   const scaled = clip.clone();
   for (const track of scaled.tracks) {
     if (track.name === 'b__ROOT_bind__.position') {
-      for (let i = 0; i < track.values.length; i++) {
-        track.values[i] *= rootScale;
-      }
+      for (let i = 0; i < track.values.length; i++) track.values[i] *= rootScale;
     }
   }
   return scaled;
 }
 
-/** Measure root bone Y ratio vs the default auRig proportion. */
 export function computeAurigRootPosScale(bones: THREE.Bone[]): number {
   const rootBindBone = bones.find((bone) => bone.name === 'b__ROOT_bind__');
-  if (rootBindBone && rootBindBone.position.y > 0.1) {
-    return rootBindBone.position.y / SIMS4_AURIG_DEFAULT_ROOT_Y;
-  }
-  return 1;
+  return rootBindBone && rootBindBone.position.y > 0.1 ? rootBindBone.position.y / SIMS4_AURIG_DEFAULT_ROOT_Y : 1;
 }
 
-/** Load an isolated GLTF/GLB instance (with Draco decoding) for rigs or skins. */
+export function resetSceneSkeletonToRest(scene: THREE.Object3D): void {
+  scene.traverse((obj) => { if ((obj as THREE.SkinnedMesh).isSkinnedMesh) (obj as THREE.SkinnedMesh).skeleton.pose(); });
+}
+
+export function disposeObjectMeshes(root: THREE.Object3D, { remove = false, disposeSkeleton = false } = {}): void {
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh); });
+  for (const mesh of meshes) {
+    if (remove) mesh.removeFromParent();
+    mesh.geometry?.dispose();
+    if (disposeSkeleton && (mesh as THREE.SkinnedMesh).isSkinnedMesh) (mesh as THREE.SkinnedMesh).skeleton.dispose();
+    for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat?.dispose();
+  }
+}
+
 export async function loadAurigGlb(path: string): Promise<GLTF> {
   const draco = new DRACOLoader().setDecoderPath('/draco/');
-  const loader = new GLTFLoader().setDRACOLoader(draco);
-  try {
-    return await loader.loadAsync(path);
-  } finally {
-    draco.dispose();
-  }
+  try { return await new GLTFLoader().setDRACOLoader(draco).loadAsync(path); }
+  finally { draco.dispose(); }
 }
 
-/** Load and cache embedded auRig reference clips from a reference GLB bundle. */
 export function loadSims4ReferenceClips(glbPath = SIMS4_GLB_PATH): Promise<THREE.AnimationClip[]> {
   const cached = referenceClipsCache.get(glbPath);
   if (cached) return cached;
-  const pending = loadAurigGlb(glbPath)
-    .then((gltf) => gltf.animations)
-    .catch((err) => {
-      referenceClipsCache.delete(glbPath);
-      throw err;
-    });
+  const pending = loadAurigGlb(glbPath).then((gltf) => gltf.animations).catch((err) => { referenceClipsCache.delete(glbPath); throw err; });
   referenceClipsCache.set(glbPath, pending);
   return pending;
 }
 
-/** Resolve and cache a native auRig clip from the reference bundle or an on-demand .aurig.glb URL. */
 export async function loadSims4AurigClip(
-  clipName: string,
-  resolveClipUrl: (name: string) => string = getSims4CacheAurigUrl,
-  referenceGlbPath = SIMS4_GLB_PATH,
+  clipName: string, resolveClipUrl: (name: string) => string = getSims4CacheAurigUrl, referenceGlbPath = SIMS4_GLB_PATH,
 ): Promise<THREE.AnimationClip> {
   try {
-    const refClips = await loadSims4ReferenceClips(referenceGlbPath);
-    const embedded = refClips.find((clip) => clip.name === clipName);
+    const embedded = (await loadSims4ReferenceClips(referenceGlbPath)).find((clip) => clip.name === clipName);
     if (embedded) return embedded;
-  } catch {
-    // Fall through to on-demand URL if reference bundle is unavailable or lacks this clip.
-  }
-
+  } catch { /* Fall through to on-demand .aurig.glb */ }
   const url = resolveClipUrl(clipName);
   const cached = onDemandClipCache.get(url);
   if (cached) return cached;
-
-  const pending = loadAurigGlb(url)
-    .then((gltf) => {
-      const clip = gltf.animations[0];
-      if (!clip) {
-        throw new Error(`Aucune piste trouvée dans ${url}`);
-      }
-      return clip;
-    })
-    .catch((err) => {
-      onDemandClipCache.delete(url);
-      throw err;
-    });
+  const pending = loadAurigGlb(url).then((gltf) => {
+    const clip = gltf.animations[0];
+    if (!clip) throw new Error(`Aucune piste trouvée dans ${url}`);
+    return clip;
+  }).catch((err) => { onDemandClipCache.delete(url); throw err; });
   onDemandClipCache.set(url, pending);
   return pending;
 }
 
-/** Capture spine and CAS breast bone rest transforms for secondary spring motion. */
 export function createBreastPhysicsState(root: THREE.Object3D): BreastPhysicsState {
   const bones: THREE.Bone[] = [];
-  root.traverse((obj) => {
-    if ((obj as THREE.Bone).isBone) bones.push(obj as THREE.Bone);
-  });
-  const spineBone =
-    bones.find((bone) => bone.name === 'b__Spine2__') ??
-    bones.find((bone) => bone.name === 'b__Spine1__') ??
-    null;
+  root.traverse((obj) => { if ((obj as THREE.Bone).isBone) bones.push(obj as THREE.Bone); });
+  const spineBone = bones.find((b) => b.name === 'b__Spine2__') ?? bones.find((b) => b.name === 'b__Spine1__') ?? null;
   const breastBones = bones
-    .filter((bone) => bone.name === 'b__CAS_L_Breast__' || bone.name === 'b__CAS_R_Breast__')
-    .map((bone) => ({
-      bone,
-      restPos: bone.position.clone(),
-      restQuat: bone.quaternion.clone(),
-      restScale: bone.scale.clone(),
-    }));
-  return {
-    spineBone,
-    breastBones,
-    prevSpinePos: null,
-    prevSpineVel: new THREE.Vector3(),
-    disp: new THREE.Vector3(),
-    vel: new THREE.Vector3(),
-  };
+    .filter((b) => b.name === 'b__CAS_L_Breast__' || b.name === 'b__CAS_R_Breast__')
+    .map((bone) => ({ bone, restPos: bone.position.clone(), restQuat: bone.quaternion.clone(), restScale: bone.scale.clone() }));
+  return { spineBone, breastBones, prevSpinePos: null, prevSpineVel: new THREE.Vector3(), disp: new THREE.Vector3(), vel: new THREE.Vector3() };
 }
 
-/** Restore CAS breast bones to their authored rest pose and clear spring velocity. */
-export function resetBreastPhysicsToRest(state: BreastPhysicsState): void {
-  for (let i = 0; i < state.breastBones.length; i++) {
-    const st = state.breastBones[i];
-    st.bone.position.copy(st.restPos);
-    st.bone.quaternion.copy(st.restQuat);
-    st.bone.scale.copy(st.restScale);
-  }
-  state.prevSpinePos = null;
-  state.prevSpineVel.set(0, 0, 0);
-  state.disp.set(0, 0, 0);
-  state.vel.set(0, 0, 0);
-}
-
-/** Advance damped spring and gravity response on Sims 4 CAS breast bones. */
-export function stepBreastSpringPhysics(
-  state: BreastPhysicsState,
-  delta: number,
-  enabled: boolean,
-  intensity: number,
-): void {
+export function stepBreastSpringPhysics(state: BreastPhysicsState, delta: number, enabled: boolean, intensity: number): void {
   const { breastBones, spineBone } = state;
   if (breastBones.length === 0) return;
   if (!spineBone || !enabled || intensity <= 0) {
-    resetBreastPhysicsToRest(state);
+    for (const st of breastBones) { st.bone.position.copy(st.restPos); st.bone.quaternion.copy(st.restQuat); st.bone.scale.copy(st.restScale); }
+    state.prevSpinePos = null; state.prevSpineVel.set(0, 0, 0); state.disp.set(0, 0, 0); state.vel.set(0, 0, 0);
     return;
   }
-
   spineBone.updateMatrixWorld(true);
   spineBone.getWorldPosition(_spineWorldPos);
   const dt = Math.min(delta, 0.04);
   if (state.prevSpinePos && dt > 1e-4) {
-    _spineDeltaVel
-      .subVectors(_spineWorldPos, state.prevSpinePos)
-      .divideScalar(dt)
-      .clampLength(0, 600);
-    // Acceleration in cm/s^2 converted to m/s^2
+    _spineDeltaVel.subVectors(_spineWorldPos, state.prevSpinePos).divideScalar(dt).clampLength(0, 600);
     _localAccel.subVectors(_spineDeltaVel, state.prevSpineVel).divideScalar(dt * 100);
     state.prevSpineVel.copy(_spineDeltaVel);
-    if (spineBone.parent) {
-      spineBone.parent.getWorldQuaternion(_parentWorldQInv).invert();
-      _localAccel.applyQuaternion(_parentWorldQInv);
-    }
-    const stiffness = 68;
-    const damping = 9.0;
-    const accelX = -_localAccel.x * 0.012 * intensity - stiffness * state.disp.x - damping * state.vel.x;
-    const accelY = -_localAccel.y * 0.012 * intensity - stiffness * state.disp.y - damping * state.vel.y;
-    const accelZ = -_localAccel.z * 0.012 * intensity - stiffness * state.disp.z - damping * state.vel.z;
-    state.vel.x += accelX * dt;
-    state.vel.y += accelY * dt;
-    state.vel.z += accelZ * dt;
+    if (spineBone.parent) { spineBone.parent.getWorldQuaternion(_parentWorldQInv).invert(); _localAccel.applyQuaternion(_parentWorldQInv); }
+    const stiffness = 68, damping = 9.0;
+    state.vel.x += (-_localAccel.x * 0.012 * intensity - stiffness * state.disp.x - damping * state.vel.x) * dt;
+    state.vel.y += (-_localAccel.y * 0.012 * intensity - stiffness * state.disp.y - damping * state.vel.y) * dt;
+    state.vel.z += (-_localAccel.z * 0.012 * intensity - stiffness * state.disp.z - damping * state.vel.z) * dt;
     state.disp.addScaledVector(state.vel, dt).clampLength(0, 0.035 * intensity);
-  } else {
-    state.prevSpinePos = _spineWorldPos.clone();
-  }
+  } else state.prevSpinePos = _spineWorldPos.clone();
   state.prevSpinePos.copy(_spineWorldPos);
 
-  for (let i = 0; i < breastBones.length; i++) {
-    const st = breastBones[i];
-    const parent = st.bone.parent;
+  for (const st of breastBones) {
     _localGrav.set(0, -1, 0);
-    if (parent) {
-      parent.getWorldQuaternion(_parentWorldQInv).invert();
-      _localGrav.applyQuaternion(_parentWorldQInv);
-    }
-    // In auRig Spine1 space: +X is spine up, +Y is anterior (+Z world), +-Z is left/right
+    if (st.bone.parent) { st.bone.parent.getWorldQuaternion(_parentWorldQInv).invert(); _localGrav.applyQuaternion(_parentWorldQInv); }
     const sagY = Math.max(-0.018, Math.min(0.018, _localGrav.y * 0.010 * intensity + state.disp.y));
     const sagX = Math.max(-0.022, Math.min(0.022, _localGrav.x * 0.012 * intensity + state.disp.x));
     const sagZ = Math.max(-0.015, Math.min(0.015, _localGrav.z * 0.008 * intensity + state.disp.z));
-
     st.bone.position.set(st.restPos.x + sagX, st.restPos.y + sagY, st.restPos.z + sagZ);
     _breastEuler.set(sagZ * 6.0, sagX * 4.0, sagY * 5.0, 'ZXY');
-    _breastQ.setFromEuler(_breastEuler);
-    st.bone.quaternion.copy(st.restQuat).multiply(_breastQ);
-
+    st.bone.quaternion.copy(st.restQuat).multiply(_breastQ.setFromEuler(_breastEuler));
     const squash = 1.0 + Math.max(-0.18, Math.min(0.18, state.disp.x * 4.5));
     const volumeInv = 1.0 / Math.sqrt(Math.max(0.5, squash));
     st.bone.scale.set(st.restScale.x * squash, st.restScale.y * volumeInv, st.restScale.z * volumeInv);
   }
+}
+
+export interface UseAurigClipPlayerOptions {
+  target: THREE.Object3D | null;
+  clipName: string | null;
+  initialClips?: THREE.AnimationClip[];
+  prepareClip: (clip: THREE.AnimationClip) => THREE.AnimationClip;
+  resolveClipUrl?: (clipName: string) => string;
+  loopRepeat?: boolean;
+  resetOnStop?: boolean;
+  seekTime?: number | null;
+  seekVersion?: number;
+  invalidate: () => void;
+  onClipLoading?: (loading: boolean) => void;
+  onClipActivated?: (name: string, action: THREE.AnimationAction, mixer: THREE.AnimationMixer) => void;
+  onStopped?: () => void;
+  onError?: (err: Error, clipName: string) => void;
+}
+
+/** Shared React hook driving an auRig or retargeted skeleton via THREE.AnimationMixer + breast spring physics. */
+export function useAurigClipPlayer({
+  target, clipName, initialClips, prepareClip, resolveClipUrl, loopRepeat = true,
+  resetOnStop = true, seekTime = null, seekVersion = 0, invalidate,
+  onClipLoading, onClipActivated, onStopped, onError,
+}: UseAurigClipPlayerOptions) {
+  const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const actionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
+  const activeActionRef = useRef<THREE.AnimationAction | null>(null);
+  const activeNameRef = useRef<string | null>(null);
+  const breastStateRef = useRef<BreastPhysicsState | null>(null);
+
+  const refs = useRef({ prepareClip, resolveClipUrl, onClipLoading, onClipActivated, onStopped, onError });
+  refs.current = { prepareClip, resolveClipUrl, onClipLoading, onClipActivated, onStopped, onError };
+
+  useLayoutEffect(() => {
+    if (!target) {
+      mixerRef.current = null; actionsRef.current = new Map(); activeActionRef.current = null;
+      activeNameRef.current = null; breastStateRef.current = null;
+      return;
+    }
+    const mixer = new THREE.AnimationMixer(target);
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const clip of initialClips ?? []) {
+      const action = mixer.clipAction(refs.current.prepareClip(clip));
+      if (loopRepeat) action.setLoop(THREE.LoopRepeat, Infinity);
+      else { action.setLoop(THREE.LoopOnce, 0); action.clampWhenFinished = true; }
+      actions.set(clip.name, action);
+    }
+    mixerRef.current = mixer;
+    actionsRef.current = actions;
+    activeActionRef.current = null;
+    activeNameRef.current = null;
+    breastStateRef.current = createBreastPhysicsState(target);
+    return () => {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(target);
+      mixerRef.current = null; actionsRef.current = new Map(); activeActionRef.current = null;
+      activeNameRef.current = null; breastStateRef.current = null;
+    };
+  }, [target, initialClips, loopRepeat]);
+
+  useEffect(() => {
+    const mixer = mixerRef.current;
+    if (!target || !mixer) return;
+    if (clipName === null) {
+      activeActionRef.current?.stop();
+      activeActionRef.current = null;
+      activeNameRef.current = null;
+      if (resetOnStop) resetSceneSkeletonToRest(target);
+      refs.current.onStopped?.();
+      refs.current.onClipLoading?.(false);
+      invalidate();
+      return;
+    }
+    let cancelled = false;
+    const activate = (action: THREE.AnimationAction) => {
+      if (cancelled) return;
+      const prev = activeActionRef.current;
+      if (prev && prev !== action) prev.stop();
+      action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+      activeActionRef.current = action;
+      activeNameRef.current = clipName;
+      refs.current.onClipActivated?.(clipName, action, mixer);
+      invalidate();
+    };
+    const existing = actionsRef.current.get(clipName);
+    if (existing) { refs.current.onClipLoading?.(false); activate(existing); return; }
+
+    refs.current.onClipLoading?.(true);
+    void loadSims4AurigClip(clipName, refs.current.resolveClipUrl).then(
+      (rawClip) => {
+        if (cancelled || mixerRef.current !== mixer) return;
+        refs.current.onClipLoading?.(false);
+        const action = mixer.clipAction(refs.current.prepareClip(rawClip));
+        if (loopRepeat) action.setLoop(THREE.LoopRepeat, Infinity);
+        else { action.setLoop(THREE.LoopOnce, 0); action.clampWhenFinished = true; }
+        actionsRef.current.set(clipName, action);
+        activate(action);
+      },
+      (err) => {
+        if (cancelled) return;
+        refs.current.onClipLoading?.(false);
+        refs.current.onError?.(err instanceof Error ? err : new Error(String(err)), clipName);
+      },
+    );
+    return () => { cancelled = true; };
+  }, [target, clipName, loopRepeat, resetOnStop, invalidate]);
+
+  useEffect(() => {
+    if (seekTime === null || !mixerRef.current || !activeActionRef.current) return;
+    const action = activeActionRef.current;
+    const dur = action.getClip().duration || 1;
+    action.time = Math.max(0, Math.min(dur, seekTime));
+    mixerRef.current.update(0);
+    invalidate();
+  }, [seekTime, seekVersion, invalidate]);
+
+  const stepPlayer = useCallback((
+    delta: number, playing: boolean, speed: number,
+    playback: PreviewPlayback | undefined,
+    breastEnabled: boolean, breastIntensity: number,
+    manualTime?: { time: number; looping: boolean },
+  ): number | null => {
+    const mixer = mixerRef.current;
+    const action = activeActionRef.current;
+    if (!mixer || !action || (clipName !== null && activeNameRef.current !== clipName)) return null;
+    const dur = action.getClip().duration || 0;
+    if (playback && playback.ready && dur > 0) {
+      action.time = previewPlaybackTime(playback, dur);
+      mixer.update(0);
+    } else if (manualTime) {
+      action.paused = true;
+      action.time = dur > 0 ? (manualTime.looping ? manualTime.time % dur : Math.min(manualTime.time, dur)) : 0;
+      mixer.update(0);
+    } else if (playing) {
+      mixer.update(Math.min(delta, 0.1) * speed);
+      invalidate();
+    }
+    if (breastStateRef.current) {
+      stepBreastSpringPhysics(breastStateRef.current, playing ? delta : 0, breastEnabled, breastIntensity);
+    }
+    return dur;
+  }, [clipName, invalidate]);
+
+  return { stepPlayer };
 }
