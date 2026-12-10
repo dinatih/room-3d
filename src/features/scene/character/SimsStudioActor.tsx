@@ -239,8 +239,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         : scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge') ? 'sofa' : 'upright';
       const travel = upright?.travel ?? (posture === 'table' ? tableTravel : posture === 'chair' ? chairTravel
         : posture === 'toilet' ? toiletTravel : sofaTravel);
-      controller.setPostureDistance(entryId, -travel, postureMotionCurve(sit.getClip()));
-      controller.setPostureDistance(exitId, travel, postureMotionCurve(rise.getClip()));
+      const entryClip = (posture === 'toilet' ? toiletSit : sit).getClip();
+      const exitClip = (posture === 'toilet' ? toiletRise : rise).getClip();
+      controller.setPostureDistance(entryId, -travel, postureMotionCurve(entryClip));
+      controller.setPostureDistance(exitId, travel, postureMotionCurve(exitClip));
       controller.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });
     };
     let active = idle;
