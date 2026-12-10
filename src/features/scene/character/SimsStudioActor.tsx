@@ -24,7 +24,7 @@ import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navi
 import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
-import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
+import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from './walkCadence';
 import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
@@ -239,8 +239,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         : scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge') ? 'sofa' : 'upright';
       const travel = upright?.travel ?? (posture === 'table' ? tableTravel : posture === 'chair' ? chairTravel
         : posture === 'toilet' ? toiletTravel : sofaTravel);
-      controller.setPostureDistance(entryId, -travel);
-      controller.setPostureDistance(exitId, travel);
+      const entryClip = hygiene.getClip(entryId);
+      const exitClip = hygiene.getClip(exitId);
+      controller.setPostureDistance(entryId, -travel, entryClip ? postureMotionCurve(entryClip) : undefined);
+      controller.setPostureDistance(exitId, travel, exitClip ? postureMotionCurve(exitClip) : undefined);
       controller.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });
     };
     let active = idle;

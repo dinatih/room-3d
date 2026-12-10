@@ -191,6 +191,7 @@ export function createAgentController(
   let failedApproach: { instruction: AgentInstruction; point: { x: number; z: number } } | undefined;
   let abandonedMove: AgentInstruction | undefined;
   const postureDistances = new Map<string, number>();
+  const postureCurves = new Map<string, (progress: number) => number>();
 
   const getResolvedCoords = (instr: AgentInstruction) => {
     const revision = getObstacleRevision();
@@ -542,9 +543,11 @@ export function createAgentController(
       state.animationPaused = false;
       if (playback?.animation === transition.animation) {
         if (transition.destination) {
+          const curve = postureCurves.get(transition.animation);
+          const alpha = curve ? curve(playback.progress) : playback.progress;
           const target = {
-            x: transition.departure.x + (transition.destination.x - transition.departure.x) * playback.progress,
-            z: transition.departure.z + (transition.destination.z - transition.departure.z) * playback.progress,
+            x: transition.departure.x + (transition.destination.x - transition.departure.x) * alpha,
+            z: transition.departure.z + (transition.destination.z - transition.departure.z) * alpha,
           };
           const previous = { x: state.x, z: state.z };
           const next = movePostureTransition(route, _characterId, previous, target, transition.owner!);
@@ -1275,9 +1278,11 @@ export function createAgentController(
   };
 
   const getStatus = () => agentStatus;
-  const setPostureDistance = (animation: string, distance: number) => {
+  const setPostureDistance = (animation: string, distance: number, curve?: (progress: number) => number) => {
     if (!Number.isFinite(distance) || distance === 0) throw new Error(`Invalid posture travel for ${animation}`);
     const id = resolveAnimationId(animation);
+    if (curve) postureCurves.set(id, curve);
+    else postureCurves.delete(id);
     if (postureDistances.get(id) !== distance) { postureDistances.set(id, distance); cachedCoordsInstruction = null; }
   };
 
