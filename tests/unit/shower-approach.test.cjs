@@ -62,3 +62,34 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
   assert.deepEqual([measuredMove.tx, measuredMove.tz], [0, 50], 'La marche rejoint l’approche mesurée avant de plier les jambes');
   assert.deepEqual(measuredUse.approach, { x: 0, z: 50 }, 'L’assise commence au même point, sans reprendre l’ancien dégagement');
 });
+
+it('choisit le côté libre le plus proche pour une chaise de table sans contourner par l’Est', () => {
+  const { frontObstacleApproach, lateralObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/ai/navigation/obstacles.ts');
+  const { TABLE_SEATS } = require('../../src/features/scene/simsDining.ts');
+  const seat = TABLE_SEATS[0];
+  const worldSeat = {
+    ...seat,
+    offset: [225 + seat.offset[0], 0, -485 + seat.offset[2]],
+  };
+  registerObstacle({
+    id: 'sims-table-test',
+    owner: 'sims-table',
+    yMin: 0,
+    yMax: 80,
+    polygon: [{ x: 225 - 36, z: -485 - 76 }, { x: 225 + 36, z: -485 - 76 }, { x: 225 + 36, z: -485 + 76 }, { x: 225 - 36, z: -485 + 76 }],
+  });
+  const tableObj = { id: 'sims-table', name: 'Table Est', category: 'seating', position: [225, 0, -485], slots: [worldSeat] };
+  const { resolveInstructionCoords } = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
+    '../navigation/service': { getContainingObjectOwner: () => undefined, getObjectApproach: (_, goal) => goal, isPostureTransitionFree: () => true },
+    '../navigation/obstacles': { hasAgentProfile: () => true, frontObstacleApproach, lateralObstacleApproach, furnitureObstacles },
+    '../navigation/doorRequests': {}, '../../cameraState': {}, '../navigation/destinations': {},
+    '../smartObjectRegistry': { getSmartObject: () => tableObj },
+    '../../animations/animationResolver': { resolveSlotAnimation: () => null },
+  });
+  const fromWest = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'sims-table', slotId: 'south' }, null, 'simsa', { x: 140, z: -430 });
+  assert.equal(fromWest.approach.x, 225 - 36 - 28, 'Approche ouest retenue quand la Sim arrive de l’Ouest');
+  assert(Math.abs(fromWest.rotY - 3 * Math.PI / 2) < 1e-6);
+  const fromEast = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'sims-table', slotId: 'south' }, null, 'simsa', { x: 310, z: -430 });
+  assert.equal(fromEast.approach.x, 225 + 36 + 28, 'Approche est retenue quand la Sim arrive de l’Est');
+  assert(Math.abs(fromEast.rotY - Math.PI / 2) < 1e-6);
+});

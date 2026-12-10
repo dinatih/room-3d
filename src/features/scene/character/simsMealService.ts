@@ -1,4 +1,5 @@
-import { SIMS_TABLES, TABLE_APPROACH_X, type SimsTableId } from '../simsDining';
+import { SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
+import { lateralObstacleApproach } from '../ai/navigation/obstacles';
 import type { AgentInstruction } from '../ai/aiTypes';
 import type { StudioSimId } from './simsProfiles';
 import type { TableSeat } from './simsaLife';
@@ -80,7 +81,7 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
     get active() { return task !== undefined; },
     get reason() { return task ? LABELS[task.kind] : undefined; },
     carriesPlate(step?: AgentInstruction) { return task?.kind === 'set' || task?.kind === 'clear' && step?.smartObjectId === 'cuisine-group'; },
-    boundary(reached: boolean, clean: boolean, wash: () => AgentInstruction[], configure: (steps: AgentInstruction[]) => void, allowStart = true) {
+    boundary(reached: boolean, clean: boolean, wash: () => AgentInstruction[], configure: (steps: AgentInstruction[]) => void, allowStart = true, from?: { x: number; z: number }) {
       if (task) {
         service.finish(task, task.kind === 'wash' ? clean : reached);
         task = undefined;
@@ -91,9 +92,11 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
       if (next.kind === 'wash' && clean) { service.finish(next, true); return false; }
       const route: AgentInstruction[] = next.kind === 'wash' ? wash() : [...new Set(next.places.map(place => place.table))].flatMap(table => {
         const [x, y, z] = SIMS_TABLES[table].position;
+        const edge = lateralObstacleApproach(table, { x, z }, 0, undefined, from)?.point;
+        const target: [number, number, number] = edge ? [edge.x, y, edge.z] : [x + TABLE_SIZE[0] / 2 + 28, y, z];
         return [
-          { type: 'MOVE_TO', targetPos: [x + TABLE_APPROACH_X, y, z] },
-          { type: 'WAIT', animation: idle, duration: TABLE_SERVICE_SECONDS, rotY: -Math.PI / 2 },
+          { type: 'MOVE_TO', targetPos: target },
+          { type: 'WAIT', animation: idle, duration: TABLE_SERVICE_SECONDS, rotY: Math.atan2(x - target[0], z - target[2]) },
         ];
       });
       if (!route.length) return false;

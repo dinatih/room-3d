@@ -95,6 +95,29 @@ export function frontObstacleApproach(
   return { x: origin.x + dx * (maxT + clearance), z: origin.z + dz * (maxT + clearance) };
 }
 
+/** Pick the closest clear lateral entry (±90° from facingRotY) exiting the owner's obstacle polygon. */
+export function lateralObstacleApproach(
+  owner: string,
+  origin: { x: number; z: number },
+  facingRotY: number,
+  isFree: (point: { x: number; z: number }) => boolean = () => true,
+  from?: { x: number; z: number },
+  clearance = 28,
+): { point: { x: number; z: number }; rotY: number } | undefined {
+  const candidates = [-Math.PI / 2, Math.PI / 2]
+    .map(offset => {
+      const rotY = facingRotY + offset;
+      const point = frontObstacleApproach(owner, origin, rotY, clearance);
+      return point && isFree(point) ? { point, rotY } : undefined;
+    })
+    .filter((candidate): candidate is NonNullable<typeof candidate> => candidate !== undefined);
+  if (!candidates.length) return undefined;
+  if (from) {
+    candidates.sort((a, b) => Math.hypot(a.point.x - from.x, a.point.z - from.z) - Math.hypot(b.point.x - from.x, b.point.z - from.z));
+  }
+  return candidates[0];
+}
+
 const footprintCaches = new WeakMap<AgentProfile, { revision: number; polygons: WeakMap<NavigationObstacleDef, Polygon> }>();
 /** Reuse exact furniture footprints until registered geometry changes. */
 export function furnitureFootprint(obstacle: NavigationObstacleDef, profile: AgentProfile): Polygon {

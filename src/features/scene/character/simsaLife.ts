@@ -31,6 +31,11 @@ const WASHED_HANDS = HANDS[HANDS.length - 1];
 export type TableSeat = 'south' | 'north';
 export const preferredTableSeat = (actor: StudioSimId): TableSeat => SIM_PROFILES[actor].seat === 'Sud' ? 'south' : 'north';
 export const tableSide = (seat: TableSeat) => seat === 'south' ? 1 : -1;
+/** Shortest yaw delta (radians) to turn from lateral entry/exit axis toward the seated table facing. */
+export function tableTurnDelta(entryRotY: number, seat: TableSeat): number {
+  const targetYaw = seat === 'south' ? Math.PI : 0;
+  return Math.atan2(Math.sin(targetYaw - entryRotY), Math.cos(targetYaw - entryRotY));
+}
 export const preferredSimsTables = (actor: StudioSimId): SimsTableId[] => {
   const preferred = SIM_PROFILES[actor].table;
   return [preferred, ...SIMS_TABLE_IDS.filter(table => table !== preferred)];

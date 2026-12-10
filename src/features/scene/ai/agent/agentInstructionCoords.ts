@@ -1,7 +1,7 @@
 import type { ApproachRegion } from '../navigation/queries';
 import { AgentInstruction } from '../aiTypes';
 import { getObjectApproach, getDoorApproach, getContainingObjectOwner, isPostureTransitionFree, NavigationBlockedError } from '../navigation/service';
-import { frontObstacleApproach, getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from '../navigation/obstacles';
+import { frontObstacleApproach, getAgentProfile, hasAgentProfile, lateralObstacleApproach, NAVIGATION_RADIUS_CM } from '../navigation/obstacles';
 import { protectDoor } from '../navigation/doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from '../navigation/destinations';
@@ -74,14 +74,28 @@ export function resolveInstructionCoords(
       : obj.slots[0];
     const isMoveOnly = instr.type === 'MOVE_TO';
     const resolved = slot ? resolveSlotAnimation(slot) : null;
-    const finalRotY = resolved?.rotY ?? slot?.rotY;
+    const profileId = agentId && hasAgentProfile(agentId) ? agentId : undefined;
     const owner = slot?.navigationOwner ?? obj.id;
+    let finalRotY = resolved?.rotY ?? slot?.rotY;
     const slotApproach = slot?.approachOffset ?? (() => {
-      if (slot?.offset && (slot.entryAnimation || slot.exitAnimation)) {
-        const front = frontObstacleApproach?.(owner, { x: slot.offset[0], z: slot.offset[2] }, finalRotY ?? 0);
-        if (front) return [front.x, 0, front.z] as [number, number, number];
+      if (!slot?.offset || !(slot.entryAnimation || slot.exitAnimation)) return undefined;
+      if (slot.approachSide === 'lateral') {
+        const seat = { x: slot.offset[0], z: slot.offset[2] };
+        const lateral = lateralObstacleApproach?.(
+          owner,
+          seat,
+          finalRotY ?? 0,
+          point => !profileId || isPostureTransitionFree(profileId, point, seat, owner),
+          currentPosition,
+        );
+        if (lateral) {
+          finalRotY = lateral.rotY;
+          return [lateral.point.x, 0, lateral.point.z] as [number, number, number];
+        }
+        return undefined;
       }
-      return undefined;
+      const front = frontObstacleApproach?.(owner, { x: slot.offset[0], z: slot.offset[2] }, finalRotY ?? 0);
+      return front ? [front.x, 0, front.z] as [number, number, number] : undefined;
     })();
     const approachOffset = postureDistance !== undefined && slot?.offset
       ? [slot.offset[0] - Math.sin(finalRotY ?? 0) * postureDistance, 0, slot.offset[2] - Math.cos(finalRotY ?? 0) * postureDistance]
@@ -89,8 +103,6 @@ export function resolveInstructionCoords(
     const pos = isMoveOnly
       ? (approachOffset ?? slot?.offset ?? obj.position ?? [0, 0, 0])
       : (slot?.offset ?? approachOffset ?? obj.position ?? [0, 0, 0]);
-
-    const profileId = agentId && hasAgentProfile(agentId) ? agentId : undefined;
     const desired = isMoveOnly && instr.doorKey
       ? getDoorApproach(instr.doorKey, profileId, { x: pos[0], z: pos[2] }, currentPosition, departureOwner)
       : isMoveOnly && obj.approachDoor && !slot?.approachOffset ? getDoorApproach(obj.approachDoor, profileId, undefined, currentPosition, departureOwner) : { x: pos[0], z: pos[2] };

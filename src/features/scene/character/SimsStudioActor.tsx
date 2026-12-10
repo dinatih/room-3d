@@ -42,8 +42,8 @@ import { resolveAnimationId } from '../animations/animationResolver';
 import { fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX } from '../animations/postureTransition';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
-import { isSimsTable, TABLE_SEATS } from '../simsDining';
-import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, preferredTableSeat, startSimsMeal, tableSide, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './simsaLife';
+import { isSimsTable } from '../simsDining';
+import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, preferredTableSeat, startSimsMeal, tableTurnDelta, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './simsaLife';
 import { resetToiletSchedule } from './simsToilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import { resolveSmartObjectCommand } from './simsSmartObject';
@@ -216,7 +216,6 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const toiletOut = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]);
     const toiletSit = fit(toiletIn, idleClip, toiletPose);
     const toiletRise = fit(toiletOut, toiletPose, idleClip);
-    const tableTravel = TABLE_SEATS[0].approachOffset[0] - TABLE_SEATS[0].offset[0];
     const entryId = resolveAnimationId(sofa.entryAnimation);
     const exitId = resolveAnimationId(sofa.exitAnimation);
     const sofaTravel = measureSims4ClipRootTravel(loungeSitClip) * 100;
@@ -235,11 +234,13 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     let seatedWeight = 0;
     const configure = (scenario: AgentInstruction[]) => {
       upright = uprightSupport(world, scenario, 100);
-      posture = upright ? 'upright' : scenario.some(step => isSimsTable(step.smartObjectId)) ? 'table'
+      const tableStep = scenario.find(step => isSimsTable(step.smartObjectId));
+      posture = upright ? 'upright' : tableStep ? 'table'
         : scenario.some(step => step.smartObjectId === 'chair-office') ? 'chair'
         : scenario.some(step => step.smartObjectId === 'toilet') ? 'toilet'
         : scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge') ? 'sofa' : 'upright';
-      const travel = upright?.travel ?? (posture === 'table' ? tableTravel
+      const travel = upright?.travel ?? (posture === 'table' && tableStep?.smartObjectId
+        ? slotApproachDistance(tableStep.smartObjectId, tableStep.slotId ?? 'south', controller.state)
         : posture === 'chair' ? slotApproachDistance('chair-office', 'sit')
         : posture === 'toilet' ? slotApproachDistance('toilet', 'use')
         : posture === 'sofa' ? sofaTravel : undefined);
@@ -352,7 +353,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       if (duo.boundary(controller.getStatus() === 'FINISHED')) return;
       if (intermission.boundary(() => chores('toilet', id, true), configure, duo.boundary, wait)) return;
       if (mealWork.boundary(controller.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
-        () => chores('dishes', id, true), configure, !checkpoint.stabilizing)) return;
+        () => chores('dishes', id, true), configure, !checkpoint.stabilizing, controller.state)) return;
       if (direct) {
         const done = direct.done || Boolean(direct.completeOnRouteEnd && controller.getStatus() === 'FINISHED');
         commands.phase(id, direct.request.id, cancel(direct.request) ? 'cancelled' : done ? 'done' : 'waiting');
@@ -651,7 +652,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       const sofaWeight = posture === 'sofa' ? loungeWeight(action, entry, exit, Boolean(frame?.status === 'lounge'
         || frame?.status === 'nap' || frame?.status === 'sunbathe' || frame?.status === 'loungeDrink')) : 0;
       const tableTurn = posture === 'table' ? loungeWeight(action, entry, exit, Boolean(frame || sceneFrame))
-        * tableSide(duo.seat ?? meal?.seat ?? preferredTableSeat(id)) * Math.PI / 2 : 0;
+        * tableTurnDelta(state.rotY, duo.seat ?? meal?.seat ?? preferredTableSeat(id)) : 0;
       const sitting = state.animation === SIMS_SEAT_IDLE && controller.getStatus() === 'INTERACTING';
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
       if (upright && exit && !isCarePose(duo.scene?.kind)) needs.rest = 0;

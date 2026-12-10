@@ -508,8 +508,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   ...Object.fromEntries(SIMS_TABLE_IDS.map(id => [id, {
     id, name: SIMS_TABLES[id].label, category: 'seating' as const,
     position: [...SIMS_TABLES[id].position] as [number, number, number],
-    // Enter from the side of the chairs, then turn toward the table in the seated pose.
-    slots: TABLE_SEATS.map(slot => ({ ...slot, rotY: Math.PI / 2 })),
+    slots: TABLE_SEATS,
   }])),
   'simsa-cabinet': {
     id: 'simsa-cabinet', name: 'Placard sous évier', category: 'surface', itemId: 'cuisine-group',
