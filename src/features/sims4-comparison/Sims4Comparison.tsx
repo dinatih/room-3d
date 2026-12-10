@@ -1196,9 +1196,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         : studioSkin ? CHARACTERS.find(model => model.id === studioSkin)!
         : undefined);
     const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra';
+    const isStudioPartnerCard = Boolean(dynamicChar) || selection === 'mannequin' || selection === 'native' || selection === 'astra';
     const dynamicPartnerAt = (index: number) => dynamicChar
       ? STYLIZED_LARA_CHARACTERS[(STYLIZED_LARA_CHARACTERS.findIndex((c) => c.id === dynamicChar.id) + 1 + index) % STYLIZED_LARA_CHARACTERS.length]
-      : selection === 'mannequin'
+      : isStudioPartnerCard
         ? STYLIZED_LARA_CHARACTERS[index % STYLIZED_LARA_CHARACTERS.length]
         : undefined;
     const firstDynamicPartner = simsPartners.length > 0 ? dynamicPartnerAt(0) : undefined;
@@ -1223,7 +1224,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
     const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
     const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : isLucia ? 'tenue inspirée de Lucia (GTA VI)' : activeSimsOutfit?.mainName ?? variant.fileName;
-    const studioCharacterOutfit: PreviewOutfit = dynamicChar || selection === 'mannequin'
+    const studioCharacterOutfit: PreviewOutfit = isStudioPartnerCard
       ? (nudeMode
           ? { ...NUDE_MODEL_CLOTHING, characterWireframe: wireframe }
           : laraOutfitCustomized
