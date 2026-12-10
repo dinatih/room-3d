@@ -114,7 +114,7 @@ export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explici
       </group>
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} zOffset={isUpper ? -26 : 26} />
-      {sleepSurface && <group name={sleepSurface} position-y={topY} />}
+      {sleepSurface && <group name={sleepSurface} position={[hasTopper ? 22 : -22, topY, 0]} />}
     </group>
   );
 }
