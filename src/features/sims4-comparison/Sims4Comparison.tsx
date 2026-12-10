@@ -1009,15 +1009,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const partnerOutfit = useMemo<Sims4OutfitSelection | null>(() => {
     if (customPartnerOutfit) return customPartnerOutfit;
     if (!clothingIndex) return null;
-    const { fullBody, shoes, hair } = clothingIndex.categories;
-    const mainIdx = fullBody.indexOf('yfBody_Bathrobe_SolidCoralWhite');
-    const shoesIdx = shoes.indexOf('yfShoes_AnkleBoots_TrueBlack');
+    const { top, bottom, shoes, hair } = clothingIndex.categories;
+    const mainIdx = top.indexOf('yfTop_BraSports_Black');
+    const bottomIdx = bottom.indexOf('yfBottom_ShortShorts_Black');
+    const shoesIdx = shoes.indexOf('yfShoes_CrossTrainersAthletic_White');
     const hairIdx = hair.indexOf('yfHair_AfroMedium_Auburn');
-    if (mainIdx === -1 || shoesIdx === -1 || hairIdx === -1) return null;
+    if (mainIdx === -1 || bottomIdx === -1 || shoesIdx === -1 || hairIdx === -1) return null;
     return {
       revision: clothingIndex.revision,
-      mainType: 'f', mainIdx, bottomIdx: -1, shoesIdx, hairIdx,
-      mainName: fullBody[mainIdx], bottomName: null, shoesName: shoes[shoesIdx], hairName: hair[hairIdx],
+      mainType: 't', mainIdx, bottomIdx, shoesIdx, hairIdx,
+      mainName: top[mainIdx], bottomName: bottom[bottomIdx], shoesName: shoes[shoesIdx], hairName: hair[hairIdx],
     };
   }, [clothingIndex, customPartnerOutfit]);
 
