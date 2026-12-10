@@ -104,7 +104,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         excludes: ['seat-north', 'seat-middle', 'seat-south'],
         relative: true,
         offset: [0, 45, 2 * BED_FRAME_WIDTH * (i - 1) / 3] as [number, number, number],
-        approachOffset: [-BED_FRAME_LENGTH / 2 - HUMAN_BODY_RADIUS, 0, 2 * BED_FRAME_WIDTH * (i - 1) / 3] as [number, number, number],
         rotY: Math.PI / 2,
         animationsRandom: 'sleep',
       })),
@@ -124,7 +123,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         excludes: ['seat-north', 'seat-middle', 'seat-south'],
         name: 'Dormir couché',
         offset: [1.5, 45, 0],
-        approachOffset: [1.5, 0, 40 + HUMAN_BODY_RADIUS],
         animationsRandom: 'sleep',
         rotY: Math.PI / 2,
       }
@@ -144,7 +142,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         excludes: ['seat-north', 'seat-middle', 'seat-south'],
         name: 'Dormir couché',
         offset: [0, 45, 0],
-        approachOffset: [0, 0, -40 - HUMAN_BODY_RADIUS],
         animationsRandom: 'sleep',
         rotY: Math.PI / 2,
       }
