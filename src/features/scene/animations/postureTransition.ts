@@ -34,6 +34,33 @@ export function fitPostureTransition(
     throw new Error(`Posture transition ${clip.name}: missing pelvis track or duration`);
   }
   const fitted = clip.clone();
+  const quatTrack = fitted.tracks.find(t => t.name === `${hips.name}.quaternion`);
+  if (quatTrack && quatTrack.times.length >= 2) {
+    const qPrev = new THREE.Quaternion().fromArray(quatTrack.values, 0);
+    const qCur = new THREE.Quaternion();
+    const accumJump = new THREE.Quaternion();
+    const unwrapped = [qPrev.clone()];
+    let jumped = false;
+    for (let i = 1; i < quatTrack.times.length; i++) {
+      qCur.fromArray(quatTrack.values, i * 4);
+      if (qCur.dot(qPrev) < 0) qCur.set(-qCur.x, -qCur.y, -qCur.z, -qCur.w);
+      if (qPrev.angleTo(qCur) > 0.5) {
+        accumJump.premultiply(qCur.clone().multiply(qPrev.clone().invert()));
+        jumped = true;
+      }
+      qPrev.copy(qCur);
+      unwrapped.push(accumJump.clone().invert().multiply(qCur));
+    }
+    if (jumped) {
+      // Spread single-frame slot rotation jumps across the clip to match smooth body yaw blending.
+      const identity = new THREE.Quaternion();
+      const slerped = new THREE.Quaternion();
+      for (let i = 0; i < quatTrack.times.length; i++) {
+        slerped.copy(identity).slerp(accumJump, quatTrack.times[i] / clip.duration).multiply(unwrapped[i]);
+        slerped.toArray(quatTrack.values, i * 4);
+      }
+    }
+  }
   const track = fitted.tracks.find(track => track.name === name)!;
   const start = startPosition.clone().sub(new THREE.Vector3().fromArray(source.values, 0));
   const end = new THREE.Vector3().fromArray(standing.values, 0)

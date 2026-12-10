@@ -201,15 +201,19 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       action.clampWhenFinished = true;
       return action;
     };
-    const sit = fit(hygiene.getClip('a2o_loungeChair_transStand2Relax_x'), idleClip, loungePose);
-    const rise = fit(hygiene.getClip('a2o_loungeChair_transRelax2Stand_x'), loungePose, idleClip);
+    const loungeSitClip = hygiene.getClip('a2o_loungeChair_transStand2Relax_x');
+    const loungeRiseClip = hygiene.getClip('a2o_loungeChair_transRelax2Stand_x');
+    const sit = fit(loungeSitClip, idleClip, loungePose);
+    const rise = fit(loungeRiseClip, loungePose, idleClip);
     const [tableIn, tableIdle, tableOut] = chairAssets.map(asset => asset.animations[0]);
     const tableSit = fit(tableIn, idleClip, tableIdle);
     const tableRise = fit(tableOut, tableIdle, idleClip);
     const tableSeated = mixer.clipAction(tableIdle);
     const toiletPose = hygiene.getClip(SIMS4_HOUSEHOLD.toilet[0]);
-    const toiletSit = fit(hygiene.getClip(SIMS4_TOILET_TRANSITIONS[0]), idleClip, toiletPose);
-    const toiletRise = fit(hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]), toiletPose, idleClip);
+    const toiletIn = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[0]);
+    const toiletOut = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]);
+    const toiletSit = fit(toiletIn, idleClip, toiletPose);
+    const toiletRise = fit(toiletOut, toiletPose, idleClip);
     const toilet = getSmartObject('toilet')?.slots.find(slot => slot.slotId === 'use');
     const chair = getSmartObject('chair-office')?.slots.find(slot => slot.slotId === 'sit');
     if (!toilet?.approachOffset || !toilet.offset || !chair?.approachOffset || !chair.offset) throw new Error('Repères du WC ou de la chaise incomplets');
@@ -240,8 +244,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         : scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge') ? 'sofa' : 'upright';
       const travel = upright?.travel ?? (posture === 'table' ? tableTravel : posture === 'chair' ? chairTravel
         : posture === 'toilet' ? toiletTravel : sofaTravel);
-      const entryClip = (posture === 'toilet' ? toiletSit : sit).getClip();
-      const exitClip = (posture === 'toilet' ? toiletRise : rise).getClip();
+      const entryClip = posture === 'toilet' ? toiletIn : posture === 'sofa' ? loungeSitClip : tableIn;
+      const exitClip = posture === 'toilet' ? toiletOut : posture === 'sofa' ? loungeRiseClip : tableOut;
       controller.setPostureDistance(entryId, -travel, postureMotionCurve(entryClip));
       controller.setPostureDistance(exitId, travel, postureMotionCurve(exitClip));
       controller.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });

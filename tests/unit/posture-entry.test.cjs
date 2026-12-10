@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const THREE = require('three');
 const { createPostureMotion, fitPostureTransition } = require('../../src/features/scene/animations/postureTransition.ts');
+const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
 
 it('suit le recul réel du clip et non la flexion des jambes', () => {
   const root = new THREE.Group(), hips = new THREE.Object3D(); root.add(hips); hips.name = 'Hips';
@@ -82,6 +83,7 @@ it('sort uniquement des assises configurées et attend la fin réelle du relève
     return `export function harness(exitAnimation) {
       const state = { x: 270, y: 0, z: -80, rotY: -Math.PI / 2, animation: 'sitting-idle' };
       const postureDistances = new Map([['sit-to-stand', 45]]);
+      const postureCurves = new Map();
       const cachedCoords = { exitAnimation, approach: { x: 225, z: -80 }, owner: 'sofa-garden-east' };
       let agentStatus = 'INTERACTING', postureTransition = null, animationPlayback = null;
       const laundryReturn = null;
@@ -127,4 +129,43 @@ it('sort uniquement des assises configurées et attend la fin réelle du relève
   entry.enter(); entry.tick(1, true);
   assert.equal(entry.status(), 'MOVING', 'L’arrivée doit poursuivre USE_OBJECT sans repasser par l’attente debout');
   assert.equal(entry.state.animation, 'sitting-idle');
+});
+
+it('supprime le saut de repère Sims 4 dans la courbe et la rotation de posture', () => {
+  // Simulate a 30fps Sims 4 sitting transition with a +0.56 m origin jump at frame 2 -> 3
+  const times = [0, 1 / 30, 2 / 30, 3 / 30, 4 / 30];
+  const sitClip = new THREE.AnimationClip('sit', 4 / 30, [
+    new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', times, [
+      0, 1.0, -0.10,
+      0, 0.85, -0.18,
+      0, 0.65, -0.27,
+      0, 0.57, 0.29,
+      0, 0.56, 0.26,
+    ]),
+  ]);
+  const curve = postureMotionCurve(sitClip);
+  assert(curve, 'Une courbe continue doit être extraite malgré le saut d’origine');
+  assert.equal(curve(0), 0);
+  assert(curve(0.25) > 0.2 && curve(0.25) < 0.5, `progression intermédiaire continue attendue, reçu ${curve(0.25)}`);
+  assert(curve(0.5) > 0.6 && curve(0.5) < 0.9, `pas de blocage à 0 avant le saut, reçu ${curve(0.5)}`);
+  assert(curve(0.75) - curve(0.5) < 0.35, 'pas de téléportation 0->1 sur une frame');
+  assert(Math.abs(curve(1) - 1) < 1e-6);
+
+  const hips = new THREE.Object3D();
+  new THREE.Group().add(hips);
+  hips.name = 'b__ROOT_bind__';
+  hips.position.set(0, 1, 0);
+  const q0 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0);
+  const q1 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 6);
+  const q2 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 3);
+  const q3 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+  const lounge = new THREE.AnimationClip('lounge', 3 / 30, [
+    new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1 / 30, 2 / 30, 3 / 30], [0, 1, 0, 0, 0.7, 0.2, 0, 0.45, -0.1, 0, 0.4, -0.4]),
+    new THREE.QuaternionKeyframeTrack('b__ROOT_bind__.quaternion', [0, 1 / 30, 2 / 30, 3 / 30], [...q0.toArray(), ...q1.toArray(), ...q2.toArray(), ...q3.toArray()]),
+  ]);
+  const idle = new THREE.AnimationClip('idle', 1, [new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1], [0, 0.4, 0, 0, 0.4, 0])]);
+  const fittedQuat = fitPostureTransition(lounge, hips, idle).tracks.find(t => t.name === 'b__ROOT_bind__.quaternion');
+  const f1 = new THREE.Quaternion().fromArray(fittedQuat.values, 4);
+  const f2 = new THREE.Quaternion().fromArray(fittedQuat.values, 8);
+  assert(f1.angleTo(f2) < 0.7, `le saut de rotation de 90° doit être lissé (reçu ${f1.angleTo(f2).toFixed(3)} rad)`);
 });

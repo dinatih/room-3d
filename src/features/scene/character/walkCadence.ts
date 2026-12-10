@@ -61,18 +61,44 @@ export function postureMotionCurve(clip: THREE.AnimationClip): ((progress: numbe
     ?? clip.tracks.find(t => t.name.endsWith('.position'));
   if (!track || clip.duration <= 0 || track.times.length < 2) return undefined;
   const { times, values } = track;
-  const last = times.length - 1;
-  const dx = values[last * 3] - values[0];
-  const dz = values[last * 3 + 2] - values[2];
+  const n = times.length;
+  const hipHeight = Math.max(Math.abs(values[1]), Math.abs(values[(n - 1) * 3 + 1]), 0.1);
+  // Sims 4 sit/stand clips switch between approach and seat coordinates in one frame;
+  // unwrap that origin jump so body motion follows the continuous hip trajectory.
+  const xs = new Float64Array(n);
+  const zs = new Float64Array(n);
+  xs[0] = values[0];
+  zs[0] = values[2];
+  for (let i = 1; i < n; i++) {
+    const dt = times[i] - times[i - 1];
+    let stepX = values[i * 3] - values[(i - 1) * 3];
+    let stepZ = values[i * 3 + 2] - values[(i - 1) * 3 + 2];
+    if (dt > 0 && Math.hypot(stepX, stepZ) / dt > 6 * hipHeight) {
+      const neighbors = [
+        i >= 2 && times[i - 1] > times[i - 2]
+          ? { dt: times[i - 1] - times[i - 2], dx: xs[i - 1] - xs[i - 2], dz: zs[i - 1] - zs[i - 2] } : null,
+        i + 1 < n && times[i + 1] > times[i]
+          ? { dt: times[i + 1] - times[i], dx: values[(i + 1) * 3] - values[i * 3], dz: values[(i + 1) * 3 + 2] - values[i * 3 + 2] } : null,
+      ].filter((sample): sample is NonNullable<typeof sample> => sample !== null);
+      const vx = neighbors.length ? neighbors.reduce((sum, s) => sum + s.dx / s.dt, 0) / neighbors.length : 0;
+      const vz = neighbors.length ? neighbors.reduce((sum, s) => sum + s.dz / s.dt, 0) / neighbors.length : 0;
+      stepX = vx * dt;
+      stepZ = vz * dt;
+    }
+    xs[i] = xs[i - 1] + stepX;
+    zs[i] = zs[i - 1] + stepZ;
+  }
+  const dx = xs[n - 1] - xs[0];
+  const dz = zs[n - 1] - zs[0];
   const totalSq = dx * dx + dz * dz;
   if (totalSq < 1e-8) return undefined;
   return (progress: number) => {
     const t = Math.max(0, Math.min(1, progress)) * clip.duration;
     let i = 0;
-    while (i < last - 1 && times[i + 1] < t) i++;
+    while (i < n - 2 && times[i + 1] < t) i++;
     const f = times[i + 1] > times[i] ? (t - times[i]) / (times[i + 1] - times[i]) : 0;
-    const x = values[i * 3] + (values[(i + 1) * 3] - values[i * 3]) * f;
-    const z = values[i * 3 + 2] + (values[(i + 1) * 3 + 2] - values[i * 3 + 2]) * f;
-    return Math.max(0, Math.min(1, ((x - values[0]) * dx + (z - values[2]) * dz) / totalSq));
+    const x = xs[i] + (xs[i + 1] - xs[i]) * f;
+    const z = zs[i] + (zs[i + 1] - zs[i]) * f;
+    return Math.max(0, Math.min(1, ((x - xs[0]) * dx + (z - zs[0]) * dz) / totalSq));
   };
 }
