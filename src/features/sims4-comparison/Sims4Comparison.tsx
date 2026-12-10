@@ -1224,10 +1224,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         : undefined);
     const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra';
     const isStudioPartnerCard = Boolean(dynamicChar) || selection === 'mannequin' || selection === 'native' || selection === 'astra';
+    const partnerPool = STYLIZED_LARA_CHARACTERS.filter((c) => !c.id.endsWith('_bisa'));
     const dynamicPartnerAt = (index: number) => dynamicChar
-      ? STYLIZED_LARA_CHARACTERS[(STYLIZED_LARA_CHARACTERS.findIndex((c) => c.id === dynamicChar.id) + 1 + index) % STYLIZED_LARA_CHARACTERS.length]
+      ? partnerPool[(partnerPool.findIndex((c) => c.id === dynamicChar.id) + 1 + index) % partnerPool.length]
       : isStudioPartnerCard
-        ? STYLIZED_LARA_CHARACTERS[index % STYLIZED_LARA_CHARACTERS.length]
+        ? partnerPool[index % partnerPool.length]
         : undefined;
     const firstDynamicPartner = simsPartners.length > 0 ? dynamicPartnerAt(0) : undefined;
     const studioTitle = dynamicChar
