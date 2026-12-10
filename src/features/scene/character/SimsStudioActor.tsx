@@ -242,11 +242,13 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       const travel = upright?.travel ?? (posture === 'table' ? tableTravel
         : posture === 'chair' ? slotApproachDistance('chair-office', 'sit')
         : posture === 'toilet' ? slotApproachDistance('toilet', 'use')
-        : posture === 'sofa' ? sofaTravel : 0);
+        : posture === 'sofa' ? sofaTravel : undefined);
       const entryClip = posture === 'toilet' ? toiletIn : posture === 'sofa' ? loungeSitClip : tableIn;
       const exitClip = posture === 'toilet' ? toiletOut : posture === 'sofa' ? loungeRiseClip : tableOut;
-      controller.setPostureDistance(entryId, -travel, postureMotionCurve(entryClip));
-      controller.setPostureDistance(exitId, travel, postureMotionCurve(exitClip));
+      if (travel !== undefined) {
+        controller.setPostureDistance(entryId, -travel, postureMotionCurve(entryClip));
+        controller.setPostureDistance(exitId, travel, postureMotionCurve(exitClip));
+      }
       controller.configure({ scenario, loop: false, onComplete: undefined });
     };
     let active = idle;
