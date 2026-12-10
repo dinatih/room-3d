@@ -1099,6 +1099,8 @@ export function createAgentController(
       if (timer <= 0) {
         if (repeatIndex + 1 < targetRepeats) {
           repeatIndex++;
+          state.animationCycle = (state.animationCycle ?? 0) + 1;
+          animationPlayback = null;
           if (repeatVariation && currentInstruction.smartObjectId && currentInstruction.slotId) {
             const obj = getSmartObject(currentInstruction.smartObjectId);
             const slot = obj?.slots?.find(s => s.slotId === currentInstruction.slotId);
@@ -1291,8 +1293,10 @@ export function createAgentController(
     animationPlayback.animation = animation; animationPlayback.progress = progress; animationPlayback.finished = finished;
   };
 
+  const isFinalRepeat = () => repeatIndex + 1 >= targetRepeats;
+
   return {
-    update, setPosition, setRotation, getStatus, setPostureDistance, reportAnimationPlayback, connect,
+    update, setPosition, setRotation, getStatus, setPostureDistance, reportAnimationPlayback, connect, isFinalRepeat,
     get state() { return state; },
     get currentInstruction() { return dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex]; },
     get navigationStop() { return navigationStop; },

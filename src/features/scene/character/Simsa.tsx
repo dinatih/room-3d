@@ -206,6 +206,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const partnerIdle = partnerMixer.clipAction(idleClip).play();
     const partnerSpeed = measureWalkCycleSpeed(partnerWalkClip, lara);
     let partnerActive = partnerIdle;
+    let partnerActiveCycle = 0;
     const [sitClip, seatedClip, riseClip] = chairAssets.map(asset => asset.animations[0]);
     const chair = getSmartObject(CHAIR)?.slots.find(slot => slot.slotId === 'sit');
     const root = scene.getObjectByName('b__ROOT_bind__');
@@ -258,6 +259,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const partnerLoungeRise = fit(partnerMixer, partnerRoot, loungeRiseClip, idleClip, loungeTrack);
     const tableTravel = TABLE_SEATS[0].approachOffset[0] - TABLE_SEATS[0].offset[0];
     let active: AnimationAction = idle;
+    let activeCycle = 0;
     let lastStatus: SimsaStatus = 'loading';
     const activity: Record<SimsActor, SimsActivity> = { [ID]: SIM_LOADING, [PARTNER_ID]: SIM_LOADING };
     const invitedWait: Partial<Record<SimsActor, ReturnType<typeof simsDuoWait>>> = {};
@@ -550,7 +552,8 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         && clip === mealCompletionClip(command)) task.completed = true;
       const meal = meals[actor];
       observeMealToiletBreak(meal, clip);
-      if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])) {
+      if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])
+        && (actor === ID ? agent : partnerAgent).isFinalRepeat()) {
         if (!meal.completed && meal.steps[meal.step] === 'eat') moods.set(actor, 'satisfied');
         meal.completed = true;
       }
@@ -866,6 +869,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         action.reset().play();
         partnerActive.crossFadeTo(action, BLEND_SECONDS, false);
         partnerActive = action;
+        partnerActiveCycle = state.animationCycle ?? 0;
+      } else if (partnerActiveCycle !== (state.animationCycle ?? 0)) {
+        action.reset().play();
+        partnerActiveCycle = state.animationCycle ?? 0;
       }
       partnerWalk.setEffectiveTimeScale(walkTimeScale(travel, delta, partnerSpeed));
       const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
@@ -1077,6 +1084,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         action.reset().play();
         active.crossFadeTo(action, BLEND_SECONDS, false);
         active = action;
+        activeCycle = state.animationCycle ?? 0;
+      } else if (activeCycle !== (state.animationCycle ?? 0)) {
+        action.reset().play();
+        activeCycle = state.animationCycle ?? 0;
       }
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, cycleSpeed));
       const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;

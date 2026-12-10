@@ -5,6 +5,7 @@ export interface AgentState {
   rotY: number;
   animation: string;
   animationPaused?: boolean;
+  animationCycle?: number;
   isSpawned: boolean;
 }
 

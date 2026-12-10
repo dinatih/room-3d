@@ -246,6 +246,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       controller.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });
     };
     let active = idle;
+    let activeCycle = 0;
     let activity: SimsActivity = SIM_LOADING;
     let invitedWait: ReturnType<typeof simsDuoWait> | undefined;
     configure(first);
@@ -611,6 +612,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         action.reset().play();
         active.crossFadeTo(action, 0.15, false);
         active = action;
+        activeCycle = state.animationCycle ?? 0;
+      } else if (activeCycle !== (state.animationCycle ?? 0)) {
+        action.reset().play();
+        activeCycle = state.animationCycle ?? 0;
       }
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, speed));
       const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
@@ -630,7 +635,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         observeSimsCleaning(household, clip, controller.currentObject?.slotId);
         observeMealToiletBreak(meal, clip);
         if (direct?.clip === clip) direct.done = true;
-        if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])) {
+        if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step]) && controller.isFinalRepeat()) {
           if (!meal.completed && meal.steps[meal.step] === 'eat') moods.set(id, 'satisfied');
           meal.completed = true;
         }

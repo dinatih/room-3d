@@ -847,6 +847,7 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
       if (pose && !scene.social && !scene.aborted && (scene.time ?? 0) >= careDuration(scene.kind)) place.played = true;
       const time = scene.aborted ? null : dancing ? scene.beatTime! : chatting ? chatTime % MEAL_CHAT_TURN_SECONDS : authored?.time ?? scene.time;
       const loop = authored?.loop ?? (dancing || chatting || Boolean(group));
+      const mealBites = scene.kind === 'mealTogether' && !authored && !chatting && !group ? 6 : 1;
       return { time, waitingForDiners,
         seated: scene.kind === 'hairStyling' ? scene.host === id
           : scene.kind !== 'hug' && scene.kind !== 'groupHug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
@@ -854,6 +855,7 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
           : authored?.animation ?? (scene.visit?.sipping && scene.host !== id ? SIMS4_HOUSEHOLD.visitDrink[0]
           : group || chatting ? SIMS4_HOUSEHOLD[speaker?.[0] === id ? 'tableTalk' : 'tableListen'][0] : undefined),
         clipTime(duration: number) {
+          if (mealBites > 1) return (time ?? 0) >= duration * mealBites ? duration : (time ?? 0) % duration;
           return loop ? (time ?? 0) % duration : Math.min(time ?? 0, duration);
         },
         played() {
