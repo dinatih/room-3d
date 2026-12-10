@@ -1,5 +1,6 @@
 import { CHAIR_SEAT_HEIGHT, SIMS_TABLES, TABLE_SEATS, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import { RedPlate } from './RedPlate';
+import { SeatSlotBones } from './SeatSlotBones';
 import type { ServicePlate } from '../character/simsMealService';
 import { getObjectActionIds } from '../objectActions';
 
@@ -20,6 +21,7 @@ export function SimsDiningTable({ id }: { id: SimsTableId }) {
     )))}
     {TABLE_SEATS.map(({ slotId, offset, rotY }) => (
       <group key={slotId} position={offset} rotation-y={rotY}>
+        <SeatSlotBones name={`${id}-${slotId}`} seatY={CHAIR_SEAT_HEIGHT} approachZ={45} />
         <mesh position-y={CHAIR_SEAT_HEIGHT / 2} castShadow>
           <boxGeometry args={[40, CHAIR_SEAT_HEIGHT, 40]} />
           <meshStandardMaterial color="#4b5553" />
