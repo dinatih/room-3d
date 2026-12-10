@@ -4,9 +4,6 @@ const fs = require('node:fs');
 require('../support/load-ts.cjs');
 const THREE = require('three');
 const { getWalkCycleSpeed, walkTimeScale } = require('../../src/features/scene/character/walkCadence.ts');
-const { NPC_WALK_ANIMATIONS, ANIMATION_WALK_SPEEDS } = require('../../src/features/scene/ai/agent/agentWalkAnimations.ts');
-const { ANIMATION_DEFINITIONS } = require('../../src/features/scene/animations/animationRegistry.ts');
-const { CHARACTERS } = require('../../src/features/scene/characterConfig.ts');
 
 function fixture(scale = 1) {
   const rig = new THREE.Group();

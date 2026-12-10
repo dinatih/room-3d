@@ -1,22 +1,5 @@
 import * as THREE from 'three';
 
-/** Extract the authored forward travel, compensating the fitted pelvis origin. */
-export function createPostureMotion(original: THREE.AnimationClip, fitted: THREE.AnimationClip, hips: THREE.Object3D, root: THREE.Object3D) {
-  const source = original.tracks.find(track => track.name === `${hips.name}.position`)!;
-  const target = fitted.tracks.find(track => track.name === source.name)!;
-  root.updateWorldMatrix(true, true);
-  const toRoot = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(hips.parent!.matrixWorld));
-  const sourceStart = new THREE.Vector3().fromArray(source.values);
-  const targetStart = new THREE.Vector3().fromArray(target.values);
-  const position = new THREE.Vector3();
-  const scale = root.getWorldScale(new THREE.Vector3()).z;
-  const values = Array.from(source.times, (_, frame) => position.fromArray(source.values, frame * 3).sub(sourceStart)
-    .sub(new THREE.Vector3().fromArray(target.values, frame * 3).sub(targetStart)).applyMatrix3(toRoot).z * scale);
-  const distance = values[values.length - 1];
-  if (!distance) throw new Error(`Posture transition ${original.name}: missing forward travel`);
-  return { distance, progress: new THREE.LinearInterpolant(source.times, new Float32Array(values.map(value => value / distance)), 1) };
-}
-
 /** Fit a posture change to the actual pelvis pose and the target idle endpoint.
  * Navigation owns ground motion; preserve only the clip's vertical deviation.
  * The cached retargeted clip must remain reusable by other interactions.

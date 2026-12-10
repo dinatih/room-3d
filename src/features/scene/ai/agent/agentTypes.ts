@@ -9,7 +9,7 @@ export interface AgentState {
   isSpawned: boolean;
 }
 
-export type AgentStatus = 'WAITING' | 'FALLING' | 'LANDING' | 'TRANSITIONING' | 'IDLE' | 'MOVING' | 'INTERACTING' | 'FINISHED' | 'BLOCKED';
+export type AgentStatus = 'TRANSITIONING' | 'IDLE' | 'MOVING' | 'INTERACTING' | 'FINISHED' | 'BLOCKED';
 
 export interface ResolvedInstructionCoords {
   approach?: { x: number; z: number };

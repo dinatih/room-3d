@@ -1,7 +1,7 @@
 import { startCooking, cancelCooking, advanceCooking, kitchenCooking, COOKING_DURATION } from './kitchenCooking';
 import { AgentInstruction } from './aiTypes';
 import { SMART_OBJECTS, getSmartObject, buildSmartObjectInstructionSequence } from './smartObjectRegistry';
-import { OccupancyManager, LIMITED_ROOMS, isInRoom } from './occupancyManager';
+import { OccupancyManager } from './occupancyManager';
 import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, movePostureTransition, NavigationBlockedError, getNavigationGraph, describeNavigationBlock, prepareInteractionNavigation, navigationDiagnostics } from './navigation/service';
 import { getWalkableGroundY } from './navigation/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from './diyChairClearance';
@@ -14,7 +14,6 @@ import { resolveAnimationId, getAnimationDef, resolveSlotAnimation } from '../an
 
 import { AgentState, AgentStatus } from './agent/agentTypes';
 import { cameraState } from '../cameraState';
-import { NPC_WALK_ANIMATIONS, getRandomNpcWalkAnimation, getWalkSpeedForAnimation } from './agent/agentWalkAnimations';
 import { resolveInstructionCoords } from './agent/agentInstructionCoords';
 import { createStallRecovery } from './agent/stallRecovery';
 import { computeSteeringVector, computeRotYStep, setAgentVelocity, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, type ActorBlockers } from './agent/agentAvoidance';
@@ -26,30 +25,12 @@ import { isAppIdle } from '../idleState';
 
 
 export type { AgentState };
-export { NPC_WALK_ANIMATIONS, getRandomNpcWalkAnimation };
 
 export const NAVIGATION_WAIT_ANIMATION = resolveAnimationId('idle');
 const NAVIGATION_BLOCKED_ANIMATION = resolveAnimationId('sad-idle');
 
-interface AgentDeploymentState {
-  hasStarted: boolean;
-  hasLoggedFalling: boolean;
-  hasCompleted: boolean;
-  status: AgentStatus;
-  y: number;
-  timer: number;
-  delayTimer: number;
-}
-
-const agentDeploymentMap = new Map<string, AgentDeploymentState>();
-
 export function resetAgentDeployment(characterId?: string) {
-  if (characterId) {
-    agentDeploymentMap.delete(characterId);
-    clearSimsPassing(characterId);
-  } else {
-    agentDeploymentMap.clear();
-  }
+  if (characterId) clearSimsPassing(characterId);
 }
 
 export function createAgentController(
@@ -58,17 +39,10 @@ export function createAgentController(
   loop: boolean = false,
   getRealPosition: () => { x: number; y: number; z: number; rotY: number },
   onComplete?: () => void,
-  spawnDelay: number = 0,
-  hasSkyDrop: boolean = false,
-  landingAnim: string = 'pistol-kneel-to-stand',
   enabled: boolean = true,
   walk?: { animation: string; speed: number; recoverStalls?: boolean },
 ) {
   const navigationScope = new NavigationScope();
-  let landingAnimId = resolveAnimationId(landingAnim);
-  const landingDuration = getAnimationDef(landingAnimId)?.duration ?? 1.4;
-  // Déduire le fondu croisé (0.2s) pour que l'enchaînement vers l'étape suivante s'opère pile à la fin du clip sans rejeu
-  let landingPhaseDuration = Math.max(0.1, landingDuration - 0.2);
 
   const spawnInstruction = scenario?.[0]?.type === 'USE_OBJECT' ? { ...scenario[0], type: 'MOVE_TO' as const } : scenario?.[0];
   const firstCoords = spawnInstruction && spawnInstruction.type !== 'OBSERVE_OBJECT' ? resolveInstructionCoords(spawnInstruction, null) : null;
@@ -76,39 +50,18 @@ export function createAgentController(
     ? { x: firstCoords.tx, y: firstCoords.ty ?? 0, z: firstCoords.tz, rotY: firstCoords.rotY ?? 0 }
     : getRealPosition();
 
-  let deployment = enabled ? agentDeploymentMap.get(_characterId) : undefined;
-  if (!deployment) {
-    const isWaiting = hasSkyDrop && spawnDelay > 0;
-    const isFallingImmediately = hasSkyDrop && spawnDelay === 0;
-    deployment = {
-      hasStarted: isFallingImmediately,
-      hasLoggedFalling: false,
-      hasCompleted: !hasSkyDrop,
-      status: isWaiting ? 'WAITING' : (isFallingImmediately ? 'FALLING' : 'IDLE'),
-      y: hasSkyDrop ? 2500 : initialPos.y,
-      timer: isFallingImmediately ? 6.0 : 0,
-      delayTimer: spawnDelay,
-    };
-    if (enabled) agentDeploymentMap.set(_characterId, deployment);
-  }
-
-  const isStillWaiting = deployment.status === 'WAITING';
-  const isCurrentlyFalling = deployment.status === 'FALLING';
-
   let state: AgentState = {
     x: initialPos.x,
-    y: deployment.y,
+    y: initialPos.y,
     z: initialPos.z,
     rotY: initialPos.rotY,
-    animation: isCurrentlyFalling
-      ? (deployment.timer <= 3.0 ? 'falling-idle' : 'falling')
-      : (firstCoords?.anim ? resolveAnimationId(firstCoords.anim) : 'idle'),
-    isSpawned: !isStillWaiting
+    animation: firstCoords?.anim ? resolveAnimationId(firstCoords.anim) : 'idle',
+    isSpawned: true,
   };
 
   let stepIndex = 0;
-  let timer = deployment.timer;
-  let agentStatus: AgentStatus = deployment.status;
+  let timer = 0;
+  let agentStatus: AgentStatus = 'IDLE';
   let animationPlayback: { animation: string; progress: number; finished: boolean } | null = null;
   let postureTransition: {
     animation: string; targetAnimation: string; y: number;
@@ -117,7 +70,6 @@ export function createAgentController(
     departure: { x: number; z: number }; owner?: string;
     destination?: { x: number; z: number };
   } | null = null;
-  let delayTimer = deployment.delayTimer;
   let prevScenario: AgentInstruction[] | null | undefined = undefined;
   let startPos: { x: number; y: number; z: number; rotY: number; owner?: string } = initialPos;
   let claimedSlot: { objectId: string; slotId: string } | null = null;
@@ -144,7 +96,7 @@ export function createAgentController(
     if (NAV_TRACE_ENABLED) {
       diagnosticStop ??= { reason, startedAt: performance.now() };
       devLog({ tag: _characterId, category: 'nav', action: 'nav_stop', data: {
-        reason, label, target, pending, instruction, state, status: agentStatus, deployment,
+        reason, label, target, pending, instruction, state, status: agentStatus,
         blockers: actorBlockers, stoppedForMs: performance.now() - diagnosticStop.startedAt, route: navigationDiagnostics(route, _characterId, state),
       } });
     }
@@ -164,13 +116,12 @@ export function createAgentController(
     );
   };
   let initialProfileResolved = false;
-  let spawnObstacleRevision = -1;
   let blockedCoords: { instruction: AgentInstruction; graph: ReturnType<typeof getNavigationGraph>; x: number; z: number; owner?: string; status: AgentStatus; actorBlockers: ActorBlockers } | null = null;
 
   // Animation de marche courante pour les trajets
-  const chooseWalkAnimation = () => walk?.animation ?? (getRandomNpcWalkAnimation(_characterId));
+  const chooseWalkAnimation = () => walk?.animation ?? 'walk_default';
   let currentWalkAnim = chooseWalkAnimation();
-  const walkSpeed = () => walk?.speed ?? getWalkSpeedForAnimation(currentWalkAnim);
+  const walkSpeed = () => walk?.speed ?? 120;
 
   // Ref pour éviter les logs dupliqués à chaque frame
   let lastLog: string = '';
@@ -288,30 +239,11 @@ export function createAgentController(
         setDesk2SmartActionState(_characterId, false);
         claimedSlot = null;
       }
-      // SkyDrop n'est initialisé que si le personnage n'a pas encore démarré son déploiement
-      const shouldSkyDrop = hasSkyDrop && !deployment.hasStarted;
-      const isWait = shouldSkyDrop && spawnDelay > 0;
-      const isFallNow = shouldSkyDrop && spawnDelay === 0;
-
       stepIndex = 0;
       repeatIndex = 0;
       targetRepeats = 1;
-
-      if (shouldSkyDrop) {
-        timer = isFallNow ? 6.0 : 0;
-        agentStatus = isWait ? 'WAITING' : (isFallNow ? 'FALLING' : 'IDLE');
-        delayTimer = spawnDelay;
-        deployment.status = agentStatus;
-        deployment.timer = timer;
-        deployment.delayTimer = spawnDelay;
-        if (isFallNow) {
-          deployment.hasStarted = true;
-        }
-      } else {
-        agentStatus = deployment.hasCompleted ? 'IDLE' : deployment.status;
-        timer = deployment.hasCompleted ? 0 : deployment.timer;
-        delayTimer = deployment.delayTimer;
-      }
+      agentStatus = 'IDLE';
+      timer = 0;
 
       const firstScenario = prevScenario === undefined;
 
@@ -332,16 +264,14 @@ export function createAgentController(
           : getRealPosition();
 
         state.x = real.x;
-        state.y = deployment.hasCompleted ? real.y : deployment.y;
+        state.y = real.y;
         state.z = real.z;
         state.rotY = real.rotY;
-        state.isSpawned = deployment.status !== 'WAITING';
-        state.animation = deployment.status === 'FALLING'
-          ? (deployment.timer <= 3.0 ? 'falling-idle' : 'falling')
-          : (deployment.status === 'WAITING' ? 'idle' : (stepCoords?.anim ? resolveAnimationId(stepCoords.anim) : 'idle'));
+        state.isSpawned = true;
+        state.animation = stepCoords?.anim ? resolveAnimationId(stepCoords.anim) : 'idle';
         startPos = { x: real.x, y: real.y, z: real.z, rotY: real.rotY, owner: departureOwner };
       }
-      if (!firstScenario && deployment.hasCompleted) {
+      if (!firstScenario) {
         state.animation = previousAnimation;
       }
     }
@@ -411,9 +341,7 @@ export function createAgentController(
   // Process instruction changes on the next frame. Recursive retries can loop
   // forever within one frame when every object in a looping scenario is busy.
   const advance = (dt: number): AgentState => {
-    const landingThisFrame = agentStatus === 'FALLING' && timer <= dt && cameraState.isSceneLaunched;
-    const changedLanding = !deployment.hasCompleted && (spawnObstacleRevision !== getObstacleRevision() || landingThisFrame);
-    if ((!initialProfileResolved || changedLanding) && enabled && hasAgentProfile(_characterId)) {
+    if (!initialProfileResolved && enabled && hasAgentProfile(_characterId)) {
       cachedCoords = null;
       if (scenario?.length && scenario[0].type !== 'OBSERVE_OBJECT') {
         beginActorBlockCheck(_characterId);
@@ -426,107 +354,19 @@ export function createAgentController(
         if (first.tx !== 0 || first.tz !== 0) {
           state.x = first.tx;
           state.z = first.tz;
-          if (_characterId === 'native' && hasSkyDrop && !deployment.hasCompleted && scenario[0].smartObjectId === 'desk-bollsidan-2') {
-            const desk = getSmartObject('desk-bollsidan-2')!;
-            const away = Math.atan2(first.tx - desk.position[0], first.tz - desk.position[2]);
-            // Un pas de 60 cm pour dégager les genoux à l'atterrissage.
-            state.x += Math.sin(away) * 60;
-            state.z += Math.cos(away) * 60;
-          }
-          if (agentStatus !== 'WAITING' && agentStatus !== 'FALLING') {
-            state.y = first.ty ?? 0;
-            deployment.y = state.y;
-          }
+          state.y = first.ty ?? 0;
           startPos = { ...state, y: first.ty ?? 0 };
           const owner = first.owner ?? scenario[0].smartObjectId;
           route.owner = owner ? getInteractionOwner(owner) : undefined;
         }
       }
       initialProfileResolved = true;
-      spawnObstacleRevision = getObstacleRevision();
     }
     const hasNavStepInUpdate = dynamicNavIndex < dynamicNavQueue.length;
     if (!scenario && !hasNavStepInUpdate && !postureTransition) {
       state.y = getWalkableGroundY(state.x, state.z);
       state.animation = 'idle';
       return state;
-    }
-
-    // ── 1. Gestion SkyDrop (Spawn / Chute / Atterrissage) ──
-    if (agentStatus === 'WAITING' || agentStatus === 'FALLING') {
-      if (!cameraState.isSceneLaunched) {
-        state.animation = agentStatus === 'FALLING' ? 'falling' : 'idle';
-        return state;
-      }
-    }
-
-    if (agentStatus === 'WAITING') {
-      delayTimer -= dt;
-      deployment.delayTimer = delayTimer;
-      if (delayTimer <= 0) {
-        agentStatus = 'FALLING';
-        timer = 6.0;
-        state.isSpawned = true;
-        deployment.status = 'FALLING';
-        deployment.timer = 6.0;
-        deployment.hasStarted = true;
-      }
-      state.animation = 'idle';
-      return state;
-    }
-
-    if (agentStatus === 'FALLING') {
-      if (LIMITED_ROOMS.some(room => isInRoom(room, startPos ?? state) && !OccupancyManager.hasRoomCapacity(room, _characterId))) {
-        state.animation = 'falling-idle';
-        return state;
-      }
-      if (!deployment.hasLoggedFalling) {
-        deployment.hasLoggedFalling = true;
-        appLog(_characterId, `🪂 Déploiement : Tombée du ciel en parachute`, {
-          category: 'nav',
-          action: 'deploy_fall',
-          actors: [_characterId],
-          animation: { id: 'falling', mode: 'solo', actorId: _characterId },
-        });
-      }
-      timer -= dt;
-      deployment.timer = timer;
-      if (timer <= 0) {
-        state.y = startPos?.y ?? 0;
-        agentStatus = 'LANDING';
-        timer = landingPhaseDuration;
-        deployment.status = 'LANDING';
-        deployment.timer = landingPhaseDuration;
-        deployment.y = state.y;
-        state.animation = landingAnimId;
-        return state;
-      } else {
-        const p_inv = timer / 6.0;
-        const targetY = startPos?.y ?? 0;
-        state.y = targetY + (2500 - targetY) * (p_inv * p_inv * p_inv);
-        deployment.y = state.y;
-        state.animation = timer <= 3.0 ? 'falling-idle' : 'falling';
-        return state;
-      }
-    }
-
-    if (agentStatus === 'LANDING') {
-      timer -= dt;
-      deployment.timer = timer;
-      if (timer <= 0) {
-        agentStatus = 'IDLE';
-        deployment.status = 'IDLE';
-        deployment.hasCompleted = true;
-        appLog(_characterId, `🎯 Déploiement terminé (Atterrissage réussi)`, {
-          category: 'nav',
-          action: 'deploy_landed',
-          actors: [_characterId],
-          animation: { id: landingAnimId, mode: 'solo', actorId: _characterId },
-        });
-      } else {
-        state.animation = landingAnimId;
-        return state;
-      }
     }
 
     // Finish an explicitly configured transition before handling a replacement order.
@@ -1142,8 +982,6 @@ export function createAgentController(
       }
     }
 
-    deployment.status = agentStatus;
-    deployment.y = state.y;
     return state;
   };
 
@@ -1152,7 +990,7 @@ export function createAgentController(
     const instruction = dynamicNavIndex < dynamicNavQueue.length
       ? dynamicNavQueue[dynamicNavIndex] : scenario?.[stepIndex];
     if (abandonedMove && abandonedMove === instruction) return state;
-    if (deployment.hasCompleted && hasAgentProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
+    if (hasAgentProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
       const escape = recoverDoorContact(route, _characterId, state, walkSpeed() * dt);
       if (escape) {
         state.rotY = computeRotYStep(state.rotY, Math.atan2(escape.x - state.x, escape.z - state.z), ROT_SPEED, dt);
@@ -1180,8 +1018,6 @@ export function createAgentController(
       agentStatus = 'BLOCKED';
       const label = instruction.smartObjectId ? (SMART_OBJECTS[instruction.smartObjectId]?.name ?? instruction.smartObjectId) : instruction.targetZoneId ?? instruction.type;
       reportNavigationStop(error.message, label, error.target, error.actorBlockers);
-      // An unavailable landing point must not cancel the deployment phase.
-      if (!deployment.hasCompleted) { agentStatus = status; return state; }
       if (instruction.smartObjectId) {
         retrySmartAction(instruction.smartObjectId ?? 'garden-fresh-air');
         return state;
@@ -1209,7 +1045,6 @@ export function createAgentController(
     targetRepeats = 1;
     initialProfileResolved = true;
     Object.assign(state, { x, y, z, animation: 'idle', animationPaused: false });
-    Object.assign(deployment, { y, hasStarted: true, hasCompleted: true, status: 'IDLE' });
     agentStatus = 'IDLE';
   };
 
@@ -1268,7 +1103,7 @@ export function createAgentController(
             noProgressMs: now - lastProgressAt, stop: diagnosticStop, navigationError, waitingForNavigation, pendingReason,
             pendingJob: pendingJob && { jobId: pendingJob.id, graphId: pendingJob.graphId, description: pendingJob.description, status: pendingJob.status },
             frameDeltaSeconds: dt, sincePreviousUpdateMs: now - lastDiagnosticUpdateAt,
-            deployment, initialProfileResolved, claimedSlot, postureTransition, blockedCoords: blockedCoords && { ...blockedCoords, graph: blockedCoords.graph.id },
+            initialProfileResolved, claimedSlot, postureTransition, blockedCoords: blockedCoords && { ...blockedCoords, graph: blockedCoords.graph.id },
 
             route: navigationDiagnostics(route, _characterId, state), idle: isAppIdle(), layers: useSceneStore.getState().layers,
             activeCharacterId: useSceneStore.getState().activeCharacterId, cameraMode: cameraState.mode,
@@ -1308,13 +1143,11 @@ export function createAgentController(
     },
     get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },
-    configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void; landingAnim: string }) {
+    configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void }) {
       if (recoverStall) clearSimsPassing(_characterId);
       abandonedMove = undefined;
       failedApproach = undefined;
       scenario = next.scenario; loop = next.loop; onComplete = next.onComplete;
-      landingAnimId = resolveAnimationId(next.landingAnim);
-      landingPhaseDuration = Math.max(0.1, (getAnimationDef(landingAnimId)?.duration ?? 1.4) - 0.2);
       if (enabled) syncScenario();
     },
   };

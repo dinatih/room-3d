@@ -274,7 +274,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       z: body.visible ? body.position.z : spawn.z,
       rotY: body.rotation.y,
     }),
-      undefined, 0, false, undefined, true, { animation: WALK, speed: cycleSpeed, recoverStalls: true });
+      undefined, true, { animation: WALK, speed: cycleSpeed, recoverStalls: true });
     let usingTable = false;
     let usingToilet = false;
     let usingSofa = false;
@@ -288,7 +288,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       const distance = upright?.travel ?? (toiletRoute ? toiletTravel : usingSofa ? sofaTravel : usingTable ? tableTravel : travel);
       agent.setPostureDistance(entryId, -distance, postureMotionCurve(usingToilet ? toiletSitClip : usingSofa ? loungeSitClip : sitClip));
       agent.setPostureDistance(exitId, distance, postureMotionCurve(usingToilet ? toiletRiseClip : usingSofa ? loungeRiseClip : riseClip));
-      agent.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });
+      agent.configure({ scenario, loop: false, onComplete: undefined });
     };
     setRoute(first);
     const disconnect = agent.connect();
@@ -299,7 +299,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       y: cameraState.positions[PARTNER_ID]?.y ?? 0,
       z: partnerBody.visible ? partnerBody.position.z : home.z,
       rotY: cameraState.positions[PARTNER_ID]?.yaw ?? 0,
-    }), undefined, 0, false, undefined, true, { animation: PARTNER_WALK, speed: partnerSpeed, recoverStalls: true });
+    }), undefined, true, { animation: PARTNER_WALK, speed: partnerSpeed, recoverStalls: true });
     let partnerUsingTable = false;
     let partnerUsingToilet = false;
     let partnerUsingSofa = false;
@@ -313,7 +313,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       const distance = partnerUpright?.travel ?? (partnerUsingToilet ? toiletTravel : partnerUsingSofa ? sofaTravel : partnerUsingTable ? tableTravel : travel);
       partnerAgent.setPostureDistance(entryId, -distance, postureMotionCurve(partnerUsingToilet ? toiletSitClip : partnerUsingSofa ? loungeSitClip : sitClip));
       partnerAgent.setPostureDistance(exitId, distance, postureMotionCurve(partnerUsingToilet ? toiletRiseClip : partnerUsingSofa ? loungeRiseClip : riseClip));
-      partnerAgent.configure({ scenario: scenario.map(step => ({ ...step })), loop: false, onComplete: undefined, landingAnim: '' });
+      partnerAgent.configure({ scenario: scenario.map(step => ({ ...step })), loop: false, onComplete: undefined });
     };
     setPartnerRoute(homeRoute);
     const disconnectPartner = partnerAgent.connect();

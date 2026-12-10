@@ -231,7 +231,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: spawnZone }];
     const controller = createAgentController(id, first, false, () => ({
       x: body.visible ? body.position.x : spawn.x, y: body.position.y, z: body.visible ? body.position.z : spawn.z, rotY: body.rotation.y,
-    }), undefined, 0, false, undefined, true, { animation: WALK, speed, recoverStalls: true });
+    }), undefined, true, { animation: WALK, speed, recoverStalls: true });
     const disconnect = controller.connect();
     let posture: 'table' | 'chair' | 'toilet' | 'sofa' | 'upright' = 'sofa';
     let upright: ReturnType<typeof uprightSupport>;
@@ -248,7 +248,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       const exitClip = posture === 'toilet' ? toiletOut : posture === 'sofa' ? loungeRiseClip : tableOut;
       controller.setPostureDistance(entryId, -travel, postureMotionCurve(entryClip));
       controller.setPostureDistance(exitId, travel, postureMotionCurve(exitClip));
-      controller.configure({ scenario, loop: false, onComplete: undefined, landingAnim: '' });
+      controller.configure({ scenario, loop: false, onComplete: undefined });
     };
     let active = idle;
     let activeCycle = 0;

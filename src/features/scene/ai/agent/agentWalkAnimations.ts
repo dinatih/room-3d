@@ -1,32 +1,8 @@
 
 
-export const NPC_WALK_ANIMATIONS = [
-  'miley-armature-elegant-walk-2l',
-  'miley-armature-catwalk-loop',
-  'miley-armature-walk-f',
-  'female-walk',
-  // 'unarmed-walk-forward',
-  'walking',
-  // 'wheelbarrow-walk-2',
-  // 'miley-armature-walk-relaxed-loop',
-  // 'miley-armature-08-angry-walk',
-  // 'miley-armature-26-drunk-walk',
-  // 'miley-armature-32-groove-walk',
-  'miley-armature-41-provocative-walk',
-  'catwalk-walking-not-in-place',
-  // 'drunk-run-forward',
-  // 'drunk-walk',
-  'goofy-running',
-  'happy-walk',
-  // 'holding-walk',
-  'running',
-  'swagger-walk',
-  // 'unarmed-run-forward',
-];
-
 /**
- * Vitesses naturelles (cm/s) mesurées sur les avant-pieds en appui de Lara Native.
- * La cadence est ensuite adaptée à la foulée et au déplacement réels de chaque personnage.
+ * Vitesses naturelles (cm/s) mesurées sur les avant-pieds en appui.
+ * Utilisées par la calibration de foulée et le retargeting des marches au sol.
  * 1 unité 3D = 1 cm.
  */
 export const ANIMATION_WALK_SPEEDS: Record<string, number> = {
@@ -47,18 +23,3 @@ export const ANIMATION_WALK_SPEEDS: Record<string, number> = {
   'miley-armature-walk-relaxed-loop': 38.8,
   'miley-armature-41-provocative-walk': 100.0,
 };
-
-export const DEFAULT_WALK_SPEED = ANIMATION_WALK_SPEEDS.walking;
-
-export function getWalkSpeedForAnimation(animNameOrId?: string | null): number {
-  if (!animNameOrId) return DEFAULT_WALK_SPEED;
-  const key = animNameOrId.split('/').pop()?.replace('.glb', '').replace(/^anim_/, '') || animNameOrId;
-  return ANIMATION_WALK_SPEEDS[key] ?? ANIMATION_WALK_SPEEDS[animNameOrId] ?? DEFAULT_WALK_SPEED;
-}
-
-export function getRandomNpcWalkAnimation(characterId?: string): string {
-  if (characterId === 'unitree-h2') {
-    return 'walking';
-  }
-  return NPC_WALK_ANIMATIONS[Math.floor(Math.random() * NPC_WALK_ANIMATIONS.length)];
-}

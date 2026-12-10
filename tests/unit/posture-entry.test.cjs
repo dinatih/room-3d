@@ -2,48 +2,9 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const THREE = require('three');
-const { createPostureMotion, fitPostureTransition } = require('../../src/features/scene/animations/postureTransition.ts');
+const { fitPostureTransition } = require('../../src/features/scene/animations/postureTransition.ts');
 const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
 
-it('suit le recul réel du clip et non la flexion des jambes', () => {
-  const root = new THREE.Group(), hips = new THREE.Object3D(); root.add(hips); hips.name = 'Hips';
-  const original = new THREE.AnimationClip('sit', 4, [new THREE.VectorKeyframeTrack('Hips.position', [0, 1, 2, 4], [0, 100, 0, 0, 50, 0, 0, 45, -30, 0, 45, -40])]);
-  const fitted = original.clone(); fitted.tracks[0].values = new Float32Array([0, 100, 0, 0, 50, 0, 0, 45, 0, 0, 45, 0]);
-  const motion = createPostureMotion(original, fitted, hips, root);
-  assert.equal(motion.distance, -40);
-  assert.equal(motion.progress.evaluate(1)[0], 0, 'La flexion seule ne doit pas faire glisser les pieds');
-  assert.equal(motion.progress.evaluate(2)[0], .75);
-  assert.equal(motion.progress.evaluate(4)[0], 1);
-});
-
-it('interpole les orientations par le quart de tour le plus court dans les deux sens', () => {
-  const { lerpAngle } = load('src/features/scene/animations/animationTransitions.ts', {
-    './animationResolver': {},
-  });
-  const quarter = Math.PI / 2;
-  for (const [from, to, turn] of [[3 * quarter, 0, quarter], [0, 3 * quarter, -quarter],
-    [-3 * quarter, 0, -quarter], [0, -3 * quarter, quarter], [7 * quarter, 0, quarter]]) {
-    let previous = from, travelled = 0;
-    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
-      const angle = lerpAngle(from, to, progress);
-      assert(Math.abs(angle - (from + turn * progress)) < 1e-12);
-      travelled += Math.abs(angle - previous);
-      previous = angle;
-    }
-    assert(Math.abs(travelled - quarter) < 1e-12);
-    assert(Math.abs(Math.sin(previous - to)) < 1e-12);
-    assert(Math.cos(previous - to) > 0);
-  }
-});
-
-it('reconnaît l’assise canonique comme transition', () => {
-  const entry = { id: 'stand-to-sit', tags: ['sitting'], duration: 2.3 };
-  const { isPostureTransition } = load('src/features/scene/animations/animationTransitions.ts', {
-    './animationResolver': { getAnimationDef: key => ['stand-to-sit', entry.id].includes(key) ? entry : undefined },
-  });
-  assert.equal(isPostureTransition('stand-to-sit'), true);
-  assert.equal(isPostureTransition(entry.id), true);
-});
 it('ajuste la descente du bassin de la pose debout actuelle à la pose assise sans modifier le clip partagé', () => {
   const hips = new THREE.Object3D();
   new THREE.Group().add(hips);

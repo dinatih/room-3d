@@ -283,7 +283,7 @@ export async function locomotion(fixture) {
                 { type: 'WAIT', targetZoneId: 'garden', animation: 'sad-idle', duration: fixture.dt * 4 },
             ];
             actor.controller = createAgentController(actor.id, scenario, false, () => ({ ...start, y: 0, rotY: 0 }));
-            actor.controller.configure({ scenario, loop: false, landingAnim: 'pistol-kneel-to-stand' });
+            actor.controller.configure({ scenario, loop: false });
             actor.close = actor.controller.connect();
         }
         const deadline = performance.now() + fixture.timeoutMs;
