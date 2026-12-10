@@ -55,44 +55,24 @@ export function walkTimeScale(distance: number, delta: number, cycleSpeed: numbe
   return delta > 0 ? distance / (delta * cycleSpeed) : 0;
 }
 
-const postureCurves = new WeakMap<THREE.AnimationClip, ((progress: number) => number) | null>();
-
 /** Normalized 0..1 horizontal root/pelvis displacement curve for sit/stand transitions. */
 export function postureMotionCurve(clip: THREE.AnimationClip): ((progress: number) => number) | undefined {
-  const cached = postureCurves.get(clip);
-  if (cached !== undefined) return cached ?? undefined;
   const track = clip.tracks.find(t => t.name.endsWith('.position') && /pelvis|hips|root/i.test(t.name))
     ?? clip.tracks.find(t => t.name.endsWith('.position'));
-  if (!track || clip.duration <= 0 || track.times.length < 2) { postureCurves.set(clip, null); return undefined; }
-  const times = track.times;
-  const vals = track.values;
+  if (!track || clip.duration <= 0 || track.times.length < 2) return undefined;
+  const { times, values } = track;
   const last = times.length - 1;
-  const dx = vals[last * 3] - vals[0];
-  const dz = vals[last * 3 + 2] - vals[2];
+  const dx = values[last * 3] - values[0];
+  const dz = values[last * 3 + 2] - values[2];
   const totalSq = dx * dx + dz * dz;
-  if (totalSq < 1e-8) { postureCurves.set(clip, null); return undefined; }
-  const evalXZ = (t: number): [number, number] => {
-    if (t <= times[0]) return [vals[0], vals[2]];
-    if (t >= times[last]) return [vals[last * 3], vals[last * 3 + 2]];
+  if (totalSq < 1e-8) return undefined;
+  return (progress: number) => {
+    const t = Math.max(0, Math.min(1, progress)) * clip.duration;
     let i = 0;
     while (i < last - 1 && times[i + 1] < t) i++;
-    const span = times[i + 1] - times[i];
-    const f = span > 0 ? (t - times[i]) / span : 0;
-    return [vals[i * 3] + (vals[(i + 1) * 3] - vals[i * 3]) * f, vals[i * 3 + 2] + (vals[(i + 1) * 3 + 2] - vals[i * 3 + 2]) * f];
+    const f = times[i + 1] > times[i] ? (t - times[i]) / (times[i + 1] - times[i]) : 0;
+    const x = values[i * 3] + (values[(i + 1) * 3] - values[i * 3]) * f;
+    const z = values[i * 3 + 2] + (values[(i + 1) * 3 + 2] - values[i * 3 + 2]) * f;
+    return Math.max(0, Math.min(1, ((x - values[0]) * dx + (z - values[2]) * dz) / totalSq));
   };
-  const samples = 32;
-  const values = new Float32Array(samples + 1);
-  for (let i = 0; i <= samples; i++) {
-    const [x, z] = evalXZ((i / samples) * clip.duration);
-    const proj = ((x - vals[0]) * dx + (z - vals[2]) * dz) / totalSq;
-    values[i] = Math.max(0, Math.min(1, proj));
-  }
-  const curve = (progress: number) => {
-    const clamped = Math.max(0, Math.min(1, progress)) * samples;
-    const i = Math.min(samples - 1, Math.floor(clamped));
-    const f = clamped - i;
-    return values[i] + (values[i + 1] - values[i]) * f;
-  };
-  postureCurves.set(clip, curve);
-  return curve;
 }
