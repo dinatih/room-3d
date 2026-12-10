@@ -1222,7 +1222,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       : isLara ? SIMS4_LARA_GLB_PATH : isLucia ? SIMS4_LUCIA_GLB_PATH
       : activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
     const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
-    const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
     const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : isLucia ? 'tenue inspirée de Lucia (GTA VI)' : activeSimsOutfit?.mainName ?? variant.fileName;
     const studioCharacterOutfit: PreviewOutfit = isStudioPartnerCard
       ? (nudeMode
@@ -1281,10 +1280,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             </Sims4BedSupport>
             {simsPartners.map((actor, index) => {
               const dynamicPartner = dynamicPartnerAt(index);
+              const partnerSimsVariant = SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
+              const actorGlbPath = dynamicPartner
+                ? SIMS4_REAL_VARIANTS[0].glbPath
+                : duoOutfit
+                  ? getSims4CacheOutfitUrl(partnerSimsVariant.id, duoOutfit)
+                  : partnerSimsVariant.glbPath;
               return (
                 <Sims4BedSupport key={actor.id} surface={contactSurface}>
                   <Sims4ReferenceCharacter
-                    glbPath={dynamicPartner ? SIMS4_REAL_VARIANTS[0].glbPath : partnerGlbPath}
+                    glbPath={actorGlbPath}
                     renderStudioSkin={dynamicPartner ? reg => (
                       <AurigCharacterSkin
                         model={dynamicPartner}
