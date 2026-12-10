@@ -31,6 +31,7 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
+import { GroundPoint } from './GroundPoint';
 
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsActor, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import { resolveSmartObjectCommand } from './simsSmartObject';
@@ -1257,9 +1258,13 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     <SimsaMealProps rig={scene} actorId={ID} world={world} state={simsaMealProps} />
     <SimsaHygieneProps rig={lara} actorId={PARTNER_ID} meal={laraMealProps} />
     <SimsaMealProps rig={lara} actorId={PARTNER_ID} world={world} state={laraMealProps} />
-    <group ref={group} name="Simsa" visible={false} dispose={null}><primitive object={scene} /></group>
+    <group ref={group} name="Simsa" visible={false} dispose={null}>
+      <primitive object={scene} />
+      <GroundPoint color="#0058a3" hipsBone={scene.getObjectByName('b__Pelvis__') ?? null} />
+    </group>
     <group ref={partner} name="Lara Sim" visible={false} dispose={null}>
       <primitive object={lara} />
+      <GroundPoint color="#0058a3" hipsBone={lara.getObjectByName('b__Pelvis__') ?? null} />
     </group>
     <group ref={furnitureMarkers} name="SimsFurnitureContactMarkers" visible={false}>
       <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>

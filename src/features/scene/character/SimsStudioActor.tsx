@@ -27,6 +27,7 @@ import { NavigationPending } from '../ai/navigation/navigationScope';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from './walkCadence';
 import { createHygienePlayback, HYGIENE_CLIPS, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
 import { SimsaHygieneProps } from './SimsaHygieneProps';
+import { GroundPoint } from './GroundPoint';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
 import { sleepRestRecovery } from '../simulationTime';
@@ -750,6 +751,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
           </group>
         )}
       </primitive>
+      <GroundPoint color="#0058a3" hipsBone={driver.getObjectByName('b__Pelvis__') ?? null} />
     </group>
   </>;
 }

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export interface GroundPointProps {
   color?: string;
   scale?: number;
-  hipsBone?: THREE.Bone | null;
+  hipsBone?: THREE.Object3D | null;
 }
 
 export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPointProps) {
