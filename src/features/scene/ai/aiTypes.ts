@@ -16,8 +16,7 @@ export interface InteractionSlot {
   name: string;               // Label lisible
   relative?: boolean;         // Si true, offset et approachOffset sont exprimés dans le repère local de l'objet parent
   offset?: [number, number, number]; // Position relative ou absolue d'interaction [x, y, z] (hérite de obj.position si absent)
-  approachOffset?: [number, number, number]; // Position d'arrivée avant d'interagir
-  approachDistance?: number;  // Distance d'approche frontale (+Z local selon rotY), calculée depuis offset si approachOffset est omis
+  approachOffset?: [number, number, number]; // Position d'arrivée explicite (dérivée de la géométrie du meuble si absent)
   arrival?: 'approach' | 'front'; // 'front' reste dans la largeur de la face accessible
   approachWidth?: number;     // Largeur physique de la face accessible, requise pour arrival='front'
   navigationOwner?: string;   // Volume physique utilisé par ce slot d'un objet composé

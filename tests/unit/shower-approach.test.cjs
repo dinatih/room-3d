@@ -35,9 +35,17 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
     return `const TOILET_BOWL_CENTER = [0, 17.5, 10], TOILET_D = 70, HUMAN_BODY_RADIUS = 28;
       export const object = ({${source.slice(begin, end)}}).toilet;`;
   });
+  const { frontObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/ai/navigation/obstacles.ts');
+  registerObstacle({
+    id: 'toilet-test',
+    owner: 'toilet',
+    yMin: 0,
+    yMax: 80,
+    polygon: [{ x: -20, z: -35 }, { x: 20, z: -35 }, { x: 20, z: 35 }, { x: -20, z: 35 }],
+  });
   const { resolveInstructionCoords } = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
     '../navigation/service': { getContainingObjectOwner: () => undefined, getObjectApproach: (owner, goal) => goal, isPostureTransitionFree: () => true },
-    '../navigation/obstacles': { hasAgentProfile: () => true },
+    '../navigation/obstacles': { hasAgentProfile: () => true, frontObstacleApproach, furnitureObstacles },
     '../navigation/doorRequests': {}, '../../cameraState': {}, '../navigation/destinations': {},
     '../smartObjectRegistry': { getSmartObject: () => object },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },

@@ -64,6 +64,37 @@ export const navigationDebug = new Map<string, { path: Point[]; target: Point; e
 
 export function furnitureClearance(_profile: AgentProfile): number { return NAVIGATION_RADIUS_CM; }
 
+/** Cast forward along +local Z (rotY) from origin to exit the owner's registered obstacle footprint plus clearance. */
+export function frontObstacleApproach(
+  owner: string,
+  origin: { x: number; z: number },
+  rotY: number,
+  clearance = 28,
+): { x: number; z: number } | undefined {
+  const dx = Math.sin(rotY);
+  const dz = Math.cos(rotY);
+  let maxT = -1;
+  for (const obstacle of furnitureObstacles.values()) {
+    if (obstacle.owner !== owner) continue;
+    const poly = obstacle.polygon;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const sx = b.x - a.x;
+      const sz = b.z - a.z;
+      const denom = dx * sz - dz * sx;
+      if (Math.abs(denom) <= 1e-9) continue;
+      const rx = a.x - origin.x;
+      const rz = a.z - origin.z;
+      const t = (rx * sz - rz * sx) / denom;
+      const u = (rx * dz - rz * dx) / denom;
+      if (t >= 0 && u >= -1e-6 && u <= 1 + 1e-6 && t > maxT) maxT = t;
+    }
+  }
+  if (maxT < 0) return undefined;
+  return { x: origin.x + dx * (maxT + clearance), z: origin.z + dz * (maxT + clearance) };
+}
+
 const footprintCaches = new WeakMap<AgentProfile, { revision: number; polygons: WeakMap<NavigationObstacleDef, Polygon> }>();
 /** Reuse exact furniture footprints until registered geometry changes. */
 export function furnitureFootprint(obstacle: NavigationObstacleDef, profile: AgentProfile): Polygon {

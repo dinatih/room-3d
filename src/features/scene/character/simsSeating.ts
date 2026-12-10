@@ -2,7 +2,7 @@ import { Vector3, type Object3D } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { OccupancyManager } from '../ai/occupancyManager';
-import { furnitureObstacles, getAgentProfile, hasAgentProfile } from '../ai/navigation/obstacles';
+import { furnitureObstacles, frontObstacleApproach, getAgentProfile, hasAgentProfile } from '../ai/navigation/obstacles';
 import { getNavigationGraph, isPostureTransitionFree } from '../ai/navigation/service';
 import { CHAIR_SEAT_HEIGHT } from '../simsDining';
 import { positionState } from '../positionState';
@@ -21,6 +21,13 @@ export const bedSeatObjects = () => positionState['bed-double']?.idx === 1 ? ['b
 const isBench = (object: string) => object === WEST_SOFA || object === EAST_SOFA || object === SIMS_SALON_SEAT || BED_IDS.includes(object);
 export const isRestSeat = (step: AgentInstruction) => step.type === 'USE_OBJECT' && isBench(step.smartObjectId ?? '') && !!step.slotId?.startsWith('seat-');
 
+function resolveSeatApproach(objectId: string, slot: { offset?: [number, number, number]; approachOffset?: [number, number, number]; rotY?: number; navigationOwner?: string }) {
+  if (!slot.offset) return undefined;
+  if (slot.approachOffset) return slot.approachOffset;
+  const front = frontObstacleApproach(slot.navigationOwner ?? objectId, { x: slot.offset[0], z: slot.offset[2] }, slot.rotY ?? 0);
+  return front ? [front.x, 0, front.z] as [number, number, number] : undefined;
+}
+
 export function freeSimsSeats(actor: StudioSimId, objects: string[], from?: { x: number; z: number }) {
   const profile = hasAgentProfile(actor) ? getAgentProfile(actor) : undefined;
   const graph = profile && from ? getNavigationGraph(profile) : undefined;
@@ -29,11 +36,12 @@ export function freeSimsSeats(actor: StudioSimId, objects: string[], from?: { x:
     if (!object || !OccupancyManager.canUseObject(id, actor)
       || ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === id)) return [];
     return object.slots.flatMap(slot => {
-      if (!slot.slotId.startsWith('seat-') || !slot.offset || !slot.approachOffset || OccupancyManager.isSlotOccupied(id, slot.slotId, actor)) return [];
-      const entry = { x: slot.approachOffset[0], z: slot.approachOffset[2] };
+      const approach = resolveSeatApproach(id, slot);
+      if (!slot.slotId.startsWith('seat-') || !slot.offset || !approach || OccupancyManager.isSlotOccupied(id, slot.slotId, actor)) return [];
+      const entry = { x: approach[0], z: approach[2] };
       if (graph && from && graph.canReach(from, from) && !graph.canReach(from, entry)) return [];
       if (profile && !isPostureTransitionFree(actor, entry, { x: slot.offset[0], z: slot.offset[2] }, id)) return [];
-      return [{ id, slot: slot.slotId, approach: slot.approachOffset }];
+      return [{ id, slot: slot.slotId, approach }];
     });
   });
 }
@@ -58,8 +66,9 @@ export function restRoute(actor: StudioSimId, location?: 'beds' | 'westSofa' | '
 
 export function slotApproachDistance(objectId: string, slotId: string): number {
   const slot = getSmartObject(objectId)?.slots.find(item => item.slotId === slotId);
-  if (!slot?.offset || !slot.approachOffset) throw new Error(`Repère d’assise manquant · ${objectId}/${slotId}`);
-  return slot.approachDistance ?? Math.hypot(slot.approachOffset[0] - slot.offset[0], slot.approachOffset[2] - slot.offset[2]);
+  const approach = slot ? resolveSeatApproach(objectId, slot) : undefined;
+  if (!slot?.offset || !approach) throw new Error(`Repère d’assise manquant · ${objectId}/${slotId}`);
+  return Math.hypot(approach[0] - slot.offset[0], approach[2] - slot.offset[2]);
 }
 
 export function uprightSupport(world: Object3D, scenario: AgentInstruction[], scale: number) {

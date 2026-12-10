@@ -1,7 +1,7 @@
 import type { ApproachRegion } from '../navigation/queries';
 import { AgentInstruction } from '../aiTypes';
 import { getObjectApproach, getDoorApproach, getContainingObjectOwner, isPostureTransitionFree, NavigationBlockedError } from '../navigation/service';
-import { getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from '../navigation/obstacles';
+import { frontObstacleApproach, getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from '../navigation/obstacles';
 import { protectDoor } from '../navigation/doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from '../navigation/destinations';
@@ -75,11 +75,14 @@ export function resolveInstructionCoords(
     const isMoveOnly = instr.type === 'MOVE_TO';
     const resolved = slot ? resolveSlotAnimation(slot) : null;
     const finalRotY = resolved?.rotY ?? slot?.rotY;
-    const slotApproach = slot?.approachOffset ?? (
-      slot?.offset && slot.approachDistance !== undefined
-        ? [slot.offset[0] + Math.sin(finalRotY ?? 0) * slot.approachDistance, 0, slot.offset[2] + Math.cos(finalRotY ?? 0) * slot.approachDistance] as [number, number, number]
-        : undefined
-    );
+    const owner = slot?.navigationOwner ?? obj.id;
+    const slotApproach = slot?.approachOffset ?? (() => {
+      if (slot?.offset && (slot.entryAnimation || slot.exitAnimation)) {
+        const front = frontObstacleApproach?.(owner, { x: slot.offset[0], z: slot.offset[2] }, finalRotY ?? 0);
+        if (front) return [front.x, 0, front.z] as [number, number, number];
+      }
+      return undefined;
+    })();
     const approachOffset = postureDistance !== undefined && slot?.offset
       ? [slot.offset[0] - Math.sin(finalRotY ?? 0) * postureDistance, 0, slot.offset[2] - Math.cos(finalRotY ?? 0) * postureDistance]
       : slotApproach;
@@ -99,7 +102,6 @@ export function resolveInstructionCoords(
     }
     const flexible = slot?.arrival === 'approach' || Boolean(obj.approachDoor) || obj.category === 'storage' || obj.category === 'outdoor';
     const usesApproach = isMoveOnly || flexible;
-    const owner = slot?.navigationOwner ?? obj.id;
     if (!isMoveOnly && profileId && approachOffset && slot?.entryAnimation) {
       const seat = { x: pos[0], z: pos[2] };
       const entry = { x: approachOffset[0], z: approachOffset[2] };

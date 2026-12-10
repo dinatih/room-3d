@@ -216,8 +216,6 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const toiletOut = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]);
     const toiletSit = fit(toiletIn, idleClip, toiletPose);
     const toiletRise = fit(toiletOut, toiletPose, idleClip);
-    const toiletTravel = slotApproachDistance('toilet', 'use');
-    const chairTravel = slotApproachDistance('chair-office', 'sit');
     const tableTravel = TABLE_SEATS[0].approachOffset[0] - TABLE_SEATS[0].offset[0];
     const entryId = resolveAnimationId(sofa.entryAnimation);
     const exitId = resolveAnimationId(sofa.exitAnimation);
@@ -241,8 +239,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         : scenario.some(step => step.smartObjectId === 'chair-office') ? 'chair'
         : scenario.some(step => step.smartObjectId === 'toilet') ? 'toilet'
         : scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge') ? 'sofa' : 'upright';
-      const travel = upright?.travel ?? (posture === 'table' ? tableTravel : posture === 'chair' ? chairTravel
-        : posture === 'toilet' ? toiletTravel : sofaTravel);
+      const travel = upright?.travel ?? (posture === 'table' ? tableTravel
+        : posture === 'chair' ? slotApproachDistance('chair-office', 'sit')
+        : posture === 'toilet' ? slotApproachDistance('toilet', 'use')
+        : posture === 'sofa' ? sofaTravel : 0);
       const entryClip = posture === 'toilet' ? toiletIn : posture === 'sofa' ? loungeSitClip : tableIn;
       const exitClip = posture === 'toilet' ? toiletOut : posture === 'sofa' ? loungeRiseClip : tableOut;
       controller.setPostureDistance(entryId, -travel, postureMotionCurve(entryClip));

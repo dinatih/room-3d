@@ -233,14 +233,12 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const partnerHygiene = createHygienePlayback(partnerMixer, hygieneAssets.flatMap(asset => asset.animations));
     const entryId = resolveAnimationId(chair.entryAnimation);
     const exitId = resolveAnimationId(chair.exitAnimation);
-    const travel = slotApproachDistance(CHAIR, 'sit');
     const toilet = getSmartObject('toilet')?.slots.find(slot => slot.slotId === 'use');
     const toiletSeated = hygiene.getClip(SIMS4_HOUSEHOLD.toilet[0]);
     const toiletTrack = toiletSeated.tracks.find(track => track.name === standingTrack.name);
     if (!toiletTrack || resolveAnimationId(toilet?.entryAnimation ?? '') !== entryId || resolveAnimationId(toilet?.exitAnimation ?? '') !== exitId) {
       throw new Error('Données de posture du WC auRig incomplètes');
     }
-    const toiletTravel = slotApproachDistance('toilet', 'use');
     const toiletSitClip = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[0]);
     const toiletRiseClip = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]);
     const toiletSit = fit(mixer, root, toiletSitClip, toiletSeated, standingTrack);
@@ -277,12 +275,16 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     let usingSofa = false;
     let upright: ReturnType<typeof uprightSupport>;
     let seatedWeight = 0;
+    const seatTravel = (scenario: AgentInstruction[], useToilet: boolean, useSofa: boolean, useTable: boolean, uprightDist?: number) =>
+      uprightDist ?? (useToilet ? slotApproachDistance('toilet', 'use')
+        : useSofa ? sofaTravel : useTable ? tableTravel
+        : scenario.some(s => s.smartObjectId === CHAIR) ? slotApproachDistance(CHAIR, 'sit') : 0);
     const setRoute = (scenario: AgentInstruction[], toiletRoute = false) => {
       usingTable = scenario.some(step => isSimsTable(step.smartObjectId));
       usingToilet = toiletRoute || scenario.some(step => step.smartObjectId === 'toilet');
       usingSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge');
       upright = uprightSupport(world, scenario, CENTIMETRES_PER_METRE);
-      const distance = upright?.travel ?? (toiletRoute ? toiletTravel : usingSofa ? sofaTravel : usingTable ? tableTravel : travel);
+      const distance = seatTravel(scenario, usingToilet, usingSofa, usingTable, upright?.travel);
       agent.setPostureDistance(entryId, -distance, postureMotionCurve(usingToilet ? toiletSitClip : usingSofa ? loungeSitClip : sitClip));
       agent.setPostureDistance(exitId, distance, postureMotionCurve(usingToilet ? toiletRiseClip : usingSofa ? loungeRiseClip : riseClip));
       agent.configure({ scenario, loop: false, onComplete: undefined });
@@ -307,7 +309,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       partnerUsingToilet = scenario.some(step => step.smartObjectId === 'toilet');
       partnerUsingSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge');
       partnerUpright = uprightSupport(world, scenario, SIMS4_LARA_SCALE);
-      const distance = partnerUpright?.travel ?? (partnerUsingToilet ? toiletTravel : partnerUsingSofa ? sofaTravel : partnerUsingTable ? tableTravel : travel);
+      const distance = seatTravel(scenario, partnerUsingToilet, partnerUsingSofa, partnerUsingTable, partnerUpright?.travel);
       partnerAgent.setPostureDistance(entryId, -distance, postureMotionCurve(partnerUsingToilet ? toiletSitClip : partnerUsingSofa ? loungeSitClip : sitClip));
       partnerAgent.setPostureDistance(exitId, distance, postureMotionCurve(partnerUsingToilet ? toiletRiseClip : partnerUsingSofa ? loungeRiseClip : riseClip));
       partnerAgent.configure({ scenario: scenario.map(step => ({ ...step })), loop: false, onComplete: undefined });
