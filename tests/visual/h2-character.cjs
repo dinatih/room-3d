@@ -73,18 +73,18 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
       const THREE = await import('/node_modules/three/build/three.module.js');
       const { GLTFLoader } = await import('/node_modules/three/examples/jsm/loaders/GLTFLoader.js');
       const { DRACOLoader } = await import('/node_modules/three/examples/jsm/loaders/DRACOLoader.js');
-      const { retargetClip } = await import('/src/features/scene/retargeting/retargetClip.ts');
+      const { retargetH2FromAurig } = await import('/src/features/scene/retargeting/unitreeH2Retarget.ts');
       const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
-      const { scene: robot } = await loader.loadAsync('/items/unitree-h2/unitree-h2.glb');
+      const [{ scene: robot }, { scene: aurigTemplate }, animsGltf] = await Promise.all([
+        loader.loadAsync('/items/unitree-h2/unitree-h2.glb'),
+        loader.loadAsync('/models/sims4_real_sim.glb'),
+        loader.loadAsync('/models/sims4_reference_animations.glb'),
+      ]);
       robot.scale.setScalar(100);
       robot.updateMatrixWorld(true);
-      robot.traverse(node => Object.assign(node, {
-        defaultPosition: node.position.clone(), restLocalQuaternion: node.quaternion.clone(),
-        restWorldQuaternion: node.getWorldQuaternion(new THREE.Quaternion()), restWorldPosition: node.getWorldPosition(new THREE.Vector3()),
-      }));
-      const source = await loader.loadAsync('/animations/mixamo/anim_walking.glb');
-      source.animations[0].name = 'walking';
-      const clip = retargetClip(source.animations[0], robot, source.scene);
+      const walkClip = animsGltf.animations.find(a => a.name === 'walk_default');
+      if (!walkClip) throw new Error('Missing Sims 4 walk_default clip');
+      const clip = retargetH2FromAurig(walkClip, robot, aurigTemplate);
       const mixer = new THREE.AnimationMixer(robot);
       const action = mixer.clipAction(clip);
       const scene = new THREE.Scene();

@@ -12,7 +12,17 @@ import { CharacterRuntimeProvider } from '../character/CharacterRuntimeProvider'
 import { WALKER_ANIM_OPTIONS } from '../animOptions';
 import { advanceH2SoloCycle, createH2SoloCycle } from './h2SoloCycle';
 
-const H2_SOLO_ANIMATIONS = WALKER_ANIM_OPTIONS.filter(({ value }) => !['idle', 't-pose', 'a-pose'].includes(value));
+const H2_EXCLUDED_SOLO_ANIMATIONS = new Set([
+  'idle',
+  't-pose',
+  'a-pose',
+  'sims4-idle-standing',
+  'sims4-walk-default',
+  'sims4-walk-female',
+  'sims4-jog-default',
+  'sims4-jog-female',
+]);
+const H2_SOLO_ANIMATIONS = WALKER_ANIM_OPTIONS.filter(({ value }) => !H2_EXCLUDED_SOLO_ANIMATIONS.has(value));
 
 function UnitreeModel({ model, onSize, actionState = {}, isPreview = false }: Partial<Omit<SceneItemProps, 'item'>> & { model: 'g1' | 'go2' }) {
   const { scene } = useGLTFClone(`items/unitree-${model}/unitree-${model}.glb`);
@@ -102,7 +112,7 @@ export function UnitreeH2({ item, onSize, actionState, isPreview }: SceneItemPro
   return <CharacterRuntimeProvider isPreview>
     <Character key={replay}
       id="unitree-h2" name="Unitree H2" modelPath="items/unitree-h2/unitree-h2.glb"
-      isLara={false} targetHeight={183.23} isActive={false} isPreview isAnimationMaster={isPreview}
+      isLara={false} isRobot targetHeight={183.23} isActive={false} isPreview isAnimationMaster={isPreview}
       characterAnim={motion} previewPlayback={isPreview ? undefined : playback.current}
       isPaused={actionState.isPaused} />
   </CharacterRuntimeProvider>;

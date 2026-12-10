@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 require('../support/load-ts.cjs');
 const THREE = require('three');
-const { retargetClip } = require('../../src/features/scene/retargeting/retargetClip.ts');
+const { retargetH2FromAurig } = require('../../src/features/scene/retargeting/unitreeH2Retarget.ts');
 const { measureHumanProfile } = require('../../src/features/scene/ai/navigation/profiles.ts');
-const { getWalkCycleSpeed } = require('../../src/features/scene/character/walkCadence.ts');
+const { measureWalkCycleSpeed } = require('../../src/features/scene/character/walkCadence.ts');
 const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
 const { captureAnimationRig, restoreAnimationRig } = require('../../src/features/scene/character/animationSerialization.ts');
 const { CHARACTERS, AUTONOMOUS_NPC_IDS, UNITREE_H2, isExtraCharacter } = require('../../src/features/scene/characterConfig.ts');
@@ -93,22 +93,27 @@ it('anime le H2 avec ses 31 moteurs URDF, face au déplacement (+Z), sans dépla
   assert(profile.radius > 0 && Number.isFinite(profile.radius));
   const height = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3()).y;
   assert(Math.abs(height - 183.23) < 0.1);
-  const sourceLoader = new GLTFLoader();
-  sourceLoader.setDRACOLoader({ preload() {} });
-  sourceLoader.register(() => ({ name: 'SkeletonOnly', loadMesh: () => Promise.resolve(new THREE.Group()) }));
-  const bytes = fs.readFileSync('public/animations/sims4/sims4-walk-default.glb');
-  const source = await sourceLoader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-  source.animations[0].name = 'walking';
-  const clip = retargetClip(source.animations[0], scene, source.scene);
-  clip.name = 'walking';
+  async function loadDecompressedGlb(relPath) {
+    const doc = await io.read(relPath);
+    doc.getRoot().listExtensionsUsed().forEach(extension => extension.dispose());
+    const glb = await io.writeBinary(doc);
+    const loader = new GLTFLoader();
+    loader.register(() => ({ name: 'NoTexture', loadTexture: () => Promise.resolve(new THREE.Texture()) }));
+    return loader.parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '');
+  }
+  const aurigTemplate = await loadDecompressedGlb('public/models/sims4_real_sim.glb');
+  const aurigAnims = await loadDecompressedGlb('public/models/sims4_reference_animations.glb');
+  const walkRaw = aurigAnims.animations.find(a => a.name === 'walk_default');
+  assert(walkRaw, 'clip Sims 4 natif walk_default présent');
+  const clip = retargetH2FromAurig(walkRaw, scene, aurigTemplate.scene);
   const transferred = restoreAnimationRig(structuredClone(captureAnimationRig(scene)));
-  const workerClip = retargetClip(source.animations[0], transferred, source.scene);
+  const workerClip = retargetH2FromAurig(walkRaw, transferred, aurigTemplate.scene);
   assert.deepEqual(workerClip.tracks.map(track => [...track.values]), clip.tracks.map(track => [...track.values]), 'axes conservés après transfert au worker');
   for (const motor of motors) {
     assert(clip.tracks.some(track => track.name === `${motor.name}.quaternion`), motor.name);
   }
   assert(clip.tracks.every(track => track.name.endsWith('.quaternion') || track.name === 'pelvis.position'));
-  const speed = getWalkCycleSpeed(clip, scene);
+  const speed = measureWalkCycleSpeed(clip, scene);
   assert(speed > 0 && Number.isFinite(speed));
   const mixer = new THREE.AnimationMixer(scene);
   mixer.clipAction(clip).play();
@@ -117,7 +122,7 @@ it('anime le H2 avec ses 31 moteurs URDF, face au déplacement (+Z), sans dépla
     scene.updateMatrixWorld(true);
     scene.traverse(node => assert(node.matrixWorld.elements.every(Number.isFinite)));
     assert(new THREE.Vector3().fromArray(head.userData.lookUp).transformDirection(head.matrixWorld).y > 0.8, 'la marche reste debout');
-    assert(new THREE.Vector3().fromArray(head.userData.lookForward).transformDirection(head.matrixWorld).z > 0.8, 'la marche Sims 4 fait face au déplacement (+Z)');
+    assert(new THREE.Vector3().fromArray(head.userData.lookForward).transformDirection(head.matrixWorld).z > 0.8, 'la marche Sims 4 auRig fait face au déplacement (+Z)');
     for (const motor of motors) {
       assert(motor.position.equals(motor.defaultPosition), `${motor.name}: pivot URDF fixe`);
       const delta = motor.restLocalQuaternion.clone().invert().multiply(motor.quaternion);
@@ -128,17 +133,16 @@ it('anime le H2 avec ses 31 moteurs URDF, face au déplacement (+Z), sans dépla
       assert([-1, 0, 1].some(turn => angle + turn * 2 * Math.PI >= lower - 1e-6 && angle + turn * 2 * Math.PI <= upper + 1e-6), `${motor.name}: limites respectées`);
     }
   }
-  const idleBytes = fs.readFileSync('public/animations/sims4/sims4-idle-standing.glb');
-  const idleSource = await sourceLoader.parseAsync(idleBytes.buffer.slice(idleBytes.byteOffset, idleBytes.byteOffset + idleBytes.byteLength), '');
-  idleSource.animations[0].name = 'sims4-idle-standing';
+  const idleRaw = aurigAnims.animations.find(a => a.name === 'idle_standing');
+  assert(idleRaw, 'clip Sims 4 natif idle_standing présent');
   mixer.stopAllAction();
-  const idle = retargetClip(idleSource.animations[0], scene, idleSource.scene);
+  const idle = retargetH2FromAurig(idleRaw, scene, aurigTemplate.scene);
   mixer.clipAction(idle).setLoop(THREE.LoopOnce, 1).play().clampWhenFinished = true;
   for (const seconds of [0, idle.duration / 2, idle.duration]) {
     mixer.setTime(seconds);
     scene.updateMatrixWorld(true);
     const direction = new THREE.Vector3().fromArray(head.userData.lookForward).transformDirection(head.matrixWorld);
-    assert(direction.z > 0.8, 'le repos Miley conserve le même avant (+Z) que la marche Sims 4');
+    assert(direction.z > 0.8, 'le repos Sims 4 auRig conserve le même avant (+Z) que la marche');
   }
   t.diagnostic(`H2 : ${height.toFixed(2)} cm, rayon ${profile.radius.toFixed(2)} cm, marche ${speed.toFixed(2)} cm/s`);
 });

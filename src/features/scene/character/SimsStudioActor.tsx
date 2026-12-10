@@ -3,8 +3,10 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, FileLoader, LoopOnce, Vector3, type Group, type Mesh, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { AurigCharacterSkin } from '../../sims4-comparison/AurigCharacterSkin';
-import { bindStudioSkinToAurig, createAurigPoseBinder } from '../../sims4-comparison/bindStudioSkinToAurig';
+import { Character } from './Character';
+import { CharacterRuntimeProvider } from './CharacterRuntimeProvider';
+import { getStudioCharacterProps } from './sims4AurigRuntime';
+import { bindStudioSkinToAurig, createAurigPoseBinder } from './bindStudioSkinToAurig';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { CHARACTERS, findCharacter, isMakeHumanLaraId } from '../characterConfig';
 import { normalizeNonLaraCharacterMaterials } from '../characterParts';
@@ -18,7 +20,7 @@ import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { SpatialZoneManager } from '../ai/SpatialZone';
-import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
+import { NavigationEnabledContext, useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navigation/obstacles';
 import { measureHumanProfile } from '../ai/navigation/profiles';
@@ -744,14 +746,19 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         {usesCharacterSkin && (
           <group scale={0.01}>
             <Suspense fallback={null}>
-              <AurigCharacterSkin
-                model={source}
-                instanceId={`${id}-${source.id}`}
-                register={registerSkin}
-                outfit={laraOutfit}
-                haircut={layers.laraHaircut}
-                hairColor={layers.laraHairColor}
-              />
+              <NavigationEnabledContext.Provider value={false}>
+                <CharacterRuntimeProvider isPreview>
+                  <Character
+                    key={source.id}
+                    {...getStudioCharacterProps(source)}
+                    instanceId={`${id}-${source.id}`}
+                    previewRig={registerSkin}
+                    previewOutfit={laraOutfit}
+                    previewHaircut={layers.laraHaircut}
+                    previewHairColor={layers.laraHairColor ?? getStudioCharacterProps(source).previewHairColor}
+                  />
+                </CharacterRuntimeProvider>
+              </NavigationEnabledContext.Provider>
             </Suspense>
           </group>
         )}

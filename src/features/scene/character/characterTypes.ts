@@ -43,6 +43,10 @@ export interface CharacterGroupProps {
 
 export interface CharacterProps extends CharacterGroupProps {
   externallyPosed?: boolean;
+  isRobot?: boolean;
+  resolveClipUrl?: (clipName: string) => string;
+  breastPhysics?: boolean;
+  breastIntensity?: number;
   renderPreviewSkin?: (rig: THREE.Object3D) => ReactNode;
   gridPosition?: { x: number; y: number; z: number };
   id: string;

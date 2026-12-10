@@ -3,7 +3,6 @@ import { CC3_TO_MIXAMO } from './boneMappings';
 import { getDepth } from './hairChain';
 import { resolveTargetBoneName } from './boneResolver';
 import { buildFingerRestFrames } from './fingerRestFrames';
-import { retargetH2Clip } from './unitreeH2Retarget';
 import { bakeFootContacts } from './footContacts';
 import { groundWalkClip } from './walkGrounding';
 import { ANIMATION_WALK_SPEEDS } from '../ai/agent/agentWalkAnimations';
@@ -241,9 +240,6 @@ function synthesizeProceduralTwistTracks(
 }
 
 export function retargetClip(rawClip: THREE.AnimationClip, targetInstance: THREE.Object3D, animScene: THREE.Object3D | undefined, rootMotionSpace?: 'world-meters' | 'rest-meters', supportBone: 'ToeBase' | 'Foot' = 'ToeBase'): THREE.AnimationClip {
-  if (targetInstance.getObjectByName('H2')?.userData.h2MotionDriver) {
-    return retargetH2Clip(rawClip, targetInstance, animScene, rootMotionSpace, retargetClip);
-  }
   const animBones: Record<string, any> = {};
   const sourceHairMap = new Map<string, string>();
   const isSims4BedDuo = /(?:^|\/)a2a_bed_/i.test(rawClip.name);

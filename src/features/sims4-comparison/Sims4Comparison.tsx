@@ -6,6 +6,7 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState,
 import { Grid, Html, Line } from '@react-three/drei';
 import { Character } from '../scene/character/Character';
 import { CharacterRuntimeProvider } from '../scene/character/CharacterRuntimeProvider';
+import { getStudioCharacterProps } from '../scene/character/sims4AurigRuntime';
 import type { PreviewOutfit, PreviewPlayback } from '../scene/character/characterTypes';
 import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationContext';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
@@ -17,7 +18,6 @@ import {
   findCharacter,
   type CharacterConfig,
 } from '../scene/characterConfig';
-import { AurigCharacterSkin } from './AurigCharacterSkin';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
@@ -51,8 +51,8 @@ import {
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
-  getSims4CacheMixamoPath,
   getSims4CacheOutfitUrl,
+  getSims4ComparisonAurigUrl,
   getSims4ClipPlacementUrl,
   resolveSims4DuoPartnerClip,
   resolveSims4ObjectCategory,
@@ -404,6 +404,7 @@ function StudioCardBody({
                   previewRig={register?.x}
                   renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.x} rig={rig} wireframe={wireframe} />)}
                   characterAnim={register ? undefined : characterAnim}
+                  resolveClipUrl={getSims4ComparisonAurigUrl}
                   previewPlayback={playback}
                   previewOutfit={outfit}
                   previewHaircut={haircut}
@@ -438,7 +439,8 @@ function StudioCardBody({
                       isPreview
                       isGridPartner
                       instanceId={`${instanceId}-partner-${partnerModel.id}-${actor.id}`}
-                      characterAnim={register && index === 0 ? undefined : getSims4CacheMixamoPath(actor.asset, true)}
+                      characterAnim={register && index === 0 ? undefined : actor.asset}
+                      resolveClipUrl={getSims4ComparisonAurigUrl}
                       previewRig={index === 0 ? register?.y : undefined}
                       renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.y} rig={rig} wireframe={wireframe} />)}
                       previewPlayback={playback}
@@ -526,7 +528,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
   const [projectCharId, setProjectCharId] = useState<string>('native');
   const [projectAnim, setProjectAnim] = useState(() => duoPage && !initialUrlClip
-    ? getSims4CacheMixamoPath(DEFAULT_BED_DUO, true) : sims4ClipToProjectAnimId(DEFAULT_SOLO_CLIP));
+    ? DEFAULT_BED_DUO : sims4ClipToProjectAnimId(DEFAULT_SOLO_CLIP));
 
   const [playing, setPlaying] = useState(autoPlay);
   const [speed, setSpeed] = useState<number>(1);
@@ -843,7 +845,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
     const mapped = sims4ClipToProjectAnimId(name);
-    setProjectAnim(getAnimationDef(mapped) ? mapped : getSims4CacheMixamoPath(name, true));
+    setProjectAnim(getAnimationDef(mapped) ? mapped : name);
   }, []);
 
   const handleSelectCatalogClip = useCallback((clip: Sims4CatalogClip) => {
@@ -856,7 +858,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setSimsAnim(clip.name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
-    setProjectAnim(getSims4CacheMixamoPath(clip.name, true));
+    setProjectAnim(clip.name);
   }, []);
 
   useEffect(() => {
@@ -1280,11 +1282,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 glbPath={activeGlbPath}
                 studioSkin={studioSkin}
                 renderStudioSkin={usesStudioCharacter && studioModel ? reg => (
-                  <AurigCharacterSkin
-                    model={studioModel}
+                  <Character
+                    key={studioModel.id}
+                    {...getStudioCharacterProps(studioModel)}
                     instanceId={`sims4-aurig-${studioModel.id}`}
-                    register={reg}
-                    outfit={studioCharacterOutfit}
+                    previewRig={reg}
+                    previewOutfit={studioCharacterOutfit}
                   />
                 ) : undefined}
                 studioHeightCm={studioModel ? studioModel.height : undefined}
@@ -1328,11 +1331,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   <Sims4ReferenceCharacter
                     glbPath={actorGlbPath}
                     renderStudioSkin={dynamicPartner ? reg => (
-                      <AurigCharacterSkin
-                        model={dynamicPartner}
+                      <Character
+                        key={dynamicPartner.id}
+                        {...getStudioCharacterProps(dynamicPartner)}
                         instanceId={`sims4-aurig-${dynamicPartner.id}-partner-${actor.id}`}
-                        register={reg}
-                        outfit={studioCharacterOutfit}
+                        previewRig={reg}
+                        previewOutfit={studioCharacterOutfit}
                       />
                     ) : undefined}
                     studioHeightCm={dynamicPartner ? dynamicPartner.height : undefined}

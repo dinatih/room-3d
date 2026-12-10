@@ -7,7 +7,7 @@ const { retargetClip } = require('../../src/features/scene/retargeting/retargetC
 const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
 const { captureAnimationRig, restoreAnimationRig } = require('../../src/features/scene/character/animationSerialization.ts');
 const { CuddleActorPose } = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
-const { createAurigPoseBinder } = require('../../src/features/sims4-comparison/bindStudioSkinToAurig.ts');
+const { createAurigPoseBinder } = require('../../src/features/scene/character/bindStudioSkinToAurig.ts');
 
 async function loadGlb(relPath) {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');

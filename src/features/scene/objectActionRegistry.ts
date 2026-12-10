@@ -96,8 +96,11 @@ const ACTIONS: Record<string, ActionConfig> = {
     label: 'Animation du H2', type: 'select', initialValue: 'idle', sceneOnly: true,
     options: [
       { value: 'idle', label: 'Repos' },
-      { value: 'walking', label: 'Marche classique' },
-      { value: 'thinking', label: 'Réflexion' },
+      { value: 'sims4-walk-default', label: 'Marche neutre' },
+      { value: 'sims4-walk-female', label: 'Marche souple' },
+      { value: 'sims4-dance-robot', label: 'Danse robot' },
+      { value: 'sims4-wave-friendly', label: 'Salut amical' },
+      { value: 'sims4-idle-look-around', label: 'Observer autour' },
     ],
   },
   'unitree-g1-replay': { label: 'Rejouer', icon: 'bi-arrow-repeat' },

@@ -1,7 +1,7 @@
 import { Box3, Matrix4, Quaternion, Vector3, type Bone, type Group, type Mesh, type Object3D } from 'three';
-import { resolveTargetBoneName } from '../scene/retargeting/boneResolver';
-import { palmFrame } from '../scene/retargeting/fingerRestFrames';
-import { SIMS4_BONE_NAMES } from '../scene/retargeting/sims4BoneNames';
+import { resolveTargetBoneName } from '../retargeting/boneResolver';
+import { palmFrame } from '../retargeting/fingerRestFrames';
+import { SIMS4_BONE_NAMES } from '../retargeting/sims4BoneNames';
 
 const NATIVE_ALTERNATES = /^(?:bikini_|body_nude_|body_bare_feet_clothed|body_legs_barefoot|hair_classic|hair_fmv|handgun_)/;
 

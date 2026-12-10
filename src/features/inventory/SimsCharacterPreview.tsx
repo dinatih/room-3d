@@ -3,20 +3,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import type { PreviewOutfit, PreviewPlayback } from '@features/scene/character/characterTypes';
+import { Character } from '@features/scene/character/Character';
+import { getStudioCharacterProps, resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
 import { isOnePieceTop } from '@features/scene/character/laraOutfits';
 import { isMakeHumanLaraId, type CharacterConfig } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
-import { AurigCharacterSkin } from '@features/sims4-comparison/AurigCharacterSkin';
 import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
 import { getSims4CacheAurigUrl } from '@features/sims4-comparison/sims4Types';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
-
-function resolveSims4ClipName(characterAnim?: string): string | null {
-  const id = resolveAnimationId(characterAnim || 'idle');
-  if (id === 't-pose') return null;
-  if (id.startsWith('sims4-')) return id.slice('sims4-'.length).replace(/-/g, '_');
-  return id;
-}
 
 function OnMount({ callback }: { callback: () => void }) {
   useLayoutEffect(() => {
@@ -108,13 +102,14 @@ export function SimsCharacterPreview({
       studioSkin={studioSkin}
       renderStudioSkin={studioModel ? register => (
         <>
-          <AurigCharacterSkin
-            model={studioModel}
+          <Character
+            key={studioModel.id}
+            {...getStudioCharacterProps(studioModel)}
             instanceId={`inventory-preview-${studioModel.id}`}
-            register={register}
-            outfit={skinOutfit}
-            haircut={actionState?.previewHaircut ?? laraHaircut}
-            hairColor={actionState?.previewHairColor ?? laraHairColor}
+            previewRig={register}
+            previewOutfit={skinOutfit}
+            previewHaircut={actionState?.previewHaircut ?? laraHaircut}
+            previewHairColor={actionState?.previewHairColor ?? laraHairColor ?? getStudioCharacterProps(studioModel).previewHairColor}
           />
           <OnMount callback={notifyLoaded} />
         </>
