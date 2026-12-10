@@ -14,6 +14,7 @@ import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 
 import { WaterHeater, WH_W, WH_D, WH_H } from '../items/WaterHeater';
 import { Toilet, TOILET_W, TOILET_D } from '../items/Toilet';
+import { SeatSlotBones } from '../items/SeatSlotBones';
 import { Shower, SHOWER_W, SHOWER_D } from '../items/Shower';
 import { Havback49514017, HAVBACK_D } from '../items/Havback49514017';
 import { BathroomCabinetWest, BathroomCabinetEast } from '../items/BathroomCabinet';
@@ -128,7 +129,10 @@ export function BathroomEquipment() {
 
       {/* WC President */}
       <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President', hoverAction: { label: 'WC President', actions: [...getObjectActionIds('toilet'), 'smart-object:::toilet:::use'] } }}>
-        <NavigationObstacle id="toilet" footprint={TOILET_FOOTPRINT}><Toilet actionState={as} /></NavigationObstacle>
+        <NavigationObstacle id="toilet" footprint={TOILET_FOOTPRINT}>
+          <Toilet actionState={as} />
+          <SeatSlotBones name="toilet-use" seatY={42} approachZ={45} />
+        </NavigationObstacle>
       </group>
 
       {/* Ampoule SDB (TRÅDFRI) */}
