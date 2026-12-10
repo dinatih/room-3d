@@ -41,7 +41,7 @@ export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | '
   if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === table)
     || OccupancyManager.isSlotOccupied(table, slot, actor)) return [];
   return [{ type: 'USE_OBJECT', smartObjectId: table, slotId: slot, animation: SIMS4_HOUSEHOLD[activity][0],
-    waitForAnimation: true, repeatCount: activity === 'eat' ? 6 : 1, skipWhenUnavailable: true }];
+    waitForAnimation: true, repeatCount: activity === 'eat' ? 4 : 1, skipWhenUnavailable: true }];
 }
 
 export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: StudioSimId, step: MealStep, meal: MealProgress) {
