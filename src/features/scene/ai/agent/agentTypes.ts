@@ -6,6 +6,7 @@ export interface AgentState {
   animation: string;
   animationPaused?: boolean;
   animationCycle?: number;
+  seatOffset?: { x: number; z: number };
   isSpawned: boolean;
 }
 

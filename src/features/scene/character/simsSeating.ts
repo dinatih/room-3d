@@ -56,6 +56,13 @@ export function freeSimsSeats(actor: StudioSimId, objects: string[], from?: { x:
   });
 }
 
+export function applySeatOffset(rig: { position: { set: (x: number, y: number, z: number) => void } },
+  offset: { x: number; z: number } | undefined, yaw: number) {
+  if (!offset) { rig.position.set(0, 0, 0); return; }
+  const cos = Math.cos(yaw), sin = Math.sin(yaw);
+  rig.position.set(offset.x * cos - offset.z * sin, 0, offset.x * sin + offset.z * cos);
+}
+
 export function restRoute(actor: StudioSimId, location?: 'beds' | 'westSofa' | 'indoors', from?: { x: number; z: number }): AgentInstruction[] {
   const beds = bedSeatObjects();
   const objects = location === 'beds' ? beds : location === 'westSofa' ? [WEST_SOFA] : location === 'indoors'

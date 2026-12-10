@@ -2,7 +2,7 @@ import { startCooking, cancelCooking, advanceCooking, kitchenCooking, COOKING_DU
 import { AgentInstruction } from './aiTypes';
 import { SMART_OBJECTS, getSmartObject, buildSmartObjectInstructionSequence } from './smartObjectRegistry';
 import { OccupancyManager } from './occupancyManager';
-import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, movePostureTransition, NavigationBlockedError, getNavigationGraph, describeNavigationBlock, prepareInteractionNavigation, navigationDiagnostics } from './navigation/service';
+import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, describeNavigationBlock, prepareInteractionNavigation, navigationDiagnostics } from './navigation/service';
 import { getWalkableGroundY } from './navigation/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from './diyChairClearance';
 import { hasAgentProfile, getObstacleRevision, furnitureClearance, getAgentProfile, navigationDebug, furnitureObstacles } from './navigation/obstacles';
@@ -177,11 +177,16 @@ export function createAgentController(
     if (!cachedCoords.approach) throw new Error('An exit animation requires an approachOffset');
     const travel = postureDistances.get(resolveAnimationId(cachedCoords.exitAnimation));
     if (travel === undefined) throw new Error('Exit motion must be prepared before interaction');
+    const departure = state.seatOffset
+      ? { x: state.x + state.seatOffset.x, z: state.z + state.seatOffset.z }
+      : { x: state.x, z: state.z };
+    const destination = state.seatOffset
+      ? { x: state.x, z: state.z }
+      : { x: state.x + Math.sin(state.rotY) * travel, z: state.z + Math.cos(state.rotY) * travel };
     postureTransition = {
       animation: resolveAnimationId(cachedCoords.exitAnimation), targetAnimation: resolveAnimationId('idle'),
       nextStatus: 'IDLE',
-      y: state.y, departure: { x: state.x, z: state.z },
-      destination: { x: state.x + Math.sin(state.rotY) * travel, z: state.z + Math.cos(state.rotY) * travel }, owner: cachedCoords.owner,
+      y: state.y, departure, destination, owner: cachedCoords.owner,
     };
     animationPlayback = null;
     state.animation = postureTransition.animation;
@@ -389,20 +394,14 @@ export function createAgentController(
             x: transition.departure.x + (transition.destination.x - transition.departure.x) * alpha,
             z: transition.departure.z + (transition.destination.z - transition.departure.z) * alpha,
           };
-          const previous = { x: state.x, z: state.z };
-          const next = movePostureTransition(route, _characterId, previous, target, transition.owner!);
-          state.x = next.x;
-          state.z = next.z;
-          state.animationPaused = distance(next, target) > BOOLEAN_PRECISION;
-          if (state.animationPaused && (route.error || route.waitReason)) {
-            reportNavigationStop(route.error ?? route.waitReason!, transition.owner ?? 'sortie de posture', transition.destination);
-          }
+          state.seatOffset = { x: target.x - state.x, z: target.z - state.z };
         }
         state.y = transition.y * (1 - playback.progress);
       }
       if (playback?.animation === transition.animation && playback.finished && !state.animationPaused) {
         postureTransition = null;
         if (transition.releaseSlot) releaseClaimedSlot();
+        if (transition.nextStatus === 'IDLE') state.seatOffset = undefined;
         agentStatus = transition.nextStatus;
         state.animation = transition.targetAnimation;
       }
@@ -683,9 +682,10 @@ export function createAgentController(
     // ── 4. Déplacement (MOVING) ──
     if (agentStatus === 'MOVING' || agentStatus === 'BLOCKED') {
       const target = getResolvedCoords(currentInstruction);
+      const seatedPos = { x: state.x + (state.seatOffset?.x ?? 0), z: state.z + (state.seatOffset?.z ?? 0) };
       const entering = currentInstruction.type === 'USE_OBJECT' && target.entryAnimation && target.approach
-        && distance(state, { x: target.tx, z: target.tz }) > BOOLEAN_PRECISION;
-      const goal = entering ? target.approach! : { x: target.tx, z: target.tz };
+        && distance(seatedPos, { x: target.tx, z: target.tz }) > BOOLEAN_PRECISION;
+      const goal = target.entryAnimation && target.approach ? target.approach : { x: target.tx, z: target.tz };
       if ([target.entryAnimation, target.exitAnimation].some(animation => animation && !postureDistances.has(resolveAnimationId(animation)))) {
         state.animation = NAVIGATION_WAIT_ANIMATION;
         return state;
@@ -780,7 +780,14 @@ export function createAgentController(
           agentStatus = 'TRANSITIONING';
           return state;
         }
-        if (currentInstruction.smartObjectId) { state.x = target.tx; state.z = target.tz; }
+        if (target.entryAnimation && target.approach) {
+          state.x = target.approach.x;
+          state.z = target.approach.z;
+          state.seatOffset = { x: target.tx - target.approach.x, z: target.tz - target.approach.z };
+        } else {
+          if (currentInstruction.smartObjectId) { state.x = target.tx; state.z = target.tz; }
+          state.seatOffset = undefined;
+        }
         state.y = target.ty !== undefined ? target.ty : getWalkableGroundY(state.x, state.z);
 
         if (currentInstruction.type === 'OBSERVE_OBJECT') {
@@ -913,7 +920,14 @@ export function createAgentController(
       const cookingGesture = cookingTime < 5 || cookingTime >= 13 ? 'take-book-shelf' : 'cooking-stir-pan';
       state.animation = resolveAnimationId(cooking ? cookingGesture : currentInstruction.animation || target.anim || 'idle');
       if (currentInstruction.type === 'USE_OBJECT' || currentInstruction.type === 'INTERACT') {
-        if (currentInstruction.smartObjectId) { state.x = target.tx; state.z = target.tz; }
+        if (target.entryAnimation && target.approach) {
+          state.x = target.approach.x;
+          state.z = target.approach.z;
+          state.seatOffset = { x: target.tx - target.approach.x, z: target.tz - target.approach.z };
+        } else {
+          if (currentInstruction.smartObjectId) { state.x = target.tx; state.z = target.tz; }
+          state.seatOffset = undefined;
+        }
         state.y = target.ty !== undefined ? target.ty : getWalkableGroundY(state.x, state.z);
       }
 

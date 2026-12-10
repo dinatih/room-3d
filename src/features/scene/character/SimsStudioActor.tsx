@@ -56,7 +56,7 @@ import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4H
 
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
-import { restRoute, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
+import { applySeatOffset, restRoute, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -660,6 +660,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       const uplift = (upright?.rise ?? 0) * seatedWeight;
       body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * 100), state.z);
       body.rotation.y = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
+      applySeatOffset(driver, state.seatOffset, body.rotation.y);
       const finishedRest = exit && finished && (posture === 'sofa' || controller.currentInstruction?.animation === SIMS_SEAT_IDLE);
       if (finishedRest && !rested) {
         needs.rest = 0;
@@ -667,7 +668,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       }
       rested = finishedRest;
       body.visible = true;
-      cameraState.positions[id] = { x: state.x, y: state.y, z: state.z, yaw: body.rotation.y, anim: clip };
+      cameraState.positions[id] = { x: state.x + (state.seatOffset?.x ?? 0), y: state.y, z: state.z + (state.seatOffset?.z ?? 0), yaw: body.rotation.y, anim: clip };
       const status = frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(duo.scene!.kind)
         : action === tableSeated ? 'seated'
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'

@@ -38,7 +38,7 @@ import { resolveSmartObjectCommand } from './simsSmartObject';
 
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
-import { restRoute, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
+import { applySeatOffset, restRoute, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -910,8 +910,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         * tableTurnDelta(state.rotY, duos[PARTNER_ID].seat ?? meals[PARTNER_ID]?.seat ?? preferredTableSeat(PARTNER_ID)) : 0;
       const yaw = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
       partnerBody.rotation.set(0, yaw, 0);
+      applySeatOffset(lara, state.seatOffset, yaw);
       partnerBody.visible = true;
-      cameraState.positions[PARTNER_ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };
+      cameraState.positions[PARTNER_ID] = { x: state.x + (state.seatOffset?.x ?? 0), y: state.y, z: state.z + (state.seatOffset?.z ?? 0), yaw, anim: action.getClip().name };
       const partnerStatus = frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(duos[PARTNER_ID].scene!.kind)
         : action === partnerSeated ? 'seated'
         : travel > 0 ? 'walking' : partnerAgent.getStatus() === 'BLOCKED' ? 'blocked'
@@ -1126,8 +1127,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         * tableTurnDelta(state.rotY, duos[ID].seat ?? meals[ID]?.seat ?? preferredTableSeat(ID)) : 0;
       const yaw = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
       body.rotation.y = yaw;
+      applySeatOffset(scene, state.seatOffset, yaw);
       body.visible = true;
-      cameraState.positions[ID] = { x: state.x, y: state.y, z: state.z, yaw, anim: action.getClip().name };
+      cameraState.positions[ID] = { x: state.x + (state.seatOffset?.x ?? 0), y: state.y, z: state.z + (state.seatOffset?.z ?? 0), yaw, anim: action.getClip().name };
       if (state.animation === DOMESTIC_WAIT && domesticPlan) {
         const plan = domesticPlan;
         domesticPlan = undefined;
