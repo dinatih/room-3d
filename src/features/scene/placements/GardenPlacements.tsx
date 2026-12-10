@@ -55,8 +55,6 @@ export function GardenFurniture() {
              userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', hoverAction: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...SMART_OBJECTS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
         <NavigationObstacle id="sofa-garden-east">
           <ArmrestSofa actionState={as} />
-          <group position={[-30, 0, 0]}><SeatSlotBones name="sofa-garden-east-seat-1" seatY={45} approachZ={50} /></group>
-          <group position={[30, 0, 0]}><SeatSlotBones name="sofa-garden-east-seat-2" seatY={45} approachZ={50} /></group>
         </NavigationObstacle>
         <group name={FURNITURE_ANCHORS.sofa} position={[52, SOFA_CUSHION_TOP + 20, 0]} />
       </group>

@@ -740,6 +740,20 @@ export function InventoryPreview({
                 </button>
               )
             )}
+            {showing3D && showSkeleton && (skeletonGroups.length > 0 || ('category' in item && ['characters', 'animals', 'robots', 'wigs'].includes(item.category))) && (
+              <button
+                type="button"
+                onClick={() => setShowBoneTree(v => !v)}
+                className={`btn btn-sm ${showBoneTree ? 'btn-info fw-bold' : 'btn-light border'} py-1 px-2 small d-flex align-items-center gap-1`}
+                title={showBoneTree ? "Masquer l'arbre des os" : "Afficher l'arborescence complète des os"}
+              >
+                <span>🌳</span>
+                <span>
+                  {showBoneTree ? 'Masquer Os' : 'Arbre des Os'}
+                  {skeletonGroups.length > 0 ? ` (${skeletonGroups.reduce((acc, s) => acc + s.totalBones, 0)})` : ''}
+                </span>
+              </button>
+            )}
           {/* Menu Arbre des os & Influence heatmap */}
           {showing3D && showSkeleton && (showBoneTree || selectedBoneName) && (
             <div
@@ -861,26 +875,6 @@ export function InventoryPreview({
                 <span>{simulateMotion ? 'Mouvements : Actifs' : 'Simuler mouvements'}</span>
               </button>
             )}
-            {showing3D && 'category' in item && ['characters', 'animals', 'robots', 'wigs'].includes(item.category) && (
-              <>
-                {showSkeleton && (
-                  <button
-                    type="button"
-                    onClick={() => setShowBoneTree(v => !v)}
-                    className={`btn btn-sm ${showBoneTree ? 'btn-info fw-bold' : 'btn-light border'} py-1 px-2 small d-flex align-items-center gap-1`}
-                    style={{ fontSize: 11 }}
-                    title={showBoneTree ? "Masquer l'arbre des os" : "Afficher l'arborescence complète des os"}
-                  >
-                    <span>🌳</span>
-                    <span>
-                      {showBoneTree ? 'Masquer Os' : 'Arbre des Os'}
-                      {skeletonGroups.length > 0 ? ` (${skeletonGroups.reduce((acc, s) => acc + s.totalBones, 0)})` : ''}
-                    </span>
-                  </button>
-                )}
-              </>
-            )}
-
           </div>
           {showing3D && actionKeys.length > 0 && (
             <div className="position-absolute end-0 top-0 m-2 z-3 d-flex flex-column gap-1">
