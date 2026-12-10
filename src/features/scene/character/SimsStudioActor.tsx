@@ -589,6 +589,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         sleeping = false;
         lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), needs, lastSleepDay, () => moods.set(id, 'relaxed'));
         active = idle.reset().play();
+        mixer.update(0);
       }
       if (controller.hasResolvedSpawn && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
         try { choose(); }

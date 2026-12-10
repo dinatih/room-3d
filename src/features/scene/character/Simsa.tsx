@@ -1031,6 +1031,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), lives[ID], lastSleepDay, () => moods.set(ID, 'relaxed'));
         playingDomestic = false;
         active = idle.reset().play();
+        mixer.update(0);
       }
       if (checkpoint.isHeld(ID)) return;
       if (agent.getStatus() === 'FINISHED' || (agent.getStatus() === 'BLOCKED' && (checkpoint.stabilizing || agent.navigationAbandoned || mealWork[ID].active || clearingKitchen[ID] || duos[ID].scene || commands.head(ID)))) {

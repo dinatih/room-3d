@@ -41,6 +41,7 @@ export type SleepOutcome = { completed: boolean; nightDay: number | null };
 
 const CM_PER_METRE = 100;
 const HINGE_EPSILON = 0.001; // Same settled angle as KitchenCabinet.
+const CUP_BLEND_SECONDS = 0.15;
 const CUP_STATUSES = ['taking-cup', 'drinking', 'putting-cup-back'] as const;
 const SLEEP_STATUSES = ['lying-down', 'sleeping', 'waking-up'] as const;
 
@@ -202,10 +203,18 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       sleepActions[previous].crossFadeTo(next, manifest.sleep[index].blend, false);
       return;
     }
-    mixer.stopAllAction();
     const idle = mixer.clipAction(clip('idle_standing'));
-    const action = current?.kind === 'sleep' ? sleepActions[index] : [idle, pick, drink, put, idle][index];
+    const cupActions = [idle, pick, drink, put, idle];
+    if (current?.kind === 'cup' && index > previous) {
+      const next = cupActions[index].reset().play();
+      cupActions[previous].crossFadeTo(next, CUP_BLEND_SECONDS, false);
+      mixer.update(0);
+      return;
+    }
+    mixer.stopAllAction();
+    const action = current?.kind === 'sleep' ? sleepActions[index] : cupActions[index];
     action?.reset().play();
+    mixer.update(0);
   };
 
   const start = (plan: DomesticPlan) => {
