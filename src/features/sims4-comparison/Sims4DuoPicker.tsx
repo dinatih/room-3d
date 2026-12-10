@@ -6,6 +6,10 @@ import { sims4CatalogClipKey, sims4CatalogSearchText } from './sims4Types';
 
 const PAGE_SIZE = 60;
 
+function getLoopActorCount(loop: Sims4DuoLoop): number {
+  return loop.scene ? loop.scene.actors.length : (loop.y ? 2 : 1);
+}
+
 export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onCategory, onSelect }: {
   loops: Sims4DuoLoop[];
   categories: string[];
@@ -17,13 +21,16 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
   const [query, setQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [hideShortPoses, setHideShortPoses] = useState(false);
+  const [actorCountFilter, setActorCountFilter] = useState<'all' | number>('all');
   const [page, setPage] = useState(0);
   const { favorites, toggleFavorite } = useSims4Favorites();
   const search = query.trim().toLowerCase();
+  const actorCounts = Array.from(new Set(loops.map(getLoopActorCount))).sort((a, b) => a - b);
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
   const matching = loops.filter(loop =>
     (!onlyFavorites || favorites.has(sims4CatalogClipKey(loop.x))) &&
     (!hideShortPoses || loop.x.ticks > 5) &&
+    (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
     (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
   );
   const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
@@ -40,6 +47,28 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
         <option value="all">Toutes</option>
         {categories.map(name => <option key={name} value={name}>{name}</option>)}
       </select>
+      {actorCounts.length > 1 && (
+        <>
+          <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo-actors">Nombre d’acteurs</label>
+          <select
+            id="sims4-duo-actors"
+            className="form-select form-select-sm"
+            value={actorCountFilter}
+            onChange={event => {
+              const val = event.target.value;
+              setActorCountFilter(val === 'all' ? 'all' : Number(val));
+              setPage(0);
+            }}
+          >
+            <option value="all">Tous</option>
+            {actorCounts.map(count => (
+              <option key={count} value={count}>
+                {count} {count > 1 ? 'personnages' : 'personnage'}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
       <input type="search" className="form-control form-control-sm" aria-label="Rechercher une boucle"
         placeholder="Rechercher une boucle" value={query} onChange={event => {
           setQuery(event.target.value);
