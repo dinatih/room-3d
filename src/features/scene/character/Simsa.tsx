@@ -18,7 +18,7 @@ import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from './walkCadence';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
-import { fitPostureTransition } from '../animations/postureTransition';
+import { fitPostureTransition, measureSims4ClipRootTravel } from '../animations/postureTransition';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { computeRotYStep, isAgentDestinationFree } from '../ai/agent/agentAvoidance';
@@ -38,7 +38,7 @@ import { resolveSmartObjectCommand } from './simsSmartObject';
 
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
-import { restRoute, SIMS_SEAT_IDLE, uprightSupport } from './simsSeating';
+import { restRoute, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -213,7 +213,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const root = scene.getObjectByName('b__ROOT_bind__');
     const standingTrack = idleClip.tracks.find(track => track.name === 'b__ROOT_bind__.position');
     const seatedTrack = seatedClip?.tracks.find(track => track.name === 'b__ROOT_bind__.position');
-    if (!sitClip || !riseClip || !root || !standingTrack || !seatedTrack || !chair?.entryAnimation || !chair.exitAnimation || !chair.offset || !chair.approachOffset) {
+    if (!sitClip || !riseClip || !root || !standingTrack || !seatedTrack || !chair?.entryAnimation || !chair.exitAnimation) {
       throw new Error('Données de l’assise auRig de Simsa incomplètes');
     }
     const fit = (actorMixer: AnimationMixer, actorRoot: Object3D, clip: typeof walkClip, target: typeof walkClip, start: typeof standingTrack) => {
@@ -233,29 +233,26 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
     const partnerHygiene = createHygienePlayback(partnerMixer, hygieneAssets.flatMap(asset => asset.animations));
     const entryId = resolveAnimationId(chair.entryAnimation);
     const exitId = resolveAnimationId(chair.exitAnimation);
-    const travel = Math.hypot(chair.approachOffset[0] - chair.offset[0], chair.approachOffset[2] - chair.offset[2]);
+    const travel = slotApproachDistance(CHAIR, 'sit');
     const toilet = getSmartObject('toilet')?.slots.find(slot => slot.slotId === 'use');
     const toiletSeated = hygiene.getClip(SIMS4_HOUSEHOLD.toilet[0]);
     const toiletTrack = toiletSeated.tracks.find(track => track.name === standingTrack.name);
-    if (!toilet?.approachOffset || !toilet.offset || !toiletTrack ||
-      resolveAnimationId(toilet.entryAnimation ?? '') !== entryId || resolveAnimationId(toilet.exitAnimation ?? '') !== exitId) {
+    if (!toiletTrack || resolveAnimationId(toilet?.entryAnimation ?? '') !== entryId || resolveAnimationId(toilet?.exitAnimation ?? '') !== exitId) {
       throw new Error('Données de posture du WC auRig incomplètes');
     }
-    const toiletTravel = Math.hypot(toilet.approachOffset[0] - toilet.offset[0], toilet.approachOffset[2] - toilet.offset[2]);
+    const toiletTravel = slotApproachDistance('toilet', 'use');
     const toiletSitClip = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[0]);
     const toiletRiseClip = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]);
     const toiletSit = fit(mixer, root, toiletSitClip, toiletSeated, standingTrack);
     const toiletRise = fit(mixer, root, toiletRiseClip, idleClip, toiletTrack);
     const partnerToiletSit = fit(partnerMixer, partnerRoot, toiletSitClip, toiletSeated, standingTrack);
     const partnerToiletRise = fit(partnerMixer, partnerRoot, toiletRiseClip, idleClip, toiletTrack);
-    const sofa = getSmartObject('sofa-garden-east')?.slots.find(slot => slot.slotId === 'lounge');
-    if (!sofa?.approachOffset || !sofa.offset) throw new Error('Repères du canapé Est introuvables');
-    const sofaTravel = Math.hypot(sofa.approachOffset[0] - sofa.offset[0], sofa.approachOffset[2] - sofa.offset[2]);
     const loungePose = hygiene.getClip(SIMS4_HOUSEHOLD.lounge[0]);
     const loungeTrack = loungePose.tracks.find(track => track.name === standingTrack.name);
     if (!loungeTrack) throw new Error('Piste de posture du canapé Est introuvable');
     const loungeSitClip = hygiene.getClip('a2o_loungeChair_transStand2Relax_x');
     const loungeRiseClip = hygiene.getClip('a2o_loungeChair_transRelax2Stand_x');
+    const sofaTravel = measureSims4ClipRootTravel(loungeSitClip) * CENTIMETRES_PER_METRE;
     const loungeSit = fit(mixer, root, loungeSitClip, loungePose, standingTrack);
     const loungeRise = fit(mixer, root, loungeRiseClip, idleClip, loungeTrack);
     const partnerLoungeSit = fit(partnerMixer, partnerRoot, loungeSitClip, loungePose, standingTrack);

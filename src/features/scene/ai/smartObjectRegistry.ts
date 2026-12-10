@@ -56,7 +56,7 @@ function singleBedSeats(side: keyof typeof SINGLE_BED_POSITIONS): SmartObjectDef
     return {
       slotId: `seat-${id}`, name: `S'asseoir (${label})`,
       offset: [x, 0, facing * BED_SEAT_EDGE],
-      approachOffset: [x, 0, facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS)],
+      approachDistance: BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS - BED_SEAT_EDGE,
       rotY: side === 'west' ? 0 : Math.PI,
       ...BED_SEAT_TRANSITIONS,
       animationsRandom: 'seated-front',
@@ -96,6 +96,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: `S’asseoir au bord libre (${['Nord', 'Milieu', 'Sud'][index]})`,
         relative: true,
         offset: [(1 - index) * BED_FRAME_LENGTH / 3, 0, 0] as [number, number, number],
+        approachDistance: 1.5 * HUMAN_BODY_RADIUS,
         ...BED_SEAT_TRANSITIONS,
         animationsRandom: 'seated-front',
       })),
@@ -181,7 +182,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'S\'asseoir',
         relative: true,
         offset: [0, 0, 0],
-        approachOffset: [0, 0, 66 / 2 + HUMAN_BODY_RADIUS], // Devant la chaise (profondeur 66 cm).
+        approachDistance: 66 / 2 + HUMAN_BODY_RADIUS, // Devant la chaise (profondeur 66 cm).
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: 0,
@@ -222,7 +223,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'use',
         name: 'Faire ses besoins',
         offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
-        approachOffset: [TOILET_BOWL_CENTER[0], 0, TOILET_D / 2 + HUMAN_BODY_RADIUS],
+        approachDistance: TOILET_D / 2 - TOILET_BOWL_CENTER[2] + HUMAN_BODY_RADIUS,
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: 0,
@@ -402,7 +403,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'seat-1',
         name: 'Place assise 1',
         offset: [270, 0, -80],
-        approachOffset: [270 - 61 / 2 - HUMAN_BODY_RADIUS, 0, -80],
+        approachDistance: 61 / 2 + HUMAN_BODY_RADIUS,
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: - Math.PI / 2,
@@ -413,7 +414,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'seat-2',
         name: 'Place assise 2',
         offset: [270, 0, -140],
-        approachOffset: [270 - 61 / 2 - HUMAN_BODY_RADIUS, 0, -140],
+        approachDistance: 61 / 2 + HUMAN_BODY_RADIUS,
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: - Math.PI / 2,
@@ -424,7 +425,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'lounge',
         name: 'Se détendre au centre',
         offset: [270, 0, -110],
-        approachOffset: [270 - 61 / 2 - HUMAN_BODY_RADIUS, 0, -110],
+        // Matches a2o_loungeChair_transStand2Relax_x authored root displacement (44.1 cm).
+        approachDistance: 44.1,
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: -Math.PI / 2,
@@ -453,7 +455,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'seat-1',
         name: 'Place assise 1',
         offset: [100, 0, -60],
-        approachOffset: [100 + 60 / 2 + HUMAN_BODY_RADIUS, 0, -60],
+        approachDistance: 60 / 2 + HUMAN_BODY_RADIUS,
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: Math.PI / 2,
@@ -463,7 +465,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'seat-2',
         name: 'Place assise 2',
         offset: [100, 0, -100],
-        approachOffset: [100 + 60 / 2 + HUMAN_BODY_RADIUS, 0, -100],
+        approachDistance: 60 / 2 + HUMAN_BODY_RADIUS,
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: Math.PI / 2,
@@ -655,7 +657,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     position: SALON_SEAT_POSITION,
     slots: [{
       slotId: 'seat-salon', name: 'S’asseoir devant le miroir', relative: true,
-      offset: [0, 0, 0], approachOffset: [0, 0, SALON_SEAT_DIAMETER / 2 + HUMAN_BODY_RADIUS],
+      offset: [0, 0, 0], approachDistance: SALON_SEAT_DIAMETER / 2 + HUMAN_BODY_RADIUS,
       rotY: 0, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand',
       animationsRandom: 'seated-front',
     }],
@@ -1509,16 +1511,21 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
   const cos = Math.cos(objRy);
   const sin = Math.sin(objRy);
 
-  // 2. Transformation locale -> monde avec rotation Ry pour les slots
   const resolvedSlots = base.slots.map(slot => {
-    // Si l'objet est lié à un objet 3D réel et que slot.relative n'est pas faux, ou si slot.relative === true
     const isRelative = slot.relative !== undefined ? slot.relative : Boolean(base.itemId);
+    const computeApproach = (origin: [number, number, number], rotY: number): [number, number, number] | undefined =>
+      slot.approachDistance !== undefined
+        ? [origin[0] + Math.sin(rotY) * slot.approachDistance, 0, origin[2] + Math.cos(rotY) * slot.approachDistance]
+        : undefined;
 
     if (!isRelative) {
+      const worldOffset = slot.offset ?? [objX, objY, objZ];
+      const worldRotY = slot.rotY ?? objRy;
       return {
         ...slot,
-        offset: slot.offset ?? [objX, objY, objZ],
-        rotY: slot.rotY ?? objRy,
+        offset: worldOffset,
+        approachOffset: slot.approachOffset ?? computeApproach(worldOffset, worldRotY),
+        rotY: worldRotY,
       };
     }
 
@@ -1527,14 +1534,8 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
     const localOffset = bedSeat
       ? [slot.offset![0], 0, bedSide * (BED_FRAME_WIDTH / 2 + BED_SEAT_EDGE)]
       : slot.offset || [0, 0, 0];
-    const localApproach = bedSeat
-      ? [localOffset[0], 0, bedSide * (BED_FRAME_WIDTH + HUMAN_BODY_RADIUS)]
-      : slot.approachOffset;
 
-    const ox = localOffset[0];
-    const oy = localOffset[1];
-    const oz = localOffset[2];
-
+    const [ox, oy, oz] = localOffset;
     const worldOffset: [number, number, number] = [
       objX + ox * cos + oz * sin,
       objY + oy,
@@ -1542,10 +1543,8 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
     ];
 
     let worldApproach: [number, number, number] | undefined = undefined;
-    if (localApproach) {
-      const ax = localApproach[0];
-      const ay = localApproach[1];
-      const az = localApproach[2];
+    if (slot.approachOffset) {
+      const [ax, ay, az] = slot.approachOffset;
       worldApproach = [
         objX + ax * cos + az * sin,
         objY + ay,
@@ -1553,14 +1552,13 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
       ];
     }
 
-    // Orientation finale : slot.rotY relatif à l'objet, ou rotation propre de l'objet si rotY absent
     const slotRot = bedSeat ? (bedSide === 1 ? 0 : Math.PI) : slot.rotY ?? 0;
     const worldRotY = (objRy + slotRot) % (Math.PI * 2);
 
     return {
       ...slot,
       offset: worldOffset,
-      approachOffset: worldApproach,
+      approachOffset: worldApproach ?? computeApproach(worldOffset, worldRotY),
       rotY: worldRotY,
     };
   });

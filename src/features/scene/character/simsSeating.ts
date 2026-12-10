@@ -56,11 +56,15 @@ export function restRoute(actor: StudioSimId, location?: 'beds' | 'westSofa' | '
     duration: REST_SECONDS, repeatCount: 1, skipWhenUnavailable: true }];
 }
 
+export function slotApproachDistance(objectId: string, slotId: string): number {
+  const slot = getSmartObject(objectId)?.slots.find(item => item.slotId === slotId);
+  if (!slot?.offset || !slot.approachOffset) throw new Error(`Repère d’assise manquant · ${objectId}/${slotId}`);
+  return slot.approachDistance ?? Math.hypot(slot.approachOffset[0] - slot.offset[0], slot.approachOffset[2] - slot.offset[2]);
+}
+
 export function uprightSupport(world: Object3D, scenario: AgentInstruction[], scale: number) {
   const step = scenario.find(isRestSeat);
-  if (!step?.smartObjectId) return;
-  const slot = getSmartObject(step.smartObjectId)?.slots.find(slot => slot.slotId === step.slotId);
-  if (!slot?.offset || !slot.approachOffset) throw new Error(`Repère d’assise manquant · ${step.smartObjectId}/${step.slotId}`);
+  if (!step?.smartObjectId || !step.slotId) return;
   const bed = step.smartObjectId === 'bed-double'
     ? (positionState['bed-position']?.idx === 1 ? 'bed-west' : 'bed-east')
     : step.smartObjectId;
@@ -69,6 +73,6 @@ export function uprightSupport(world: Object3D, scenario: AgentInstruction[], sc
     : step.smartObjectId === SIMS_SALON_SEAT ? CHAIR_SEAT_HEIGHT
       : step.smartObjectId === WEST_SOFA ? GARDEN_SOFA_SEAT_Y : SOFA_CUSHION_TOP;
   if (y === undefined) throw new Error(`Surface d’assise manquante · ${surface}`);
-  return { travel: Math.hypot(slot.approachOffset[0] - slot.offset[0], slot.approachOffset[2] - slot.offset[2]),
+  return { travel: slotApproachDistance(step.smartObjectId, step.slotId),
     rise: y - CHAIR_SEAT_HEIGHT * scale / 100 };
 }

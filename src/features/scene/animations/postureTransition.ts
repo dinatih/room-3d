@@ -1,5 +1,15 @@
 import * as THREE from 'three';
 
+export function measureSims4ClipRootTravel(clip: THREE.AnimationClip, boneName = 'b__ROOT_bind__'): number {
+  const track = clip.tracks.find(t => t.name === `${boneName}.position`);
+  if (!track || track.values.length < 6) {
+    throw new Error(`Missing root position track for clip ${clip.name}`);
+  }
+  const dx = track.values[track.values.length - 3] - track.values[0];
+  const dz = track.values[track.values.length - 1] - track.values[2];
+  return Math.hypot(dx, dz);
+}
+
 /** Fit a posture change to the actual pelvis pose and the target idle endpoint.
  * Navigation owns ground motion; preserve only the clip's vertical deviation.
  * The cached retargeted clip must remain reusable by other interactions.

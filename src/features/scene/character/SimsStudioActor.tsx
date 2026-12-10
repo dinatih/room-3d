@@ -39,7 +39,7 @@ import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShel
 
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
-import { fitPostureTransition } from '../animations/postureTransition';
+import { fitPostureTransition, measureSims4ClipRootTravel } from '../animations/postureTransition';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
 import { isSimsTable, TABLE_SEATS } from '../simsDining';
@@ -56,7 +56,7 @@ import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4H
 
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
-import { restRoute, SIMS_SEAT_IDLE, uprightSupport } from './simsSeating';
+import { restRoute, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -197,7 +197,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       if (!track) throw new Error(`Piste de posture introuvable : ${clip.name}`);
       return new Vector3().fromArray(track.values);
     };
-    if (!sofa?.approachOffset || !sofa.offset || !sofa.entryAnimation || !sofa.exitAnimation || !root) throw new Error('Repères du canapé Est incomplets');
+    if (!sofa?.entryAnimation || !sofa.exitAnimation || !root) throw new Error('Repères du canapé Est incomplets');
     const fit = (clip: typeof walkClip, start: typeof walkClip, end: typeof walkClip) => {
       const action = mixer.clipAction(fitPostureTransition(clip, root, end, poseTrack(start))).setLoop(LoopOnce, 1);
       action.clampWhenFinished = true;
@@ -216,15 +216,12 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const toiletOut = hygiene.getClip(SIMS4_TOILET_TRANSITIONS[1]);
     const toiletSit = fit(toiletIn, idleClip, toiletPose);
     const toiletRise = fit(toiletOut, toiletPose, idleClip);
-    const toilet = getSmartObject('toilet')?.slots.find(slot => slot.slotId === 'use');
-    const chair = getSmartObject('chair-office')?.slots.find(slot => slot.slotId === 'sit');
-    if (!toilet?.approachOffset || !toilet.offset || !chair?.approachOffset || !chair.offset) throw new Error('Repères du WC ou de la chaise incomplets');
-    const toiletTravel = Math.hypot(toilet.approachOffset[0] - toilet.offset[0], toilet.approachOffset[2] - toilet.offset[2]);
-    const chairTravel = Math.hypot(chair.approachOffset[0] - chair.offset[0], chair.approachOffset[2] - chair.offset[2]);
+    const toiletTravel = slotApproachDistance('toilet', 'use');
+    const chairTravel = slotApproachDistance('chair-office', 'sit');
     const tableTravel = TABLE_SEATS[0].approachOffset[0] - TABLE_SEATS[0].offset[0];
     const entryId = resolveAnimationId(sofa.entryAnimation);
     const exitId = resolveAnimationId(sofa.exitAnimation);
-    const sofaTravel = Math.hypot(sofa.approachOffset[0] - sofa.offset[0], sofa.approachOffset[2] - sofa.offset[2]);
+    const sofaTravel = measureSims4ClipRootTravel(loungeSitClip) * 100;
     const domestic = createDomesticPlayer(world, driver, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)], supportRig);
     // Measure the animated auRig feet before the display skin's joints can take precedence.
     const speed = measureWalkCycleSpeed(walkClip, supportRig);

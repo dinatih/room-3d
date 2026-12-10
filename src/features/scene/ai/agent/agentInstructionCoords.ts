@@ -75,9 +75,14 @@ export function resolveInstructionCoords(
     const isMoveOnly = instr.type === 'MOVE_TO';
     const resolved = slot ? resolveSlotAnimation(slot) : null;
     const finalRotY = resolved?.rotY ?? slot?.rotY;
+    const slotApproach = slot?.approachOffset ?? (
+      slot?.offset && slot.approachDistance !== undefined
+        ? [slot.offset[0] + Math.sin(finalRotY ?? 0) * slot.approachDistance, 0, slot.offset[2] + Math.cos(finalRotY ?? 0) * slot.approachDistance] as [number, number, number]
+        : undefined
+    );
     const approachOffset = postureDistance !== undefined && slot?.offset
       ? [slot.offset[0] - Math.sin(finalRotY ?? 0) * postureDistance, 0, slot.offset[2] - Math.cos(finalRotY ?? 0) * postureDistance]
-      : slot?.approachOffset;
+      : slotApproach;
     const pos = isMoveOnly
       ? (approachOffset ?? slot?.offset ?? obj.position ?? [0, 0, 0])
       : (slot?.offset ?? approachOffset ?? obj.position ?? [0, 0, 0]);
