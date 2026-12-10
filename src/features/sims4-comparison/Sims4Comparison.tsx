@@ -1198,7 +1198,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra';
     const dynamicPartnerAt = (index: number) => dynamicChar
       ? STYLIZED_LARA_CHARACTERS[(STYLIZED_LARA_CHARACTERS.findIndex((c) => c.id === dynamicChar.id) + 1 + index) % STYLIZED_LARA_CHARACTERS.length]
-      : undefined;
+      : selection === 'mannequin'
+        ? STYLIZED_LARA_CHARACTERS[index % STYLIZED_LARA_CHARACTERS.length]
+        : undefined;
     const firstDynamicPartner = simsPartners.length > 0 ? dynamicPartnerAt(0) : undefined;
     const studioTitle = dynamicChar
       ? (firstDynamicPartner
@@ -1206,7 +1208,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           : `${dynamicChar.emoji} ${dynamicChar.name} · auRig`)
       : selection === 'astra' ? 'Lara GPT · auRig'
       : selection === 'native' ? 'Lara Native · auRig'
-      : 'Mannequin Studio · auRig';
+      : firstDynamicPartner
+        ? `Mannequin Studio × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
+        : 'Mannequin Studio · auRig';
     const isLara = selection === 'lara';
     const isLucia = selection === 'lucia';
     const isPresetSim = isLara || isLucia;
