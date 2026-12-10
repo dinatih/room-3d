@@ -123,7 +123,8 @@ export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explici
 
   useLayoutEffect(() => {
     if (!bedBones) return;
-    bedBones.slot.position.set(hasTopper ? 22 : -22, topY, 0);
+    bedBones.root.position.set(hasTopper ? 22 : -22, 0, 0);
+    bedBones.slot.position.set(0, topY, 0);
     bedBones.slot.rotation.set(0, hasTopper ? Math.PI / 2 : -Math.PI / 2, 0);
     bedBones.standing.position.y = -topY;
   }, [bedBones, hasTopper, topY]);
