@@ -2061,8 +2061,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               >
                 Nu <kbd className="small">X</kbd>
               </button>
-              {customOutfit && (
-                <button type="button" className="btn btn-sm btn-outline-secondary" title="Revenir à la tenue Sims 4 par défaut" onClick={() => setCustomOutfit(null)}>
+              {(customOutfit || laraOutfitCustomized) && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  title="Revenir à la tenue par défaut"
+                  onClick={() => {
+                    setCustomOutfit(null);
+                    setLaraOutfitCustomized(false);
+                  }}
+                >
                   Défaut
                 </button>
               )}
