@@ -1223,7 +1223,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
     const partnerGlbPath = duoOutfit ? getSims4CacheOutfitUrl(variant.id, duoOutfit) : variant.glbPath;
     const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : isLucia ? 'tenue inspirée de Lucia (GTA VI)' : activeSimsOutfit?.mainName ?? variant.fileName;
-    const studioCharacterOutfit: PreviewOutfit = dynamicChar
+    const studioCharacterOutfit: PreviewOutfit = dynamicChar || selection === 'mannequin'
       ? (nudeMode
           ? { ...NUDE_MODEL_CLOTHING, characterWireframe: wireframe }
           : laraOutfitCustomized
