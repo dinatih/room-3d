@@ -132,6 +132,7 @@ export function fitPostureTransition(
   hips: THREE.Object3D,
   idle: THREE.AnimationClip,
   startPosition = hips.position,
+  preserveHorizontal = false,
 ): THREE.AnimationClip {
   const name = `${hips.name}.position`;
   const source = clip.tracks.find(track => track.name === name);
@@ -181,9 +182,11 @@ export function fitPostureTransition(
     for (let axis = 0; axis < 3; axis++) {
       track.values[frame * 3 + axis] += start.getComponent(axis) * (1 - progress) + end.getComponent(axis) * progress;
     }
-    baseline.copy(startPosition).lerp(target, progress);
-    position.fromArray(track.values, frame * 3).sub(baseline).projectOnVector(up).add(baseline)
-      .toArray(track.values, frame * 3);
+    if (!preserveHorizontal) {
+      baseline.copy(startPosition).lerp(target, progress);
+      position.fromArray(track.values, frame * 3).sub(baseline).projectOnVector(up).add(baseline)
+        .toArray(track.values, frame * 3);
+    }
   }
   return fitted;
 }

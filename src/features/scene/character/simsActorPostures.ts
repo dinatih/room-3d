@@ -69,8 +69,8 @@ export function bindSimsPostureActions(
 ) {
   const root = rig.getObjectByName('b__ROOT_bind__');
   if (!root) throw new Error('Racine auRig b__ROOT_bind__ introuvable');
-  const fit = (clip: AnimationClip, start: AnimationClip, end: AnimationClip) => {
-    const action = mixer.clipAction(fitPostureTransition(clip, root, end, rootTrackPosition(start)));
+  const fit = (clip: AnimationClip, start: AnimationClip, end: AnimationClip, preserveHorizontal = false) => {
+    const action = mixer.clipAction(fitPostureTransition(clip, root, end, rootTrackPosition(start), preserveHorizontal));
     action.setLoop(LoopOnce, 1);
     action.clampWhenFinished = true;
     return action;
@@ -81,8 +81,8 @@ export function bindSimsPostureActions(
     rise: fit(clips.riseClip, clips.seatedClip, idleClip),
     toiletSit: fit(clips.toiletSitClip, idleClip, clips.toiletPose),
     toiletRise: fit(clips.toiletRiseClip, clips.toiletPose, idleClip),
-    loungeSit: fit(clips.loungeSitClip, idleClip, clips.loungePose),
-    loungeRise: fit(clips.loungeRiseClip, clips.loungePose, idleClip),
+    loungeSit: fit(clips.loungeSitClip, idleClip, clips.loungePose, true),
+    loungeRise: fit(clips.loungeRiseClip, clips.loungePose, idleClip, true),
   };
 }
 
