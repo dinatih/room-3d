@@ -1018,6 +1018,33 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     };
   }, [clothingIndex, customPartnerOutfit]);
 
+  const extraPartnerOutfits = useMemo<Sims4OutfitSelection[]>(() => {
+    if (!clothingIndex) return [];
+    const { top, bottom, fullBody, shoes, hair } = clothingIndex.categories;
+    if (shoes.length === 0 || hair.length === 0) return [];
+    if (fullBody.length === 0 && (top.length === 0 || bottom.length === 0)) return [];
+    return Array.from({ length: 8 }, () => {
+      const useFullBody = fullBody.length > 0 && (top.length === 0 || bottom.length === 0 || Math.random() < 0.38);
+      const main = useFullBody ? fullBody : top;
+      const mainIdx = Math.floor(Math.random() * main.length);
+      const bottomIdx = useFullBody ? -1 : Math.floor(Math.random() * bottom.length);
+      const shoesIdx = Math.floor(Math.random() * shoes.length);
+      const hairIdx = Math.floor(Math.random() * hair.length);
+      return {
+        revision: clothingIndex.revision,
+        mainType: useFullBody ? 'f' : 't',
+        mainIdx,
+        bottomIdx,
+        shoesIdx,
+        hairIdx,
+        mainName: main[mainIdx],
+        bottomName: useFullBody ? null : bottom[bottomIdx],
+        shoesName: shoes[shoesIdx],
+        hairName: hair[hairIdx],
+      };
+    });
+  }, [clothingIndex, customPartnerOutfit]);
+
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
     setLaraOutfitCustomized(true);
@@ -1221,7 +1248,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const activeGlbPath = usesStudioCharacter ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}`
       : isLara ? SIMS4_LARA_GLB_PATH : isLucia ? SIMS4_LUCIA_GLB_PATH
       : activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
-    const duoOutfit = nudeMode ? activeSimsOutfit : partnerOutfit;
     const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : isLucia ? 'tenue inspirée de Lucia (GTA VI)' : activeSimsOutfit?.mainName ?? variant.fileName;
     const studioCharacterOutfit: PreviewOutfit = isStudioPartnerCard
       ? (nudeMode
@@ -1281,6 +1307,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {simsPartners.map((actor, index) => {
               const dynamicPartner = dynamicPartnerAt(index);
               const partnerSimsVariant = SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
+              const partnerOutfitForIndex = nudeMode
+                ? activeSimsOutfit
+                : index === 0
+                  ? partnerOutfit
+                  : (extraPartnerOutfits[index % extraPartnerOutfits.length] ?? partnerOutfit);
               const distinctSimsGlbs = [
                 SIMS4_LARA_GLB_PATH,
                 SIMS4_LUCIA_GLB_PATH,
@@ -1288,8 +1319,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               ];
               const actorGlbPath = dynamicPartner
                 ? SIMS4_REAL_VARIANTS[0].glbPath
-                : duoOutfit
-                  ? getSims4CacheOutfitUrl(partnerSimsVariant.id, duoOutfit)
+                : partnerOutfitForIndex
+                  ? getSims4CacheOutfitUrl(partnerSimsVariant.id, partnerOutfitForIndex)
                   : distinctSimsGlbs[index % distinctSimsGlbs.length];
               return (
                 <Sims4BedSupport key={actor.id} surface={contactSurface}>
