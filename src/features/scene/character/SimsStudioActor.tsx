@@ -171,7 +171,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const walkClip = animations.find(clip => clip.name === WALK);
     const idleClip = animations.find(clip => clip.name === IDLE);
     if (!walkClip || !idleClip) throw new Error(`Clips de locomotion manquants pour ${label}`);
-    const minFootY = Math.max(0, (source.height - 165) * 0.52);
+    const minFootY = Math.max(0, (source.height - 165) * 0.52) + (usesCharacterSkin ? 3 : 0);
     const objectContacts = bindObjectContacts(world, driver, body, resolvedModelId, minFootY);
     const show = (point: Vector3 | null, target: Vector3) => {
       markers.current.visible = true;
