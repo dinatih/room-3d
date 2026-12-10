@@ -29,6 +29,11 @@ export type FurnitureContacts = {
 
 const STORAGE_KEY = 'room-3d:sims-furniture-contacts';
 const ZERO: Readonly<Offset> = [0, 0, 0];
+// The native Sims 4 bath clip extends past our 150 cm tub; shifting -25 cm along
+// local Z seats the back against the rear rim while keeping the feet inside.
+const DEFAULT_OFFSETS: Partial<Record<FurnitureContact, Readonly<Offset>>> = {
+  bath: [0, 0, -25],
+};
 
 function readOffsets(value: unknown): Offsets {
   if (!value || typeof value !== 'object') return {};
@@ -65,7 +70,8 @@ export function saveFurnitureContacts(calibrations: Calibrations) {
 export function furnitureOffset({ calibrations }: FurnitureContacts, contact: FurnitureContact, clip?: string, model?: string): Readonly<Offset> {
   const specific = model ? calibrations.models[model] : undefined;
   return (clip ? specific?.animations[clip]?.[contact] : undefined) ?? specific?.furniture[contact]
-    ?? (clip ? calibrations.animations[clip]?.[contact] : undefined) ?? calibrations.furniture[contact] ?? ZERO;
+    ?? (clip ? calibrations.animations[clip]?.[contact] : undefined) ?? calibrations.furniture[contact]
+    ?? DEFAULT_OFFSETS[contact] ?? ZERO;
 }
 
 export function editFurnitureOffset(settings: FurnitureContacts, clip: string | undefined, offset?: Offset, model?: string): FurnitureContacts {
