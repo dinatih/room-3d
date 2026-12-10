@@ -10,6 +10,116 @@ export function measureSims4ClipRootTravel(clip: THREE.AnimationClip, boneName =
   return Math.hypot(dx, dz);
 }
 
+function mirrorBoneName(name: string): string {
+  if (name.includes('__L_')) return name.replace('__L_', '__R_');
+  if (name.includes('__R_')) return name.replace('__R_', '__L_');
+  return name;
+}
+
+function reflectQuatX(q: THREE.Quaternion): THREE.Quaternion {
+  return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
+}
+
+/** Mirror an auRig clip across the local YZ plane (X -> -X, swapping L/R bones).
+ * Used for asymmetric entry/exit transitions when the furniture opens on the opposite side.
+ */
+export function mirrorSims4ClipX(clip: THREE.AnimationClip, rig: THREE.Object3D): THREE.AnimationClip {
+  const cloneTree = (src: THREE.Object3D, byName: Map<string, THREE.Object3D>): THREE.Object3D => {
+    const node = new THREE.Object3D();
+    node.name = src.name;
+    node.position.copy(src.position);
+    node.quaternion.copy(src.quaternion);
+    node.scale.copy(src.scale);
+    if (node.name) byName.set(node.name, node);
+    for (const child of src.children) {
+      if (!(child as THREE.Mesh).isMesh) {
+        node.add(cloneTree(child, byName));
+      }
+    }
+    return node;
+  };
+
+  const animNodes = new Map<string, THREE.Object3D>();
+  const outNodes = new Map<string, THREE.Object3D>();
+  const animRoot = new THREE.Group();
+  animRoot.add(cloneTree(rig, animNodes));
+  const outRoot = new THREE.Group();
+  outRoot.add(cloneTree(rig, outNodes));
+  animRoot.updateMatrixWorld(true);
+  outRoot.updateMatrixWorld(true);
+
+  // Precompute bind-pose local-frame alignment between each bone and its L/R pair.
+  const bindAlign = new Map<string, THREE.Quaternion>();
+  for (const [name, bone] of animNodes) {
+    const pair = animNodes.get(mirrorBoneName(name)) ?? bone;
+    const qb = bone.getWorldQuaternion(new THREE.Quaternion());
+    const qp = pair.getWorldQuaternion(new THREE.Quaternion());
+    bindAlign.set(name, reflectQuatX(qp).invert().multiply(qb));
+  }
+
+  // Collect all unique sample times from the clip's tracks.
+  const timeSet = new Set<number>();
+  const animatedBones = new Set<string>();
+  for (const track of clip.tracks) {
+    const dot = track.name.lastIndexOf('.');
+    if (dot < 0) continue;
+    const boneName = track.name.slice(0, dot);
+    const prop = track.name.slice(dot + 1);
+    if ((prop !== 'position' && prop !== 'quaternion' && prop !== 'scale') || !animNodes.has(boneName)) continue;
+    animatedBones.add(boneName);
+    for (let i = 0; i < track.times.length; i++) timeSet.add(track.times[i]);
+  }
+  const times = Array.from(timeSet).sort((a, b) => a - b);
+  if (!times.length) return clip.clone();
+
+  const recorded = new Map<string, { pos?: number[]; quat?: number[] }>();
+  for (const boneName of animatedBones) {
+    const mirroredName = mirrorBoneName(boneName);
+    const posTrack = clip.tracks.some(t => t.name === `${mirroredName}.position`);
+    const quatTrack = clip.tracks.some(t => t.name === `${mirroredName}.quaternion`);
+    recorded.set(boneName, { pos: posTrack ? [] : undefined, quat: quatTrack ? [] : undefined });
+  }
+
+  const mixer = new THREE.AnimationMixer(animRoot);
+  mixer.clipAction(clip).play();
+  const wp = new THREE.Vector3();
+  const wq = new THREE.Quaternion();
+  const pq = new THREE.Quaternion();
+  const parentInv = new THREE.Matrix4();
+
+  for (const t of times) {
+    mixer.setTime(t);
+    animRoot.updateMatrixWorld(true);
+
+    outRoot.traverse(b => {
+      if (b === outRoot) return;
+      const pair = animNodes.get(mirrorBoneName(b.name));
+      if (!pair) return;
+      pair.getWorldPosition(wp);
+      wp.x = -wp.x;
+      pair.getWorldQuaternion(wq);
+      const mirroredWorldQuat = reflectQuatX(wq).multiply(bindAlign.get(b.name)!);
+      b.parent!.updateMatrixWorld(true);
+      parentInv.copy(b.parent!.matrixWorld).invert();
+      b.position.copy(wp).applyMatrix4(parentInv);
+      b.parent!.getWorldQuaternion(pq);
+      b.quaternion.copy(pq.invert().multiply(mirroredWorldQuat)).normalize();
+      b.updateMatrixWorld(true);
+
+      const rec = recorded.get(b.name);
+      if (rec?.pos) rec.pos.push(b.position.x, b.position.y, b.position.z);
+      if (rec?.quat) rec.quat.push(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    });
+  }
+
+  const mirroredTracks: THREE.KeyframeTrack[] = [];
+  for (const [boneName, rec] of recorded) {
+    if (rec.pos) mirroredTracks.push(new THREE.VectorKeyframeTrack(`${boneName}.position`, times, rec.pos));
+    if (rec.quat) mirroredTracks.push(new THREE.QuaternionKeyframeTrack(`${boneName}.quaternion`, times, rec.quat));
+  }
+  return new THREE.AnimationClip(`${clip.name}_mirrorX`, clip.duration, mirroredTracks, clip.blendMode);
+}
+
 /** Fit a posture change to the actual pelvis pose and the target idle endpoint.
  * Navigation owns ground motion; preserve only the clip's vertical deviation.
  * The cached retargeted clip must remain reusable by other interactions.

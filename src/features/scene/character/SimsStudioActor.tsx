@@ -39,7 +39,7 @@ import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShel
 
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
-import { fitPostureTransition, measureSims4ClipRootTravel } from '../animations/postureTransition';
+import { fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX } from '../animations/postureTransition';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight, type FurnitureContacts } from './simsFurnitureContacts';
 import { isSimsTable, TABLE_SEATS } from '../simsDining';
@@ -203,8 +203,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       action.clampWhenFinished = true;
       return action;
     };
-    const loungeSitClip = hygiene.getClip('a2o_loungeChair_transStand2Relax_x');
-    const loungeRiseClip = hygiene.getClip('a2o_loungeChair_transRelax2Stand_x');
+    const loungeSitClip = mirrorSims4ClipX(hygiene.getClip('a2o_loungeChair_transStand2Relax_x'), driver);
+    const loungeRiseClip = mirrorSims4ClipX(hygiene.getClip('a2o_loungeChair_transRelax2Stand_x'), driver);
     const sit = fit(loungeSitClip, idleClip, loungePose);
     const rise = fit(loungeRiseClip, loungePose, idleClip);
     const [tableIn, tableIdle, tableOut] = chairAssets.map(asset => asset.animations[0]);
