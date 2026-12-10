@@ -56,7 +56,6 @@ function singleBedSeats(side: keyof typeof SINGLE_BED_POSITIONS): SmartObjectDef
     return {
       slotId: `seat-${id}`, name: `S'asseoir (${label})`,
       offset: [x, 0, facing * BED_SEAT_EDGE],
-      approachOffset: [x, 0, facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS)],
       rotY: side === 'west' ? 0 : Math.PI,
       ...BED_SEAT_TRANSITIONS,
       animationsRandom: 'seated-front',
