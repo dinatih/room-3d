@@ -13,6 +13,7 @@ import type { SceneModelProps } from '@shared/types';
 import { Anneland70481722 } from './Anneland70481722';
 import { Vestmarka90470195 } from './Vestmarka90470195';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
+import { SeatSlotBones } from './SeatSlotBones';
 
 const BAS_GLB   = 'items/utaker00360484/Utaker00360484-1.glb';
 const HAUT_GLB  = 'items/utaker00360484/Utaker00360484-2.glb';
@@ -136,6 +137,11 @@ export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explici
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} zOffset={isUpper ? -26 : 26} />
       {bedBones && <primitive object={bedBones.root} />}
+      {sleepSurface && (['north', 'middle', 'south'] as const).map((side, index) => (
+        <group key={side} position={[(1 - index) * 66, 0, hasTopper ? 26 : -26]} rotation-y={hasTopper ? 0 : Math.PI}>
+          <SeatSlotBones name={`${sleepSurface}-seat-${side}`} seatY={topY} approachZ={40} />
+        </group>
+      ))}
     </group>
   );
 }
