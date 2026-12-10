@@ -81,7 +81,10 @@ export function mirrorSims4ClipX(clip: THREE.AnimationClip, rig: THREE.Object3D)
   }
 
   const mixer = new THREE.AnimationMixer(animRoot);
-  mixer.clipAction(clip).play();
+  const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.play();
   const wp = new THREE.Vector3();
   const wq = new THREE.Quaternion();
   const pq = new THREE.Quaternion();

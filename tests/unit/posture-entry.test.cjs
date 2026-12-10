@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const THREE = require('three');
-const { fitPostureTransition } = require('../../src/features/scene/animations/postureTransition.ts');
+const { fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX } = require('../../src/features/scene/animations/postureTransition.ts');
 const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
 
 it('ajuste la descente du bassin de la pose debout actuelle à la pose assise sans modifier le clip partagé', () => {
@@ -129,4 +129,16 @@ it('supprime le saut de repère Sims 4 dans la courbe et la rotation de posture'
   const f1 = new THREE.Quaternion().fromArray(fittedQuat.values, 4);
   const f2 = new THREE.Quaternion().fromArray(fittedQuat.values, 8);
   assert(f1.angleTo(f2) < 0.7, `le saut de rotation de 90° doit être lissé (reçu ${f1.angleTo(f2).toFixed(3)} rad)`);
+});
+
+it('conserve le trajet final du clip lors du miroir X même au temps clip.duration', () => {
+  const rig = new THREE.Group();
+  const root = new THREE.Object3D();
+  root.name = 'b__ROOT_bind__';
+  rig.add(root);
+  const clip = new THREE.AnimationClip('lounge-mirror', 1, [
+    new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 0.5, 1], [0.05, 1.0, 0, 0.02, 0.7, -0.22, 0, 0.4, -0.44]),
+  ]);
+  const mirrored = mirrorSims4ClipX(clip, rig);
+  assert(Math.abs(measureSims4ClipRootTravel(mirrored) - measureSims4ClipRootTravel(clip)) < 1e-5);
 });
