@@ -1281,11 +1281,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {simsPartners.map((actor, index) => {
               const dynamicPartner = dynamicPartnerAt(index);
               const partnerSimsVariant = SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
+              const distinctSimsGlbs = [
+                SIMS4_LARA_GLB_PATH,
+                SIMS4_LUCIA_GLB_PATH,
+                ...SIMS4_REAL_VARIANTS.slice(1).map(v => v.glbPath),
+              ];
               const actorGlbPath = dynamicPartner
                 ? SIMS4_REAL_VARIANTS[0].glbPath
                 : duoOutfit
                   ? getSims4CacheOutfitUrl(partnerSimsVariant.id, duoOutfit)
-                  : partnerSimsVariant.glbPath;
+                  : distinctSimsGlbs[index % distinctSimsGlbs.length];
               return (
                 <Sims4BedSupport key={actor.id} surface={contactSurface}>
                   <Sims4ReferenceCharacter
