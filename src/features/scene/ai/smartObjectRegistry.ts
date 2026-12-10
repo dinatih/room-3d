@@ -353,8 +353,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'native-bath',
         name: 'Prendre un bain',
         relative: true,
-        // The native clip enters backwards from the foot end.
-        offset: [0, 0, BATHTUB.length / 2],
+        // The native clip enters backwards from the foot end and settles ~81 cm
+        // behind the origin; shift inward so the back rests against the rear rim
+        // and the feet stay inside the 150 cm tub.
+        offset: [0, 0, BATHTUB.length / 2 - 25],
         rotY: 0,
         animation: 'idle',
         excludes: ['center', 'west', 'east'],
