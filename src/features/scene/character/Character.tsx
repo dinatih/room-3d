@@ -487,7 +487,7 @@ export function Character({
         </Suspense>
       )}
       <CharacterShadow hipsBone={parts.bones.hips} visible={characterShadows} />
-      <GroundPoint color="#0058a3" hipsBone={parts.bones.hips} />
+      {!previewRig && <GroundPoint color="#0058a3" hipsBone={parts.bones.hips} />}
     </group>
   );
 }
