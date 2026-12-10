@@ -17,7 +17,7 @@ const {
   '../simsDining': dining,
   '../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
-  './simsaHygiene': {},
+  './simsInteractions': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsHousehold': require(root + 'simsHousehold.ts'),
   './simsToilet': require(root + 'simsToilet.ts'),

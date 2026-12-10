@@ -25,7 +25,7 @@ const { createNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../simulationTime': simulationTime,
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD: { flush: ['flush'], hands: ['hands'], eat: ['eat'], bath: ['bath'], teeth: ['teeth'], shower: ['shower'], dishes: ['dishes'], cleanCounter: ['cleanCounter'], cleanSink: ['cleanSink'] } },
-  './simsaHygiene': {},
+  './simsInteractions': {},
   './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
   './simsHousehold': require('../../src/features/scene/character/simsHousehold.ts'),
   './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),

@@ -27,10 +27,10 @@ const vessels = LOUNGE_DRINK_SEQUENCES.map(drink => {
   return { ...drink, profile: profile.map(([x, y]) => new Vector2(x * radius, y * height)) };
 });
 
-export function SimsaHygieneProps({ rig, actorId, meal }: { rig: Object3D; actorId: string; meal: RefObject<MealProps> }) {
+export function SimsInteractionProps({ rig, actorId, meal }: { rig: Object3D; actorId: string; meal: RefObject<MealProps> }) {
   const grip = useMemo(() => {
     const bone = rig.getObjectByName('b__L_Stigmata');
-    if (!bone) throw new Error('Repère de prise auRig introuvable pour Simsa');
+    if (!bone) throw new Error('Repère de prise auRig introuvable');
     return bone;
   }, [rig]);
   const drinkGrip = useMemo(() => {

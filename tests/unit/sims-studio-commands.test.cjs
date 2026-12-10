@@ -155,7 +155,7 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
 
   const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
   const { LOUNGE_DRINK_SEQUENCES } = require('../../src/features/sims4-comparison/sims4LoungeDrinks.ts');
-  const { hygieneActivityForSlot, hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {
+  const { interactionActivityForSlot, interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
     three: require('three'),
     '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
     '../ai/navigation/obstacles': { furnitureObstacles: new Map([['sofa', { owner: 'sofa-garden-east' }]]) },
@@ -173,11 +173,11 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
     './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
   });
 
-  assert.equal(hygieneActivityForSlot('sofa-garden-east', 'lounge'), 'lounge');
-  assert.equal(hygieneActivityForSlot('cuisine-group', 'clean-counter'), 'cleanCounter');
-  const picks = Array.from({ length: 12 }, () => hygieneRoute('lounge', host, true)[0].animation);
+  assert.equal(interactionActivityForSlot('sofa-garden-east', 'lounge'), 'lounge');
+  assert.equal(interactionActivityForSlot('cuisine-group', 'clean-counter'), 'cleanCounter');
+  const picks = Array.from({ length: 12 }, () => interactionRoute('lounge', host, true)[0].animation);
   assert.equal(picks[0], 'a2o_loungeChair_drinkBottle_start_x');
   assert.equal(new Set(picks).size, 12);
-  const next = hygieneRoute('lounge', host, true)[0].animation;
+  const next = interactionRoute('lounge', host, true)[0].animation;
   assert.notEqual(next, picks[picks.length - 1]);
 });

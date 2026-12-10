@@ -74,33 +74,33 @@ function nextSofaClip(actor: string) {
   return clip;
 }
 
-export type HygieneActivity = keyof typeof LOCATIONS;
-export type HygieneStatus = HygieneActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush';
+export type InteractionActivity = keyof typeof LOCATIONS;
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush';
 
-export function hygieneActivityForSlot(objectId: string, slotId: string): HygieneActivity | undefined {
-  return (Object.keys(LOCATIONS) as HygieneActivity[]).find(activity =>
+export function interactionActivityForSlot(objectId: string, slotId: string): InteractionActivity | undefined {
+  return (Object.keys(LOCATIONS) as InteractionActivity[]).find(activity =>
     activity !== 'prepare' && LOCATIONS[activity][0] === objectId && LOCATIONS[activity][1] === slotId);
 }
 
-export function hygieneResource(activity: HygieneActivity) {
+export function interactionResource(activity: InteractionActivity) {
   const [object] = LOCATIONS[activity];
   if (object === 'fridge') return SIMS_KITCHEN_RESOURCE;
   return getSmartObject(object)?.exclusiveGroup ?? object;
 }
 
-export function hygieneTarget(activity: HygieneActivity) {
+export function interactionTarget(activity: InteractionActivity) {
   const [id, slotId] = LOCATIONS[activity];
   const object = getSmartObject(id);
-  const kitchenLabels: Partial<Record<HygieneActivity, string>> = {
+  const kitchenLabels: Partial<Record<InteractionActivity, string>> = {
     cleanSink: 'Évier', dishes: 'Évier', prepare: 'Plan de travail', cleanCounter: 'Plan de travail', oven: 'Four',
   };
   return { id, slotId, label: kitchenLabels[activity] ?? object?.name ?? id };
 }
 
-export const HYGIENE_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
+export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
-export function hygieneRoute(activity: HygieneActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
+export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
   const [object, slot] = LOCATIONS[activity];
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
@@ -146,15 +146,15 @@ const APPLIANCES = {
 type ApplianceAnimation = keyof typeof APPLIANCES;
 export const FRIDGE_PICKUP_TIME = Math.max(0.6, FRIDGE_DOOR_DURATION);
 
-export function createHygienePlayback(mixer: AnimationMixer, clips: AnimationClip[]) {
+export function createInteractionPlayback(mixer: AnimationMixer, clips: AnimationClip[]) {
   const getClip = (name: string) => {
     const clip = clips.find(clip => clip.name === name);
-    if (!clip) throw new Error(`Animation d’hygiène auRig introuvable : ${name}`);
+    if (!clip) throw new Error(`Animation d’interaction auRig introuvable : ${name}`);
     return clip;
   };
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
-      : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as HygieneStatus,
+      : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as InteractionStatus,
     actions: (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => {
       const action = mixer.clipAction(getClip(clip));
       if (name !== 'toilet') {

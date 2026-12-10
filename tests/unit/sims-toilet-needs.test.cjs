@@ -31,7 +31,7 @@ const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../simulationTime': simulationTime,
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
-  './simsaHygiene': {},
+  './simsInteractions': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsHousehold': require(root + 'simsHousehold.ts'),
   './simsToilet': simsToilet,
@@ -56,7 +56,7 @@ it('fait évoluer les besoins et le délai des toilettes de la même façon à �
   }
 });
 
-const { hygieneRoute } = load('src/features/scene/character/simsaHygiene.ts', {
+const { interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
   three: require('three'),
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([['wc', { owner: 'toilet' }]]) },
@@ -137,7 +137,7 @@ it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à 
 
   // Uriner : bowelDueIn pas encore écoulé -> 0,175 s et ne réinitialise pas le compteur de selle
   const actor = 'simsa';
-  const urineRoute = hygieneRoute('toilet', actor, true);
+  const urineRoute = interactionRoute('toilet', actor, true);
   const urineUse = urineRoute.find(step => step.type === 'USE_OBJECT' && step.slotId === 'use');
   assert.equal(urineUse.duration, TOILET_URINATION_DURATION);
   assert.equal(isBowelDue(actor), false);
@@ -149,7 +149,7 @@ it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à 
   assert.equal(isBowelDue(actor), true);
   assert.ok(needs.toilet >= TOILET_NEED_THRESHOLD);
 
-  const bowelRoute = hygieneRoute('toilet', actor, true);
+  const bowelRoute = interactionRoute('toilet', actor, true);
   const bowelUse = bowelRoute.find(step => step.type === 'USE_OBJECT' && step.slotId === 'use');
   assert.ok(bowelUse.duration >= TOILET_BOWEL_MIN_DURATION && bowelUse.duration <= TOILET_BOWEL_MAX_DURATION);
 

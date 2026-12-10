@@ -3,7 +3,7 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { SIMS_TABLE_IDS, SIMS_TABLES, type SimsTableId } from '../simsDining';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
-import { FRIDGE_PICKUP_TIME, hygieneResource, hygieneRoute, hygieneTarget, type HygieneActivity } from './simsaHygiene';
+import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import type { AnimationAction } from 'three';
 import type { MealProps } from './SimsaMealProps';
@@ -50,7 +50,7 @@ export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | '
 }
 
 export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: StudioSimId, step: MealStep, meal: MealProgress) {
-  if (step !== 'eat') return queue.take(actor, hygieneResource(step), () => hygieneRoute(step, actor, false, step === 'oven'), true, hygieneTarget(step));
+  if (step !== 'eat') return queue.take(actor, interactionResource(step), () => interactionRoute(step, actor, false, step === 'oven'), true, interactionTarget(step));
   const preferred = preferredTableSeat(actor);
   const other = preferred === 'south' ? 'north' : 'south';
   const reserve = (table: SimsTableId, seat: TableSeat, wait: boolean) => queue.take(actor, `${table}:${seat}`,
@@ -221,7 +221,7 @@ export function satisfyNeeds(needs: Needs, clip: string, actor?: string) {
   if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = 0;
 }
 
-const ACTIVITY_NEED: Partial<Record<HygieneActivity | 'sleep' | 'chair' | 'social', Need>> = {
+const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social', Need>> = {
   bath: 'hygiene', shower: 'hygiene', teeth: 'hygiene', toilet: 'toilet', lounge: 'rest',
   sleep: 'rest', chair: 'rest', social: 'company',
 };

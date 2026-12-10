@@ -7,7 +7,7 @@ import { buildSmartObjectInstructionSequence, getSmartObject } from '../ai/smart
 import { isSimsTable, SIMS_TABLES } from '../simsDining';
 import type { SimsSmartObjectTarget } from './simsaCommands';
 import type { DomesticPlan } from './simsaDomestic';
-import { hygieneActivityForSlot, hygieneResource, hygieneRoute, hygieneTarget } from './simsaHygiene';
+import { interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget } from './simsInteractions';
 import { tableRoute, type TableSeat } from './simsaLife';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { StudioSimId } from './simsProfiles';
@@ -33,17 +33,17 @@ export function resolveSmartObjectCommand(params: {
   const { actor, target, hasShower, furnitureQueue, position, graph, cupPlan, sleepPlan, domesticRoute } = params;
   const { objectId, slotId } = target;
 
-  const hygieneActivity = hygieneActivityForSlot(objectId, slotId);
-  if (hygieneActivity) {
-    if (hygieneActivity === 'shower' && !hasShower) {
+  const interactionActivity = interactionActivityForSlot(objectId, slotId);
+  if (interactionActivity) {
+    if (interactionActivity === 'shower' && !hasShower) {
       return { kind: 'wait', reason: 'La cabine de douche doit être visible' };
     }
     const route = furnitureQueue.take(
       actor,
-      hygieneResource(hygieneActivity),
-      () => hygieneRoute(hygieneActivity, actor, hasShower),
+      interactionResource(interactionActivity),
+      () => interactionRoute(interactionActivity, actor, hasShower),
       true,
-      hygieneTarget(hygieneActivity),
+      interactionTarget(interactionActivity),
     );
     return route.length ? { kind: 'route', route } : { kind: 'wait', reason: 'Attend une place libre' };
   }

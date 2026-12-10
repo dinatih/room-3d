@@ -1,7 +1,7 @@
 import type { createAgentController } from '../ai/agentController';
 import type { AppLogObjectRef } from '../../ui/AppConsole';
 import type { DomesticStatus } from './simsaDomestic';
-import type { HygieneStatus } from './simsaHygiene';
+import type { InteractionStatus } from './simsInteractions';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import type { SimsDuoScene } from './simsDuoScenes';
 import { isSimsExercise, isSimsMassage } from './simsaCommands';
@@ -10,7 +10,7 @@ import { isSimsTable, SIMS_TABLE, SIMS_TABLES } from '../simsDining';
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging' | 'comfortHug' | 'groupHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
   | 'mutualMassage' | 'hairStyling' | 'danceTogether'
-  | 'socialTalk' | 'socialListen' | DomesticStatus | HygieneStatus;
+  | 'socialTalk' | 'socialListen' | DomesticStatus | InteractionStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
 export type SimsNextActivity = { label: string; tentative?: boolean };
 export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean; next?: SimsNextActivity };
