@@ -180,14 +180,12 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       const yaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y - Math.PI / 2;
       // The entrance is on local -X. In double-bed layout use the outside edge of each half.
       const preferredYaw = (double ? side === 'east' : side === 'west') ? yaw + Math.PI : yaw;
-      for (const bedYaw of double ? [preferredYaw] : [preferredYaw, preferredYaw + Math.PI]) {
-        const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
-        const plan: SleepPlan = {
-          kind: 'sleep', objectId, slotId: slot.slotId, surface, bedYaw,
-          position: [origin.x, getWalkableGroundY(origin.x, origin.z), origin.z], yaw: bedYaw + standingYaw,
-        };
-        if (placeAvailable(plan, actor, start, graph)) return plan;
-      }
+      const origin = standingOffset.clone().applyAxisAngle(up, preferredYaw).add(surfacePosition);
+      const plan: SleepPlan = {
+        kind: 'sleep', objectId, slotId: slot.slotId, surface, bedYaw: preferredYaw,
+        position: [origin.x, getWalkableGroundY(origin.x, origin.z), origin.z], yaw: preferredYaw + standingYaw,
+      };
+      if (placeAvailable(plan, actor, start, graph)) return plan;
     }
   };
 
