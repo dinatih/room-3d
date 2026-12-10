@@ -13,7 +13,7 @@ const WORKTOP_TOOL_CLEARANCE = 2;
 
 type Inspect = (source: Vector3 | null, target: Vector3) => void;
 
-export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3D, model: string) {
+export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3D, model: string, minFootY = 0) {
   function bone(name: string) {
     const node = rig.getObjectByName(name);
     if (!node) throw new Error(`Repère de contact auRig introuvable : ${name}`);
@@ -108,7 +108,7 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
           body.position.add(applied);
           for (const foot of feet) {
             sample(foot);
-            if (point.y < 0) reach(foot, goal.copy(point).setY(0), Math.min(seated, animationWeight));
+            if (point.y < minFootY) reach(foot, goal.copy(point).setY(minFootY), Math.min(seated, animationWeight));
           }
         }
       }
