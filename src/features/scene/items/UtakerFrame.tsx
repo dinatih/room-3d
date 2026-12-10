@@ -106,6 +106,27 @@ export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explici
     ? (hasTopper ? 20 : 16)
     : (hasTopper ? 17 : 14);
 
+  const bedBones = useMemo(() => {
+    if (!sleepSurface) return null;
+    const root = new THREE.Bone();
+    root.name = `${sleepSurface}Root`;
+    const slot = new THREE.Bone();
+    slot.name = sleepSurface;
+    const standing = new THREE.Bone();
+    standing.name = `${sleepSurface}Standing`;
+    standing.position.set(-80.58, 0, -35);
+    root.add(slot);
+    slot.add(standing);
+    return { root, slot, standing };
+  }, [sleepSurface]);
+
+  useLayoutEffect(() => {
+    if (!bedBones) return;
+    bedBones.slot.position.set(hasTopper ? 22 : -22, topY, 0);
+    bedBones.slot.rotation.set(0, hasTopper ? Math.PI / 2 : -Math.PI / 2, 0);
+    bedBones.standing.position.y = -topY;
+  }, [bedBones, hasTopper, topY]);
+
   return (
     <group ref={groupRef}>
       <Cadre glbPath={glbPath} />
@@ -114,7 +135,7 @@ export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explici
       </group>
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} zOffset={isUpper ? -26 : 26} />
-      {sleepSurface && <group name={sleepSurface} position={[hasTopper ? 22 : -22, topY, 0]} />}
+      {bedBones && <primitive object={bedBones.root} />}
     </group>
   );
 }

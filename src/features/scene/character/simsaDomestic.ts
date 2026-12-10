@@ -177,13 +177,11 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
         : slots?.filter(slot => slot.slotId.startsWith('lie-down') && slot.offset)
           .sort((a, b) => Math.abs(a.offset![0] - surfacePosition.x) - Math.abs(b.offset![0] - surfacePosition.x))[0];
       if (!slot) continue;
-      const yaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y - Math.PI / 2;
-      // The entrance is on local -X. In double-bed layout use the outside edge of each half.
-      const preferredYaw = (double ? side === 'east' : side === 'west') ? yaw + Math.PI : yaw;
-      const origin = standingOffset.clone().applyAxisAngle(up, preferredYaw).add(surfacePosition);
+      const bedYaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y;
+      const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
       const plan: SleepPlan = {
-        kind: 'sleep', objectId, slotId: slot.slotId, surface, bedYaw: preferredYaw,
-        position: [origin.x, getWalkableGroundY(origin.x, origin.z), origin.z], yaw: preferredYaw + standingYaw,
+        kind: 'sleep', objectId, slotId: slot.slotId, surface, bedYaw,
+        position: [origin.x, getWalkableGroundY(origin.x, origin.z), origin.z], yaw: bedYaw + standingYaw,
       };
       if (placeAvailable(plan, actor, start, graph)) return plan;
     }
