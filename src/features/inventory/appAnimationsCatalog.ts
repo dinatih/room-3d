@@ -140,8 +140,8 @@ for (const clip of SIMS4_HOUSEHOLD.computer) {
   const short = clip.replace(/^a2o_computerStand_/, '').replace(/_x$/, '').replace(/_/g, ' ');
   HOUSEHOLD_CLIP_META[clip] = {
     label: `Ordinateur debout — ${short}`,
-    category: 'seating_sleep',
-    usage: 'Simsa / Foyer · Bureau Bollsidan 2',
+    category: 'computer',
+    usage: 'Bureau Bollsidan 2 · Ordinateur debout',
   };
 }
 
@@ -162,6 +162,7 @@ export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string
   { id: 'bathroom', label: 'Salle de bain & Hygiène' },
   { id: 'lounge', label: 'Salon & Jardin' },
   { id: 'seating_sleep', label: 'Assises & Sommeil' },
+  { id: 'computer', label: 'Bureau & Ordinateur' },
   { id: 'social', label: 'Social & Duo' },
   { id: 'exercise', label: 'Exercice & Danse' },
 ];
