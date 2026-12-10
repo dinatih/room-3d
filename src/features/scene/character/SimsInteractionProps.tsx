@@ -27,7 +27,14 @@ const vessels = LOUNGE_DRINK_SEQUENCES.map(drink => {
   return { ...drink, profile: profile.map(([x, y]) => new Vector2(x * radius, y * height)) };
 });
 
-export function SimsInteractionProps({ rig, actorId, meal }: { rig: Object3D; actorId: string; meal: RefObject<MealProps> }) {
+export type InteractionPose = { x: number; y: number; z: number; yaw: number; anim?: string };
+
+export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
+  rig: Object3D;
+  actorId: string;
+  meal: RefObject<MealProps>;
+  poseRef?: RefObject<InteractionPose | undefined>;
+}) {
   const grip = useMemo(() => {
     const bone = rig.getObjectByName('b__L_Stigmata');
     if (!bone) throw new Error('Repère de prise auRig introuvable');
@@ -46,7 +53,7 @@ export function SimsInteractionProps({ rig, actorId, meal }: { rig: Object3D; ac
   const brushLength = useRef(0);
   const plate = useRef<Group>(null!);
   useFrame(() => {
-    const pose = cameraState.positions[actorId];
+    const pose = poseRef?.current ?? cameraState.positions[actorId];
     const animation = pose?.anim;
     prepBoard.current.visible = animation === SIMS4_HOUSEHOLD.prepare[0];
     if (pose && prepBoard.current.visible) {

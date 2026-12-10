@@ -64,9 +64,9 @@ export const navigationDebug = new Map<string, { path: Point[]; target: Point; e
 
 export function furnitureClearance(_profile: AgentProfile): number { return NAVIGATION_RADIUS_CM; }
 
-/** Cast forward along +local Z (rotY) from origin to exit the owner's registered obstacle footprint plus clearance. */
-export function frontObstacleApproach(
-  owner: string,
+/** Cast forward along +local Z (rotY) from origin to exit the given polygons plus clearance. */
+export function polygonFrontApproach(
+  polygons: Iterable<Polygon>,
   origin: { x: number; z: number },
   rotY: number,
   clearance = 28,
@@ -74,9 +74,7 @@ export function frontObstacleApproach(
   const dx = Math.sin(rotY);
   const dz = Math.cos(rotY);
   let maxT = -1;
-  for (const obstacle of furnitureObstacles.values()) {
-    if (obstacle.owner !== owner) continue;
-    const poly = obstacle.polygon;
+  for (const poly of polygons) {
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i];
       const b = poly[(i + 1) % poly.length];
@@ -93,6 +91,20 @@ export function frontObstacleApproach(
   }
   if (maxT < 0) return undefined;
   return { x: origin.x + dx * (maxT + clearance), z: origin.z + dz * (maxT + clearance) };
+}
+
+/** Cast forward along +local Z (rotY) from origin to exit the owner's registered obstacle footprint plus clearance. */
+export function frontObstacleApproach(
+  owner: string,
+  origin: { x: number; z: number },
+  rotY: number,
+  clearance = 28,
+): { x: number; z: number } | undefined {
+  const polygons: Polygon[] = [];
+  for (const obstacle of furnitureObstacles.values()) {
+    if (obstacle.owner === owner) polygons.push(obstacle.polygon);
+  }
+  return polygonFrontApproach(polygons, origin, rotY, clearance);
 }
 
 /** Pick the closest clear lateral entry (±90° from facingRotY) exiting the owner's obstacle polygon. */

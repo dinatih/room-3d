@@ -1,0 +1,410 @@
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Line, useGLTF } from '@react-three/drei';
+import { AnimationMixer, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { NavigationEnabledContext } from '@features/scene/ai/navigation/NavigationContext';
+import { computeRotYStep } from '@features/scene/ai/agent/agentAvoidance';
+import { Character } from '@features/scene/character/Character';
+import { CharacterRuntimeProvider } from '@features/scene/character/CharacterRuntimeProvider';
+import { GroundPoint } from '@features/scene/character/GroundPoint';
+import { SimsInteractionProps, type InteractionPose } from '@features/scene/character/SimsInteractionProps';
+import type { MealProps } from '@features/scene/character/SimsaMealProps';
+import { bindStudioSkinToAurig, createAurigPoseBinder } from '@features/scene/character/bindStudioSkinToAurig';
+import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
+import { getStudioCharacterProps } from '@features/scene/character/sims4AurigRuntime';
+import { bindSimsPostureActions, createSimsPostureClips } from '@features/scene/character/simsActorPostures';
+import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight } from '@features/scene/character/simsFurnitureContacts';
+import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
+import { applySeatOffset } from '@features/scene/character/simsSeating';
+import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
+import { findCharacter } from '@features/scene/characterConfig';
+import { normalizeNonLaraCharacterMaterials } from '@features/scene/characterParts';
+import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
+import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
+import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_SCALE } from '@features/sims4-comparison/sims4Lara';
+import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
+import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
+import { normalizeAngle, type PreviewSimPlan } from './smartObjectPreviewSim';
+
+export type PreviewSimActorId = 'simsa' | 'lara-sim' | 'sims-native' | 'sims-mannequin';
+
+export const PREVIEW_SIM_ACTORS: ReadonlyArray<{ id: PreviewSimActorId; label: string }> = [
+  { id: 'simsa', label: 'Simsa (auRig)' },
+  { id: 'lara-sim', label: 'Lara Sim' },
+  { id: 'sims-native', label: 'Lara Native' },
+  { id: 'sims-mannequin', label: 'Mannequin' },
+];
+
+export type PreviewSimPhase = 'walking' | 'turning' | 'entering' | 'using' | 'exiting' | 'done';
+
+export interface PreviewSimStatus {
+  phase: PreviewSimPhase;
+  clip: string;
+  spawnDistanceCm: number;
+}
+
+const BLEND_SECONDS = 0.15;
+const TURN_SPEED = 7;
+const MIN_USE_SECONDS = 2.6;
+const DONE_LOOP_DELAY = 0.9;
+const LOUNGE_ACTIVITIES = [
+  SIMS4_HOUSEHOLD.lounge[0],
+  SIMS4_HOUSEHOLD.relax[0],
+  SIMS4_HOUSEHOLD.nap[0],
+  SIMS4_HOUSEHOLD.sunbathe[0],
+  SIMS4_HOUSEHOLD.sunbatheLegUp[0],
+  ...LOUNGE_DRINK_SEQUENCES.map(drink => drink.clips[0]),
+];
+
+function pickRandomLoungeClip() {
+  return LOUNGE_ACTIVITIES[Math.floor(Math.random() * LOUNGE_ACTIVITIES.length)];
+}
+
+function ringPoints(poly: readonly { x: number; z: number }[], y: number): [number, number, number][] {
+  if (!poly.length) return [];
+  return [...poly, poly[0]].map(p => [p.x, y, p.z]);
+}
+
+export function SmartObjectPreviewActor({
+  actorId,
+  plan,
+  runKey,
+  paused,
+  loop,
+  showDebug,
+  onStatus,
+  onLoopReplay,
+}: {
+  actorId: PreviewSimActorId;
+  plan: PreviewSimPlan;
+  runKey: number;
+  paused: boolean;
+  loop: boolean;
+  showDebug: boolean;
+  onStatus?: (status: PreviewSimStatus) => void;
+  onLoopReplay?: () => void;
+}) {
+  const isLaraSim = actorId === 'lara-sim';
+  const usesNativeSkin = actorId === 'sims-native';
+  const usesMannequinSkin = actorId === 'sims-mannequin';
+  const sourceModel = useMemo(() => findCharacter(usesMannequinSkin ? 'mannequin' : 'native')!, [usesMannequinSkin]);
+  const scale = isLaraSim ? SIMS4_LARA_SCALE : 100;
+  const walkClipName = actorId === 'simsa' ? 'walk_female' : 'walk_default';
+
+  const { scene: template } = useGLTFClone(isLaraSim ? SIMS4_LARA_GLB_PATH : SIMS4_REAL_SIM_GLB_PATH);
+  const { scene: mannequinTemplate } = useGLTFClone(`/${findCharacter('mannequin')!.path}`, usesMannequinSkin);
+  const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
+  const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
+  const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
+
+  const bodyRef = useRef<Group>(null!);
+  const poseRef = useRef<InteractionPose | undefined>(undefined);
+  const emptyMealProps = useRef<MealProps>({});
+  const skinPoseRef = useRef<(() => void) | null>(null);
+  const invalidate = useThree(state => state.invalidate);
+
+  const { driver, supportRig, staticPose, bindPreviewRig } = useMemo(() => {
+    const driver = clone(template) as Group;
+    let staticPose: ReturnType<typeof bindStudioSkinToAurig> | null = null;
+    let bindPreviewRig: ReturnType<typeof createAurigPoseBinder> | null = null;
+
+    if (usesNativeSkin) {
+      const meshes: Mesh[] = [];
+      driver.traverse(node => { if ((node as Mesh).isMesh) meshes.push(node as Mesh); });
+      for (const mesh of meshes) mesh.removeFromParent();
+      bindPreviewRig = createAurigPoseBinder(driver);
+    } else if (usesMannequinSkin) {
+      const meshes: Mesh[] = [];
+      driver.traverse(node => { if ((node as Mesh).isMesh) meshes.push(node as Mesh); });
+      for (const mesh of meshes) mesh.removeFromParent();
+      const visibleSkin = clone(mannequinTemplate) as Group;
+      normalizeNonLaraCharacterMaterials(visibleSkin, 'mannequin');
+      staticPose = bindStudioSkinToAurig(visibleSkin, driver, false, sourceModel.height / 100, false);
+    }
+    driver.scale.setScalar(scale);
+    driver.updateMatrixWorld(true);
+    const supportRig = clone(template) as Group;
+    supportRig.scale.setScalar(scale);
+    supportRig.updateMatrixWorld(true);
+    return { driver, supportRig, staticPose, bindPreviewRig };
+  }, [template, mannequinTemplate, usesNativeSkin, usesMannequinSkin, sourceModel.height, scale]);
+
+  const registerSkin = useCallback((rig: Object3D | null) => {
+    skinPoseRef.current = rig && bindPreviewRig ? bindPreviewRig(rig) : null;
+    skinPoseRef.current?.();
+    invalidate();
+  }, [bindPreviewRig, invalidate]);
+
+  const tickRef = useRef<((delta: number) => void) | null>(null);
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const walkClip = animations.find(clip => clip.name === walkClipName);
+    const idleClip = animations.find(clip => clip.name === 'idle_standing');
+    if (!walkClip || !idleClip) throw new Error(`Clips de locomotion auRig introuvables (${walkClipName})`);
+
+    const mixer = new AnimationMixer(driver);
+    const walk = mixer.clipAction(walkClip);
+    const idle = mixer.clipAction(idleClip).play();
+    const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
+    const postureClips = createSimsPostureClips(interactions, chairAssets, driver);
+    const postureActions = bindSimsPostureActions(mixer, driver, idleClip, postureClips);
+    const speed = measureWalkCycleSpeed(walkClip, supportRig);
+
+    const entryClip = plan.slot.isLounge ? postureClips.loungeSitClip : postureClips.sitClip;
+    const exitClip = plan.slot.isLounge ? postureClips.loungeRiseClip : postureClips.riseClip;
+    const entryAction = plan.slot.isLounge ? postureActions.loungeSit : postureActions.sit;
+    const exitAction = plan.slot.isLounge ? postureActions.loungeRise : postureActions.rise;
+    const entryCurve = postureMotionCurve(entryClip);
+    const exitCurve = postureMotionCurve(exitClip);
+    const uprightRise = SOFA_CUSHION_TOP - CHAIR_SEAT_HEIGHT * scale / 100;
+
+    let active: AnimationAction = idle;
+    const switchTo = (next: AnimationAction) => {
+      if (active === next) return;
+      next.reset().play();
+      active.crossFadeTo(next, BLEND_SECONDS, false);
+      active = next;
+    };
+
+    let phase: PreviewSimPhase = 'walking';
+    let waypointIndex = Math.min(1, plan.path.length - 1);
+    let posX = plan.spawn.x;
+    let posZ = plan.spawn.z;
+    let rotY = plan.spawnYaw;
+    let phaseTime = 0;
+    let loungeClip = pickRandomLoungeClip();
+    let reportedKey = '';
+
+    const report = (clipName: string) => {
+      const key = `${phase}:${clipName}`;
+      if (key === reportedKey) return;
+      reportedKey = key;
+      onStatus?.({ phase, clip: clipName, spawnDistanceCm: plan.spawnDistanceCm });
+    };
+
+    body.position.set(posX, 0, posZ);
+    body.rotation.set(0, rotY, 0);
+    applySeatOffset(driver, undefined, rotY);
+    report(idleClip.name);
+
+    tickRef.current = (delta) => {
+      const dt = Math.min(delta, 0.05);
+      let seatOffset: { x: number; z: number } | undefined;
+      let y = 0;
+      let yaw = rotY;
+      let moved = 0;
+
+      if (phase === 'walking') {
+        const target = plan.path[waypointIndex] ?? plan.slot.approach;
+        const dx = target.x - posX;
+        const dz = target.z - posZ;
+        const rem = Math.hypot(dx, dz);
+        if (rem <= 0.5) {
+          if (waypointIndex + 1 < plan.path.length) {
+            waypointIndex++;
+          } else {
+            posX = plan.slot.approach.x;
+            posZ = plan.slot.approach.z;
+            phase = 'turning';
+            switchTo(idle);
+          }
+        } else {
+          const heading = Math.atan2(dx, dz);
+          rotY = computeRotYStep(rotY, heading, TURN_SPEED, dt);
+          const step = Math.min(rem, speed * dt);
+          posX += (dx / rem) * step;
+          posZ += (dz / rem) * step;
+          moved = step;
+          switchTo(walk);
+        }
+        walk.setEffectiveTimeScale(walkTimeScale(moved, dt, speed));
+        mixer.update(dt);
+        yaw = rotY;
+      } else if (phase === 'turning') {
+        rotY = computeRotYStep(rotY, plan.slot.localRotY, TURN_SPEED, dt);
+        switchTo(idle);
+        mixer.update(dt);
+        yaw = rotY;
+        if (Math.abs(normalizeAngle(plan.slot.localRotY - rotY)) <= 0.04) {
+          rotY = plan.slot.localRotY;
+          yaw = rotY;
+          if (plan.slot.hasEntryExit) {
+            phase = 'entering';
+            switchTo(entryAction);
+          } else {
+            phase = 'using';
+            phaseTime = 0;
+            loungeClip = SIMS4_HOUSEHOLD.relax[0];
+            switchTo(postureActions.seated);
+          }
+        }
+      } else if (phase === 'entering') {
+        switchTo(entryAction);
+        mixer.update(dt);
+        const duration = Math.max(1e-4, entryAction.getClip().duration);
+        const progress = Math.min(1, entryAction.time / duration);
+        const alpha = entryCurve ? entryCurve(progress) : progress;
+        const [sx, , sz] = plan.slot.localOffset;
+        seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
+        if (plan.slot.isLounge) {
+          const w = loungeWeight(entryAction, true, false, false);
+          y = w * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
+          yaw = rotY + w * LOUNGE_YAW_OFFSET;
+        } else {
+          const w = loungeWeight(entryAction, true, false, false);
+          y = uprightRise * w;
+        }
+        if (entryAction.time >= duration) {
+          phase = 'using';
+          phaseTime = 0;
+          loungeClip = pickRandomLoungeClip();
+        }
+      } else if (phase === 'using') {
+        phaseTime += dt;
+        const [sx, sy, sz] = plan.slot.localOffset;
+        seatOffset = { x: sx - posX, z: sz - posZ };
+        if (plan.slot.isLounge) {
+          const frame = interactions.sample(loungeClip);
+          if (frame) switchTo(frame.action);
+          mixer.update(dt);
+          y = SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale;
+          yaw = rotY + LOUNGE_YAW_OFFSET;
+          const clipDuration = active.getClip().duration;
+          if (frame?.final && active.time >= clipDuration && phaseTime >= MIN_USE_SECONDS) {
+            phase = 'exiting';
+            switchTo(exitAction);
+          }
+        } else if (plan.slot.isLieDown) {
+          switchTo(postureActions.seated);
+          mixer.update(dt);
+          y = sy > 1 ? sy - CHAIR_SEAT_HEIGHT * scale / 100 : uprightRise;
+          if (phaseTime >= MIN_USE_SECONDS) {
+            phase = 'done';
+            phaseTime = 0;
+            switchTo(idle);
+          }
+        } else {
+          switchTo(postureActions.seated);
+          mixer.update(dt);
+          y = uprightRise;
+          if (phaseTime >= MIN_USE_SECONDS) {
+            phase = 'exiting';
+            switchTo(exitAction);
+          }
+        }
+      } else if (phase === 'exiting') {
+        switchTo(exitAction);
+        mixer.update(dt);
+        const duration = Math.max(1e-4, exitAction.getClip().duration);
+        const progress = Math.min(1, exitAction.time / duration);
+        const alpha = 1 - (exitCurve ? exitCurve(progress) : progress);
+        const [sx, , sz] = plan.slot.localOffset;
+        seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
+        if (plan.slot.isLounge) {
+          const w = loungeWeight(exitAction, false, true, false);
+          y = w * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
+          yaw = rotY + w * LOUNGE_YAW_OFFSET;
+        } else {
+          const w = loungeWeight(exitAction, false, true, false);
+          y = uprightRise * w;
+        }
+        if (exitAction.time >= duration) {
+          phase = 'done';
+          phaseTime = 0;
+          seatOffset = undefined;
+          y = 0;
+          yaw = rotY;
+          switchTo(idle);
+        }
+      } else {
+        phaseTime += dt;
+        switchTo(idle);
+        mixer.update(dt);
+        if (loop && phaseTime >= DONE_LOOP_DELAY) {
+          onLoopReplay?.();
+        }
+      }
+
+      body.position.set(posX, y, posZ);
+      body.rotation.set(0, yaw, 0);
+      applySeatOffset(driver, seatOffset, yaw);
+      staticPose?.update();
+      skinPoseRef.current?.();
+      const clipName = active.getClip().name;
+      poseRef.current = {
+        x: posX + (seatOffset?.x ?? 0),
+        y,
+        z: posZ + (seatOffset?.z ?? 0),
+        yaw,
+        anim: clipName,
+      };
+      report(clipName);
+    };
+
+    return () => {
+      tickRef.current = null;
+      poseRef.current = undefined;
+      mixer.stopAllAction();
+      mixer.uncacheRoot(driver);
+    };
+  }, [animations, chairAssets, interactionAssets, driver, supportRig, staticPose, walkClipName, scale, plan, runKey, loop, onStatus, onLoopReplay]);
+
+  useFrame((_, delta) => {
+    if (paused) return;
+    tickRef.current?.(delta);
+  });
+
+  const obstaclePoints = useMemo(() => ringPoints(plan.obstaclePoly, 0.4), [plan.obstaclePoly]);
+  const inflatedPoints = useMemo(() => ringPoints(plan.inflatedPoly, 0.4), [plan.inflatedPoly]);
+  const pathPoints = useMemo(() => plan.path.map(p => [p.x, 0.8, p.z] as [number, number, number]), [plan.path]);
+
+  return (
+    <group>
+      {showDebug && (
+        <group>
+          {obstaclePoints.length > 1 && <Line points={obstaclePoints} color="#f59e0b" lineWidth={1.5} />}
+          {inflatedPoints.length > 1 && <Line points={inflatedPoints} color="#06b6d4" lineWidth={1.5} dashed dashSize={6} gapSize={4} />}
+          {pathPoints.length > 1 && <Line points={pathPoints} color="#10b981" lineWidth={2} />}
+          <mesh position={[plan.spawn.x, 0.6, plan.spawn.z]} rotation-x={-Math.PI / 2}>
+            <ringGeometry args={[4, 6, 20]} />
+            <meshBasicMaterial color="#8b5cf6" />
+          </mesh>
+          <mesh position={[plan.slot.approach.x, 0.6, plan.slot.approach.z]} rotation-x={-Math.PI / 2}>
+            <ringGeometry args={[4, 6, 20]} />
+            <meshBasicMaterial color="#22c55e" />
+          </mesh>
+          <mesh position={[plan.slot.localOffset[0], 0.8, plan.slot.localOffset[2]]} rotation-x={-Math.PI / 2}>
+            <circleGeometry args={[4, 20]} />
+            <meshBasicMaterial color="#ef4444" />
+          </mesh>
+        </group>
+      )}
+      <SimsInteractionProps rig={driver} actorId="preview-sim" meal={emptyMealProps} poseRef={poseRef} />
+      <group ref={bodyRef} dispose={null}>
+        <primitive object={driver}>
+          {usesNativeSkin && (
+            <group scale={0.01}>
+              <Suspense fallback={null}>
+                <NavigationEnabledContext.Provider value={false}>
+                  <CharacterRuntimeProvider isPreview>
+                    <Character
+                      key={sourceModel.id}
+                      {...getStudioCharacterProps(sourceModel)}
+                      instanceId={`preview-sim-${actorId}`}
+                      previewRig={registerSkin}
+                    />
+                  </CharacterRuntimeProvider>
+                </NavigationEnabledContext.Provider>
+              </Suspense>
+            </group>
+          )}
+        </primitive>
+        <GroundPoint color="#0058a3" hipsBone={driver.getObjectByName('b__Pelvis__') ?? null} />
+      </group>
+    </group>
+  );
+}

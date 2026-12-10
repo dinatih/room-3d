@@ -32,6 +32,8 @@ import { SkySphere } from '@features/scene/SkySphere';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import { WigFitPanel } from './WigFitPanel';
 import { AnimFrameController } from './AnimFrameController';
+import { buildPreviewSimPlan, getPreviewSmartObject } from './smartObjectPreviewSim';
+import { PREVIEW_SIM_ACTORS, SmartObjectPreviewActor, type PreviewSimActorId, type PreviewSimStatus } from './SmartObjectPreviewActor';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
 import { DevToolsCollector } from '@features/scene/DevToolsCollector';
@@ -221,7 +223,7 @@ function PreviewEnvironment({ showGrid, neutralLighting }: { showGrid: boolean; 
   return neutralLighting ? null : <SkySphere envOnly={showGrid} showSpaceBackdrop={false} />;
 }
 
-function CenteredItem({ Component, actionState, item, grounded = false, preserveOrigin = false, showDims = false, wireframe = false, glbPath, onTargetChange, onBoundsChange, onStats }: { Component?: any; actionState: Record<string, any>; item: PreviewTarget; grounded?: boolean; preserveOrigin?: boolean; showDims?: boolean; wireframe?: boolean; glbPath?: string; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (radius: number) => void; onStats?: (s: GlbDebugStats) => void; }) {
+function CenteredItem({ Component, actionState, item, grounded = false, preserveOrigin = false, showDims = false, wireframe = false, glbPath, onTargetChange, onBoundsChange, onBoxMeasured, onStats }: { Component?: any; actionState: Record<string, any>; item: PreviewTarget; grounded?: boolean; preserveOrigin?: boolean; showDims?: boolean; wireframe?: boolean; glbPath?: string; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (radius: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; }) {
   const PreviewComponent = useMemo(() => Component ?? function GlbPreview({ onSize }: SceneItemProps) {
     return <GlbScene glbPath={glbPath!} onSize={() => onSize(new THREE.Vector3())} onStats={onStats} />;
   }, [Component, glbPath, onStats]);
@@ -328,6 +330,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
       // Center vertically in view
       outerRef.current.position.set(px, -center.y, pz);
     }
+    onBoxMeasured?.(box.clone().translate(new THREE.Vector3(px, grounded ? (preserveOrigin ? 0 : -box.min.y) : -center.y, pz)));
 
     const isWigCategory = Boolean(item && 'category' in item && (item as any).category === 'wigs');
     const sphere = box.getBoundingSphere(new THREE.Sphere());
@@ -344,7 +347,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
         onTargetChange([0, targetY, 0]);
       }
     }
-  }, [grounded, preserveOrigin, onTargetChange, onBoundsChange, onStats, glbPath, item]);
+  }, [grounded, preserveOrigin, onTargetChange, onBoundsChange, onBoxMeasured, onStats, glbPath, item]);
 
   useLayoutEffect(() => {
     lastStatsRef.current = null;
@@ -384,11 +387,11 @@ const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'black-hornet-drone', 'r
 const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
 const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
-function RegistryScene({ item, actionState, showDims, wireframe, onTargetChange, onBoundsChange, onStats }: { item: InventoryItem; actionState: Record<string, any>; showDims: boolean; wireframe: boolean; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (r: number) => void; onStats?: (s: GlbDebugStats) => void; }) {
+function RegistryScene({ item, actionState, showDims, wireframe, onTargetChange, onBoundsChange, onBoxMeasured, onStats }: { item: InventoryItem; actionState: Record<string, any>; showDims: boolean; wireframe: boolean; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (r: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; }) {
   const Component = SCENE_REGISTRY[item.id], isCharacter = item.category === 'characters' || item.category === 'animals' || (item.category === 'robots' && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id));
   return (
     <>
-      <CenteredItem Component={Component} actionState={actionState} item={item} grounded={true} preserveOrigin={isCharacter} showDims={showDims} wireframe={wireframe} glbPath={item.glbPath} onTargetChange={onTargetChange} onBoundsChange={onBoundsChange} onStats={onStats} />
+      <CenteredItem Component={Component} actionState={actionState} item={item} grounded={true} preserveOrigin={isCharacter} showDims={showDims} wireframe={wireframe} glbPath={item.glbPath} onTargetChange={onTargetChange} onBoundsChange={onBoundsChange} onBoxMeasured={onBoxMeasured} onStats={onStats} />
       {(!isCharacter || NON_HUMAN_CHARACTER_IDS.includes(item.id)) && <GroundPoint />}
     </>
   );
@@ -532,6 +535,16 @@ export function InventoryPreview({
   const [showBoneTree, setShowBoneTree] = useState<boolean>(false);
   const [simulateMotion, setSimulateMotion] = useState<boolean>(true);
   const lastSoloAnimRef = useRef<string>('idle');
+  const [simActive, setSimActive] = useState(false);
+  const [simSlotId, setSimSlotId] = useState('lounge');
+  const [simActorId, setSimActorId] = useState<PreviewSimActorId>('simsa');
+  const [simRunKey, setSimRunKey] = useState(0);
+  const [simPaused, setSimPaused] = useState(false);
+  const [simLoop, setSimLoop] = useState(true);
+  const [simShowDebug, setSimShowDebug] = useState(true);
+  const [simStatus, setSimStatus] = useState<PreviewSimStatus | null>(null);
+  const [simBox, setSimBox] = useState<THREE.Box3 | null>(null);
+  const handleLoopReplay = useCallback(() => setSimRunKey(k => k + 1), []);
 
   useEffect(() => {
     if (preserveStateOnItemChange) return;
@@ -547,6 +560,10 @@ export function InventoryPreview({
     setSelectedBoneName(null);
     setSkeletonGroups([]);
     setShowBoneTree(false);
+    setSimActive(false);
+    setSimBox(null);
+    setSimStatus(null);
+    setSimPaused(false);
     useAnimPreviewStore.getState().reset();
   }, [item?.id, preserveStateOnItemChange]);
 
@@ -620,6 +637,20 @@ export function InventoryPreview({
     : baseActionStates;
 
   const showing3D = has3D && (!hasPhotos || viewMode === '3d'), showingPhotos = hasPhotos && (!has3D || viewMode === 'photos');
+  const previewSmartObject = useMemo(() => (showing3D && item ? getPreviewSmartObject(item.id) : undefined), [showing3D, item]);
+  useEffect(() => {
+    if (previewSmartObject && !previewSmartObject.slots.some(slot => slot.slotId === simSlotId) && simSlotId !== '__random__') {
+      setSimSlotId(previewSmartObject.slots[0]?.slotId ?? 'lounge');
+    }
+  }, [previewSmartObject, simSlotId]);
+  const simPlan = useMemo(() => {
+    if (!previewSmartObject || !simActive || !simBox) return null;
+    const chosenSlot = simSlotId === '__random__'
+      ? previewSmartObject.slots[Math.floor(Math.random() * previewSmartObject.slots.length)]?.slotId ?? previewSmartObject.slots[0].slotId
+      : simSlotId;
+    return buildPreviewSimPlan(previewSmartObject, chosenSlot, simBox, Math.random);
+  }, [previewSmartObject, simActive, simBox, simSlotId, simRunKey]);
+  const effectiveBoundsRadius = simPlan ? Math.max(boundsRadius, 165) : boundsRadius;
 
   const isCharacterItem = showing3D && item && 'category' in item && ['characters', 'animals', 'robots'].includes(item.category) && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id);
   const isHumanCharacter = Boolean(isCharacterItem && !NON_HUMAN_CHARACTER_IDS.includes(item.id));
@@ -773,24 +804,39 @@ export function InventoryPreview({
             <Canvas className="inventory-preview-renderer" shadows={{ type: THREE.PCFShadowMap }} frameloop="always" events={() => ({ enabled: false } as any)} camera={{ fov: 45, near: 0.5, far: 10000, position: [70, 50, 90] }} gl={{ powerPreference: 'default', antialias: true, alpha: false, toneMapping: THREE.AgXToneMapping }} onCreated={({ scene, camera, gl }) => { camera.layers.enableAll(); scene.background = new THREE.Color('#d2d2d2'); gl.toneMapping = THREE.AgXToneMapping; }}>
               <PreviewEnvironment showGrid={showGrid || walkDebug} neutralLighting={neutralLighting} />
               <ambientLight intensity={0.7} />
-              <directionalLight position={[boundsRadius * 2, boundsRadius * 3, boundsRadius * 2]} intensity={1.0} castShadow
+              <directionalLight position={[effectiveBoundsRadius * 2, effectiveBoundsRadius * 3, effectiveBoundsRadius * 2]} intensity={1.0} castShadow
                 onUpdate={light => { light.layers.enableAll(); light.shadow.camera.layers.enableAll(); light.shadow.camera.updateProjectionMatrix(); }}
-                shadow-mapSize={[2048, 2048]} shadow-camera-left={-boundsRadius * 2} shadow-camera-right={boundsRadius * 2}
-                shadow-camera-top={boundsRadius * 2} shadow-camera-bottom={-boundsRadius * 2} shadow-camera-far={boundsRadius * 8} shadow-normalBias={0.05} />
+                shadow-mapSize={[2048, 2048]} shadow-camera-left={-effectiveBoundsRadius * 2} shadow-camera-right={effectiveBoundsRadius * 2}
+                shadow-camera-top={effectiveBoundsRadius * 2} shadow-camera-bottom={-effectiveBoundsRadius * 2} shadow-camera-far={effectiveBoundsRadius * 8} shadow-normalBias={0.05} />
               <directionalLight position={[-100, 50, -100]} intensity={0.4} color="#aabbff" />
               <mesh rotation-x={-Math.PI / 2} receiveShadow>
-                <planeGeometry args={[boundsRadius * 8, boundsRadius * 8]} />
+                <planeGeometry args={[effectiveBoundsRadius * 8, effectiveBoundsRadius * 8]} />
                 <shadowMaterial transparent opacity={0.35} depthWrite={false} />
               </mesh>
-              <PreviewCameraControls mode={previewView} target={target} boundsRadius={boundsRadius}
+              <PreviewCameraControls mode={previewView} target={target} boundsRadius={effectiveBoundsRadius}
                 autoRotate={autoRotate} onInteraction={() => setAutoRotate(false)} />
               {cameraProjection === 'ortho' &&
                 <GroundDatumLines mode={previewView} />}
               <PreviewCameraKeyboardController onResetView={handleResetPreviewView} onUserInteraction={() => setAutoRotate(false)} />
-              {walkDebug ? <WalkDebugGround /> : showGrid && <Grid infiniteGrid fadeDistance={Math.max(800, boundsRadius * 20)} cellColor="#777777" sectionColor="#444444" cellSize={10} sectionSize={50} position={[5, -0.01, 5]} />}
+              {walkDebug ? <WalkDebugGround /> : showGrid && <Grid infiniteGrid fadeDistance={Math.max(800, effectiveBoundsRadius * 20)} cellColor="#777777" sectionColor="#444444" cellSize={10} sectionSize={50} position={[5, -0.01, 5]} />}
               <OptimizedGlassContext.Provider value={optimizedGlass}>
-                <Suspense fallback={null}><RegistryScene item={item as InventoryItem} actionState={previewActionStates} showDims={showDims} wireframe={wireframe} onTargetChange={handleTargetChange} onBoundsChange={handleBoundsChange} onStats={onGlbStats} /></Suspense>
+                <Suspense fallback={null}><RegistryScene item={item as InventoryItem} actionState={previewActionStates} showDims={showDims} wireframe={wireframe} onTargetChange={handleTargetChange} onBoundsChange={handleBoundsChange} onBoxMeasured={setSimBox} onStats={onGlbStats} /></Suspense>
               </OptimizedGlassContext.Provider>
+              {simPlan && (
+                <Suspense fallback={null}>
+                  <SmartObjectPreviewActor
+                    key={simActorId}
+                    actorId={simActorId}
+                    plan={simPlan}
+                    runKey={simRunKey}
+                    paused={simPaused}
+                    loop={simLoop}
+                    showDebug={simShowDebug}
+                    onStatus={setSimStatus}
+                    onLoopReplay={handleLoopReplay}
+                  />
+                </Suspense>
+              )}
               <GlobalSkeletonHelpers
                 show={showSkeleton}
                 selectedBoneName={selectedBoneName}
@@ -950,6 +996,30 @@ export function InventoryPreview({
         >
           <i className="bi bi-rulers" aria-hidden="true" />
         </button>
+        {previewSmartObject && (
+          <button
+            type="button"
+            className={`${TOOLBAR_BUTTON_CLASS} ${simActive ? 'btn-primary' : 'btn-outline-secondary'}`}
+            onClick={() => {
+              setSimActive(prev => {
+                const next = !prev;
+                if (next) {
+                  setAutoRotate(false);
+                  setSimRunKey(k => k + 1);
+                } else {
+                  setSimStatus(null);
+                }
+                return next;
+              });
+            }}
+            title={simActive ? 'Arrêter la simulation SmartObject' : 'Simuler l’utilisation par un personnage'}
+            aria-pressed={simActive}
+            data-smartobject-sim-toggle
+          >
+            <i className="bi bi-person-walking me-1" aria-hidden="true" />
+            Simuler perso
+          </button>
+        )}
         {isWigItem && (
           <button
             type="button"
@@ -1013,6 +1083,75 @@ export function InventoryPreview({
           />
         )}
       </ViewControlBar>
+    )}
+    {showing3D && previewSmartObject && simActive && (
+      <div className="d-flex flex-wrap align-items-center gap-2 px-2 py-2 bg-body-tertiary border-bottom small">
+        <select
+          className="form-select form-select-sm w-auto"
+          aria-label="Slot SmartObject"
+          value={simSlotId}
+          onChange={e => { setSimSlotId(e.target.value); setSimRunKey(k => k + 1); }}
+        >
+          {previewSmartObject.slots.map(slot => (
+            <option key={slot.slotId} value={slot.slotId}>{slot.name}</option>
+          ))}
+          <option value="__random__">Slot aléatoire</option>
+        </select>
+        <select
+          className="form-select form-select-sm w-auto"
+          aria-label="Personnage de test"
+          value={simActorId}
+          onChange={e => { setSimActorId(e.target.value as PreviewSimActorId); setSimRunKey(k => k + 1); }}
+        >
+          {PREVIEW_SIM_ACTORS.map(actor => (
+            <option key={actor.id} value={actor.id}>{actor.label}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="btn btn-sm btn-primary"
+          onClick={() => { setSimPaused(false); setSimRunKey(k => k + 1); }}
+          data-smartobject-sim-randomize
+        >
+          🎲 Placer aléatoirement
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          onClick={() => setSimPaused(v => !v)}
+          aria-pressed={simPaused}
+        >
+          {simPaused ? '▶ Reprendre' : '⏸ Pause'}
+        </button>
+        <button
+          type="button"
+          className={`btn btn-sm ${simLoop ? 'btn-success' : 'btn-outline-secondary'}`}
+          onClick={() => setSimLoop(v => !v)}
+          aria-pressed={simLoop}
+        >
+          🔁 Boucle
+        </button>
+        <button
+          type="button"
+          className={`btn btn-sm ${simShowDebug ? 'btn-info' : 'btn-outline-secondary'}`}
+          onClick={() => setSimShowDebug(v => !v)}
+          aria-pressed={simShowDebug}
+        >
+          🧭 Repères
+        </button>
+        {simStatus && (
+          <span className="badge text-bg-dark ms-auto font-monospace">
+            {({
+              walking: `Marche (${simStatus.spawnDistanceCm} cm)`,
+              turning: 'Orientation',
+              entering: 'Installation',
+              using: 'Utilisation',
+              exiting: 'Sortie',
+              done: 'Terminé',
+            } as const)[simStatus.phase]} · {simStatus.clip}
+          </span>
+        )}
+      </div>
     )}
     {isWigItem && item && <WigFitPanel key={item.id} wigId={item.id} />}
     {item && hasPhotos && showPhotoGallery && (
