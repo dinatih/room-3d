@@ -395,7 +395,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-1',
         name: 'Place assise 1',
-        offset: [270, 0, -80],
+        offset: [264, 0, -80],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: - Math.PI / 2,
@@ -405,7 +405,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-2',
         name: 'Place assise 2',
-        offset: [270, 0, -140],
+        offset: [264, 0, -140],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: - Math.PI / 2,
@@ -415,7 +415,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'lounge',
         name: 'Se détendre au centre',
-        offset: [270, 0, -110],
+        offset: [256, 0, -110],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: -Math.PI / 2,
@@ -425,7 +425,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'lie-down',
         name: 'Allongé',
-        offset: [270, 48, -110],
+        offset: [256, 48, -110],
         rotY: 0,
         animationsRandom: 'sitting-idle-1',
         excludes: ['seat-1', 'seat-2', 'lounge'],

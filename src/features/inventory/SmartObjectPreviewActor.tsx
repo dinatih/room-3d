@@ -68,6 +68,33 @@ function ringPoints(poly: readonly { x: number; z: number }[], y: number): [numb
   return [...poly, poly[0]].map(p => [p.x, y, p.z]);
 }
 
+function MannequinPreviewSkin({
+  driver,
+  modelPath,
+  heightMetres,
+  onReady,
+}: {
+  driver: Group;
+  modelPath: string;
+  heightMetres: number;
+  onReady: (update: (() => void) | null) => void;
+}) {
+  const { scene: mannequinTemplate } = useGLTFClone(modelPath);
+  useLayoutEffect(() => {
+    const visibleSkin = clone(mannequinTemplate) as Group;
+    normalizeNonLaraCharacterMaterials(visibleSkin, 'mannequin');
+    const bound = bindStudioSkinToAurig(visibleSkin, driver, false, heightMetres, false);
+    bound.update();
+    onReady(bound.update);
+    return () => {
+      onReady(null);
+      const studioSkin = driver.getObjectByName('StudioSkin');
+      studioSkin?.removeFromParent();
+    };
+  }, [mannequinTemplate, driver, heightMetres, onReady]);
+  return null;
+}
+
 export function SmartObjectPreviewActor({
   actorId,
   plan,
@@ -90,12 +117,12 @@ export function SmartObjectPreviewActor({
   const isLaraSim = actorId === 'lara-sim';
   const usesNativeSkin = actorId === 'sims-native';
   const usesMannequinSkin = actorId === 'sims-mannequin';
+  const usesExternalSkin = usesNativeSkin || usesMannequinSkin;
   const sourceModel = useMemo(() => findCharacter(usesMannequinSkin ? 'mannequin' : 'native')!, [usesMannequinSkin]);
   const scale = isLaraSim ? SIMS4_LARA_SCALE : 100;
   const walkClipName = actorId === 'simsa' ? 'walk_female' : 'walk_default';
 
   const { scene: template } = useGLTFClone(isLaraSim ? SIMS4_LARA_GLB_PATH : SIMS4_REAL_SIM_GLB_PATH);
-  const { scene: mannequinTemplate } = useGLTFClone(`/${findCharacter('mannequin')!.path}`, usesMannequinSkin);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
@@ -106,37 +133,36 @@ export function SmartObjectPreviewActor({
   const skinPoseRef = useRef<(() => void) | null>(null);
   const invalidate = useThree(state => state.invalidate);
 
-  const { driver, supportRig, staticPose, bindPreviewRig } = useMemo(() => {
+  const { driver, supportRig, bindPreviewRig } = useMemo(() => {
     const driver = clone(template) as Group;
-    let staticPose: ReturnType<typeof bindStudioSkinToAurig> | null = null;
     let bindPreviewRig: ReturnType<typeof createAurigPoseBinder> | null = null;
 
-    if (usesNativeSkin) {
+    if (usesExternalSkin) {
       const meshes: Mesh[] = [];
       driver.traverse(node => { if ((node as Mesh).isMesh) meshes.push(node as Mesh); });
       for (const mesh of meshes) mesh.removeFromParent();
-      bindPreviewRig = createAurigPoseBinder(driver);
-    } else if (usesMannequinSkin) {
-      const meshes: Mesh[] = [];
-      driver.traverse(node => { if ((node as Mesh).isMesh) meshes.push(node as Mesh); });
-      for (const mesh of meshes) mesh.removeFromParent();
-      const visibleSkin = clone(mannequinTemplate) as Group;
-      normalizeNonLaraCharacterMaterials(visibleSkin, 'mannequin');
-      staticPose = bindStudioSkinToAurig(visibleSkin, driver, false, sourceModel.height / 100, false);
+      if (usesNativeSkin) bindPreviewRig = createAurigPoseBinder(driver);
     }
     driver.scale.setScalar(scale);
     driver.updateMatrixWorld(true);
     const supportRig = clone(template) as Group;
     supportRig.scale.setScalar(scale);
     supportRig.updateMatrixWorld(true);
-    return { driver, supportRig, staticPose, bindPreviewRig };
-  }, [template, mannequinTemplate, usesNativeSkin, usesMannequinSkin, sourceModel.height, scale]);
+    return { driver, supportRig, bindPreviewRig };
+  }, [template, usesExternalSkin, usesNativeSkin, scale]);
 
   const registerSkin = useCallback((rig: Object3D | null) => {
     skinPoseRef.current = rig && bindPreviewRig ? bindPreviewRig(rig) : null;
     skinPoseRef.current?.();
+    if (bodyRef.current) bodyRef.current.visible = Boolean(skinPoseRef.current);
     invalidate();
   }, [bindPreviewRig, invalidate]);
+
+  const registerStaticSkin = useCallback((update: (() => void) | null) => {
+    skinPoseRef.current = update;
+    if (bodyRef.current) bodyRef.current.visible = Boolean(update);
+    invalidate();
+  }, [invalidate]);
 
   const tickRef = useRef<((delta: number) => void) | null>(null);
 
@@ -192,6 +218,7 @@ export function SmartObjectPreviewActor({
       onStatus?.({ phase, clip: clipName, spawnDistanceCm: plan.spawnDistanceCm });
     };
 
+    body.visible = !usesExternalSkin || Boolean(skinPoseRef.current);
     body.position.set(posX, 0, posZ);
     body.rotation.set(0, rotY, 0);
     applySeatOffset(driver, undefined, rotY);
@@ -353,7 +380,6 @@ export function SmartObjectPreviewActor({
       body.position.set(posX, y, posZ);
       body.rotation.set(0, yaw, 0);
       applySeatOffset(driver, seatOffset, yaw);
-      staticPose?.update();
       skinPoseRef.current?.();
       const clipName = active.getClip().name;
       poseRef.current = {
@@ -372,10 +398,11 @@ export function SmartObjectPreviewActor({
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, interactionAssets, driver, supportRig, staticPose, walkClipName, scale, plan, runKey, loop, onStatus, onLoopReplay]);
+  }, [animations, chairAssets, interactionAssets, driver, supportRig, usesExternalSkin, walkClipName, scale, plan, runKey, loop, onStatus, onLoopReplay]);
 
   useFrame((_, delta) => {
     if (paused) return;
+    if (usesExternalSkin && !skinPoseRef.current) return;
     tickRef.current?.(delta);
   });
 
@@ -422,6 +449,16 @@ export function SmartObjectPreviewActor({
                 </NavigationEnabledContext.Provider>
               </Suspense>
             </group>
+          )}
+          {usesMannequinSkin && (
+            <Suspense fallback={null}>
+              <MannequinPreviewSkin
+                driver={driver}
+                modelPath={`/${sourceModel.path}`}
+                heightMetres={sourceModel.height / 100}
+                onReady={registerStaticSkin}
+              />
+            </Suspense>
           )}
         </primitive>
         <GroundPoint color="#0058a3" hipsBone={driver.getObjectByName('b__Pelvis__') ?? null} />

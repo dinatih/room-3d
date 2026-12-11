@@ -80,9 +80,9 @@ export function ArmrestSofa({ actionState = {}, onSize, isPreview = false }: Par
   return (
     <>
       <primitive object={scene} />
-      <group position={[30, 0, 0]}><SeatSlotBones name="sofa-garden-east-seat-1" seatY={SOFA_CUSHION_TOP} approachZ={63} /></group>
-      <group position={[0, 0, 0]}><SeatSlotBones name="sofa-garden-east-lounge" seatY={SOFA_CUSHION_TOP} approachZ={63} /></group>
-      <group position={[-30, 0, 0]}><SeatSlotBones name="sofa-garden-east-seat-2" seatY={SOFA_CUSHION_TOP} approachZ={63} /></group>
+      <group position={[30, 0, 6]}><SeatSlotBones name="sofa-garden-east-seat-1" seatY={SOFA_CUSHION_TOP} approachZ={57} /></group>
+      <group position={[0, 0, 14]}><SeatSlotBones name="sofa-garden-east-lounge" seatY={SOFA_CUSHION_TOP} approachZ={49} /></group>
+      <group position={[-30, 0, 6]}><SeatSlotBones name="sofa-garden-east-seat-2" seatY={SOFA_CUSHION_TOP} approachZ={57} /></group>
     </>
   );
 }

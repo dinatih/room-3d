@@ -1084,7 +1084,7 @@ export function InventoryPreview({
           className="form-select form-select-sm w-auto"
           aria-label="Slot SmartObject"
           value={simSlotId}
-          onChange={e => { setSimSlotId(e.target.value); setSimRunKey(k => k + 1); }}
+          onChange={e => { setSimSlotId(e.target.value); setSimStatus(null); setSimRunKey(k => k + 1); }}
         >
           {previewSmartObject.slots.map(slot => (
             <option key={slot.slotId} value={slot.slotId}>{slot.name}</option>
@@ -1095,7 +1095,7 @@ export function InventoryPreview({
           className="form-select form-select-sm w-auto"
           aria-label="Personnage de test"
           value={simActorId}
-          onChange={e => { setSimActorId(e.target.value as PreviewSimActorId); setSimRunKey(k => k + 1); }}
+          onChange={e => { setSimActorId(e.target.value as PreviewSimActorId); setSimStatus(null); setSimRunKey(k => k + 1); }}
         >
           {PREVIEW_SIM_ACTORS.map(actor => (
             <option key={actor.id} value={actor.id}>{actor.label}</option>

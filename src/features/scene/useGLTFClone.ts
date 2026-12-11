@@ -64,9 +64,16 @@ export function useGLTFClone(path: string, ownMaterials = false, prepareSource?:
         const users = fullPreviewSources.get(gltf.scene)! - 1;
         if (users) fullPreviewSources.set(gltf.scene, users);
         else {
-          fullPreviewSources.delete(gltf.scene);
-          useGLTF.clear(path);
-          disposeModelResources(gltf.scene);
+          fullPreviewSources.set(gltf.scene, 0);
+          const sourceScene = gltf.scene;
+          const cachedPath = path;
+          // Defer disposal past the commit so same-commit remounts (e.g. keyed swaps) can reclaim the refcount.
+          queueMicrotask(() => {
+            if ((fullPreviewSources.get(sourceScene) ?? 0) > 0) return;
+            fullPreviewSources.delete(sourceScene);
+            useGLTF.clear(cachedPath);
+            disposeModelResources(sourceScene);
+          });
         }
       }
     };
