@@ -14,7 +14,6 @@ import { SimsDiningServicePlates, SimsDiningTable } from '../items/SimsDiningTab
 import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import type { ServicePlate } from '../character/simsMealService';
 import { ArmrestSofa } from '../items/ArmrestSofa';
-import { SeatSlotBones } from '../items/SeatSlotBones';
 import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
@@ -63,8 +62,6 @@ export function GardenFurniture() {
       <group position={[100, 0, -80]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...SMART_OBJECTS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
         <NavigationObstacle id="sofa-garden-west">
           <ArmlessSofa />
-          <group position={[-20, 0, 0]}><SeatSlotBones name="sofa-garden-west-seat-1" seatY={45} approachZ={50} /></group>
-          <group position={[20, 0, 0]}><SeatSlotBones name="sofa-garden-west-seat-2" seatY={45} approachZ={50} /></group>
         </NavigationObstacle>
       </group>
 

@@ -1,13 +1,24 @@
 import type { Box3 } from 'three';
 import type { SmartObjectDef } from '@features/scene/ai/aiTypes';
-import { getSmartObject } from '@features/scene/ai/smartObjectRegistry';
+import { getSmartObject, smartObjectSlotLocalTransform } from '@features/scene/ai/smartObjectRegistry';
 import { NAVIGATION_COMFORT_CM } from '@features/scene/ai/navigation/comfort';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/ai/navigation/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/ai/navigation/obstacles';
+import { BATHTUB } from '@features/scene/bathtubData';
+import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
+import { SOFA_CUSHION_TOP } from '@features/scene/character/simsFurnitureContacts';
+import { GARDEN_SOFA_SEAT_Y } from '@features/scene/character/simsSeating';
+import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
 
 /** Inventory items supporting isolated SmartObject character simulation in preview. */
 export const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
   'armrest-sofa': 'sofa-garden-east',
+  'armless-sofa': 'sofa-garden-west',
+  'smorkull-chair': 'chair-office',
+  'bathtub': 'bathtub-garden',
+  'utaker-stack': 'bed-west',
+  'utaker-lower': 'bed-east',
+  'utaker-upper': 'bed-west',
 };
 
 export const PREVIEW_SOFA_CLEARANCE_RADIUS = NAVIGATION_RADIUS_CM + NAVIGATION_COMFORT_CM;
@@ -21,6 +32,8 @@ export interface PreviewSmartObjectSlot {
   hasEntryExit: boolean;
   isLounge: boolean;
   isLieDown: boolean;
+  isBath: boolean;
+  seatHeightCm: number;
 }
 
 export interface PreviewSimPlan {
@@ -34,7 +47,10 @@ export interface PreviewSimPlan {
   spawnDistanceCm: number;
 }
 
-export function getPreviewSmartObject(itemId: string): SmartObjectDef | undefined {
+export function getPreviewSmartObject(itemId: string, actionState?: Record<string, unknown>): SmartObjectDef | undefined {
+  if (itemId === 'utaker-stack' && actionState?.['bed-double']) {
+    return getSmartObject('bed-double');
+  }
   const smartObjectId = PREVIEW_FURNITURE_SMART_OBJECTS[itemId];
   return smartObjectId ? getSmartObject(smartObjectId) : undefined;
 }
@@ -55,26 +71,40 @@ export function buildPreviewObstaclePolygon(box: Box3): Polygon {
   return rectangle(cx, cz, width, depth, 0);
 }
 
+function resolveSeatHeightCm(objectId: string, slotId: string): number {
+  if (objectId === 'sofa-garden-east') return SOFA_CUSHION_TOP;
+  if (objectId === 'sofa-garden-west') return GARDEN_SOFA_SEAT_Y;
+  if (objectId === 'chair-office') return CHAIR_SEAT_HEIGHT;
+  if (objectId === 'bathtub-garden') return slotId === 'native-bath' ? 0 : BATHTUB.waterHeight;
+  return 45;
+}
+
 /** Convert a SmartObject slot from Studio world placement into preview-local coordinates. */
 export function resolvePreviewSmartObjectSlot(
   smartObject: SmartObjectDef,
   slot: SmartObjectDef['slots'][number],
   obstaclePoly: Polygon,
+  furnitureBox?: Box3,
+  inflatedPoly?: Polygon,
 ): PreviewSmartObjectSlot {
-  const [objX, objY, objZ] = smartObject.position ?? [0, 0, 0];
-  const objRy = smartObject.rotationY ?? 0;
-  const [wx, wy, wz] = slot.offset ?? [objX, objY, objZ];
-  const dx = wx - objX;
-  const dz = wz - objZ;
-  const cos = Math.cos(objRy);
-  const sin = Math.sin(objRy);
-  const localX = dx * cos - dz * sin;
-  const localZ = dx * sin + dz * cos;
-  const localY = wy - objY;
-  const localRotY = normalizeAngle((slot.rotY ?? objRy) - objRy);
-  const approachRotY = slot.slotId === 'lie-down' ? 0 : localRotY;
-  const approach = polygonFrontApproach([obstaclePoly], { x: localX, z: localZ }, approachRotY)
+  let { localOffset: [localX, localY, localZ], localRotY } = smartObjectSlotLocalTransform(smartObject, slot);
+  localRotY = normalizeAngle(localRotY);
+
+  if (smartObject.id === 'bed-west' && furnitureBox && furnitureBox.max.z - furnitureBox.min.z > BED_FRAME_WIDTH + 10) {
+    localZ += furnitureBox.min.z + BED_FRAME_WIDTH / 2;
+  } else if (smartObject.id === 'bed-double' && slot.slotId.startsWith('seat-') && furnitureBox) {
+    localZ = furnitureBox.max.z - 13;
+    localRotY = 0;
+  }
+
+  const isLieDown = slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-');
+  const isBath = smartObject.id === 'bathtub-garden' && slot.slotId === 'native-bath';
+  const approachRotY = isLieDown ? 0 : localRotY;
+  const rawApproach = polygonFrontApproach([obstaclePoly], { x: localX, z: localZ }, approachRotY)
     ?? { x: localX + Math.sin(approachRotY) * 60, z: localZ + Math.cos(approachRotY) * 60 };
+  const approach = inflatedPoly && pointInRing(rawApproach, inflatedPoly)
+    ? (polygonFrontApproach([inflatedPoly], { x: localX, z: localZ }, approachRotY, 2) ?? rawApproach)
+    : rawApproach;
   return {
     slotId: slot.slotId,
     name: slot.name,
@@ -83,7 +113,9 @@ export function resolvePreviewSmartObjectSlot(
     approach,
     hasEntryExit: Boolean(slot.entryAnimation || slot.exitAnimation),
     isLounge: slot.slotId === 'lounge',
-    isLieDown: slot.slotId === 'lie-down',
+    isLieDown,
+    isBath,
+    seatHeightCm: resolveSeatHeightCm(smartObject.id, slot.slotId),
   };
 }
 
@@ -150,7 +182,7 @@ export function buildPreviewSimPlan(
   if (!slotDef) throw new Error(`Aucun slot disponible sur ${smartObject.id}`);
   const obstaclePoly = buildPreviewObstaclePolygon(furnitureBox);
   const inflatedPoly = inflate(obstaclePoly, PREVIEW_SOFA_CLEARANCE_RADIUS);
-  const slot = resolvePreviewSmartObjectSlot(smartObject, slotDef, obstaclePoly);
+  const slot = resolvePreviewSmartObjectSlot(smartObject, slotDef, obstaclePoly, furnitureBox, inflatedPoly);
   const { point: spawn, yaw: spawnYaw } = pickRandomSpawnAround(inflatedPoly, rng);
   const path = planLocalPathAroundObstacle(spawn, slot.approach, inflatedPoly);
   return {

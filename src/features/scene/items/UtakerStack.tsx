@@ -29,9 +29,9 @@ export function UtakerStack({ actionState = {}, onSize }: Partial<Omit<SceneItem
 
   return (
     <group ref={groupRef}>
-      <UtakerFrame />
+      <UtakerFrame sleepSurface="BedEastSleepSurface" />
       <group position={upperPos}>
-        <UtakerFrame upper />
+        <UtakerFrame upper sleepSurface="BedWestSleepSurface" />
       </group>
     </group>
   );

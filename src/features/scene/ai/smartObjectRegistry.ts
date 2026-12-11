@@ -395,7 +395,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-1',
         name: 'Place assise 1',
-        offset: [264, 0, -80],
+        offset: [276, 0, -80],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: - Math.PI / 2,
@@ -405,7 +405,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'seat-2',
         name: 'Place assise 2',
-        offset: [264, 0, -140],
+        offset: [276, 0, -140],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: - Math.PI / 2,
@@ -1538,6 +1538,7 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
 
     return {
       ...slot,
+      relative: false,
       offset: worldOffset,
       approachOffset: worldApproach,
       rotY: worldRotY,
@@ -1552,4 +1553,27 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
   };
   smartObjectCache.set(objectId, { x: objX, y: objY, z: objZ, ry: objRy, bedDouble, bedPos, value });
   return value;
+}
+
+/** Convert a SmartObject slot definition into furniture-local coordinates and yaw. */
+export function smartObjectSlotLocalTransform(
+  smartObject: Pick<SmartObjectDef, 'position' | 'rotationY' | 'itemId'>,
+  slot: SmartObjectDef['slots'][number],
+): { localOffset: [number, number, number]; localRotY: number } {
+  const isRelative = slot.relative !== undefined ? slot.relative : Boolean(smartObject.itemId);
+  if (isRelative) {
+    const [lx, ly, lz] = slot.offset ?? [0, 0, 0];
+    return { localOffset: [lx, ly, lz], localRotY: slot.rotY ?? 0 };
+  }
+  const [objX, objY, objZ] = smartObject.position ?? [0, 0, 0];
+  const objRy = smartObject.rotationY ?? 0;
+  const [wx, wy, wz] = slot.offset ?? [objX, objY, objZ];
+  const dx = wx - objX;
+  const dz = wz - objZ;
+  const cos = Math.cos(objRy);
+  const sin = Math.sin(objRy);
+  return {
+    localOffset: [dx * cos - dz * sin, wy - objY, dx * sin + dz * cos],
+    localRotY: (slot.rotY ?? objRy) - objRy,
+  };
 }

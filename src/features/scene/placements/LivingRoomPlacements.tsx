@@ -31,7 +31,6 @@ import { Mulig30179435, MuligHangers } from '../items/Mulig30179435';
 import { ShoeHatRackCaps } from '../items/ShoeHatRack';
 import { SHOE_HAT_RACK } from '../shoeHatRackData';
 import { Smorkull, SMORKULL_FOOTPRINT } from '../items/Smorkull';
-import { SeatSlotBones } from '../items/SeatSlotBones';
 import { SneakersRed } from '../items/SneakersRed';
 import { JordanHexMule } from '../items/JordanHexMule';
 import { RugLarge, RugSmall } from '../items/Rugs';
@@ -448,7 +447,6 @@ export function OfficeChair() {
       }}>
         <NavigationObstacle id="chair-office" footprint={SMORKULL_FOOTPRINT}>
           <Smorkull />
-          <SeatSlotBones name="chair-office-sit" seatY={45} approachZ={50} />
         </NavigationObstacle>
       </group>
     </PositionTransition>

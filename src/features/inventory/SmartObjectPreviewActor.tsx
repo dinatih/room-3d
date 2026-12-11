@@ -186,7 +186,7 @@ export function SmartObjectPreviewActor({
     const exitAction = plan.slot.isLounge ? postureActions.loungeRise : postureActions.rise;
     const entryCurve = postureMotionCurve(entryClip);
     const exitCurve = postureMotionCurve(exitClip);
-    const uprightRise = SOFA_CUSHION_TOP - CHAIR_SEAT_HEIGHT * scale / 100;
+    const uprightRise = plan.slot.seatHeightCm - CHAIR_SEAT_HEIGHT * scale / 100;
     const loungeYaw = plan.slot.localRotY + LOUNGE_YAW_OFFSET;
     const rotateXz = (pos: { x: number; z: number }) => {
       const cos = Math.cos(loungeYaw);
@@ -274,6 +274,11 @@ export function SmartObjectPreviewActor({
               yaw = loungeYaw;
               seatOffset = { x: -loungeStartOffset.x, z: -loungeStartOffset.z };
             }
+          } else if (plan.slot.isBath) {
+            phase = 'using';
+            phaseTime = 0;
+            const frame = interactions.sample(SIMS4_HOUSEHOLD.bath[0]);
+            if (frame) switchTo(frame.action);
           } else {
             phase = 'using';
             phaseTime = 0;
@@ -320,6 +325,18 @@ export function SmartObjectPreviewActor({
           if (frame?.final && active.time >= clipDuration && phaseTime >= MIN_USE_SECONDS) {
             phase = 'exiting';
             switchTo(exitAction);
+          }
+        } else if (plan.slot.isBath) {
+          const frame = interactions.sample(SIMS4_HOUSEHOLD.bath[0]);
+          if (frame) switchTo(frame.action);
+          mixer.update(dt);
+          y = 0;
+          const clipDuration = active.getClip().duration;
+          if (frame?.final && active.time >= clipDuration) {
+            phase = 'done';
+            phaseTime = 0;
+            seatOffset = undefined;
+            switchTo(idle);
           }
         } else if (plan.slot.isLieDown) {
           switchTo(postureActions.seated);

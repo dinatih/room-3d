@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { SceneModelProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { SmartObjectSlotBones } from './SmartObjectSlotBones';
 
 const PATH = '/items/armless-sofa/armless-sofa.glb';
 preloadSceneGLTF(PATH);
@@ -28,5 +29,10 @@ export function ArmlessSofa({ onSize }: SceneModelProps) {
     onSize?.(box.getSize(new THREE.Vector3()));
   }, [scene, onSize]);
 
-  return <primitive object={scene} />;
+  return (
+    <>
+      <primitive object={scene} />
+      <SmartObjectSlotBones objectId="sofa-garden-west" seatY={45} approachZ={50} />
+    </>
+  );
 }

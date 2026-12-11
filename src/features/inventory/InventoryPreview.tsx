@@ -34,7 +34,7 @@ import { WigFitPanel } from './WigFitPanel';
 import { AnimFrameController } from './AnimFrameController';
 import { buildPreviewSimPlan, getPreviewSmartObject } from './smartObjectPreviewSim';
 import { PREVIEW_SIM_ACTORS, SmartObjectPreviewActor, type PreviewSimActorId, type PreviewSimStatus } from './SmartObjectPreviewActor';
-import { useSceneStore } from '@features/scene/store/useSceneStore';
+import { useSceneStore, getSceneActionValue } from '@features/scene/store/useSceneStore';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
 import { DevToolsCollector } from '@features/scene/DevToolsCollector';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
@@ -387,11 +387,28 @@ const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'black-hornet-drone', 'r
 const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
 const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
+function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimationDef, initialDuoPartner?: string): Record<string, any> {
+  const studioState = useSceneStore.getState();
+  const next: Record<string, any> = {};
+  if (itemId) {
+    for (const id of getPreviewActionIds(itemId)) {
+      const value = getSceneActionValue(id, studioState);
+      if (value !== undefined) next[id] = value;
+    }
+  }
+  if (initialDuoAnim) {
+    next.duoAnimDef = initialDuoAnim;
+    next.duoPartnerId = initialDuoPartner || (itemId === 'native' ? 'rosanna' : 'native');
+  }
+  return next;
+}
+
 function RegistryScene({ item, actionState, showDims, wireframe, onTargetChange, onBoundsChange, onBoxMeasured, onStats }: { item: InventoryItem; actionState: Record<string, any>; showDims: boolean; wireframe: boolean; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (r: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; }) {
   const Component = SCENE_REGISTRY[item.id], isCharacter = item.category === 'characters' || item.category === 'animals' || (item.category === 'robots' && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id));
+  const preserveOrigin = isCharacter || item.id === 'armrest-sofa';
   return (
     <>
-      <CenteredItem Component={Component} actionState={actionState} item={item} grounded={true} preserveOrigin={isCharacter} showDims={showDims} wireframe={wireframe} glbPath={item.glbPath} onTargetChange={onTargetChange} onBoundsChange={onBoundsChange} onBoxMeasured={onBoxMeasured} onStats={onStats} />
+      <CenteredItem Component={Component} actionState={actionState} item={item} grounded={true} preserveOrigin={preserveOrigin} showDims={showDims} wireframe={wireframe} glbPath={item.glbPath} onTargetChange={onTargetChange} onBoundsChange={onBoundsChange} onBoxMeasured={onBoxMeasured} onStats={onStats} />
       {(!isCharacter || NON_HUMAN_CHARACTER_IDS.includes(item.id)) && <GroundPoint />}
     </>
   );
@@ -490,7 +507,7 @@ export function InventoryPreview({
   const actionKeys = item && (!('category' in item && item.category === 'characters') || ['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id))
     ? getPreviewActionIds(item.id)
     : [];
-  const [actionStates, setActionStates] = useState<Record<string, any>>({}), [viewMode, setViewMode] = useState<'3d' | 'photos'>('3d'), [showDims, setShowDims] = useState(false), [autoRotate, setAutoRotate] = useState(defaultAutoRotate && !usePreviewViewStore.getState().pose);
+  const [actionStates, setActionStates] = useState<Record<string, any>>(() => buildDefaultActionStates(item?.id, initialDuoAnim, initialDuoPartner)), [viewMode, setViewMode] = useState<'3d' | 'photos'>('3d'), [showDims, setShowDims] = useState(false), [autoRotate, setAutoRotate] = useState(defaultAutoRotate && !usePreviewViewStore.getState().pose);
   const [target, setTarget] = useState<[number, number, number]>([0, 0, 0]);
   const [boundsRadius, setBoundsRadius] = useState<number>(50);
   const initialFraming = useRef<{ target?: [number, number, number]; radius?: number }>({});
@@ -548,10 +565,7 @@ export function InventoryPreview({
 
   useEffect(() => {
     if (preserveStateOnItemChange) return;
-    setActionStates(initialDuoAnim ? {
-      duoAnimDef: initialDuoAnim,
-      duoPartnerId: initialDuoPartner || (item?.id === 'native' ? 'rosanna' : 'native'),
-    } : {});
+    setActionStates(buildDefaultActionStates(item?.id, initialDuoAnim, initialDuoPartner));
     lastSoloAnimRef.current = 'idle';
     setViewMode('3d');
     setTarget([0, 0, 0]);
@@ -637,7 +651,10 @@ export function InventoryPreview({
     : baseActionStates;
 
   const showing3D = has3D && (!hasPhotos || viewMode === '3d'), showingPhotos = hasPhotos && (!has3D || viewMode === 'photos');
-  const previewSmartObject = useMemo(() => (showing3D && item ? getPreviewSmartObject(item.id) : undefined), [showing3D, item]);
+  const previewSmartObject = useMemo(
+    () => (showing3D && item ? getPreviewSmartObject(item.id, previewActionStates) : undefined),
+    [showing3D, item, Boolean(actionStates['bed-double'])],
+  );
   useEffect(() => {
     if (previewSmartObject && !previewSmartObject.slots.some(slot => slot.slotId === simSlotId) && simSlotId !== '__random__') {
       setSimSlotId(previewSmartObject.slots[0]?.slotId ?? 'lounge');

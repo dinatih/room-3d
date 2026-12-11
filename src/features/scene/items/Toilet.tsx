@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 import { TOILET_HINGE_ANGLE, TOILET_HINGE_SPEED, TOILET_HINGE_TOLERANCE } from './toiletAnimation';
+import { SmartObjectSlotBones } from './SmartObjectSlotBones';
 
 const GLB = 'items/president-toilet/president-toilet.glb';
 
@@ -166,6 +167,7 @@ export function Toilet({ onSize, actionState = {}, isPreview = false }: Partial<
         receiveShadow
         renderOrder={2}
       />
+      <SmartObjectSlotBones objectId="toilet" slotIds={['use']} seatY={42} approachZ={45} />
     </group>
   );
 }
