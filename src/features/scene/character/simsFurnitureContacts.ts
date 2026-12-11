@@ -96,3 +96,16 @@ export function loungeWeight(action: AnimationAction, entry: boolean, exit: bool
   const progress = Math.min(1, action.time / action.getClip().duration);
   return entry ? progress : 1 - progress;
 }
+
+export function smoothstep(edge0: number, edge1: number, x: number) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Smoothly ramp sofa cushion support height only once the feet leave/approach the floor. */
+export function loungeCushionWeight(action: AnimationAction, entry: boolean, exit: boolean, seated: boolean) {
+  if (seated) return 1;
+  if (!entry && !exit) return 0;
+  const progress = Math.min(1, action.time / action.getClip().duration);
+  return entry ? smoothstep(0.4, 0.8, progress) : 1 - smoothstep(0.2, 0.6, progress);
+}

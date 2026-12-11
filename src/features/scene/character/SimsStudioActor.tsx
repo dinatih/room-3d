@@ -52,7 +52,7 @@ import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4H
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './simsSeating';
-import { bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver } from './simsActorPostures';
+import { bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver, transitionPostureAction } from './simsActorPostures';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -565,9 +565,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         state.animation, state.animation === WALK && distance > 0, sceneFrame, frame, sharedActions,
       );
       if (active !== action) {
-        action.reset().play();
-        active.crossFadeTo(action, 0.15, false);
-        active = action;
+        active = transitionPostureAction(active, action, 0.15, postureActions, idle, walk);
         activeCycle = state.animationCycle ?? 0;
       } else if (activeCycle !== (state.animationCycle ?? 0)) {
         action.reset().play();

@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const THREE = require('three');
-const { fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX } = require('../../src/features/scene/animations/postureTransition.ts');
+const { fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX, unwrapLoungeTransition } = require('../../src/features/scene/animations/postureTransition.ts');
 const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
 
 it('ajuste la descente du bassin de la pose debout actuelle à la pose assise sans modifier le clip partagé', () => {
@@ -141,4 +141,43 @@ it('conserve le trajet final du clip lors du miroir X même au temps clip.durati
   ]);
   const mirrored = mirrorSims4ClipX(clip, rig);
   assert(Math.abs(measureSims4ClipRootTravel(mirrored) - measureSims4ClipRootTravel(clip)) < 1e-5);
+});
+
+it('supprime le saut de repère position+rotation des transitions lounge', () => {
+  const up = new THREE.Vector3(0, 1, 0);
+  const q0 = new THREE.Quaternion();
+  const q1 = new THREE.Quaternion().setFromAxisAngle(up, -0.4);
+  const q2 = new THREE.Quaternion().setFromAxisAngle(up, -0.8);
+  const q3 = new THREE.Quaternion().setFromAxisAngle(up, -0.8 + Math.PI / 2);
+  const q4 = new THREE.Quaternion();
+  // Frame 2->3 simulates the Sims 4 +90° ChangeParent cut with a ~0.82m position teleport.
+  const entry = new THREE.AnimationClip('lounge-entry', 4 / 30, [
+    new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1 / 30, 2 / 30, 3 / 30, 4 / 30], [
+      0, 1.0, 0,
+      -0.06, 0.72, 0.34,
+      -0.12, 0.42, 0.68,
+      0.02, 0.43, -0.13,
+      0, 0.40, -0.44,
+    ]),
+    new THREE.QuaternionKeyframeTrack('b__ROOT_bind__.quaternion', [0, 1 / 30, 2 / 30, 3 / 30, 4 / 30], [
+      ...q0.toArray(), ...q1.toArray(), ...q2.toArray(), ...q3.toArray(), ...q4.toArray(),
+    ]),
+  ]);
+  const unwrapped = unwrapLoungeTransition(entry, 'entry');
+  const pos = unwrapped.tracks.find(t => t.name === 'b__ROOT_bind__.position');
+  const quat = unwrapped.tracks.find(t => t.name === 'b__ROOT_bind__.quaternion');
+  const p2 = new THREE.Vector3().fromArray(pos.values, 6);
+  const p3 = new THREE.Vector3().fromArray(pos.values, 9);
+  const f2 = new THREE.Quaternion().fromArray(quat.values, 8);
+  const f3 = new THREE.Quaternion().fromArray(quat.values, 12);
+  assert(p2.distanceTo(p3) < 0.05, `saut horizontal attendu supprimé, reçu ${p2.distanceTo(p3).toFixed(3)} m`);
+  assert(f2.angleTo(f3) < 0.05, `saut angulaire attendu supprimé, reçu ${f2.angleTo(f3).toFixed(3)} rad`);
+  const hips = new THREE.Object3D();
+  new THREE.Group().add(hips);
+  hips.name = 'b__ROOT_bind__';
+  hips.position.set(0, 1.0, 0);
+  const loungePose = new THREE.AnimationClip('lounge-idle', 1, [new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1], [0, 0.40, -0.44, 0, 0.40, -0.44])]);
+  const fitted = fitPostureTransition(unwrapped, hips, loungePose, hips.position, true);
+  const fittedPos = fitted.tracks.find(t => t.name === 'b__ROOT_bind__.position');
+  assert(Math.hypot(fittedPos.values[0], fittedPos.values[2]) > 0.6, `preserveHorizontal doit conserver le départ approche (reçu ${fittedPos.values[0]}, ${fittedPos.values[2]})`);
 });

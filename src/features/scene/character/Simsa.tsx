@@ -36,7 +36,7 @@ import { resolveSmartObjectCommand } from './simsSmartObject';
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './simsSeating';
-import { bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver } from './simsActorPostures';
+import { bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver, transitionPostureAction } from './simsActorPostures';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -794,9 +794,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         state.animation, travel > 0, sceneFrame, frame, partnerDuoActions,
       );
       if (action !== partnerActive) {
-        action.reset().play();
-        partnerActive.crossFadeTo(action, BLEND_SECONDS, false);
-        partnerActive = action;
+        partnerActive = transitionPostureAction(partnerActive, action, BLEND_SECONDS, partnerPostureActions, partnerIdle, partnerWalk);
         partnerActiveCycle = state.animationCycle ?? 0;
       } else if (partnerActiveCycle !== (state.animationCycle ?? 0)) {
         action.reset().play();
@@ -1004,9 +1002,7 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         state.animation, distance > 0, sceneFrame, interactionFrame, duoActions,
       );
       if (action !== active) {
-        action.reset().play();
-        active.crossFadeTo(action, BLEND_SECONDS, false);
-        active = action;
+        active = transitionPostureAction(active, action, BLEND_SECONDS, postureActions, idle, walk);
         activeCycle = state.animationCycle ?? 0;
       } else if (activeCycle !== (state.animationCycle ?? 0)) {
         action.reset().play();

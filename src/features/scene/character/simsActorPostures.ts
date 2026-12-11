@@ -3,13 +3,13 @@ import type { AgentInstruction } from '../ai/aiTypes';
 import type { createAgentController } from '../ai/agentController';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
-import { fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX } from '../animations/postureTransition';
+import { fitPostureTransition, mirrorSims4ClipX, unwrapLoungeTransition } from '../animations/postureTransition';
 import { cameraState } from '../cameraState';
 import { isSimsTable } from '../simsDining';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import type { createInteractionPlayback, InteractionStatus } from './simsInteractions';
 import { preferredTableSeat, tableTurnDelta, type TableSeat } from './simsaLife';
-import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight } from './simsFurnitureContacts';
+import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight } from './simsFurnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
 import { postureMotionCurve } from './walkCadence';
 
@@ -20,10 +20,10 @@ type Agent = ReturnType<typeof createAgentController>;
 type AgentState = ReturnType<Agent['update']>;
 type PostureKind = 'table' | 'chair' | 'toilet' | 'sofa' | 'upright';
 
-function rootTrackPosition(clip: AnimationClip) {
+export function rootTrackPosition(clip: AnimationClip, end = false) {
   const track = clip.tracks.find(item => item.name === 'b__ROOT_bind__.position');
   if (!track) throw new Error(`Piste de posture auRig introuvable : ${clip.name}`);
-  return new Vector3().fromArray(track.values);
+  return new Vector3().fromArray(track.values, end ? track.values.length - 3 : 0);
 }
 
 export function createSimsPostureClips(
@@ -48,9 +48,10 @@ export function createSimsPostureClips(
   const toiletSitClip = interactions.getClip(SIMS4_TOILET_TRANSITIONS[0]);
   const toiletRiseClip = interactions.getClip(SIMS4_TOILET_TRANSITIONS[1]);
   const loungePose = interactions.getClip(SIMS4_HOUSEHOLD.lounge[0]);
-  const loungeSitClip = mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transStand2Relax_x'), mirrorRig);
-  const loungeRiseClip = mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transRelax2Stand_x'), mirrorRig);
-  const sofaTravel = measureSims4ClipRootTravel(loungeSitClip) * CM_PER_METRE;
+  const loungeSitClip = unwrapLoungeTransition(mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transStand2Relax_x'), mirrorRig), 'entry');
+  const loungeRiseClip = unwrapLoungeTransition(mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transRelax2Stand_x'), mirrorRig), 'exit');
+  const loungeStart = rootTrackPosition(loungeSitClip);
+  const sofaTravel = Math.hypot(loungeStart.x, loungeStart.z) * CM_PER_METRE;
   return {
     sitClip, seatedClip, riseClip,
     toiletPose, toiletSitClip, toiletRiseClip,
@@ -60,6 +61,26 @@ export function createSimsPostureClips(
 }
 
 export type SimsPostureClips = ReturnType<typeof createSimsPostureClips>;
+
+/** Avoid 0.16s root-bone crossfades when switching between standing idle/walk and unwrapped lounge entry/exit frames. */
+export function transitionPostureAction(
+  current: AnimationAction,
+  next: AnimationAction,
+  blendSeconds: number,
+  actions: { loungeSit: AnimationAction; loungeRise: AnimationAction },
+  idle: AnimationAction,
+  walk: AnimationAction,
+) {
+  if ((next === actions.loungeSit && (current === idle || current === walk))
+    || (current === actions.loungeRise && (next === idle || next === walk))) {
+    current.stop();
+    next.reset().setEffectiveWeight(1).play();
+    return next;
+  }
+  next.reset().play();
+  current.crossFadeTo(next, blendSeconds, false);
+  return next;
+}
 
 export function bindSimsPostureActions(
   mixer: AnimationMixer,
@@ -121,8 +142,8 @@ export function createSimsPostureDriver(params: {
     const entryClip = posture === 'toilet' ? clips.toiletSitClip : posture === 'sofa' ? clips.loungeSitClip : clips.sitClip;
     const exitClip = posture === 'toilet' ? clips.toiletRiseClip : posture === 'sofa' ? clips.loungeRiseClip : clips.riseClip;
     if (travel !== undefined) {
-      agent.setPostureDistance(clips.entryId, -travel, postureMotionCurve(entryClip));
-      agent.setPostureDistance(clips.exitId, travel, postureMotionCurve(exitClip));
+      agent.setPostureDistance(clips.entryId, -travel, posture === 'sofa' ? () => 1 : postureMotionCurve(entryClip));
+      agent.setPostureDistance(clips.exitId, travel, posture === 'sofa' ? () => 0 : postureMotionCurve(exitClip));
     }
     agent.configure({ scenario: scenario.map(step => ({ ...step })), loop: false, onComplete: undefined });
   };
@@ -161,14 +182,15 @@ export function createSimsPostureDriver(params: {
     seat?: TableSeat;
   }) => {
     const { body, state, action, entry, exit, interactionActive, inScene, sceneSeated, seat } = params;
-    const sofaWeight = posture === 'sofa' ? loungeWeight(action, entry, exit, interactionActive) : 0;
+    const sofaActive = posture === 'sofa' && (entry || exit || interactionActive);
+    const sofaWeight = posture === 'sofa' ? loungeCushionWeight(action, entry, exit, interactionActive) : 0;
     const tableTurn = usingTable ? loungeWeight(action, entry, exit, interactionActive || inScene)
       * tableTurnDelta(state.rotY, seat ?? preferredTableSeat(actorId)) : 0;
     const sitting = state.animation === SIMS_SEAT_IDLE && agent.getStatus() === 'INTERACTING';
     seatedWeight = upright ? loungeWeight(action, entry, exit, sitting || interactionActive || Boolean(sceneSeated)) : 0;
     const uplift = (upright?.rise ?? 0) * seatedWeight;
     body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale), state.z);
-    const yaw = state.rotY + sofaWeight * LOUNGE_YAW_OFFSET + tableTurn;
+    const yaw = state.rotY + (sofaActive ? LOUNGE_YAW_OFFSET : 0) + tableTurn;
     body.rotation.set(0, yaw, 0);
     applySeatOffset(rig, state.seatOffset, yaw);
     body.visible = true;

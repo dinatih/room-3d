@@ -13,8 +13,8 @@ import type { MealProps } from '@features/scene/character/SimsaMealProps';
 import { bindStudioSkinToAurig, createAurigPoseBinder } from '@features/scene/character/bindStudioSkinToAurig';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
 import { getStudioCharacterProps } from '@features/scene/character/sims4AurigRuntime';
-import { bindSimsPostureActions, createSimsPostureClips } from '@features/scene/character/simsActorPostures';
-import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeWeight } from '@features/scene/character/simsFurnitureContacts';
+import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, transitionPostureAction } from '@features/scene/character/simsActorPostures';
+import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
 import { applySeatOffset } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
@@ -161,13 +161,19 @@ export function SmartObjectPreviewActor({
     const entryCurve = postureMotionCurve(entryClip);
     const exitCurve = postureMotionCurve(exitClip);
     const uprightRise = SOFA_CUSHION_TOP - CHAIR_SEAT_HEIGHT * scale / 100;
+    const loungeYaw = plan.slot.localRotY + LOUNGE_YAW_OFFSET;
+    const rotateXz = (pos: { x: number; z: number }) => {
+      const cos = Math.cos(loungeYaw);
+      const sin = Math.sin(loungeYaw);
+      return { x: (pos.x * cos + pos.z * sin) * scale, z: (-pos.x * sin + pos.z * cos) * scale };
+    };
+    const loungeStartOffset = rotateXz(rootTrackPosition(postureClips.loungeSitClip));
+    const loungeEndOffset = rotateXz(rootTrackPosition(postureClips.loungeRiseClip, true));
 
     let active: AnimationAction = idle;
     const switchTo = (next: AnimationAction) => {
       if (active === next) return;
-      next.reset().play();
-      active.crossFadeTo(next, BLEND_SECONDS, false);
-      active = next;
+      active = transitionPostureAction(active, next, BLEND_SECONDS, postureActions, idle, walk);
     };
 
     let phase: PreviewSimPhase = 'walking';
@@ -225,16 +231,22 @@ export function SmartObjectPreviewActor({
         mixer.update(dt);
         yaw = rotY;
       } else if (phase === 'turning') {
-        rotY = computeRotYStep(rotY, plan.slot.localRotY, TURN_SPEED, dt);
+        const turnTargetRotY = plan.slot.isLounge ? normalizeAngle(plan.slot.localRotY + Math.PI) : plan.slot.localRotY;
+        rotY = computeRotYStep(rotY, turnTargetRotY, TURN_SPEED, dt);
         switchTo(idle);
         mixer.update(dt);
         yaw = rotY;
-        if (Math.abs(normalizeAngle(plan.slot.localRotY - rotY)) <= 0.04) {
+        if (Math.abs(normalizeAngle(turnTargetRotY - rotY)) <= 0.04) {
           rotY = plan.slot.localRotY;
           yaw = rotY;
           if (plan.slot.hasEntryExit) {
             phase = 'entering';
             switchTo(entryAction);
+            mixer.update(0);
+            if (plan.slot.isLounge) {
+              yaw = loungeYaw;
+              seatOffset = { x: -loungeStartOffset.x, z: -loungeStartOffset.z };
+            }
           } else {
             phase = 'using';
             phaseTime = 0;
@@ -247,14 +259,18 @@ export function SmartObjectPreviewActor({
         mixer.update(dt);
         const duration = Math.max(1e-4, entryAction.getClip().duration);
         const progress = Math.min(1, entryAction.time / duration);
-        const alpha = entryCurve ? entryCurve(progress) : progress;
         const [sx, , sz] = plan.slot.localOffset;
-        seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
         if (plan.slot.isLounge) {
-          const w = loungeWeight(entryAction, true, false, false);
-          y = w * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
-          yaw = rotY + w * LOUNGE_YAW_OFFSET;
+          const blend = smoothstep(0, 0.52, progress);
+          seatOffset = {
+            x: (sx - posX) * blend - loungeStartOffset.x * (1 - blend),
+            z: (sz - posZ) * blend - loungeStartOffset.z * (1 - blend),
+          };
+          y = loungeCushionWeight(entryAction, true, false, false) * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
+          yaw = loungeYaw;
         } else {
+          const alpha = entryCurve ? entryCurve(progress) : progress;
+          seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
           const w = loungeWeight(entryAction, true, false, false);
           y = uprightRise * w;
         }
@@ -301,14 +317,18 @@ export function SmartObjectPreviewActor({
         mixer.update(dt);
         const duration = Math.max(1e-4, exitAction.getClip().duration);
         const progress = Math.min(1, exitAction.time / duration);
-        const alpha = 1 - (exitCurve ? exitCurve(progress) : progress);
         const [sx, , sz] = plan.slot.localOffset;
-        seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
         if (plan.slot.isLounge) {
-          const w = loungeWeight(exitAction, false, true, false);
-          y = w * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
-          yaw = rotY + w * LOUNGE_YAW_OFFSET;
+          const blend = smoothstep(0.45, 1, progress);
+          seatOffset = {
+            x: (sx - posX) * (1 - blend) - loungeEndOffset.x * blend,
+            z: (sz - posZ) * (1 - blend) - loungeEndOffset.z * blend,
+          };
+          y = loungeCushionWeight(exitAction, false, true, false) * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale);
+          yaw = loungeYaw;
         } else {
+          const alpha = 1 - (exitCurve ? exitCurve(progress) : progress);
+          seatOffset = { x: (sx - posX) * alpha, z: (sz - posZ) * alpha };
           const w = loungeWeight(exitAction, false, true, false);
           y = uprightRise * w;
         }
@@ -319,6 +339,7 @@ export function SmartObjectPreviewActor({
           y = 0;
           yaw = rotY;
           switchTo(idle);
+          mixer.update(0);
         }
       } else {
         phaseTime += dt;

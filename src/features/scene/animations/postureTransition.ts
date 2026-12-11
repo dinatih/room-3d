@@ -123,6 +123,60 @@ export function mirrorSims4ClipX(clip: THREE.AnimationClip, rig: THREE.Object3D)
   return new THREE.AnimationClip(`${clip.name}_mirrorX`, clip.duration, mirroredTracks, clip.blendMode);
 }
 
+/** Remove single-frame Sims 4 parent-slot cuts from lounge transitions so root motion stays continuous. */
+export function unwrapLoungeTransition(
+  clip: THREE.AnimationClip,
+  side: 'entry' | 'exit',
+  rootBoneName = 'b__ROOT_bind__',
+): THREE.AnimationClip {
+  const unwrapped = clip.clone();
+  const posTrack = unwrapped.tracks.find(track => track.name === `${rootBoneName}.position`);
+  const quatTrack = unwrapped.tracks.find(track => track.name === `${rootBoneName}.quaternion`);
+  if (!posTrack || !quatTrack || quatTrack.times.length < 2) return unwrapped;
+
+  let cut = -1;
+  let maxAngle = 0.5;
+  const qPrev = new THREE.Quaternion();
+  const qCur = new THREE.Quaternion();
+  for (let i = 1; i < quatTrack.times.length; i++) {
+    qPrev.fromArray(quatTrack.values, (i - 1) * 4);
+    qCur.fromArray(quatTrack.values, i * 4);
+    if (qPrev.dot(qCur) < 0) qCur.set(-qCur.x, -qCur.y, -qCur.z, -qCur.w);
+    const angle = qPrev.angleTo(qCur);
+    if (angle > maxAngle) {
+      maxAngle = angle;
+      cut = i;
+    }
+  }
+  if (cut < 0) return unwrapped;
+
+  const fixedIdx = side === 'entry' ? cut : cut - 1;
+  const movingIdx = side === 'entry' ? cut - 1 : cut;
+  const fFix = new THREE.Vector3(0, 0, 1).applyQuaternion(qPrev.fromArray(quatTrack.values, fixedIdx * 4)).setY(0).normalize();
+  const fMov = new THREE.Vector3(0, 0, 1).applyQuaternion(qCur.fromArray(quatTrack.values, movingIdx * 4)).setY(0).normalize();
+  const rawYaw = Math.atan2(fMov.z * fFix.x - fMov.x * fFix.z, fMov.x * fFix.x + fMov.z * fFix.z);
+  // Sims 4 lounge transitions align perpendicular (90 deg) between side approach and reclined pose.
+  const dYaw = Math.round(rawYaw / (Math.PI / 2)) * (Math.PI / 2);
+  const qDelta = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dYaw);
+  const pFix = new THREE.Vector3().fromArray(posTrack.values, fixedIdx * 3);
+  const pMov = new THREE.Vector3().fromArray(posTrack.values, movingIdx * 3).applyQuaternion(qDelta);
+  const offset = pFix.sub(pMov).setY(0);
+
+  const startIdx = side === 'entry' ? 0 : cut;
+  const endIdx = side === 'entry' ? cut : posTrack.times.length;
+  const point = new THREE.Vector3();
+  for (let i = startIdx; i < endIdx; i++) {
+    point.fromArray(posTrack.values, i * 3).applyQuaternion(qDelta).add(offset).toArray(posTrack.values, i * 3);
+    qCur.fromArray(quatTrack.values, i * 4).premultiply(qDelta).toArray(quatTrack.values, i * 4);
+  }
+  for (let i = 1; i < quatTrack.times.length; i++) {
+    qPrev.fromArray(quatTrack.values, (i - 1) * 4);
+    qCur.fromArray(quatTrack.values, i * 4);
+    if (qPrev.dot(qCur) < 0) qCur.set(-qCur.x, -qCur.y, -qCur.z, -qCur.w).toArray(quatTrack.values, i * 4);
+  }
+  return unwrapped;
+}
+
 /** Fit a posture change to the actual pelvis pose and the target idle endpoint.
  * Navigation owns ground motion; preserve only the clip's vertical deviation.
  * The cached retargeted clip must remain reusable by other interactions.
@@ -172,6 +226,10 @@ export function fitPostureTransition(
   const start = startPosition.clone().sub(new THREE.Vector3().fromArray(source.values, 0));
   const end = new THREE.Vector3().fromArray(standing.values, 0)
     .sub(new THREE.Vector3().fromArray(source.values, source.values.length - 3));
+  if (preserveHorizontal) {
+    start.set(0, start.y, 0);
+    end.set(0, end.y, 0);
+  }
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(
     hips.parent!.getWorldQuaternion(new THREE.Quaternion()).invert(),
   );
