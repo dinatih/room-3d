@@ -84,7 +84,7 @@ export function ArmrestSofa({ actionState = {}, onSize, isPreview = false }: Par
         objectId="sofa-garden-east"
         slotIds={['seat-1', 'lounge', 'seat-2']}
         seatY={SOFA_CUSHION_TOP}
-        approachZ={slotId => (slotId === 'lounge' ? 49 : 69)}
+        approachZ={slotId => (slotId === 'lounge' ? 65 : 69)}
       />
       <group name={FURNITURE_ANCHORS.sofa} position={[52, SOFA_CUSHION_TOP + 20, 0]} />
     </>
