@@ -362,7 +362,7 @@ export function AnimationStudioView({
           <span className="text-muted">Catalogues complets :</span>
           <div className="d-flex gap-1">
             <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">Sims 4</a>
-            <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-duo-comparison.html" target="_blank" rel="noopener noreferrer">Duos</a>
+            <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-duo-astra.html" target="_blank" rel="noopener noreferrer">Duos</a>
           </div>
         </div>
       </div>

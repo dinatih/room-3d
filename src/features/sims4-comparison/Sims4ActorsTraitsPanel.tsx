@@ -223,9 +223,11 @@ export function Sims4ActorsTraitsPanel({
                 </div>
               </div>
 
-              {!duoPage && actor.actorIndex === 0 && (
+              {actor.actorIndex === 0 && (
                 <div className="text-secondary">
-                  Carte « Vrai Sim Texturé » (Dinatih / Lara / Lucia sur leurs cartes dédiées).
+                  {duoPage
+                    ? 'Carte « Vrai Sim Texturé » (Dinatih sur la première carte).'
+                    : 'Carte « Vrai Sim Texturé » (Dinatih / Lara / Lucia sur leurs cartes dédiées).'}
                 </div>
               )}
 

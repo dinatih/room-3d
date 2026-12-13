@@ -2,6 +2,7 @@ export interface Sims4FavoriteButtonProps {
   active: boolean;
   onToggle: () => void;
   label?: string;
+  shortcut?: string;
   className?: string;
   disabled?: boolean;
 }
@@ -11,13 +12,15 @@ export function Sims4FavoriteButton({
   active,
   onToggle,
   label,
+  shortcut,
   className,
   disabled = false,
 }: Sims4FavoriteButtonProps) {
   const actionLabel = active
     ? (label ? `Retirer ${label} des favoris` : 'Retirer des favoris')
     : (label ? `Ajouter ${label} aux favoris` : 'Ajouter aux favoris');
-  const title = active ? 'Retirer des favoris' : 'Ajouter aux favoris';
+  const titleBase = active ? 'Retirer des favoris' : 'Ajouter aux favoris';
+  const title = shortcut ? `${titleBase} (${shortcut})` : titleBase;
 
   return (
     <button

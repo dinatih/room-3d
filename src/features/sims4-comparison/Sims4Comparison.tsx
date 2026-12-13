@@ -1256,6 +1256,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         pickRandomSimsAnim();
         return;
       }
+      if (k === 'f') {
+        event.preventDefault();
+        toggleFavorite(activeClipKey);
+        return;
+      }
       if (k === 'r') {
         event.preventDefault();
         randomizeSims4Outfit();
@@ -1302,7 +1307,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
+  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleFavorite, activeClipKey, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
   const activeStylizedLara = useMemo(
     () => STYLIZED_LARA_CHARACTERS.find((c) => c.id === stylizedLaraAurigId) ?? STYLIZED_LARA_CHARACTERS[0],
@@ -1487,8 +1492,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         </div>
         <div className="d-flex flex-wrap gap-2">
           <a className="btn btn-sm btn-outline-primary" href="/create-sims-styles.html">Create Sims’ Styles</a>
-          {duoPage && !debugControls && <a className="btn btn-sm btn-outline-primary" href="/sims4-duo-astra.html">Astra · Duo IK</a>}
-          <a className="btn btn-sm btn-outline-primary" href={duoPage ? "/sims4-comparison.html" : "/sims4-duo-comparison.html"}>
+          <a className="btn btn-sm btn-outline-primary" href={duoPage ? "/sims4-comparison.html" : "/sims4-duo-astra.html"}>
             {duoPage ? 'Comparer par clip' : 'Scènes multi-acteurs'}
           </a>
           <a className="btn btn-sm btn-outline-secondary" href="/">
@@ -1670,6 +1674,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     value={currentClipName} onFocus={event => event.currentTarget.select()} />
                   <Sims4FavoriteButton
                     active={isCurrentFavorite}
+                    shortcut="F"
                     onToggle={() => toggleFavorite(activeClipKey)}
                   />
                   <button type="button" className="btn btn-outline-secondary" onClick={copyCurrentClip}>
@@ -1998,7 +2003,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
@@ -2012,7 +2017,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           )}
 
           <div className="sims4-card-grid">
-            {!duoPage && renderRealVariant('dinatih')}
+            {renderRealVariant('dinatih')}
             <ComparisonCard
               title="Sims 4 · Mannequin Bleu"
               badge="auRig"
@@ -2213,6 +2218,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               <button type="button" className="btn btn-sm btn-warning text-dark fw-semibold" title="Animation aléatoire (D)" onClick={pickRandomSimsAnim}>
                 <i className="bi bi-shuffle me-1" aria-hidden="true" />
                 Anim <kbd className="small">D</kbd>
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${isCurrentFavorite ? 'btn-warning text-dark fw-semibold' : 'btn-outline-secondary'}`}
+                aria-pressed={isCurrentFavorite}
+                title={isCurrentFavorite ? 'Retirer des favoris (F)' : 'Ajouter aux favoris (F)'}
+                onClick={() => toggleFavorite(activeClipKey)}
+              >
+                <i className={`bi ${isCurrentFavorite ? 'bi-star-fill' : 'bi-star text-warning'} me-1`} aria-hidden="true" />
+                Favori <kbd className="small">F</kbd>
               </button>
               <button type="button" className="btn btn-sm btn-success" title="Tenue aléatoire (R / Alt+R)" disabled={!clothingIndex} onClick={randomizeSims4Outfit}>
                 <i className="bi bi-shuffle me-1" aria-hidden="true" />

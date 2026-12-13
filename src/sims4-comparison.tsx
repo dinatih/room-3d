@@ -29,4 +29,4 @@ function AstraDuoPage() {
 
 createRoot(root).render(root.hasAttribute('data-astra')
   ? <AstraDuoPage />
-  : <Sims4Comparison duoPage={root.hasAttribute('data-sims4-duos')} />);
+  : <Sims4Comparison />);
