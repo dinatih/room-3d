@@ -385,7 +385,7 @@ export function SmartObjectPreviewActor({
             rootBone?.quaternion.copy(restRootQuat);
             phase = 'done';
             phaseTime = 0;
-            switchTo(idle);
+            active = idle.reset().setEffectiveWeight(1).play();
             mixer.update(0);
           }
         } else if (plan.slot.isLieDown) {
