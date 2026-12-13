@@ -60,11 +60,12 @@ it('résout les slots du canapé Est en repère aperçu et place un départ libr
   for (const slot of sofa.slots) {
     const plan = sim.buildPreviewSimPlan(sofa, slot.slotId, box, rng);
     assert.ok(plan.slot.approach.z > 35, `L’approche de ${slot.slotId} doit être devant le canapé (+Z)`);
-    assert.equal(geometry.pointInRing(plan.spawn, plan.inflatedPoly), false, 'Le point de départ doit être hors de l’obstacle');
+    assert.equal(plan.inflatedPolys.some(p => geometry.pointInRing(plan.spawn, p)), false, 'Le point de départ doit être hors de l’obstacle');
     assert.ok(plan.path.length >= 2);
+    const obstacles = plan.inflatedPolys.map(p => [p]);
     for (let i = 0; i < plan.path.length - 1; i++) {
       assert.equal(
-        geometry.segmentFree(plan.path[i], plan.path[i + 1], [[plan.inflatedPoly]], true),
+        geometry.segmentFree(plan.path[i], plan.path[i + 1], obstacles, true),
         true,
         `Segment ${i} doit contourner le canapé sans traverser l’obstacle`,
       );
@@ -72,12 +73,12 @@ it('résout les slots du canapé Est en repère aperçu et place un départ libr
   }
 
   // Vérifie explicitement un départ derrière le canapé (-Z) vers l'approche devant (+Z)
-  const poly = sim.buildPreviewObstaclePolygon(box);
-  const inflated = geometry.inflate(poly, sim.PREVIEW_SOFA_CLEARANCE_RADIUS);
+  const polys = sim.buildPreviewObstaclePolygons(sofa.id, box);
+  const inflated = polys.map(p => geometry.inflate(p, sim.PREVIEW_SOFA_CLEARANCE_RADIUS));
   const detour = sim.planLocalPathAroundObstacle({ x: 0, z: -120 }, { x: 0, z: 63 }, inflated);
   assert.ok(detour.length >= 3, 'Un contournement doit passer par au moins un sommet latéral');
   for (let i = 0; i < detour.length - 1; i++) {
-    assert.equal(geometry.segmentFree(detour[i], detour[i + 1], [[inflated]], true), true);
+    assert.equal(geometry.segmentFree(detour[i], detour[i + 1], inflated.map(p => [p]), true), true);
   }
 });
 
@@ -97,15 +98,25 @@ it('prend en charge le canapé Ouest, la chaise de bureau, la baignoire et les l
     assert.equal(obj?.id, expectedId, `${itemId} doit résoudre ${expectedId}`);
     for (const slot of obj.slots) {
       const plan = sim.buildPreviewSimPlan(obj, slot.slotId, box, () => 0.25);
-      assert.equal(geometry.pointInRing(plan.spawn, plan.inflatedPoly), false);
+      assert.equal(plan.inflatedPolys.some(p => geometry.pointInRing(plan.spawn, p)), false);
       assert.ok(plan.path.length >= 2);
+      const obstacles = plan.inflatedPolys.map(p => [p]);
       for (let i = 0; i < plan.path.length - 1; i++) {
         assert.equal(
-          geometry.segmentFree(plan.path[i], plan.path[i + 1], [[plan.inflatedPoly]], true),
+          geometry.segmentFree(plan.path[i], plan.path[i + 1], obstacles, true),
           true,
           `${itemId}/${slot.slotId} seg ${i} (${JSON.stringify(plan.path[i])} -> ${JSON.stringify(plan.path[i + 1])})`,
         );
       }
     }
   }
+
+  // Vérifie que les deux lits séparés d'utaker-stack génèrent deux obstacles et laissent libre le couloir central
+  const stackBed = sim.getPreviewSmartObject('utaker-stack', { 'bed-double': false });
+  const stackBox = new THREE.Box3(new THREE.Vector3(-102.5, 0, -224.5), new THREE.Vector3(102.5, 45, 41.5));
+  const stackPlan = sim.buildPreviewSimPlan(stackBed, 'seat-north', stackBox, () => 0.25);
+  assert.equal(stackPlan.obstaclePolys.length, 2, 'Les lits séparés doivent générer deux polygones distincts');
+  assert.ok(stackPlan.slot.approach.z > -141.5 && stackPlan.slot.approach.z < -41.5, 'L’approche du lit Ouest doit se trouver dans le couloir central');
+  const corridor = sim.planLocalPathAroundObstacle({ x: 140, z: -91.5 }, stackPlan.slot.approach, stackPlan.inflatedPolys);
+  assert.equal(corridor.length, 2, 'Depuis le côté du couloir central, le Sim doit y entrer directement sans contourner par l’extérieur');
 });

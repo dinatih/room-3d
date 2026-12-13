@@ -35,8 +35,8 @@ export interface PreviewSmartObjectSlot {
 export interface PreviewSimPlan {
   smartObject: SmartObjectDef;
   slot: PreviewSmartObjectSlot;
-  obstaclePoly: Polygon;
-  inflatedPoly: Polygon;
+  obstaclePolys: Polygon[];
+  inflatedPolys: Polygon[];
   spawn: Point;
   spawnYaw: number;
   path: Point[];
@@ -58,22 +58,28 @@ export function normalizeAngle(angle: number): number {
   return a;
 }
 
-/** Build the centered XZ obstacle polygon from a grounded furniture bounding box. */
-export function buildPreviewObstaclePolygon(box: Box3): Polygon {
+/** Build obstacle polygons in furniture-local XZ (splits separated Utåker beds across their gap). */
+export function buildPreviewObstaclePolygons(smartObjectId: string, box: Box3): Polygon[] {
   const cx = (box.min.x + box.max.x) / 2;
   const cz = (box.min.z + box.max.z) / 2;
   const width = Math.max(1, box.max.x - box.min.x);
   const depth = Math.max(1, box.max.z - box.min.z);
-  return rectangle(cx, cz, width, depth, 0);
+  if (smartObjectId === 'bed-west' && depth > BED_FRAME_WIDTH + 10) {
+    return [
+      rectangle(cx, box.min.z + BED_FRAME_WIDTH / 2, width, BED_FRAME_WIDTH, 0),
+      rectangle(cx, box.max.z - BED_FRAME_WIDTH / 2, width, BED_FRAME_WIDTH, 0),
+    ];
+  }
+  return [rectangle(cx, cz, width, depth, 0)];
 }
 
 /** Convert a SmartObject slot from Studio world placement into preview-local coordinates. */
 export function resolvePreviewSmartObjectSlot(
   smartObject: SmartObjectDef,
   slot: SmartObjectDef['slots'][number],
-  obstaclePoly: Polygon,
+  obstaclePolys: Polygon[],
   furnitureBox?: Box3,
-  inflatedPoly?: Polygon,
+  inflatedPolys?: Polygon[],
 ): PreviewSmartObjectSlot {
   let { localOffset: [localX, localY, localZ], localRotY } = smartObjectSlotLocalTransform(smartObject, slot);
   localRotY = normalizeAngle(localRotY);
@@ -88,10 +94,10 @@ export function resolvePreviewSmartObjectSlot(
   const isLieDown = slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-');
   const isBath = smartObject.id === 'bathtub-garden' && slot.slotId === 'native-bath';
   const approachRotY = isLieDown ? 0 : localRotY;
-  const rawApproach = polygonFrontApproach([obstaclePoly], { x: localX, z: localZ }, approachRotY)
+  const rawApproach = polygonFrontApproach([obstaclePolys[0]], { x: localX, z: localZ }, approachRotY)
     ?? { x: localX + Math.sin(approachRotY) * 60, z: localZ + Math.cos(approachRotY) * 60 };
-  const approach = inflatedPoly && pointInRing(rawApproach, inflatedPoly)
-    ? (polygonFrontApproach([inflatedPoly], { x: localX, z: localZ }, approachRotY, 2) ?? rawApproach)
+  const approach = inflatedPolys?.some(poly => pointInRing(rawApproach, poly))
+    ? (polygonFrontApproach(inflatedPolys, { x: localX, z: localZ }, approachRotY, 2) ?? rawApproach)
     : rawApproach;
   return {
     slotId: slot.slotId,
@@ -107,17 +113,17 @@ export function resolvePreviewSmartObjectSlot(
   };
 }
 
-/** Pick a random free spawn position and orientation around the inflated furniture footprint. */
+/** Pick a random free spawn position and orientation around the inflated furniture footprints. */
 export function pickRandomSpawnAround(
-  inflatedPoly: Polygon,
+  inflatedPolys: Polygon[],
   rng: () => number = Math.random,
 ): { point: Point; yaw: number } {
-  const maxRadius = Math.max(...inflatedPoly.map(p => Math.hypot(p.x, p.z)), 40);
+  const maxRadius = Math.max(...inflatedPolys.flat().map(p => Math.hypot(p.x, p.z)), 40);
   for (let attempt = 0; attempt < 24; attempt++) {
     const theta = rng() * Math.PI * 2;
     const dist = maxRadius + 30 + rng() * 65;
     const candidate = { x: Math.cos(theta) * dist, z: Math.sin(theta) * dist };
-    if (!pointInRing(candidate, inflatedPoly)) {
+    if (!inflatedPolys.some(poly => pointInRing(candidate, poly))) {
       return { point: candidate, yaw: normalizeAngle((rng() * 2 - 1) * Math.PI) };
     }
   }
@@ -125,11 +131,11 @@ export function pickRandomSpawnAround(
   return { point: { x: 0, z: fallbackDist }, yaw: Math.PI };
 }
 
-/** Shortest visibility-graph path from start to goal avoiding a single inflated convex obstacle. */
-export function planLocalPathAroundObstacle(start: Point, goal: Point, inflatedPoly: Polygon): Point[] {
-  const obstacles = [[inflatedPoly]];
+/** Shortest visibility-graph path from start to goal avoiding inflated convex obstacles. */
+export function planLocalPathAroundObstacle(start: Point, goal: Point, inflatedPolys: Polygon[]): Point[] {
+  const obstacles = inflatedPolys.map(poly => [poly]);
   if (segmentFree(start, goal, obstacles, true)) return [start, goal];
-  const nodes: Point[] = [start, ...inflatedPoly, goal];
+  const nodes: Point[] = [start, ...inflatedPolys.flat(), goal];
   const goalIndex = nodes.length - 1;
   const dist = new Array<number>(nodes.length).fill(Infinity);
   const prev = new Array<number>(nodes.length).fill(-1);
@@ -168,16 +174,16 @@ export function buildPreviewSimPlan(
 ): PreviewSimPlan {
   const slotDef = smartObject.slots.find(item => item.slotId === slotId) ?? smartObject.slots[0];
   if (!slotDef) throw new Error(`Aucun slot disponible sur ${smartObject.id}`);
-  const obstaclePoly = buildPreviewObstaclePolygon(furnitureBox);
-  const inflatedPoly = inflate(obstaclePoly, PREVIEW_SOFA_CLEARANCE_RADIUS);
-  const slot = resolvePreviewSmartObjectSlot(smartObject, slotDef, obstaclePoly, furnitureBox, inflatedPoly);
-  const { point: spawn, yaw: spawnYaw } = pickRandomSpawnAround(inflatedPoly, rng);
-  const path = planLocalPathAroundObstacle(spawn, slot.approach, inflatedPoly);
+  const obstaclePolys = buildPreviewObstaclePolygons(smartObject.id, furnitureBox);
+  const inflatedPolys = obstaclePolys.map(poly => inflate(poly, PREVIEW_SOFA_CLEARANCE_RADIUS));
+  const slot = resolvePreviewSmartObjectSlot(smartObject, slotDef, obstaclePolys, furnitureBox, inflatedPolys);
+  const { point: spawn, yaw: spawnYaw } = pickRandomSpawnAround(inflatedPolys, rng);
+  const path = planLocalPathAroundObstacle(spawn, slot.approach, inflatedPolys);
   return {
     smartObject,
     slot,
-    obstaclePoly,
-    inflatedPoly,
+    obstaclePolys,
+    inflatedPolys,
     spawn,
     spawnYaw,
     path,

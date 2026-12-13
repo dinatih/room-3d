@@ -1,8 +1,7 @@
 /**
- * UtakerStack.tsx — Paire complète de lits Utåker.
- * Pour la preview inventaire de l'item 'utaker-stack'.
- * Actions :
- *   bed-double → true = lit double (collés bord à bord), false = lits simples séparés (avec espace)
+ * UtakerStack.tsx — Lits IKEA Utåker (paire 'utaker-stack' ou lit simple 'utaker-lower' / 'utaker-upper').
+ * Actions (sur 'utaker-stack') :
+ *   bed-double → true = lit double (collés bord à bord), false = lits simples séparés (avec couloir central)
  */
 import { useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
@@ -13,25 +12,40 @@ import type { SceneItemProps } from '@shared/types';
 const BED_WIDTH_Z = 83;
 const SEPARATED_GAP = 100; // espace visible entre les lits en mode simple
 
-export function UtakerStack({ actionState = {}, onSize }: Partial<Omit<SceneItemProps, 'item'>>) {
+export function UtakerStack({ item, actionState = {}, onSize }: Partial<SceneItemProps>) {
   const groupRef = useRef<THREE.Group>(null!);
+  const itemId = item?.id;
   const isDouble = !!actionState['bed-double'];
 
-  // En mode double : collés bord à bord [0, 0, -BED_WIDTH_Z]
-  // En mode simple séparé : espacés pour bien distinguer les deux lits 1p
   const upperPos: [number, number, number] = isDouble
     ? [0, 0, -BED_WIDTH_Z]
     : [0, 0, -(BED_WIDTH_Z + SEPARATED_GAP)];
 
   useLayoutEffect(() => {
     onSize?.(glbLocalBBox(groupRef.current).getSize(new THREE.Vector3()));
-  }, [isDouble, onSize]);
+  }, [itemId, isDouble, onSize]);
+
+  if (itemId === 'utaker-lower') {
+    return (
+      <group ref={groupRef}>
+        <UtakerFrame sleepSurface="BedEastSleepSurface" onSize={onSize} />
+      </group>
+    );
+  }
+
+  if (itemId === 'utaker-upper') {
+    return (
+      <group ref={groupRef}>
+        <UtakerFrame upper sleepSurface="BedWestSleepSurface" onSize={onSize} />
+      </group>
+    );
+  }
 
   return (
     <group ref={groupRef}>
-      <UtakerFrame sleepSurface="BedEastSleepSurface" />
+      <UtakerFrame hasTopper={isDouble} sleepSurface="BedEastSleepSurface" />
       <group position={upperPos}>
-        <UtakerFrame upper sleepSurface="BedWestSleepSurface" />
+        <UtakerFrame upper hasTopper={!isDouble} sleepSurface="BedWestSleepSurface" />
       </group>
     </group>
   );

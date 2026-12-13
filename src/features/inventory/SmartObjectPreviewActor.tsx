@@ -443,16 +443,16 @@ export function SmartObjectPreviewActor({
     tickRef.current?.(delta);
   });
 
-  const obstaclePoints = useMemo(() => ringPoints(plan.obstaclePoly, 0.4), [plan.obstaclePoly]);
-  const inflatedPoints = useMemo(() => ringPoints(plan.inflatedPoly, 0.4), [plan.inflatedPoly]);
+  const obstacleLines = useMemo(() => plan.obstaclePolys.map(poly => ringPoints(poly, 0.4)), [plan.obstaclePolys]);
+  const inflatedLines = useMemo(() => plan.inflatedPolys.map(poly => ringPoints(poly, 0.4)), [plan.inflatedPolys]);
   const pathPoints = useMemo(() => plan.path.map(p => [p.x, 0.8, p.z] as [number, number, number]), [plan.path]);
 
   return (
     <group>
       {showDebug && (
         <group>
-          {obstaclePoints.length > 1 && <Line points={obstaclePoints} color="#f59e0b" lineWidth={1.5} />}
-          {inflatedPoints.length > 1 && <Line points={inflatedPoints} color="#06b6d4" lineWidth={1.5} dashed dashSize={6} gapSize={4} />}
+          {obstacleLines.map((pts, i) => pts.length > 1 && <Line key={`obs-${i}`} points={pts} color="#f59e0b" lineWidth={1.5} />)}
+          {inflatedLines.map((pts, i) => pts.length > 1 && <Line key={`inf-${i}`} points={pts} color="#06b6d4" lineWidth={1.5} dashed dashSize={6} gapSize={4} />)}
           {pathPoints.length > 1 && <Line points={pathPoints} color="#10b981" lineWidth={2} />}
           <mesh position={[plan.spawn.x, 0.6, plan.spawn.z]} rotation-x={-Math.PI / 2}>
             <ringGeometry args={[4, 6, 20]} />
