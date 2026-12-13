@@ -1,4 +1,4 @@
-import { Box3, Euler, LoopOnce, LoopRepeat, AnimationMixer, MathUtils, Object3D, Quaternion, Vector3 } from 'three';
+import { Box3, Euler, LoopOnce, LoopRepeat, AnimationMixer, MathUtils, Object3D, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AnimationClip } from 'three';
 import type { Contact, Quat, Vec3 } from '../../sims4-comparison/sims4Asm';
 import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from '../../sims4-comparison/sims4CuddlePose';
@@ -44,6 +44,33 @@ const HINGE_EPSILON = 0.001; // Same settled angle as KitchenCabinet.
 const CUP_BLEND_SECONDS = 0.15;
 const CUP_STATUSES = ['taking-cup', 'drinking', 'putting-cup-back'] as const;
 const SLEEP_STATUSES = ['lying-down', 'sleeping', 'waking-up'] as const;
+const SLEEP_SUPPORT_BONES = new Set(['b__Pelvis__', 'b__Spine0__', 'b__Spine1__', 'b__Spine2__']);
+
+/** Measure the lowest world Y of pelvis/spine skin vertices (ignoring hanging feet/hands below the hips). */
+function measureTorsoSupportMinY(rig: Object3D): number {
+  let minY = Infinity;
+  const vertex = new Vector3();
+  rig.traverse(node => {
+    const mesh = node as SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    const pos = mesh.geometry.attributes.position;
+    const idx = mesh.geometry.attributes.skinIndex;
+    const wgt = mesh.geometry.attributes.skinWeight;
+    const bones = mesh.skeleton.bones;
+    for (let i = 0; i < pos.count; i++) {
+      let bodyWeight = 0;
+      for (let k = 0; k < 4; k++) {
+        if (SLEEP_SUPPORT_BONES.has(bones[idx.getComponent(i, k)]?.name ?? '')) {
+          bodyWeight += wgt.getComponent(i, k);
+        }
+      }
+      if (bodyWeight < 0.5) continue;
+      mesh.getVertexPosition(i, vertex).applyMatrix4(mesh.matrixWorld);
+      if (vertex.y < minY) minY = vertex.y;
+    }
+  });
+  return Number.isFinite(minY) ? minY : new Box3().setFromObject(rig, true).min.y;
+}
 
 export function canSleepDuringRound(nightDay: number | null, rest: number, restAt: number, lastSleepDay: number) {
   return nightDay !== null ? lastSleepDay !== nightDay && rest >= restAt : rest >= 0.8;
@@ -139,14 +166,14 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
   };
   const pickGrip = captureGrip(pick, manifest.cup.attach);
   const putGrip = captureGrip(put, manifest.cup.release);
-  // Measure on the animation's rig. Retargeted hands and footwear can hang
-  // below the torso and must not redefine the mattress height.
+  // Measure pelvis/spine contact surface on the animation's rig so hanging footwear/hands
+  // below the hips don't lift the torso into the air above the mattress.
   const supportMixer = supportRig === rig ? mixer : new AnimationMixer(supportRig);
   const supportAction = supportMixer.clipAction(clip(manifest.sleep[1].clip)).reset().play();
   supportMixer.update(0);
   supportRig.updateMatrixWorld(true);
   const originY = supportRig.getWorldPosition(new Vector3()).y;
-  const mattressHeight = new Box3().setFromObject(supportRig, true).min.y - originY;
+  const mattressHeight = measureTorsoSupportMinY(supportRig) - originY;
   const supportLimit = findBone(supportRig, 'b__ROOT_bind__').getWorldPosition(new Vector3()).y - originY;
   supportAction.stop();
   if (supportRig !== rig) supportMixer.uncacheRoot(supportRig);
