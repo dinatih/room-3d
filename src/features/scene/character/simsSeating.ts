@@ -6,6 +6,7 @@ import { furnitureObstacles, frontObstacleApproach, getAgentProfile, hasAgentPro
 import { getNavigationGraph, isPostureTransitionFree } from '../ai/navigation/service';
 import { CHAIR_SEAT_HEIGHT } from '../simsDining';
 import { GARDEN_SOFA_SEAT_Y } from '../furniturePositions';
+import { UTAKER_FOOT_TARGETS } from '../items/utakerBedRig';
 import { positionState } from '../positionState';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import { SIMS_SALON_SEAT } from './simsSalonSeat';
@@ -88,18 +89,25 @@ export function slotApproachDistance(objectId: string, slotId: string, from?: { 
   return approach ? Math.hypot(approach[0] - slot.offset[0], approach[2] - slot.offset[2]) : undefined;
 }
 
+export function resolveSeatBones(world: Object3D, anchor: string) {
+  const pelvis = world.getObjectByName(anchor);
+  if (!pelvis) throw new Error(`Os d’assise introuvable · ${anchor}`);
+  const feet = UTAKER_FOOT_TARGETS.map(target => {
+    const foot = pelvis.getObjectByName(`${anchor}:${target}`);
+    if (!foot) throw new Error(`Os cible de pied introuvable · ${anchor}:${target}`);
+    return foot;
+  });
+  return { pelvis, feet };
+}
+
 export function uprightSupport(world: Object3D, scenario: AgentInstruction[], scale: number) {
   const step = scenario.find(isRestSeat);
   if (!step?.smartObjectId || !step.slotId) return;
   const travel = slotApproachDistance(step.smartObjectId, step.slotId);
   if (travel === undefined) return;
-  const bed = step.smartObjectId === 'bed-double'
-    ? (positionState['bed-position']?.idx === 1 ? 'bed-west' : 'bed-east')
-    : step.smartObjectId;
-  const surface = bed === 'bed-west' ? 'BedWestSleepSurface' : bed === 'bed-east' ? 'BedEastSleepSurface' : undefined;
   const slotDef = getSmartObject(step.smartObjectId)?.slots.find(item => item.slotId === step.slotId);
-  const y = surface ? world.getObjectByName(surface)?.getWorldPosition(new Vector3()).y
+  const bones = slotDef?.seatAnchor ? resolveSeatBones(world, slotDef.seatAnchor) : undefined;
+  const y = bones ? bones.pelvis.getWorldPosition(new Vector3()).y
     : slotDef?.seatY ?? CHAIR_SEAT_HEIGHT;
-  if (y === undefined) throw new Error(`Surface d’assise manquante · ${surface}`);
-  return { travel, rise: y - CHAIR_SEAT_HEIGHT * scale / 100 };
+  return { travel, rise: y - CHAIR_SEAT_HEIGHT * scale / 100, feet: bones?.feet };
 }

@@ -1103,9 +1103,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       const debugActor = cameraState.animalTarget === PARTNER_ID ? PARTNER_ID : ID;
       const debug = furniture.current.show && !extraFollowed;
       if (active.getClip().name === cameraState.positions[ID]?.anim) objectContacts.apply(active, furniture.current,
-        debug && debugActor === ID ? showFurnitureContact : undefined, postures.seatedWeight);
+        debug && debugActor === ID ? showFurnitureContact : undefined, postures.seatedWeight, postures.upright?.feet);
       if (partnerActive.getClip().name === cameraState.positions[PARTNER_ID]?.anim) partnerObjectContacts.apply(partnerActive, furniture.current,
-        debug && debugActor === PARTNER_ID ? showFurnitureContact : undefined, partnerPostures.seatedWeight);
+        debug && debugActor === PARTNER_ID ? showFurnitureContact : undefined, partnerPostures.seatedWeight, partnerPostures.upright?.feet);
       simsaMealProps.current = getMealProps(ID, active);
       laraMealProps.current = getMealProps(PARTNER_ID, partnerActive);
       simsaCamera.update();

@@ -313,8 +313,9 @@ it('lit les actions Air Performer directement dans la preview et accepte un plac
   assert.equal(remote.visible, false);
 });
 
-it('les deux cadres UTÅKER conservent leur matelas et leur literie avec ou sans surmatelas', () => {
+it('les deux cadres UTÅKER conservent leur literie et portent les cibles au bord accessible', () => {
   const Anneland = () => null, Vestmarka = () => null;
+  const rig = require('../../src/features/scene/items/utakerBedRig.ts');
   const { UtakerFrame } = load('src/features/scene/items/UtakerFrame.tsx', {
     '@features/scene/utils/redFabricMaterial': { redFabricMat: new THREE.MeshStandardMaterial() },
     three: THREE, 'react/jsx-runtime': jsx,
@@ -323,15 +324,32 @@ it('les deux cadres UTÅKER conservent leur matelas et leur literie avec ou sans
     '@features/scene/useGLTFClone': { preloadSceneGLTF() {} }, '@features/scene/glbUtils': {},
     './Anneland70481722': { Anneland70481722: Anneland },
     './Vestmarka90470195': { Vestmarka90470195: Vestmarka }, './Blaskata50569513': {},
+    './utakerBedRig': rig,
   });
-  for (const [upper, hasTopper, topY, drop] of [
-    [false, false, 29, 14], [false, true, 33, 17], [true, false, 35, 16], [true, true, 39, 20],
+  for (const [side, doubleWall, topY, drop, seatCount] of [
+    ['east', undefined, 29, 14, 3], ['west', undefined, 39, 20, 3],
+    ['east', 'west', 33, 17, 3], ['west', 'west', 35, 16, 0],
+    ['east', 'east', 33, 17, 0], ['west', 'east', 35, 16, 3],
   ]) {
-    const [frame, mattress, duvet, bolsters] = UtakerFrame({ upper, hasTopper }).props.children;
+    const upper = side === 'west';
+    const [frame, mattress, duvet, bolsters, root] = UtakerFrame({ side, doubleWall }).props.children;
     assert(frame.props.glbPath.endsWith(upper ? '-2.glb' : '-1.glb'));
     assert.equal(mattress.props.children.type, upper ? Anneland : Vestmarka);
     assert.deepEqual(duvet.props, { topY, drop });
     assert.deepEqual(bolsters.props, { topY, zOffset: upper ? -26 : 26 });
+    const [sleep, seats] = root.props.children;
+    assert.equal(sleep.props.position[1], topY);
+    assert.equal(seats.length, seatCount);
+    for (const [index, seat] of seats.entries()) {
+      const { offset, approachOffset, rotY, seatAnchor } = rig.utakerSeatAnchors(side, doubleWall)[index];
+      const [standing, pelvis] = seat.props.children;
+      assert.deepEqual(seat.props.position, offset);
+      assert.equal(seat.props['rotation-y'], rotY);
+      assert.equal(standing.props.position[2], Math.abs(approachOffset[2] - offset[2]));
+      assert.equal(pelvis.props.name, seatAnchor);
+      assert.equal(pelvis.props.position[1], topY);
+      assert.deepEqual(pelvis.props.children.map(foot => foot.props.position[1]), [-topY, -topY]);
+    }
   }
 });
 

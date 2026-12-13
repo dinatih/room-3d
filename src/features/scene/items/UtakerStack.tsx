@@ -7,19 +7,14 @@ import { useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { UtakerFrame } from './UtakerFrame';
 import { glbLocalBBox } from '../glbUtils';
+import { utakerPreviewWestZ } from './utakerBedRig';
 import type { SceneItemProps } from '@shared/types';
-
-const BED_WIDTH_Z = 83;
-const SEPARATED_GAP = 100; // espace visible entre les lits en mode simple
 
 export function UtakerStack({ item, actionState = {}, onSize }: Partial<SceneItemProps>) {
   const groupRef = useRef<THREE.Group>(null!);
   const itemId = item?.id;
   const isDouble = !!actionState['bed-double'];
-
-  const upperPos: [number, number, number] = isDouble
-    ? [0, 0, -BED_WIDTH_Z]
-    : [0, 0, -(BED_WIDTH_Z + SEPARATED_GAP)];
+  const doubleWall = isDouble ? 'west' : undefined;
 
   useLayoutEffect(() => {
     onSize?.(glbLocalBBox(groupRef.current).getSize(new THREE.Vector3()));
@@ -28,7 +23,7 @@ export function UtakerStack({ item, actionState = {}, onSize }: Partial<SceneIte
   if (itemId === 'utaker-lower') {
     return (
       <group ref={groupRef}>
-        <UtakerFrame sleepSurface="BedEastSleepSurface" onSize={onSize} />
+        <UtakerFrame side="east" onSize={onSize} />
       </group>
     );
   }
@@ -36,16 +31,16 @@ export function UtakerStack({ item, actionState = {}, onSize }: Partial<SceneIte
   if (itemId === 'utaker-upper') {
     return (
       <group ref={groupRef}>
-        <UtakerFrame upper sleepSurface="BedWestSleepSurface" onSize={onSize} />
+        <UtakerFrame side="west" onSize={onSize} />
       </group>
     );
   }
 
   return (
     <group ref={groupRef}>
-      <UtakerFrame hasTopper={isDouble} sleepSurface="BedEastSleepSurface" />
-      <group position={upperPos}>
-        <UtakerFrame upper hasTopper={!isDouble} sleepSurface="BedWestSleepSurface" />
+      <UtakerFrame side="east" doubleWall={doubleWall} />
+      <group position-z={utakerPreviewWestZ(isDouble)}>
+        <UtakerFrame side="west" doubleWall={doubleWall} />
       </group>
     </group>
   );

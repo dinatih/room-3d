@@ -107,3 +107,11 @@ it('corrige la semelle qui traverse la surface et conserve le pied levé', () =>
   contacts.restore();
   assert.equal(body.position.y, -2);
 });
+
+it('utilise les deux os cibles du meuble pour caler les pieds pendant l’assise', () => {
+  const { world, node, calls, action, contacts } = fixture();
+  const feet = [node(world, 'LeftTarget', 10, 0, 12), node(world, 'RightTarget', -10, 0, 14)];
+  contacts.apply(action('a2o_seated_posture_female_x'), defaults, undefined, 1, feet);
+  assert.deepEqual(calls.map(call => call.chain[0].name), ['b__L_Thigh__', 'b__R_Thigh__']);
+  assert.deepEqual(calls.map(call => call.goal.toArray()), [[10, 5, 6], [-10, 5, 8]]);
+});

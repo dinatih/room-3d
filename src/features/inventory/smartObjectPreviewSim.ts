@@ -1,20 +1,18 @@
 import type { Box3 } from 'three';
 import type { SmartObjectDef } from '@features/scene/ai/aiTypes';
-import { getSmartObject, smartObjectSlotLocalTransform } from '@features/scene/ai/smartObjectRegistry';
+import { getSmartObject, SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/ai/smartObjectRegistry';
 import { NAVIGATION_COMFORT_CM } from '@features/scene/ai/navigation/comfort';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/ai/navigation/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/ai/navigation/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
+import { utakerPreviewWestZ } from '@features/scene/items/utakerBedRig';
 
 /** Inventory items supporting isolated SmartObject character simulation in preview. */
-export const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
+const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
   'armrest-sofa': 'sofa-garden-east',
   'armless-sofa': 'sofa-garden-west',
   'smorkull-chair': 'chair-office',
   'bathtub': 'bathtub-garden',
-  'utaker-stack': 'bed-west',
-  'utaker-lower': 'bed-east',
-  'utaker-upper': 'bed-west',
 };
 
 export const PREVIEW_SOFA_CLEARANCE_RADIUS = NAVIGATION_RADIUS_CM + NAVIGATION_COMFORT_CM;
@@ -31,6 +29,7 @@ export interface PreviewSmartObjectSlot {
   isBedSleep: boolean;
   isBath: boolean;
   seatHeightCm: number;
+  seatAnchor?: string;
 }
 
 export interface PreviewSimPlan {
@@ -45,9 +44,21 @@ export interface PreviewSimPlan {
 }
 
 export function getPreviewSmartObject(itemId: string, actionState?: Record<string, unknown>): SmartObjectDef | undefined {
-  if (itemId === 'utaker-stack' && actionState?.['bed-double']) {
-    return getSmartObject('bed-double');
+  if (itemId === 'utaker-stack') {
+    if (actionState?.['bed-double']) return SMART_OBJECTS['bed-double'];
+    const bed = SMART_OBJECTS['bed-west'];
+    const westZ = utakerPreviewWestZ(false);
+    const toStack = ([x, y, z]: [number, number, number]): [number, number, number] =>
+      [x, y, z + westZ];
+    return {
+      ...bed,
+      slots: bed.slots.map(slot => slot.seatAnchor
+        ? { ...slot, offset: toStack(slot.offset!), approachOffset: toStack(slot.approachOffset!) }
+        : slot),
+    };
   }
+  if (itemId === 'utaker-upper') return SMART_OBJECTS['bed-west'];
+  if (itemId === 'utaker-lower') return SMART_OBJECTS['bed-east'];
   const smartObjectId = PREVIEW_FURNITURE_SMART_OBJECTS[itemId];
   return smartObjectId ? getSmartObject(smartObjectId) : undefined;
 }
@@ -85,11 +96,8 @@ export function resolvePreviewSmartObjectSlot(
   let { localOffset: [localX, localY, localZ], localRotY } = smartObjectSlotLocalTransform(smartObject, slot);
   localRotY = normalizeAngle(localRotY);
 
-  if (smartObject.id === 'bed-west' && furnitureBox && furnitureBox.max.z - furnitureBox.min.z > BED_FRAME_WIDTH + 10) {
+  if (!slot.seatAnchor && smartObject.id === 'bed-west' && furnitureBox && furnitureBox.max.z - furnitureBox.min.z > BED_FRAME_WIDTH + 10) {
     localZ += furnitureBox.min.z + BED_FRAME_WIDTH / 2;
-  } else if (smartObject.id === 'bed-double' && slot.slotId.startsWith('seat-') && furnitureBox) {
-    localZ = furnitureBox.max.z - 13;
-    localRotY = 0;
   }
 
   const isLieDown = slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-');
@@ -117,6 +125,9 @@ export function resolvePreviewSmartObjectSlot(
       z: bedCenterZ - (-80.58) * sin + (-35) * cos,
     };
     localRotY = normalizeAngle(bedYaw + Math.PI / 2);
+  } else if (slot.seatAnchor) {
+    if (!slot.approachOffset) throw new Error(`Repère d’approche introuvable · ${slot.seatAnchor}`);
+    approach = { x: slot.approachOffset[0], z: slot.approachOffset[2] };
   } else {
     const rawApproach = polygonFrontApproach([obstaclePolys[0]], { x: localX, z: localZ }, approachRotY)
       ?? { x: localX + Math.sin(approachRotY) * 60, z: localZ + Math.cos(approachRotY) * 60 };
@@ -137,6 +148,7 @@ export function resolvePreviewSmartObjectSlot(
     isBedSleep,
     isBath,
     seatHeightCm: isBath ? 0 : (slot.seatY ?? 45),
+    seatAnchor: slot.seatAnchor,
   };
 }
 

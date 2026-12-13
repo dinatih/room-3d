@@ -13,9 +13,7 @@ import type { SceneModelProps } from '@shared/types';
 import { Anneland70481722 } from './Anneland70481722';
 import { Vestmarka90470195 } from './Vestmarka90470195';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
-import { SeatSlotBones } from './SeatSlotBones';
-import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../furniturePositions';
-import { HUMAN_BODY_RADIUS } from '../doorObstacles';
+import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, type UtakerSide } from './utakerBedRig';
 
 const BAS_GLB   = 'items/utaker00360484/Utaker00360484-1.glb';
 const HAUT_GLB  = 'items/utaker00360484/Utaker00360484-2.glb';
@@ -77,59 +75,25 @@ function Cadre({ glbPath }: { glbPath: string }) {
 }
 
 interface UtakerFrameProps extends SceneModelProps {
-  upper?: boolean;
-  hasTopper?: boolean;
-  sleepSurface?: string;
+  side: UtakerSide;
+  doubleWall?: UtakerSide;
 }
 
-export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explicitTopper, sleepSurface }: UtakerFrameProps) {
+export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
   const groupRef = useRef<THREE.Group>(null!);
+  const isUpper = side === 'west';
   const glbPath  = isUpper ? HAUT_GLB : BAS_GLB;
-
-  // Par défaut : lit haut (Ouest) a le surmatelas, lit bas (Est) ne l'a pas.
-  // En mode double, explicitTopper permet d'inverser (surmatelas sur l'Est pour égaliser 22cm vs 24cm).
-  const hasTopper = explicitTopper !== undefined ? explicitTopper : isUpper;
+  const hasTopper = utakerHasTopper(side, Boolean(doubleWall));
 
   useLayoutEffect(() => {
     onSize?.(glbLocalBBox(groupRef.current).getSize(new THREE.Vector3()));
   }, [hasTopper, isUpper, onSize]);
 
-  // Matelas base :
-  // - Lit Ouest (isUpper) : ÅNNELAND 24cm, pos Y = 11 -> sommet matelas = 11 + 24 = 35cm
-  //   - Avec surmatelas (4cm) : sommet = 39cm
-  //   - Sans surmatelas : sommet = 35cm
-  // - Lit Est (!isUpper) : VESTMARKA 18cm, pos Y = 11 -> sommet matelas = 11 + 18 = 29cm
-  //   - Avec surmatelas (4cm) : sommet = 33cm (22cm de literie au dessus du sommier 11cm)
-  //   - Sans surmatelas : sommet = 29cm
-  const topY = isUpper
-    ? (hasTopper ? 39 : 35)
-    : (hasTopper ? 33 : 29);
-
+  const topY = utakerMattressTop(side, hasTopper);
   const drop = isUpper
     ? (hasTopper ? 20 : 16)
     : (hasTopper ? 17 : 14);
-
-  const bedBones = useMemo(() => {
-    if (!sleepSurface) return null;
-    const root = new THREE.Bone();
-    root.name = `${sleepSurface}Root`;
-    const slot = new THREE.Bone();
-    slot.name = sleepSurface;
-    const standing = new THREE.Bone();
-    standing.name = `${sleepSurface}Standing`;
-    standing.position.set(-80.58, 0, -35);
-    root.add(slot);
-    slot.add(standing);
-    return { root, slot, standing };
-  }, [sleepSurface]);
-
-  useLayoutEffect(() => {
-    if (!bedBones) return;
-    bedBones.root.position.set(hasTopper ? 22 : -22, 0, 0);
-    bedBones.slot.position.set(0, topY, 0);
-    bedBones.slot.rotation.set(0, hasTopper ? Math.PI / 2 : -Math.PI / 2, 0);
-    bedBones.standing.position.y = -topY;
-  }, [bedBones, hasTopper, topY]);
+  const sleepSurface = utakerSleepSurfaceName(side);
 
   return (
     <group ref={groupRef}>
@@ -139,16 +103,22 @@ export function UtakerFrame({ upper: isUpper = false, onSize, hasTopper: explici
       </group>
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} zOffset={isUpper ? -26 : 26} />
-      {bedBones && <primitive object={bedBones.root} />}
-      {sleepSurface && (['north', 'middle', 'south'] as const).map((side, index) => (
-        <group
-          key={side}
-          position={[(1 - index) * BED_FRAME_LENGTH / 3, 0, (hasTopper ? 1 : -1) * (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2]}
-          rotation-y={hasTopper ? 0 : Math.PI}
-        >
-          <SeatSlotBones name={`${sleepSurface}-seat-${side}`} seatY={topY} approachZ={40} />
-        </group>
-      ))}
+      <bone name={`Utaker-${side}-b__ROOT__`}>
+        <bone name={sleepSurface} position={[hasTopper ? 22 : -22, topY, 0]} rotation-y={hasTopper ? Math.PI / 2 : -Math.PI / 2}>
+          <bone name={`${sleepSurface}Standing`} position={[-80.58, -topY, -35]} />
+        </bone>
+        {utakerSeatAnchors(side, doubleWall).map(({ seatAnchor, slotId, offset, approachOffset, rotY, seatY }) => (
+          <bone key={slotId} name={`${seatAnchor}:b__subroot__`} position={offset} rotation-y={rotY}>
+            <bone name={`${seatAnchor}:Standing`} position={[0, 0, Math.abs(approachOffset[2] - offset[2])]} />
+            <bone name={seatAnchor} position={[0, seatY, 0]}>
+              {UTAKER_FOOT_TARGETS.map((target, index) => (
+                <bone key={target} name={`${seatAnchor}:${target}`}
+                  position={[index === 0 ? UTAKER_FOOT_HALF_SPACING : -UTAKER_FOOT_HALF_SPACING, -seatY, UTAKER_FOOT_FORWARD]} />
+              ))}
+            </bone>
+          </bone>
+        ))}
+      </bone>
     </group>
   );
 }

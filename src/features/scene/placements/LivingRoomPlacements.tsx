@@ -194,6 +194,7 @@ export function Beds() {
   }, [isDouble, doublePosIdx, restoredPositions]);
 
   const currentDoublePos = DOUBLE_BED_POSITIONS[doublePosIdx];
+  const doubleWall = isDouble ? (doublePosIdx === 1 ? 'east' : 'west') : undefined;
 
   const westPos = isDouble
     ? currentDoublePos.west
@@ -225,13 +226,13 @@ export function Beds() {
     <>
       <PositionTransition furnitureKey="bed-west-position" x={westPos.x} z={westPos.z} ry={Math.PI / 2}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: westHoverActions } }}>
-          <NavigationObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'}><UtakerFrame upper hasTopper={!isDouble} sleepSurface="BedWestSleepSurface" /></NavigationObstacle>
+          <NavigationObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'}><UtakerFrame side="west" doubleWall={doubleWall} /></NavigationObstacle>
         </group>
       </PositionTransition>
 
       <PositionTransition furnitureKey="bed-east-position" x={eastPos.x} z={eastPos.z} ry={Math.PI / 2}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: eastHoverActions } }}>
-          <NavigationObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'}><UtakerFrame hasTopper={isDouble} sleepSurface="BedEastSleepSurface" /></NavigationObstacle>
+          <NavigationObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'}><UtakerFrame side="east" doubleWall={doubleWall} /></NavigationObstacle>
         </group>
       </PositionTransition>
 

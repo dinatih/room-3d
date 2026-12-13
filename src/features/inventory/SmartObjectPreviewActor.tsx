@@ -18,7 +18,7 @@ import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurniture
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
 import { createDomesticPlayer, DOMESTIC_MANIFEST, resolveBedSleepSurfaceName, type DomesticManifest } from '@features/scene/character/simsaDomestic';
-import { applySeatOffset } from '@features/scene/character/simsSeating';
+import { applySeatOffset, resolveSeatBones } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
 import { findCharacter } from '@features/scene/characterConfig';
 import { normalizeNonLaraCharacterMaterials } from '@features/scene/characterParts';
@@ -194,12 +194,12 @@ export function SmartObjectPreviewActor({
     const exitCurve = postureMotionCurve(exitClip);
     const bedSurfaceName = plan.slot.isBedSleep
       ? resolveBedSleepSurfaceName(plan.smartObject.id, plan.slot.slotId)
-      : plan.smartObject.id === 'bed-west' ? 'BedWestSleepSurface'
-        : plan.smartObject.id === 'bed-east' ? 'BedEastSleepSurface'
-        : plan.smartObject.id === 'bed-double' ? 'BedEastSleepSurface' : undefined;
+      : undefined;
     const bedSurfaceNode = bedSurfaceName ? world.getObjectByName(bedSurfaceName) : undefined;
-    const bedSurfaceY = bedSurfaceNode?.getWorldPosition(new Vector3()).y;
-    const seatHeightCm = bedSurfaceY ?? plan.slot.seatHeightCm;
+    const seatBones = plan.slot.seatAnchor ? resolveSeatBones(world, plan.slot.seatAnchor) : undefined;
+    const seatHeightCm = seatBones
+      ? body.parent!.worldToLocal(seatBones.pelvis.getWorldPosition(new Vector3())).y
+      : plan.slot.seatHeightCm;
     const uprightRise = seatHeightCm - CHAIR_SEAT_HEIGHT * scale / 100;
     const domestic = plan.slot.isBedSleep
       ? createDomesticPlayer(world, driver, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)], supportRig)
@@ -453,7 +453,7 @@ export function SmartObjectPreviewActor({
           ? loungeWeight(active, phase === 'entering', phase === 'exiting', false)
           : phase === 'using' ? 1 : 0)
         : 0;
-      objectContacts.apply(active, furnitureContacts, undefined, seatedWeight);
+      objectContacts.apply(active, furnitureContacts, undefined, seatedWeight, seatBones?.feet);
       skinPoseRef.current?.();
       const clipName = sleepActive ? lastSleepClip : active.getClip().name;
       poseRef.current = {

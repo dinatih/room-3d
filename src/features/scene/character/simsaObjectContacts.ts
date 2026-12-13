@@ -87,7 +87,7 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
       body.position.sub(applied);
       applied.set(0, 0, 0);
     },
-    apply(action: AnimationAction, settings: FurnitureContacts, inspect?: Inspect, seated = 0) {
+    apply(action: AnimationAction, settings: FurnitureContacts, inspect?: Inspect, seated = 0, seatFeet?: readonly Object3D[]) {
       const clip = action.getClip().name;
       const duration = action.getClip().duration;
       const progress = MathUtils.clamp(action.time / duration, 0, 1);
@@ -106,10 +106,17 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
         if (settings.ik) {
           applied.copy(offset);
           body.position.add(applied);
-          for (const foot of feet) {
+          feet.forEach((foot, index) => {
             sample(foot);
-            if (point.y < minFootY) reach(foot, goal.copy(point).setY(minFootY), Math.min(seated, animationWeight));
-          }
+            const anchor = seatFeet?.[index];
+            if (anchor) {
+              anchor.getWorldPosition(goal);
+              goal.y += minFootY;
+              reach(foot, goal, Math.min(seated, animationWeight));
+            } else if (point.y < minFootY) {
+              reach(foot, goal.copy(point).setY(minFootY), Math.min(seated, animationWeight));
+            }
+          });
         }
       }
       if (inspect && anchor(settings.target)) {

@@ -643,7 +643,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         : activity.reason ?? (meal?.pausedForToilet ? MEAL_TOILET_REASON : undefined);
       onActivity(id, { ...activity, next, reason, navigation: !frozen && activity.navigation });
       if (body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
-        objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined, postures.seatedWeight);
+        objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined, postures.seatedWeight, postures.upright?.feet);
       }
       staticPose?.update();
       characterPoseRef.current?.();

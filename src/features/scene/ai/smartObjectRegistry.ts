@@ -22,6 +22,7 @@ import { BATHTUB } from '../bathtubData';
 import { TV_POSITION } from '../tvData';
 import { EXTERIOR_GROUND } from '../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../character/simsSalonSeat';
+import { UTAKER_SEAT_IDS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../items/utakerBedRig';
 
 
 export const CLOSET_DOOR_DURATION = 0.8;
@@ -40,28 +41,15 @@ const INYEONG_CHA_DUO_IDS = ['slow_dance', 'eye_to_eye', 'farewell_kiss', 'kiss_
  * SMART_OBJECTS — Registre des objets intelligents avec affordances (Sims-like).
  * Chaque meuble déclare ses slots d'interaction, ses animations, ses positions et ses orientations.
  */
-const BED_SEAT_EDGE = (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2;
-const BED_SEAT_TRANSITIONS = { entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand', seatY: 45, approachZ: 40 };
-
-// The facing edges share three rows within the overlap of the two mattresses.
-const BED_SEAT_ROWS = [
-  { id: 'north', label: 'Nord', z: Math.max(SINGLE_BED_POSITIONS.west.z, SINGLE_BED_POSITIONS.east.z) - BED_FRAME_LENGTH / 2 + HUMAN_BODY_RADIUS },
-  { id: 'middle', label: 'Milieu', z: (SINGLE_BED_POSITIONS.west.z + SINGLE_BED_POSITIONS.east.z) / 2 },
-  { id: 'south', label: 'Sud', z: Math.min(SINGLE_BED_POSITIONS.west.z, SINGLE_BED_POSITIONS.east.z) + BED_FRAME_LENGTH / 2 - HUMAN_BODY_RADIUS },
-];
-
-function singleBedSeats(side: keyof typeof SINGLE_BED_POSITIONS): SmartObjectDef['slots'] {
-  const facing = side === 'west' ? 1 : -1;
-  return BED_SEAT_ROWS.map(({ id, label, z }) => {
-    const x = SINGLE_BED_POSITIONS[side].z - z;
-    return {
-      slotId: `seat-${id}`, name: `S'asseoir (${label})`,
-      offset: [x, 0, facing * BED_SEAT_EDGE],
-      rotY: side === 'west' ? 0 : Math.PI,
-      ...BED_SEAT_TRANSITIONS,
-      animationsRandom: 'seated-front',
-    };
-  });
+function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): SmartObjectDef['slots'] {
+  return utakerSeatAnchors(side, doubleWall).map(({ label, ...anchor }) => ({
+    ...anchor,
+    name: doubleWall ? `S’asseoir au bord libre (${label})` : `S’asseoir (${label})`,
+    relative: true,
+    entryAnimation: 'stand-to-sit',
+    exitAnimation: 'sit-to-stand',
+    animationsRandom: 'seated-front',
+  }));
 }
 
 export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
@@ -91,18 +79,11 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     category: 'bed',
     itemId: 'bed-double',
     slots: [
-      ...['north', 'middle', 'south'].map((side, index) => ({
-        slotId: `seat-${side}`,
-        name: `S’asseoir au bord libre (${['Nord', 'Milieu', 'Sud'][index]})`,
-        relative: true,
-        offset: [(1 - index) * BED_FRAME_LENGTH / 3, 0, 0] as [number, number, number],
-        ...BED_SEAT_TRANSITIONS,
-        animationsRandom: 'seated-front',
-      })),
+      ...utakerSeatSlots('east', 'west'),
       ...Array.from({ length: 3 }, (_, i) => ({
         slotId: `lie-down-length-${i + 1}`,
         name: `Dormir dans la longueur (${['Gauche', 'Milieu', 'Droite'][i]})`,
-        excludes: ['seat-north', 'seat-middle', 'seat-south'],
+        excludes: UTAKER_SEAT_IDS,
         relative: true,
         offset: [0, 45, 2 * BED_FRAME_WIDTH * (i - 1) / 3] as [number, number, number],
         rotY: Math.PI / 2,
@@ -118,10 +99,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     position: [SINGLE_BED_POSITIONS.west.x, 0, SINGLE_BED_POSITIONS.west.z],
     rotationY: Math.PI / 2,
     slots: [
-      ...singleBedSeats('west'),
+      ...utakerSeatSlots('west'),
       {
         slotId: 'lie-down',
-        excludes: ['seat-north', 'seat-middle', 'seat-south'],
+        excludes: UTAKER_SEAT_IDS,
         name: 'Dormir couché',
         offset: [1.5, 45, 0],
         animationsRandom: 'sleep',
@@ -137,10 +118,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     position: [SINGLE_BED_POSITIONS.east.x, 0, SINGLE_BED_POSITIONS.east.z],
     rotationY: Math.PI / 2,
     slots: [
-      ...singleBedSeats('east'),
+      ...utakerSeatSlots('east'),
       {
         slotId: 'lie-down',
-        excludes: ['seat-north', 'seat-middle', 'seat-south'],
+        excludes: UTAKER_SEAT_IDS,
         name: 'Dormir couché',
         offset: [0, 45, 0],
         animationsRandom: 'sleep',
@@ -1472,6 +1453,7 @@ export function buildSmartObjectInstructionSequence(
 type SmartObjectCacheEntry = {
   x: number; y: number; z: number; ry: number;
   bedDouble: number; bedPos: number;
+  seatX?: number; seatZ?: number;
   value: ResolvedSmartObject;
 };
 const smartObjectCache = new Map<string, SmartObjectCacheEntry>();
@@ -1512,17 +1494,23 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
   const objY = transform ? transform.position[1] : (base.position?.[1] ?? 0);
   const objZ = transform ? transform.position[2] : (base.position?.[2] ?? 0);
   const objRy = transform ? transform.rotationY : (base.rotationY ?? 0);
+  const doubleWall = bedPos === 1 ? 'east' : 'west';
+  const freeSide = utakerFreeSide(doubleWall);
+  const seatTransform = objectId === 'bed-double' ? getObjectTransform(`bed-${freeSide}`) : undefined;
+  if (objectId === 'bed-double' && !seatTransform) throw new Error('Repère Utåker du bord libre introuvable');
+  const seatX = seatTransform?.position[0], seatZ = seatTransform?.position[2];
 
   const cached = smartObjectCache.get(objectId);
   if (cached && cached.x === objX && cached.y === objY && cached.z === objZ &&
-      cached.ry === objRy && cached.bedDouble === bedDouble && cached.bedPos === bedPos) {
+      cached.ry === objRy && cached.bedDouble === bedDouble && cached.bedPos === bedPos &&
+      cached.seatX === seatX && cached.seatZ === seatZ) {
     return cached.value;
   }
 
-  const cos = Math.cos(objRy);
-  const sin = Math.sin(objRy);
-
-  const resolvedSlots = base.slots.map(slot => {
+  const slots = seatTransform
+    ? [...utakerSeatSlots(freeSide, doubleWall), ...base.slots.filter(slot => !slot.seatAnchor)]
+    : base.slots;
+  const resolvedSlots = slots.map(slot => {
     const isRelative = slot.relative !== undefined ? slot.relative : Boolean(base.itemId);
 
     if (!isRelative) {
@@ -1533,41 +1521,19 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
       };
     }
 
-    const bedSeat = objectId === 'bed-double' && slot.slotId.startsWith('seat-');
-    const bedSide = positionState['bed-position']?.idx === 1 ? -1 : 1;
-    const localOffset = bedSeat
-      ? [slot.offset![0], 0, bedSide * (BED_FRAME_WIDTH / 2 + BED_SEAT_EDGE)]
-      : slot.offset || [0, 0, 0];
-    const localApproach = bedSeat
-      ? [localOffset[0], 0, bedSide * (BED_FRAME_WIDTH + HUMAN_BODY_RADIUS)]
-      : slot.approachOffset;
-
-    const [ox, oy, oz] = localOffset;
-    const worldOffset: [number, number, number] = [
-      objX + ox * cos + oz * sin,
-      objY + oy,
-      objZ - ox * sin + oz * cos,
-    ];
-
-    let worldApproach: [number, number, number] | undefined = undefined;
-    if (localApproach) {
-      const [ax, ay, az] = localApproach;
-      worldApproach = [
-        objX + ax * cos + az * sin,
-        objY + ay,
-        objZ - ax * sin + az * cos,
-      ];
-    }
-
-    const slotRot = bedSeat ? (bedSide === 1 ? 0 : Math.PI) : slot.rotY ?? 0;
-    const worldRotY = (objRy + slotRot) % (Math.PI * 2);
+    const frame = slot.seatAnchor ? seatTransform : undefined;
+    const [x, y, z] = frame?.position ?? [objX, objY, objZ];
+    const yaw = frame?.rotationY ?? objRy;
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const toWorld = ([lx, ly, lz]: [number, number, number]): [number, number, number] =>
+      [x + lx * cos + lz * sin, y + ly, z - lx * sin + lz * cos];
 
     return {
       ...slot,
       relative: false,
-      offset: worldOffset,
-      approachOffset: worldApproach,
-      rotY: worldRotY,
+      offset: toWorld(slot.offset ?? [0, 0, 0]),
+      approachOffset: slot.approachOffset && toWorld(slot.approachOffset),
+      rotY: (yaw + (slot.rotY ?? 0)) % (Math.PI * 2),
     };
   });
 
@@ -1577,7 +1543,7 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
     rotationY: objRy,
     slots: resolvedSlots,
   };
-  smartObjectCache.set(objectId, { x: objX, y: objY, z: objZ, ry: objRy, bedDouble, bedPos, value });
+  smartObjectCache.set(objectId, { x: objX, y: objY, z: objZ, ry: objRy, bedDouble, bedPos, seatX, seatZ, value });
   return value;
 }
 
