@@ -85,7 +85,7 @@ export function Sims4CatalogPanel({
       if (source !== 'all' && c.source !== source) return false;
       if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
-          resolveSims4DuoPartnerClip(c.name, name => clipNames.has(name)) === c.name) return false;
+          !resolveSims4DuoPartnerClip(c.name, name => clipNames.has(name))) return false;
       if (hideShortPoses && c.ticks <= 5) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (onlyFavorites && !favorites.has(sims4CatalogClipKey(c))) return false;

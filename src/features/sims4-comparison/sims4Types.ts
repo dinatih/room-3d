@@ -288,12 +288,14 @@ export function sims4ClipToProjectAnimId(clipName: string): string {
   return `sims4-${clipName.replace(/_/g, '-').toLowerCase()}`;
 }
 
-/** Resolve the paired partner clip name for a Sims 4 `a2a_` duo animation (`_x` <-> `_y`, `_a` <-> `_b`, `_0` <-> `_1`). */
+/** Resolve the paired partner clip name for a Sims 4 `a2a_` duo animation (`_x` <-> `_y`, `_a` <-> `_b`, `_0` <-> `_1`, `chat` <-> `listen`, etc.). Returns `null` when no distinct partner clip exists. */
 export function resolveSims4DuoPartnerClip(
   clipName: string,
   hasClip: (name: string) => boolean
 ): string | null {
   if (!clipName.startsWith('a2a_')) return null;
+  const candidates: string[] = [];
+
   const swaps: ReadonlyArray<[RegExp, string]> = [
     [/_x$/, '_y'],
     [/_y$/, '_x'],
@@ -301,14 +303,38 @@ export function resolveSims4DuoPartnerClip(
     [/_b$/, '_a'],
     [/_0$/, '_1'],
     [/_1$/, '_0'],
+    [/_watch_y$/, '_x'],
+    [/_x$/, '_watch_y'],
   ];
   for (const [pattern, replacement] of swaps) {
-    if (pattern.test(clipName)) {
-      const candidate = clipName.replace(pattern, replacement);
-      if (hasClip(candidate)) return candidate;
+    if (pattern.test(clipName)) candidates.push(clipName.replace(pattern, replacement));
+  }
+
+  if (clipName.startsWith('a2a_soc_chat_')) {
+    candidates.push(clipName.replace(/^a2a_soc_chat_/, 'a2a_soc_listen_'));
+    const match = /^a2a_soc_chat_([a-zA-Z]+)_loop(\d+)(_seated)?_x$/.exec(clipName);
+    if (match) {
+      const [, mood, num, seated = ''] = match;
+      candidates.push(
+        `a2a_generic_GS_listen_${mood}_0${num}${seated}_x`,
+        `a2a_generic_GS_listen_${mood}_breathe${seated}_x`,
+        `a2a_generic_GS_listen_breathe${seated}_x`,
+      );
+    }
+  } else if (clipName.startsWith('a2a_soc_listen_')) {
+    candidates.push(clipName.replace(/^a2a_soc_listen_/, 'a2a_soc_chat_'));
+  } else if (clipName.startsWith('a2a_generic_GS_listen_')) {
+    const match = /^a2a_generic_GS_listen_([a-zA-Z]+)_(?:0(\d+)|breathe)(_seated)?_x$/.exec(clipName);
+    if (match) {
+      const [, mood, num, seated = ''] = match;
+      candidates.push(`a2a_soc_chat_${mood}_loop${num ?? '1'}${seated}_x`);
     }
   }
-  return clipName;
+
+  for (const candidate of candidates) {
+    if (candidate !== clipName && hasClip(candidate)) return candidate;
+  }
+  return null;
 }
 
 const OBJECT_CATEGORY_ALIASES: Record<string, string> = {
