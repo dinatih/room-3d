@@ -100,7 +100,11 @@ def skin_atlas(base, tone, neutral, fit):
     skin_mask[:height//4, :] = False
     skin_mask[height//4:int(height*.300), :int(width*.098)] = False
     skin_mask[int(height*.307):int(height*.318), :int(width*.057)] = False
-    skin_mask[height//4:int(height*.305), int(width*.885):int(width*.943)] = False
+    y0, y1 = height // 4, int(height * .305)
+    x0, x1 = int(width * .885), int(width * .943)
+    # The mouth interior island sits above-right of a diagonal seam; an axis-aligned box clips the back of the scalp.
+    v_mouth, u_mouth = np.ogrid[y0:y1, x0:x1]
+    skin_mask[y0:y1, x0:x1] &= (u_mouth / width - (4 / 3) * (v_mouth / height) < 0.510)
     result = base.copy()
     result[skin_mask, :3] = np.clip(skin[skin_mask] * 255, 0, 255).astype(np.uint8)
     return result
