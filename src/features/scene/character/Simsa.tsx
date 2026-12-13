@@ -9,6 +9,7 @@ import type { AgentInstruction } from '../ai/aiTypes';
 import { measureHumanProfile } from '../ai/navigation/profiles';
 import { furnitureObstacles, getAgentProfile, removeAgentProfile, setAgentProfile } from '../ai/navigation/obstacles';
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
+import { SpatialZoneManager } from '../ai/SpatialZone';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { cameraState } from '../cameraState';
 import { bindSimsCamera } from './simsCamera';
@@ -73,7 +74,7 @@ const RENDEZVOUS_TURN_SPEED = 5;
 const RENDEZVOUS_FACING_TOLERANCE = Math.PI / 90;
 const PARTNER_HOME_ZONE = 'bathroom';
 const CHAIR = 'chair-office';
-const PARTNER_ROUND = ['living', CHAIR, 'garden', PARTNER_HOME_ZONE];
+const PARTNER_ROUND = [CHAIR, 'garden'];
 const GARDEN_IDLE = 'simsa-garden-idle';
 const START: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: 'living' }];
 const GARDEN: AgentInstruction = { type: 'MOVE_TO', targetZoneId: 'garden' };
@@ -564,8 +565,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
       activity[actor] = { status: 'waiting', reason: 'Prêt pour la sauvegarde du foyer' };
       return true;
     };
-    const partnerRound = () => moods.leisureOrder(PARTNER_ID,
-      [...PARTNER_ROUND.slice(roundIndex), ...PARTNER_ROUND.slice(0, roundIndex)], CHAIR);
+    const partnerRound = (sheltered: boolean) => moods.leisureOrder(PARTNER_ID,
+      [...PARTNER_ROUND.slice(roundIndex), ...PARTNER_ROUND.slice(0, roundIndex)].filter(destination =>
+        destination === CHAIR ? canUseChair(PARTNER_ID)
+          : !sheltered && !SpatialZoneManager.getZone('garden')?.contains(partnerAgent.state)), CHAIR);
     const choosePartnerActivity = () => {
       if (checkpoint.reviewing) {
         setPartnerRoute([{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
@@ -630,11 +633,9 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
         setPartnerRoute(route);
         return;
       }
-      for (const destination of partnerRound()) {
+      for (const destination of partnerRound(sheltered)) {
         roundIndex = (PARTNER_ROUND.indexOf(destination) + 1) % PARTNER_ROUND.length;
-        if (sheltered && destination === 'garden') continue;
         if (destination === CHAIR) {
-          if (!canUseChair(PARTNER_ID)) continue;
           partnerRoutine = chairRoute();
         } else {
           try {
@@ -1087,10 +1088,10 @@ export function Simsa({ onStatus, hugControls, laraPath, laraMorph, laraHairPath
           available(candidate) && (!mornings[ID].applies(phase) || !isMorningChore(candidate, shower))
           && (candidate !== 'sleep' || canSleepDuringRound(phase.nightDay, lives[ID].rest, SIM_PROFILES[ID].restAt, lastSleepDay))
           && (candidate !== 'social' || partnerAvailable()) && (candidate !== 'chair' || canUseChair(ID)));
-        const nextZone = partnerRound()[0];
+        const nextZone = partnerRound(sheltered)[0];
         laraPreview = mornings[PARTNER_ID].tasks(phase, shower).find(available)
           ?? laraActivities().find(candidate => available(candidate) && (!mornings[PARTNER_ID].applies(phase) || !isMorningChore(candidate, shower)))
-          ?? (nextZone === CHAIR ? 'chair' : available(nextZone) ? nextZone : 'living');
+          ?? (nextZone === CHAIR ? 'chair' : nextZone);
       }
       for (const id of [ID, PARTNER_ID] as const) {
         const next = nextSimsActivity(id, commands.head(id), meals[id], duoScenes.current,
