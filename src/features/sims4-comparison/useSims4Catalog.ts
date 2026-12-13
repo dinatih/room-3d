@@ -10,6 +10,7 @@ import {
 export interface Sims4CatalogState {
   clips: Sims4CatalogClip[];
   clipNames: Set<string>;
+  duoPairs: Record<string, string>;
   categories: Array<{ name: string; count: number }>;
   prefixCounts: Record<Sims4ActorPrefix | 'all', number>;
   loading: boolean;
@@ -62,7 +63,7 @@ function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'
         count: raw.categoryCounts[idx] ?? 0,
       }));
       const clipNames = new Set(clips.map((c) => c.name));
-      return { clips, clipNames, categories, prefixCounts };
+      return { clips, clipNames, duoPairs: raw.duoPairs ?? {}, categories, prefixCounts };
     })
     .catch((err) => {
       cachedCatalogPromise = null;
@@ -75,6 +76,7 @@ export function useSims4Catalog(enabled = true): Sims4CatalogState {
   const [state, setState] = useState<Sims4CatalogState>({
     clips: [],
     clipNames: new Set(),
+    duoPairs: {},
     categories: [],
     prefixCounts: { all: 0, a: 0, a2a: 0, a2o: 0 },
     loading: enabled,

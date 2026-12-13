@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -24,6 +25,7 @@ REPO_ROOT = SCRIPT_DIR.parent.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from sims4_asm import TYPE_ASM, decode_packed_xml
 from sims4_formats import (
     AU_RIG_INSTANCE,
     DBPFArchive,
@@ -39,6 +41,68 @@ from sims4_formats import (
 
 ADULT_PREFIXES = ("a", "a2a", "a2o")
 MIN_AURIG_BONE_MATCHES = 2
+ASM_CLIP_RE = re.compile(r"@ClipController\(clip=([^,\)]+)")
+TRIVIAL_ROLE_SWAPS = (
+    (re.compile(r"_x$"), "_y"),
+    (re.compile(r"_y$"), "_x"),
+    (re.compile(r"_a$"), "_b"),
+    (re.compile(r"_b$"), "_a"),
+    (re.compile(r"_0$"), "_1"),
+    (re.compile(r"_1$"), "_0"),
+)
+
+
+def extract_asm_duo_pairs(
+    asm_by_inst: Dict[int, DBPFEntry],
+    clip_set: set[str],
+    a2a_set: set[str],
+) -> Dict[str, str]:
+    """Extract asymmetric multi-actor clip pairings from game ASM resources (0x02D5DF13)."""
+    by_pkg: Dict[Path, List[DBPFEntry]] = defaultdict(list)
+    for entry in asm_by_inst.values():
+        by_pkg[entry.package_path].append(entry)
+
+    pairs: Dict[str, str] = {}
+    for pkg_path, entries in by_pkg.items():
+        with DBPFArchive(pkg_path) as arc:
+            for entry in entries:
+                payload = arc.read_entry(entry)
+                if not payload:
+                    continue
+                try:
+                    root = decode_packed_xml(payload)
+                except Exception:
+                    continue
+                if root.tag != "ASM":
+                    continue
+                for state in root.findall("State"):
+                    containers = state.findall(".//Choice") + state.findall("MakeController") + [state]
+                    for box in containers:
+                        by_target: Dict[str, str] = {}
+                        for ctrl in box.findall("Controller"):
+                            target = ctrl.attrib.get("target", "")
+                            match = ASM_CLIP_RE.search(ctrl.attrib.get("controller", ""))
+                            if match:
+                                cname = match.group(1).strip()
+                                if cname in clip_set:
+                                    by_target[target] = cname
+                        if len(by_target) < 2:
+                            continue
+                        targets = list(by_target.values())
+                        for i, c1 in enumerate(targets):
+                            if c1 not in a2a_set or c1 in pairs:
+                                continue
+                            for j, c2 in enumerate(targets):
+                                if i == j or c1 == c2:
+                                    continue
+                                pairs[c1] = c2
+                                break
+
+    return {
+        k: v
+        for k, v in sorted(pairs.items())
+        if not any(pat.search(k) and pat.sub(rep, k) == v for pat, rep in TRIVIAL_ROLE_SWAPS)
+    }
 
 
 def package_priority_key(rel_path: str) -> Tuple[int, str]:
@@ -62,6 +126,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
 
     clip_by_inst: Dict[int, DBPFEntry] = {}
     hdr_by_inst: Dict[int, DBPFEntry] = {}
+    asm_by_inst: Dict[int, DBPFEntry] = {}
     rig_entry: DBPFEntry | None = None
 
     for p in pkgs:
@@ -71,6 +136,8 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 clip_by_inst[e.instance_id] = e
             elif e.type_id == TYPE_CLIP_HEADER:
                 hdr_by_inst[e.instance_id] = e
+            elif e.type_id == TYPE_ASM:
+                asm_by_inst[e.instance_id] = e
             elif e.type_id == TYPE_RIG and e.instance_id == AU_RIG_INSTANCE:
                 rig_entry = e
 
@@ -145,6 +212,9 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 raw_items.append(row)
 
     raw_items.sort(key=lambda r: r[0].lower())
+    clip_set = {r[0] for r in raw_items}
+    a2a_set = {r[0] for r in raw_items if r[1] == "a2a"}
+    duo_pairs = extract_asm_duo_pairs(asm_by_inst, clip_set, a2a_set)
 
     prefixes = list(ADULT_PREFIXES)
     prefix_idx = {p: i for i, p in enumerate(prefixes)}
@@ -186,6 +256,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
         "categories": categories,
         "categoryCounts": [cat_counts[c] for c in categories],
         "packages": packages,
+        "duoPairs": duo_pairs,
         "clips": compact_clips,
     }
 
@@ -193,7 +264,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     out_path.write_text(json.dumps(catalog, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     elapsed = time.monotonic() - t0
     size_kb = out_path.stat().st_size / 1024.0
-    print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
+    print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(duo_pairs)} paires ASM asymétriques, {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
     return catalog
 
 

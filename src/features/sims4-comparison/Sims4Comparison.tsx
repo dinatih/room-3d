@@ -548,7 +548,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [linkCopyStatus, setLinkCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
   const imported = useWickedWhimsLoops(true);
-  const allDuoLoops = useMemo(() => duoPage ? [...listSims4DuoLoops(catalogState.clips), ...imported.loops] : [], [duoPage, catalogState.clips, imported.loops]);
+  const allDuoLoops = useMemo(() => duoPage ? [...listSims4DuoLoops(catalogState.clips, catalogState.duoPairs), ...imported.loops] : [], [duoPage, catalogState.clips, catalogState.duoPairs, imported.loops]);
   const [duoSource, setDuoSource] = useState('all');
   const duoSources = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.source))].sort(), [allDuoLoops]);
   const sourceDuoLoops = useMemo(() => allDuoLoops.filter(loop => duoSource === 'all' || loop.x.source === duoSource), [allDuoLoops, duoSource]);
@@ -676,8 +676,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     if (selectedLoop) return duoPage || showDuoPartner ? selectedLoop.y?.name ?? null : null;
     if (cuddleVariant) return cuddleVariant.controllers.y.clip;
     if (!showDuoPartner) return null;
-    return resolveSims4DuoPartnerClip(simsAnim, (name) => catalogState.clipNames.has(name));
-  }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames]);
+    return resolveSims4DuoPartnerClip(simsAnim, (name) => catalogState.clipNames.has(name), catalogState.duoPairs);
+  }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames, catalogState.duoPairs]);
 
   // Match active a2o_ or object-based a2a_ (e.g. a2a_bed_*) category strictly inside Sims4Comparison
   const activeObjectCategory = useMemo(

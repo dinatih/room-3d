@@ -38,7 +38,7 @@ export function Sims4CatalogPanel({
   importedClips = NO_IMPORTED_CLIPS,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
-  const { clips: eaClips, clipNames, prefixCounts: eaCounts, loading, error } = useSims4Catalog(true);
+  const { clips: eaClips, clipNames, duoPairs, prefixCounts: eaCounts, loading, error } = useSims4Catalog(true);
   const clips = useMemo(() => [...eaClips, ...importedClips], [eaClips, importedClips]);
   const prefixCounts = useMemo(() => {
     const counts = { ...eaCounts, all: eaCounts.all + importedClips.length };
@@ -85,7 +85,7 @@ export function Sims4CatalogPanel({
       if (source !== 'all' && c.source !== source) return false;
       if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
-          !resolveSims4DuoPartnerClip(c.name, name => clipNames.has(name))) return false;
+          !resolveSims4DuoPartnerClip(c.name, name => clipNames.has(name), duoPairs)) return false;
       if (hideShortPoses && c.ticks <= 5) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (onlyFavorites && !favorites.has(sims4CatalogClipKey(c))) return false;
@@ -95,7 +95,7 @@ export function Sims4CatalogPanel({
       }
       return true;
     });
-  }, [clips, clipNames, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, search]);
+  }, [clips, clipNames, duoPairs, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, search]);
 
   useEffect(() => {
     if (!revealClipKey) return;

@@ -1,5 +1,5 @@
 import type { LocalDuoScene } from './wickedWhimsScenes';
-import type { Sims4CatalogClip } from './sims4Types';
+import { resolveSims4DuoPartnerClip, type Sims4CatalogClip } from './sims4Types';
 
 export interface Sims4DuoLoop {
   x: Sims4CatalogClip;
@@ -8,13 +8,14 @@ export interface Sims4DuoLoop {
   scene?: LocalDuoScene;
 }
 
-export function listSims4DuoLoops(clips: Sims4CatalogClip[]): Sims4DuoLoop[] {
+export function listSims4DuoLoops(clips: Sims4CatalogClip[], duoPairs?: Record<string, string>): Sims4DuoLoop[] {
   const names = new Map(clips.filter(clip => clip.prefix === 'a2a').map(clip => [clip.name, clip]));
   const loops: Sims4DuoLoop[] = [];
   for (const x of names.values()) {
     const match = /^a2a_(.+)_loop(\d*)_x$/i.exec(x.name);
     if (!match) continue;
-    const y = names.get(x.name.replace(/_x$/, '_y'));
+    const partnerName = resolveSims4DuoPartnerClip(x.name, name => names.has(name), duoPairs);
+    const y = partnerName ? names.get(partnerName) : undefined;
     if (!y) continue;
     const [, interaction, number] = match;
     const title = interaction.replace(/_/g, ' ');
