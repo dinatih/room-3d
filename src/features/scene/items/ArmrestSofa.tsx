@@ -7,7 +7,7 @@ import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
 import { useDoorOpen } from './useDoorOpen';
 import { SmartObjectSlotBones } from './SmartObjectSlotBones';
-import { SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
+import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 
 const PATH = '/items/armrest-sofa-gris/TectakeSintra.glb';
 const ARMS = [
@@ -86,6 +86,7 @@ export function ArmrestSofa({ actionState = {}, onSize, isPreview = false }: Par
         seatY={SOFA_CUSHION_TOP}
         approachZ={slotId => (slotId === 'lounge' ? 49 : 69)}
       />
+      <group name={FURNITURE_ANCHORS.sofa} position={[52, SOFA_CUSHION_TOP + 20, 0]} />
     </>
   );
 }

@@ -223,7 +223,7 @@ function PreviewEnvironment({ showGrid, neutralLighting }: { showGrid: boolean; 
   return neutralLighting ? null : <SkySphere envOnly={showGrid} showSpaceBackdrop={false} />;
 }
 
-function CenteredItem({ Component, actionState, item, grounded = false, preserveOrigin = false, showDims = false, wireframe = false, glbPath, onTargetChange, onBoundsChange, onBoxMeasured, onStats }: { Component?: any; actionState: Record<string, any>; item: PreviewTarget; grounded?: boolean; preserveOrigin?: boolean; showDims?: boolean; wireframe?: boolean; glbPath?: string; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (radius: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; }) {
+function CenteredItem({ Component, actionState, item, grounded = false, preserveOrigin = false, showDims = false, wireframe = false, glbPath, onTargetChange, onBoundsChange, onBoxMeasured, onStats, children }: { Component?: any; actionState: Record<string, any>; item: PreviewTarget; grounded?: boolean; preserveOrigin?: boolean; showDims?: boolean; wireframe?: boolean; glbPath?: string; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (radius: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; children?: ReactNode; }) {
   const PreviewComponent = useMemo(() => Component ?? function GlbPreview({ onSize }: SceneItemProps) {
     return <GlbScene glbPath={glbPath!} onSize={() => onSize(new THREE.Vector3())} onStats={onStats} />;
   }, [Component, glbPath, onStats]);
@@ -330,7 +330,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
       // Center vertically in view
       outerRef.current.position.set(px, -center.y, pz);
     }
-    onBoxMeasured?.(box.clone().translate(new THREE.Vector3(px, grounded ? (preserveOrigin ? 0 : -box.min.y) : -center.y, pz)));
+    onBoxMeasured?.(box.clone());
 
     const isWigCategory = Boolean(item && 'category' in item && (item as any).category === 'wigs');
     const sphere = box.getBoundingSphere(new THREE.Sphere());
@@ -377,6 +377,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
         <group ref={innerRef}>
           <PreviewComponent item={item ?? {} as any} isPreview actionState={actionState} onSize={fit} />
         </group>
+        {children}
       </group>
       {showDims && item?.dims && worldSize && <Dimensions dims={item.dims} worldSize={worldSize} grounded={grounded} />}
     </group>
@@ -403,12 +404,13 @@ function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimation
   return next;
 }
 
-function RegistryScene({ item, actionState, showDims, wireframe, onTargetChange, onBoundsChange, onBoxMeasured, onStats }: { item: InventoryItem; actionState: Record<string, any>; showDims: boolean; wireframe: boolean; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (r: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; }) {
+function RegistryScene({ item, actionState, showDims, wireframe, onTargetChange, onBoundsChange, onBoxMeasured, onStats, children }: { item: InventoryItem; actionState: Record<string, any>; showDims: boolean; wireframe: boolean; onTargetChange?: (t: [number, number, number]) => void; onBoundsChange?: (r: number) => void; onBoxMeasured?: (box: THREE.Box3) => void; onStats?: (s: GlbDebugStats) => void; children?: ReactNode; }) {
   const Component = SCENE_REGISTRY[item.id], isCharacter = item.category === 'characters' || item.category === 'animals' || (item.category === 'robots' && !['unitree-g1', 'unitree-go2', 'unitree-as2w', 'raph-rover', 'jumper-robot', 'microduck'].includes(item.id));
-  const preserveOrigin = isCharacter || item.id === 'armrest-sofa';
   return (
     <>
-      <CenteredItem Component={Component} actionState={actionState} item={item} grounded={true} preserveOrigin={preserveOrigin} showDims={showDims} wireframe={wireframe} glbPath={item.glbPath} onTargetChange={onTargetChange} onBoundsChange={onBoundsChange} onBoxMeasured={onBoxMeasured} onStats={onStats} />
+      <CenteredItem Component={Component} actionState={actionState} item={item} grounded={true} preserveOrigin={isCharacter} showDims={showDims} wireframe={wireframe} glbPath={item.glbPath} onTargetChange={onTargetChange} onBoundsChange={onBoundsChange} onBoxMeasured={onBoxMeasured} onStats={onStats}>
+        {children}
+      </CenteredItem>
       {(!isCharacter || NON_HUMAN_CHARACTER_IDS.includes(item.id)) && <GroundPoint />}
     </>
   );
@@ -851,23 +853,26 @@ export function InventoryPreview({
               <PreviewCameraKeyboardController onResetView={handleResetPreviewView} onUserInteraction={() => setAutoRotate(false)} />
               {walkDebug ? <WalkDebugGround /> : showGrid && <Grid infiniteGrid fadeDistance={Math.max(800, effectiveBoundsRadius * 20)} cellColor="#777777" sectionColor="#444444" cellSize={10} sectionSize={50} position={[5, -0.01, 5]} />}
               <OptimizedGlassContext.Provider value={optimizedGlass}>
-                <Suspense fallback={null}><RegistryScene item={item as InventoryItem} actionState={previewActionStates} showDims={showDims} wireframe={wireframe} onTargetChange={handleTargetChange} onBoundsChange={handleBoundsChange} onBoxMeasured={setSimBox} onStats={onGlbStats} /></Suspense>
-              </OptimizedGlassContext.Provider>
-              {simPlan && (
                 <Suspense fallback={null}>
-                  <SmartObjectPreviewActor
-                    key={simActorId}
-                    actorId={simActorId}
-                    plan={simPlan}
-                    runKey={simRunKey}
-                    paused={simPaused}
-                    loop={simLoop}
-                    showDebug={simShowDebug}
-                    onStatus={setSimStatus}
-                    onLoopReplay={handleLoopReplay}
-                  />
+                  <RegistryScene item={item as InventoryItem} actionState={previewActionStates} showDims={showDims} wireframe={wireframe} onTargetChange={handleTargetChange} onBoundsChange={handleBoundsChange} onBoxMeasured={setSimBox} onStats={onGlbStats}>
+                    {simPlan && (
+                      <Suspense fallback={null}>
+                        <SmartObjectPreviewActor
+                          key={simActorId}
+                          actorId={simActorId}
+                          plan={simPlan}
+                          runKey={simRunKey}
+                          paused={simPaused}
+                          loop={simLoop}
+                          showDebug={simShowDebug}
+                          onStatus={setSimStatus}
+                          onLoopReplay={handleLoopReplay}
+                        />
+                      </Suspense>
+                    )}
+                  </RegistryScene>
                 </Suspense>
-              )}
+              </OptimizedGlassContext.Provider>
               <GlobalSkeletonHelpers
                 show={showSkeleton}
                 selectedBoneName={selectedBoneName}

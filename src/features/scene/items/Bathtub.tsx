@@ -8,6 +8,7 @@ import type { SceneModelProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
 import { BATHTUB } from '../bathtubData';
+import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 import { SmartObjectSlotBones } from './SmartObjectSlotBones';
 
 const PATH = '/items/bathtub/bathtub.glb';
@@ -38,6 +39,7 @@ export function Bathtub({ onSize }: SceneModelProps) {
     <>
       <primitive object={scene} />
       <SmartObjectSlotBones objectId="bathtub-garden" slotIds={['native-bath']} seatY={BATHTUB.wallThickness} approachZ={45} />
+      <group name={FURNITURE_ANCHORS.bath} position-y={BATHTUB.wallThickness} />
     </>
   );
 }

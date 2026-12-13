@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Line, useGLTF } from '@react-three/drei';
-import { AnimationMixer, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
+import { AnimationMixer, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { NavigationEnabledContext } from '@features/scene/ai/navigation/NavigationContext';
 import { computeRotYStep } from '@features/scene/ai/agent/agentAvoidance';
@@ -14,7 +14,8 @@ import { bindStudioSkinToAurig, createAurigPoseBinder } from '@features/scene/ch
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
 import { getStudioCharacterProps } from '@features/scene/character/sims4AurigRuntime';
 import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, transitionPostureAction } from '@features/scene/character/simsActorPostures';
-import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
+import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
+import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
 import { applySeatOffset } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
@@ -131,6 +132,7 @@ export function SmartObjectPreviewActor({
   const poseRef = useRef<InteractionPose | undefined>(undefined);
   const emptyMealProps = useRef<MealProps>({});
   const skinPoseRef = useRef<(() => void) | null>(null);
+  const world = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
 
   const { driver, supportRig, bindPreviewRig } = useMemo(() => {
@@ -186,7 +188,17 @@ export function SmartObjectPreviewActor({
     const exitAction = plan.slot.isLounge ? postureActions.loungeRise : postureActions.rise;
     const entryCurve = postureMotionCurve(entryClip);
     const exitCurve = postureMotionCurve(exitClip);
-    const uprightRise = plan.slot.seatHeightCm - CHAIR_SEAT_HEIGHT * scale / 100;
+    const bedSurfaceName = plan.smartObject.id === 'bed-west' ? 'BedWestSleepSurface'
+      : plan.smartObject.id === 'bed-east' ? 'BedEastSleepSurface'
+      : plan.smartObject.id === 'bed-double' ? 'BedWestSleepSurface' : undefined;
+    const bedSurfaceY = bedSurfaceName ? world.getObjectByName(bedSurfaceName)?.getWorldPosition(new Vector3()).y : undefined;
+    const seatHeightCm = bedSurfaceY ?? plan.slot.seatHeightCm;
+    const uprightRise = seatHeightCm - CHAIR_SEAT_HEIGHT * scale / 100;
+    const resolvedModelId = usesMannequinSkin ? 'mannequin' : usesNativeSkin ? 'native' : actorId;
+    const actorHeight = usesExternalSkin ? sourceModel.height : 165;
+    const minFootY = Math.max(0, (actorHeight - 165) * 0.52) + (usesNativeSkin ? 3 : 0);
+    const objectContacts = bindObjectContacts(world, driver, body, resolvedModelId, minFootY);
+    const furnitureContacts = initialFurnitureContacts();
     const loungeYaw = plan.slot.localRotY + LOUNGE_YAW_OFFSET;
     const rotateXz = (pos: { x: number; z: number }) => {
       const cos = Math.cos(loungeYaw);
@@ -225,6 +237,7 @@ export function SmartObjectPreviewActor({
     report(idleClip.name);
 
     tickRef.current = (delta) => {
+      objectContacts.restore();
       const dt = Math.min(delta, 0.05);
       let seatOffset: { x: number; z: number } | undefined;
       let y = 0;
@@ -397,6 +410,12 @@ export function SmartObjectPreviewActor({
       body.position.set(posX, y, posZ);
       body.rotation.set(0, yaw, 0);
       applySeatOffset(driver, seatOffset, yaw);
+      const seatedWeight = !plan.slot.isLounge && !plan.slot.isBath
+        ? (phase === 'entering' || phase === 'exiting'
+          ? loungeWeight(active, phase === 'entering', phase === 'exiting', false)
+          : phase === 'using' ? 1 : 0)
+        : 0;
+      objectContacts.apply(active, furnitureContacts, undefined, seatedWeight);
       skinPoseRef.current?.();
       const clipName = active.getClip().name;
       poseRef.current = {
@@ -410,12 +429,13 @@ export function SmartObjectPreviewActor({
     };
 
     return () => {
+      objectContacts.restore();
       tickRef.current = null;
       poseRef.current = undefined;
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, interactionAssets, driver, supportRig, usesExternalSkin, walkClipName, scale, plan, runKey, loop, onStatus, onLoopReplay]);
+  }, [animations, chairAssets, interactionAssets, driver, supportRig, usesExternalSkin, usesMannequinSkin, usesNativeSkin, actorId, sourceModel.height, walkClipName, scale, plan, runKey, loop, world, onStatus, onLoopReplay]);
 
   useFrame((_, delta) => {
     if (paused) return;
