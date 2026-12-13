@@ -20,7 +20,7 @@ export function Smorkull(props: SceneModelProps) {
   return (
     <>
       <SmorkullMesh {...props} />
-      <SmartObjectSlotBones objectId="chair-office" seatY={45} approachZ={50} />
+      <SmartObjectSlotBones objectId="chair-office" />
     </>
   );
 }

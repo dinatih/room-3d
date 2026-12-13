@@ -5,14 +5,14 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { furnitureObstacles, frontObstacleApproach, getAgentProfile, hasAgentProfile, lateralObstacleApproach } from '../ai/navigation/obstacles';
 import { getNavigationGraph, isPostureTransitionFree } from '../ai/navigation/service';
 import { CHAIR_SEAT_HEIGHT } from '../simsDining';
+import { GARDEN_SOFA_SEAT_Y } from '../furniturePositions';
 import { positionState } from '../positionState';
-import { SOFA_CUSHION_TOP } from './simsFurnitureContacts';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import { SIMS_SALON_SEAT } from './simsSalonSeat';
 
 export const WEST_SOFA = 'sofa-garden-west';
 export const EAST_SOFA = 'sofa-garden-east';
-export const GARDEN_SOFA_SEAT_Y = 40;
+export { GARDEN_SOFA_SEAT_Y };
 export const SIMS_SEAT_IDLE = 'a2o_seated_posture_female_x';
 const BED_IDS = ['bed-west', 'bed-east', 'bed-double'];
 const REST_SECONDS = 12;
@@ -97,9 +97,9 @@ export function uprightSupport(world: Object3D, scenario: AgentInstruction[], sc
     ? (positionState['bed-position']?.idx === 1 ? 'bed-west' : 'bed-east')
     : step.smartObjectId;
   const surface = bed === 'bed-west' ? 'BedWestSleepSurface' : bed === 'bed-east' ? 'BedEastSleepSurface' : undefined;
+  const slotDef = getSmartObject(step.smartObjectId)?.slots.find(item => item.slotId === step.slotId);
   const y = surface ? world.getObjectByName(surface)?.getWorldPosition(new Vector3()).y
-    : step.smartObjectId === SIMS_SALON_SEAT ? CHAIR_SEAT_HEIGHT
-      : step.smartObjectId === WEST_SOFA ? GARDEN_SOFA_SEAT_Y : SOFA_CUSHION_TOP;
+    : slotDef?.seatY ?? CHAIR_SEAT_HEIGHT;
   if (y === undefined) throw new Error(`Surface d’assise manquante · ${surface}`);
   return { travel, rise: y - CHAIR_SEAT_HEIGHT * scale / 100 };
 }

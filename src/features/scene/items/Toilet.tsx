@@ -167,7 +167,7 @@ export function Toilet({ onSize, actionState = {}, isPreview = false }: Partial<
         receiveShadow
         renderOrder={2}
       />
-      <SmartObjectSlotBones objectId="toilet" slotIds={['use']} seatY={42} approachZ={45} />
+      <SmartObjectSlotBones objectId="toilet" slotIds={['use']} />
     </group>
   );
 }

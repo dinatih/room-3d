@@ -4,11 +4,7 @@ import { getSmartObject, smartObjectSlotLocalTransform } from '@features/scene/a
 import { NAVIGATION_COMFORT_CM } from '@features/scene/ai/navigation/comfort';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/ai/navigation/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/ai/navigation/obstacles';
-import { BATHTUB } from '@features/scene/bathtubData';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
-import { SOFA_CUSHION_TOP } from '@features/scene/character/simsFurnitureContacts';
-import { GARDEN_SOFA_SEAT_Y } from '@features/scene/character/simsSeating';
-import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
 
 /** Inventory items supporting isolated SmartObject character simulation in preview. */
 export const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
@@ -71,14 +67,6 @@ export function buildPreviewObstaclePolygon(box: Box3): Polygon {
   return rectangle(cx, cz, width, depth, 0);
 }
 
-function resolveSeatHeightCm(objectId: string, slotId: string): number {
-  if (objectId === 'sofa-garden-east') return SOFA_CUSHION_TOP;
-  if (objectId === 'sofa-garden-west') return GARDEN_SOFA_SEAT_Y;
-  if (objectId === 'chair-office') return CHAIR_SEAT_HEIGHT;
-  if (objectId === 'bathtub-garden') return slotId === 'native-bath' ? 0 : BATHTUB.waterHeight;
-  return 45;
-}
-
 /** Convert a SmartObject slot from Studio world placement into preview-local coordinates. */
 export function resolvePreviewSmartObjectSlot(
   smartObject: SmartObjectDef,
@@ -115,7 +103,7 @@ export function resolvePreviewSmartObjectSlot(
     isLounge: slot.slotId === 'lounge',
     isLieDown,
     isBath,
-    seatHeightCm: resolveSeatHeightCm(smartObject.id, slot.slotId),
+    seatHeightCm: isBath ? 0 : (slot.seatY ?? 45),
   };
 }
 

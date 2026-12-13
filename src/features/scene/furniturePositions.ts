@@ -114,6 +114,10 @@ export const BED_DOUBLE_CENTER_POSITIONS: readonly FurnitureTransform[] = DOUBLE
   ry: Math.PI / 2,
 }));
 
+export const SOFA_EAST_TRANSFORM: FurnitureTransform = { x: 270, z: -110, ry: -Math.PI / 2 };
+export const SOFA_WEST_TRANSFORM: FurnitureTransform = { x: 100, z: -80, ry: Math.PI / 2 };
+export const GARDEN_SOFA_SEAT_Y = 40;
+
 export const DYNAMIC_FURNITURE_ANCHORS: Record<string, readonly FurnitureTransform[]> = {
   'desk1-position': DESK1_POSITIONS,
   'desk2-position': DESK2_POSITIONS,

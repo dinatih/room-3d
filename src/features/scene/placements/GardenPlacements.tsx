@@ -17,6 +17,7 @@ import { ArmrestSofa } from '../items/ArmrestSofa';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
 import { BATHTUB } from '../bathtubData';
+import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM } from '../furniturePositions';
 import { ChestBench } from '../items/ChestBench';
 import { PottedPalm } from '../items/PottedPalm';
 import { PottedYucca } from '../items/PottedYucca';
@@ -49,7 +50,7 @@ export function GardenFurniture() {
   return (
     <MergedStaticGroup name="merged-garden-furniture">
       {/* Canapé Jardin Est avec accoudoirs togglables */}
-      <group position={[270, 0, -110]} rotation={[0, -Math.PI / 2, 0]}
+      <group position={[SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z]} rotation={[0, SOFA_EAST_TRANSFORM.ry, 0]}
              userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', hoverAction: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...SMART_OBJECTS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
         <NavigationObstacle id="sofa-garden-east">
           <ArmrestSofa actionState={as} />
@@ -57,7 +58,7 @@ export function GardenFurniture() {
       </group>
 
       {/* Canapé Jardin Ouest */}
-      <group position={[100, 0, -80]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...SMART_OBJECTS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
+      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...SMART_OBJECTS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
         <NavigationObstacle id="sofa-garden-west">
           <ArmlessSofa />
         </NavigationObstacle>

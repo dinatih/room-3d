@@ -80,12 +80,7 @@ export function ArmrestSofa({ actionState = {}, onSize, isPreview = false }: Par
   return (
     <>
       <primitive object={scene} />
-      <SmartObjectSlotBones
-        objectId="sofa-garden-east"
-        slotIds={['seat-1', 'lounge', 'seat-2']}
-        seatY={SOFA_CUSHION_TOP}
-        approachZ={slotId => (slotId === 'lounge' ? 65 : 69)}
-      />
+      <SmartObjectSlotBones objectId="sofa-garden-east" slotIds={['seat-1', 'lounge', 'seat-2']} />
       <group name={FURNITURE_ANCHORS.sofa} position={[52, SOFA_CUSHION_TOP + 20, 0]} />
     </>
   );

@@ -1,4 +1,5 @@
-import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SEATS } from '../simsDining';
+import { CHAIR_SEAT_HEIGHT, SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SEATS } from '../simsDining';
+import { SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { SmartObjectDef, SmartObjectCategory, AgentInstruction, ResolvedSmartObject } from './aiTypes';
 import { OccupancyManager } from './occupancyManager';
 import { getObjectTransform } from '../objectTransforms';
@@ -14,7 +15,7 @@ import { DRONA_CATCHALL_POSITION } from '../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../items/dronaStorage';
 import { positionState } from '../positionState';
-import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, BED_FRAME_LENGTH } from '../furniturePositions';
+import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, BED_FRAME_LENGTH, SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, GARDEN_SOFA_SEAT_Y } from '../furniturePositions';
 import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../items/kallaxCuisineDrona';
 import { BATHTUB } from '../bathtubData';
@@ -40,7 +41,7 @@ const INYEONG_CHA_DUO_IDS = ['slow_dance', 'eye_to_eye', 'farewell_kiss', 'kiss_
  * Chaque meuble déclare ses slots d'interaction, ses animations, ses positions et ses orientations.
  */
 const BED_SEAT_EDGE = (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2;
-const BED_SEAT_TRANSITIONS = { entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' };
+const BED_SEAT_TRANSITIONS = { entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand', seatY: 45, approachZ: 40 };
 
 // The facing edges share three rows within the overlap of the two mattresses.
 const BED_SEAT_ROWS = [
@@ -180,6 +181,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: 0,
+        seatY: CHAIR_SEAT_HEIGHT,
+        approachZ: 50,
         animationsRandom: 'seated-front',
       }
     ]
@@ -220,6 +223,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
         rotY: 0,
+        seatY: 42,
+        approachZ: 45,
         animation: 'sit-idle',
         duration: 0.175,
       },
@@ -352,6 +357,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         // and the feet stay inside the 150 cm tub.
         offset: [0, 0, BATHTUB.length / 2 - 25],
         rotY: 0,
+        seatY: BATHTUB.wallThickness,
+        approachZ: 45,
         animation: 'idle',
         excludes: ['center', 'west', 'east'],
       },
@@ -359,6 +366,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'center',
         name: 'Se relaxer au centre',
         rotY: Math.PI / 4,
+        seatY: BATHTUB.waterHeight,
         animationsRandom: 'seated-front',
         duration: 30.0,
         excludes: ['native-bath'],
@@ -368,6 +376,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Bain Côté Ouest',
         offset: [80, 0, -330],
         rotY: Math.PI / 4,
+        seatY: BATHTUB.waterHeight,
         animationsRandom: ['seated-front', 'interx-g056t005a026r007-p1', 'interx-g039t002a006r007-p1'],
         duration: 30.0,
         excludes: ['native-bath'],
@@ -377,6 +386,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Bain Côté Est',
         offset: [160, 0, -270],
         rotY: Math.PI + Math.PI / 4,
+        seatY: BATHTUB.waterHeight,
         animationsRandom: 'seated-front',
         duration: 30.0,
         excludes: ['native-bath'],
@@ -389,44 +399,54 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     id: 'sofa-garden-east',
     name: 'Canapé Jardin Est',
     category: 'seating',
-    position: [270, 0, -110],
-    rotationY: -Math.PI / 2,
+    position: [SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z],
+    rotationY: SOFA_EAST_TRANSFORM.ry,
     slots: [
       {
         slotId: 'seat-1',
         name: 'Place assise 1',
-        offset: [276, 0, -80],
+        relative: true,
+        offset: [30, 0, -6],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
-        rotY: - Math.PI / 2,
+        rotY: 0,
+        seatY: SOFA_CUSHION_TOP,
+        approachZ: 69,
         animationsRandom: 'seated-front',
         excludes: ['lie-down', 'lounge'],
       },
       {
         slotId: 'seat-2',
         name: 'Place assise 2',
-        offset: [276, 0, -140],
+        relative: true,
+        offset: [-30, 0, -6],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
-        rotY: - Math.PI / 2,
+        rotY: 0,
+        seatY: SOFA_CUSHION_TOP,
+        approachZ: 69,
         animationsRandom: 'seated-front',
         excludes: ['lie-down', 'lounge'],
       },
       {
         slotId: 'lounge',
         name: 'Se détendre au centre',
-        offset: [272, 0, -110],
+        relative: true,
+        offset: [0, 0, -2],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
-        rotY: -Math.PI / 2,
+        rotY: 0,
+        seatY: SOFA_CUSHION_TOP,
+        approachZ: 65,
         animationsRandom: 'seated-front',
         excludes: ['seat-1', 'seat-2', 'lie-down'],
       },
       {
         slotId: 'lie-down',
         name: 'Allongé',
-        offset: [272, 48, -110],
-        rotY: 0,
+        relative: true,
+        offset: [0, 48, -2],
+        rotY: Math.PI / 2,
         animationsRandom: 'sitting-idle-1',
         excludes: ['seat-1', 'seat-2', 'lounge'],
       }
@@ -436,25 +456,31 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     id: 'sofa-garden-west',
     name: 'Canapé Jardin Ouest',
     category: 'seating',
-    position: [100, 0, -80],
-    rotationY: Math.PI / 2,
+    position: [SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z],
+    rotationY: SOFA_WEST_TRANSFORM.ry,
     slots: [
       {
         slotId: 'seat-1',
         name: 'Place assise 1',
-        offset: [100, 0, -60],
+        relative: true,
+        offset: [-20, 0, 0],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
-        rotY: Math.PI / 2,
+        rotY: 0,
+        seatY: GARDEN_SOFA_SEAT_Y,
+        approachZ: 50,
         animationsRandom: 'seated-front',
       },
       {
         slotId: 'seat-2',
         name: 'Place assise 2',
-        offset: [100, 0, -100],
+        relative: true,
+        offset: [20, 0, 0],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
-        rotY: Math.PI / 2,
+        rotY: 0,
+        seatY: GARDEN_SOFA_SEAT_Y,
+        approachZ: 50,
         animationsRandom: 'seated-front',
       }
     ]

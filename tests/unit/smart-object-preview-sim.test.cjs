@@ -9,7 +9,7 @@ const obstacles = load('src/features/scene/ai/navigation/obstacles.ts', {
   './geometry': geometry,
 });
 const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('src/features/scene/ai/smartObjectRegistry.ts', {
-  '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {}, TABLE_SEATS: [] },
+  '../simsDining': { CHAIR_SEAT_HEIGHT: 45, SIMS_TABLE_IDS: [], SIMS_TABLES: {}, TABLE_SEATS: [] },
   './occupancyManager': { OccupancyManager: {} },
   '../objectTransforms': { getObjectTransform: () => ({ position: [0, 0, 0], rotationY: 0 }) },
   '../animations/duoAnimations': { DUO_ANIMATIONS: [], getAllDuoAnimationIds: () => [] },
@@ -24,7 +24,8 @@ const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('s
   '../items/kallaxSeDrona': { DRONA_SE_ITEMS: [], KALLAX_SE_DRONA_POSITIONS: {} },
   '../items/dronaStorage': { DRONA_SPECIAL_ITEMS: [] },
   '../positionState': { positionState: {} },
-  '../furniturePositions': { DOUBLE_BED_POSITIONS: {}, SINGLE_BED_POSITIONS: { west: { x: 0, z: 168 }, east: { x: 243, z: 168 } }, BED_FRAME_WIDTH: 83, BED_FRAME_LENGTH: 200 },
+  '../furniturePositions': { DOUBLE_BED_POSITIONS: {}, SINGLE_BED_POSITIONS: { west: { x: 0, z: 168 }, east: { x: 243, z: 168 } }, BED_FRAME_WIDTH: 83, BED_FRAME_LENGTH: 200, SOFA_EAST_TRANSFORM: { x: 270, z: -110, ry: -Math.PI / 2 }, SOFA_WEST_TRANSFORM: { x: 100, z: -80, ry: Math.PI / 2 }, GARDEN_SOFA_SEAT_Y: 40 },
+  '../character/simsFurnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
   '../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [], BATHROOM_BOX_APPROACH: [0, 0, 0] },
   '../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [], KALLAX_CUISINE_DRONA_POSITIONS: {} },
   '../bathtubData': { BATHTUB: { position: [0, 0, 0], rotation: [0, 0, 0], length: 150, waterHeight: 38, wallThickness: 4 } },
@@ -38,11 +39,7 @@ const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
   '@features/scene/ai/navigation/comfort': comfort,
   '@features/scene/ai/navigation/geometry': geometry,
   '@features/scene/ai/navigation/obstacles': obstacles,
-  '@features/scene/bathtubData': { BATHTUB: { length: 150, waterHeight: 38, wallThickness: 4 } },
   '@features/scene/furniturePositions': { BED_FRAME_WIDTH: 83 },
-  '@features/scene/character/simsFurnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
-  '@features/scene/character/simsSeating': { GARDEN_SOFA_SEAT_Y: 40 },
-  '@features/scene/simsDining': { CHAIR_SEAT_HEIGHT: 45 },
 });
 
 it('résout les slots du canapé Est en repère aperçu et place un départ libre contournant le meuble', () => {

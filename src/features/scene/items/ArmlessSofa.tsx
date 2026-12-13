@@ -32,7 +32,7 @@ export function ArmlessSofa({ onSize }: SceneModelProps) {
   return (
     <>
       <primitive object={scene} />
-      <SmartObjectSlotBones objectId="sofa-garden-west" seatY={45} approachZ={50} />
+      <SmartObjectSlotBones objectId="sofa-garden-west" />
     </>
   );
 }
