@@ -83,6 +83,39 @@ const BED_CAMERA_POSE: SyncedCameraPose = { target: [0, 60, 0], offset: [390, 28
 const DOUBLE_BED_SIDE_CM = 38.6;
 const DOUBLE_BED_PILLOW_Z_CM = -96.3;
 
+const SIMS_PRESETS = {
+  lara: {
+    title: 'Sims 4 · Lara Sim',
+    height: SIMS4_LARA_HEIGHT_CM,
+    glbPath: SIMS4_LARA_GLB_PATH,
+    scale: SIMS4_LARA_SCALE,
+    details: 'tenue inspirée de Lara Native',
+    breastPhysics: true,
+  },
+  lucia: {
+    title: 'Sims 4 · Lucia Sim',
+    height: SIMS4_LUCIA_HEIGHT_CM,
+    glbPath: SIMS4_LUCIA_GLB_PATH,
+    scale: SIMS4_LUCIA_SCALE,
+    details: 'tenue inspirée de Lucia (GTA VI)',
+    breastPhysics: true,
+  },
+  dinatih: {
+    title: 'dinatih',
+    height: 181,
+    glbPath: '/models/dinatih.glb',
+    scale: 100,
+    details: '81 kg · short de sport bordeaux',
+    breastPhysics: false,
+  },
+} as const;
+
+type SimsPresetId = keyof typeof SIMS_PRESETS;
+
+function isSimsPresetId(id: string): id is SimsPresetId {
+  return Object.prototype.hasOwnProperty.call(SIMS_PRESETS, id);
+}
+
 const COMPARE_CHARACTER_IDS = [
   'native', 'mannequin', ...STYLIZED_LARA_CHARACTERS.map(character => character.id), LARA_ASTRA.id,
 ] as const;
@@ -177,6 +210,7 @@ function HeightRuler({ targetHeightCm, simsHeightCm }: { targetHeightCm: number;
 }
 
 function ComparisonCard({
+  id,
   title,
   badge,
   badgeClass = 'text-bg-light border text-secondary',
@@ -191,6 +225,7 @@ function ComparisonCard({
   rulerSimsHeightCm,
   children,
 }: {
+  id?: string;
   title: string;
   badge: string;
   badgeClass?: string;
@@ -206,7 +241,7 @@ function ComparisonCard({
   children: ReactNode;
 }) {
   return (
-    <section className="card overflow-hidden" aria-label={title}>
+    <section id={id} className="card overflow-hidden" aria-label={title}>
       <div className="card-header d-flex justify-content-between align-items-center gap-2 py-2">
         <strong className="small text-truncate">{title}</strong>
         <span className={`badge ${badgeClass} text-nowrap`}>{badge}</span>
@@ -1213,7 +1248,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   }, [activeStylizedLara.id]);
 
   const renderRealVariant = (
-    selection: (typeof SIMS4_REAL_VARIANTS)[number] | 'lara' | 'lucia' | 'native' | 'mannequin' | 'astra' | CharacterConfig
+    selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'native' | 'mannequin' | 'astra' | CharacterConfig
   ) => {
     const dynamicChar = typeof selection === 'object' && 'path' in selection ? selection : undefined;
     const studioSkin = selection === 'native' || selection === 'mannequin' ? selection : undefined;
@@ -1239,16 +1274,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       : firstDynamicPartner
         ? `Mannequin Studio × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
         : 'Mannequin Studio · auRig';
-    const isLara = selection === 'lara';
-    const isLucia = selection === 'lucia';
-    const isPresetSim = isLara || isLucia;
+    const preset = typeof selection === 'string' && isSimsPresetId(selection) ? SIMS_PRESETS[selection] : undefined;
     const variant = typeof selection === 'string' || 'path' in selection ? SIMS4_REAL_VARIANTS[0] : selection;
-    const variantHeightCm = isLara ? SIMS4_LARA_HEIGHT_CM : isLucia ? SIMS4_LUCIA_HEIGHT_CM : restHeightCm * variant.heightRatio;
-    const presetScale = isLara ? SIMS4_LARA_SCALE : isLucia ? SIMS4_LUCIA_SCALE : undefined;
+    const variantHeightCm = preset?.height ?? restHeightCm * variant.heightRatio;
     const activeGlbPath = usesStudioCharacter ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}`
-      : isLara ? SIMS4_LARA_GLB_PATH : isLucia ? SIMS4_LUCIA_GLB_PATH
-      : activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
-    const outfitLabel = isLara ? 'tenue inspirée de Lara Native' : isLucia ? 'tenue inspirée de Lucia (GTA VI)' : activeSimsOutfit?.mainName ?? variant.fileName;
+      : preset?.glbPath ?? (activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath);
+    const outfitLabel = preset?.details ?? activeSimsOutfit?.mainName ?? variant.fileName;
     const studioCharacterOutfit: PreviewOutfit = isStudioPartnerCard
       ? (nudeMode
           ? { ...NUDE_MODEL_CLOTHING, characterWireframe: wireframe }
@@ -1259,9 +1290,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return (
       <ComparisonCard
         key={dynamicChar ? `aurig-${dynamicChar.id}` : typeof selection === 'string' ? selection : variant.id}
-        title={studioModel ? studioTitle : isLara ? 'Sims 4 · Lara Sim' : isLucia ? 'Sims 4 · Lucia Sim' : variant.title}
-        badge={isPresetSim || studioModel ? "auRig" : variant.badge}
-        badgeClass={isPresetSim || studioModel ? undefined : variant.badgeClass}
+        id={selection === 'dinatih' ? selection : undefined}
+        title={studioModel ? studioTitle : preset?.title ?? variant.title}
+        badge={preset || studioModel ? "auRig" : variant.badge}
+        badgeClass={preset || studioModel ? undefined : variant.badgeClass}
         footer={studioModel ? `${studioModel.height} cm · proportions Studio` : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
         cameraBus={cameraBus}
         projection={projection}
@@ -1269,7 +1301,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
         showRuler={showRuler}
-        rulerTargetHeightCm={isLara ? SIMS4_LARA_HEIGHT_CM : isLucia ? SIMS4_LUCIA_HEIGHT_CM : projectChar.height}
+        rulerTargetHeightCm={preset?.height ?? projectChar.height}
         rulerSimsHeightCm={restHeightCm}
       >
         <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
@@ -1288,8 +1320,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   />
                 ) : undefined}
                 studioHeightCm={studioModel ? studioModel.height : undefined}
-                scale={presetScale}
-                onError={isPresetSim || studioModel ? setLoadError : undefined}
+                scale={preset?.scale}
+                onError={preset || studioModel ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
                 previewRig={register?.x}
                 playing={playing}
@@ -1300,7 +1332,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 position={simsLeadPos}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
-                breastPhysics={breastPhysics}
+                breastPhysics={breastPhysics && (preset?.breastPhysics ?? true)}
                 breastIntensity={variant.breastIntensity}
                 previewPlayback={projectPlayback}
               />
@@ -1920,8 +1952,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             </div>
           )}
 
-          {/* Grille unique : Mannequin, Vrai Sim Standard, cartes Lara, puis autres morphologies Sims 4 */}
           <div className="sims4-card-grid">
+            {!duoPage && renderRealVariant('dinatih')}
             <ComparisonCard
               title="Sims 4 · Mannequin Bleu"
               badge="auRig"
