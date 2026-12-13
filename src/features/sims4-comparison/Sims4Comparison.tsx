@@ -607,7 +607,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [duoSource, setDuoSource] = useState('all');
   const duoSources = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.source))].sort(), [allDuoLoops]);
   const sourceDuoLoops = useMemo(() => allDuoLoops.filter(loop => duoSource === 'all' || loop.x.source === duoSource), [allDuoLoops, duoSource]);
-  const [duoCategory, setDuoCategory] = useState('bed');
+  const [duoCategory, setDuoCategory] = useState('all');
   const duoCategories = useMemo(() => [...new Set(sourceDuoLoops.map(loop => loop.x.category))].sort(), [sourceDuoLoops]);
   const duoLoops = useMemo(
     () => sourceDuoLoops.filter(loop => duoCategory === 'all' || loop.x.category === duoCategory),
@@ -956,7 +956,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         setRevealCatalogKey(sims4CatalogClipKey(match.clip));
         if (duoPage) {
           setDuoSource((prev) => (prev !== 'all' && match.clip.source !== prev ? 'all' : prev));
-          setDuoCategory(match.clip.category);
         }
         handleSelectCatalogClip(match.clip);
       } else {
