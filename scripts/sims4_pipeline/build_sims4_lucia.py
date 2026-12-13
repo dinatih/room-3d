@@ -88,7 +88,7 @@ def export_lucia_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int, 
 
         hair_tex = load_rle(preset['hair'])
 
-        head_geoms = [max(load_geoms('yfHead'), key=lambda g: len(g.positions))]
+        head_geoms = load_geoms('yfHead')
         top_geoms = [enhance_breast_rig_weights(g, rig) for g in load_geoms(preset['top'])]
         shoes_geoms = load_geoms(preset['shoes'])
         boot_top = max(float(g.positions[:, 1].max()) for g in shoes_geoms)

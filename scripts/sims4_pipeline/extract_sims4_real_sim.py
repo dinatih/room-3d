@@ -25,7 +25,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from build_sims4_clothing_index import package_priority
+from build_sims4_clothing_index import package_priority, parse_casp_lod_tgis
 from sims4_formats import DBPFArchive, Sims4Rig, discover_sims4_dir, parse_rig
 from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
 
@@ -810,7 +810,7 @@ def export_custom_outfit_glb(
         body_tex = load_rle(head_rle_key)
         if body_tex is None:
             raise ValueError("Failed decoding yfHead base texture")
-        head_lod0 = max(load_geoms(head_geom_keys), key=lambda g: len(g.positions))
+        head_geoms = load_geoms(head_geom_keys)
 
         is_nude = main_tok == "n"
         is_full_body = main_tok.startswith("f")
@@ -831,7 +831,7 @@ def export_custom_outfit_glb(
             hair_tex = np.full((64, 64, 4), 120, dtype=np.uint8)
         hair_lod0 = max(load_geoms(hair_row[6]), key=lambda g: len(g.positions))
 
-        base_primitives = [("Head", head_lod0, 0)]
+        base_primitives = [("Head", geom, 0) for geom in head_geoms]
 
         if is_full_body:
             body_row = items["fullBody"][main_idx]
@@ -924,7 +924,8 @@ def main() -> int:
             raise ValueError(f"Failed decoding RLE2 0x{inst:016x}")
         return img
 
-    head_tgis = read_casp_tgis(found["yfHead"][1])
+    head_casp = found["yfHead"][1]
+    head_tgis = read_casp_tgis(head_casp)
     top_tgis = read_casp_tgis(found["yfTop_TshirtRolled_WhiteNavy"][1])
     bot_tgis = read_casp_tgis(found["yfBottom_SkinnyLeather_Black"][1])
     shoe_tgis = read_casp_tgis(found["yfShoes_AnklePixie_Black"][1])
@@ -943,18 +944,17 @@ def main() -> int:
         body_tex = composite_rgba(body_tex, first_rle(part_tgis))
     hair_tex = first_rle(hair_tgis)
 
-    # Select LOD0 GEOMs by polycount / region:
-    # - yfHead: highest vertex GEOM (LOD0 head), skip eyelash-only mesh if opaque or test
-    head_geoms = [t for t in head_tgis if t[2] == TYPE_GEOM]
+    head_lods = parse_casp_lod_tgis(head_casp)
+    if head_lods is None:
+        raise ValueError("yfHead CASP has no LOD0")
+    # LOD0 contains both the face and the skinned interior of the mouth.
+    head_geoms = [load_geom(t) for t in head_lods[0] if t[2] == TYPE_GEOM]
     top_geoms = [t for t in top_tgis if t[2] == TYPE_GEOM]
     bot_geoms = [t for t in bot_tgis if t[2] == TYPE_GEOM]
     shoe_geoms = [t for t in shoe_tgis if t[2] == TYPE_GEOM]
     hair_geoms = [t for t in hair_tgis if t[2] == TYPE_GEOM]
 
     # Load candidates and pick LOD0 cleanly
-    head_loaded = [(load_geom(t), t) for t in head_geoms]
-    head_lod0 = max(head_loaded, key=lambda x: len(x[0].positions))[0]
-
     top_loaded = [(load_geom(t), t) for t in top_geoms]
     top_lod0 = max(top_loaded, key=lambda x: len(x[0].positions))[0]
 
@@ -972,7 +972,7 @@ def main() -> int:
     hair_lod0 = max(hair_loaded, key=lambda x: len(x.positions))
 
     primitives: List[Tuple[str, GeomMesh, int]] = [
-        ("Head", head_lod0, 0),
+        *(("Head", geom, 0) for geom in head_geoms),
         ("Top", enhance_breast_rig_weights(top_lod0, rig), 0),
         ("Shoes", shoe_lod0, 0),
     ]

@@ -86,12 +86,14 @@ def skin_atlas(base, tone, neutral, fit):
     details = composite_rgba(neutral, fit)
     brightness = np.mean(details[:, :, :3], axis=2, keepdims=True) / 255
     weight = details[:, :, 3:4].astype(np.float32) / 255
-    # Keep the face color variation of the CAS base, and layer the fitted torso shading.
+    # Keep the CAS face shading. The skin detail atlas supplies the body's shading,
+    # since the default head texture has underwear painted onto the upper thighs.
     original = base[:, :, :3].astype(np.float32)
     light = original @ np.array([.2126, .7152, .0722], dtype=np.float32)
-    base_shading = .60 + .32 * light[:, :, None] / 156
+    face_shading = .60 + .32 * light[:, :, None] / 156
+    face_shading[light.shape[0]//2:] = .92
     detail_shading = 1 + (brightness - .73) * .65 * weight
-    skin = color * base_shading * detail_shading
+    skin = color * face_shading * detail_shading
     # The atlas reserves separate, untinted islands for eyes and the inside of the mouth.
     skin_mask = tone[:, :, 3] != 0
     height, width = skin_mask.shape

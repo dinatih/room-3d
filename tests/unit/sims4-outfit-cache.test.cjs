@@ -1,6 +1,6 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtemp, mkdir, rename, rm, writeFile } = require('node:fs/promises');
+const { mkdtemp, mkdir, rename, rm, utimes, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { sims4AnimationPlugin } = require('../../scripts/sims4-animation-plugin.ts');
@@ -59,6 +59,8 @@ it('associe les choix du catalogue à la même révision que les tenues en cache
     await cacheOutfit(newOutfit, 'Coupe B');
     assert.deepEqual(await request(middlewares[1], '/' + newOutfit), { status: 200, body: 'Coupe B' });
     assert.deepEqual(await request(middlewares[1], '/' + oldOutfit), { status: 200, body: 'Coupe A' });
+    await utimes(path.join(cacheDir, oldOutfit), 0, 0);
+    assert.equal((await request(middlewares[1], '/' + oldOutfit)).status, 409);
     assert.equal((await request(middlewares[1], '/' + outfitPath(old.revision, 1))).status, 409);
   } finally {
     await rm(publicDir, { recursive: true, force: true });

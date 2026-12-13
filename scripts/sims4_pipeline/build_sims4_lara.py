@@ -78,7 +78,7 @@ def export_lara_sim(rig, index, spec, out_path, read_blob, accessories):
         geoms[name] = [parse_geom_skinned(load(key), rig) for key in row[6]]
     boot_top = max(float(geom.positions[:, 1].max()) for geom in geoms['Shoes'])
     for name, meshes in geoms.items():
-        if name in ('Head', 'Hair'):
+        if name == 'Hair':
             meshes = [max(meshes, key=lambda geom: len(geom.positions))]
         if name in ('Bottom', 'FullBody'):
             # The shoe GEOM replaces the leg sections it covers (including tall boots).

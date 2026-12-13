@@ -162,6 +162,12 @@ export function sims4AnimationPlugin(): Plugin {
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_formats.py'),
         path.join(server.config.root, 'scripts/sims4_pipeline/export_sims4_mixamo_clips.py'),
       ];
+      const outfitSources = [
+        path.join(server.config.root, 'scripts/sims4_pipeline/build_sims4_lara.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/extract_sims4_real_sim.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_textures.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
+      ];
       const maxMtimeMs = async (files: string[]) => Math.max(...(await Promise.all(files.map(file => stat(file)))).map(s => s.mtimeMs));
       const getObjectVersion = () => maxMtimeMs(objectSources);
       const getPlacementVersion = () => maxMtimeMs(placementSources);
@@ -242,6 +248,8 @@ export function sims4AnimationPlugin(): Plugin {
             cacheHit = (await stat(outPath)).mtimeMs >= await getObjectVersion();
           } else if (mode === 'placement') {
             cacheHit = (await stat(outPath)).mtimeMs >= await getPlacementVersion();
+          } else if (mode === 'outfit') {
+            cacheHit = (await stat(outPath)).mtimeMs >= await maxMtimeMs(outfitSources);
           } else if (comparison && (mode === 'aurig' || mode === 'alrig' || mode === 'mixamo')) {
             cacheHit = (await stat(outPath)).mtimeMs >= await getComparisonClipVersion();
           } else {

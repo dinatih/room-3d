@@ -106,7 +106,7 @@ const SIMS_PRESETS = {
     height: dinatihPreset.heightCm,
     glbPath: '/models/dinatih.glb',
     scale: 100,
-    details: '81 kg · short de sport bordeaux',
+    details: '81 kg · caleçon rouge uni',
     breastPhysics: false,
   },
 } as const;
