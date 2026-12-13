@@ -18,6 +18,8 @@ module.exports = function launchBrowser(options = {}) {
     ...options,
     headless: !process.argv.includes('--headed'),
     args: [...baseArgs, ...(useHardwareGpu ? HARDWARE_GPU_ARGS : []), '--codex-browser-test=room-3d'],
+    // Chromium exits when its DevTools pipe closes, even if the test runner is killed.
+    pipe: true,
     dumpio: true,
   });
 };
