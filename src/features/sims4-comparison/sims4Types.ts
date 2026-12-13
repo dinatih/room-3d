@@ -173,7 +173,7 @@ export interface Sims4CatalogJson {
 export const SIMS4_PREFIX_LABELS: Record<Sims4ActorPrefix | 'all', string> = {
   all: 'Tous (adultes)',
   a: 'Solo (a_)',
-  a2a: 'Duo / Social (a2a_)',
+  a2a: 'Multi-acteurs / Social (a2a_)',
   a2o: 'Objets (a2o_)',
 };
 

@@ -1360,7 +1360,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         <div className="d-flex flex-wrap align-items-baseline gap-2">
           <h1 className="h5 mb-0">
             <i className="bi bi-diamond-fill text-success me-2" aria-hidden="true" />
-            Les Sims 4 · {debugControls ? 'Astra · Duo IK' : duoPage ? 'Comparateur de duos' : 'Comparateur 3D'}
+            Les Sims 4 · {debugControls ? 'Astra · Duo IK' : duoPage ? 'Comparateur multi-acteurs' : 'Comparateur 3D'}
           </h1>
           <span className="text-secondary small d-none d-xl-inline">
             Caméras liées · 1 unité = 1 cm · Y-up · face +Z
@@ -1369,7 +1369,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         <div className="d-flex flex-wrap gap-2">
           {duoPage && !debugControls && <a className="btn btn-sm btn-outline-primary" href="/sims4-duo-astra.html">Astra · Duo IK</a>}
           <a className="btn btn-sm btn-outline-primary" href={duoPage ? "/sims4-comparison.html" : "/sims4-duo-comparison.html"}>
-            {duoPage ? 'Comparer par clip' : 'Comparer les duos'}
+            {duoPage ? 'Comparer par clip' : 'Scènes multi-acteurs'}
           </a>
           <a className="btn btn-sm btn-outline-secondary" href="/">
             <i className="bi bi-arrow-left me-1" aria-hidden="true" />
@@ -1764,7 +1764,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       disabled={cuddle.active}
                       onChange={(e) => setShowDuoPartner(e.target.checked)}
                     />
-                    Duo / groupe (a2a_)
+                    Multi-acteurs (a2a_)
                   </label>
                 </>}
                 <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
@@ -1848,7 +1848,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     <span className="font-monospace">{duoDistanceCm} cm</span>
                   </label>
                   <input
-                    aria-label="Distance entre partenaires duo"
+                    aria-label="Distance entre partenaires"
                     type="range"
                     className="form-range mb-0"
                     min={25}
@@ -2112,7 +2112,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {simsPartners.length > 0 && (
                 <span className="badge text-bg-danger font-monospace text-wrap">
-                  {importedScene ? `${simsPartners.length + 1} personnages` : `Duo · ↔ ${partnerSimsAnim}`}
+                  {importedScene ? `${simsPartners.length + 1} personnages` : `Multi · ↔ ${partnerSimsAnim}`}
                 </span>
               )}
               <span className="badge text-bg-success font-monospace text-wrap">
