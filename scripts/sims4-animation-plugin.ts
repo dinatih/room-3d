@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { access, mkdir, open, readFile, stat } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, open, readFile, rm, stat } from 'node:fs/promises';
 import type { BigIntStats } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import type { Plugin } from 'vite';
@@ -22,9 +23,13 @@ const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_(?:[tf]
 const SAFE_LARA_OUTFIT_FILE_RE = /^outfit_(lara_(?:standard|curvy|thin|fit)_(?:t\d+_\d+|f\d+_-1)_\d+_\d+_[01]_[01])\.glb$/;
 const OUTFIT_CACHE_PATH_RE = /^outfits\/(\d+-\d+)\/(outfit_[^/]+\.glb)$/;
 const STALE_OUTFIT = 'Le catalogue de vêtements a changé. Rechargez la page.';
+const STYLE_PART_KEY = '034aeecb:[0-9a-f]{8}:[0-9a-f]{16}';
+const STYLE_THUMBNAIL_RE = new RegExp(`^/thumbnail/(${STYLE_PART_KEY})$`);
+const STYLE_PREVIEW_RE = new RegExp(`^/preview/((?:standard|lucia|dinatih)(?:~${STYLE_PART_KEY})+)\\.glb$`);
 const clothingRevision = ({ ino, mtimeNs }: BigIntStats) => `${ino}-${mtimeNs}`;
 
-type ConversionMode = 'mixamo' | 'aurig' | 'alrig' | 'placement' | 'object' | 'objanim' | 'outfit' | 'cuddle' | 'hug' | 'domestic';
+type StyleMode = 'style-catalog' | 'style-thumbnail' | 'style-preview';
+type ConversionMode = 'mixamo' | 'aurig' | 'alrig' | 'placement' | 'object' | 'objanim' | 'outfit' | 'cuddle' | 'hug' | 'domestic' | StyleMode;
 
 interface WorkerJob {
   resolve: (bytes: number) => void;
@@ -303,6 +308,55 @@ export function sims4AnimationPlugin(): Plugin {
           const message = err instanceof Error ? err.message : String(err);
           res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ error: message }));
+        }
+      });
+
+      const styleWorker = worker;
+      let styleCatalog: Promise<Buffer> | undefined;
+
+      async function readStyle(mode: StyleMode, key: string) {
+        const directory = await mkdtemp(path.join(tmpdir(), 'room-sims-style-'));
+        const output = path.join(directory, 'resource');
+        try {
+          await styleWorker.convert(key, mode, output, false);
+          return await readFile(output);
+        } finally {
+          await rm(directory, { recursive: true, force: true });
+        }
+      }
+
+      server.middlewares.use('/api/sims4-styles', async (req, res, next) => {
+        if (req.method !== 'GET' || !req.url) return next();
+        const isCatalog = req.url === '/catalog.json';
+        const thumbnail = STYLE_THUMBNAIL_RE.exec(req.url)?.[1];
+        const preview = STYLE_PREVIEW_RE.exec(req.url)?.[1];
+        if (!isCatalog && !thumbnail && !preview) return next();
+        try {
+          let bytes: Buffer;
+          let contentType: string;
+          if (isCatalog) {
+            styleCatalog ??= readStyle('style-catalog', '').catch(error => {
+              styleCatalog = undefined;
+              throw error;
+            });
+            bytes = await styleCatalog;
+            contentType = 'application/json; charset=utf-8';
+          } else if (thumbnail) {
+            bytes = await readStyle('style-thumbnail', thumbnail);
+            contentType = bytes[0] === 0x89 ? 'image/png' : 'image/jpeg';
+          } else {
+            bytes = await readStyle('style-preview', preview!);
+            contentType = 'model/gltf-binary';
+          }
+          res.writeHead(200, {
+            'Content-Type': contentType,
+            'Content-Length': bytes.length,
+            'Cache-Control': thumbnail ? 'private, max-age=3600' : 'no-cache',
+          });
+          res.end(bytes);
+        } catch (error) {
+          res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
         }
       });
     },

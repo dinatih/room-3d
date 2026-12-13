@@ -1,0 +1,373 @@
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { StylePreview } from './StylePreview';
+import {
+  ACTORS, API, CATEGORIES, SLOT_LABELS, fetchStyle, groupParts, packLabel, partReference, searchText, variantLabel,
+  type Actor, type Category, type PartGroup, type StyleCatalog, type StylePart,
+} from './stylesCatalog';
+
+const PAGE_SIZE = 8;
+const EDITABLE_BODY_SLOTS = new Set(['top', 'bottom', 'fullBody', 'shoes']);
+const actorEntries = Object.entries(ACTORS) as [Actor, typeof ACTORS[Actor]][];
+const categoryEntries = Object.entries(CATEGORIES) as [Category, typeof CATEGORIES[Category]][];
+const numberFormat = new Intl.NumberFormat('fr-FR');
+
+function Icon({ name }: { name: string }) {
+  return <i className={`bi bi-${name}`} aria-hidden="true" />;
+}
+
+function partSlotGroup(part: StylePart) {
+  return categoryEntries.find(([, group]) => Object.keys(group.slots).includes(part.slot))?.[1];
+}
+
+function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
+  part: StylePart;
+  group: PartGroup;
+  equipped: boolean;
+  onSelect: (part: StylePart) => void;
+  onCopy: () => void;
+}) {
+  const variantLabels = group.parts.map(variantLabel);
+  return (
+    <section className="style-source p-3 p-lg-4" aria-labelledby="style-source-title">
+      <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <div className="style-caption mb-1">Référence Sims 4</div>
+          <h3 id="style-source-title" className="h5 mb-0">{group.title}</h3>
+        </div>
+        <button type="button" className="btn btn-sm style-outline" onClick={onCopy}>
+          <Icon name="clipboard" /> Copier la référence
+        </button>
+      </div>
+      {group.parts.length > 1 && <label className="d-flex align-items-center gap-2 mb-3">
+        <span className="small fw-semibold">Variante</span>
+        <select className="form-select form-select-sm w-auto mw-100 style-variant" value={part.id}
+          onChange={event => onSelect(group.parts.find(item => item.id === event.target.value)!)}>
+          {group.parts.map((item, index) => {
+            const label = variantLabels[index];
+            const duplicate = variantLabels.indexOf(label) !== variantLabels.lastIndexOf(label);
+            return <option key={item.id} value={item.id}>
+              {label}{duplicate ? ` · ${item.id.slice(9)}` : ''}{item.issue ? ' · Sans aperçu' : ''}
+            </option>;
+          })}
+        </select>
+      </label>}
+      <dl className="style-source-values mb-0">
+        <dt>Nom CAS exact</dt><dd><code>{part.name}</code></dd>
+        <dt>Pack</dt><dd>{packLabel(part.pack)}</dd>
+        <dt>Archive</dt><dd><code>{part.package}</code></dd>
+        <dt>Clé CASP</dt><dd><code>{part.id}</code></dd>
+      </dl>
+      {part.issue
+        ? <p className="small text-warning-emphasis mb-0 mt-2">{part.issue}.</p>
+        : equipped
+          ? <div className="style-equipped small mt-2"><Icon name="check2" /> Porté par le Sim</div>
+          : <button className="btn btn-sm style-accent mt-2" onClick={() => onSelect(part)}>Essayer cette variante</button>}
+    </section>
+  );
+}
+
+function CatalogueCard({ group, activeIds, focused, onSelect }: {
+  group: PartGroup;
+  activeIds: ReadonlySet<string>;
+  focused?: string;
+  onSelect: (part: StylePart) => void;
+}) {
+  const part = group.parts.find(item => item.id === focused)
+    ?? group.parts.find(item => activeIds.has(item.id))
+    ?? group.parts.find(item => !item.issue && item.thumbnail)
+    ?? group.parts.find(item => !item.issue)
+    ?? group.parts[0];
+  const preview = part.thumbnail ? part : group.parts.find(item => item.thumbnail);
+  const equipped = group.parts.some(item => activeIds.has(item.id));
+  return (
+    <button className="style-catalogue-card text-start" type="button"
+      aria-label={`${group.title} · ${SLOT_LABELS[part.slot]}`}
+      aria-pressed={group.parts.some(item => item.id === focused)}
+      onClick={() => onSelect(part)}>
+      <div className="style-card-art">
+        <Icon name={partSlotGroup(part)?.icon ?? 'grid'} />
+        {preview && <img alt="" key={preview.id} src={`${API}/thumbnail/${preview.id}`} loading="lazy" decoding="async"
+          onError={event => { event.currentTarget.hidden = true; }} />}
+        {equipped && <span className="style-card-check" title="Porté"><Icon name="check-lg" /></span>}
+      </div>
+      <div className="style-card-text p-2">
+        <div className="style-card-title" title={group.title}>{group.title}</div>
+        <div className="style-card-meta">
+          <span>{part.pack === 'BASE' ? 'Base' : part.pack}</span>
+          {group.parts.length > 1 && <span>{group.parts.length} variantes</span>}
+          {!!part.colors.length && <span className="style-colors" aria-label="Couleurs">
+            {part.colors.map((color, index) => <span key={index} style={{ backgroundColor: color }} />)}
+          </span>}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+export function Sims4Styles() {
+  const [actor, setActor] = useState<Actor>('lucia');
+  const [catalog, setCatalog] = useState<StyleCatalog>();
+  const [catalogError, setCatalogError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [looks, setLooks] = useState<Partial<Record<Actor, string[]>>>({});
+  const [category, setCategory] = useState<Category>('hair');
+  const [query, setQuery] = useState('');
+  const [pack, setPack] = useState('');
+  const [slot, setSlot] = useState('');
+  const [allFrames, setAllFrames] = useState(false);
+  const [includeUnavailable, setIncludeUnavailable] = useState(false);
+  const [page, setPage] = useState(0);
+  const [focused, setFocused] = useState<string>();
+  const [copyStatus, setCopyStatus] = useState('');
+  const deferredQuery = useDeferredValue(query);
+
+  useEffect(() => {
+    const request = new AbortController();
+    setCatalogError('');
+    void fetchStyle(`${API}/catalog.json`, request.signal)
+      .then(async response => {
+        if (!response.headers.get('content-type')?.includes('application/json')) {
+          throw new Error('Démarrez Vite avec npm run dev pour accéder aux archives des Sims 4.');
+        }
+        const data = await response.json() as StyleCatalog;
+        if (!request.signal.aborted) setCatalog(data);
+      })
+      .catch(reason => {
+        if (!request.signal.aborted) setCatalogError(reason instanceof Error ? reason.message : String(reason));
+      });
+    return () => request.abort();
+  }, [retry]);
+
+  const byId = useMemo(() => new Map(catalog?.items.map(item => [item.id, item])), [catalog]);
+  const defaults = catalog?.presets[actor];
+  const selectedIds = looks[actor] ?? defaults;
+  const equipped = selectedIds?.map(id => byId.get(id)!) ?? [];
+  const activeIds = new Set(selectedIds);
+  const profile = ACTORS[actor];
+  const modelPath = looks[actor]
+    ? `${API}/preview/${[actor, ...[...looks[actor]].sort()].join('~')}.glb`
+    : profile.path;
+
+  const frameParts = useMemo(() => (catalog?.items ?? []).filter(part =>
+    (allFrames || part[profile.frame]) && (includeUnavailable || !part.issue)
+  ), [allFrames, catalog, includeUnavailable, profile.frame]);
+
+  const packs = useMemo(() => [...new Set(frameParts.map(item => item.pack))].sort(), [frameParts]);
+  const slots = CATEGORIES[category].slots;
+  const groups = useMemo(() => {
+    const words = deferredQuery.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().split(/\s+/).filter(Boolean);
+    const categorySlots = new Set(Object.keys(slots));
+    return groupParts(frameParts.filter(part => {
+      if ((category !== 'all' && !categorySlots.has(part.slot)) || (slot && slot !== part.slot) || (pack && pack !== part.pack)) {
+        return false;
+      }
+      if (!words.length) return true;
+      const text = searchText(part);
+      return words.every(word => text.includes(word));
+    }));
+  }, [category, deferredQuery, frameParts, pack, slot, slots]);
+  const totalVariants = groups.reduce((count, group) => count + group.parts.length, 0);
+  const pageCount = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
+  const pageIndex = Math.min(page, pageCount - 1);
+  const shown = groups.slice(pageIndex * PAGE_SIZE, (pageIndex + 1) * PAGE_SIZE);
+  const detail = focused ? byId.get(focused) : equipped.find(item => item.slot === 'hair');
+  const detailGroup = detail && groups.find(group => group.parts.includes(detail));
+  const detailFallback = detail && groupParts([detail])[0];
+
+  function setSelection(ids: string[]) {
+    setLooks(current => ({ ...current, [actor]: ids }));
+  }
+
+  function select(part: StylePart) {
+    setFocused(part.id);
+    setCopyStatus('');
+    if (part.issue || !selectedIds || activeIds.has(part.id)) return;
+    const remaining = equipped.filter(item => {
+      if (item.slot === part.slot) return false;
+      if (part.slot === 'fullBody') return item.slot !== 'top' && item.slot !== 'bottom';
+      if (part.slot === 'top' || part.slot === 'bottom') return item.slot !== 'fullBody';
+      return true;
+    });
+    if ((part.slot === 'top' || part.slot === 'bottom') && equipped.some(item => item.slot === 'fullBody')) {
+      const pairedSlot = part.slot === 'top' ? 'bottom' : 'top';
+      remaining.push(byId.get(defaults!.find(id => byId.get(id)?.slot === pairedSlot)!)!);
+    }
+    setSelection([...remaining.map(item => item.id), part.id]);
+  }
+
+  function reset() {
+    setLooks(current => ({ ...current, [actor]: undefined }));
+    setFocused(undefined);
+    setCopyStatus('');
+  }
+
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyStatus(label);
+    } catch {
+      setCopyStatus('Copie impossible dans ce navigateur. Les références restent sélectionnables.');
+    }
+  }
+
+  return (
+    <main className="style-page">
+      <div className="container-xl px-3 px-lg-4">
+        <header className="style-navigation d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+          <a href="/" className="style-nav-brand"><Icon name="arrow-left" /> Studio 3D</a>
+          <a href="/sims4-comparison.html" className="style-nav-link">Comparateur Sims 4 <Icon name="arrow-up-right" /></a>
+        </header>
+        <div className="style-page-title py-3 py-md-4">
+          <h1 className="mb-2">Create Sims’ <em>Styles</em></h1>
+          <p className="mb-0">Essayez les pièces de votre installation Sims 4 et retrouvez la référence exacte de chaque variante.</p>
+        </div>
+
+        <div className="style-layout pb-5">
+          <div className="style-preview-column">
+            <div className="style-actors p-3">
+              <h2 className="style-caption mb-2">Personnage</h2>
+              <div className="style-actor-buttons d-grid gap-2" role="group" aria-label="Personnage">
+                {actorEntries.map(([id, character]) => (
+                  <button type="button" key={id} className="btn btn-sm style-actor"
+                    aria-pressed={actor === id} onClick={() => {
+                      setActor(id);
+                      setFocused(undefined);
+                      setPack('');
+                      setPage(0);
+                      setCopyStatus('');
+                    }}>
+                    {character.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <StylePreview key={actor} name={profile.name} path={modelPath} scale={profile.scale} />
+
+            <section className="style-look p-3" aria-labelledby="style-look-title">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 id="style-look-title" className="h6 mb-0">Look en cours</h2>
+                <div className="d-flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-sm style-outline" disabled={!looks[actor]} onClick={reset}>Réinitialiser</button>
+                  <button type="button" className="btn btn-sm style-accent" disabled={!equipped.length}
+                    onClick={() => void copy(`${profile.name} — Les Sims 4\n\n${equipped.map(partReference).join('\n\n')}`, 'Look copié.')}>
+                    <Icon name="clipboard" /> Copier le look
+                  </button>
+                </div>
+              </div>
+              {!!equipped.length && <ul className="style-look-list list-unstyled mb-0 mt-3">
+                {equipped.map(item => (
+                  <li key={item.id} className="d-flex align-items-center gap-2">
+                    <button type="button" className="style-look-part text-start p-0" title={item.name} onClick={() => setFocused(item.id)}>
+                      <span className="style-look-slot">{SLOT_LABELS[item.slot]}</span>
+                      <span className="font-monospace">{item.name}</span>
+                    </button>
+                    {(!EDITABLE_BODY_SLOTS.has(item.slot) || item.slot === 'fullBody') && (
+                      <button type="button" className="btn btn-sm style-remove ms-auto"
+                        aria-label={`Retirer ${SLOT_LABELS[item.slot]}`}
+                        onClick={() => {
+                          const remaining = selectedIds!.filter(id => id !== item.id);
+                          if (item.slot === 'fullBody') {
+                            remaining.push(...defaults!.filter(id => ['top', 'bottom'].includes(byId.get(id)!.slot)));
+                          }
+                          setSelection(remaining);
+                          setCopyStatus('');
+                        }}>
+                        <Icon name="x-lg" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>}
+            </section>
+          </div>
+
+          <section className="style-catalogue" aria-labelledby="style-catalogue-title">
+            <div className="p-3 p-lg-4">
+              <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+                <h2 id="style-catalogue-title" className="h5 mb-0">Catalogue CAS</h2>
+                {catalog && <span className="style-result-count small" role="status">
+                  {numberFormat.format(totalVariants)} {totalVariants === 1 ? 'variante' : 'variantes'}
+                </span>}
+              </div>
+              <div className="style-category-buttons d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Catégorie">
+                {categoryEntries.map(([id, group]) => (
+                  <button key={id} type="button" className="btn btn-sm style-category"
+                    aria-pressed={category === id}
+                    onClick={() => { setCategory(id); setSlot(''); setPage(0); }}>
+                    <Icon name={group.icon} /> {group.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="style-filter-row mb-2">
+                <label className="input-group input-group-sm">
+                  <span className="input-group-text"><Icon name="search" /></span>
+                  <input className="form-control" type="search" value={query} aria-label="Rechercher une pièce CAS"
+                    placeholder="Nom, variante ou clé CASP"
+                    onChange={event => { setQuery(event.target.value); setPage(0); }} />
+                </label>
+                <select className="form-select form-select-sm" aria-label="Pack" value={pack}
+                  onChange={event => { setPack(event.target.value); setPage(0); }}>
+                  <option value="">Tous les packs</option>
+                  {packs.map(id => <option value={id} key={id}>{packLabel(id)}</option>)}
+                </select>
+                {Object.keys(slots).length > 1 && <select className="form-select form-select-sm" aria-label="Emplacement"
+                  value={slot} onChange={event => { setSlot(event.target.value); setPage(0); }}>
+                  <option value="">Tous les types</option>
+                  {Object.entries(slots).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+                </select>}
+              </div>
+              <div className="d-flex flex-wrap gap-2 gap-md-3 mb-3">
+                <label className="form-check small mb-0">
+                  <input className="form-check-input" type="checkbox" checked={allFrames}
+                    title="Les pièces d’une autre coupe peuvent se superposer au corps du Sim."
+                    onChange={event => { setAllFrames(event.target.checked); setPack(''); setPage(0); }} />
+                  <span className="form-check-label">Toutes les coupes</span>
+                </label>
+                <label className="form-check small mb-0">
+                  <input className="form-check-input" type="checkbox" checked={includeUnavailable}
+                    onChange={event => { setIncludeUnavailable(event.target.checked); setPack(''); setPage(0); }} />
+                  <span className="form-check-label">Inclure les références sans aperçu</span>
+                </label>
+              </div>
+
+              {catalogError ? (
+                <div className="style-empty" role="alert">
+                  <p className="mb-2">Catalogue indisponible · {catalogError}</p>
+                  <button type="button" className="btn btn-sm style-outline" onClick={() => setRetry(value => value + 1)}>Réessayer</button>
+                </div>
+              ) : !catalog ? (
+                <div className="style-empty" role="status">
+                  <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> Lecture des archives Sims 4…
+                </div>
+              ) : shown.length ? (
+                <>
+                  <div className="style-card-grid">
+                    {shown.map(group => <CatalogueCard key={group.parts[0].id} group={group}
+                      activeIds={activeIds} focused={focused} onSelect={select} />)}
+                  </div>
+                  {pageCount > 1 && <nav className="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
+                    <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
+                      <Icon name="chevron-left" /> Précédent
+                    </button>
+                    <span className="small">Page {pageIndex + 1} / {pageCount}</span>
+                    <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === pageCount - 1} onClick={() => setPage(pageIndex + 1)}>
+                      Suivant <Icon name="chevron-right" />
+                    </button>
+                  </nav>}
+                </>
+              ) : <p className="style-empty mb-0" role="status">Aucune pièce avec ces filtres.</p>}
+            </div>
+
+            {detail && detailFallback && <SourceDetails part={detail} group={detailGroup ?? detailFallback} equipped={activeIds.has(detail.id)}
+              onSelect={select} onCopy={() => void copy(partReference(detail), 'Référence copiée.')} />}
+            <div className={copyStatus ? 'style-copy-status px-3 py-2' : 'visually-hidden'} role="status">
+              {copyStatus}
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}

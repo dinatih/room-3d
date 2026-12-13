@@ -32,6 +32,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, fnv32, parse_clip, parse_rig
 from extract_sims4_real_sim import export_custom_outfit_glb
 from build_sims4_lara import export_lara_sim, read_accessories
+from sims4_styles import StyleCatalog
 from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
 from sims4_asm import BED_NAME, extract_cuddle, extract_friendly_hug, load_bed_rig
 from sims4_domestic import extract_domestic
@@ -429,6 +430,7 @@ def main() -> int:
     object_clips_revision: Optional[str] = None
     object_asset_lookup: Optional[Dict[Tuple[int, int], Tuple[str, int, int, int]]] = None
     cuddle_bed_rig = None
+    styles = None
 
     def get_objects_doc() -> Dict:
         nonlocal objects_index_doc, objects_revision
@@ -559,6 +561,16 @@ def main() -> int:
                 raw_obj_clip = read_dbpf_blob(pkg_handles, sims4_dir, idx["packages"][pkg_i], off, sz, comp)
                 obj_clip_obj = parse_clip(raw_obj_clip)
                 nbytes = write_aurig_animation_glb(out_path, obj_rig, obj_clip_obj)
+            elif mode in ("style-catalog", "style-thumbnail", "style-preview"):
+                if styles is None:
+                    styles = StyleCatalog(sims4_dir)
+                if mode == "style-catalog":
+                    nbytes = styles.write_catalog(out_path)
+                elif mode == "style-thumbnail":
+                    nbytes = styles.thumbnail(req["clip"], out_path)
+                else:
+                    actor, *parts = req["clip"].split("~")
+                    nbytes = styles.export(actor, parts, rig, out_path)
             elif mode == "outfit":
                 outfit_spec = req.get("outfit") or req["clip"]
                 with clothing_idx_path.open(encoding="utf-8") as index_file:
@@ -622,6 +634,8 @@ def main() -> int:
 
     for fh in pkg_handles.values():
         fh.close()
+    if styles is not None:
+        styles.close()
     return 0
 
 

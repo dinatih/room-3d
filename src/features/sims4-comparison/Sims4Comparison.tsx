@@ -1486,6 +1486,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           </span>
         </div>
         <div className="d-flex flex-wrap gap-2">
+          <a className="btn btn-sm btn-outline-primary" href="/create-sims-styles.html">Create Sims’ Styles</a>
           {duoPage && !debugControls && <a className="btn btn-sm btn-outline-primary" href="/sims4-duo-astra.html">Astra · Duo IK</a>}
           <a className="btn btn-sm btn-outline-primary" href={duoPage ? "/sims4-comparison.html" : "/sims4-duo-comparison.html"}>
             {duoPage ? 'Comparer par clip' : 'Scènes multi-acteurs'}

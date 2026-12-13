@@ -1,0 +1,326 @@
+"""Read local CAS resources for the style fitting room."""
+
+from dataclasses import dataclass
+from functools import cached_property
+import json
+from pathlib import Path
+import re
+import struct
+
+from build_dinatih import (
+    FIT_DETAIL, NEUTRAL_DETAIL, WARM_SKIN, shape_body, shape_face, skin_atlas,
+)
+from build_sims4_clothing_index import package_priority, read_casp_tgis
+from extract_sims4_real_sim import (
+    DEFAULT_MATERIALS_SPEC, MORPH_VARIANTS, STANDARD_CAS_PARTS, TYPE_CASP, TYPE_GEOM, TYPE_RLE2,
+    parse_geom_skinned, write_real_sim_glb,
+)
+from sims4_formats import DBPFArchive, DBPFEntry
+from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
+
+TYPE_THUMBNAIL = 0x3C1AF1F2
+YOUNG_ADULT_OR_ADULT = 0x30
+MALE, FEMALE = 0x1000, 0x2000
+HUMAN = 1
+
+HAT, HAIR, HEAD = 1, 2, 3
+FULL_BODY, TOP, BOTTOM, SHOES = 5, 6, 7, 8
+EYEGLASSES = 11
+# CAS body type is also the equipment slot. Left and right jewelry can coexist.
+SLOTS = {
+    HAT: 'hat', HAIR: 'hair',
+    FULL_BODY: 'fullBody', TOP: 'top', BOTTOM: 'bottom', SHOES: 'shoes',
+    9: 'accessory', 10: 'earrings', EYEGLASSES: 'glasses', 12: 'necklace', 13: 'gloves',
+    14: 'braceletLeft', 15: 'braceletRight', 16: 'lipRingLeft', 17: 'lipRingRight',
+    18: 'noseRingLeft', 19: 'noseRingRight', 20: 'browRingLeft', 21: 'browRingRight',
+    22: 'indexRingLeft', 23: 'indexRingRight', 24: 'thirdRingLeft', 25: 'thirdRingRight',
+    26: 'middleRingLeft', 27: 'middleRingRight', 28: 'beard', 29: 'lipstick',
+    30: 'eyeshadow', 31: 'eyeliner', 32: 'blush', 33: 'facePaint', 34: 'eyebrows',
+    35: 'eyes', 36: 'socks', 37: 'eyelashes', 38: 'forehead', 39: 'freckles',
+    40: 'dimpleLeft', 41: 'dimpleRight', 42: 'tights', 43: 'lipMoleLeft', 44: 'lipMoleRight',
+    45: 'tattooForearmLeft', 46: 'tattooArmLeft', 47: 'tattooForearmRight', 48: 'tattooArmRight',
+    49: 'tattooLegLeft', 50: 'tattooLegRight', 51: 'tattooLowerBack', 52: 'tattooUpperBack',
+    53: 'tattooAbdomen', 54: 'tattooChest', 55: 'cheekMoleLeft', 56: 'cheekMoleRight',
+    57: 'mouthCrease', 58: 'skinDetail', 62: 'noseColor', 63: 'eyesSecondary',
+    71: 'forearmScar', 72: 'acne', 73: 'fingernails', 74: 'toenails', 75: 'hairColor',
+    76: 'bite', 77: 'bodyFreckles', 78: 'bodyHairArm', 79: 'bodyHairLeg',
+    80: 'bodyHairChest', 81: 'bodyHairBack', 82: 'armScarLeft', 83: 'armScarRight',
+    84: 'chestScar', 85: 'backScar', 86: 'legScarLeft', 87: 'legScarRight', 88: 'backAttachment',
+    89: 'pubertyAcne', 90: 'faceScar', 91: 'faceBirthmark', 92: 'backBirthmark',
+    93: 'chestBirthmark', 94: 'armBirthmark', 95: 'faceMole', 96: 'chestMole',
+    97: 'backMole', 98: 'legBirthmark', 99: 'chestStretchmarks', 100: 'backStretchmarks',
+}
+PARTS_REQUIRING_GEOMETRY = {HAT, FULL_BODY, TOP, BOTTOM, SHOES}
+PACK_DIRECTORY = re.compile(r'^(?:EP|GP|SP|FP)\d+$')
+
+ROOT = Path(__file__).resolve().parents[2]
+PRESETS = ROOT / 'src/features/sims4-comparison'
+
+
+def resource_key(link):
+    instance, group, kind = link
+    return kind, group, instance
+
+
+def key(tgi):
+    kind, group, instance = tgi
+    return f'{kind:08x}:{group:08x}:{instance:016x}'
+
+
+def casp_header(data):
+    # BinaryWriter's 7-bit string length precedes the UTF-16BE CAS name.
+    version, tgi_offset = struct.unpack_from('<II', data)
+    cursor = 12
+    length = shift = 0
+    while True:
+        byte = data[cursor]
+        cursor += 1
+        length |= (byte & 0x7f) << shift
+        if not byte & 0x80:
+            break
+        shift += 7
+    name = data[cursor:cursor + length].decode('utf-16-be')
+    cursor += length + 15  # Sort priority, swatch order, outfit ID, material hash, flags.
+    cursor += int(version >= 39) + 2 * int(version >= 50)
+    if version >= 51:
+        cursor += 4 + 8 * struct.unpack_from('<I', data, cursor)[0]
+    else:
+        cursor += 16 if version >= 41 else 8
+    cursor += 8 if version >= 37 else 4  # Excluded modifier regions.
+    tag_count = struct.unpack_from('<I', data, cursor)[0]
+    cursor += 4 + (6 if version >= 37 else 4) * tag_count
+    cursor += 12 + 4 * int(version >= 43) + 1  # Price, title, description, unknown, texture space.
+    body_type, _, age_gender = struct.unpack_from('<III', data, cursor)
+    cursor += 12
+    species = struct.unpack_from('<I', data, cursor)[0] if version >= 32 else HUMAN
+    cursor += 4 * int(version >= 32)
+    pack_id = struct.unpack_from('<H', data, cursor)[0] if version >= 34 else 0
+    cursor += 12 if version >= 34 else 1 + int(bool(data[cursor]))
+    color_count = data[cursor]
+    colors = [f'#{color & 0xffffff:06x}' for color, in struct.iter_unpack(
+        '<I', data[cursor + 1:cursor + 1 + color_count * 4],
+    )]
+    cursor += 1 + color_count * 4 + 2  # Buff and swatch keys.
+    cursor += 8 * int(version >= 28)  # Voice effect.
+    if version >= 30:
+        cursor += 1 + 4 * data[cursor]  # Material-set hashes.
+    cursor += 4 * int(version >= 31) + 8 * int(version >= 46)
+    cursor += 8 * int(version >= 38) + 8 * int(version >= 39)  # Opposite and fallback parts.
+    cursor += 44 * int(version >= 44)  # Opacity and three colour sliders.
+    if version >= 46:
+        cursor += 1 + data[cursor]
+    cursor += 2  # Naked and parent keys.
+    layer = struct.unpack_from('<i', data, cursor)[0]
+    cursor += 4
+    return name, body_type, age_gender, species, pack_id, colors, layer, cursor, tgi_offset + 8
+
+
+def casp_render_links(data, cursor, table_offset):
+    links = read_casp_tgis(data)
+    lod0 = []
+    lod_count = data[cursor]
+    cursor += 1
+    for _ in range(lod_count):
+        level = data[cursor]
+        cursor += 6 + 12 * data[cursor + 5]
+        count = data[cursor]
+        cursor += 1
+        if level == 0:
+            lod0 = [links[index] for index in data[cursor:cursor + count]]
+        cursor += count
+    cursor += 1 + data[cursor]  # Slot keys.
+    if cursor >= table_offset:
+        raise ValueError('Table LOD CASP invalide')
+    diffuse = data[cursor]
+    geometry = [resource_key(link) for link in lod0 if link[2] == TYPE_GEOM]
+    texture = resource_key(links[diffuse]) if diffuse < len(links) and any(links[diffuse]) else None
+    return geometry, texture
+
+
+@dataclass
+class Part:
+    entry: DBPFEntry
+    name: str
+    body_type: int
+    age_gender: int
+    pack_id: int
+    colors: list
+    layer: int
+    geometry: list
+    texture: tuple | None
+    issue: str | None = None
+
+    @cached_property
+    def id(self):
+        return key(self.entry.tgi)
+
+
+class StyleCatalog:
+    def __init__(self, install):
+        self.install = install
+        self.archives = {}
+        self.parts = {}
+        self.textures = {}
+        self.geometry = {}
+        self.thumbnails = {}
+        self.pack_codes = {}
+        public_body_types = {*SLOTS, HEAD}
+
+        packages = sorted(install.rglob('*.package'),
+                          key=lambda pkg: package_priority(pkg.relative_to(install).as_posix()))
+        for pkg in packages:
+            relative = pkg.relative_to(install)
+            pack = next((name for name in relative.parts if PACK_DIRECTORY.fullmatch(name)), None)
+            with DBPFArchive(pkg) as archive:
+                for entry in archive.entries:
+                    if entry.type_id == TYPE_RLE2:
+                        self.textures[entry.tgi] = entry
+                    elif entry.type_id == TYPE_GEOM:
+                        self.geometry[entry.tgi] = entry
+                    elif entry.type_id == TYPE_THUMBNAIL and entry.group_id & 0xff == 2:
+                        self.thumbnails[entry.instance_id] = entry
+                    elif entry.type_id == TYPE_CASP:
+                        data = archive.read_entry(entry)
+                        if not data:
+                            continue
+                        name, body, age, species, pack_id, colors, layer, cursor, table = casp_header(data)
+                        if pack and pack_id:
+                            self.pack_codes[pack_id] = pack
+                        if species != HUMAN or not age & YOUNG_ADULT_OR_ADULT or body not in public_body_types:
+                            continue
+                        geometry, diffuse = casp_render_links(data, cursor, table)
+                        self.parts[key(entry.tgi)] = Part(entry, name, body, age, pack_id, colors, layer,
+                                                          geometry, diffuse)
+
+        self.by_name = {}
+        for part in self.parts.values():
+            if part.texture is not None and part.texture not in self.textures:
+                part.issue = 'Texture diffuse absente des archives locales ou format non pris en charge'
+            if (part.body_type in PARTS_REQUIRING_GEOMETRY and not part.geometry
+                    or any(tgi not in self.geometry for tgi in part.geometry)):
+                part.issue = 'Maillage LOD0 introuvable'
+            previous = self.by_name.get(part.name.lower())
+            if previous is None or not part.issue:
+                self.by_name[part.name.lower()] = part
+
+    def close(self):
+        for archive in self.archives.values():
+            archive.__exit__(None, None, None)
+
+    def read(self, entry):
+        if entry.package_path not in self.archives:
+            self.archives[entry.package_path] = DBPFArchive(entry.package_path).__enter__()
+        return self.archives[entry.package_path].read_entry(entry)
+
+    def texture(self, tgi):
+        rgba = decode_rle2_rgba(self.read(self.textures[tgi]))
+        if rgba is None:
+            raise ValueError(f'Texture RLE2 illisible · {key(tgi)}')
+        return rgba
+
+    def thumbnail(self, part_id, out):
+        entry = self.thumbnails[self.parts[part_id].entry.instance_id]
+        return out.write_bytes(self.read(entry))
+
+    @cached_property
+    def presets(self):
+        lucia = json.loads((PRESETS / 'sims4LuciaPreset.json').read_text())
+        dinatih = json.loads((PRESETS / 'sims4DinatihPreset.json').read_text())
+        return {
+            'standard': {**STANDARD_CAS_PARTS, 'morph': 'standard'},
+            'lucia': {**lucia, 'head': 'yfHead'},
+            'dinatih': dinatih,
+        }
+
+    def write_catalog(self, out):
+        presets = {}
+        for actor, preset in self.presets.items():
+            names = [name for slot, name in preset.items() if slot not in
+                     {'head', 'morph', 'heightCm', 'accessories', 'makeup'}]
+            names += preset.get('accessories', []) + preset.get('makeup', [])
+            presets[actor] = [self.by_name[name.lower()].id for name in names]
+        entries = [
+            {
+                'id': part.id, 'name': part.name, 'slot': SLOTS[part.body_type],
+                'male': bool(part.age_gender & MALE), 'female': bool(part.age_gender & FEMALE),
+                'package': part.entry.package_path.relative_to(self.install).as_posix(),
+                'pack': self.pack_codes.get(part.pack_id, str(part.pack_id) if part.pack_id else 'BASE'),
+                'colors': part.colors, 'thumbnail': part.entry.instance_id in self.thumbnails,
+                'issue': part.issue,
+            }
+            for part in sorted(self.parts.values(), key=lambda item: (item.name.lower(), item.id))
+            if part.body_type in SLOTS
+        ]
+        return out.write_text(json.dumps({'items': entries, 'presets': presets}, separators=(',', ':')))
+
+    def export(self, actor, ids, rig, out):
+        preset = self.presets[actor]
+        head = self.by_name[preset['head'].lower()]
+        parts = [self.parts[part_id] for part_id in ids]
+        selected = {part.body_type: part for part in parts}
+        if len(selected) != len(parts) or HEAD in selected:
+            raise ValueError('Sélection CAS invalide · une variante par emplacement')
+        if ((FULL_BODY in selected and (TOP in selected or BOTTOM in selected))
+                or (FULL_BODY not in selected and not {TOP, BOTTOM}.issubset(selected))
+                or SHOES not in selected):
+            raise ValueError('Sélection CAS invalide · choisir un haut et un bas ou une tenue complète, et des chaussures')
+        for part in parts:
+            if part.issue:
+                raise ValueError(f'{part.name} · {part.issue}')
+
+        male = actor == 'dinatih'
+        body_morph, scale = (shape_body, 1) if male else MORPH_VARIANTS[preset['morph']]
+        body = self.part_texture(head)
+        if male:
+            tone, neutral, fit = (self.texture(next(tgi for tgi in self.textures if tgi[2] == instance))
+                                  for instance in (WARM_SKIN, NEUTRAL_DETAIL, FIT_DETAIL))
+            body = skin_atlas(body, tone, neutral, fit)
+
+        shoe_geoms = self.meshes(selected[SHOES], rig)
+        shoe_top = max(float(mesh.positions[:, 1].max()) for mesh in shoe_geoms)
+        primitives = [(head.name, shape_face(mesh) if male and i == 0 else mesh, 0)
+                      for i, mesh in enumerate(self.meshes(head, rig))]
+        materials = [DEFAULT_MATERIALS_SPEC[0]]
+        images = [None]
+        # CAS sort layer determines composition order for parts sharing the body atlas.
+        for part in sorted(parts, key=lambda value: value.layer):
+            slot = part.body_type
+            texture = self.part_texture(part)
+            meshes = shoe_geoms if slot == SHOES else self.meshes(part, rig)
+            if slot in (BOTTOM, FULL_BODY):
+                # Shoe meshes replace the leg sections ending below the tops of the shoes.
+                meshes = [mesh for mesh in meshes if float(mesh.positions[:, 1].max()) > shoe_top]
+            if slot == HAIR and meshes:
+                # The LOD also contains variants chopped for different hat shapes.
+                meshes = [max(meshes, key=lambda mesh: len(mesh.positions))]
+            material = 0
+            if meshes and slot not in (TOP, BOTTOM, FULL_BODY, SHOES) and texture is not None:
+                material = len(images)
+                images.append(rgba_to_png_bytes(texture, max_dim=1024))
+                materials.append({
+                    **DEFAULT_MATERIALS_SPEC[1], 'name': part.name,
+                    'alphaMode': 'BLEND' if slot == EYEGLASSES else 'MASK',
+                    'pbrMetallicRoughness': {
+                        **DEFAULT_MATERIALS_SPEC[1]['pbrMetallicRoughness'],
+                        'baseColorTexture': {'index': material},
+                    },
+                })
+            elif texture is not None:
+                body = composite_rgba(body, texture)
+
+            if body_morph and slot in (TOP, BOTTOM, FULL_BODY, SHOES, 14, 15):
+                meshes = [body_morph(mesh, rig) for mesh in meshes]
+            primitives.extend((part.name, mesh, material) for mesh in meshes)
+
+        if male:
+            # Keep dinatih's preset stature irrespective of the selected hairstyle or hat.
+            height = max(mesh.positions[:, 1].max() for mesh in self.meshes(head, rig))
+            scale = preset['heightCm'] / (100 * float(height))
+        images[0] = rgba_to_png_bytes(body, max_dim=1024)
+        return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
+
+    def part_texture(self, part):
+        return None if part.texture is None else self.texture(part.texture)
+
+    def meshes(self, part, rig):
+        return [parse_geom_skinned(self.read(self.geometry[tgi]), rig) for tgi in part.geometry]

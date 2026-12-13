@@ -34,6 +34,13 @@ TYPE_GEOM = 0x015A1849
 TYPE_RLE2 = 0x3453CF95
 TYPE_RIG  = 0x8EAF13DE
 AURIG_INSTANCE = 0xD057FCC534C1BCBB
+STANDARD_CAS_PARTS = {
+    "head": "yfHead",
+    "top": "yfTop_TshirtRolled_WhiteNavy",
+    "bottom": "yfBottom_SkinnyLeather_Black",
+    "shoes": "yfShoes_AnklePixie_Black",
+    "hair": "yfHair_PonyMidBraid_Brown",
+}
 
 
 @dataclass
@@ -892,13 +899,7 @@ def main() -> int:
     client_dir = s4_dir / "Data" / "Client"
     pkgs = sorted(client_dir.glob("ClientFullBuild*.package")) + sorted(client_dir.glob("ClientDeltaBuild*.package"))
 
-    part_names = (
-        "yfHead",
-        "yfTop_TshirtRolled_WhiteNavy",
-        "yfBottom_SkinnyLeather_Black",
-        "yfShoes_AnklePixie_Black",
-        "yfHair_PonyMidBraid_Brown",
-    )
+    part_names = tuple(STANDARD_CAS_PARTS.values())
     found, by_tgi, by_ti, rig_bytes = find_casps(pkgs, part_names)
     if rig_bytes is None:
         print("auRig not found in Sims 4 archives", file=sys.stderr)
