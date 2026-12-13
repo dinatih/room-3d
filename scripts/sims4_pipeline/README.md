@@ -32,6 +32,8 @@ python3 scripts/sims4_pipeline/run_sims4_pipeline.py
 
 **Lara Sim** forme un duo avec Simsa. Dans le Studio, **Personnaliser Lara Sim** permet de choisir une morphologie, des vêtements, une coiffure et les accessoires. Le serveur Vite génère les variantes à partir du catalogue CAS local. Le comparateur présente les tenues par défaut de **Lara Sim** et **Lucia Sim**. Pour les régénérer depuis l’installation locale du jeu, exécuter `python3 scripts/sims4_pipeline/build_sims4_lara.py` et `python3 scripts/sims4_pipeline/build_sims4_lucia.py`.
 
+**dinatih** utilise les pièces CAS masculines de l’installation locale. Le script applique la carnation, les détails musculaires et les proportions de son préréglage avant d’exporter le personnage sur le même squelette `auRig`. Pour le régénérer, exécuter `python3 scripts/sims4_pipeline/build_dinatih.py`.
+
 Dans le comparateur, sélectionner un clip `a2a_bed_cuddle_asleep_…_x` ou `_y` ouvre la même variante pour les deux rôles. **Jouer l’interaction** passe par `Start` et `Asleep_Idle`. **Terminer** joue `Stop`. Le worker Vite lit l’ASM, les cibles IK et le rig de `bedDoubleC_01_set1` depuis l’installation locale. Le comparateur lie le repère virtuel `bedIKRef` à `b__ROOT__` du modèle du lit. Lorsque seul le `CLIP_HEADER` existe, sa durée participe à l’horloge et le lit garde sa pose de repos. Dans ce cas, un placement de prévisualisation commun aux cartes ajuste le duo aux repères du lit et à la surface du matelas.
 
 La page `http://localhost:5173/sims4-duo-comparison.html` filtre le catalogue par catégorie et joue en continu les boucles qui possèdent une piste pour chacun des deux rôles. Cuddle conserve son placement lié au lit. Le réglage de distance est disponible pour les duos sans objet partagé.

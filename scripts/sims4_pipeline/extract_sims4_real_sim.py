@@ -17,7 +17,7 @@ import struct
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -25,6 +25,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from build_sims4_clothing_index import package_priority
 from sims4_formats import DBPFArchive, Sims4Rig, discover_sims4_dir, parse_rig
 from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
 
@@ -208,6 +209,47 @@ def find_casps(pkgs: Sequence[Path], names: Sequence[str]):
                         if pname in want and pname not in found:
                             found[pname] = (p, d)
     return found, by_tgi, by_ti, rig_bytes
+
+
+def collect_cas_resources(install: Path, names: Iterable[str]):
+    """Scan Sims 4 packages in priority order and resolve requested CASPs, assets, and auRig."""
+    want = {name.lower(): name for name in names}
+    casps: Dict[str, bytes] = {}
+    by_tgi: Dict[Tuple[int, int, int], Tuple[Path, object]] = {}
+    by_ti: Dict[Tuple[int, int], Tuple[Path, object]] = {}
+    rig_bytes: Optional[bytes] = None
+
+    packages = sorted(
+        install.rglob('*.package'),
+        key=lambda p: package_priority(p.relative_to(install).as_posix()),
+    )
+    for pkg_path in packages:
+        with DBPFArchive(pkg_path) as archive:
+            for entry in archive.entries:
+                if entry.type_id in (TYPE_GEOM, TYPE_RLE2):
+                    loc = (pkg_path, entry)
+                    by_tgi[(entry.type_id, entry.group_id, entry.instance_id)] = loc
+                    by_ti[(entry.type_id, entry.instance_id)] = loc
+                elif entry.type_id == TYPE_RIG and entry.instance_id == AURIG_INSTANCE:
+                    rig_bytes = archive.read_entry(entry)
+                elif entry.type_id == TYPE_CASP:
+                    data = archive.read_entry(entry)
+                    if len(data) < 16:
+                        continue
+                    nlen = data[12]
+                    if nlen <= 2 or 13 + nlen > len(data):
+                        continue
+                    pname = data[13:13 + nlen].decode('utf-16-be', errors='ignore')
+                    low = pname.lower()
+                    if low in want:
+                        casps[low] = data
+
+    missing = [orig for low, orig in want.items() if low not in casps]
+    if missing:
+        raise RuntimeError(f'Pièces CAS introuvables : {", ".join(missing)}')
+    if rig_bytes is None:
+        raise RuntimeError('Squelette auRig introuvable dans Les Sims 4')
+    return casps, by_tgi, by_ti, parse_rig(rig_bytes)
 
 
 def read_from(pkg_cache: Dict[Path, DBPFArchive], loc: Tuple[Path, object]) -> bytes:

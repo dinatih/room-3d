@@ -21,6 +21,7 @@ import {
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
+import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4StudioSkin } from './Sims4StudioSkin';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
@@ -102,7 +103,7 @@ const SIMS_PRESETS = {
   },
   dinatih: {
     title: 'dinatih',
-    height: 181,
+    height: dinatihPreset.heightCm,
     glbPath: '/models/dinatih.glb',
     scale: 100,
     details: '81 kg · short de sport bordeaux',
