@@ -25,6 +25,7 @@ import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceC
 import { Sims4StudioSkin } from './Sims4StudioSkin';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
+import { Sims4FightCloud, getSims4FightCloudStyle, type FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
@@ -343,6 +344,8 @@ function StudioCardBody({
   objectScale = 100,
   objectPosition,
   objectQuaternion,
+  fightCloudStyle,
+  fightCloudCenter,
   clothing,
   simsSkins,
   simsPartner,
@@ -366,6 +369,8 @@ function StudioCardBody({
   objectScale?: number;
   objectPosition?: [number, number, number];
   objectQuaternion?: [number, number, number, number];
+  fightCloudStyle?: FightCloudStyle | null;
+  fightCloudCenter?: [number, number, number];
   clothing?: PreviewOutfit;
   simsSkins?: { x: string; y: string };
   simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
@@ -472,6 +477,14 @@ function StudioCardBody({
                   wireframe={wireframe}
                 />
               )}
+              {fightCloudStyle && fightCloudCenter && (
+                <Sims4FightCloud
+                  style={fightCloudStyle}
+                  center={fightCloudCenter}
+                  previewPlayback={playback}
+                  wireframe={wireframe}
+                />
+              )}
             </>}
           </ComparisonActors>
         </Suspense>
@@ -566,6 +579,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [showRuler, setShowRuler] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
+  const [showFightCloud, setShowFightCloud] = useState(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
   const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
@@ -811,6 +825,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     visibleObjectKey && usesWorldPlacement && clipPlacementState?.leadClip === simsAnim
       ? (clipPlacementState.lead.objectClip ?? null)
       : null;
+  const fightCloudClipStyle = useMemo(() => getSims4FightCloudStyle(simsAnim), [simsAnim]);
+  const activeFightCloudStyle = showFightCloud ? fightCloudClipStyle : null;
+  const fightCloudCenter: [number, number, number] = simsPartners.length > 0
+    ? [
+      (simsLeadPos[0] + simsPartners[0].position[0]) / 2,
+      0,
+      (simsLeadPos[2] + simsPartners[0].position[2]) / 2,
+    ]
+    : [simsLeadPos[0], 0, simsLeadPos[2]];
 
   const setSyncedViewAngle = useCallback(
     (yaw: number) => {
@@ -1341,6 +1364,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 wireframe={wireframe}
               />
             )}
+            {activeFightCloudStyle && (
+              <Sims4FightCloud
+                style={activeFightCloudStyle}
+                center={fightCloudCenter}
+                previewPlayback={projectPlayback}
+                wireframe={wireframe}
+              />
+            )}
           </>}
         </ComparisonActors>
       </ComparisonCard>
@@ -1746,6 +1777,19 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   />
                   Objets Sims 4
                 </label>
+                <label
+                  className="form-check-label d-inline-flex align-items-center gap-1"
+                  title="Afficher le nuage de poussière cartoon des animations de bagarre (actingGig, fisticuffs, vampire, loup-garou)"
+                >
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={showFightCloud}
+                    onChange={(e) => setShowFightCloud(e.target.checked)}
+                  />
+                  Nuage de bagarre
+                  {fightCloudClipStyle && <span className="badge text-bg-warning">Actif</span>}
+                </label>
                 {!duoPage && <>
                   <label className="form-check-label d-inline-flex align-items-center gap-1">
                     <input
@@ -1960,6 +2004,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       }}
                     />
                   )}
+                  {activeFightCloudStyle && (
+                    <Sims4FightCloud
+                      style={activeFightCloudStyle}
+                      center={fightCloudCenter}
+                      previewPlayback={projectPlayback}
+                      wireframe={wireframe}
+                    />
+                  )}
                 </>}
               </ComparisonActors>
             </ComparisonCard>
@@ -2018,6 +2070,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     objectClip={activeObjectClip}
                     objectPosition={solvedPlacement?.objectPosition}
                     objectQuaternion={solvedPlacement?.objectQuaternion}
+                    fightCloudStyle={activeFightCloudStyle}
+                    fightCloudCenter={fightCloudCenter}
                   />
                 </ComparisonCard>
               );
