@@ -166,7 +166,7 @@ export interface Sims4CatalogJson {
   categories: string[];
   categoryCounts: number[];
   packages: string[];
-  duoPairs?: Record<string, string>;
+  multiActorPairs?: Record<string, string>;
   clips: Array<[string, number, number, number, number, number, number, number, number]>;
 }
 
@@ -289,16 +289,16 @@ export function sims4ClipToProjectAnimId(clipName: string): string {
   return `sims4-${clipName.replace(/_/g, '-').toLowerCase()}`;
 }
 
-/** Resolve the paired partner clip name for a Sims 4 `a2a_` duo animation (`_x` <-> `_y`, `_a` <-> `_b`, `_0` <-> `_1`, `chat` <-> `listen`, etc.). Returns `null` when no distinct partner clip exists. */
-export function resolveSims4DuoPartnerClip(
+/** Resolve the paired partner clip name for a Sims 4 `a2a_` multi-actor animation (`_x` <-> `_y`, `_a` <-> `_b`, `_0` <-> `_1`, `chat` <-> `listen`, etc.). Returns `null` when no distinct partner clip exists. */
+export function resolveSims4PartnerClip(
   clipName: string,
   hasClip: (name: string) => boolean,
-  duoPairs?: Record<string, string>
+  multiActorPairs?: Record<string, string>
 ): string | null {
   if (!clipName.startsWith('a2a_')) return null;
   const candidates: string[] = [];
 
-  const asmPartner = duoPairs?.[clipName];
+  const asmPartner = multiActorPairs?.[clipName];
   if (asmPartner) candidates.push(asmPartner);
 
   const swaps: ReadonlyArray<[RegExp, string]> = [

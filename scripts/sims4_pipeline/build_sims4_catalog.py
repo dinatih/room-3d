@@ -52,7 +52,7 @@ TRIVIAL_ROLE_SWAPS = (
 )
 
 
-def extract_asm_duo_pairs(
+def extract_asm_multi_actor_pairs(
     asm_by_inst: Dict[int, DBPFEntry],
     clip_set: set[str],
     a2a_set: set[str],
@@ -214,7 +214,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     raw_items.sort(key=lambda r: r[0].lower())
     clip_set = {r[0] for r in raw_items}
     a2a_set = {r[0] for r in raw_items if r[1] == "a2a"}
-    duo_pairs = extract_asm_duo_pairs(asm_by_inst, clip_set, a2a_set)
+    multi_actor_pairs = extract_asm_multi_actor_pairs(asm_by_inst, clip_set, a2a_set)
 
     prefixes = list(ADULT_PREFIXES)
     prefix_idx = {p: i for i, p in enumerate(prefixes)}
@@ -256,7 +256,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
         "categories": categories,
         "categoryCounts": [cat_counts[c] for c in categories],
         "packages": packages,
-        "duoPairs": duo_pairs,
+        "multiActorPairs": multi_actor_pairs,
         "clips": compact_clips,
     }
 
@@ -264,7 +264,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     out_path.write_text(json.dumps(catalog, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     elapsed = time.monotonic() - t0
     size_kb = out_path.stat().st_size / 1024.0
-    print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(duo_pairs)} paires ASM asymétriques, {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
+    print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(multi_actor_pairs)} paires ASM asymétriques, {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
     return catalog
 
 

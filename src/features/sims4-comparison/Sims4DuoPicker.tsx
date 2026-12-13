@@ -1,22 +1,22 @@
 import { useState } from 'react';
-import type { Sims4DuoLoop } from './sims4Duos';
+import type { Sims4MultiActorLoop } from './sims4MultiActors';
 import { Sims4FavoriteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites } from './sims4Favorites';
 import { sims4CatalogClipKey, sims4CatalogSearchText } from './sims4Types';
 
 const PAGE_SIZE = 60;
 
-function getLoopActorCount(loop: Sims4DuoLoop): number {
+function getLoopActorCount(loop: Sims4MultiActorLoop): number {
   return loop.scene ? loop.scene.actors.length : (loop.y ? 2 : 1);
 }
 
 export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onCategory, onSelect }: {
-  loops: Sims4DuoLoop[];
+  loops: Sims4MultiActorLoop[];
   categories: string[];
   category: string;
   activeClipKey: string;
   onCategory: (category: string) => void;
-  onSelect: (loop: Sims4DuoLoop) => void;
+  onSelect: (loop: Sims4MultiActorLoop) => void;
 }) {
   const [query, setQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);

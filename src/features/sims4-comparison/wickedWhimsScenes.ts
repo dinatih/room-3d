@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Sims4DuoLoop } from './sims4Duos';
+import type { Sims4MultiActorLoop } from './sims4MultiActors';
 import type { Sims4CatalogClip } from './sims4Types';
 
 interface SceneActor {
@@ -40,7 +40,7 @@ function modSource(scene: LocalDuoScene, category: string): string {
   return creators.size === 1 ? `WickedWhims · ${creator}` : 'WickedWhims · Pack non identifié';
 }
 
-export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string): Sims4DuoLoop[] {
+export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string): Sims4MultiActorLoop[] {
   return scenes.filter(scene => category === 'Yoga' ? scene.actors.length === 1 : scene.actors.length >= 2).map(scene => {
     const label = [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · ');
     const mod = modSource(scene, category);
@@ -62,7 +62,7 @@ export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string
 }
 
 export function useWickedWhimsLoops(enabled: boolean) {
-  const [loops, setLoops] = useState<Sims4DuoLoop[]>([]);
+  const [loops, setLoops] = useState<Sims4MultiActorLoop[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -72,7 +72,7 @@ export function useWickedWhimsLoops(enabled: boolean) {
     }
     setLoading(true);
     const controller = new AbortController();
-    async function loadCatalog(file: string, category: string): Promise<Sims4DuoLoop[]> {
+    async function loadCatalog(file: string, category: string): Promise<Sims4MultiActorLoop[]> {
       const response = await fetch(`/animations/sims4/cache/ww/${file}.json`, { signal: controller.signal });
       if (response.status === 404 || response.headers.get('content-type')?.includes('text/html')) return [];
       if (!response.ok) throw new Error(`Catalogue ${category} · HTTP ${response.status}`);
