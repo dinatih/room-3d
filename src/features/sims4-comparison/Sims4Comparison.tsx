@@ -73,6 +73,11 @@ import {
   type Sims4ReferenceMeta,
 } from './sims4Types';
 import { buildClipUrl, parseClipParam, resolveClipParam } from './sims4UrlClip';
+import {
+  Sims4ActorsTraitsPanel,
+  buildExtraPartnerOutfits,
+  type ResolvedSims4Actor,
+} from './Sims4ActorsTraitsPanel';
 import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../scene/character/modelClothing';
 import './sims4Comparison.css';
 
@@ -536,6 +541,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [clothingError, setClothingError] = useState<string>();
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
+  const [extraPartnerOutfits, setExtraPartnerOutfits] = useState<Sims4OutfitSelection[]>([]);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
   const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
   const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING, duoPage));
@@ -653,7 +659,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
     loadSims4ClothingIndex()
       .then(data => {
-        if (alive) setClothingIndex(data);
+        if (!alive) return;
+        setClothingIndex(data);
+        setExtraPartnerOutfits(buildExtraPartnerOutfits(data, duoPage));
       })
       .catch(error => {
         if (alive) setClothingError(String(error));
@@ -1090,16 +1098,56 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     };
   }, [clothingIndex, customPartnerOutfit]);
 
-  const extraPartnerOutfits = useMemo<Sims4OutfitSelection[]>(() => {
-    if (!clothingIndex) return [];
-    const outfits: Sims4OutfitSelection[] = [];
-    for (let i = 0; i < 8; i++) {
-      const outfit = pickRandomSims4Outfit(clothingIndex, duoPage);
-      if (!outfit) return [];
-      outfits.push(outfit);
-    }
-    return outfits;
-  }, [clothingIndex, customPartnerOutfit, duoPage]);
+  const resolvedPartnerActors = useMemo<ResolvedSims4Actor[]>(() => {
+    const distinctSimsGlbs = [
+      SIMS4_LARA_GLB_PATH,
+      SIMS4_LUCIA_GLB_PATH,
+      ...SIMS4_REAL_VARIANTS.slice(1).map(v => v.glbPath),
+    ];
+    return simsPartners.map((actor, index) => {
+      const variant = SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
+      const outfit = nudeMode
+        ? activeSimsOutfit
+        : index === 0
+          ? partnerOutfit
+          : (extraPartnerOutfits[index % extraPartnerOutfits.length] ?? partnerOutfit);
+      const sourceKind: ResolvedSims4Actor['sourceKind'] = nudeMode
+        ? 'nude'
+        : index === 0 && !customPartnerOutfit
+          ? 'default'
+          : 'random';
+      const glbPath = outfit
+        ? getSims4CacheOutfitUrl(variant.id, outfit)
+        : distinctSimsGlbs[index % distinctSimsGlbs.length];
+      return {
+        actorIndex: index + 1,
+        label: `Sim ${index + 2}`,
+        roleLabel: `Partenaire ${index + 1}`,
+        variant,
+        heightCm: restHeightCm * variant.heightRatio,
+        outfit,
+        sourceKind,
+        glbPath,
+        clipName: actor.asset ?? null,
+      };
+    });
+  }, [simsPartners, nudeMode, activeSimsOutfit, partnerOutfit, extraPartnerOutfits, customPartnerOutfit, restHeightCm]);
+
+  const resolvedSimsActors = useMemo<ResolvedSims4Actor[]>(() => {
+    const leadVariant = SIMS4_REAL_VARIANTS[0];
+    const leadActor: ResolvedSims4Actor = {
+      actorIndex: 0,
+      label: 'Sim 1',
+      roleLabel: 'Lead',
+      variant: leadVariant,
+      heightCm: restHeightCm * leadVariant.heightRatio,
+      outfit: activeSimsOutfit,
+      sourceKind: nudeMode ? 'nude' : customOutfit ? 'random' : 'default',
+      glbPath: activeSimsOutfit ? getSims4CacheOutfitUrl(leadVariant.id, activeSimsOutfit) : leadVariant.glbPath,
+      clipName: simsAnim || null,
+    };
+    return [leadActor, ...resolvedPartnerActors];
+  }, [restHeightCm, activeSimsOutfit, nudeMode, customOutfit, simsAnim, resolvedPartnerActors]);
 
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
@@ -1110,6 +1158,25 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const outfitY = pickRandomSims4Outfit(clothingIndex, duoPage);
     if (outfitX) setCustomOutfit(outfitX);
     if (outfitY) setCustomPartnerOutfit(outfitY);
+    setExtraPartnerOutfits(buildExtraPartnerOutfits(clothingIndex, duoPage));
+  }, [clothingIndex, duoPage]);
+
+  const randomizeSingleSims4Actor = useCallback((actorIndex: number) => {
+    if (!clothingIndex) return;
+    setNudeMode(false);
+    const next = pickRandomSims4Outfit(clothingIndex, duoPage);
+    if (!next) return;
+    if (actorIndex === 0) {
+      setCustomOutfit(next);
+    } else if (actorIndex === 1) {
+      setCustomPartnerOutfit(next);
+    } else {
+      setExtraPartnerOutfits(prev => {
+        const list = prev.length > 0 ? prev : buildExtraPartnerOutfits(clothingIndex, duoPage);
+        const slot = (actorIndex - 1) % list.length;
+        return list.map((item, i) => (i === slot ? next : item));
+      });
+    }
   }, [clothingIndex, duoPage]);
 
   const pickRandomSimsAnim = useCallback(() => {
@@ -1340,22 +1407,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             </Sims4BedSupport>
             {simsPartners.map((actor, index) => {
               const dynamicPartner = dynamicPartnerAt(index);
-              const partnerSimsVariant = SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
-              const partnerOutfitForIndex = nudeMode
-                ? activeSimsOutfit
-                : index === 0
-                  ? partnerOutfit
-                  : (extraPartnerOutfits[index % extraPartnerOutfits.length] ?? partnerOutfit);
-              const distinctSimsGlbs = [
-                SIMS4_LARA_GLB_PATH,
-                SIMS4_LUCIA_GLB_PATH,
-                ...SIMS4_REAL_VARIANTS.slice(1).map(v => v.glbPath),
-              ];
+              const resolvedPartner = resolvedPartnerActors[index];
               const actorGlbPath = dynamicPartner
                 ? SIMS4_REAL_VARIANTS[0].glbPath
-                : partnerOutfitForIndex
-                  ? getSims4CacheOutfitUrl(partnerSimsVariant.id, partnerOutfitForIndex)
-                  : distinctSimsGlbs[index % distinctSimsGlbs.length];
+                : resolvedPartner.glbPath;
               return (
                 <Sims4BedSupport key={actor.id} surface={contactSurface}>
                   <Sims4ReferenceCharacter
@@ -1887,12 +1942,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     <i className="bi bi-shuffle me-1" aria-hidden="true" />
                     Tenue Sims 4 aléatoire <kbd className="ms-1 small">Alt+R</kbd>
                   </button>
-                  {(customOutfit || laraOutfitCustomized) && (
+                  {(customOutfit || customPartnerOutfit || laraOutfitCustomized) && (
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-secondary"
                       onClick={() => {
                         setCustomOutfit(null);
+                        setCustomPartnerOutfit(null);
                         setLaraOutfitCustomized(false);
                       }}
                       title="Revenir à la tenue par défaut"
@@ -1912,11 +1968,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 )}
               </div>
 
-              {customOutfit && (
-                <div className="small text-secondary font-monospace text-truncate" title={`${customOutfit.mainName}${customOutfit.bottomName ? ' + ' + customOutfit.bottomName : ''} · ${customOutfit.shoesName} · ${customOutfit.hairName}`}>
-                  Tenue : {customOutfit.mainName}{customOutfit.bottomName ? ` + ${customOutfit.bottomName}` : ''} · {customOutfit.hairName}
-                </div>
-              )}
+              <Sims4ActorsTraitsPanel
+                actors={resolvedSimsActors}
+                canRandomize={Boolean(clothingIndex)}
+                duoPage={duoPage}
+                onRandomizeActor={randomizeSingleSims4Actor}
+              />
 
               {partnerSimsAnim && !importedScene && !(duoPage && duoUsesSharedObject) && (
                 <div className="pt-2 border-top">
@@ -2169,13 +2226,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               >
                 Nu <kbd className="small">X</kbd>
               </button>
-              {(customOutfit || laraOutfitCustomized) && (
+              {(customOutfit || customPartnerOutfit || laraOutfitCustomized) && (
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-secondary"
                   title="Revenir à la tenue par défaut"
                   onClick={() => {
                     setCustomOutfit(null);
+                    setCustomPartnerOutfit(null);
                     setLaraOutfitCustomized(false);
                   }}
                 >
