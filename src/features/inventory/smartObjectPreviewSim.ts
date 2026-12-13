@@ -28,6 +28,7 @@ export interface PreviewSmartObjectSlot {
   hasEntryExit: boolean;
   isLounge: boolean;
   isLieDown: boolean;
+  isBedSleep: boolean;
   isBath: boolean;
   seatHeightCm: number;
 }
@@ -92,13 +93,38 @@ export function resolvePreviewSmartObjectSlot(
   }
 
   const isLieDown = slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-');
+  const isBedSleep = smartObject.category === 'bed' && isLieDown;
   const isBath = smartObject.id === 'bathtub-garden' && slot.slotId === 'native-bath';
-  const approachRotY = isLieDown ? 0 : localRotY;
-  const rawApproach = polygonFrontApproach([obstaclePolys[0]], { x: localX, z: localZ }, approachRotY)
-    ?? { x: localX + Math.sin(approachRotY) * 60, z: localZ + Math.cos(approachRotY) * 60 };
-  const approach = inflatedPolys?.some(poly => pointInRing(rawApproach, poly))
-    ? (polygonFrontApproach(inflatedPolys, { x: localX, z: localZ }, approachRotY, 2) ?? rawApproach)
-    : rawApproach;
+  let approachRotY = isLieDown ? 0 : localRotY;
+  let approach: Point;
+
+  if (isBedSleep) {
+    // Match UtakerFrame bedBones standing entry spot (-80.58, -35 in Bed*SleepSurface local frame).
+    const isDouble = smartObject.id === 'bed-double';
+    const isEast = smartObject.id === 'bed-east' || (isDouble && (slot.slotId.endsWith('east') || slot.slotId.endsWith('-3')));
+    const hasTopper = isDouble ? isEast : !isEast;
+    const surfaceX = hasTopper ? 22 : -22;
+    const bedYaw = hasTopper ? Math.PI / 2 : -Math.PI / 2;
+    const bedCenterZ = isDouble && furnitureBox
+      ? (isEast ? furnitureBox.max.z - BED_FRAME_WIDTH / 2 : furnitureBox.min.z + BED_FRAME_WIDTH / 2)
+      : (!isDouble && !isEast && furnitureBox && furnitureBox.max.z - furnitureBox.min.z > BED_FRAME_WIDTH + 10
+        ? furnitureBox.min.z + BED_FRAME_WIDTH / 2
+        : 0);
+    const cos = Math.cos(bedYaw);
+    const sin = Math.sin(bedYaw);
+    approach = {
+      x: surfaceX + (-80.58) * cos + (-35) * sin,
+      z: bedCenterZ - (-80.58) * sin + (-35) * cos,
+    };
+    localRotY = normalizeAngle(bedYaw + Math.PI / 2);
+  } else {
+    const rawApproach = polygonFrontApproach([obstaclePolys[0]], { x: localX, z: localZ }, approachRotY)
+      ?? { x: localX + Math.sin(approachRotY) * 60, z: localZ + Math.cos(approachRotY) * 60 };
+    approach = inflatedPolys?.some(poly => pointInRing(rawApproach, poly))
+      ? (polygonFrontApproach(inflatedPolys, { x: localX, z: localZ }, approachRotY, 2) ?? rawApproach)
+      : rawApproach;
+  }
+
   return {
     slotId: slot.slotId,
     name: slot.name,
@@ -108,6 +134,7 @@ export function resolvePreviewSmartObjectSlot(
     hasEntryExit: Boolean(slot.entryAnimation || slot.exitAnimation),
     isLounge: slot.slotId === 'lounge',
     isLieDown,
+    isBedSleep,
     isBath,
     seatHeightCm: isBath ? 0 : (slot.seatY ?? 45),
   };

@@ -70,6 +70,38 @@ export function domesticRoute(plan: DomesticPlan): AgentInstruction[] {
   return [{ ...target, type: 'MOVE_TO' }, { ...target, type: 'WAIT', animation: DOMESTIC_WAIT, duration: 1 }];
 }
 
+export function resolveBedSleepSurfaceName(objectId: string, slotId: string): 'BedWestSleepSurface' | 'BedEastSleepSurface' {
+  if (objectId === 'bed-east') return 'BedEastSleepSurface';
+  if (objectId === 'bed-double' && (slotId.endsWith('east') || slotId.endsWith('-3'))) {
+    return 'BedEastSleepSurface';
+  }
+  return 'BedWestSleepSurface';
+}
+
+export function computeSleepPlacement(
+  surface: Object3D,
+  objectId: string,
+  slotId: string,
+  manifest: DomesticManifest,
+  groundY?: number,
+): SleepPlan {
+  const up = new Vector3(0, 1, 0);
+  const standingOffset = new Vector3(...manifest.sleep[0].offsetPosition).multiplyScalar(CM_PER_METRE);
+  const standingYaw = new Euler().setFromQuaternion(new Quaternion(...manifest.sleep[0].offsetRotation).normalize(), 'YXZ').y;
+  const surfacePosition = surface.getWorldPosition(new Vector3());
+  const bedYaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y;
+  const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
+  return {
+    kind: 'sleep',
+    objectId,
+    slotId,
+    surface,
+    bedYaw,
+    position: [origin.x, groundY ?? getWalkableGroundY(origin.x, origin.z), origin.z],
+    yaw: bedYaw + standingYaw,
+  };
+}
+
 export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: AnimationMixer, manifest: DomesticManifest,
   clips: AnimationClip[], supportRig = rig) {
   const clip = (name: string) => {
@@ -127,8 +159,6 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
   const standingFrame = new Object3D();
   bedFrame.scale.setScalar(CM_PER_METRE);
   standingFrame.scale.setScalar(CM_PER_METRE);
-  const standingOffset = new Vector3(...manifest.sleep[0].offsetPosition).multiplyScalar(CM_PER_METRE);
-  const standingYaw = new Euler().setFromQuaternion(new Quaternion(...manifest.sleep[0].offsetRotation).normalize(), 'YXZ').y;
   let current: DomesticPlan | null = null;
   let stage = 0;
   let time = 0;
@@ -161,6 +191,9 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     if (placeAvailable(plan, actor, start, graph)) return plan;
   };
 
+  const sleepTargetPlan = (surface: Object3D, objectId: string, slotId: string, groundY = 0): SleepPlan =>
+    computeSleepPlacement(surface, objectId, slotId, manifest, groundY);
+
   const sleepPlan = (actor: string, start: Point, graph: NavigationGraph,
     target?: { objectId: string; slotId: string }): SleepPlan | undefined => {
     const double = useSceneStore.getState().furniture.bedDouble;
@@ -177,12 +210,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
         : slots?.filter(slot => slot.slotId.startsWith('lie-down') && slot.offset)
           .sort((a, b) => Math.abs(a.offset![0] - surfacePosition.x) - Math.abs(b.offset![0] - surfacePosition.x))[0];
       if (!slot) continue;
-      const bedYaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y;
-      const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
-      const plan: SleepPlan = {
-        kind: 'sleep', objectId, slotId: slot.slotId, surface, bedYaw,
-        position: [origin.x, getWalkableGroundY(origin.x, origin.z), origin.z], yaw: bedYaw + standingYaw,
-      };
+      const plan = computeSleepPlacement(surface, objectId, slot.slotId, manifest);
       if (placeAvailable(plan, actor, start, graph)) return plan;
     }
   };
@@ -353,5 +381,5 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     return result;
   };
 
-  return { cupPlan, sleepPlan, start, update, stop, isSleeping, takeSleepOutcome };
+  return { cupPlan, sleepPlan, sleepTargetPlan, start, update, stop, isSleeping, takeSleepOutcome };
 }

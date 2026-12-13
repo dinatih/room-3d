@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Line, useGLTF } from '@react-three/drei';
-import { AnimationMixer, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
+import { AnimationMixer, FileLoader, Quaternion, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { NavigationEnabledContext } from '@features/scene/ai/navigation/NavigationContext';
 import { computeRotYStep } from '@features/scene/ai/agent/agentAvoidance';
@@ -17,6 +17,7 @@ import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, tran
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
+import { createDomesticPlayer, DOMESTIC_MANIFEST, resolveBedSleepSurfaceName, type DomesticManifest } from '@features/scene/character/simsaDomestic';
 import { applySeatOffset } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
 import { findCharacter } from '@features/scene/characterConfig';
@@ -127,6 +128,9 @@ export function SmartObjectPreviewActor({
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
+  const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
+  const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
+  const domesticAssets = useGLTF([...domesticData.cup.clips, ...domesticData.sleep.map(stage => stage.clip)].map(getSims4CacheAurigUrl));
 
   const bodyRef = useRef<Group>(null!);
   const poseRef = useRef<InteractionPose | undefined>(undefined);
@@ -188,12 +192,23 @@ export function SmartObjectPreviewActor({
     const exitAction = plan.slot.isLounge ? postureActions.loungeRise : postureActions.rise;
     const entryCurve = postureMotionCurve(entryClip);
     const exitCurve = postureMotionCurve(exitClip);
-    const bedSurfaceName = plan.smartObject.id === 'bed-west' ? 'BedWestSleepSurface'
-      : plan.smartObject.id === 'bed-east' ? 'BedEastSleepSurface'
-      : plan.smartObject.id === 'bed-double' ? 'BedWestSleepSurface' : undefined;
-    const bedSurfaceY = bedSurfaceName ? world.getObjectByName(bedSurfaceName)?.getWorldPosition(new Vector3()).y : undefined;
+    const bedSurfaceName = plan.slot.isBedSleep
+      ? resolveBedSleepSurfaceName(plan.smartObject.id, plan.slot.slotId)
+      : plan.smartObject.id === 'bed-west' ? 'BedWestSleepSurface'
+        : plan.smartObject.id === 'bed-east' ? 'BedEastSleepSurface'
+        : plan.smartObject.id === 'bed-double' ? 'BedEastSleepSurface' : undefined;
+    const bedSurfaceNode = bedSurfaceName ? world.getObjectByName(bedSurfaceName) : undefined;
+    const bedSurfaceY = bedSurfaceNode?.getWorldPosition(new Vector3()).y;
     const seatHeightCm = bedSurfaceY ?? plan.slot.seatHeightCm;
     const uprightRise = seatHeightCm - CHAIR_SEAT_HEIGHT * scale / 100;
+    const domestic = plan.slot.isBedSleep
+      ? createDomesticPlayer(world, driver, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)], supportRig)
+      : null;
+    const rootBone = driver.getObjectByName('b__ROOT_bind__');
+    const restRootPos = rootBone?.position.clone() ?? new Vector3();
+    const restRootQuat = rootBone?.quaternion.clone() ?? new Quaternion();
+    let sleepActive = false;
+    let lastSleepClip = idleClip.name;
     const resolvedModelId = usesMannequinSkin ? 'mannequin' : usesNativeSkin ? 'native' : actorId;
     const actorHeight = usesExternalSkin ? sourceModel.height : 165;
     const minFootY = Math.max(0, (actorHeight - 165) * 0.52) + (usesNativeSkin ? 3 : 0);
@@ -287,6 +302,13 @@ export function SmartObjectPreviewActor({
               yaw = loungeYaw;
               seatOffset = { x: -loungeStartOffset.x, z: -loungeStartOffset.z };
             }
+          } else if (plan.slot.isBedSleep && domestic && bedSurfaceNode) {
+            phase = 'using';
+            phaseTime = 0;
+            sleepActive = true;
+            const sleepPlan = domestic.sleepTargetPlan(bedSurfaceNode, plan.smartObject.id, plan.slot.slotId, 0);
+            domestic.start(sleepPlan);
+            yaw = rotY;
           } else if (plan.slot.isBath) {
             phase = 'using';
             phaseTime = 0;
@@ -326,7 +348,7 @@ export function SmartObjectPreviewActor({
         }
       } else if (phase === 'using') {
         phaseTime += dt;
-        const [sx, sy, sz] = plan.slot.localOffset;
+        const [sx, , sz] = plan.slot.localOffset;
         seatOffset = { x: sx - posX, z: sz - posZ };
         if (plan.slot.isLounge) {
           const frame = interactions.sample(loungeClip);
@@ -351,10 +373,26 @@ export function SmartObjectPreviewActor({
             seatOffset = undefined;
             switchTo(idle);
           }
+        } else if (plan.slot.isBedSleep && domestic) {
+          seatOffset = undefined;
+          y = 0;
+          const frame = domestic.update(dt, phaseTime >= MIN_USE_SECONDS);
+          if (frame) {
+            lastSleepClip = frame.animation;
+          } else {
+            sleepActive = false;
+            rootBone?.position.copy(restRootPos);
+            rootBone?.quaternion.copy(restRootQuat);
+            phase = 'done';
+            phaseTime = 0;
+            switchTo(idle);
+            mixer.update(0);
+          }
         } else if (plan.slot.isLieDown) {
-          switchTo(postureActions.seated);
+          const frame = interactions.sample(SIMS4_HOUSEHOLD.nap[0]);
+          if (frame) switchTo(frame.action);
           mixer.update(dt);
-          y = sy > 1 ? sy - CHAIR_SEAT_HEIGHT * scale / 100 : uprightRise;
+          y = SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale;
           if (phaseTime >= MIN_USE_SECONDS) {
             phase = 'done';
             phaseTime = 0;
@@ -417,7 +455,7 @@ export function SmartObjectPreviewActor({
         : 0;
       objectContacts.apply(active, furnitureContacts, undefined, seatedWeight);
       skinPoseRef.current?.();
-      const clipName = active.getClip().name;
+      const clipName = sleepActive ? lastSleepClip : active.getClip().name;
       poseRef.current = {
         x: posX + (seatOffset?.x ?? 0),
         y,
@@ -429,13 +467,16 @@ export function SmartObjectPreviewActor({
     };
 
     return () => {
+      domestic?.stop(true);
+      rootBone?.position.copy(restRootPos);
+      rootBone?.quaternion.copy(restRootQuat);
       objectContacts.restore();
       tickRef.current = null;
       poseRef.current = undefined;
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, interactionAssets, driver, supportRig, usesExternalSkin, usesMannequinSkin, usesNativeSkin, actorId, sourceModel.height, walkClipName, scale, plan, runKey, loop, world, onStatus, onLoopReplay]);
+  }, [animations, chairAssets, interactionAssets, domesticAssets, domesticData, driver, supportRig, usesExternalSkin, usesMannequinSkin, usesNativeSkin, actorId, sourceModel.height, walkClipName, scale, plan, runKey, loop, world, onStatus, onLoopReplay]);
 
   useFrame((_, delta) => {
     if (paused) return;
