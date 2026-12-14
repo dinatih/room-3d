@@ -295,9 +295,10 @@ export function Sims4Styles() {
 
           <section className="style-catalogue" aria-labelledby="style-catalogue-title">
             <div className="p-3 p-lg-4">
-              <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 id="style-catalogue-title" className="h5 mb-0">Catalogue CAS</h2>
                 {catalog && <span className="style-result-count small" role="status">
+                  {numberFormat.format(groups.length)} {groups.length === 1 ? 'modèle' : 'modèles'} ·{' '}
                   {numberFormat.format(totalVariants)} {totalVariants === 1 ? 'variante' : 'variantes'}
                 </span>}
               </div>
