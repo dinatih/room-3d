@@ -1,6 +1,6 @@
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
@@ -13,10 +13,36 @@ const VIEWS = {
   portrait: { label: 'Portrait', position: [0, 169, 120], target: [0, 164, 0] },
 } as const;
 const INITIAL_CAMERA = { position: [...VIEWS.front.position] as [number, number, number], fov: 34, near: 1, far: 1000 };
-// Keep the last rendered frame available when the browser recomposites the idle preview.
-const PREVIEW_RENDERER = { preserveDrawingBuffer: true };
-
 type View = keyof typeof VIEWS;
+
+function PreviewFrame({ surface }: { surface: RefObject<HTMLCanvasElement | null> }) {
+  const buffer = useRef<{ image: ImageData; pixels: Uint8Array<ArrayBuffer> } | null>(null);
+
+  // Chrome's Vulkan compositor can display an empty WebGL canvas even when the framebuffer
+  // contains the Sim. Present the on-demand render through a Canvas 2D surface.
+  useFrame(({ gl, scene, camera }) => {
+    const source = gl.getContext();
+    const canvas = surface.current;
+    if (!canvas || source.isContextLost()) return;
+
+    const destination = canvas.getContext('2d', { willReadFrequently: true });
+    if (!destination) throw new Error('Surface d’affichage de l’aperçu indisponible');
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = source;
+    if (!buffer.current || canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      const image = destination.createImageData(width, height);
+      buffer.current = { image, pixels: new Uint8Array(image.data.buffer) };
+    }
+
+    gl.render(scene, camera);
+    const { image, pixels } = buffer.current;
+    source.readPixels(0, 0, width, height, source.RGBA, source.UNSIGNED_BYTE, pixels);
+    destination.putImageData(image, 0, 0);
+  }, 1);
+
+  return null;
+}
 
 function Camera({ view, revision, onContextLoss }: { view: View; revision: number; onContextLoss: (lost: boolean) => void }) {
   const controls = useRef<OrbitControlsType>(null);
@@ -30,6 +56,7 @@ function Camera({ view, revision, onContextLoss }: { view: View; revision: numbe
       camera.position.x *= 0.65 / aspect;
       camera.position.z *= 0.65 / aspect;
     }
+    camera.lookAt(targetX, targetY, targetZ);
     controls.current?.target.set(targetX, targetY, targetZ);
     controls.current?.update();
     invalidate();
@@ -55,7 +82,7 @@ function Camera({ view, revision, onContextLoss }: { view: View; revision: numbe
     };
   }, [gl, invalidate, onContextLoss]);
 
-  return <OrbitControls ref={controls} enablePan enableDamping={false} minDistance={60} maxDistance={650} />;
+  return <OrbitControls key={revision} ref={controls} enablePan enableDamping={false} minDistance={60} maxDistance={650} />;
 }
 
 class PreviewErrorBoundary extends Component<{
@@ -89,6 +116,7 @@ function disposeScene(scene: Group) {
 }
 
 export function StylePreview({ name, path, scale }: { name: string; path: string; scale: number }) {
+  const surface = useRef<HTMLCanvasElement | null>(null);
   const [camera, setCamera] = useState<{ name: string; view: View; revision: number }>({ name, view: 'front', revision: 0 });
   const [model, setModel] = useState<{ name: string; path: string; scale: number; scene: Group }>();
   const [failure, setFailure] = useState<{ path: string; message: string }>();
@@ -140,10 +168,8 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
         )}>
           <Canvas
             frameloop="demand"
-            gl={PREVIEW_RENDERER}
             camera={INITIAL_CAMERA}
             dpr={[1, 1.5]}
-            fallback={<div className="p-3 text-white">WebGL indisponible sur ce navigateur.</div>}
           >
             <hemisphereLight args={['#fff2fd', '#77658f', 2]} />
             <directionalLight position={[250, 300, 240]} intensity={2.2} />
@@ -151,7 +177,9 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
             <directionalLight position={[0, 290, -200]} intensity={1.6} color="#eec9ff" />
             <group scale={model.scale} dispose={null}><primitive key={model.path} object={model.scene} /></group>
             <Camera key={model.name} view={view} revision={camera.revision} onContextLoss={setContextLost} />
+            <PreviewFrame surface={surface} />
           </Canvas>
+          <canvas className="style-stage-screen" ref={surface} aria-hidden="true" />
         </PreviewErrorBoundary>}
       </div>
       <div className="style-stage-header">

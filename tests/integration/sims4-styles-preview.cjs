@@ -3,26 +3,19 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
 
 const origin = process.env.ROOM_TEST_ORIGIN || 'http://127.0.0.1:5173';
 const noWebGL = process.argv.includes('--no-webgl');
-const canvasSelector = '.style-stage-canvas canvas';
+const canvasSelector = '.style-stage-canvas canvas[data-engine]';
 
 async function waitForSim(page, name) {
-  await page.waitForFunction((actorName, selector) => {
+  await page.waitForFunction(actorName => {
     const stage = document.querySelector('#style-preview');
     if (stage?.querySelector('h2')?.textContent !== actorName
         || stage.querySelector('[aria-busy]')?.getAttribute('aria-busy') !== 'false') return false;
-    const canvas = stage.querySelector(selector);
-    if (!canvas?.hasAttribute('data-engine')) return false;
-    const context = canvas.getContext('webgl2');
-    if (!context || context.isContextLost()) return false;
-    const pixel = new Uint8Array(4);
-    context.readPixels(
-      Math.floor(context.drawingBufferWidth / 2),
-      Math.floor(context.drawingBufferHeight / 2),
-      1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel,
-    );
-    // The center of a full-body view falls on the torso. It stays opaque while the camera is idle.
-    return pixel[3] > 0;
-  }, {}, name, canvasSelector);
+    const canvas = stage.querySelector('.style-stage-screen');
+    if (!canvas) return false;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    // Sample the surface Chrome displays. The center of a full-body view falls on the torso.
+    return context?.getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data[3] > 0;
+  }, {}, name);
 }
 
 async function main() {
@@ -57,6 +50,12 @@ async function main() {
     await lookResponse;
     await waitForSim(page, 'Lucia Sims');
 
+    for (const view of ['Dos', 'Face']) {
+      await page.locator(`#style-preview button::-p-text(${view})`).click();
+      await waitForSim(page, 'Lucia Sims');
+      assert.equal(await page.$eval('.style-view-button[aria-pressed="true"]', button => button.textContent), view);
+    }
+
     for (const actor of ['dinatih', 'Sims standard', 'Lucia Sims']) {
       const button = await page.evaluateHandle(name => [...document.querySelectorAll('.style-actor')]
         .find(element => element.textContent.trim() === name), actor);
@@ -71,6 +70,7 @@ async function main() {
     await contextLoss.evaluate(extension => extension.loseContext());
     await page.waitForFunction(() => document.querySelector('#style-preview [role="alert"]')
       ?.textContent.includes('Le rendu 3D a été interrompu'));
+    await page.$eval('.style-stage-screen', canvas => canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height));
     await contextLoss.evaluate(extension => extension.restoreContext());
     await waitForSim(page, 'Lucia Sims');
     assert.equal(await page.$('#style-preview [role="alert"]'), null);
