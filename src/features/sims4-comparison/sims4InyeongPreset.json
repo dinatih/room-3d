@@ -1,15 +1,17 @@
 {
-  "morph": "thin",
+  "morph": "fit",
   "heightCm": 165.0,
   "faceStyle": "korean",
-  "skinSwatch": [242, 212, 192],
+  "bodyStyle": "inyeong",
+  "skinSwatch": [216, 162, 124],
   "top": "yfTop_TankTightTucked_SolidWhite",
   "topTint": [215, 22, 32],
-  "bottom": "yfBottom_ShortsFrayStuds_AcidWashwhite",
-  "bottomTint": [180, 16, 26],
-  "shoes": "yfShoes_KneeCombatGoth_Red",
+  "bottom": "yfBottom_EF28JeansSkinTight_Black",
+  "shoes": "yfShoes_EF63EVRMuckySandals_Red",
   "hair": "yfHair_EF60LongStraightMiddlePart_Black",
-  "accessories": [],
+  "accessories": [
+    "yuAcc_GlassesAviators_black"
+  ],
   "makeup": [
     "yfMakeupEyeColor_DarkBrown",
     "yfMakeupEyebrows_MedMedFullCurvedArched_Black"

@@ -275,7 +275,7 @@ class StyleCatalog:
 
     def write_catalog(self, out):
         presets = {}
-        ignored = {'head', 'morph', 'heightCm', 'accessories', 'makeup', 'tattoos', 'skinSwatch', 'faceStyle', 'topTint', 'bottomTint', 'accessoryTints'}
+        ignored = {'head', 'morph', 'heightCm', 'accessories', 'makeup', 'tattoos', 'skinSwatch', 'faceStyle', 'bodyStyle', 'topTint', 'bottomTint', 'accessoryTints'}
         for actor, preset in self.presets.items():
             names = [name for slot, name in preset.items() if slot not in ignored]
             names += preset.get('accessories', []) + preset.get('makeup', [])
@@ -349,7 +349,11 @@ class StyleCatalog:
         materials = [DEFAULT_MATERIALS_SPEC[0]]
         images = [None]
         # CAS sort layer determines composition order for parts sharing the body atlas.
-        for part in sorted(parts, key=lambda value: value.layer):
+        def sort_key(value):
+            if actor == 'marissa' and value.body_type == TOP and value.name.lower() == 'yftop_sdx037bodysuit_tankblack':
+                return -1
+            return value.layer
+        for part in sorted(parts, key=sort_key):
             slot = part.body_type
             texture = self.part_texture(part)
             if texture is not None:
@@ -388,6 +392,9 @@ class StyleCatalog:
 
             if body_morph and slot in (TOP, BOTTOM, FULL_BODY, SHOES, 14, 15):
                 meshes = [body_morph(mesh, rig) for mesh in meshes]
+            if not male and 'bodyStyle' in preset and slot in (TOP, BOTTOM, FULL_BODY, SHOES):
+                from character_tattoos import shape_character_body
+                meshes = [shape_character_body(mesh, preset['bodyStyle']) for mesh in meshes]
             primitives.extend((part.name, mesh, material) for mesh in meshes)
 
         if male:

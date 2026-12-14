@@ -15,7 +15,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from build_sims4_clothing_index import parse_casp_lod_tgis
-from character_tattoos import apply_character_tattoos, shape_character_face
+from character_tattoos import apply_character_tattoos, shape_character_body, shape_character_face
 from extract_sims4_real_sim import (
     DEFAULT_MATERIALS_SPEC,
     MORPH_VARIANTS,
@@ -147,6 +147,7 @@ def export_sim_from_preset(
     hair_geoms = [max(load_geoms(preset['hair']), key=lambda g: len(g.positions))]
 
     primitives: List[Tuple[str, object, int]] = [('Head', g, 0) for g in head_geoms]
+    body_style: Optional[str] = preset.get('bodyStyle')
     if 'fullBody' in preset:
         fb_geoms = [
             enhance_breast_rig_weights(g, rig)
@@ -154,15 +155,18 @@ def export_sim_from_preset(
             if float(g.positions[:, 1].max()) > boot_top
         ]
         for geom in fb_geoms:
-            primitives.append(('FullBody', morph_fn(geom, rig) if morph_fn else geom, 0))
+            geom = morph_fn(geom, rig) if morph_fn else geom
+            primitives.append(('FullBody', shape_character_body(geom, body_style) if body_style else geom, 0))
     else:
         top_geoms = [enhance_breast_rig_weights(g, rig) for g in load_geoms(preset['top'])]
         bottom_geoms = [g for g in load_geoms(preset['bottom']) if float(g.positions[:, 1].max()) > boot_top]
         for label, meshes in (('Top', top_geoms), ('Bottom', bottom_geoms)):
             for geom in meshes:
-                primitives.append((label, morph_fn(geom, rig) if morph_fn else geom, 0))
+                geom = morph_fn(geom, rig) if morph_fn else geom
+                primitives.append((label, shape_character_body(geom, body_style) if body_style else geom, 0))
     for geom in shoes_geoms:
-        primitives.append(('Shoes', morph_fn(geom, rig) if morph_fn else geom, 0))
+        geom = morph_fn(geom, rig) if morph_fn else geom
+        primitives.append(('Shoes', shape_character_body(geom, body_style) if body_style else geom, 0))
     if morph_fn is not None:
         primitives = weld_body_normals(primitives)
     for geom in hair_geoms:

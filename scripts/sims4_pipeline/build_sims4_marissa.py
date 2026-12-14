@@ -109,7 +109,7 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
         shoes_tex = load_rle(preset['shoes'])
         bottom_tex = load_rle(preset['bottom'])
         top_tex = load_rle(preset['top'])
-        for overlay in (shoes_tex, bottom_tex, top_tex):
+        for overlay in (shoes_tex, top_tex, bottom_tex):
             body_tex = composite_rgba(body_tex, overlay)
 
         hair_tex = load_rle(preset['hair'])

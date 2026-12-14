@@ -125,6 +125,37 @@ def shape_character_face(geom, style: str):
     return replace(geom, positions=pos, normals=recompute_smooth_normals(pos, geom.indices, geom.normals))
 
 
+def shape_character_body(geom, style: str):
+    """Apply subtle body sculpting (e.g. fuller glutes & bust with athletic tone for 'inyeong')."""
+    if style != 'inyeong':
+        return geom
+    from dataclasses import replace
+
+    x, y, z = geom.positions.T
+    pos = geom.positions.copy()
+
+    def gauss(val, center, width):
+        return np.exp(-((val - center) / width) ** 2)
+
+    # Fuller bust (y ~ 1.24..1.38, z > 0.02)
+    bust_front = np.clip((z - 0.02) / 0.06, 0.0, 1.0)
+    bust = gauss(y, 1.31, 0.06) * gauss(np.abs(x), 0.065, 0.055) * bust_front
+    pos[:, 2] += 0.014 * bust
+    pos[:, 0] += 0.004 * np.sign(x) * bust
+
+    # Fuller glutes (y ~ 0.88..1.05, z < -0.02)
+    glute_back = np.clip((-z - 0.02) / 0.06, 0.0, 1.0)
+    glutes = gauss(y, 0.96, 0.075) * gauss(np.abs(x), 0.07, 0.065) * glute_back
+    pos[:, 2] -= 0.016 * glutes
+    pos[:, 0] += 0.005 * np.sign(x) * glutes
+
+    # Slight athletic waist taper
+    waist = gauss(y, 1.12, 0.07) * (np.abs(x) < 0.16)
+    pos[:, 0] -= 0.04 * x * waist
+
+    return replace(geom, positions=pos)
+
+
 def _rasterize_character_overlay(style: str) -> np.ndarray:
     """Bake UV-space tattoo overlay (2048x4096 RGBA) for 'delphina', 'cha', or 'sara'."""
     if str(SCRIPT_DIR) not in sys.path:
@@ -166,7 +197,7 @@ def _rasterize_character_overlay(style: str) -> np.ndarray:
             arc.__exit__(None, None, None)
 
     out = np.zeros((ATLAS_H, ATLAS_W, 4), dtype=np.uint8)
-    delphina_rgba = _load_delphina_floral_image() if style == 'delphina' else None
+    delphina_rgba = _load_delphina_floral_image() if style in ('delphina', 'sabira') else None
     cha_rgba = _cha_back_canvas() if style == 'cha' else None
     sara_rgba = _sara_nape_stamp() if style == 'sara' else None
 
@@ -181,6 +212,13 @@ def _rasterize_character_overlay(style: str) -> np.ndarray:
             my, by = np.polyfit(r_arm_pts[:, 0], r_arm_pts[:, 1], 1)
             mz, bz = np.polyfit(r_arm_pts[:, 0], r_arm_pts[:, 2], 1)
             r_arm_fit = (float(my), float(by), float(mz), float(bz))
+
+        l_arm_pts = pos[(pos[:, 0] > 0.35) & (pos[:, 0] < 0.54)]
+        l_arm_fit = None
+        if len(l_arm_pts) > 10:
+            my, by = np.polyfit(l_arm_pts[:, 0], l_arm_pts[:, 1], 1)
+            mz, bz = np.polyfit(l_arm_pts[:, 0], l_arm_pts[:, 2], 1)
+            l_arm_fit = (float(my), float(by), float(mz), float(bz))
 
         u_px = uv[:, 0] * (ATLAS_W - 1)
         v_px = uv[:, 1] * (ATLAS_H - 1)
@@ -265,6 +303,26 @@ def _rasterize_character_overlay(style: str) -> np.ndarray:
                     ink_alpha = np.maximum(ink_alpha, ca)
                     ink_rgb = np.where(ca[:, :, None] > 0.05, cs[:, :, :3], ink_rgb)
 
+            elif style == 'sabira':
+                # Large floral tattoo on the left forearm (outer/front)
+                arm_mask = inside & (l_arm_fit is not None) & (px > 0.35) & (px < 0.54)
+                if l_arm_fit is not None and np.any(arm_mask):
+                    my, by, mz, bz = l_arm_fit
+                    dy = py - (my * px + by)
+                    dz = pz - (mz * px + bz)
+                    angle = np.arctan2(dz, dy)
+                    au = (px - 0.36) / 0.16
+                    av = 0.5 + angle / 2.6
+                    in_fl = arm_mask & (dy > -0.02) & (au >= 0.0) & (au < 1.0) & (av >= 0.0) & (av < 1.0)
+                    if np.any(in_fl):
+                        fh, fw = delphina_rgba.shape[:2]
+                        fu = np.clip((av * (fw - 1)).astype(np.int32), 0, fw - 1)
+                        fv = np.clip((au * (fh - 1)).astype(np.int32), 0, fh - 1)
+                        fs = delphina_rgba[fv, fu]
+                        fa = np.where(in_fl, fs[:, :, 3].astype(np.float32) / 255.0, 0.0)
+                        ink_alpha = np.maximum(ink_alpha, fa)
+                        ink_rgb = np.where(fa[:, :, None] > 0.05, fs[:, :, :3], ink_rgb)
+
             elif style == 'sara':
                 # Full wrap-around neck tattoo (front throat, sides, and nape)
                 neck_mask = inside & (np.abs(px) < 0.068) & (np.abs(pz) < 0.068) & (py > 1.49) & (py < 1.62)
@@ -325,7 +383,7 @@ def apply_character_tattoos(body_rgba: np.ndarray, style: str) -> np.ndarray:
 
 
 if __name__ == '__main__':
-    for name in ('delphina', 'cha', 'sara'):
+    for name in ('delphina', 'cha', 'sara', 'sabira'):
         ov = _rasterize_character_overlay(name)
         out_path = SCRIPT_DIR / f'{name}_tattoos_uv.png'
         Image.fromarray(ov, mode='RGBA').save(out_path, format='PNG', optimize=True)

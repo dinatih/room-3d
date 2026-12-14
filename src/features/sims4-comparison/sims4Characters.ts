@@ -35,8 +35,8 @@ export const SIMS4_EXTRA_PRESETS = {
     label: 'Sabira Sim',
     glbPath: '/models/sims4_sabira.glb',
     height: 165.0,
-    scale: 100 * 165.0 / 188.83,
-    details: 'visage et teint maghrébins · haut jaune · short jean',
+    scale: 100 * 165.0 / 188.23,
+    details: 'teint caramel · tatouage fleur avant-bras · tenue sport jaune/noir',
     spawnZone: 'kitchen',
   },
   sara: {
@@ -63,7 +63,7 @@ export const SIMS4_EXTRA_PRESETS = {
     glbPath: '/models/sims4_inyeong.glb',
     height: 165.0,
     scale: 100 * 165.0 / 187.51,
-    details: 'coréenne · 28 ans · très fine · cheveux lisses longs · tenue rouge',
+    details: 'coréenne · teint caramel · fit · legging · tongs · lunettes noires',
     spawnZone: 'living',
   },
 } as const;
