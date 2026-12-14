@@ -366,7 +366,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
-  const [partnerChoice, setPartnerChoice] = useState<string>('curvy');
+  const [partnerChoice, setPartnerChoice] = useState<string>('cha');
   const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
   const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING, duoPage));
   const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
@@ -1499,14 +1499,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     value={partnerChoice}
                     onChange={(e) => setPartnerChoice(e.target.value)}
                   >
-                    {SIMS4_REAL_VARIANTS.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.badge}
-                      </option>
-                    ))}
                     {(Object.entries(SIMS_PRESETS) as [SimsPresetId, typeof SIMS_PRESETS[SimsPresetId]][]).map(([id, p]) => (
                       <option key={id} value={id}>
                         {p.title} ({p.height} cm)
+                      </option>
+                    ))}
+                    {[...SIMS4_REAL_VARIANTS.filter(v => v.id !== 'curvy'), ...SIMS4_REAL_VARIANTS.filter(v => v.id === 'curvy')].map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.badge}
                       </option>
                     ))}
                   </select>
