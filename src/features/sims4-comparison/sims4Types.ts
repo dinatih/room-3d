@@ -262,6 +262,25 @@ function pickIndexedClothing(
   return { index, name: items[index] };
 }
 
+export function buildNudeSims4Outfit(
+  clothingIndex: Sims4ClothingIndexJson,
+  hairIdx: number,
+): Sims4OutfitSelection {
+  const hairList = clothingIndex.categories.hair;
+  return {
+    revision: clothingIndex.revision,
+    mainType: 'n',
+    mainIdx: 0,
+    bottomIdx: -1,
+    shoesIdx: -1,
+    hairIdx,
+    mainName: 'Nu',
+    bottomName: null,
+    shoesName: 'Nu',
+    hairName: hairList[hairIdx] ?? '',
+  };
+}
+
 export function pickRandomSims4Outfit(
   clothingIndex: Sims4ClothingIndexJson,
   fittedShortOnly = false,

@@ -49,6 +49,7 @@ import {
 } from './SyncedCardCamera';
 import {
   SIMS4_CATEGORY_LABELS,
+  buildNudeSims4Outfit,
   loadSims4ClothingIndex,
   pickRandomSims4Outfit,
   SIMS4_GLB_PATH,
@@ -1076,18 +1077,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const hairList = clothingIndex.categories.hair;
     const defaultHair = hairList.indexOf('yfHair_PonyMidBraid_Brown');
     const hairIdx = customOutfit?.hairIdx ?? (defaultHair >= 0 ? defaultHair : 0);
-    return {
-      revision: clothingIndex.revision,
-      mainType: 'n',
-      mainIdx: 0,
-      bottomIdx: -1,
-      shoesIdx: -1,
-      hairIdx,
-      mainName: 'Nu',
-      bottomName: null,
-      shoesName: 'Nu',
-      hairName: hairList[hairIdx] ?? '',
-    };
+    return buildNudeSims4Outfit(clothingIndex, hairIdx);
   }, [clothingIndex, customOutfit]);
   const activeSimsOutfit = nudeMode ? nudeOutfit : customOutfit;
   const activeLaraClothing = nudeMode ? NUDE_MODEL_CLOTHING : laraClothing;
@@ -1116,11 +1106,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     ];
     return simsPartners.map((actor, index) => {
       const variant = SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
+      const dressedOutfit = index === 0
+        ? partnerOutfit
+        : (extraPartnerOutfits[index % extraPartnerOutfits.length] ?? partnerOutfit);
       const outfit = nudeMode
-        ? activeSimsOutfit
-        : index === 0
-          ? partnerOutfit
-          : (extraPartnerOutfits[index % extraPartnerOutfits.length] ?? partnerOutfit);
+        ? (clothingIndex && dressedOutfit
+            ? buildNudeSims4Outfit(clothingIndex, dressedOutfit.hairIdx)
+            : activeSimsOutfit)
+        : dressedOutfit;
       const sourceKind: ResolvedSims4Actor['sourceKind'] = nudeMode
         ? 'nude'
         : index === 0 && !customPartnerOutfit
@@ -1141,7 +1134,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         clipName: actor.asset ?? null,
       };
     });
-  }, [simsPartners, nudeMode, activeSimsOutfit, partnerOutfit, extraPartnerOutfits, customPartnerOutfit, restHeightCm]);
+  }, [simsPartners, nudeMode, clothingIndex, activeSimsOutfit, partnerOutfit, extraPartnerOutfits, customPartnerOutfit, restHeightCm]);
 
   const resolvedSimsActors = useMemo<ResolvedSims4Actor[]>(() => {
     const leadVariant = SIMS4_REAL_VARIANTS[0];
@@ -2137,7 +2130,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {duoPage && simsPartners.length > 0 && [false, true].map(mixed => {
               const native = CHARACTERS[0];
               const variant = SIMS4_REAL_VARIANTS[0];
-              const outfit = nudeMode ? activeSimsOutfit : partnerOutfit;
+              const outfit = nudeMode
+                ? (clothingIndex && partnerOutfit
+                    ? buildNudeSims4Outfit(clothingIndex, partnerOutfit.hairIdx)
+                    : activeSimsOutfit)
+                : partnerOutfit;
               const simsX = activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
               const simsY = outfit ? getSims4CacheOutfitUrl(variant.id, outfit) : variant.glbPath;
               return (

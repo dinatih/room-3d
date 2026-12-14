@@ -41,7 +41,7 @@ PREFIX_MAP = (
 NUDE_NAMES = {"yftop_nude": "top", "yfbottom_nude": "bottom", "yfshoes_nude": "shoes"}
 SKIP_TOKENS = (
     "_acc", "earring", "ring", "bracelet", "necklace", "glasses",
-    "makeup", "lip", "eye", "brow", "blush", "tattoo", "nail",
+    "makeup", "lip", "eye", "eyebrow", "blush", "tattoo", "nail",
     "sock", "tights", "hat", "bald", "_nude", "noshoes",
 )
 
