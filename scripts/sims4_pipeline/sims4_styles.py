@@ -55,6 +55,7 @@ SLOTS = {
     97: 'backMole', 98: 'legBirthmark', 99: 'chestStretchmarks', 100: 'backStretchmarks',
 }
 PARTS_REQUIRING_GEOMETRY = {HAT, FULL_BODY, TOP, BOTTOM, SHOES}
+FILTER_TAG_CATEGORIES = {0x51, 0x52, 0x53, 0x54, 0x60, 0x63, 0x64}
 PACK_DIRECTORY = re.compile(r'^(?:EP|GP|SP|FP)\d+$')
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -92,7 +93,11 @@ def casp_header(data):
         cursor += 16 if version >= 41 else 8
     cursor += 8 if version >= 37 else 4  # Excluded modifier regions.
     tag_count = struct.unpack_from('<I', data, cursor)[0]
-    cursor += 4 + (6 if version >= 37 else 4) * tag_count
+    tag_format = '<HI' if version >= 37 else '<HH'
+    tags_start = cursor + 4
+    cursor = tags_start + struct.calcsize(tag_format) * tag_count
+    tags = sorted({value for category, value in struct.iter_unpack(tag_format, data[tags_start:cursor])
+                   if category in FILTER_TAG_CATEGORIES})
     cursor += 12 + 4 * int(version >= 43) + 1  # Price, title, description, unknown, texture space.
     body_type, _, age_gender = struct.unpack_from('<III', data, cursor)
     cursor += 12
@@ -116,7 +121,7 @@ def casp_header(data):
     cursor += 2  # Naked and parent keys.
     layer = struct.unpack_from('<i', data, cursor)[0]
     cursor += 4
-    return name, body_type, age_gender, species, pack_id, colors, layer, cursor, tgi_offset + 8
+    return name, body_type, age_gender, species, pack_id, colors, tags, layer, cursor, tgi_offset + 8
 
 
 def casp_render_links(data, cursor, table_offset):
@@ -149,10 +154,10 @@ class Part:
     age_gender: int
     pack_id: int
     colors: list
+    tags: list
     layer: int
     geometry: list
     texture: tuple | None
-    issue: str | None = None
 
     @cached_property
     def id(self):
@@ -194,27 +199,26 @@ class StyleCatalog:
                         data = archive.read_entry(entry)
                         if not data:
                             continue
-                        name, body, age, species, pack_id, colors, layer, cursor, table = casp_header(data)
+                        name, body, age, species, pack_id, colors, tags, layer, cursor, table = casp_header(data)
                         if pack and pack_id:
                             self.pack_codes[pack_id] = pack
                         if species != HUMAN or not age & YOUNG_ADULT_OR_ADULT or body not in public_body_types:
                             continue
                         geometry, diffuse = casp_render_links(data, cursor, table)
-                        self.parts[key(entry.tgi)] = Part(entry, name, body, age, pack_id, colors, layer,
+                        self.parts[key(entry.tgi)] = Part(entry, name, body, age, pack_id, colors, tags, layer,
                                                           geometry, diffuse)
 
+        self.parts = {part_id: part for part_id, part in self.parts.items()
+                      if (part.texture is None or part.texture in self.textures)
+                      and (part.body_type not in PARTS_REQUIRING_GEOMETRY or part.geometry)
+                      and all(tgi in self.geometry for tgi in part.geometry)}
         self.by_name = {}
         for part in self.parts.values():
-            if part.texture is not None and part.texture not in self.textures:
-                part.issue = 'Texture diffuse absente des archives locales ou format non pris en charge'
-            if (part.body_type in PARTS_REQUIRING_GEOMETRY and not part.geometry
-                    or any(tgi not in self.geometry for tgi in part.geometry)):
-                part.issue = 'Maillage LOD0 introuvable'
             self.by_name.setdefault(part.name.lower(), []).append(part)
 
     def preset_part(self, name, actor):
         frame_flag = MALE if actor == 'dinatih' else FEMALE
-        return min(self.by_name[name.lower()], key=lambda part: (part.issue is not None, not part.age_gender & frame_flag))
+        return min(self.by_name[name.lower()], key=lambda part: not part.age_gender & frame_flag)
 
     def close(self):
         for archive in self.archives.values():
@@ -266,10 +270,9 @@ class StyleCatalog:
                 'male': part.matches_cut('male'), 'female': part.matches_cut('female'),
                 'package': part.entry.package_path.relative_to(self.install).as_posix(),
                 'pack': self.pack_codes.get(part.pack_id, str(part.pack_id) if part.pack_id else 'BASE'),
-                'colors': part.colors,
+                'colors': part.colors, 'tags': part.tags,
                 'thumbnails': [frame for frame, group in PORTRAIT_GROUPS.items()
                                if (part.entry.instance_id, group) in self.thumbnails],
-                'issue': part.issue,
             }
             for part in sorted(self.parts.values(), key=lambda item: (item.name.lower(), item.id))
             if part.body_type in SLOTS
@@ -287,9 +290,6 @@ class StyleCatalog:
                 or (FULL_BODY not in selected and not {TOP, BOTTOM}.issubset(selected))
                 or SHOES not in selected):
             raise ValueError('Sélection CAS invalide · choisir un haut et un bas ou une tenue complète, et des chaussures')
-        for part in parts:
-            if part.issue:
-                raise ValueError(f'{part.name} · {part.issue}')
 
         male = actor == 'dinatih'
         body_morph, scale = (shape_body, 1) if male else MORPH_VARIANTS[preset['morph']]

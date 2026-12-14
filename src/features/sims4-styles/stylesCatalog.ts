@@ -77,7 +77,7 @@ export interface StylePart {
   pack: string;
   colors: string[];
   thumbnails: Frame[];
-  issue: string | null;
+  tags: number[];
 }
 
 export interface StyleCatalog {

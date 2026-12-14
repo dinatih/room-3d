@@ -44,6 +44,16 @@ async function main() {
     }
 
     await waitForSim(page, 'Lucia Sims');
+    assert.equal(await page.$('::-p-text(Inclure les références sans aperçu)'), null);
+    for (const style of ['Tresses', 'Couettes', 'Queues de cheval']) {
+      await page.select('select[aria-label="Style"]', style);
+      assert.ok(await page.$('.style-catalogue-card'), style);
+    }
+    await page.locator('.style-category::-p-text(Hauts)').click();
+    assert.deepEqual(await page.select('select[aria-label="Style"]', 'Débardeurs'), ['Débardeurs']);
+    assert.deepEqual(await page.select('select[aria-label="Matière"]', 'Coton'), ['Coton']);
+    await page.waitForSelector('.style-catalogue-card');
+    await page.locator('.style-category::-p-text(Coiffures)').click();
     const originalCanvas = await page.$(canvasSelector);
     const lookResponse = page.waitForResponse(response => response.url().includes('/preview/lucia~') && response.ok());
     await page.click('button[aria-label^="Afro Medium"]');

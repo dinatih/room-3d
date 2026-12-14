@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { FILTER_LABELS, partFilters, type StyleFacet } from './styleFilters';
 import { StylePreview } from './StylePreview';
 import {
   ACTORS, API, CATEGORIES, SLOT_LABELS, fetchStyle, groupParts, packLabel, partReference, searchText, variantLabel,
@@ -6,6 +7,7 @@ import {
 } from './stylesCatalog';
 
 const PAGE_SIZE = 8;
+const FACETS = Object.keys(FILTER_LABELS) as StyleFacet[];
 const EDITABLE_BODY_SLOTS = new Set(['top', 'bottom', 'fullBody', 'shoes']);
 const actorEntries = Object.entries(ACTORS) as [Actor, typeof ACTORS[Actor]][];
 const categoryEntries = Object.entries(CATEGORIES) as [Category, typeof CATEGORIES[Category]][];
@@ -46,7 +48,7 @@ function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
             const label = variantLabels[index];
             const duplicate = variantLabels.indexOf(label) !== variantLabels.lastIndexOf(label);
             return <option key={item.id} value={item.id}>
-              {label}{duplicate ? ` · ${item.id.slice(9)}` : ''}{item.issue ? ' · Sans aperçu' : ''}
+              {label}{duplicate ? ` · ${item.id.slice(9)}` : ''}
             </option>;
           })}
         </select>
@@ -58,11 +60,9 @@ function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
         <dt>Archive</dt><dd><code>{part.package}</code></dd>
         <dt>Clé CASP</dt><dd><code>{part.id}</code></dd>
       </dl>
-      {part.issue
-        ? <p className="small text-warning-emphasis mb-0 mt-2">{part.issue}.</p>
-        : equipped
-          ? <div className="style-equipped small mt-2"><Icon name="check2" /> Porté par le Sim</div>
-          : <button className="btn btn-sm style-accent mt-2" onClick={() => onSelect(part)}>Essayer cette variante</button>}
+      {equipped
+        ? <div className="style-equipped small mt-2"><Icon name="check2" /> Porté par le Sim</div>
+        : <button className="btn btn-sm style-accent mt-2" onClick={() => onSelect(part)}>Essayer cette variante</button>}
     </section>
   );
 }
@@ -78,8 +78,7 @@ function CatalogueCard({ group, frame, activeIds, focused, onSelect }: {
   const hasPortrait = (item: StylePart) => item.thumbnails.includes(portraitFrame(item));
   const part = group.parts.find(item => item.id === focused)
     ?? group.parts.find(item => activeIds.has(item.id))
-    ?? group.parts.find(item => !item.issue && hasPortrait(item))
-    ?? group.parts.find(item => !item.issue)
+    ?? group.parts.find(hasPortrait)
     ?? group.parts[0];
   const equipped = group.parts.some(item => activeIds.has(item.id));
   return (
@@ -118,7 +117,7 @@ export function Sims4Styles() {
   const [pack, setPack] = useState('');
   const [slot, setSlot] = useState('');
   const [allFrames, setAllFrames] = useState(false);
-  const [includeUnavailable, setIncludeUnavailable] = useState(false);
+  const [filters, setFilters] = useState<Partial<Record<StyleFacet, string>>>({});
   const [page, setPage] = useState(0);
   const [focused, setFocused] = useState<string>();
   const [copyStatus, setCopyStatus] = useState('');
@@ -152,23 +151,32 @@ export function Sims4Styles() {
     : profile.path;
 
   const frameParts = useMemo(() => (catalog?.items ?? []).filter(part =>
-    (allFrames || part[profile.frame]) && (includeUnavailable || !part.issue)
-  ), [allFrames, catalog, includeUnavailable, profile.frame]);
+    allFrames || part[profile.frame]
+  ), [allFrames, catalog, profile.frame]);
+  const facetsByPart = useMemo(() => new Map(catalog?.items.map(part => [part.id, partFilters(part)])), [catalog]);
 
   const packs = useMemo(() => [...new Set(frameParts.map(item => item.pack))].sort(), [frameParts]);
   const slots = CATEGORIES[category].slots;
-  const groups = useMemo(() => {
-    const words = deferredQuery.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().split(/\s+/).filter(Boolean);
+  const categoryParts = useMemo(() => {
     const categorySlots = new Set(Object.keys(slots));
-    return groupParts(frameParts.filter(part => {
-      if ((category !== 'all' && !categorySlots.has(part.slot)) || (slot && slot !== part.slot) || (pack && pack !== part.pack)) {
-        return false;
-      }
+    return frameParts.filter(part => (category === 'all' || categorySlots.has(part.slot)) && (!slot || slot === part.slot));
+  }, [category, frameParts, slot, slots]);
+  const filterOptions = useMemo(() => FACETS.map(id => ({
+    id,
+    options: [...new Set(categoryParts.flatMap(part => facetsByPart.get(part.id)![id]))]
+      .sort((a, b) => a.localeCompare(b, 'fr')),
+  })), [categoryParts, facetsByPart]);
+  const groups = useMemo(() => {
+    const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    const words = normalize(deferredQuery).trim().split(/\s+/).filter(Boolean);
+    return groupParts(categoryParts.filter(part => {
+      const facets = facetsByPart.get(part.id)!;
+      if ((pack && pack !== part.pack) || FACETS.some(id => filters[id] && !facets[id].includes(filters[id]!))) return false;
       if (!words.length) return true;
-      const text = searchText(part);
+      const text = `${searchText(part)} ${normalize(Object.values(facets).flat().join(' '))}`;
       return words.every(word => text.includes(word));
     }));
-  }, [category, deferredQuery, frameParts, pack, slot, slots]);
+  }, [categoryParts, deferredQuery, facetsByPart, filters, pack]);
   const totalVariants = groups.reduce((count, group) => count + group.parts.length, 0);
   const pageCount = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
   const pageIndex = Math.min(page, pageCount - 1);
@@ -184,7 +192,7 @@ export function Sims4Styles() {
   function select(part: StylePart) {
     setFocused(part.id);
     setCopyStatus('');
-    if (part.issue || !selectedIds || activeIds.has(part.id)) return;
+    if (!selectedIds || activeIds.has(part.id)) return;
     const remaining = equipped.filter(item => {
       if (item.slot === part.slot) return false;
       if (part.slot === 'fullBody') return item.slot !== 'top' && item.slot !== 'bottom';
@@ -297,7 +305,7 @@ export function Sims4Styles() {
                 {categoryEntries.map(([id, group]) => (
                   <button key={id} type="button" className="btn btn-sm style-category"
                     aria-pressed={category === id}
-                    onClick={() => { setCategory(id); setSlot(''); setPage(0); }}>
+                    onClick={() => { setCategory(id); setSlot(''); setFilters({}); setPage(0); }}>
                     <Icon name={group.icon} /> {group.label}
                   </button>
                 ))}
@@ -316,22 +324,32 @@ export function Sims4Styles() {
                   {packs.map(id => <option value={id} key={id}>{packLabel(id)}</option>)}
                 </select>
                 {Object.keys(slots).length > 1 && <select className="form-select form-select-sm" aria-label="Emplacement"
-                  value={slot} onChange={event => { setSlot(event.target.value); setPage(0); }}>
+                  value={slot} onChange={event => { setSlot(event.target.value); setFilters({}); setPage(0); }}>
                   <option value="">Tous les types</option>
                   {Object.entries(slots).map(([id, label]) => <option value={id} key={id}>{label}</option>)}
                 </select>}
               </div>
+              {filterOptions.some(({ id, options }) => options.length || filters[id]) && (
+                <div className="d-flex flex-wrap gap-2 mb-2">
+                  {filterOptions.filter(({ id, options }) => options.length || filters[id]).map(({ id, options }) => (
+                    <select key={id} className="form-select form-select-sm w-auto mw-100" aria-label={FILTER_LABELS[id].label}
+                      value={filters[id] ?? ''} onChange={event => {
+                        setFilters({ ...filters, [id]: event.target.value });
+                        setPage(0);
+                      }}>
+                      <option value="">{FILTER_LABELS[id].any}</option>
+                      {filters[id] && !options.includes(filters[id]!) && <option>{filters[id]}</option>}
+                      {options.map(option => <option key={option}>{option}</option>)}
+                    </select>
+                  ))}
+                </div>
+              )}
               <div className="d-flex flex-wrap gap-2 gap-md-3 mb-3">
                 <label className="form-check small mb-0">
                   <input className="form-check-input" type="checkbox" checked={allFrames}
                     title="Les pièces d’une autre coupe peuvent se superposer au corps du Sim."
                     onChange={event => { setAllFrames(event.target.checked); setPack(''); setPage(0); }} />
                   <span className="form-check-label">Toutes les coupes</span>
-                </label>
-                <label className="form-check small mb-0">
-                  <input className="form-check-input" type="checkbox" checked={includeUnavailable}
-                    onChange={event => { setIncludeUnavailable(event.target.checked); setPack(''); setPage(0); }} />
-                  <span className="form-check-label">Inclure les références sans aperçu</span>
                 </label>
               </div>
 
