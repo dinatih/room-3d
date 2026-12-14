@@ -718,10 +718,9 @@ function normalizeSearchStr(str: string): string {
       return spatialZones;
     }
     return [
-      ...(activeCat === 'all' ? items.filter(item => item.id === 'sims-native') : []),
       ...(activeCat === 'all' ? spatialZones : []),
       ...(showSpaces ? spaces : []),
-      ...(activeCat === 'all' ? items.filter(item => item.id !== 'sims-native') : items),
+      ...items,
     ];
   }, [activeCat, spatialZones, showSpaces, spaces, items]);
 

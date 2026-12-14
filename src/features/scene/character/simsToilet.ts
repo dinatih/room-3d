@@ -29,7 +29,6 @@ const INITIAL_BOWEL_FACTORS: Record<StudioSimId, number> = {
   'sims-mannequin': 0.25,
   simsa: 0.5,
   'lara-sim': 0.75,
-  'sims-native': 1,
   dinatih: 0.6,
   'marissa-sim': 0.85,
   'rosanna-sim': 0.35,

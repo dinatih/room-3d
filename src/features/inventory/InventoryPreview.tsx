@@ -26,8 +26,7 @@ import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { findAppAnimation } from './appAnimationsCatalog';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
-import { ALL_LARA_CHARACTERS, CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
-import { LaraAurigMenu } from '@features/scene/LaraAurigMenu';
+import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
 import { SkySphere } from '@features/scene/SkySphere';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import { WigFitPanel } from './WigFitPanel';
@@ -472,7 +471,7 @@ export function InventoryPreview({
   externalHairColor,
   externalLaraVariant,
   onGlbStats,
-  onSelectItemId,
+  onSelectItemId: _onSelectItemId,
   toolbarPrefix,
   afterToolbarActions,
 }: {
@@ -1047,14 +1046,6 @@ export function InventoryPreview({
           >
             <i className="bi bi-wind" aria-hidden="true" />
           </button>
-        )}
-        {isHumanCharacter && (
-          <LaraAurigMenu
-            modelId={ALL_LARA_CHARACTERS.find(c => `sims-${c.id}` === item.id)?.id ?? 'native'}
-            onModelChange={nextId => onSelectItemId?.(`sims-${nextId}`)}
-            modelLocked={!onSelectItemId}
-            hideUI={false}
-          />
         )}
         </>
       )}>

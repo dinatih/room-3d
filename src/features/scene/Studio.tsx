@@ -80,8 +80,6 @@ import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
 import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
-import { LaraAurigMenu } from './LaraAurigMenu';
-import { ALL_LARA_CHARACTERS } from './characterConfig';
 import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
 import { isPausableSimsHug, sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsDuoScenes, defaultSimsPartner, type SimsGroupSnapshot } from './character/simsDuoScenes';
@@ -573,10 +571,6 @@ export function Studio() {
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
   const [showSimsHud, setShowSimsHud] = useState(!isHaView);
   const [laraSim, setLaraSim] = useState({ look: SIMS4_LARA_DEFAULT_LOOK, path: SIMS4_LARA_GLB_PATH });
-  const [laraAurigId, setLaraAurigId] = useState<string>(() => {
-    const param = new URLSearchParams(window.location.search).get('laraAurig');
-    return ALL_LARA_CHARACTERS.some(c => c.id === param) ? param! : 'native';
-  });
   const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
   const [simsActivities] = useState(() => createStore<SimsActivities>(() => ({})));
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
@@ -1180,7 +1174,7 @@ export function Studio() {
                   furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
               </Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
-                <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : 'model' in actor ? actor.model : undefined} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
+                <SimsStudioActor actor={actor} modelId={'model' in actor ? actor.model : undefined} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
                   onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
               </Suspense>)}
             </CategoryLayerGroup>
@@ -1314,9 +1308,7 @@ export function Studio() {
       <AppConsole
         logActor={{
           id: selectedSim,
-          label: selectedSim === 'sims-native' && laraAurigId !== 'native'
-            ? `${ALL_LARA_CHARACTERS.find(c => c.id === laraAurigId)!.name} auRig`
-            : SIMS_LABELS[selectedSim],
+          label: SIMS_LABELS[selectedSim],
         }}
         hidden={showInventory || planeMode}
         hideUI={hideUI}
@@ -1335,10 +1327,6 @@ export function Studio() {
             onToggleLidarOpacity={onToggleLidarOpacity}
             hideUI={hideUI || planeMode || (isMobile && showInventory)}
           />
-        }
-        characterMenu={
-          <LaraAurigMenu modelId={laraAurigId} onModelChange={setLaraAurigId} modelLocked={simsaStatus === 'loading' || checkpoint.reviewing || (sessions.busy && !sessions.observing)}
-            hideUI={hideUI || planeMode || showInventory} />
         }
         actionsMenu={
           <PanelPopover
@@ -1469,7 +1457,6 @@ export function Studio() {
       {showSimsHud && !hideUI && (
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} activitiesStore={simsActivities} laraLook={laraSim.look}
-            laraAurigId={laraAurigId} onLaraAurigChange={setLaraAurigId}
             hugControls={hugControls} onHugControls={setHugControls}
             furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
             needsStore={simsNeeds} moods={simsMoods} commands={simsCommands} household={householdState} inventory={simsHousehold.inventory()} relations={simsRelations}

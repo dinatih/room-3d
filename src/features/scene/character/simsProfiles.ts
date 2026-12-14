@@ -3,7 +3,6 @@ import { SIMS4_EXTRA_PRESETS } from '../../sims4-comparison/sims4Characters';
 export const MAX_SIMS_FRAME_DELTA = 0.1;
 
 export const EXTRA_SIMS = [
-  { id: 'sims-native', model: 'native', label: 'Lara Native auRig', spawnZone: 'garden' },
   { id: 'sims-mannequin', model: 'mannequin', label: 'Mannequin auRig', spawnZone: 'corridor' },
   { id: 'dinatih', glbPath: '/models/dinatih_dressed.glb', height: 181, label: 'Dinatih', spawnZone: 'living' },
   { id: 'marissa-sim', glbPath: '/models/sims4_marissa.glb', height: 173.4, label: 'Marissa Sim', spawnZone: 'bedroom' },
@@ -19,22 +18,20 @@ export type StudioSimId = 'simsa' | 'lara-sim' | ExtraSim['id'];
 export const SIMS_LABELS: Record<StudioSimId, string> = {
   simsa: 'Simsa',
   'lara-sim': 'Lara Sim',
-  'sims-native': EXTRA_SIMS[0].label,
-  'sims-mannequin': EXTRA_SIMS[1].label,
-  dinatih: EXTRA_SIMS[2].label,
-  'marissa-sim': EXTRA_SIMS[3].label,
-  'rosanna-sim': EXTRA_SIMS[4].label,
-  'delphina-sim': EXTRA_SIMS[5].label,
-  'cha-sim': EXTRA_SIMS[6].label,
-  'sabira-sim': EXTRA_SIMS[7].label,
-  'sara-sim': EXTRA_SIMS[8].label,
-  'helena-sim': EXTRA_SIMS[9].label,
+  'sims-mannequin': EXTRA_SIMS[0].label,
+  dinatih: EXTRA_SIMS[1].label,
+  'marissa-sim': EXTRA_SIMS[2].label,
+  'rosanna-sim': EXTRA_SIMS[3].label,
+  'delphina-sim': EXTRA_SIMS[4].label,
+  'cha-sim': EXTRA_SIMS[5].label,
+  'sabira-sim': EXTRA_SIMS[6].label,
+  'sara-sim': EXTRA_SIMS[7].label,
+  'helena-sim': EXTRA_SIMS[8].label,
 };
 
 export const SIM_PROFILES = {
   simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.48, socialAt: 0.76 },
   'lara-sim': { leisure: 'bath', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'hot', rest: 'bed', restAt: 0.55, socialAt: 0.68 },
-  'sims-native': { leisure: 'mirror', drink: 'Tumbler', seat: 'Sud', table: 'sims-table-west', meal: 'hot', rest: 'bed', restAt: 0.55, socialAt: 0.75 },
   'sims-mannequin': { leisure: 'garden', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.46, socialAt: 0.84 },
   dinatih: { leisure: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', restAt: 0.52, socialAt: 0.72 },
   'marissa-sim': { leisure: 'mirror', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.50, socialAt: 0.70 },

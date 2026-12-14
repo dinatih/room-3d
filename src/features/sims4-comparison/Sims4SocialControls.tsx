@@ -15,7 +15,7 @@ export function Sims4SocialControls({ interaction, ready, disabled, recipient, f
   onStyle: (partner: StudioSimId, hair: SimsHairChoice) => void;
   onDecision: (decision: SimsSocialDecision) => void;
 }) {
-  const [partner, setPartner] = useState<StudioSimId>('sims-native');
+  const [partner, setPartner] = useState<StudioSimId>('dinatih');
   const [style, setStyle] = useState<SimsHairStyle>('braid');
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState('');

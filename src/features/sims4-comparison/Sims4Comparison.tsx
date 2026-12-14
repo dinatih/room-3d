@@ -14,7 +14,6 @@ import { getAnimationDef } from '../scene/animations/animationResolver';
 import {
   CHARACTERS,
   LARA_ASTRA,
-  STYLIZED_LARA_CHARACTERS,
   findCharacter,
   type CharacterConfig,
 } from '../scene/characterConfig';
@@ -142,7 +141,7 @@ function isSimsPresetId(id: string): id is SimsPresetId {
 }
 
 const COMPARE_CHARACTER_IDS = [
-  'native', 'mannequin', ...STYLIZED_LARA_CHARACTERS.map(character => character.id), LARA_ASTRA.id,
+  'mannequin', LARA_ASTRA.id,
 ] as const;
 
 const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
@@ -530,10 +529,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [nudeMode, setNudeMode] = useState<boolean>(false);
   const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
   const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING, duoPage));
-  const [stylizedLaraAurigId, setStylizedLaraAurigId] = useState<string>(() => {
-    const param = new URLSearchParams(window.location.search).get('laraAurig');
-    return STYLIZED_LARA_CHARACTERS.some((c) => c.id === param) ? param! : 'marissa';
-  });
   const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
   const [partnerPoseSample, setPartnerPoseSample] = useState<Sims4PoseSample | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
@@ -1294,41 +1289,23 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleFavorite, activeClipKey, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
-  const activeStylizedLara = useMemo(
-    () => STYLIZED_LARA_CHARACTERS.find((c) => c.id === stylizedLaraAurigId) ?? STYLIZED_LARA_CHARACTERS[0],
-    [stylizedLaraAurigId]
-  );
-
-  const stepStylizedLaraAurig = useCallback((delta: number) => {
-    const idx = STYLIZED_LARA_CHARACTERS.findIndex((c) => c.id === activeStylizedLara.id);
-    const next = STYLIZED_LARA_CHARACTERS[(idx + delta + STYLIZED_LARA_CHARACTERS.length) % STYLIZED_LARA_CHARACTERS.length];
-    if (next) setStylizedLaraAurigId(next.id);
-  }, [activeStylizedLara.id]);
-
   const renderRealVariant = (
-    selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'native' | 'mannequin' | 'astra' | CharacterConfig
+    selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'mannequin' | 'astra' | CharacterConfig
   ) => {
     const dynamicChar = typeof selection === 'object' && 'path' in selection ? selection : undefined;
-    const studioSkin = selection === 'native' || selection === 'mannequin' ? selection : undefined;
+    const studioSkin = selection === 'mannequin' ? selection : undefined;
     const studioModel = dynamicChar
       ?? (selection === 'astra' ? LARA_ASTRA
         : studioSkin ? CHARACTERS.find(model => model.id === studioSkin)!
         : undefined);
     const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra';
-    const isStudioPartnerCard = Boolean(dynamicChar) || selection === 'mannequin' || selection === 'native' || selection === 'astra';
-    const partnerPool = STYLIZED_LARA_CHARACTERS.filter((c) => !c.id.endsWith('_bisa'));
-    const dynamicPartnerAt = (index: number) => dynamicChar
-      ? partnerPool[(partnerPool.findIndex((c) => c.id === dynamicChar.id) + 1 + index) % partnerPool.length]
-      : isStudioPartnerCard
-        ? partnerPool[index % partnerPool.length]
-        : undefined;
-    const firstDynamicPartner = simsPartners.length > 0 ? dynamicPartnerAt(0) : undefined;
+    const isStudioPartnerCard = Boolean(dynamicChar) || selection === 'mannequin' || selection === 'astra';
+    const firstDynamicPartner = undefined as CharacterConfig | undefined;
     const studioTitle = dynamicChar
       ? (firstDynamicPartner
           ? `${dynamicChar.emoji} ${dynamicChar.name} × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
           : `${dynamicChar.emoji} ${dynamicChar.name} · auRig`)
       : selection === 'astra' ? 'Lara GPT · auRig'
-      : selection === 'native' ? 'Lara Native · auRig'
       : firstDynamicPartner
         ? `Mannequin Studio × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
         : 'Mannequin Studio · auRig';
@@ -1398,7 +1375,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               />
             </Sims4BedSupport>
             {simsPartners.map((actor, index) => {
-              const dynamicPartner = dynamicPartnerAt(index);
+              const dynamicPartner = undefined as CharacterConfig | undefined;
               const resolvedPartner = resolvedPartnerActors[index];
               const actorGlbPath = dynamicPartner
                 ? SIMS4_REAL_VARIANTS[0].glbPath
@@ -1750,42 +1727,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 </div>
               </div>
 
-              <div>
-                <label className="form-label small mb-1 fw-semibold" htmlFor="stylized-lara-aurig">
-                  Variante Lara auRig ({STYLIZED_LARA_CHARACTERS.length})
-                </label>
-                <div className="input-group input-group-sm">
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary"
-                    title="Variante Lara auRig précédente"
-                    onClick={() => stepStylizedLaraAurig(-1)}
-                  >
-                    <i className="bi bi-chevron-left" aria-hidden="true" />
-                  </button>
-                  <select
-                    id="stylized-lara-aurig"
-                    className="form-select form-select-sm"
-                    value={activeStylizedLara.id}
-                    onChange={(e) => setStylizedLaraAurigId(e.target.value)}
-                  >
-                    {STYLIZED_LARA_CHARACTERS.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.emoji} {c.name} ({c.height} cm)
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary"
-                    title="Variante Lara auRig suivante"
-                    onClick={() => stepStylizedLaraAurig(1)}
-                  >
-                    <i className="bi bi-chevron-right" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-
               <div className="d-flex align-items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -2113,10 +2054,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {!duoPage && renderRealVariant('sabira')}
             {!duoPage && renderRealVariant('sara')}
             {!duoPage && renderRealVariant('helena')}
-            {renderRealVariant('native')}
             {renderRealVariant('mannequin')}
             {renderRealVariant('astra')}
-            {activeStylizedLara && renderRealVariant(activeStylizedLara)}
 
             {duoPage && simsPartners.length > 0 && (() => {
               const native = CHARACTERS[0];

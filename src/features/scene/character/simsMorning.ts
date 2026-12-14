@@ -5,7 +5,6 @@ import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations
 const STARTS: Record<StudioSimId, string> = {
   simsa: '08:00',
   'lara-sim': '08:20',
-  'sims-native': '08:40',
   'sims-mannequin': '09:00',
   dinatih: '09:20',
   'marissa-sim': '09:40',

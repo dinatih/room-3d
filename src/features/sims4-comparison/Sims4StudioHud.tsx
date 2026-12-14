@@ -17,7 +17,6 @@ import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulati
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
-import { ALL_LARA_CHARACTERS } from '../scene/characterConfig';
 import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import { otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
@@ -32,12 +31,10 @@ import './Sims4StudioHud.scss';
 const SIMS = Object.keys(SIMS_LABELS) as StudioSimId[];
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
-export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraAurigId, onLaraAurigChange, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, favoriteHair, onSocialDecision }: {
+export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, favoriteHair, onSocialDecision }: {
   status: SimsaStatus;
   activitiesStore: StoreApi<SimsActivities>;
   laraLook: Sims4LaraLook;
-  laraAurigId: string;
-  onLaraAurigChange: (id: string) => void;
   onLaraLook: (look: Sims4LaraLook, path: string) => void;
   lucia: boolean;
   interaction?: SimsSocialInteraction;
@@ -96,14 +93,11 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraA
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
-  const contactModel = modelContact ? initiator === 'sims-native' ? laraAurigId
-    : initiator === 'lara-sim' ? `lara-sim:${laraLook.morph}`
+  const contactModel = modelContact ? initiator === 'lara-sim' ? `lara-sim:${laraLook.morph}`
     : initiator === 'sims-mannequin' ? 'mannequin' : initiator : undefined;
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip, contactModel);
   const currentActivity = activities[initiator] ?? SIM_LOADING;
-  const activeLaraAurig = ALL_LARA_CHARACTERS.find(c => c.id === laraAurigId) ?? ALL_LARA_CHARACTERS[0];
-  const simLabel = (id: StudioSimId) => id === 'sims-native' && activeLaraAurig.id !== 'native' ? `${activeLaraAurig.name} auRig`
-    : id === 'lara-sim' && lucia ? 'Lucia Sim' : SIMS_LABELS[id];
+  const simLabel = (id: StudioSimId) => id === 'lara-sim' && lucia ? 'Lucia Sim' : SIMS_LABELS[id];
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
@@ -415,13 +409,6 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, laraA
       }}>
         <summary className="text-light user-select-none">Options</summary>
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-          <label className="d-grid gap-1 w-100">
-            Variante Lara auRig
-            <select className="form-select form-select-sm" value={activeLaraAurig.id} disabled={commandsDisabled}
-              onChange={event => onLaraAurigChange(event.currentTarget.value)}>
-              {ALL_LARA_CHARACTERS.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
-            </select>
-          </label>
           <button type="button" className={`btn btn-sm ${hugControls.showContacts ? 'btn-info' : 'btn-outline-info'}`}
             aria-pressed={hugControls.showContacts}
             onClick={() => onHugControls({ ...hugControls, showContacts: !hugControls.showContacts })}>Contacts du câlin</button>

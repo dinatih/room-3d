@@ -60,10 +60,9 @@ const isMealScene = (scene: SimsDuoScene) => scene.kind === 'mealTogether' || sc
 const MEAL_CHAT_TURN_SECONDS = 5;
 
 export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
-  simsa: 'sims-native',
+  simsa: 'lara-sim',
   'lara-sim': 'simsa',
-  'sims-native': 'sims-mannequin',
-  'sims-mannequin': 'sims-native',
+  'sims-mannequin': 'dinatih',
   dinatih: 'lara-sim',
   'marissa-sim': 'dinatih',
   'rosanna-sim': 'delphina-sim',

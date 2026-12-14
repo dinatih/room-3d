@@ -21,7 +21,7 @@ import {
   type AppAnimationFilters,
 } from './appAnimationsCatalog';
 
-const DEFAULT_HUMAN_ID = 'sims-native';
+const DEFAULT_HUMAN_ID = 'simsa';
 
 export function AnimationStudioView({
   initialTarget,
