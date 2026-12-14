@@ -331,6 +331,10 @@ class StyleCatalog:
         for part in sorted(parts, key=lambda value: value.layer):
             slot = part.body_type
             texture = self.part_texture(part)
+            if male and part.name == preset['beard']:
+                # The original dinatih bakes his stubble onto the reshaped face.
+                body = composite_rgba(body, texture)
+                continue
             meshes = shoe_geoms if slot == SHOES else self.meshes(part, rig)
             if slot in (BOTTOM, FULL_BODY):
                 # Shoe meshes replace the leg sections ending below the tops of the shoes.
