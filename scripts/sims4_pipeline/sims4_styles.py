@@ -318,7 +318,6 @@ class StyleCatalog:
                 self.texture_by_instance(FEMALE_NEUTRAL_DETAIL),
                 fit,
                 swatch=None,
-                body_only=True,
                 fit_opacity=.35,
             )
 
