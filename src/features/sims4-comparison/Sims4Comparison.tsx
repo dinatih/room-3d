@@ -23,7 +23,6 @@ import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './s
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
 import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
-import { Sims4StudioSkin } from './Sims4StudioSkin';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4FightCloud, getSims4FightCloudStyle, type FightCloudStyle } from './Sims4FightCloud';
@@ -377,7 +376,6 @@ function StudioCardBody({
   wireframe,
   haircut = 'original',
   useNativeHead = false,
-  partnerModel,
   partners,
   leadPosition,
   leadYaw,
@@ -393,7 +391,6 @@ function StudioCardBody({
   fightCloudStyle,
   fightCloudCenter,
   clothing,
-  simsSkins,
   simsPartner,
 }: {
   model: CharacterConfig;
@@ -403,7 +400,6 @@ function StudioCardBody({
   wireframe: boolean;
   haircut?: string;
   useNativeHead?: boolean;
-  partnerModel?: CharacterConfig | null;
   partners: ComparisonPartner[];
   leadPosition: [number, number, number];
   leadYaw: number;
@@ -419,11 +415,10 @@ function StudioCardBody({
   fightCloudStyle?: FightCloudStyle | null;
   fightCloudCenter?: [number, number, number];
   clothing?: PreviewOutfit;
-  simsSkins?: { x: string; y: string };
-  simsPartner?: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
+  simsPartner: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
     'glbPath' | 'playing' | 'speed' | 'seekTime' | 'seekVersion' | 'showSkeleton'>;
 }) {
-  const nativeOutfit = model.id === 'native' && !simsSkins;
+  const nativeOutfit = model.id === 'native';
   const outfit = useMemo<PreviewOutfit>(
     () => ({
       ...clothing,
@@ -440,7 +435,7 @@ function StudioCardBody({
     <NavigationEnabledContext.Provider value={false}>
       <CharacterRuntimeProvider isPreview framePriority={-1}>
         <Suspense fallback={null}>
-          <ComparisonActors cuddleActive={cuddleActive} cuddle={cuddle} wireframe={wireframe} showBed={Boolean(objectKey)} aurig={simsPartner ? 'y' : undefined}>
+          <ComparisonActors cuddleActive={cuddleActive} cuddle={cuddle} wireframe={wireframe} showBed={Boolean(objectKey)} aurig="y">
             {register => <>
               <Sims4BedSupport surface={bedSurface}>
                 <Character
@@ -448,14 +443,13 @@ function StudioCardBody({
                   variant={model.variant}
                   name={model.name}
                   modelPath={model.path}
-                  isLara={!simsSkins && model.isLara !== false}
+                  isLara={model.isLara !== false}
                   targetHeight={model.height}
                   isActive={false}
                   isPreview
                   isGridPartner
                   instanceId={instanceId}
                   previewRig={register?.x}
-                  renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.x} rig={rig} wireframe={wireframe} />)}
                   characterAnim={register ? undefined : characterAnim}
                   resolveClipUrl={getSims4ComparisonAurigUrl}
                   previewPlayback={playback}
@@ -469,48 +463,16 @@ function StudioCardBody({
               </Sims4BedSupport>
               {partners.map((actor, index) => (
                 <Sims4BedSupport key={actor.id} surface={bedSurface}>
-                  {simsPartner ? (
-                    <Sims4ReferenceCharacter
-                      {...simsPartner}
-                      animationName={register && index === 0 ? null : actor.asset}
-                      previewRig={index === 0 ? register?.y : undefined}
-                      previewPlayback={playback}
-                      position={actor.position}
-                      rotationY={actor.yaw}
-                      wireframe={wireframe}
-                      breastPhysics={false}
-                    />
-                  ) : partnerModel && (
-                    <Character
-                      id={partnerModel.id}
-                      variant={partnerModel.variant}
-                      name={partnerModel.name}
-                      modelPath={partnerModel.path}
-                      isLara={!simsSkins && partnerModel.isLara !== false}
-                      targetHeight={partnerModel.height}
-                      isActive={false}
-                      isPreview
-                      isGridPartner
-                      instanceId={`${instanceId}-partner-${partnerModel.id}-${actor.id}`}
-                      characterAnim={register && index === 0 ? undefined : actor.asset}
-                      resolveClipUrl={getSims4ComparisonAurigUrl}
-                      previewRig={index === 0 ? register?.y : undefined}
-                      renderPreviewSkin={simsSkins && (rig => <Sims4StudioSkin glbPath={simsSkins.y} rig={rig} wireframe={wireframe} />)}
-                      previewPlayback={playback}
-                      previewOutfit={outfit}
-                      previewHaircut={
-                        partnerModel.id === LARA_ASTRA.id
-                          ? 'hair_lara_native'
-                          : 'original'
-                      }
-                      previewHairColor="naturel"
-                      useNativeHead={
-                        partnerModel.id === LARA_ASTRA.id
-                      }
-                      previewPosition={actor.position}
-                      previewRotationY={actor.yaw}
-                    />
-                  )}
+                  <Sims4ReferenceCharacter
+                    {...simsPartner}
+                    animationName={register && index === 0 ? null : actor.asset}
+                    previewRig={index === 0 ? register?.y : undefined}
+                    previewPlayback={playback}
+                    position={actor.position}
+                    rotationY={actor.yaw}
+                    wireframe={wireframe}
+                    breastPhysics={false}
+                  />
                 </Sims4BedSupport>
               ))}
               {!cuddle?.pose && objectKey && (
@@ -2131,7 +2093,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {renderRealVariant('astra')}
             {activeStylizedLara && renderRealVariant(activeStylizedLara)}
 
-            {duoPage && simsPartners.length > 0 && [false, true].map(mixed => {
+            {duoPage && simsPartners.length > 0 && (() => {
               const native = CHARACTERS[0];
               const variant = SIMS4_REAL_VARIANTS[0];
               const outfit = nudeMode
@@ -2139,14 +2101,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     ? buildNudeSims4Outfit(clothingIndex, partnerOutfit.hairIdx)
                     : activeSimsOutfit)
                 : partnerOutfit;
-              const simsX = activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath;
               const simsY = outfit ? getSims4CacheOutfitUrl(variant.id, outfit) : variant.glbPath;
               return (
                 <ComparisonCard
-                  key={String(mixed)}
-                  title={mixed ? 'Lara Native × Sims 4 Standard' : 'Sims 4 Standard × Sims 4 Standard'}
-                  badge={mixed ? 'Native + auRig' : 'Native rig ×2'}
-                  footer={mixed ? 'X · Lara Native / Y · Sims 4 auRig' : 'X / Y · maillages Sims 4 sur le squelette Native'}
+                  title="Lara Native × Sims 4 Standard"
+                  badge="Native + auRig"
+                  footer="X · Lara Native / Y · Sims 4 auRig"
                   cameraBus={cameraBus}
                   projection={projection}
                   showSkeleton={showSkeleton}
@@ -2158,20 +2118,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 >
                   <StudioCardBody
                     model={native}
-                    instanceId={mixed ? 'sims4-duo-mixed' : 'sims4-duo-native-skins'}
+                    instanceId="sims4-duo-mixed"
                     characterAnim={projectAnim}
                     playback={projectPlayback}
                     wireframe={wireframe}
                     clothing={activeLaraClothing}
-                    partnerModel={mixed ? null : native}
                     partners={simsPartners}
                     leadPosition={simsLeadPos}
                     leadYaw={simsLeadYaw}
-                    simsSkins={mixed ? undefined : { x: simsX, y: simsY }}
-                    simsPartner={mixed ? {
+                    simsPartner={{
                       glbPath: simsY,
                       playing, speed, seekTime: seekState.time, seekVersion: seekState.version, showSkeleton: false,
-                    } : undefined}
+                    }}
                     bedSurface={contactSurface}
                     cuddleActive={cuddle.active}
                     cuddle={cuddle.interaction}
@@ -2185,7 +2143,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   />
                 </ComparisonCard>
               );
-            })}
+            })()}
             {showExtraCards && SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
           </div>
           </div>

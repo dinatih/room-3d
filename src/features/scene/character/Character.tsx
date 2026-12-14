@@ -39,7 +39,7 @@ import { useAnimPreviewStore } from '@features/inventory/useAnimPreviewStore';
 export function Character({
   id, name, modelPath, isLara, targetHeight, variant,
   characterAnim = 't-pose', isPaused = false, previewPlayback,
-  previewRig, renderPreviewSkin, previewMorph, previewOutfit: outfit,
+  previewRig, previewMorph, previewOutfit: outfit,
   previewHaircut, previewHairColor, useNativeHead = false,
   previewPosition, previewRotationY = 0, instanceId,
   isAnimationMaster = false, externallyPosed = false,
@@ -383,9 +383,7 @@ export function Character({
   return (
     <group position={previewPosition} rotation-y={previewRotationY} name={charLabel}>
       {selfDriven && !isRobot && aurigDriver && <primitive object={aurigDriver} />}
-      <primitive object={scene}>
-        {renderPreviewSkin?.(scene)}
-      </primitive>
+      <primitive object={scene} />
 
       {isLara && id !== 'romana' && variant !== 'romana' && <CharacterPendant
         ref={pendantRef}
@@ -463,7 +461,7 @@ export function Character({
         <CharacterBaseballCap attachTo={headBone} />
       )}
 
-      {!renderPreviewSkin && headRefBone && haircut !== 'original' && (
+      {headRefBone && haircut !== 'original' && (
         <Suspense fallback={null}>
           <Wig
             id={haircut.replace('hair_', '')}
