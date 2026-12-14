@@ -76,12 +76,16 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   moods: SimsMoodState;
   mealService: SimsMealService;
 }) {
-  const { id, model, label, spawnZone } = actor;
-  const resolvedModelId = modelId ?? model;
-  const source = findCharacter(resolvedModelId) ?? CHARACTERS.find(item => item.id === model)!;
-  const usesCharacterSkin = resolvedModelId !== 'mannequin';
-  const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
-  const { scene: skin } = useGLTFClone(usesCharacterSkin ? SIMS4_REAL_SIM_GLB_PATH : `/${source.path}`, !usesCharacterSkin);
+  const { id, label, spawnZone } = actor;
+  const nativeGlbPath = 'glbPath' in actor ? actor.glbPath : undefined;
+  const nativeHeight = 'height' in actor ? actor.height : undefined;
+  const resolvedModelId = modelId ?? ('model' in actor ? actor.model : id);
+  const source = nativeGlbPath ? undefined : (findCharacter(resolvedModelId) ?? CHARACTERS.find(item => item.id === resolvedModelId)!);
+  const actorHeight = nativeHeight ?? source!.height;
+  const usesCharacterSkin = !nativeGlbPath && resolvedModelId !== 'mannequin';
+  const { scene: template } = useGLTFClone(nativeGlbPath ?? SIMS4_REAL_SIM_GLB_PATH);
+  const { scene: supportTemplate } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
+  const { scene: skin } = useGLTFClone(nativeGlbPath || usesCharacterSkin ? SIMS4_REAL_SIM_GLB_PATH : `/${source!.path}`, !nativeGlbPath && !usesCharacterSkin);
   const layers = useSceneStore(state => state.layers);
   const laraOutfit = useMemo<PreviewOutfit>(() => {
     const base: PreviewOutfit = {
@@ -98,14 +102,14 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       laraPistols: layers.laraPistols,
       characterWireframe: layers.characterWireframe ?? false,
     };
-    if (!isMakeHumanLaraId(source.id)) return base;
+    if (!source || !isMakeHumanLaraId(source.id)) return base;
     return {
       ...base,
       laraTop: layers.laraTop === 'native' ? 'tank-rib' : layers.laraTop === 'bikini' ? 'bikini-red' : layers.laraTop,
       laraBottom: layers.laraBottom === 'native' ? (isOnePieceTop(layers.laraTop) ? 'none' : 'legging')
         : layers.laraBottom === 'bikini' ? 'bikini-slip-sol-high' : layers.laraBottom,
     };
-  }, [layers.accessories, layers.characterWireframe, layers.laraBottom, layers.laraGlasses, layers.laraHoodieZip, layers.laraNeckBandana, layers.laraPistols, layers.laraShoes, layers.laraSneakers, layers.laraSocks, layers.laraTop, layers.laraWristBandana, source.id]);
+  }, [layers.accessories, layers.characterWireframe, layers.laraBottom, layers.laraGlasses, layers.laraHoodieZip, layers.laraNeckBandana, layers.laraPistols, layers.laraShoes, layers.laraSneakers, layers.laraSocks, layers.laraTop, layers.laraWristBandana, source]);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
@@ -134,7 +138,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const driver = clone(template) as Group;
     driver.scale.setScalar(100);
     driver.updateMatrixWorld(true);
-    const profile = measureHumanProfile(driver, source.height);
+    const profile = measureHumanProfile(driver, actorHeight);
     driver.scale.setScalar(1);
     driver.updateMatrixWorld(true);
     let staticPose: ReturnType<typeof bindStudioSkinToAurig> | null = null;
@@ -145,17 +149,17 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       driver.traverse(node => { if ((node as Mesh).isMesh) meshes.push(node as Mesh); });
       for (const mesh of meshes) mesh.removeFromParent();
       bindPreviewRig = createAurigPoseBinder(driver);
-    } else {
+    } else if (!nativeGlbPath) {
       visibleSkin = clone(skin) as Group;
       normalizeNonLaraCharacterMaterials(visibleSkin, resolvedModelId);
-      staticPose = bindStudioSkinToAurig(visibleSkin, driver, false, source.height / 100, false);
+      staticPose = bindStudioSkinToAurig(visibleSkin, driver, false, actorHeight / 100, false);
     }
     driver.scale.setScalar(100);
     driver.updateMatrixWorld(true);
-    const supportRig = clone(template) as Group;
+    const supportRig = clone(supportTemplate) as Group;
     supportRig.scale.setScalar(100);
     return { driver, staticPose, bindPreviewRig, profile, supportRig, visibleSkin };
-  }, [template, skin, usesCharacterSkin, source.height]);
+  }, [template, supportTemplate, skin, nativeGlbPath, usesCharacterSkin, actorHeight, resolvedModelId]);
 
   const registerSkin = useCallback((rig: Object3D | null) => {
     skinRef.current = rig;
@@ -171,7 +175,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const walkClip = animations.find(clip => clip.name === WALK);
     const idleClip = animations.find(clip => clip.name === IDLE);
     if (!walkClip || !idleClip) throw new Error(`Clips de locomotion manquants pour ${label}`);
-    const minFootY = Math.max(0, (source.height - 165) * 0.52) + (usesCharacterSkin ? 3 : 0);
+    const minFootY = nativeGlbPath ? 0 : Math.max(0, (actorHeight - 165) * 0.52) + (usesCharacterSkin ? 3 : 0);
     const objectContacts = bindObjectContacts(world, driver, body, resolvedModelId, minFootY);
     const show = (point: Vector3 | null, target: Vector3) => {
       markers.current.visible = true;
@@ -179,7 +183,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       if (point) markers.current.children[0].position.copy(point);
       markers.current.children[1].position.copy(target);
     };
-    const camera = bindSimsCamera(id, driver, body, source.height, usesCharacterSkin ? skinRef.current : visibleSkin);
+    const camera = bindSimsCamera(id, driver, body, actorHeight, nativeGlbPath ? driver : usesCharacterSkin ? skinRef.current : visibleSkin);
     cameraRef.current = camera;
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
@@ -673,7 +677,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, exerciseAssets, hugData, interactionAssets, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, source.height, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
+  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, exerciseAssets, hugData, interactionAssets, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, actorHeight, nativeGlbPath, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
 
   useFrame((_, delta) => { if (!checkpoint.restoring) tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta)); }, -1);
   return <>
@@ -685,7 +689,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
     <group ref={bodyRef} name={label} visible={false} dispose={null}>
       <primitive object={driver}>
-        {usesCharacterSkin && (
+        {usesCharacterSkin && source && (
           <group scale={0.01}>
             <Suspense fallback={null}>
               <NavigationEnabledContext.Provider value={false}>

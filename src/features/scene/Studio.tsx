@@ -1180,7 +1180,7 @@ export function Studio() {
                   furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
               </Suspense>
               {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
-                <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : actor.model} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
+                <SimsStudioActor actor={actor} modelId={actor.id === 'sims-native' ? laraAurigId : 'model' in actor ? actor.model : undefined} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
                   onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
               </Suspense>)}
             </CategoryLayerGroup>
