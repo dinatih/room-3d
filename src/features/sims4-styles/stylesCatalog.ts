@@ -11,6 +11,7 @@ export const ACTORS = {
 } as const;
 
 export type Actor = keyof typeof ACTORS;
+export type Frame = typeof ACTORS[Actor]['frame'];
 
 const SLOT_GROUPS = {
   hair: {
@@ -75,7 +76,7 @@ export interface StylePart {
   package: string;
   pack: string;
   colors: string[];
-  thumbnail: boolean;
+  thumbnails: Frame[];
   issue: string | null;
 }
 

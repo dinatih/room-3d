@@ -567,7 +567,8 @@ def main() -> int:
                 if mode == "style-catalog":
                     nbytes = styles.write_catalog(out_path)
                 elif mode == "style-thumbnail":
-                    nbytes = styles.thumbnail(req["clip"], out_path)
+                    frame, part_id = req["clip"].split("/")
+                    nbytes = styles.thumbnail(frame, part_id, out_path)
                 else:
                     actor, *parts = req["clip"].split("~")
                     nbytes = styles.export(actor, parts, rig, out_path)

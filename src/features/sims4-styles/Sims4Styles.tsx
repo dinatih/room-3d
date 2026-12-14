@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { StylePreview } from './StylePreview';
 import {
   ACTORS, API, CATEGORIES, SLOT_LABELS, fetchStyle, groupParts, packLabel, partReference, searchText, variantLabel,
-  type Actor, type Category, type PartGroup, type StyleCatalog, type StylePart,
+  type Actor, type Category, type Frame, type PartGroup, type StyleCatalog, type StylePart,
 } from './stylesCatalog';
 
 const PAGE_SIZE = 8;
@@ -53,6 +53,7 @@ function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
       </label>}
       <dl className="style-source-values mb-0">
         <dt>Nom CAS exact</dt><dd><code>{part.name}</code></dd>
+        <dt>Coupe</dt><dd>{part.male && part.female ? 'Mixte' : part.male ? 'Masculine' : part.female ? 'Féminine' : 'Non précisée'}</dd>
         <dt>Pack</dt><dd>{packLabel(part.pack)}</dd>
         <dt>Archive</dt><dd><code>{part.package}</code></dd>
         <dt>Clé CASP</dt><dd><code>{part.id}</code></dd>
@@ -66,18 +67,20 @@ function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
   );
 }
 
-function CatalogueCard({ group, activeIds, focused, onSelect }: {
+function CatalogueCard({ group, frame, activeIds, focused, onSelect }: {
   group: PartGroup;
+  frame: Frame;
   activeIds: ReadonlySet<string>;
   focused?: string;
   onSelect: (part: StylePart) => void;
 }) {
+  const portraitFrame = (item: StylePart): Frame => item[frame] ? frame : frame === 'male' ? 'female' : 'male';
+  const hasPortrait = (item: StylePart) => item.thumbnails.includes(portraitFrame(item));
   const part = group.parts.find(item => item.id === focused)
     ?? group.parts.find(item => activeIds.has(item.id))
-    ?? group.parts.find(item => !item.issue && item.thumbnail)
+    ?? group.parts.find(item => !item.issue && hasPortrait(item))
     ?? group.parts.find(item => !item.issue)
     ?? group.parts[0];
-  const preview = part.thumbnail ? part : group.parts.find(item => item.thumbnail);
   const equipped = group.parts.some(item => activeIds.has(item.id));
   return (
     <button className="style-catalogue-card text-start" type="button"
@@ -86,7 +89,7 @@ function CatalogueCard({ group, activeIds, focused, onSelect }: {
       onClick={() => onSelect(part)}>
       <div className="style-card-art">
         <Icon name={partSlotGroup(part)?.icon ?? 'grid'} />
-        {preview && <img alt="" key={preview.id} src={`${API}/thumbnail/${preview.id}`} loading="lazy" decoding="async"
+        {hasPortrait(part) && <img alt="" title="Vignette du jeu" key={part.id} src={`${API}/thumbnail/${portraitFrame(part)}/${part.id}`} loading="lazy" decoding="async"
           onError={event => { event.currentTarget.hidden = true; }} />}
         {equipped && <span className="style-card-check" title="Porté"><Icon name="check-lg" /></span>}
       </div>
@@ -345,7 +348,7 @@ export function Sims4Styles() {
                 <>
                   <div className="style-card-grid">
                     {shown.map(group => <CatalogueCard key={group.parts[0].id} group={group}
-                      activeIds={activeIds} focused={focused} onSelect={select} />)}
+                      frame={profile.frame} activeIds={activeIds} focused={focused} onSelect={select} />)}
                   </div>
                   {pageCount > 1 && <nav className="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
                     <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>

@@ -2,10 +2,12 @@
 
 from dataclasses import dataclass
 from functools import cached_property
+from io import BytesIO
 import json
 from pathlib import Path
 import re
 import struct
+from PIL import Image
 
 from build_dinatih import (
     FIT_DETAIL, NEUTRAL_DETAIL, WARM_SKIN, shape_body, shape_face, skin_atlas,
@@ -19,6 +21,8 @@ from sims4_formats import DBPFArchive, DBPFEntry
 from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
 
 TYPE_THUMBNAIL = 0x3C1AF1F2
+# Portrait-sized CAS thumbnails have separate groups for the two model frames.
+PORTRAIT_GROUPS = {'female': 0x02, 'male': 0x102}
 YOUNG_ADULT_OR_ADULT = 0x30
 MALE, FEMALE = 0x1000, 0x2000
 HUMAN = 1
@@ -154,6 +158,13 @@ class Part:
     def id(self):
         return key(self.entry.tgi)
 
+    def matches_cut(self, frame):
+        # CAS availability can include adaptations of a mesh made for the other frame.
+        prefix = self.name[:2].lower()
+        if prefix in ('yf', 'ym'):
+            return prefix == ('ym' if frame == 'male' else 'yf')
+        return bool(self.age_gender & (MALE if frame == 'male' else FEMALE))
+
 
 class StyleCatalog:
     def __init__(self, install):
@@ -177,8 +188,8 @@ class StyleCatalog:
                         self.textures[entry.tgi] = entry
                     elif entry.type_id == TYPE_GEOM:
                         self.geometry[entry.tgi] = entry
-                    elif entry.type_id == TYPE_THUMBNAIL and entry.group_id & 0xff == 2:
-                        self.thumbnails[entry.instance_id] = entry
+                    elif entry.type_id == TYPE_THUMBNAIL and entry.group_id in PORTRAIT_GROUPS.values():
+                        self.thumbnails[entry.instance_id, entry.group_id] = entry
                     elif entry.type_id == TYPE_CASP:
                         data = archive.read_entry(entry)
                         if not data:
@@ -199,9 +210,11 @@ class StyleCatalog:
             if (part.body_type in PARTS_REQUIRING_GEOMETRY and not part.geometry
                     or any(tgi not in self.geometry for tgi in part.geometry)):
                 part.issue = 'Maillage LOD0 introuvable'
-            previous = self.by_name.get(part.name.lower())
-            if previous is None or not part.issue:
-                self.by_name[part.name.lower()] = part
+            self.by_name.setdefault(part.name.lower(), []).append(part)
+
+    def preset_part(self, name, actor):
+        frame_flag = MALE if actor == 'dinatih' else FEMALE
+        return min(self.by_name[name.lower()], key=lambda part: (part.issue is not None, not part.age_gender & frame_flag))
 
     def close(self):
         for archive in self.archives.values():
@@ -218,9 +231,17 @@ class StyleCatalog:
             raise ValueError(f'Texture RLE2 illisible · {key(tgi)}')
         return rgba
 
-    def thumbnail(self, part_id, out):
-        entry = self.thumbnails[self.parts[part_id].entry.instance_id]
-        return out.write_bytes(self.read(entry))
+    def thumbnail(self, frame, part_id, out):
+        entry = self.thumbnails[self.parts[part_id].entry.instance_id, PORTRAIT_GROUPS[frame]]
+        with Image.open(BytesIO(self.read(entry))) as source:
+            portrait = source.convert('RGBA')
+            # EA stores the foreground mask as a PNG in the JPEG's ALFA marker.
+            chunks = [payload[8:] for _, payload in getattr(source, 'applist', ()) if payload.startswith(b'ALFA')]
+            if chunks:
+                with Image.open(BytesIO(b''.join(chunks))) as mask:
+                    portrait.putalpha(mask.convert('L'))
+            portrait.save(out, format='PNG')
+        return out.stat().st_size
 
     @cached_property
     def presets(self):
@@ -238,14 +259,16 @@ class StyleCatalog:
             names = [name for slot, name in preset.items() if slot not in
                      {'head', 'morph', 'heightCm', 'accessories', 'makeup'}]
             names += preset.get('accessories', []) + preset.get('makeup', [])
-            presets[actor] = [self.by_name[name.lower()].id for name in names]
+            presets[actor] = [self.preset_part(name, actor).id for name in names]
         entries = [
             {
                 'id': part.id, 'name': part.name, 'slot': SLOTS[part.body_type],
-                'male': bool(part.age_gender & MALE), 'female': bool(part.age_gender & FEMALE),
+                'male': part.matches_cut('male'), 'female': part.matches_cut('female'),
                 'package': part.entry.package_path.relative_to(self.install).as_posix(),
                 'pack': self.pack_codes.get(part.pack_id, str(part.pack_id) if part.pack_id else 'BASE'),
-                'colors': part.colors, 'thumbnail': part.entry.instance_id in self.thumbnails,
+                'colors': part.colors,
+                'thumbnails': [frame for frame, group in PORTRAIT_GROUPS.items()
+                               if (part.entry.instance_id, group) in self.thumbnails],
                 'issue': part.issue,
             }
             for part in sorted(self.parts.values(), key=lambda item: (item.name.lower(), item.id))
@@ -255,7 +278,7 @@ class StyleCatalog:
 
     def export(self, actor, ids, rig, out):
         preset = self.presets[actor]
-        head = self.by_name[preset['head'].lower()]
+        head = self.preset_part(preset['head'], actor)
         parts = [self.parts[part_id] for part_id in ids]
         selected = {part.body_type: part for part in parts}
         if len(selected) != len(parts) or HEAD in selected:

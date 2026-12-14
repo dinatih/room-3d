@@ -24,7 +24,7 @@ const SAFE_LARA_OUTFIT_FILE_RE = /^outfit_(lara_(?:standard|curvy|thin|fit)_(?:t
 const OUTFIT_CACHE_PATH_RE = /^outfits\/(\d+-\d+)\/(outfit_[^/]+\.glb)$/;
 const STALE_OUTFIT = 'Le catalogue de vêtements a changé. Rechargez la page.';
 const STYLE_PART_KEY = '034aeecb:[0-9a-f]{8}:[0-9a-f]{16}';
-const STYLE_THUMBNAIL_RE = new RegExp(`^/thumbnail/(${STYLE_PART_KEY})$`);
+const STYLE_THUMBNAIL_RE = new RegExp(`^/thumbnail/((?:male|female)/${STYLE_PART_KEY})$`);
 const STYLE_PREVIEW_RE = new RegExp(`^/preview/((?:standard|lucia|dinatih)(?:~${STYLE_PART_KEY})+)\\.glb$`);
 const clothingRevision = ({ ino, mtimeNs }: BigIntStats) => `${ino}-${mtimeNs}`;
 
@@ -343,7 +343,7 @@ export function sims4AnimationPlugin(): Plugin {
             contentType = 'application/json; charset=utf-8';
           } else if (thumbnail) {
             bytes = await readStyle('style-thumbnail', thumbnail);
-            contentType = bytes[0] === 0x89 ? 'image/png' : 'image/jpeg';
+            contentType = 'image/png';
           } else {
             bytes = await readStyle('style-preview', preview!);
             contentType = 'model/gltf-binary';
