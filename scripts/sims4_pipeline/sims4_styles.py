@@ -10,7 +10,8 @@ import struct
 from PIL import Image
 
 from build_dinatih import (
-    FIT_DETAIL, NEUTRAL_DETAIL, WARM_SKIN, shape_body, shape_face, skin_atlas,
+    FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, FIT_DETAIL, NEUTRAL_DETAIL, WARM_SKIN,
+    shape_body, shape_face, skin_atlas,
 )
 from build_sims4_clothing_index import package_priority, read_casp_tgis
 from extract_sims4_real_sim import (
@@ -303,9 +304,23 @@ class StyleCatalog:
         body_morph, scale = (shape_body, 1) if male else MORPH_VARIANTS[preset['morph']]
         body = self.part_texture(head)
         if male:
-            tone, neutral, fit = (self.texture(next(tgi for tgi in self.textures if tgi[2] == instance))
-                                  for instance in (WARM_SKIN, NEUTRAL_DETAIL, FIT_DETAIL))
-            body = skin_atlas(body, tone, neutral, fit)
+            body = skin_atlas(
+                body,
+                self.texture_by_instance(WARM_SKIN),
+                self.texture_by_instance(NEUTRAL_DETAIL),
+                self.texture_by_instance(FIT_DETAIL),
+            )
+        else:
+            fit = self.texture_by_instance(FEMALE_FIT_DETAIL) if preset['morph'] == 'fit' else None
+            body = skin_atlas(
+                body,
+                self.texture_by_instance(FEMALE_SKIN),
+                self.texture_by_instance(FEMALE_NEUTRAL_DETAIL),
+                fit,
+                swatch=None,
+                body_only=True,
+                fit_opacity=.35,
+            )
 
         shoe_geoms = self.meshes(selected[SHOES], rig)
         shoe_top = max(float(mesh.positions[:, 1].max()) for mesh in shoe_geoms)
@@ -349,6 +364,9 @@ class StyleCatalog:
             scale = preset['heightCm'] / (100 * float(height))
         images[0] = rgba_to_png_bytes(body, max_dim=1024)
         return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
+
+    def texture_by_instance(self, instance):
+        return self.texture(next(tgi for tgi in self.textures if tgi[2] == instance))
 
     def part_texture(self, part):
         return None if part.texture is None else self.texture(part.texture)
