@@ -436,6 +436,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const selectedLoop = (duoPage ? allDuoLoops : imported.loops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
+  const [uniformDefaultHeight, setUniformDefaultHeight] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
   const [showFightCloud, setShowFightCloud] = useState(true);
@@ -549,6 +550,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
+  const presetScaleFor = useCallback(
+    (p: { scale: number; height: number; breastPhysics: boolean }) =>
+      uniformDefaultHeight ? (p.breastPhysics ? 100 : (100 * restHeightCm / p.height)) : p.scale,
+    [uniformDefaultHeight, restHeightCm]
+  );
   const selectedRole = simsAnim.endsWith('_y') ? 'y' : 'x';
   const currentClipName = importedScene?.actors[0].clip ?? cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
   const copyCurrentClip = async () => {
@@ -928,13 +934,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       return {
         presetKey: presetPartner ? Object.entries(SIMS_PRESETS).find(([, v]) => v === presetPartner)?.[0] : undefined,
         glbPath,
-        scale: presetPartner?.scale,
+        scale: presetPartner ? presetScaleFor(presetPartner) : undefined,
         breastPhysics: presetPartner?.breastPhysics ?? true,
         breastIntensity: presetPartner ? (presetPartner.breastPhysics ? 1 : 0) : variant.breastIntensity,
         clipName: actor.asset ?? null,
       };
     });
-  }, [simsPartners, partnerChoice, nudeMode, clothingIndex, activeSimsOutfit, partnerOutfit]);
+  }, [simsPartners, partnerChoice, nudeMode, clothingIndex, activeSimsOutfit, partnerOutfit, presetScaleFor]);
 
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
@@ -1098,7 +1104,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const presetGlbPath = preset && !nudeMode && 'dressedGlbPath' in preset ? preset.dressedGlbPath : preset?.glbPath;
     const presetDetails = preset && !nudeMode && 'dressedDetails' in preset ? preset.dressedDetails : preset?.details;
     const variant = typeof selection === 'string' || 'path' in selection ? SIMS4_REAL_VARIANTS[0] : selection;
-    const variantHeightCm = preset?.height ?? restHeightCm * variant.heightRatio;
+    const variantHeightCm = uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm * variant.heightRatio);
     const activeGlbPath = usesStudioCharacter ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}`
       : presetGlbPath ?? (activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath);
     const outfitLabel = presetDetails ?? activeSimsOutfit?.mainName ?? variant.fileName;
@@ -1123,7 +1129,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
         showRuler={showRuler}
-        rulerTargetHeightCm={preset?.height ?? restHeightCm}
+        rulerTargetHeightCm={uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm)}
         rulerSimsHeightCm={restHeightCm}
       >
         <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
@@ -1141,8 +1147,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     previewOutfit={studioCharacterOutfit}
                   />
                 ) : undefined}
-                studioHeightCm={studioModel ? studioModel.height : undefined}
-                scale={preset?.scale}
+                studioHeightCm={studioModel ? (uniformDefaultHeight ? restHeightCm : studioModel.height) : undefined}
+                scale={preset ? presetScaleFor(preset) : undefined}
                 onError={preset || studioModel ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
                 previewRig={register?.x}
@@ -1172,7 +1178,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               const actorGlbPath = dynamicPartner
                 ? SIMS4_REAL_VARIANTS[0].glbPath
                 : (fallbackPreset ? fallbackPreset.glbPath : resolvedPartner.glbPath);
-              const actorScale = fallbackPreset ? fallbackPreset.scale : resolvedPartner.scale;
+              const actorScale = fallbackPreset ? presetScaleFor(fallbackPreset) : resolvedPartner.scale;
               const actorBreastPhysics = fallbackPreset ? fallbackPreset.breastPhysics : resolvedPartner.breastPhysics;
               const actorBreastIntensity = fallbackPreset ? (fallbackPreset.breastPhysics ? 1 : 0) : resolvedPartner.breastIntensity;
               return (
@@ -1652,6 +1658,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     onChange={(e) => setWireframe(e.target.checked)}
                   />
                   Filaire
+                </label>
+                <label className="form-check-label d-inline-flex align-items-center gap-1">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={uniformDefaultHeight}
+                    onChange={(e) => setUniformDefaultHeight(e.target.checked)}
+                  />
+                  Taille par défaut (1,84 m)
                 </label>
                 {!duoPage && (
                   <label className="form-check-label d-inline-flex align-items-center gap-1">
