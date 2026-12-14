@@ -15,7 +15,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from build_sims4_clothing_index import parse_casp_lod_tgis
-from character_tattoos import apply_character_tattoos
+from character_tattoos import apply_character_tattoos, shape_character_face
 from extract_sims4_real_sim import (
     DEFAULT_MATERIALS_SPEC,
     MORPH_VARIANTS,
@@ -122,28 +122,46 @@ def export_sim_from_preset(
         body_tex = apply_character_tattoos(body_tex, tattoo_style)
 
     shoes_tex = load_rle(preset['shoes'])
-    bottom_tex = load_rle(preset['bottom'])
-    if 'bottomTint' in preset:
-        bottom_tex = tint_rgba(bottom_tex, preset['bottomTint'])
-    top_tex = load_rle(preset['top'])
-    if 'topTint' in preset:
-        top_tex = tint_rgba(top_tex, preset['topTint'])
-    for overlay in (shoes_tex, bottom_tex, top_tex):
+    body_overlays = [shoes_tex]
+    if 'fullBody' in preset:
+        body_overlays.append(load_rle(preset['fullBody']))
+    else:
+        bottom_tex = load_rle(preset['bottom'])
+        if 'bottomTint' in preset:
+            bottom_tex = tint_rgba(bottom_tex, preset['bottomTint'])
+        top_tex = load_rle(preset['top'])
+        if 'topTint' in preset:
+            top_tex = tint_rgba(top_tex, preset['topTint'])
+        body_overlays.extend((bottom_tex, top_tex))
+    for overlay in body_overlays:
         body_tex = composite_rgba(body_tex, overlay)
 
     hair_tex = load_rle(preset['hair'])
 
     head_geoms = load_geoms('yfHead')
-    top_geoms = [enhance_breast_rig_weights(g, rig) for g in load_geoms(preset['top'])]
+    if 'faceStyle' in preset and head_geoms:
+        head_geoms[0] = shape_character_face(head_geoms[0], preset['faceStyle'])
     shoes_geoms = load_geoms(preset['shoes'])
     boot_top = max(float(g.positions[:, 1].max()) for g in shoes_geoms)
-    bottom_geoms = [g for g in load_geoms(preset['bottom']) if float(g.positions[:, 1].max()) > boot_top]
     hair_geoms = [max(load_geoms(preset['hair']), key=lambda g: len(g.positions))]
 
     primitives: List[Tuple[str, object, int]] = [('Head', g, 0) for g in head_geoms]
-    for label, meshes in (('Top', top_geoms), ('Bottom', bottom_geoms), ('Shoes', shoes_geoms)):
-        for geom in meshes:
-            primitives.append((label, morph_fn(geom, rig) if morph_fn else geom, 0))
+    if 'fullBody' in preset:
+        fb_geoms = [
+            enhance_breast_rig_weights(g, rig)
+            for g in load_geoms(preset['fullBody'])
+            if float(g.positions[:, 1].max()) > boot_top
+        ]
+        for geom in fb_geoms:
+            primitives.append(('FullBody', morph_fn(geom, rig) if morph_fn else geom, 0))
+    else:
+        top_geoms = [enhance_breast_rig_weights(g, rig) for g in load_geoms(preset['top'])]
+        bottom_geoms = [g for g in load_geoms(preset['bottom']) if float(g.positions[:, 1].max()) > boot_top]
+        for label, meshes in (('Top', top_geoms), ('Bottom', bottom_geoms)):
+            for geom in meshes:
+                primitives.append((label, morph_fn(geom, rig) if morph_fn else geom, 0))
+    for geom in shoes_geoms:
+        primitives.append(('Shoes', morph_fn(geom, rig) if morph_fn else geom, 0))
     if morph_fn is not None:
         primitives = weld_body_normals(primitives)
     for geom in hair_geoms:
@@ -203,7 +221,8 @@ def main() -> int:
     }
     all_parts = ['yfHead']
     for p in presets.values():
-        all_parts.extend([p['top'], p['bottom'], p['shoes'], p['hair'], *p.get('accessories', []), *p.get('makeup', [])])
+        garments = [p['fullBody']] if 'fullBody' in p else [p['top'], p['bottom']]
+        all_parts.extend([*garments, p['shoes'], p['hair'], *p.get('accessories', []), *p.get('makeup', [])])
     all_parts = list(dict.fromkeys(all_parts))
 
     casps, by_tgi, by_ti, rig = collect_cas_resources(install, all_parts)

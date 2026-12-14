@@ -13,7 +13,6 @@ import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import { getAnimationDef } from '../scene/animations/animationResolver';
 import {
   CHARACTERS,
-  LARA_ASTRA,
   findCharacter,
   type CharacterConfig,
 } from '../scene/characterConfig';
@@ -141,7 +140,7 @@ function isSimsPresetId(id: string): id is SimsPresetId {
 }
 
 const COMPARE_CHARACTER_IDS = [
-  'mannequin', LARA_ASTRA.id,
+  'mannequin',
 ] as const;
 
 const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
@@ -1290,22 +1289,19 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleFavorite, activeClipKey, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
   const renderRealVariant = (
-    selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'mannequin' | 'astra' | CharacterConfig
+    selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'mannequin' | CharacterConfig
   ) => {
     const dynamicChar = typeof selection === 'object' && 'path' in selection ? selection : undefined;
     const studioSkin = selection === 'mannequin' ? selection : undefined;
     const studioModel = dynamicChar
-      ?? (selection === 'astra' ? LARA_ASTRA
-        : studioSkin ? CHARACTERS.find(model => model.id === studioSkin)!
-        : undefined);
-    const usesStudioCharacter = Boolean(dynamicChar) || selection === 'astra';
-    const isStudioPartnerCard = Boolean(dynamicChar) || selection === 'mannequin' || selection === 'astra';
+      ?? (studioSkin ? CHARACTERS.find(model => model.id === studioSkin)! : undefined);
+    const usesStudioCharacter = Boolean(dynamicChar);
+    const isStudioPartnerCard = Boolean(dynamicChar) || selection === 'mannequin';
     const firstDynamicPartner = undefined as CharacterConfig | undefined;
     const studioTitle = dynamicChar
       ? (firstDynamicPartner
           ? `${dynamicChar.emoji} ${dynamicChar.name} × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
           : `${dynamicChar.emoji} ${dynamicChar.name} · auRig`)
-      : selection === 'astra' ? 'Lara GPT · auRig'
       : firstDynamicPartner
         ? `Mannequin Studio × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
         : 'Mannequin Studio · auRig';
@@ -2055,7 +2051,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {!duoPage && renderRealVariant('sara')}
             {!duoPage && renderRealVariant('helena')}
             {renderRealVariant('mannequin')}
-            {renderRealVariant('astra')}
 
             {duoPage && simsPartners.length > 0 && (() => {
               const native = CHARACTERS[0];

@@ -1,14 +1,16 @@
 {
   "morph": "fit",
-  "top": "yfTop_GP02TankSpa_SolidGray",
+  "faceStyle": "spanish",
+  "skinSwatch": [224, 178, 146],
+  "top": "yfTop_SDX037BodySuit_TankBlack",
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
   "shoes": "yfShoes_EV0641HikingBoots_SolidWhite",
-  "hair": "yfHair_SDX003BraidSingle_LightBrown",
+  "hair": "yfHair_EP04MidCurly_WarmBrown",
   "accessories": [
     "yuAcc_NoseLeftEP09WWRing_Silver"
   ],
   "makeup": [
-    "yfMakeupEyeColor_Black",
+    "yfMakeupEyeColor_Brown",
     "yfMakeupEyebrows_MedMedFullCurvedArched_brown"
   ]
 }

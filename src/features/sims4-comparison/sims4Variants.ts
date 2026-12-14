@@ -30,8 +30,8 @@ export const SIMS4_REAL_VARIANTS: readonly {
   },
   {
     id: 'curvy',
-    title: 'Sims 4 · Vrai Sim Volumineux',
-    badge: 'Curvy Max',
+    title: 'Sims 4 · Bertha',
+    badge: 'Bertha',
     badgeClass: 'text-bg-danger',
     glbPath: SIMS4_REAL_SIM_CURVY_GLB_PATH,
     fileName: 'sims4_real_sim_curvy.glb',

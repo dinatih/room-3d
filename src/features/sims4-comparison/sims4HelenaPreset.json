@@ -1,16 +1,12 @@
 {
   "morph": "fit",
+  "heightCm": 170.0,
   "skinSwatch": [88, 53, 36],
-  "top": "yfTop_TankTightTucked_SolidWhite",
+  "top": "yfTop_Shirt_White",
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashBlack",
   "shoes": "yfShoes_KneeCombatGoth_Black",
-  "hair": "yfHair_SDX003BraidSingle_NeutralBlack",
-  "accessories": [
-    "yuAcc_GlovesEF12Fingerless_Black"
-  ],
-  "accessoryTints": {
-    "yuAcc_GlovesEF12Fingerless_Black": [255, 255, 255]
-  },
+  "hair": "yfHair_EF11MohawkUpdo_NeutralBlack",
+  "accessories": [],
   "makeup": [
     "yfMakeupEyeColor_DarkBrown",
     "yfMakeupEyebrows_MedMedFullCurvedArched_Black"

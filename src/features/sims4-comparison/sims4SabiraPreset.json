@@ -1,12 +1,15 @@
 {
   "morph": "fit",
+  "heightCm": 165.0,
+  "faceStyle": "maghrebi",
+  "skinSwatch": [198, 148, 114],
   "top": "yfTop_GP02TankSpa_SolidYellow",
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
   "shoes": "yfShoes_KneeCombatGoth_Black",
-  "hair": "yfHair_SDX003BraidSingle_DarkBrown",
+  "hair": "yfHair_LongRocker_DarkBrown",
   "accessories": [],
   "makeup": [
-    "yfMakeupEyeColor_Brown",
+    "yfMakeupEyeColor_DarkBrown",
     "yfMakeupEyebrows_MedMedFullCurvedArched_DarkBrown"
   ]
 }

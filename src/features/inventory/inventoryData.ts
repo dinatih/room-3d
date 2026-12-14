@@ -765,7 +765,7 @@ INVENTORY.push({
 });
 
 import { SIMS_LABELS } from '@features/scene/character/simsProfiles';
-import { LARA_ASTRA, SIMS4_STANDARD, UNITREE_H2, findCharacter } from '@features/scene/characterConfig';
+import { SIMS4_STANDARD, UNITREE_H2, findCharacter } from '@features/scene/characterConfig';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '@features/sims4-comparison/sims4Marissa';
@@ -864,17 +864,6 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
     notes: `Variante morphologique Sims 4 (${variant.badge}) sur rig auRig.`,
   })),
-  {
-    id: `sims-${LARA_ASTRA.id}`,
-    name: `${LARA_ASTRA.name} auRig`,
-    brand: 'MakeHuman',
-    category: 'characters',
-    qty: 1,
-    dims: { w: 45, d: 25, h: LARA_ASTRA.height },
-    glbPath: LARA_ASTRA.path,
-    photos: [LARA_ASTRA.path.replace(/\.glb$/, '_3d_preview.png')],
-    notes: `Mannequin MakeHuman ${LARA_ASTRA.name} lié au rig auRig (Sims 4, ${LARA_ASTRA.height} cm).`,
-  },
 ];
 
 for (const sim of SIMS_CHARACTER_ITEMS) {

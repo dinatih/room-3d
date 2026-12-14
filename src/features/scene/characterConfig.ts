@@ -33,7 +33,6 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'skeleton',          name: 'Skeleton',              emoji: '💀', color: '#e0e0e0', path: 'characters/skeleton/skeleton.glb',                   pos: [0, 0, 0], rot: 0, height: 175.0, isLara: false },
   { id: 'mannequin', name: 'Mannequin',             emoji: '🧍', color: '#888888', path: 'characters/mannequin/mannequin.glb', pos: [0, 0, 0], rot: 0, height: 181.0, isLara: false },
   SIMS4_STANDARD,
-  LARA_ASTRA,
   { id: 'alex',      name: 'Alex',                  emoji: '🧢', color: '#4a90e2', path: 'characters/alex/alex.glb',           pos: [0, 0, 0], rot: 0, height: 177.7, isLara: false },
   { id: 'david',     name: 'David',                 emoji: '👔', color: '#357abd', path: 'characters/david/david.glb',         pos: [0, 0, 0], rot: 0, height: 176.7, isLara: false },
   { id: 'james',             name: 'James',                 emoji: '🧑', color: '#e74c3c', path: 'characters/james/james.glb',                         pos: [0, 0, 0], rot: 0, height: 182.0, isLara: false },
@@ -45,9 +44,7 @@ export const CHARACTERS: CharacterConfig[] = [
 
 export const STYLIZED_LARA_CHARACTERS: readonly CharacterConfig[] = [];
 
-export const ALL_LARA_CHARACTERS: readonly CharacterConfig[] = [
-  LARA_ASTRA,
-];
+export const ALL_LARA_CHARACTERS: readonly CharacterConfig[] = [];
 
 export function isMakeHumanLaraId(id: string): boolean {
   return id === LARA_ASTRA.id;
@@ -223,7 +220,6 @@ export const REDMAN_EXTRA_IDS = ['alex', 'david', 'james', 'lewis'] as const;
 /** Groupe des personnages Anatomiques (modèles anatomiques, mannequins et squelettes) */
 export const ANATOMICAL_EXTRA_IDS = [
   'mannequin',
-  LARA_ASTRA.id,
   'skeleton',
   'curious_skeleton'
 ] as const;

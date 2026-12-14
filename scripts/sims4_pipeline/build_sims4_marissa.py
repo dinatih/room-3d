@@ -30,8 +30,10 @@ from extract_sims4_real_sim import (
     write_real_sim_glb,
 )
 from marissa_tattoos import apply_marissa_tattoos, make_cupid_piercing_geom
+from character_tattoos import shape_character_face
 from sims4_formats import DBPFArchive, discover_sims4_dir
-from sims4_textures import apply_female_skin_atlas
+from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, skin_atlas
+import numpy as np
 
 ROOT = SCRIPT_DIR.parent.parent
 PRESET = ROOT / 'src/features/sims4-comparison/sims4MarissaPreset.json'
@@ -79,10 +81,24 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
                 raise ValueError(f'LOD0 introuvable : {name}')
             return [parse_geom_skinned(load_tgi(tgi), rig) for tgi in lods[0] if tgi[2] == TYPE_GEOM]
 
-        body_tex = apply_female_skin_atlas(
+        def tex_by_inst(inst: int):
+            loc = by_ti.get((TYPE_RLE2, inst))
+            if loc is None:
+                raise KeyError(f'Texture Sims 4 introuvable : {inst:016x}')
+            rgba = decode_rle2_rgba(read_from(pkg_cache, loc))
+            if rgba is None:
+                raise ValueError(f'Texture RLE2 illisible : {inst:016x}')
+            return rgba
+
+        swatch = np.array(preset['skinSwatch'], dtype=np.float32) / 255.0 if 'skinSwatch' in preset else None
+        fit = tex_by_inst(FEMALE_FIT_DETAIL) if morph_id == 'fit' else None
+        body_tex = skin_atlas(
             load_rle('yfHead'),
-            install,
-            fit_opacity=0.35 if morph_id == 'fit' else 0.0,
+            tex_by_inst(FEMALE_SKIN),
+            tex_by_inst(FEMALE_NEUTRAL_DETAIL),
+            fit,
+            swatch=swatch,
+            fit_opacity=0.35,
         )
         for makeup_name in preset.get('makeup', []):
             body_tex = composite_rgba(body_tex, load_rle(makeup_name))
@@ -99,6 +115,8 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
         hair_tex = load_rle(preset['hair'])
 
         head_geoms = load_geoms('yfHead')
+        if 'faceStyle' in preset and head_geoms:
+            head_geoms[0] = shape_character_face(head_geoms[0], preset['faceStyle'])
         top_geoms = [enhance_breast_rig_weights(g, rig) for g in load_geoms(preset['top'])]
         shoes_geoms = load_geoms(preset['shoes'])
         boot_top = max(float(g.positions[:, 1].max()) for g in shoes_geoms)

@@ -1,13 +1,13 @@
 {
   "morph": "fit",
+  "heightCm": 175.0,
   "tattoos": "sara",
-  "top": "yfTop_GP02TankSpa_SolidGray",
-  "bottom": "yfBottom_ShortsFrayStuds_AcidWashGray",
+  "fullBody": "yfbody_cocktaildressshort_red",
   "shoes": "yfShoes_KneeCombatGoth_Black",
-  "hair": "yfHair_SDX003BraidSingle_Red",
+  "hair": "yfHair_EF60LongStraightMiddlePart_Black",
   "accessories": [],
   "makeup": [
     "yfMakeupEyeColor_Brown",
-    "yfMakeupEyebrows_MedMedFullCurvedArched_Red"
+    "yfMakeupEyebrows_MedMedFullCurvedArched_Black"
   ]
 }

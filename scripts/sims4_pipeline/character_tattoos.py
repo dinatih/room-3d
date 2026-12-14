@@ -54,29 +54,66 @@ def _cha_back_canvas() -> np.ndarray:
 
 
 def _sara_nape_stamp() -> np.ndarray:
-    """Draw a crisp tribal nape/upper-back wing/lotus emblem for Sara."""
-    size = 512
-    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    """Draw a wrap-around ornamental neck tattoo (throat, sides, and nape) for Sara."""
+    w, h = 1024, 512
+    img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     ink = (12, 14, 18, 240)
-    cx, cy = size * 0.5, size * 0.45
-    # Central vertical diamond & crescent + symmetrical wings
-    draw.polygon([(cx, cy - 110), (cx + 22, cy), (cx, cy + 120), (cx - 22, cy)], fill=ink)
-    for side in (-1, 1):
-        draw.polygon([
-            (cx + side * 26, cy - 30),
-            (cx + side * 185, cy - 95),
-            (cx + side * 145, cy - 15),
-            (cx + side * 165, cy + 15),
-            (cx + side * 32, cy + 10),
-        ], fill=ink)
-        draw.polygon([
-            (cx + side * 24, cy + 20),
-            (cx + side * 130, cy + 45),
-            (cx + side * 95, cy + 85),
-            (cx + side * 24, cy + 55),
-        ], fill=ink)
+
+    # Repeating ornamental collar/vine motifs across the full neck circumference (0..w)
+    # Center (x = w/2) is the front throat; x=0 and x=w are the nape.
+    for k in range(8):
+        cx = (k + 0.5) * (w / 8.0)
+        cy = h * 0.52
+        # Vertical petal / diamond
+        draw.polygon([(cx, cy - 115), (cx + 22, cy - 20), (cx, cy + 125), (cx - 22, cy - 20)], fill=ink)
+        # Side filigree arcs
+        for side in (-1, 1):
+            draw.polygon([
+                (cx + side * 20, cy - 30),
+                (cx + side * 56, cy - 85),
+                (cx + side * 44, cy - 5),
+                (cx + side * 54, cy + 45),
+                (cx + side * 20, cy + 18),
+            ], fill=ink)
+            draw.ellipse((cx + side * 38 - 10, cy - 110, cx + side * 38 + 10, cy - 90), fill=ink)
+        # Connecting garland curve
+        draw.arc((cx - 64, cy - 55, cx + 64, cy + 55), start=20, end=160, fill=ink, width=8)
     return np.asarray(img)
+
+
+def shape_character_face(geom, style: str):
+    """Apply subtle facial sculpting for 'maghrebi' or 'spanish' presets."""
+    from dataclasses import replace
+    from extract_sims4_real_sim import recompute_smooth_normals
+
+    x, y, z = geom.positions.T
+    pos = geom.positions.copy()
+    front = np.clip((z - 0.060) / 0.030, 0.0, 1.0)
+
+    def gauss(val, center, width):
+        return np.exp(-((val - center) / width) ** 2)
+
+    if style == 'maghrebi':
+        # Sculpted cheekbones, slightly fuller lips, refined nose bridge
+        cheeks = gauss(y, 1.720, 0.018) * gauss(np.abs(x), 0.042, 0.018) * front
+        pos[:, 2] += 0.0035 * cheeks
+        lips = gauss(x, 0.0, 0.024) * gauss(y, 1.674, 0.014) * front
+        pos[:, 1] += 0.22 * (y - 1.674) * lips
+        pos[:, 2] += 0.0025 * lips
+        jaw = gauss(y, 1.652, 0.022) * gauss(np.abs(x), 0.044, 0.018) * front
+        pos[:, 0] -= 0.06 * x * jaw
+    elif style == 'spanish':
+        # Defined cheekbones, slightly narrower jawline, fuller lips
+        cheeks = gauss(y, 1.722, 0.017) * gauss(np.abs(x), 0.040, 0.017) * front
+        pos[:, 2] += 0.0030 * cheeks
+        jaw = gauss(y, 1.650, 0.022) * gauss(np.abs(x), 0.042, 0.018) * front
+        pos[:, 0] -= 0.07 * x * jaw
+        lips = gauss(x, 0.0, 0.024) * gauss(y, 1.674, 0.014) * front
+        pos[:, 1] += 0.18 * (y - 1.674) * lips
+        pos[:, 2] += 0.0020 * lips
+
+    return replace(geom, positions=pos, normals=recompute_smooth_normals(pos, geom.indices, geom.normals))
 
 
 def _rasterize_character_overlay(style: str) -> np.ndarray:
@@ -220,12 +257,15 @@ def _rasterize_character_overlay(style: str) -> np.ndarray:
                     ink_rgb = np.where(ca[:, :, None] > 0.05, cs[:, :, :3], ink_rgb)
 
             elif style == 'sara':
-                nape_mask = inside & (pz < 0.005) & (np.abs(px) < 0.065) & (py > 1.50) & (py < 1.64)
-                if np.any(nape_mask):
+                # Full wrap-around neck tattoo (front throat, sides, and nape)
+                neck_mask = inside & (np.abs(px) < 0.068) & (np.abs(pz) < 0.068) & (py > 1.49) & (py < 1.62)
+                if np.any(neck_mask):
                     sh, sw = sara_rgba.shape[:2]
-                    su = (px + 0.055) / 0.11
-                    sv = 1.0 - (py - 1.51) / 0.12
-                    in_s = nape_mask & (su >= 0.0) & (su < 1.0) & (sv >= 0.0) & (sv < 1.0)
+                    # Map angle around neck: front (+Z) -> 0.5, sides -> 0.25/0.75, back (-Z) -> 0/1
+                    ang = np.arctan2(px, pz)  # -pi..pi, 0 at front +Z
+                    su = (ang / (2.0 * math.pi)) + 0.5
+                    sv = 1.0 - (py - 1.495) / 0.115
+                    in_s = neck_mask & (sv >= 0.0) & (sv < 1.0)
                     if np.any(in_s):
                         iu = np.clip((su * (sw - 1)).astype(np.int32), 0, sw - 1)
                         iv = np.clip((sv * (sh - 1)).astype(np.int32), 0, sh - 1)
