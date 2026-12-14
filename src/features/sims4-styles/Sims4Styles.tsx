@@ -23,6 +23,25 @@ function partSlotGroup(part: StylePart) {
   return categoryEntries.find(([, group]) => Object.keys(group.slots).includes(part.slot))?.[1];
 }
 
+function linkedActor(): Actor {
+  const actor = new URLSearchParams(location.search).get('actor');
+  return actorEntries.find(([id]) => id === actor)?.[0] ?? 'lucia';
+}
+
+function equipPart(part: StylePart, equipped: StylePart[], defaults: string[], byId: Map<string, StylePart>) {
+  const remaining = equipped.filter(item => {
+    if (item.slot === part.slot) return false;
+    if (part.slot === 'fullBody') return item.slot !== 'top' && item.slot !== 'bottom';
+    if (part.slot === 'top' || part.slot === 'bottom') return item.slot !== 'fullBody';
+    return true;
+  }).map(item => item.id);
+  if ((part.slot === 'top' || part.slot === 'bottom') && equipped.some(item => item.slot === 'fullBody')) {
+    const pairedSlot = part.slot === 'top' ? 'bottom' : 'top';
+    remaining.push(defaults.find(id => byId.get(id)?.slot === pairedSlot)!);
+  }
+  return [...remaining, part.id];
+}
+
 function SourceDetails({ part, group, equipped, favorite, onFavorite, onSelect, onCopy }: {
   part: StylePart;
   group: PartGroup;
@@ -127,7 +146,7 @@ function CatalogueCard({ group, frame, activeIds, favorites, focused, onFavorite
 }
 
 export function Sims4Styles() {
-  const [actor, setActor] = useState<Actor>('lucia');
+  const [actor, setActor] = useState(linkedActor);
   const [catalog, setCatalog] = useState<StyleCatalog>();
   const [catalogError, setCatalogError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -154,7 +173,25 @@ export function Sims4Styles() {
           throw new Error('Démarrez Vite avec npm run dev pour accéder aux archives des Sims 4.');
         }
         const data = await response.json() as StyleCatalog;
-        if (!request.signal.aborted) setCatalog(data);
+        if (request.signal.aborted) return;
+        const linkedItem = new URLSearchParams(location.search).get('item');
+        if (linkedItem) {
+          const currentActor = linkedActor();
+          const items = new Map(data.items.map(item => [item.id, item]));
+          const part = items.get(linkedItem);
+          if (part) {
+            const preset = data.presets[currentActor];
+            setFocused(part.id);
+            setCategory(categoryEntries.find(([, group]) => part.slot in group.slots)?.[0] ?? 'all');
+            setAllFrames(!part[ACTORS[currentActor].frame]);
+            if (!preset.includes(part.id)) {
+              setLooks({ [currentActor]: equipPart(part, preset.map(id => items.get(id)!), preset, items) });
+            }
+          } else {
+            setCopyStatus('La référence du lien est introuvable dans le catalogue.');
+          }
+        }
+        setCatalog(data);
       })
       .catch(reason => {
         if (!request.signal.aborted) setCatalogError(reason instanceof Error ? reason.message : String(reason));
@@ -212,26 +249,25 @@ export function Sims4Styles() {
     setLooks(current => ({ ...current, [actor]: ids }));
   }
 
+  function focusItem(id?: string, currentActor = actor) {
+    setFocused(id);
+    const url = new URL(location.href);
+    url.searchParams.set('actor', currentActor);
+    if (id) url.searchParams.set('item', id);
+    else url.searchParams.delete('item');
+    history.replaceState(history.state, '', url);
+  }
+
   function select(part: StylePart) {
-    setFocused(part.id);
+    focusItem(part.id);
     setCopyStatus('');
     if (!selectedIds || activeIds.has(part.id)) return;
-    const remaining = equipped.filter(item => {
-      if (item.slot === part.slot) return false;
-      if (part.slot === 'fullBody') return item.slot !== 'top' && item.slot !== 'bottom';
-      if (part.slot === 'top' || part.slot === 'bottom') return item.slot !== 'fullBody';
-      return true;
-    });
-    if ((part.slot === 'top' || part.slot === 'bottom') && equipped.some(item => item.slot === 'fullBody')) {
-      const pairedSlot = part.slot === 'top' ? 'bottom' : 'top';
-      remaining.push(byId.get(defaults!.find(id => byId.get(id)?.slot === pairedSlot)!)!);
-    }
-    setSelection([...remaining.map(item => item.id), part.id]);
+    setSelection(equipPart(part, equipped, defaults!, byId));
   }
 
   function reset() {
     setLooks(current => ({ ...current, [actor]: undefined }));
-    setFocused(undefined);
+    focusItem();
     setCopyStatus('');
   }
 
@@ -266,7 +302,7 @@ export function Sims4Styles() {
                     disabled={!character.path && !catalog}
                     aria-pressed={actor === id} onClick={() => {
                       setActor(id);
-                      setFocused(undefined);
+                      focusItem(undefined, id);
                       setPack('');
                       setPage(0);
                       setCopyStatus('');
@@ -293,7 +329,7 @@ export function Sims4Styles() {
               {!!equipped.length && <ul className="style-look-list list-unstyled mb-0 mt-3">
                 {equipped.map(item => (
                   <li key={item.id} className="d-flex align-items-center gap-2">
-                    <button type="button" className="style-look-part text-start p-0" title={item.name} onClick={() => setFocused(item.id)}>
+                    <button type="button" className="style-look-part text-start p-0" title={item.name} onClick={() => focusItem(item.id)}>
                       <span className="style-look-slot">{SLOT_LABELS[item.slot]}</span>
                       <span className="font-monospace">{item.name}</span>
                     </button>
@@ -306,6 +342,7 @@ export function Sims4Styles() {
                             remaining.push(...defaults!.filter(id => ['top', 'bottom'].includes(byId.get(id)!.slot)));
                           }
                           setSelection(remaining);
+                          if (focused === item.id) focusItem();
                           setCopyStatus('');
                         }}>
                         <Icon name="x-lg" />

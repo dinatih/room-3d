@@ -86,6 +86,10 @@ async function main() {
     await page.click('button[aria-label^="Afro Medium"]');
     await lookResponse;
     await waitForSim(page, 'Lucia Sims');
+    const itemLink = new URL(page.url());
+    assert.ok(itemLink.searchParams.get('item'));
+    assert.equal(itemLink.searchParams.get('actor'), 'lucia');
+    const linkedHair = await page.$eval('.style-look-part[title*="Afro"]', item => item.title);
 
     for (const view of ['Dos', 'Face']) {
       await page.locator(`#style-preview button::-p-text(${view})`).click();
@@ -118,6 +122,10 @@ async function main() {
     await contextLoss.evaluate(extension => extension.restoreContext());
     await waitForSim(page, 'Lucia Sims');
     assert.equal(await page.$('#style-preview [role="alert"]'), null);
+    await page.goto(itemLink.href, { waitUntil: 'domcontentloaded' });
+    await waitForSim(page, 'Lucia Sims');
+    assert.equal(await page.$eval('.style-look-part[title*="Afro"]', item => item.title), linkedHair);
+    assert.match(await page.$eval('.style-source', detail => detail.textContent), /Afro Medium/);
     console.log('Les quatre Sims sont visibles après essayage, changement de personnage et restauration du contexte.');
   } finally {
     await browser.close();
