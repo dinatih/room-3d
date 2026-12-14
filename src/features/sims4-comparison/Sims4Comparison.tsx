@@ -112,8 +112,10 @@ const SIMS_PRESETS = {
     title: 'dinatih',
     height: dinatihPreset.heightCm,
     glbPath: '/models/dinatih.glb',
+    dressedGlbPath: '/models/dinatih_dressed.glb',
     scale: 100,
     details: '81 kg · caleçon rouge uni',
+    dressedDetails: '81 kg · chemise ouverte, bermuda et baskets rouges',
     breastPhysics: false,
   },
 } as const;
@@ -1351,11 +1353,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         ? `Mannequin Studio × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
         : 'Mannequin Studio · auRig';
     const preset = typeof selection === 'string' && isSimsPresetId(selection) ? SIMS_PRESETS[selection] : undefined;
+    const presetGlbPath = preset && !nudeMode && 'dressedGlbPath' in preset ? preset.dressedGlbPath : preset?.glbPath;
+    const presetDetails = preset && !nudeMode && 'dressedDetails' in preset ? preset.dressedDetails : preset?.details;
     const variant = typeof selection === 'string' || 'path' in selection ? SIMS4_REAL_VARIANTS[0] : selection;
     const variantHeightCm = preset?.height ?? restHeightCm * variant.heightRatio;
     const activeGlbPath = usesStudioCharacter ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}`
-      : preset?.glbPath ?? (activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath);
-    const outfitLabel = preset?.details ?? activeSimsOutfit?.mainName ?? variant.fileName;
+      : presetGlbPath ?? (activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath);
+    const outfitLabel = presetDetails ?? activeSimsOutfit?.mainName ?? variant.fileName;
     const studioCharacterOutfit: PreviewOutfit = isStudioPartnerCard
       ? (nudeMode
           ? { ...NUDE_MODEL_CLOTHING, characterWireframe: wireframe }

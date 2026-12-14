@@ -34,7 +34,9 @@ from sims4_textures import (
 
 ROOT = Path(__file__).resolve().parents[2]
 PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihPreset.json'
+DRESSED_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihDressedPreset.json'
 OUT = ROOT / 'public/models/dinatih.glb'
+DRESSED_OUT = ROOT / 'public/models/dinatih_dressed.glb'
 
 
 def gauss(value, center, width):
@@ -98,11 +100,27 @@ def build(install, preset, out):
     def casp(name):
         return casps[name.lower()]
 
-    def texture(name):
+    def optional_texture(name):
         for tgi in read_casp_tgis(casp(name)):
             if tgi[2] == TYPE_RLE2 and (locator := resource(tgi)) is not None:
                 return read_texture(locator, name)
-        raise ValueError(f'Texture RLE2 absente de la pièce CAS : {name}')
+        return None
+
+    def texture(name):
+        tex = optional_texture(name)
+        if tex is None:
+            raise ValueError(f'Texture RLE2 absente de la pièce CAS : {name}')
+        return tex
+
+    def load_geoms(name):
+        lods = parse_casp_lod_tgis(casp(name))
+        if lods is None:
+            raise ValueError(f'LOD0 absent de la pièce CAS : {name}')
+        geoms = [parse_geom_skinned(read_from(archives, resource(tgi)), rig)
+                 for tgi in lods[0] if tgi[2] == TYPE_GEOM]
+        if not geoms:
+            raise ValueError(f'Maillage absent de la pièce CAS : {name}')
+        return geoms
 
     try:
         # The bald CAS part has a transparent overlay and uses the original scalp.
@@ -112,18 +130,19 @@ def build(install, preset, out):
             read_texture(by_ti[TYPE_RLE2, NEUTRAL_DETAIL], 'peau masculine neutre'),
             read_texture(by_ti[TYPE_RLE2, FIT_DETAIL], 'détails musculaires masculins'),
         )
-        for name in [preset['bottom'], *visible_overlays]:
-            atlas = composite_rgba(atlas, texture(name))
+        for name in [preset['shoes'], preset['bottom'], preset['top'], *visible_overlays]:
+            overlay = optional_texture(name)
+            if overlay is not None:
+                atlas = composite_rgba(atlas, overlay)
+
+        shoes_geoms = load_geoms(preset['shoes'])
+        shoe_top = max(float(geom.positions[:, 1].max()) for geom in shoes_geoms)
 
         primitives = []
         for part, name in geometry_parts.items():
-            lods = parse_casp_lod_tgis(casp(name))
-            if lods is None:
-                raise ValueError(f'LOD0 absent de la pièce CAS : {name}')
-            geoms = [parse_geom_skinned(read_from(archives, resource(tgi)), rig)
-                     for tgi in lods[0] if tgi[2] == TYPE_GEOM]
-            if not geoms:
-                raise ValueError(f'Maillage absent de la pièce CAS : {name}')
+            geoms = shoes_geoms if part == 'shoes' else load_geoms(name)
+            if part == 'bottom':
+                geoms = [geom for geom in geoms if float(geom.positions[:, 1].max()) > shoe_top]
             for geom in geoms:
                 if part == 'head':
                     # The second mesh is the teeth and interior of the mouth.
@@ -148,3 +167,4 @@ if __name__ == '__main__':
     if install is None:
         raise RuntimeError('Installation des Sims 4 introuvable')
     build(install, json.loads(PRESET.read_text(encoding='utf-8')), OUT)
+    build(install, json.loads(DRESSED_PRESET.read_text(encoding='utf-8')), DRESSED_OUT)
