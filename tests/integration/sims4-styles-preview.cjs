@@ -1,0 +1,83 @@
+const assert = require('node:assert/strict');
+const launchBrowser = require('../../scripts/browser-test-options.cjs');
+
+const origin = process.env.ROOM_TEST_ORIGIN || 'http://127.0.0.1:5173';
+const noWebGL = process.argv.includes('--no-webgl');
+const canvasSelector = '.style-stage-canvas canvas';
+
+async function waitForSim(page, name) {
+  await page.waitForFunction((actorName, selector) => {
+    const stage = document.querySelector('#style-preview');
+    if (stage?.querySelector('h2')?.textContent !== actorName
+        || stage.querySelector('[aria-busy]')?.getAttribute('aria-busy') !== 'false') return false;
+    const canvas = stage.querySelector(selector);
+    if (!canvas?.hasAttribute('data-engine')) return false;
+    const context = canvas.getContext('webgl2');
+    if (!context || context.isContextLost()) return false;
+    const pixel = new Uint8Array(4);
+    context.readPixels(
+      Math.floor(context.drawingBufferWidth / 2),
+      Math.floor(context.drawingBufferHeight / 2),
+      1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel,
+    );
+    // The center of a full-body view falls on the torso. It stays opaque while the camera is idle.
+    return pixel[3] > 0;
+  }, {}, name, canvasSelector);
+}
+
+async function main() {
+  const args = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'];
+  if (noWebGL) args.push('--disable-webgl');
+  const browser = await launchBrowser({ args });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1250, height: 755, deviceScaleFactor: 1.25 });
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+      if (request.url().startsWith(`${origin}/`) || /^(blob|data):/.test(request.url())) void request.continue();
+      else void request.abort();
+    });
+    await page.goto(`${origin}/create-sims-styles.html`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.style-catalogue-card', { timeout: 60000 });
+
+    if (noWebGL) {
+      await page.waitForFunction(() => document.querySelector('#style-preview [role="alert"]')
+        ?.textContent.includes('WebGL indisponible'));
+      await page.waitForFunction(() => [...document.querySelectorAll('#style-preview button')]
+        .some(button => button.textContent.trim() === 'Réessayer l’aperçu'));
+      assert.ok(await page.$('.style-catalogue-card'));
+      console.log('Le diagnostic WebGL apparaît et le catalogue reste disponible.');
+      return;
+    }
+
+    await waitForSim(page, 'Lucia Sims');
+    const originalCanvas = await page.$(canvasSelector);
+    const lookResponse = page.waitForResponse(response => response.url().includes('/preview/lucia~') && response.ok());
+    await page.click('button[aria-label^="Afro Medium"]');
+    await lookResponse;
+    await waitForSim(page, 'Lucia Sims');
+
+    for (const actor of ['dinatih', 'Sims standard', 'Lucia Sims']) {
+      const button = await page.evaluateHandle(name => [...document.querySelectorAll('.style-actor')]
+        .find(element => element.textContent.trim() === name), actor);
+      await button.asElement().click();
+      await button.dispose();
+      await waitForSim(page, actor);
+      assert.equal(await originalCanvas.evaluate((canvas, selector) => canvas === document.querySelector(selector),
+        canvasSelector), true, 'Les Sims doivent partager le même contexte de rendu');
+    }
+
+    const contextLoss = await originalCanvas.evaluateHandle(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context'));
+    await contextLoss.evaluate(extension => extension.loseContext());
+    await page.waitForFunction(() => document.querySelector('#style-preview [role="alert"]')
+      ?.textContent.includes('Le rendu 3D a été interrompu'));
+    await contextLoss.evaluate(extension => extension.restoreContext());
+    await waitForSim(page, 'Lucia Sims');
+    assert.equal(await page.$('#style-preview [role="alert"]'), null);
+    console.log('Les trois Sims sont visibles après essayage, changement de personnage et restauration du contexte.');
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

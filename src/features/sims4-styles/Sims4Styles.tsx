@@ -242,7 +242,7 @@ export function Sims4Styles() {
               </div>
             </div>
 
-            <StylePreview key={actor} name={profile.name} path={modelPath} scale={profile.scale} />
+            <StylePreview name={profile.name} path={modelPath} scale={profile.scale} />
 
             <section className="style-look p-3" aria-labelledby="style-look-title">
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
