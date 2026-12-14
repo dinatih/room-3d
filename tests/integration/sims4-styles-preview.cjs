@@ -44,6 +44,14 @@ async function main() {
     }
 
     await waitForSim(page, 'Lucia Sims');
+    const pageNumber = page.locator('#style-page-number');
+    const firstItem = await page.$eval('.style-catalogue-card', card => card.textContent);
+    await pageNumber.fill('10');
+    await page.locator('nav[aria-label="Pages du catalogue"] button[type="submit"]').click();
+    await page.waitForFunction(item => document.querySelector('.style-catalogue-card')?.textContent !== item, {}, firstItem);
+    await pageNumber.fill('1');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(item => document.querySelector('.style-catalogue-card')?.textContent === item, {}, firstItem);
     await page.locator('.style-actor::-p-text(Curvy Max)').click();
     await waitForSim(page, 'Curvy Max');
     assert.equal(await page.$$eval('#style-animation option', options => options.length), 16);

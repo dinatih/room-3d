@@ -398,11 +398,23 @@ export function Sims4Styles() {
                     {shown.map(group => <CatalogueCard key={group.parts[0].id} group={group}
                       frame={profile.frame} activeIds={activeIds} favorites={favorites} focused={focused} onFavorite={toggleFavorite} onSelect={select} />)}
                   </div>
-                  {pageCount > 1 && <nav className="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
+                  {pageCount > 1 && <nav className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
                     <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
                       <Icon name="chevron-left" /> Précédent
                     </button>
-                    <span className="small">Page {pageIndex + 1} / {pageCount}</span>
+                    <form className="d-flex align-items-center gap-2" onSubmit={event => {
+                      event.preventDefault();
+                      const targetPage = Number(new FormData(event.currentTarget).get('page'));
+                      setPage(targetPage - 1);
+                    }}>
+                      <label className="small" htmlFor="style-page-number">Page</label>
+                      <input key={`${pageIndex}/${pageCount}`} id="style-page-number" name="page"
+                        type="number" inputMode="numeric" min={1} max={pageCount} required
+                        defaultValue={pageIndex + 1} className="form-control form-control-sm w-auto"
+                        aria-describedby="style-page-total" />
+                      <span id="style-page-total" className="small text-nowrap">/ {pageCount}</span>
+                      <button type="submit" className="btn btn-sm style-outline">Aller</button>
+                    </form>
                     <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === pageCount - 1} onClick={() => setPage(pageIndex + 1)}>
                       Suivant <Icon name="chevron-right" />
                     </button>
