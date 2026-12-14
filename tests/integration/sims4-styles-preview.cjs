@@ -44,6 +44,25 @@ async function main() {
     }
 
     await waitForSim(page, 'Lucia Sims');
+    await page.locator('.style-actor::-p-text(Curvy Max)').click();
+    await waitForSim(page, 'Curvy Max');
+    assert.equal(await page.$$eval('#style-animation option', options => options.length), 16);
+    const surface = '.style-stage-screen';
+    const fixed = await page.$eval(surface, canvas => canvas.toDataURL());
+    await page.select('#style-animation', 'wave_friendly');
+    const pause = page.locator('#style-preview button::-p-text(Pause)').setTimeout(15000);
+    await pause.wait();
+    await page.waitForFunction((selector, previous) => document.querySelector(selector).toDataURL() !== previous,
+      {}, surface, fixed);
+    await pause.click();
+    await page.locator('#style-preview button::-p-text(Lire)').wait();
+    await page.select('#style-animation', '');
+    await page.waitForFunction((selector, previous) => document.querySelector(selector).toDataURL() === previous,
+      {}, surface, fixed);
+    console.log('Curvy Max joue une animation du lot de 15 et revient à la pose fixe.');
+    await page.locator('.style-actor::-p-text(Lucia Sims)').click();
+    await waitForSim(page, 'Lucia Sims');
+
     assert.equal(await page.$('::-p-text(Inclure les références sans aperçu)'), null);
     for (const style of ['Tresses', 'Couettes', 'Queues de cheval']) {
       await page.select('select[aria-label="Style"]', style);

@@ -1,9 +1,11 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture } from 'three';
+import { AnimationMixer, Bone, Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture, type AnimationClip } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import { adaptClipToRootScale, computeAurigRootPosScale, loadSims4ReferenceClips } from '../scene/character/sims4AurigRuntime';
+import { SIMS4_META_PATH, type Sims4ReferenceMeta } from '../sims4-comparison/sims4Types';
 import { fetchStyle } from './stylesCatalog';
 
 const VIEWS = {
@@ -115,6 +117,41 @@ function disposeScene(scene: Group) {
   for (const texture of textures) texture.dispose();
 }
 
+function StyleMotion({ model, clip, playing }: { model: Group; clip?: AnimationClip; playing: boolean }) {
+  const mixer = useRef<AnimationMixer | null>(null);
+  const firstFrame = useRef(true);
+  const invalidate = useThree(state => state.invalidate);
+
+  useLayoutEffect(() => {
+    if (!clip) return;
+    const bones: Bone[] = [];
+    model.traverse(object => { if (object instanceof Bone) bones.push(object); });
+    const player = new AnimationMixer(model);
+    player.clipAction(adaptClipToRootScale(clip, computeAurigRootPosScale(bones))).play();
+    player.update(0);
+    mixer.current = player;
+    invalidate();
+    return () => {
+      player.stopAllAction();
+      player.uncacheRoot(model);
+      mixer.current = null;
+      invalidate();
+    };
+  }, [clip, invalidate, model]);
+
+  useLayoutEffect(() => {
+    firstFrame.current = true;
+    invalidate();
+  }, [invalidate, playing]);
+  useFrame(({ invalidate }, delta) => {
+    if (!playing || !mixer.current) return;
+    if (!firstFrame.current) mixer.current.update(delta);
+    firstFrame.current = false;
+    invalidate();
+  });
+  return null;
+}
+
 export function StylePreview({ name, path, scale }: { name: string; path: string; scale: number }) {
   const surface = useRef<HTMLCanvasElement | null>(null);
   const [camera, setCamera] = useState<{ name: string; view: View; revision: number }>({ name, view: 'front', revision: 0 });
@@ -123,10 +160,35 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
   const [contextLost, setContextLost] = useState(false);
   const [rendererRevision, setRendererRevision] = useState(0);
   const [loadRevision, setLoadRevision] = useState(0);
+  const [animationList, setAnimationList] = useState<Sims4ReferenceMeta['clips']>([]);
+  const [animation, setAnimation] = useState('');
+  const [clip, setClip] = useState<AnimationClip>();
+  const [playing, setPlaying] = useState(false);
+  const [animationError, setAnimationError] = useState('');
   const error = failure?.path === path ? failure.message : null;
   const loading = model?.path !== path && !error;
   const displayedName = model?.name ?? name;
   const view = camera.name === displayedName ? camera.view : 'front';
+
+  useEffect(() => {
+    const request = new AbortController();
+    void fetchStyle(SIMS4_META_PATH, request.signal)
+      .then(response => response.json() as Promise<Sims4ReferenceMeta>)
+      .then(meta => { if (!request.signal.aborted) setAnimationList(meta.clips); })
+      .catch(error => { if (!request.signal.aborted) setAnimationError(String(error)); });
+    return () => request.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!animation) return;
+    let active = true;
+    void loadSims4ReferenceClips().then(clips => {
+      const selected = clips.find(item => item.name === animation);
+      if (!selected) throw new Error('Animation introuvable');
+      if (active) setClip(selected);
+    }).catch(error => { if (active) setAnimationError(String(error)); });
+    return () => { active = false; };
+  }, [animation]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -138,7 +200,10 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
         if (request.signal.aborted) return;
         const { scene } = await new GLTFLoader().parseAsync(data, '');
         if (request.signal.aborted) disposeScene(scene);
-        else setModel({ name, path, scale, scene });
+        else {
+          scene.traverse(object => { if (object instanceof SkinnedMesh) object.frustumCulled = false; });
+          setModel({ name, path, scale, scene });
+        }
       } catch (reason) {
         if (!request.signal.aborted) {
           setFailure({ path, message: reason instanceof Error ? reason.message : String(reason) });
@@ -156,7 +221,8 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
   }
 
   return (
-    <section id="style-preview" className="style-stage" aria-label={`Aperçu 3D de ${name}`}>
+    <section id="style-preview" aria-label={`Aperçu 3D de ${name}`}>
+      <div className="style-stage">
       <div className="style-stage-canvas" aria-busy={loading}>
         {model && <PreviewErrorBoundary key={rendererRevision} fallback={failure => (
           <div className="position-absolute top-50 start-50 translate-middle w-100 px-3 text-center" role="alert">
@@ -176,6 +242,7 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
             <directionalLight position={[-180, 95, 55]} intensity={0.85} color="#c6d3ff" />
             <directionalLight position={[0, 290, -200]} intensity={1.6} color="#eec9ff" />
             <group scale={model.scale} dispose={null}><primitive key={model.path} object={model.scene} /></group>
+            <StyleMotion model={model.scene} clip={clip} playing={playing && !contextLost} />
             <Camera key={model.name} view={view} revision={camera.revision} onContextLoss={setContextLost} />
             <PreviewFrame surface={surface} />
           </Canvas>
@@ -211,6 +278,28 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
           <button type="button" className="btn btn-sm style-view-button ms-2 pe-auto"
             onClick={() => setLoadRevision(current => current + 1)}>Réessayer l’essayage</button>
         </div>}
+      </div>
+      </div>
+      <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <label className="visually-hidden" htmlFor="style-animation">Animation</label>
+        <select id="style-animation" className="form-select form-select-sm w-auto mw-100"
+          value={animation} disabled={!animationList.length}
+          onChange={event => {
+            const selected = event.target.value;
+            setAnimation(selected);
+            setClip(undefined);
+            setPlaying(Boolean(selected));
+            setAnimationError('');
+          }}>
+          <option value="">Pose fixe</option>
+          {animationList.map(item => <option key={item.name} value={item.name}>{item.label}</option>)}
+        </select>
+        {animation && <button type="button" className="btn btn-sm btn-outline-primary"
+          disabled={!clip} onClick={() => setPlaying(current => !current)}>
+          {playing ? 'Pause' : 'Lire'}
+        </button>}
+        {animation && !clip && !animationError && <span className="small" role="status">Chargement de l’animation…</span>}
+        {animationError && <span className="small text-danger" role="alert">Animation indisponible · {animationError}</span>}
       </div>
     </section>
   );
