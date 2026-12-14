@@ -9,17 +9,17 @@ import re
 import struct
 from PIL import Image
 
-from build_dinatih import (
-    FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, FIT_DETAIL, NEUTRAL_DETAIL, WARM_SKIN,
-    shape_body, shape_face, skin_atlas,
-)
+from build_dinatih import shape_body, shape_face
 from build_sims4_clothing_index import package_priority, read_casp_tgis
 from extract_sims4_real_sim import (
     DEFAULT_MATERIALS_SPEC, MORPH_VARIANTS, STANDARD_CAS_PARTS, TYPE_CASP, TYPE_GEOM, TYPE_RLE2,
     parse_geom_skinned, write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, DBPFEntry
-from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
+from sims4_textures import (
+    FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, FIT_DETAIL, NEUTRAL_DETAIL, WARM_SKIN,
+    composite_rgba, decode_rle2_rgba, rgba_to_png_bytes, skin_atlas,
+)
 
 TYPE_THUMBNAIL = 0x3C1AF1F2
 # Portrait-sized CAS thumbnails have separate groups for the two model frames.

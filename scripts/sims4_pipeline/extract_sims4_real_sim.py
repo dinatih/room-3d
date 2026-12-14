@@ -27,7 +27,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from build_sims4_clothing_index import package_priority, parse_casp_lod_tgis
 from sims4_formats import DBPFArchive, Sims4Rig, discover_sims4_dir, parse_rig
-from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
+from sims4_textures import apply_female_skin_atlas, composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
 
 TYPE_CASP = 0x034AEECB
 TYPE_GEOM = 0x015A1849
@@ -817,6 +817,7 @@ def export_custom_outfit_glb(
         body_tex = load_rle(head_rle_key)
         if body_tex is None:
             raise ValueError("Failed decoding yfHead base texture")
+        body_tex = apply_female_skin_atlas(body_tex, sims4_dir)
         head_geoms = load_geoms(head_geom_keys)
 
         is_nude = main_tok == "n"
@@ -939,8 +940,8 @@ def main() -> int:
                 return load_rle_rgba(tgi)
         raise ValueError("CASP has no RLE2 texture")
 
-    # Build combined skin + clothes atlas (1024x2048): head base -> shoes -> bottom -> top
-    body_tex = first_rle(head_tgis)
+    # Build combined skin + clothes atlas (1024x2048): clean female skin -> shoes -> bottom -> top
+    body_tex = apply_female_skin_atlas(first_rle(head_tgis), s4_dir)
     for part_tgis in (shoe_tgis, bot_tgis, top_tgis):
         body_tex = composite_rgba(body_tex, first_rle(part_tgis))
     hair_tex = first_rle(hair_tgis)

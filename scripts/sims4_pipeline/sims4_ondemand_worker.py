@@ -737,7 +737,7 @@ def main() -> int:
                         clothing_revision = revision
                 if outfit_spec.startswith('lara_'):
                     nbytes = export_lara_sim(rig, clothing_worker_index, outfit_spec.removeprefix('lara_'),
-                                             out_path, read_clothing_blob, lara_accessories)
+                                             out_path, read_clothing_blob, lara_accessories, sims4_dir=sims4_dir)
                 else:
                     nbytes = export_custom_outfit_glb(
                         sims4_dir, pkg_handles, clothing_worker_index, rig, outfit_spec, out_path,

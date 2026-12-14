@@ -11,6 +11,7 @@ from extract_sims4_real_sim import (
     rgba_to_png_bytes, write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, discover_sims4_dir, parse_rig
+from sims4_textures import apply_female_skin_atlas
 
 ROOT = Path(__file__).resolve().parents[2]
 PRESET = ROOT / 'src/features/sims4-comparison/sims4LaraPreset.json'
@@ -52,7 +53,7 @@ def read_accessories(install, rig):
     return meshes, *textures
 
 
-def export_lara_sim(rig, index, spec, out_path, read_blob, accessories):
+def export_lara_sim(rig, index, spec, out_path, read_blob, accessories, sims4_dir=None):
     morph_id, main, bottom, shoes, hair, use_glasses, use_gloves = spec.split('_')
     morph, rig_scale = MORPH_VARIANTS[morph_id]
     main_type, main_index = main[0], int(main[1:])
@@ -88,7 +89,11 @@ def export_lara_sim(rig, index, spec, out_path, read_blob, accessories):
                 geom = morph(geom, rig)
             primitives.append((name, geom, int(name == 'Hair')))
 
-    body = textures['Head']
+    if sims4_dir is None:
+        sims4_dir, _ = discover_sims4_dir()
+    if sims4_dir is None:
+        raise RuntimeError('Installation des Sims 4 introuvable')
+    body = apply_female_skin_atlas(textures['Head'], sims4_dir)
     for name, _ in reversed(outfit):
         body = composite_rgba(body, textures[name])
     images = [body, textures['Hair']]
@@ -124,7 +129,7 @@ def main():
     handles = {}
     try:
         export_lara_sim(rig, index, spec, path, partial(read_dbpf_blob, handles, install),
-                        partial(read_accessories, install, rig))
+                        partial(read_accessories, install, rig), sims4_dir=install)
     finally:
         for handle in handles.values():
             handle.close()

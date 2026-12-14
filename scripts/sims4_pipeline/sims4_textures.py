@@ -7,7 +7,9 @@ sims4_textures.py — Pure Python + NumPy decoders for The Sims 4 texture format
 
 from __future__ import annotations
 
+from functools import lru_cache
 import io
+from pathlib import Path
 import struct
 from typing import Optional, Tuple
 
@@ -217,3 +219,103 @@ def composite_rgba(base: np.ndarray, overlay: np.ndarray) -> np.ndarray:
     res[:, :, :3] = np.clip(out_rgb, 0, 255).astype(np.uint8)
     res[:, :, 3:4] = np.clip(out_a * 255.0, 0, 255).astype(np.uint8)
     return res
+
+
+# Base-game warm TONE 0x2F6A, plus male young-adult neutral and muscular overlays.
+WARM_SKIN = 0x9DAE380C85D28E27
+WARM_SKIN_SWATCH = np.array([154, 108, 90], dtype=np.float32) / 255
+NEUTRAL_DETAIL = 0x58F8275474E1AE00
+FIT_DETAIL = 0xF5A23C00099ADF1C
+# Base-game light-warm TONE 0x2F5A and female young-adult neutral/muscular overlays.
+FEMALE_SKIN = 0xF4350416521A932F
+FEMALE_NEUTRAL_DETAIL = 0x59093C1074E2C911
+FEMALE_FIT_DETAIL = 0x3A8BC2ABBFEA0DCF
+
+
+def skin_atlas(
+    base: np.ndarray,
+    tone: np.ndarray,
+    neutral: np.ndarray,
+    fit: Optional[np.ndarray] = None,
+    swatch: Optional[np.ndarray] = WARM_SKIN_SWATCH,
+    body_only: bool = False,
+    fit_opacity: float = 0.64,
+) -> np.ndarray:
+    """Replace the default head atlas's baked underwear with bare TONE skin and detail shading."""
+    # The skin swatch is linear. The GLB base color atlas is sRGB.
+    linear = tone[:, :, :3].astype(np.float32) / 255
+    color = np.where(linear <= .0031308, linear * 12.92, 1.055 * linear**(1/2.4) - .055)
+    torso_sample = color[color.shape[0]*3//5, color.shape[1]//5]
+    if swatch is None:
+        # Match the base head texture's clean torso tone, compensating for the .92 body shading factor.
+        swatch = base[base.shape[0]*5//8, base.shape[1]//8, :3].astype(np.float32) / (255 * .92)
+    color *= swatch / torso_sample
+    if fit is not None:
+        fit = fit.copy()
+        fit[:, :, 3] = fit[:, :, 3] * fit_opacity
+        details = composite_rgba(neutral, fit)
+    else:
+        details = neutral
+    brightness = np.mean(details[:, :, :3], axis=2, keepdims=True) / 255
+    weight = details[:, :, 3:4].astype(np.float32) / 255
+    # Keep the CAS face shading. The skin detail atlas supplies the body's shading,
+    # since the default head texture has underwear painted onto the upper thighs.
+    original = base[:, :, :3].astype(np.float32)
+    light = original @ np.array([.2126, .7152, .0722], dtype=np.float32)
+    face_shading = .60 + .32 * light[:, :, None] / 156
+    face_shading[light.shape[0]//2:] = .92
+    detail_shading = 1 + (brightness - .73) * .65 * weight
+    skin = color * face_shading * detail_shading
+    # The atlas reserves separate, untinted islands for eyes and the inside of the mouth.
+    skin_mask = tone[:, :, 3] != 0
+    height, width = skin_mask.shape
+    if body_only:
+        skin_mask[:height//2, :] = False
+    else:
+        skin_mask[:height//4, :] = False
+        skin_mask[height//4:int(height*.300), :int(width*.098)] = False
+        skin_mask[int(height*.307):int(height*.318), :int(width*.057)] = False
+        y0, y1 = height // 4, int(height * .305)
+        x0, x1 = int(width * .885), int(width * .943)
+        # The mouth interior island sits above-right of a diagonal seam; an axis-aligned box clips the back of the scalp.
+        v_mouth, u_mouth = np.ogrid[y0:y1, x0:x1]
+        skin_mask[y0:y1, x0:x1] &= (u_mouth / width - (4 / 3) * (v_mouth / height) < 0.510)
+    result = base.copy()
+    result[skin_mask, :3] = np.clip(skin[skin_mask] * 255, 0, 255).astype(np.uint8)
+    return result
+
+
+@lru_cache(maxsize=2)
+def _load_female_skin_textures(sims4_dir: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    from sims4_formats import DBPFArchive
+
+    targets = (FEMALE_SKIN, FEMALE_NEUTRAL_DETAIL, FEMALE_FIT_DETAIL)
+    found: dict[int, np.ndarray] = {}
+    for pkg in sorted((sims4_dir / "Data/Client").glob("ClientFullBuild*.package")):
+        with DBPFArchive(pkg) as archive:
+            for entry in archive.entries:
+                if entry.type_id == 0x3453CF95 and entry.instance_id in targets and entry.instance_id not in found:
+                    rgba = decode_rle2_rgba(archive.read_entry(entry))
+                    if rgba is None:
+                        raise ValueError(f"Texture RLE2 illisible : 0x{entry.instance_id:016x}")
+                    found[entry.instance_id] = rgba
+        if len(found) == len(targets):
+            break
+    missing = [f"0x{iid:016x}" for iid in targets if iid not in found]
+    if missing:
+        raise FileNotFoundError(f"Textures de peau féminines absentes de {sims4_dir} : {', '.join(missing)}")
+    return found[FEMALE_SKIN], found[FEMALE_NEUTRAL_DETAIL], found[FEMALE_FIT_DETAIL]
+
+
+def apply_female_skin_atlas(base: np.ndarray, sims4_dir: Path, fit_opacity: float = 0.0) -> np.ndarray:
+    """Apply the base-game female skin tone and anatomy shading over the body atlas."""
+    tone, neutral, fit = _load_female_skin_textures(Path(sims4_dir).resolve())
+    return skin_atlas(
+        base,
+        tone,
+        neutral,
+        fit if fit_opacity > 0 else None,
+        swatch=None,
+        body_only=True,
+        fit_opacity=fit_opacity,
+    )

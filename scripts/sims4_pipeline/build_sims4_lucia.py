@@ -29,6 +29,7 @@ from extract_sims4_real_sim import (
     write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, discover_sims4_dir
+from sims4_textures import apply_female_skin_atlas
 
 ROOT = SCRIPT_DIR.parent.parent
 PRESET = ROOT / 'src/features/sims4-comparison/sims4LuciaPreset.json'
@@ -76,7 +77,11 @@ def export_lucia_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int, 
                 raise ValueError(f'LOD0 introuvable : {name}')
             return [parse_geom_skinned(load_tgi(tgi), rig) for tgi in lods[0] if tgi[2] == TYPE_GEOM]
 
-        body_tex = load_rle('yfHead')
+        body_tex = apply_female_skin_atlas(
+            load_rle('yfHead'),
+            install,
+            fit_opacity=0.35 if morph_id == 'fit' else 0.0,
+        )
         for makeup_name in preset.get('makeup', []):
             body_tex = composite_rgba(body_tex, load_rle(makeup_name))
 

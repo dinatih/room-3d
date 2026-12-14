@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { statSync, type BigIntStats } from 'node:fs';
+import { readdirSync, statSync, type BigIntStats } from 'node:fs';
 import { access, mkdir, mkdtemp, open, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -50,8 +50,18 @@ class Sims4PythonWorker {
     this.catalogPath = path.join(publicDir, 'animations/sims4/catalog.json');
   }
 
+  private latestPipelineMtimeMs(): number {
+    const dir = path.dirname(this.scriptPath);
+    let latest = 0;
+    for (const name of readdirSync(dir)) {
+      if (!name.endsWith('.py')) continue;
+      latest = Math.max(latest, statSync(path.join(dir, name)).mtimeMs);
+    }
+    return latest;
+  }
+
   private ensureStarted(): Promise<void> {
-    const currentMtime = statSync(this.scriptPath).mtimeMs;
+    const currentMtime = this.latestPipelineMtimeMs();
     if (this.readyPromise && this.scriptMtimeMs === currentMtime) return this.readyPromise;
     if (this.readyPromise) this.dispose();
     this.scriptMtimeMs = currentMtime;
