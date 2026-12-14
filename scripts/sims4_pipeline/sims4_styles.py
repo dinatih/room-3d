@@ -378,7 +378,7 @@ class StyleCatalog:
             cupid_mat_idx = len(materials)
             materials.append(cupid_mat)
             primitives.append(('MarissaCupidPiercing', cupid_geom, cupid_mat_idx))
-        images[0] = rgba_to_png_bytes(body, max_dim=1024)
+        images[0] = rgba_to_png_bytes(body, max_dim=4096 if actor == 'marissa' else 1024)
         return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
 
     def texture_by_instance(self, instance):

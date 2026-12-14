@@ -147,7 +147,7 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
             rig,
             primitives,
             materials,
-            [rgba_to_png_bytes(img, max_dim=1024) for img in images],
+            [rgba_to_png_bytes(img, max_dim=4096 if i == 0 else 1024) for i, img in enumerate(images)],
             rig_scale=rig_scale,
         )
         return size, max_y

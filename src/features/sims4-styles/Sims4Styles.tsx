@@ -181,6 +181,7 @@ export function Sims4Styles() {
           const part = items.get(linkedItem);
           if (part) {
             const preset = data.presets[currentActor];
+            if (!preset) throw new Error(`Préréglage absent du catalogue pour ${currentActor}`);
             setFocused(part.id);
             setCategory(categoryEntries.find(([, group]) => part.slot in group.slots)?.[0] ?? 'all');
             setAllFrames(!part[ACTORS[currentActor].frame]);

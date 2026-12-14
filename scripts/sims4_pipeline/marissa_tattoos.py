@@ -18,10 +18,11 @@ ASSETS_DIR = ROOT / 'src/features/scene/assets'
 TATTOO_OVERLAY_PATH = SCRIPT_DIR / 'marissa_tattoos_uv.png'
 FONT_PATH = '/usr/share/fonts/noto/NotoSerif-ExtraBold.ttf'
 
-ATLAS_W = 1024
-ATLAS_H = 2048
-REF_W = 1024
-REF_H = 2048
+ATLAS_W = 2048
+ATLAS_H = 4096
+REF_W = 2048
+REF_H = 4096
+PX_PER_CM = 20.0
 LARA_HEIGHT_CM = 173.4
 
 
@@ -43,10 +44,10 @@ def _build_reference_canvas() -> np.ndarray:
     ink = (9, 10, 12, 248)
 
     def to_px(x_cm: float, y_cm: float) -> Tuple[float, float]:
-        return 512.0 + x_cm * 10.0, 2048.0 - y_cm * 10.0
+        return REF_W / 2.0 + x_cm * PX_PER_CM, REF_H - y_cm * PX_PER_CM
 
     def draw_text_lines(x_cm: float, y_cm: float, lines: list[str], size_cm: float) -> None:
-        font = ImageFont.truetype(FONT_PATH, max(8, int(round(size_cm * 10.0))))
+        font = ImageFont.truetype(FONT_PATH, max(12, int(round(size_cm * PX_PER_CM))))
         for i, line in enumerate(lines):
             px, py = to_px(x_cm, y_cm - i * size_cm * 1.2)
             draw.text((px, py), line, fill=ink, font=font, anchor='ms')
@@ -54,27 +55,27 @@ def _build_reference_canvas() -> np.ndarray:
     # Right thigh above knee band (x < 0 is anatomical right in Sims 4 & Three.js)
     draw_text_lines(-9.0, 83.0, ['Beauty', 'has', 'beauty', 'does'], 2.6)
     # Left shin
-    draw_text_lines(7.3, 35.0, ['Destroy what', 'destroy you'], 1.4)
+    draw_text_lines(8.5, 35.0, ['Destroy what', 'destroy you'], 1.3)
 
     # Diamond on lower abdomen
     diamond_pts = [(-3.0, 110.0), (0.0, 107.0), (3.0, 110.0), (1.7, 112.0), (-1.7, 112.0), (-3.0, 110.0)]
-    draw.line([to_px(x, y) for x, y in diamond_pts], fill=ink, width=3)
+    draw.line([to_px(x, y) for x, y in diamond_pts], fill=ink, width=6)
     diamond_inner = [(-3.0, 110.0), (3.0, 110.0), (0.0, 107.0), (-1.7, 112.0), (1.7, 112.0), (0.0, 107.0)]
-    draw.line([to_px(x, y) for x, y in diamond_inner], fill=ink, width=3)
+    draw.line([to_px(x, y) for x, y in diamond_inner], fill=ink, width=6)
 
     # Feathered wings beside diamond
     wings_img = _ink_from_greyscale_image(ASSETS_DIR / 'marissa-wings.png', alpha_scale=0.82, rgb=(30, 30, 30))
     wings_img = wings_img.crop((0, 0, wings_img.width, wings_img.height - 2))
     half = wings_img.width // 2
-    left_w = wings_img.crop((0, 0, half, wings_img.height)).resize((100, 100), Image.Resampling.LANCZOS)
-    right_w = wings_img.crop((half, 0, wings_img.width, wings_img.height)).resize((100, 100), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(left_w, (int(512 - 130), int(2048 - 1170)))
-    canvas.alpha_composite(right_w, (int(512 + 30), int(2048 - 1170)))
+    left_w = wings_img.crop((0, 0, half, wings_img.height)).resize((200, 200), Image.Resampling.LANCZOS)
+    right_w = wings_img.crop((half, 0, wings_img.width, wings_img.height)).resize((200, 200), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(left_w, (int(REF_W / 2 - 13 * PX_PER_CM), int(REF_H - 117 * PX_PER_CM)))
+    canvas.alpha_composite(right_w, (int(REF_W / 2 + 3 * PX_PER_CM), int(REF_H - 117 * PX_PER_CM)))
 
     # Skull and roses on left hip/abdomen
     skull_img = _ink_from_greyscale_image(ASSETS_DIR / 'marissa-skull-roses.png', alpha_scale=1.0, rgb=(9, 10, 12))
-    skull_img = skull_img.resize((130, 280), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(skull_img, (int(512 + 25), int(2048 - 890)))
+    skull_img = skull_img.resize((int(13 * PX_PER_CM), int(28 * PX_PER_CM)), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(skull_img, (int(REF_W / 2 + 2.5 * PX_PER_CM), int(REF_H - 89 * PX_PER_CM)))
 
     # Left foot anchor and rope
     for seg in (
@@ -82,9 +83,10 @@ def _build_reference_canvas() -> np.ndarray:
         [(9.0, 2.0), (12.0, 4.0), (12.0, 5.0)],
         [(7.2, 6.0), (10.8, 6.0)],
     ):
-        draw.line([to_px(x, y) for x, y in seg], fill=ink, width=4)
+        draw.line([to_px(x, y) for x, y in seg], fill=ink, width=8)
     cx, cy = to_px(9.0, 8.8)
-    draw.ellipse((cx - 7.5, cy - 7.5, cx + 7.5, cy + 7.5), outline=ink, width=4)
+    r_px = 0.75 * PX_PER_CM
+    draw.ellipse((cx - r_px, cy - r_px, cx + r_px, cy + r_px), outline=ink, width=8)
 
     return np.asarray(canvas)
 
@@ -139,11 +141,11 @@ def _rasterize_marissa_uv_overlay() -> np.ndarray:
 
     for geom in body_geoms:
         pos = geom.positions
+        norms = geom.normals
         uv = geom.uvs
         tris = geom.indices.reshape(-1, 3)
 
-        # In glTF/Sims 4, UV v=0 is top of image or bottom? Let's check extract_sims4_real_sim:
-        # Sims 4 GEOM UVs use v=0 at top (DirectX / PIL top-left convention).
+        # In glTF/Sims 4, UV v=0 is top of image (DirectX / PIL top-left convention).
         u_px = uv[:, 0] * (ATLAS_W - 1)
         v_px = uv[:, 1] * (ATLAS_H - 1)
 
@@ -176,6 +178,9 @@ def _rasterize_marissa_uv_overlay() -> np.ndarray:
             py = w0 * p0[1] + w1 * p1[1] + w2 * p2[1]
             pz = w0 * p0[2] + w1 * p1[2] + w2 * p2[2]
 
+            n0, n1, n2 = norms[i0], norms[i1], norms[i2]
+            ny = w0 * n0[1] + w1 * n1[1] + w2 * n2[1]
+
             h_cm = py * cm_scale
             x_cm = px * cm_scale
             z_cm = pz * cm_scale
@@ -191,7 +196,7 @@ def _rasterize_marissa_uv_overlay() -> np.ndarray:
             # Shin unwrapping (10..55 cm)
             shin_mask = (h_cm > 10.0) & (h_cm < 55.0)
             if np.any(shin_mask):
-                axis_x = np.where(px > 0, 7.3, -7.3)
+                axis_x = np.where(px > 0, 8.5, -8.5)
                 dx = x_cm - axis_x
                 rx = np.where(shin_mask, axis_x + np.arctan2(dx, z_cm) * np.hypot(dx, z_cm), rx)
 
@@ -209,8 +214,8 @@ def _rasterize_marissa_uv_overlay() -> np.ndarray:
 
             front_mask = inside & (rz > 0.0) & (np.abs(x_cm) < 20.0)
             if np.any(front_mask):
-                iu = np.clip(np.round(512.0 + rx * 10.0).astype(np.int32), 0, REF_W - 1)
-                iv = np.clip(np.round(2048.0 - h_cm * 10.0).astype(np.int32), 0, REF_H - 1)
+                iu = np.clip(np.round(REF_W / 2.0 + rx * PX_PER_CM).astype(np.int32), 0, REF_W - 1)
+                iv = np.clip(np.round(REF_H - h_cm * PX_PER_CM).astype(np.int32), 0, REF_H - 1)
                 sampled = ref_rgba[iv, iu]
                 a = np.where(front_mask, sampled[:, :, 3].astype(np.float32) / 255.0, 0.0)
                 ink_alpha = np.maximum(ink_alpha, a)
@@ -220,18 +225,17 @@ def _rasterize_marissa_uv_overlay() -> np.ndarray:
             band_mask = inside & (((x_cm < 0.0) & (h_cm > 61.0) & (h_cm < 65.0)) | ((h_cm > 9.0) & (h_cm < 10.0)))
             ink_alpha = np.where(band_mask, np.maximum(ink_alpha, 0.92), ink_alpha)
 
-            # Left forearm lion tattoo (anatomical left: px in [0.36, 0.54] m, front/top pz > -0.02)
-            arm_mask = inside & (px > 0.36) & (px < 0.54) & (pz > -0.02)
+            # Left forearm lion tattoo on the OUTER (dorsal/top, ny > -0.1) side of the forearm
+            arm_mask = inside & (px > 0.37) & (px < 0.52) & (ny > -0.1)
             if np.any(arm_mask):
-                # Map along forearm: u from elbow (0.37) to wrist (0.51), v across forearm thickness
+                # Map along forearm from elbow (0.38) to wrist (0.50), and across outer width (pz)
                 au = (px - 0.38) / 0.12
-                # Forearm center y slopes slightly from ~1.24 at elbow to ~1.13 at wrist
-                cy = 1.24 - (px - 0.37) * 0.72
-                av = 0.5 - (py - cy) / 0.075
+                av = 0.5 + (pz + 0.005) / 0.075
                 in_lion = arm_mask & (au >= 0.0) & (au < 1.0) & (av >= 0.0) & (av < 1.0)
                 if np.any(in_lion):
-                    lu = np.clip((au * (lw - 1)).astype(np.int32), 0, lw - 1)
-                    lv = np.clip((av * (lh - 1)).astype(np.int32), 0, lh - 1)
+                    # Rotate lion so head faces toward the shoulder (au=0)
+                    lu = np.clip((av * (lw - 1)).astype(np.int32), 0, lw - 1)
+                    lv = np.clip((au * (lh - 1)).astype(np.int32), 0, lh - 1)
                     ls = lion_rgba[lv, lu]
                     la = np.where(in_lion, ls[:, :, 3].astype(np.float32) / 255.0, 0.0)
                     ink_alpha = np.maximum(ink_alpha, la)
@@ -262,9 +266,16 @@ def get_marissa_tattoo_overlay() -> np.ndarray:
 
 
 def apply_marissa_tattoos(body_rgba: np.ndarray) -> np.ndarray:
-    """Composite Marissa's tattoos onto a Sims 4 female body atlas."""
+    """Composite Marissa's high-res tattoos onto a Sims 4 female body atlas."""
     from sims4_textures import composite_rgba
-    return composite_rgba(body_rgba, get_marissa_tattoo_overlay())
+    overlay = get_marissa_tattoo_overlay()
+    if body_rgba.shape[:2] != overlay.shape[:2]:
+        body_img = Image.fromarray(body_rgba, mode='RGBA').resize(
+            (overlay.shape[1], overlay.shape[0]),
+            Image.Resampling.BILINEAR,
+        )
+        body_rgba = np.asarray(body_img)
+    return composite_rgba(body_rgba, overlay)
 
 
 def make_cupid_piercing_geom(rig, center: Tuple[float, float, float] = (0.0, 1.6875, 0.1115), radius: float = 0.0022):
