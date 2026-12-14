@@ -21,79 +21,15 @@ ATLAS_H = 4096
 LARA_HEIGHT_CM = 173.4
 
 
-def _draw_delphina_flower_stamp(size: int = 512) -> np.ndarray:
-    """Draw Delphina's 9-petal pink bloom with green leaves on a transparent RGBA canvas."""
-    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    cx, cy = size * 0.48, size * 0.44
-    s = size / 512.0
-
-    # Green leaves descending onto upper chest
-    for lx, ly, ang in ((50, 142, -0.55), (97, 170, 0.5)):
-        pts = []
-        for t in np.linspace(0, 1, 20):
-            # Leaf silhouette
-            w = math.sin(t * math.pi) * 44 * s
-            h = t * 95 * s
-            for side in (-1, 1):
-                px = (side * w) * math.cos(ang) - h * math.sin(ang) + cx + lx * s
-                py = (side * w) * math.sin(ang) + h * math.cos(ang) + cy + ly * s
-                pts.append((px, py) if side == -1 else None)
-        left_pts = []
-        right_pts = []
-        for t in np.linspace(0, 1, 16):
-            w = math.sin(t * math.pi) * 42 * s
-            h = t * 95 * s
-            for side, lst in ((-1, left_pts), (1, right_pts)):
-                px = (side * w) * math.cos(ang) - h * math.sin(ang) + cx + lx * s
-                py = (side * w) * math.sin(ang) + h * math.cos(ang) + cy + ly * s
-                lst.append((px, py))
-        draw.polygon(left_pts + right_pts[::-1], fill=(65, 111, 81, 245), outline=(37, 27, 41, 255))
-
-    # 9 pink petals
-    for i in range(9):
-        ang = i * 2.0 * math.pi / 9.0 + 0.2
-        ca, sa = math.cos(ang), math.sin(ang)
-        left_p, right_p = [], []
-        for t in np.linspace(0.14, 1.0, 16):
-            w = math.sin((t - 0.1) * math.pi / 0.9) * 56 * s
-            y_loc = -t * 175 * s
-            for side, lst in ((-1, left_p), (1, right_p)):
-                x_loc = side * w
-                lst.append((cx + x_loc * ca - y_loc * sa, cy + x_loc * sa + y_loc * ca))
-        draw.polygon(left_p + right_p[::-1], fill=(225, 106, 148, 245), outline=(37, 27, 41, 255))
-
-    r_c = 44 * s
-    draw.ellipse((cx - r_c, cy - r_c, cx + r_c, cy + r_c), fill=(57, 35, 51, 255), outline=(37, 27, 41, 255))
-    for i in range(20):
-        a = i * 2.0 * math.pi / 20.0
-        px, py = cx + math.cos(a) * 30 * s, cy + math.sin(a) * 30 * s
-        draw.ellipse((px - 4 * s, py - 4 * s, px + 4 * s, py + 4 * s), fill=(233, 183, 92, 255))
-    r_in = 17 * s
-    draw.ellipse((cx - r_in, cy - r_in, cx + r_in, cy + r_in), fill=(187, 118, 67, 255))
-    return np.asarray(img)
-
-
-def _draw_delphina_floral_limb_stamp(size: int = 512) -> np.ndarray:
-    """Draw Delphina's dark floral vine & blossoms for right leg / right forearm."""
-    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    ink = (12, 14, 20, 242)
-    # Central curving stem
-    stem = [(size * 0.5 + math.sin(t * 4.5) * size * 0.08, t * size * 0.9 + size * 0.05) for t in np.linspace(0, 1, 24)]
-    draw.line(stem, fill=ink, width=max(3, size // 90))
-    for frac, r_frac in ((0.2, 0.13), (0.45, 0.16), (0.72, 0.14), (0.88, 0.10)):
-        idx = min(len(stem) - 1, int(frac * (len(stem) - 1)))
-        fx, fy = stem[idx]
-        r = size * r_frac
-        for p in range(6):
-            a = p * math.pi / 3.0
-            px = fx + math.cos(a) * r * 0.65
-            py = fy + math.sin(a) * r * 0.65
-            pr = r * 0.42
-            draw.ellipse((px - pr, py - pr, px + pr, py + pr), outline=ink, width=max(2, size // 120))
-        draw.ellipse((fx - r * 0.25, fy - r * 0.25, fx + r * 0.25, fy + r * 0.25), fill=ink)
-    return np.asarray(img)
+def _load_delphina_floral_image() -> np.ndarray:
+    """Load the botanical pink-and-green floral tattoo flash with white background keyed out."""
+    img = Image.open(ASSETS_DIR / 'delphina-floral-tattoo.png').convert('RGBA')
+    arr = np.asarray(img).copy()
+    # Softly key out near-white paper while preserving pink petals, green leaves, and black ink
+    min_ch = arr[:, :, :3].min(axis=2).astype(np.float32)
+    alpha = np.clip((248.0 - min_ch) / 28.0, 0.0, 1.0) * 245.0
+    arr[:, :, 3] = alpha.astype(np.uint8)
+    return arr
 
 
 def _cha_back_canvas() -> np.ndarray:
@@ -184,8 +120,7 @@ def _rasterize_character_overlay(style: str) -> np.ndarray:
             arc.__exit__(None, None, None)
 
     out = np.zeros((ATLAS_H, ATLAS_W, 4), dtype=np.uint8)
-    flower_rgba = _draw_delphina_flower_stamp() if style == 'delphina' else None
-    vine_rgba = _draw_delphina_floral_limb_stamp() if style == 'delphina' else None
+    delphina_rgba = _load_delphina_floral_image() if style == 'delphina' else None
     cha_rgba = _cha_back_canvas() if style == 'cha' else None
     sara_rgba = _sara_nape_stamp() if style == 'sara' else None
 
@@ -239,52 +174,37 @@ def _rasterize_character_overlay(style: str) -> np.ndarray:
             ink_rgb = np.zeros((*px.shape, 3), dtype=np.uint8)
 
             if style == 'delphina':
-                # 1. Right shoulder / upper chest pink flower (anatomical right: px < -0.04)
-                sh_mask = inside & (px < -0.04) & (px > -0.25) & (py > 1.24) & (py < 1.50) & (pz > -0.04)
-                if np.any(sh_mask):
-                    su = (px + 0.21) / 0.16
-                    sv = 1.0 - (py - 1.26) / 0.20
-                    in_fl = sh_mask & (su >= 0.0) & (su < 1.0) & (sv >= 0.0) & (sv < 1.0)
+                dh, dw = delphina_rgba.shape[:2]
+                # 1. Continuous floral sleeve from right upper chest (-0.01) across shoulder (-0.17) down right arm (-0.43)
+                arm_chest_mask = inside & (px < -0.01) & (px > -0.44) & (py > 1.18) & (py < 1.56) & (pz > np.where(px > -0.17, 0.01, -0.04))
+                if np.any(arm_chest_mask):
+                    # Centerline y flows across upper chest/collarbone (1.44) over shoulder (1.48), then down A-pose arm
+                    cy = np.where(px > -0.17, 1.44 + (-px - 0.01) * 0.25, 1.48 - (-px - 0.17) * 0.82)
+                    # Map diagonal floral image (top-left = chest, bottom-right = mid-arm)
+                    t_along = (-px - 0.01) / 0.41
+                    t_perp = (py - cy) / 0.16
+                    su = 0.12 + t_along * 0.76 - t_perp * 0.18
+                    sv = 0.12 + t_along * 0.76 + t_perp * 0.45
+                    in_fl = arm_chest_mask & (su >= 0.0) & (su < 1.0) & (sv >= 0.0) & (sv < 1.0)
                     if np.any(in_fl):
-                        fh, fw = flower_rgba.shape[:2]
-                        fu = np.clip((su * (fw - 1)).astype(np.int32), 0, fw - 1)
-                        fv = np.clip((sv * (fh - 1)).astype(np.int32), 0, fh - 1)
-                        fs = flower_rgba[fv, fu]
+                        fu = np.clip((su * (dw - 1)).astype(np.int32), 0, dw - 1)
+                        fv = np.clip((sv * (dh - 1)).astype(np.int32), 0, dh - 1)
+                        fs = delphina_rgba[fv, fu]
                         fa = np.where(in_fl, fs[:, :, 3].astype(np.float32) / 255.0, 0.0)
                         ink_alpha = np.maximum(ink_alpha, fa)
                         ink_rgb = np.where(fa[:, :, None] > 0.05, fs[:, :, :3], ink_rgb)
 
-                # 2. Right thigh floral vine
-                leg_mask = inside & (px < -0.02) & (py > 0.45) & (py < 0.90) & (pz > -0.01)
+                # 2. Right thigh floral branch
+                leg_mask = inside & (px < -0.02) & (py > 0.46) & (py < 0.90) & (pz > -0.01)
                 if np.any(leg_mask):
-                    vu = (px + 0.15) / 0.12
-                    vv = 1.0 - (py - 0.50) / 0.36
+                    vu = (px + 0.16) / 0.14
+                    vv = 1.0 - (py - 0.48) / 0.38
                     in_v = leg_mask & (vu >= 0.0) & (vu < 1.0) & (vv >= 0.0) & (vv < 1.0)
                     if np.any(in_v):
-                        vh, vw = vine_rgba.shape[:2]
-                        su = np.clip((vu * (vw - 1)).astype(np.int32), 0, vw - 1)
-                        sv = np.clip((vv * (vh - 1)).astype(np.int32), 0, vh - 1)
-                        vs = vine_rgba[sv, su]
+                        su = np.clip((vu * (dw - 1)).astype(np.int32), 0, dw - 1)
+                        sv = np.clip((vv * (dh - 1)).astype(np.int32), 0, dh - 1)
+                        vs = delphina_rgba[sv, su]
                         va = np.where(in_v, vs[:, :, 3].astype(np.float32) / 255.0, 0.0)
-                        ink_alpha = np.maximum(ink_alpha, va)
-                        ink_rgb = np.where(va[:, :, None] > 0.05, vs[:, :, :3], ink_rgb)
-
-                # 3. Right forearm floral vine (outer side)
-                arm_mask = inside & (r_arm_fit is not None) & (px < -0.37) & (px > -0.52)
-                if r_arm_fit is not None and np.any(arm_mask):
-                    my, by, mz, bz = r_arm_fit
-                    dy = py - (my * px + by)
-                    dz = pz - (mz * px + bz)
-                    angle = np.arctan2(dz, dy)
-                    au = (-px - 0.38) / 0.12
-                    av = 0.5 + angle / 2.2
-                    in_a = arm_mask & (dy > -0.01) & (au >= 0.0) & (au < 1.0) & (av >= 0.0) & (av < 1.0)
-                    if np.any(in_a):
-                        vh, vw = vine_rgba.shape[:2]
-                        su = np.clip((av * (vw - 1)).astype(np.int32), 0, vw - 1)
-                        sv = np.clip((au * (vh - 1)).astype(np.int32), 0, vh - 1)
-                        vs = vine_rgba[sv, su]
-                        va = np.where(in_a, vs[:, :, 3].astype(np.float32) / 255.0, 0.0)
                         ink_alpha = np.maximum(ink_alpha, va)
                         ink_rgb = np.where(va[:, :, None] > 0.05, vs[:, :, :3], ink_rgb)
 
@@ -300,11 +220,11 @@ def _rasterize_character_overlay(style: str) -> np.ndarray:
                     ink_rgb = np.where(ca[:, :, None] > 0.05, cs[:, :, :3], ink_rgb)
 
             elif style == 'sara':
-                nape_mask = inside & (pz < -0.02) & (np.abs(px) < 0.07) & (py > 1.38) & (py < 1.54)
+                nape_mask = inside & (pz < 0.005) & (np.abs(px) < 0.065) & (py > 1.50) & (py < 1.64)
                 if np.any(nape_mask):
                     sh, sw = sara_rgba.shape[:2]
-                    su = (px + 0.065) / 0.13
-                    sv = 1.0 - (py - 1.39) / 0.13
+                    su = (px + 0.055) / 0.11
+                    sv = 1.0 - (py - 1.51) / 0.12
                     in_s = nape_mask & (su >= 0.0) & (su < 1.0) & (sv >= 0.0) & (sv < 1.0)
                     if np.any(in_s):
                         iu = np.clip((su * (sw - 1)).astype(np.int32), 0, sw - 1)

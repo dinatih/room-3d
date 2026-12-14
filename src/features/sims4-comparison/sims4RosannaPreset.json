@@ -1,12 +1,15 @@
 {
   "morph": "fit",
+  "heightCm": 169.0,
   "top": "yfTop_TankTightTucked_SolidWhite",
   "topTint": [255, 34, 34],
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
-  "shoes": "yfShoes_KneeCombatGoth_Black",
-  "hair": "yfHair_SDX003BraidSingle_DarkBrown",
+  "shoes": "yfShoes_SDX037Sneaker_SolidBlack",
+  "hair": "yfHair_EP20DoubleDutchBraid_LightBrown",
   "accessories": [
-    "yuAcc_GlassesAviators_goldYellow"
+    "yfAcc_NoseLeftENG34Stud_Gold",
+    "yfAcc_WristLeftBangleJeweled_SolidGoldRed",
+    "yfAcc_EarHoopMid_gold"
   ],
   "makeup": [
     "yfMakeupEyeColor_Brown",

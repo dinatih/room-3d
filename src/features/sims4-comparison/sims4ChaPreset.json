@@ -1,11 +1,11 @@
 {
   "morph": "fit",
+  "heightCm": 165.0,
   "tattoos": "cha",
-  "top": "yfTop_TankTightTucked_SolidBlue",
-  "bottom": "yfBottom_ShortsFrayStuds_AcidWashwhite",
-  "bottomTint": [230, 20, 20],
-  "shoes": "yfShoes_KneeCombatGoth_Black",
-  "hair": "yfHair_SDX003BraidSingle_DirtyBlonde",
+  "top": "yfTop_EF02ShirtTeeVSSValentine_black",
+  "bottom": "yfBottom_PantsBootcut_JeansBlack",
+  "shoes": "yfShoes_SDX037Sneaker_SolidBlack",
+  "hair": "yfHair_EP05OmbreLongWavy_NeutralBlonde",
   "accessories": [],
   "makeup": [
     "yfMakeupEyeColor_Green",

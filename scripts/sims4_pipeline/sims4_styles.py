@@ -348,6 +348,14 @@ class StyleCatalog:
         for part in sorted(parts, key=lambda value: value.layer):
             slot = part.body_type
             texture = self.part_texture(part)
+            if texture is not None:
+                from build_sims4_characters import tint_rgba
+                if slot == TOP and 'topTint' in preset and part.name.lower() == preset.get('top', '').lower():
+                    texture = tint_rgba(texture, preset['topTint'])
+                elif slot == BOTTOM and 'bottomTint' in preset and part.name.lower() == preset.get('bottom', '').lower():
+                    texture = tint_rgba(texture, preset['bottomTint'])
+                elif part.name in preset.get('accessoryTints', {}):
+                    texture = tint_rgba(texture, preset['accessoryTints'][part.name])
             if male and part.name == preset['beard']:
                 # The original dinatih bakes his stubble onto the reshaped face.
                 body = composite_rgba(body, texture)
