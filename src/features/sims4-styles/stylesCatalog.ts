@@ -9,7 +9,6 @@ export const API = '/api/sims4-styles';
 export const ACTORS = {
   dinatih: { name: 'dinatih', path: '/models/dinatih.glb', frame: 'male', scale: 100 },
   standard: { name: 'Sims standard', path: SIMS4_REAL_SIM_GLB_PATH, frame: 'female', scale: 100 },
-  lucia: { name: 'Lucia Sims', path: SIMS4_LUCIA_GLB_PATH, frame: 'female', scale: SIMS4_LUCIA_SCALE },
   marissa: { name: 'Marissa Sims', path: SIMS4_MARISSA_GLB_PATH, frame: 'female', scale: SIMS4_MARISSA_SCALE },
   rosanna: { name: 'Rosanna Sims', path: SIMS4_EXTRA_PRESETS.rosanna.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.rosanna.scale },
   delphina: { name: 'Delphina Sims', path: SIMS4_EXTRA_PRESETS.delphina.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.delphina.scale },
@@ -17,6 +16,7 @@ export const ACTORS = {
   sabira: { name: 'Sabira Sims', path: SIMS4_EXTRA_PRESETS.sabira.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.sabira.scale },
   sara: { name: 'Sara Sims', path: SIMS4_EXTRA_PRESETS.sara.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.sara.scale },
   helena: { name: 'Helena Sims', path: SIMS4_EXTRA_PRESETS.helena.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.helena.scale },
+  lucia: { name: 'Lucia Sims', path: SIMS4_LUCIA_GLB_PATH, frame: 'female', scale: SIMS4_LUCIA_SCALE },
   inyeong: { name: 'Inyeong Sims', path: SIMS4_EXTRA_PRESETS.inyeong.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.inyeong.scale },
   curvy: { name: 'Bertha', path: null, frame: 'female', scale: 100 },
 } as const;

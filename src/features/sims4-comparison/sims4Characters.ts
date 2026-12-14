@@ -36,7 +36,7 @@ export const SIMS4_EXTRA_PRESETS = {
     glbPath: '/models/sims4_sabira.glb',
     height: 165.0,
     scale: 100 * 165.0 / 188.23,
-    details: 'teint caramel · tatouage fleur avant-bras · tenue sport jaune/noir',
+    details: 'tatouage fleur avant-bras · tenue sport jaune/noir',
     spawnZone: 'kitchen',
   },
   sara: {
@@ -63,7 +63,7 @@ export const SIMS4_EXTRA_PRESETS = {
     glbPath: '/models/sims4_inyeong.glb',
     height: 165.0,
     scale: 100 * 165.0 / 187.51,
-    details: 'coréenne · teint caramel · fit · legging · tongs · lunettes noires',
+    details: 'coréenne · fit · legging · tongs · lunettes noires',
     spawnZone: 'living',
   },
 } as const;

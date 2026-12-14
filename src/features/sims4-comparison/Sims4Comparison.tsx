@@ -1838,8 +1838,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
             {renderRealVariant(SIMS4_REAL_VARIANTS[0])}
 
-            {renderRealVariant('lara')}
-            {renderRealVariant('lucia')}
             {renderRealVariant('marissa')}
             {renderRealVariant('rosanna')}
             {renderRealVariant('delphina')}
@@ -1847,6 +1845,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {renderRealVariant('sabira')}
             {renderRealVariant('sara')}
             {renderRealVariant('helena')}
+            {renderRealVariant('lara')}
+            {renderRealVariant('lucia')}
             {renderRealVariant('inyeong')}
             {renderRealVariant('mannequin')}
             {showExtraCards && SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
