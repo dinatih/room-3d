@@ -502,6 +502,72 @@ def recompute_smooth_normals(positions: np.ndarray, indices: np.ndarray, fallbac
     return out
 
 
+def weld_body_normals(
+    primitives: Sequence[Tuple[str, GeomMesh, int]],
+    head_name: str = "Head",
+) -> List[Tuple[str, GeomMesh, int]]:
+    """Recompute smooth vertex normals welded across all body primitives so waist and limb cuts stay seamless."""
+    def pos_keys(positions: np.ndarray) -> List[Tuple[int, int, int]]:
+        coords = np.rint(positions * 10000.0).astype(np.int64)
+        return [tuple(row) for row in coords.tolist()]
+
+    head_normals: Dict[Tuple[int, int, int], np.ndarray] = {}
+    raw_norms: Dict[int, List[Tuple[int, int, int]]] = {}
+    acc_by_pos: Dict[Tuple[int, int, int], np.ndarray] = {}
+
+    for idx, (pname, geom, mat_idx) in enumerate(primitives):
+        if mat_idx != 0:
+            continue
+        keys = pos_keys(geom.positions)
+        if pname == head_name:
+            for key, normal in zip(keys, geom.normals):
+                head_normals.setdefault(key, normal)
+            continue
+        tris = geom.indices.reshape(-1, 3)
+        v0 = geom.positions[tris[:, 0]]
+        v1 = geom.positions[tris[:, 1]]
+        v2 = geom.positions[tris[:, 2]]
+        fn = np.cross(v1 - v0, v2 - v0)
+        vn = np.zeros_like(geom.positions, dtype=np.float64)
+        np.add.at(vn, tris[:, 0], fn)
+        np.add.at(vn, tris[:, 1], fn)
+        np.add.at(vn, tris[:, 2], fn)
+        raw_norms[idx] = keys
+        for i, key in enumerate(keys):
+            if key in acc_by_pos:
+                acc_by_pos[key] += vn[i]
+            else:
+                acc_by_pos[key] = vn[i].copy()
+
+    welded_primitives: List[Tuple[str, GeomMesh, int]] = []
+    for idx, (pname, geom, mat_idx) in enumerate(primitives):
+        if idx not in raw_norms:
+            welded_primitives.append((pname, geom, mat_idx))
+            continue
+        keys = raw_norms[idx]
+        welded = np.empty_like(geom.normals, dtype=np.float32)
+        for i, key in enumerate(keys):
+            if key in head_normals:
+                welded[i] = head_normals[key]
+            else:
+                vec = acc_by_pos[key]
+                norm = float(np.linalg.norm(vec))
+                welded[i] = (vec / norm).astype(np.float32) if norm > 1e-10 else geom.normals[i]
+        welded_primitives.append((
+            pname,
+            GeomMesh(
+                positions=geom.positions,
+                normals=welded,
+                uvs=geom.uvs,
+                joints=geom.joints,
+                weights=geom.weights,
+                indices=geom.indices,
+            ),
+            mat_idx,
+        ))
+    return welded_primitives
+
+
 def _compute_body_masks(geom: GeomMesh, rig: Sims4Rig) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Compute smooth anatomical masks: torso_mask (excluding arms/hands & feet), arm_mid_mask (excluding fingers/wrists), neck_taper."""
     pos = geom.positions
@@ -879,14 +945,13 @@ def export_custom_outfit_glb(
         _LAST_OUTFIT_BASE = (worker_index, base_key, base_primitives, images_png)
 
     morph_fn, rig_scale = MORPH_VARIANTS[morph_id]
-    primitives = (
-        base_primitives
-        if morph_fn is None
-        else [
+    if morph_fn is None:
+        primitives = base_primitives
+    else:
+        primitives = weld_body_normals([
             (pname, geom if pname in ("Head", "Hair") else morph_fn(geom, rig), midx)
             for pname, geom, midx in base_primitives
-        ]
-    )
+        ])
 
     return write_real_sim_glb(out_path, rig, primitives, DEFAULT_MATERIALS_SPEC, images_png, rig_scale=rig_scale)
 
@@ -1021,10 +1086,10 @@ def main() -> int:
         ("petite", morph_petite_adult, 0.835),
     ]
     for suffix, morph_fn, rig_scale in variants:
-        morphed_primitives: List[Tuple[str, GeomMesh, int]] = [
+        morphed_primitives = weld_body_normals([
             (pname, geom if pname in ("Head", "Hair") else morph_fn(geom, rig), midx)
             for pname, geom, midx in primitives
-        ]
+        ])
         out_var = Path(f"public/models/sims4_real_sim_{suffix}.glb")
         total_var = write_real_sim_glb(out_var, rig, morphed_primitives, materials_spec, images_png, rig_scale=rig_scale)
         print(f"Exported {out_var} ({total_var / 1024:.1f} KiB, {len(morphed_primitives)} primitives, {len(rig.bones)} bones, scale={rig_scale})")

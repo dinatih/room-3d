@@ -26,6 +26,7 @@ from extract_sims4_real_sim import (
     read_casp_tgis,
     read_from,
     rgba_to_png_bytes,
+    weld_body_normals,
     write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, discover_sims4_dir
@@ -104,6 +105,8 @@ def export_lucia_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int, 
         for label, meshes in (('Top', top_geoms), ('Bottom', bottom_geoms), ('Shoes', shoes_geoms)):
             for geom in meshes:
                 primitives.append((label, morph_fn(geom, rig) if morph_fn else geom, 0))
+        if morph_fn is not None:
+            primitives = weld_body_normals(primitives)
         for geom in hair_geoms:
             primitives.append(('Hair', geom, 1))
 

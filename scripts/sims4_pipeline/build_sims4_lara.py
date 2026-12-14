@@ -8,7 +8,7 @@ from build_sims4_clothing_index import parse_casp_lod_tgis
 from extract_sims4_real_sim import (
     AURIG_INSTANCE, DEFAULT_MATERIALS_SPEC, MORPH_VARIANTS, TYPE_GEOM, TYPE_RIG, TYPE_RLE2,
     composite_rgba, decode_rle2_rgba, find_casps, parse_geom_skinned, read_casp_tgis, read_from,
-    rgba_to_png_bytes, write_real_sim_glb,
+    rgba_to_png_bytes, weld_body_normals, write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, discover_sims4_dir, parse_rig
 from sims4_textures import apply_female_skin_atlas
@@ -88,6 +88,8 @@ def export_lara_sim(rig, index, spec, out_path, read_blob, accessories, sims4_di
             if morph is not None and name not in ('Head', 'Hair'):
                 geom = morph(geom, rig)
             primitives.append((name, geom, int(name == 'Hair')))
+    if morph is not None:
+        primitives = weld_body_normals(primitives)
 
     if sims4_dir is None:
         sims4_dir, _ = discover_sims4_dir()

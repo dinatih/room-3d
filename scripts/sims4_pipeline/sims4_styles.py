@@ -13,7 +13,7 @@ from build_dinatih import shape_body, shape_face
 from build_sims4_clothing_index import package_priority, read_casp_tgis
 from extract_sims4_real_sim import (
     DEFAULT_MATERIALS_SPEC, MORPH_VARIANTS, STANDARD_CAS_PARTS, TYPE_CASP, TYPE_GEOM, TYPE_RLE2,
-    parse_geom_skinned, write_real_sim_glb,
+    parse_geom_skinned, weld_body_normals, write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, DBPFEntry
 from sims4_textures import (
@@ -362,6 +362,8 @@ class StyleCatalog:
             # Keep dinatih's preset stature irrespective of the selected hairstyle or hat.
             height = max(mesh.positions[:, 1].max() for mesh in self.meshes(head, rig))
             scale = preset['heightCm'] / (100 * float(height))
+        elif body_morph:
+            primitives = weld_body_normals(primitives, head_name=head.name)
         images[0] = rgba_to_png_bytes(body, max_dim=1024)
         return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
 
