@@ -52,7 +52,7 @@
   color: var(--muted);
 }
 
-.style-actor-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.style-actor-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .style-actor,
 .style-category,
@@ -252,6 +252,7 @@
 }
 
 @media (max-width: 480px) {
+  .style-actor-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .style-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .style-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .style-filter-row .input-group { grid-column: 1 / -1; }

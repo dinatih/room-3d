@@ -168,9 +168,9 @@ export function Sims4Styles() {
   const equipped = selectedIds?.map(id => byId.get(id)!) ?? [];
   const activeIds = new Set(selectedIds);
   const profile = ACTORS[actor];
-  const modelPath = looks[actor]
-    ? `${API}/preview/${[actor, ...[...looks[actor]].sort()].join('~')}.glb`
-    : profile.path;
+  const modelPath = profile.path && !looks[actor]
+    ? profile.path
+    : selectedIds && `${API}/preview/${[actor, ...[...selectedIds].sort()].join('~')}.glb`;
 
   const frameParts = useMemo(() => (catalog?.items ?? []).filter(part =>
     allFrames || part[profile.frame]
@@ -263,6 +263,7 @@ export function Sims4Styles() {
               <div className="style-actor-buttons d-grid gap-2" role="group" aria-label="Personnage">
                 {actorEntries.map(([id, character]) => (
                   <button type="button" key={id} className="btn btn-sm style-actor"
+                    disabled={!character.path && !catalog}
                     aria-pressed={actor === id} onClick={() => {
                       setActor(id);
                       setFocused(undefined);
@@ -276,7 +277,7 @@ export function Sims4Styles() {
               </div>
             </div>
 
-            <StylePreview name={profile.name} path={modelPath} scale={profile.scale} />
+            {modelPath && <StylePreview name={profile.name} path={modelPath} scale={profile.scale} />}
 
             <section className="style-look p-3" aria-labelledby="style-look-title">
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">

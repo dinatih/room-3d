@@ -66,12 +66,19 @@ async function main() {
       assert.equal(await page.$eval('.style-view-button[aria-pressed="true"]', button => button.textContent), view);
     }
 
-    for (const actor of ['dinatih', 'Sims standard', 'Lucia Sims']) {
+    for (const actor of ['dinatih', 'Sims standard', 'Curvy Max', 'Lucia Sims']) {
       const button = await page.evaluateHandle(name => [...document.querySelectorAll('.style-actor')]
         .find(element => element.textContent.trim() === name), actor);
       await button.asElement().click();
       await button.dispose();
       await waitForSim(page, actor);
+      if (actor === 'Curvy Max') {
+        const equipped = await page.$$eval('.style-look-part .font-monospace', items => items.map(item => item.textContent));
+        assert.deepEqual(equipped, [
+          'yfTop_BraSports_Black', 'yfBottom_ShortShorts_Black',
+          'yfShoes_CrossTrainersAthletic_White', 'yfHair_PonyTailTight_Red',
+        ]);
+      }
       assert.equal(await originalCanvas.evaluate((canvas, selector) => canvas === document.querySelector(selector),
         canvasSelector), true, 'Les Sims doivent partager le même contexte de rendu');
     }
@@ -84,7 +91,7 @@ async function main() {
     await contextLoss.evaluate(extension => extension.restoreContext());
     await waitForSim(page, 'Lucia Sims');
     assert.equal(await page.$('#style-preview [role="alert"]'), null);
-    console.log('Les trois Sims sont visibles après essayage, changement de personnage et restauration du contexte.');
+    console.log('Les quatre Sims sont visibles après essayage, changement de personnage et restauration du contexte.');
   } finally {
     await browser.close();
   }

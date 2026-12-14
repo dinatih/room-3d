@@ -8,6 +8,7 @@ export const ACTORS = {
   dinatih: { name: 'dinatih', path: '/models/dinatih.glb', frame: 'male', scale: 100 },
   standard: { name: 'Sims standard', path: SIMS4_REAL_SIM_GLB_PATH, frame: 'female', scale: 100 },
   lucia: { name: 'Lucia Sims', path: SIMS4_LUCIA_GLB_PATH, frame: 'female', scale: SIMS4_LUCIA_SCALE },
+  curvy: { name: 'Curvy Max', path: null, frame: 'female', scale: 100 },
 } as const;
 
 export type Actor = keyof typeof ACTORS;

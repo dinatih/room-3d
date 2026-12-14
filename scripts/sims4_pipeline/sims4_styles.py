@@ -253,6 +253,14 @@ class StyleCatalog:
         dinatih = json.loads((PRESETS / 'sims4DinatihPreset.json').read_text())
         return {
             'standard': {**STANDARD_CAS_PARTS, 'morph': 'standard'},
+            'curvy': {
+                'head': STANDARD_CAS_PARTS['head'],
+                'morph': 'curvy',
+                'top': 'yfTop_BraSports_Black',
+                'bottom': 'yfBottom_ShortShorts_Black',
+                'shoes': 'yfShoes_CrossTrainersAthletic_White',
+                'hair': 'yfHair_PonyTailTight_Red',
+            },
             'lucia': {**lucia, 'head': 'yfHead'},
             'dinatih': dinatih,
         }

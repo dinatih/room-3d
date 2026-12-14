@@ -25,7 +25,7 @@ const OUTFIT_CACHE_PATH_RE = /^outfits\/(\d+-\d+)\/(outfit_[^/]+\.glb)$/;
 const STALE_OUTFIT = 'Le catalogue de vêtements a changé. Rechargez la page.';
 const STYLE_PART_KEY = '034aeecb:[0-9a-f]{8}:[0-9a-f]{16}';
 const STYLE_THUMBNAIL_RE = new RegExp(`^/thumbnail/((?:male|female)/${STYLE_PART_KEY})$`);
-const STYLE_PREVIEW_RE = new RegExp(`^/preview/((?:standard|lucia|dinatih)(?:~${STYLE_PART_KEY})+)\\.glb$`);
+const STYLE_PREVIEW_RE = new RegExp(`^/preview/((?:standard|lucia|dinatih|curvy)(?:~${STYLE_PART_KEY})+)\\.glb$`);
 const clothingRevision = ({ ino, mtimeNs }: BigIntStats) => `${ino}-${mtimeNs}`;
 
 type StyleMode = 'style-catalog' | 'style-thumbnail' | 'style-preview';
