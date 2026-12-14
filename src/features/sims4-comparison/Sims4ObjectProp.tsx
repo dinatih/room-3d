@@ -3,119 +3,160 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
-import { getSims4CacheObjectUrl, getSims4ObjectAnimUrl } from './sims4Types';
+import { resolveTargetBoneName, resolveTargetFingerBoneName } from '../scene/retargeting/boneResolver';
+import { palmFrame } from '../scene/retargeting/fingerRestFrames';
+import {
+  getSims4CacheObjectUrl,
+  getSims4ObjectAnimUrl,
+  type Sims4PropAttachBone,
+  type Sims4PropAttachment,
+} from './sims4Types';
 
-type PropAttachMode = 'world' | 'guitar' | 'violin' | 'dual_hands' | 'single_hand' | 'follow_root';
+type PropAttachMode = 'world' | 'attached' | 'follow_root';
 
 const PROP_MODES: Record<string, PropAttachMode> = {
-  guitar: 'guitar',
-  violin: 'violin',
-  archery: 'single_hand',
+  guitar: 'attached',
+  violin: 'attached',
+  archery: 'attached',
   bicycle: 'follow_root',
-  book: 'dual_hands',
-  bookthin: 'dual_hands',
-  homework: 'dual_hands',
-  magazine: 'dual_hands',
-  sketchpad: 'dual_hands',
-  tablet: 'dual_hands',
-  pizzabox: 'dual_hands',
-  bowl: 'dual_hands',
-  mixingbowl: 'dual_hands',
-  plate: 'single_hand',
-  dirtydish: 'single_hand',
-  dirtydishes: 'single_hand',
-  phone: 'single_hand',
-  drinkstemmed: 'single_hand',
-  drinktumbler: 'single_hand',
-  drinksippycup: 'single_hand',
-  bottle: 'single_hand',
-  potion: 'single_hand',
-  potions: 'single_hand',
-  babybottle: 'single_hand',
-  handfan: 'single_hand',
-  shaker: 'single_hand',
-  egg: 'single_hand',
-  jar: 'single_hand',
-  voodoodoll: 'single_hand',
-  futurecube: 'single_hand',
-  clayblob: 'single_hand',
-  broom: 'single_hand',
-  scythe: 'single_hand',
+  book: 'attached',
+  bookthin: 'attached',
+  homework: 'attached',
+  magazine: 'attached',
+  sketchpad: 'attached',
+  tablet: 'attached',
+  pizzabox: 'attached',
+  bowl: 'attached',
+  mixingbowl: 'attached',
+  plate: 'attached',
+  dirtydish: 'attached',
+  dirtydishes: 'attached',
+  phone: 'attached',
+  drinkstemmed: 'attached',
+  drinktumbler: 'attached',
+  drinksippycup: 'attached',
+  bottle: 'attached',
+  potion: 'attached',
+  potions: 'attached',
+  babybottle: 'attached',
+  handfan: 'attached',
+  shaker: 'attached',
+  egg: 'attached',
+  jar: 'attached',
+  voodoodoll: 'attached',
+  futurecube: 'attached',
+  clayblob: 'attached',
+  broom: 'attached',
+  scythe: 'attached',
 };
+
+const LEFT_DEFAULT_CATEGORIES = new Set(['guitar', 'violin', 'archery', 'dirtydishes']);
+
+interface HandLandmarkBones {
+  hand: THREE.Object3D | null;
+  index1: THREE.Object3D | null;
+  middle1: THREE.Object3D | null;
+  pinky1: THREE.Object3D | null;
+}
 
 interface ResolvedRigBones {
   root: THREE.Object3D;
   head: THREE.Object3D | null;
-  spine: THREE.Object3D | null;
   spineUpper: THREE.Object3D | null;
   lArm: THREE.Object3D | null;
   rArm: THREE.Object3D | null;
-  lHand: THREE.Object3D | null;
-  rHand: THREE.Object3D | null;
   pelvis: THREE.Object3D | null;
+  rStigmata: THREE.Object3D | null;
+  lStigmata: THREE.Object3D | null;
+  rProp: THREE.Object3D | null;
+  lProp: THREE.Object3D | null;
+  R: HandLandmarkBones;
+  L: HandLandmarkBones;
 }
 
-const BONE_ALIASES = {
-  head: ['b__Head__', 'mixamorigHead'],
-  spine: ['b__Spine1__', 'mixamorigSpine1', 'b__Spine0__', 'mixamorigSpine'],
-  spineUpper: ['b__Spine2__', 'mixamorigSpine2', 'b__Spine1__'],
-  lArm: ['b__L_UpperArm__', 'mixamorigLeftArm'],
-  rArm: ['b__R_UpperArm__', 'mixamorigRightArm'],
-  lHand: ['b__L_Hand__', 'mixamorigLeftHand'],
-  rHand: ['b__R_Hand__', 'mixamorigRightHand'],
-  pelvis: ['b__ROOT_bind__', 'b__Pelvis__', 'mixamorigHips'],
-} as const;
-
-function findFirstMatch(root: THREE.Object3D, names: readonly string[]): THREE.Object3D | null {
-  for (const name of names) {
-    const obj = root.getObjectByName(name);
-    if (obj) return obj;
+function findBone(root: THREE.Object3D, baseName: string, exactName?: string): THREE.Object3D | null {
+  if (exactName) {
+    const exact = root.getObjectByName(exactName);
+    if (exact) return exact;
   }
-  return null;
+  const resolved = resolveTargetBoneName(root, baseName);
+  return resolved ? root.getObjectByName(resolved) ?? null : null;
+}
+
+function findFingerBone(root: THREE.Object3D, side: 'Left' | 'Right', type: string, exactName: string): THREE.Object3D | null {
+  const exact = root.getObjectByName(exactName);
+  if (exact) return exact;
+  const resolved = resolveTargetFingerBoneName(root, side, type, '1');
+  return resolved ? root.getObjectByName(resolved) ?? null : null;
 }
 
 function resolveCharacterBones(sceneRoot: THREE.Object3D): ResolvedRigBones | null {
   for (const child of sceneRoot.children) {
-    const lHand = findFirstMatch(child, BONE_ALIASES.lHand);
-    const rHand = findFirstMatch(child, BONE_ALIASES.rHand);
-    const pelvis = findFirstMatch(child, BONE_ALIASES.pelvis);
+    const lHand = findBone(child, 'LeftHand', 'b__L_Hand__');
+    const rHand = findBone(child, 'RightHand', 'b__R_Hand__');
+    const pelvis = findBone(child, 'Hips', 'b__ROOT_bind__');
     if (lHand || rHand || pelvis) {
       return {
         root: child,
-        head: findFirstMatch(child, BONE_ALIASES.head),
-        spine: findFirstMatch(child, BONE_ALIASES.spine),
-        spineUpper: findFirstMatch(child, BONE_ALIASES.spineUpper),
-        lArm: findFirstMatch(child, BONE_ALIASES.lArm),
-        rArm: findFirstMatch(child, BONE_ALIASES.rArm),
-        lHand,
-        rHand,
+        head: findBone(child, 'Head', 'b__Head__'),
+        spineUpper: findBone(child, 'Spine2', 'b__Spine2__') ?? findBone(child, 'Spine1', 'b__Spine1__'),
+        lArm: findBone(child, 'LeftArm', 'b__L_UpperArm__'),
+        rArm: findBone(child, 'RightArm', 'b__R_UpperArm__'),
         pelvis,
+        rStigmata: child.getObjectByName('b__R_Stigmata') ?? null,
+        lStigmata: child.getObjectByName('b__L_Stigmata') ?? null,
+        rProp: child.getObjectByName('b__R_Prop__') ?? null,
+        lProp: child.getObjectByName('b__L_Prop__') ?? null,
+        R: {
+          hand: rHand,
+          index1: findFingerBone(child, 'Right', 'index', 'b__R_Index0__'),
+          middle1: findFingerBone(child, 'Right', 'middle', 'b__R_Mid0__'),
+          pinky1: findFingerBone(child, 'Right', 'pinky', 'b__R_Pinky0__'),
+        },
+        L: {
+          hand: lHand,
+          index1: findFingerBone(child, 'Left', 'index', 'b__L_Index0__'),
+          middle1: findFingerBone(child, 'Left', 'middle', 'b__L_Mid0__'),
+          pinky1: findFingerBone(child, 'Left', 'pinky', 'b__L_Pinky0__'),
+        },
       };
     }
   }
   return null;
 }
 
-// Reusable math temporaries (zero per-frame allocations)
-const _pL = new THREE.Vector3();
-const _pR = new THREE.Vector3();
+function resolveTargetAttachBone(
+  objectKey: string | null,
+  propAttachment: Sims4PropAttachment | null | undefined,
+  time: number,
+): Sims4PropAttachBone {
+  if (propAttachment?.events && propAttachment.events.length > 0) {
+    let active = propAttachment.events[0].bone;
+    for (const ev of propAttachment.events) {
+      if (ev.time <= time) active = ev.bone;
+      else break;
+    }
+    return active;
+  }
+  if (propAttachment?.bone) return propAttachment.bone;
+  const key = objectKey?.toLowerCase() ?? '';
+  return LEFT_DEFAULT_CATEGORIES.has(key) ? 'b__L_Stigmata' : 'b__R_Stigmata';
+}
+
+// Reusable math temporaries (zero per-frame allocations in primary auRig path)
 const _pHead = new THREE.Vector3();
-const _pSpine = new THREE.Vector3();
-const _pSpineUp = new THREE.Vector3();
 const _pLArm = new THREE.Vector3();
 const _pRArm = new THREE.Vector3();
 const _pPelvis = new THREE.Vector3();
 const _torsoRight = new THREE.Vector3();
 const _torsoUp = new THREE.Vector3();
 const _torsoFwd = new THREE.Vector3();
-const _xAxis = new THREE.Vector3();
-const _yAxis = new THREE.Vector3();
-const _zAxis = new THREE.Vector3();
-const _pivot = new THREE.Vector3();
-const _basisMat = new THREE.Matrix4();
-const _tiltQuat = new THREE.Quaternion();
-const _tiltEuler = new THREE.Euler();
-const _deltaTmp = new THREE.Vector3();
+const _pHand = new THREE.Vector3();
+const _pIdx = new THREE.Vector3();
+const _pMid = new THREE.Vector3();
+const _pPnk = new THREE.Vector3();
+const _posLocal = new THREE.Vector3();
+const _rotLocal = new THREE.Quaternion();
 
 export function isSims4WorldObject(objectKey: string | null): boolean {
   return !objectKey || !PROP_MODES[objectKey.toLowerCase()];
@@ -131,6 +172,7 @@ function previewTime(playback: PreviewPlayback, duration: number) {
 export interface Sims4ObjectPropProps {
   objectKey: string | null;
   objectClip?: string | null;
+  propAttachment?: Sims4PropAttachment | null;
   previewPlayback?: PreviewPlayback;
   scale?: number;
   wireframe?: boolean;
@@ -143,6 +185,7 @@ export interface Sims4ObjectPropProps {
 export function Sims4ObjectProp({
   objectKey,
   objectClip = null,
+  propAttachment = null,
   previewPlayback,
   scale = 100,
   wireframe = false,
@@ -153,8 +196,6 @@ export function Sims4ObjectProp({
 }: Sims4ObjectPropProps) {
   const { invalidate } = useThree();
   const [group, setGroup] = useState<THREE.Group | null>(null);
-  const [localCenter, setLocalCenter] = useState<[number, number, number]>([0, 0, 0]);
-  const [localSize, setLocalSize] = useState<[number, number, number]>([0, 0, 0]);
   const wrapperRef = useRef<THREE.Group | null>(null);
   const bonesRef = useRef<ResolvedRigBones | null>(null);
   const restBonesRef = useRef<Array<{ bone: THREE.Bone; pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 }>>([]);
@@ -162,6 +203,8 @@ export function Sims4ObjectProp({
   const objActionRef = useRef<THREE.AnimationAction | null>(null);
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
+  const propAttachmentRef = useRef(propAttachment);
+  propAttachmentRef.current = propAttachment;
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
   const onLoadedRef = useRef(onLoaded);
@@ -229,11 +272,6 @@ export function Sims4ObjectProp({
           }
         });
         restBonesRef.current = restBones;
-        const box = new THREE.Box3().setFromObject(loaded);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        setLocalCenter([center.x, center.y, center.z]);
-        setLocalSize([size.x, size.y, size.z]);
         setGroup(loaded);
         onLoadedRef.current?.(loaded);
         onStatusRef.current?.({ loading: false, error: null });
@@ -344,7 +382,7 @@ export function Sims4ObjectProp({
     invalidate();
   }, [group, wireframe, invalidate]);
 
-  // Synchronize object clip playback and handheld/wearable props each frame
+  // Synchronize object clip playback and attach handheld/wearable props to native Sims 4 bones
   useFrame(() => {
     const mixer = objMixerRef.current;
     const action = objActionRef.current;
@@ -370,134 +408,87 @@ export function Sims4ObjectProp({
 
     bones.root.updateMatrixWorld(true);
 
-    const hasHands = Boolean(bones.lHand && bones.rHand);
-    if (bones.lHand) bones.lHand.getWorldPosition(_pL);
-    if (bones.rHand) bones.rHand.getWorldPosition(_pR);
-    if (bones.head) bones.head.getWorldPosition(_pHead);
-    if (bones.spine) bones.spine.getWorldPosition(_pSpine);
-    if (bones.spineUpper) bones.spineUpper.getWorldPosition(_pSpineUp);
-    else _pSpineUp.copy(_pSpine);
-    if (bones.lArm) bones.lArm.getWorldPosition(_pLArm);
-    if (bones.rArm) bones.rArm.getWorldPosition(_pRArm);
-    if (bones.pelvis) bones.pelvis.getWorldPosition(_pPelvis);
-    else _pPelvis.copy(_pSpine);
-
-    // Derive torso right -> left vector and world torso forward (+Z for upright facing actor)
-    if (bones.lArm && bones.rArm) {
-      _torsoRight.subVectors(_pLArm, _pRArm);
-      if (_torsoRight.lengthSq() > 1e-6) _torsoRight.normalize();
-      else _torsoRight.set(1, 0, 0);
-    } else {
-      _torsoRight.set(1, 0, 0);
-    }
-
-    _torsoUp.subVectors(bones.head ? _pHead : _pSpineUp, _pPelvis);
-    if (_torsoUp.lengthSq() > 1e-6) _torsoUp.normalize();
-    else _torsoUp.set(0, 1, 0);
-
-    _torsoFwd.crossVectors(_torsoRight, _torsoUp);
-    if (_torsoFwd.lengthSq() > 1e-6) _torsoFwd.normalize();
-    else _torsoFwd.set(0, 0, 1);
-
     if (attachMode === 'follow_root') {
+      if (bones.lArm && bones.rArm) {
+        bones.lArm.getWorldPosition(_pLArm);
+        bones.rArm.getWorldPosition(_pRArm);
+        _torsoRight.subVectors(_pLArm, _pRArm);
+        if (_torsoRight.lengthSq() > 1e-6) _torsoRight.normalize();
+        else _torsoRight.set(1, 0, 0);
+      } else {
+        _torsoRight.set(1, 0, 0);
+      }
+      if (bones.pelvis) bones.pelvis.getWorldPosition(_pPelvis);
+      else if (bones.spineUpper) bones.spineUpper.getWorldPosition(_pPelvis);
+      else _pPelvis.set(0, 0, 0);
+
+      if (bones.head) bones.head.getWorldPosition(_pHead);
+      else if (bones.spineUpper) bones.spineUpper.getWorldPosition(_pHead);
+      else _pHead.copy(_pPelvis).add(new THREE.Vector3(0, 1, 0));
+
+      _torsoUp.subVectors(_pHead, _pPelvis);
+      if (_torsoUp.lengthSq() > 1e-6) _torsoUp.normalize();
+      else _torsoUp.set(0, 1, 0);
+
+      _torsoFwd.crossVectors(_torsoRight, _torsoUp);
+      if (_torsoFwd.lengthSq() > 1e-6) _torsoFwd.normalize();
+      else _torsoFwd.set(0, 0, 1);
+
       wrapper.position.set(_pPelvis.x, 0, _pPelvis.z);
       wrapper.rotation.set(0, Math.atan2(_torsoFwd.x, _torsoFwd.z), 0);
       return;
     }
 
-    if (!hasHands) return;
+    const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
+    const attachment = propAttachmentRef.current;
+    const targetName = resolveTargetAttachBone(objectKey, attachment, curTime);
+    const nativeBone = targetName === 'b__R_Stigmata'
+      ? bones.rStigmata
+      : targetName === 'b__L_Stigmata'
+        ? bones.lStigmata
+        : targetName === 'b__R_Prop__'
+          ? bones.rProp
+          : bones.lProp;
 
-    if (attachMode === 'guitar') {
-      // Guitar body centered near strumming RightHand, neck (+Y) pointing straight into LeftHand
-      _yAxis.subVectors(_pL, _pR);
-      if (_yAxis.lengthSq() < 1e-6) return;
-      _yAxis.normalize();
-
-      _xAxis.crossVectors(_yAxis, _torsoFwd);
-      if (_xAxis.lengthSq() < 1e-6) _xAxis.copy(_torsoRight);
-      else _xAxis.normalize();
-
-      _zAxis.crossVectors(_xAxis, _yAxis).normalize();
-      _basisMat.makeBasis(_xAxis, _yAxis, _zAxis);
-      wrapper.quaternion.setFromRotationMatrix(_basisMat);
-
-      _pivot.lerpVectors(_pR, _pL, 0.12).addScaledVector(_zAxis, 0.045 * scale);
-      wrapper.position.copy(_pivot);
+    if (nativeBone) {
+      nativeBone.getWorldPosition(wrapper.position);
+      nativeBone.getWorldQuaternion(wrapper.quaternion);
       return;
     }
 
-    if (attachMode === 'violin') {
-      // Violin rests near left chin/clavicle and neck (+Y) points out to LeftHand
-      _pivot.copy(_pSpineUp).lerp(_pHead, 0.45).addScaledVector(_torsoRight, 0.10 * scale).addScaledVector(_torsoFwd, 0.06 * scale);
-      _yAxis.subVectors(_pL, _pivot);
-      if (_yAxis.lengthSq() < 1e-6) return;
-      _yAxis.normalize();
+    // Fallback for Mixamo-only skeletons lacking b__*_Stigmata / b__*_Prop__ bones
+    const side: 'L' | 'R' = targetName.startsWith('b__L_') ? 'L' : 'R';
+    const landmarks = bones[side];
+    if (!landmarks.hand) return;
 
-      _xAxis.crossVectors(_yAxis, _torsoFwd);
-      if (_xAxis.lengthSq() < 1e-6) _xAxis.copy(_torsoRight);
-      else _xAxis.normalize();
-
-      _zAxis.crossVectors(_xAxis, _yAxis).normalize();
-      _basisMat.makeBasis(_xAxis, _yAxis, _zAxis);
-      wrapper.quaternion.setFromRotationMatrix(_basisMat);
-      wrapper.position.copy(_pivot);
-      return;
-    }
-
-    if (attachMode === 'dual_hands') {
-      const handDist = _pL.distanceTo(_pR);
-      if (handDist < 0.48 * scale) {
-        _pivot.addVectors(_pL, _pR).multiplyScalar(0.5);
-      } else {
-        const rScore = _pR.y + _deltaTmp.subVectors(_pR, _pSpine).dot(_torsoFwd);
-        const lScore = _pL.y + _deltaTmp.subVectors(_pL, _pSpine).dot(_torsoFwd);
-        _pivot.copy(rScore >= lScore ? _pR : _pL);
+    landmarks.hand.getWorldPosition(_pHand);
+    const palmOffset = attachment?.palmOffsets?.[side];
+    if (palmOffset && landmarks.index1 && landmarks.middle1 && landmarks.pinky1) {
+      landmarks.index1.getWorldPosition(_pIdx);
+      landmarks.middle1.getWorldPosition(_pMid);
+      landmarks.pinky1.getWorldPosition(_pPnk);
+      if (_pIdx.distanceToSquared(_pPnk) > 1e-8 && _pMid.distanceToSquared(_pHand) > 1e-8) {
+        const palmQ = palmFrame(_pHand, _pIdx, _pMid, _pPnk);
+        _posLocal
+          .set(palmOffset.pos[0] * scale, palmOffset.pos[1] * scale, palmOffset.pos[2] * scale)
+          .applyQuaternion(palmQ);
+        wrapper.position.copy(_pHand).add(_posLocal);
+        _rotLocal.set(palmOffset.rot[0], palmOffset.rot[1], palmOffset.rot[2], palmOffset.rot[3]);
+        wrapper.quaternion.copy(palmQ).multiply(_rotLocal).normalize();
+        return;
       }
-      _pivot.addScaledVector(_torsoFwd, 0.025 * scale);
-      wrapper.position.copy(_pivot);
-
-      const yaw = Math.atan2(_torsoFwd.x, _torsoFwd.z);
-      _tiltEuler.set(0.42, yaw, 0, 'YXZ');
-      _tiltQuat.setFromEuler(_tiltEuler);
-      wrapper.quaternion.copy(_tiltQuat);
-      return;
     }
 
-    // single_hand: pick whichever hand sits higher relative to spine
-    const useRight = _pR.y >= _pL.y - 0.03 * scale;
-    const activeHand = useRight ? bones.rHand! : bones.lHand!;
-    activeHand.getWorldPosition(_pivot);
-    wrapper.position.copy(_pivot);
-    const yaw = Math.atan2(_torsoFwd.x, _torsoFwd.z);
-    wrapper.rotation.set(0, yaw, 0);
+    wrapper.position.copy(_pHand);
+    landmarks.hand.getWorldQuaternion(wrapper.quaternion);
   });
 
   if (!group) return null;
 
-  // Offset mesh around its anatomical grip point for attached props
-  let offsetX = 0;
-  let offsetY = 0;
-  let offsetZ = 0;
-  if (attachMode === 'guitar') {
-    offsetX = -localCenter[0];
-    offsetY = -localSize[1] * 0.28;
-    offsetZ = -localCenter[2];
-  } else if (attachMode === 'violin') {
-    offsetX = -localCenter[0];
-    offsetY = -localSize[1] * 0.16;
-    offsetZ = -localCenter[2];
-  } else if (attachMode === 'dual_hands' || attachMode === 'single_hand') {
-    offsetX = -localCenter[0];
-    offsetY = -localCenter[1] * 0.45;
-    offsetZ = -localCenter[2];
-  }
-
   return (
     <group ref={wrapperRef}>
       <group scale={[scale, scale, scale]}>
-        <group position={[offsetX, offsetY, offsetZ]}>
-          <primitive object={group} />
-        </group>
+        <primitive object={group} />
       </group>
     </group>
   );

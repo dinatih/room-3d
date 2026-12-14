@@ -96,6 +96,26 @@ export interface Sims4ObjectMeta {
   rigAnchors?: Record<string, Sims4RigAnchor>;
 }
 
+export type Sims4PropAttachBone = 'b__R_Stigmata' | 'b__L_Stigmata' | 'b__R_Prop__' | 'b__L_Prop__';
+
+export interface Sims4PropPalmOffset {
+  pos: Vec3Tuple;
+  rot: QuatTuple;
+}
+
+export interface Sims4PropAttachment {
+  bone: Sims4PropAttachBone;
+  events: Array<{
+    time: number;
+    child: string;
+    bone: Sims4PropAttachBone;
+  }>;
+  palmOffsets?: {
+    R?: Sims4PropPalmOffset;
+    L?: Sims4PropPalmOffset;
+  };
+}
+
 export interface Sims4ClipPlacement {
   clip: string;
   referenceNamespace: number;
@@ -124,6 +144,7 @@ export interface Sims4ClipPlacement {
     simHandPos: Vec3Tuple;
     simHandRot: QuatTuple;
   }>;
+  propAttachment?: Sims4PropAttachment | null;
 }
 
 export function getSims4ClipPlacementUrl(clipName: string): string {

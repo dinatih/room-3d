@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { statSync, type BigIntStats } from 'node:fs';
 import { access, mkdir, mkdtemp, open, readFile, rm, stat } from 'node:fs/promises';
-import type { BigIntStats } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -39,6 +39,7 @@ interface WorkerJob {
 class Sims4PythonWorker {
   private proc: ChildProcessWithoutNullStreams | null = null;
   private readyPromise: Promise<void> | null = null;
+  private scriptMtimeMs = 0;
   private jobs = new Map<number, WorkerJob>();
   private nextId = 1;
   private readonly scriptPath: string;
@@ -50,7 +51,10 @@ class Sims4PythonWorker {
   }
 
   private ensureStarted(): Promise<void> {
-    if (this.readyPromise) return this.readyPromise;
+    const currentMtime = statSync(this.scriptPath).mtimeMs;
+    if (this.readyPromise && this.scriptMtimeMs === currentMtime) return this.readyPromise;
+    if (this.readyPromise) this.dispose();
+    this.scriptMtimeMs = currentMtime;
 
     this.readyPromise = new Promise<void>((resolveReady, rejectReady) => {
       const proc = spawn('python3', [this.scriptPath, this.catalogPath], {

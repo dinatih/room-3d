@@ -70,6 +70,7 @@ import {
   type Sims4ObjectMeta,
   type Sims4ObjectsIndexJson,
   type Sims4OutfitSelection,
+  type Sims4PropAttachment,
   type Sims4ReferenceMeta,
 } from './sims4Types';
 import { buildClipUrl, parseClipParam, resolveClipParam } from './sims4UrlClip';
@@ -382,6 +383,7 @@ function StudioCardBody({
   cuddle,
   objectKey = null,
   objectClip = null,
+  propAttachment = null,
   objectScale = 100,
   objectPosition,
   objectQuaternion,
@@ -407,6 +409,7 @@ function StudioCardBody({
   cuddle: CuddleCardProps | null;
   objectKey?: string | null;
   objectClip?: string | null;
+  propAttachment?: Sims4PropAttachment | null;
   objectScale?: number;
   objectPosition?: [number, number, number];
   objectQuaternion?: [number, number, number, number];
@@ -511,6 +514,7 @@ function StudioCardBody({
                 <Sims4ObjectProp
                   objectKey={objectKey}
                   objectClip={objectClip}
+                  propAttachment={propAttachment}
                   previewPlayback={playback}
                   scale={objectScale}
                   worldPosition={objectPosition}
@@ -769,12 +773,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const duoUsesSharedObject = Boolean(importedScene) || cuddle.active || Boolean(activeObjectCategory);
   const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
+  const usesClipPlacement = Boolean(
+    !cuddle.active && !isBedDuo && !importedScene && (activeObjectCategory || partnerSimsAnim)
+  );
   const usesWorldPlacement = Boolean(
-    !cuddle.active && !isBedDuo && !importedScene && ((activeObjectCategory && isSims4WorldObject(activeObjectCategory)) || partnerSimsAnim)
+    usesClipPlacement && ((activeObjectCategory && isSims4WorldObject(activeObjectCategory)) || partnerSimsAnim)
   );
 
   useEffect(() => {
-    if (!usesWorldPlacement) {
+    if (!usesClipPlacement) {
       setClipPlacementState(null);
       return;
     }
@@ -797,7 +804,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         if (!controller.signal.aborted) setClipPlacementState(null);
       });
     return () => controller.abort();
-  }, [usesWorldPlacement, simsAnim, partnerSimsAnim]);
+  }, [usesClipPlacement, simsAnim, partnerSimsAnim]);
 
   const solvedPlacement = useMemo(() => {
     if (!usesWorldPlacement || !clipPlacementState) return null;
@@ -866,8 +873,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const activeObjectEntry = activeObjectCategory ? objectsIndex?.categories[activeObjectCategory] ?? null : null;
   const visibleObjectKey = showObjects ? (cuddle.active ? 'bed' : activeObjectCategory) : null;
   const activeObjectClip =
-    visibleObjectKey && usesWorldPlacement && clipPlacementState?.leadClip === simsAnim
+    visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
       ? (clipPlacementState.lead.objectClip ?? null)
+      : null;
+  const activePropAttachment =
+    visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
+      ? (clipPlacementState.lead.propAttachment ?? null)
       : null;
   const fightCloudClipStyle = useMemo(() => getSims4FightCloudStyle(simsAnim), [simsAnim]);
   const activeFightCloudStyle = showFightCloud ? fightCloudClipStyle : null;
@@ -1450,6 +1461,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               <Sims4ObjectProp
                 objectKey={visibleObjectKey}
                 objectClip={activeObjectClip}
+                propAttachment={activePropAttachment}
                 previewPlayback={projectPlayback}
                 worldPosition={solvedPlacement?.objectPosition}
                 worldQuaternion={solvedPlacement?.objectQuaternion}
@@ -2088,6 +2100,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     <Sims4ObjectProp
                       objectKey={visibleObjectKey}
                       objectClip={activeObjectClip}
+                      propAttachment={activePropAttachment}
                       previewPlayback={projectPlayback}
                       worldPosition={solvedPlacement?.objectPosition}
                       worldQuaternion={solvedPlacement?.objectQuaternion}
@@ -2163,6 +2176,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     cuddle={cuddle.interaction}
                     objectKey={visibleObjectKey}
                     objectClip={activeObjectClip}
+                    propAttachment={activePropAttachment}
                     objectPosition={solvedPlacement?.objectPosition}
                     objectQuaternion={solvedPlacement?.objectQuaternion}
                     fightCloudStyle={activeFightCloudStyle}

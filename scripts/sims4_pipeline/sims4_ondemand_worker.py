@@ -16,6 +16,7 @@ Protocol (one JSON object per line on stdin -> one JSON object per line on stdou
 from __future__ import annotations
 
 import json
+import math
 import re
 import os
 import struct
@@ -47,6 +48,7 @@ from export_sims4_mixamo_clips import (
     sample_quat_track,
     sample_vec_track,
     vadd,
+    vnorm,
     vsub,
     write_mixamo_animation_glb,
 )
@@ -270,6 +272,156 @@ def _sample_scalar_at_tick0(keys: Sequence[Tuple[int, float]]) -> float:
     return float(min(keys, key=lambda kv: kv[0])[1])
 
 
+def _vcross(a: Tuple[float, float, float], b: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def _mat3_to_quat(
+    c0: Tuple[float, float, float],
+    c1: Tuple[float, float, float],
+    c2: Tuple[float, float, float],
+) -> Tuple[float, float, float, float]:
+    m00, m10, m20 = c0
+    m01, m11, m21 = c1
+    m02, m12, m22 = c2
+    tr = m00 + m11 + m22
+    if tr > 0.0:
+        s = 0.5 / math.sqrt(tr + 1.0)
+        return qnorm(((m21 - m12) * s, (m02 - m20) * s, (m10 - m01) * s, 0.25 / s))
+    if m00 > m11 and m00 > m22:
+        s = 2.0 * math.sqrt(1.0 + m00 - m11 - m22)
+        return qnorm((0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s))
+    if m11 > m22:
+        s = 2.0 * math.sqrt(1.0 + m11 - m00 - m22)
+        return qnorm(((m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s))
+    s = 2.0 * math.sqrt(1.0 + m22 - m00 - m11)
+    return qnorm(((m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s))
+
+
+def _palm_frame(
+    wrist: Tuple[float, float, float],
+    index: Tuple[float, float, float],
+    middle: Tuple[float, float, float],
+    pinky: Tuple[float, float, float],
+) -> Tuple[float, float, float, float]:
+    forward = vnorm(vsub(middle, wrist))
+    across = vsub(index, pinky)
+    normal = vnorm(_vcross(across, forward))
+    across = _vcross(forward, normal)
+    return _mat3_to_quat(across, forward, normal)
+
+
+_PROP_ATTACH_BONES = ("b__R_Stigmata", "b__L_Stigmata", "b__R_Prop__", "b__L_Prop__")
+_LEFT_DEFAULT_PROP_CATS = frozenset({"guitar", "violin", "archery", "dirtydishes"})
+_SECONDARY_SUBPROP_CHILDS = frozenset({"utensil", "fork", "violinbow", "toolarrow", "0x6a34d8b6", "0x3c219f36", "0x0acf82e4"})
+
+
+def _is_track_non_rest(rig: Sims4Rig, clip: Sims4Clip, bone_name: str) -> bool:
+    bi = rig.index_by_name.get(bone_name)
+    if bi is None:
+        return False
+    b = rig.bones[bi]
+    tr = clip.tracks.get(b.name_hash)
+    if tr is None:
+        return False
+    for _, p in tr.positions:
+        if any(abs(a - r) > 1e-3 for a, r in zip(p, b.pos)):
+            return True
+    for _, q in tr.rotations:
+        if abs(sum(a * r for a, r in zip(q, b.quat))) < 0.9999:
+            return True
+    return False
+
+
+def _resolve_prop_attachment(
+    rig: Sims4Rig,
+    clip: Sims4Clip,
+    wp: Sequence[Tuple[float, float, float]],
+    wr: Sequence[Tuple[float, float, float, float]],
+) -> Optional[Dict]:
+    if "b__R_Stigmata" not in rig.index_by_name or "b__L_Stigmata" not in rig.index_by_name:
+        return None
+
+    ns_lookup: Dict[int, str] = {}
+    for ns in ("x", "y", *clip.explicit_namespaces):
+        ns_lookup[fnv32(ns)] = ns
+        ns_lookup[_fnv32_exact(ns)] = ns
+
+    actor_hashes = {fnv32("x"), fnv32("y"), _fnv32_exact("x"), _fnv32_exact("y")}
+    parts = clip.name.split("_")
+    category = parts[1].lower() if len(parts) >= 2 and parts[0].lower() == "a2o" else ""
+
+    primary_events: List[Dict] = []
+    secondary_bones: List[str] = []
+    for t, child_h, parent_h, bone_h in clip.parent_events:
+        bone_name = rig.name_by_hash.get(bone_h)
+        if bone_name not in _PROP_ATTACH_BONES:
+            continue
+        if parent_h not in actor_hashes:
+            continue
+        child_name = ns_lookup.get(child_h) or f"0x{child_h:08x}"
+        if child_name.lower() in _SECONDARY_SUBPROP_CHILDS and child_name.lower() != category:
+            secondary_bones.append(bone_name)
+            continue
+        primary_events.append({
+            "time": round(float(t), 4),
+            "child": child_name,
+            "bone": bone_name,
+        })
+
+    if primary_events:
+        chosen_bone = primary_events[0]["bone"]
+    elif secondary_bones:
+        occupied = set(secondary_bones)
+        if "b__R_Stigmata" in occupied and "b__L_Stigmata" not in occupied and _is_track_non_rest(rig, clip, "b__L_Stigmata"):
+            chosen_bone = "b__L_Stigmata"
+        elif "b__L_Stigmata" in occupied and "b__R_Stigmata" not in occupied and _is_track_non_rest(rig, clip, "b__R_Stigmata"):
+            chosen_bone = "b__R_Stigmata"
+        else:
+            chosen_bone = "b__L_Stigmata" if category in _LEFT_DEFAULT_PROP_CATS else "b__R_Stigmata"
+    else:
+        r_active = _is_track_non_rest(rig, clip, "b__R_Stigmata")
+        l_active = _is_track_non_rest(rig, clip, "b__L_Stigmata")
+        if l_active and not r_active:
+            chosen_bone = "b__L_Stigmata"
+        elif r_active and not l_active:
+            chosen_bone = "b__R_Stigmata"
+        else:
+            chosen_bone = "b__L_Stigmata" if category in _LEFT_DEFAULT_PROP_CATS else "b__R_Stigmata"
+
+    palm_offsets: Dict[str, Dict[str, List[float]]] = {}
+    for side, (hand_n, idx_n, mid_n, pnk_n, stig_n) in (
+        ("R", ("b__R_Hand__", "b__R_Index0__", "b__R_Mid0__", "b__R_Pinky0__", "b__R_Stigmata")),
+        ("L", ("b__L_Hand__", "b__L_Index0__", "b__L_Mid0__", "b__L_Pinky0__", "b__L_Stigmata")),
+    ):
+        if all(n in rig.index_by_name for n in (hand_n, idx_n, mid_n, pnk_n, stig_n)):
+            hi = rig.index_by_name[hand_n]
+            si = rig.index_by_name[stig_n]
+            pq = _palm_frame(
+                wp[hi],
+                wp[rig.index_by_name[idx_n]],
+                wp[rig.index_by_name[mid_n]],
+                wp[rig.index_by_name[pnk_n]],
+            )
+            pq_inv = qinv(pq)
+            pos_local = qrot(pq_inv, vsub(wp[si], wp[hi]))
+            rot_local = qnorm(qmul(pq_inv, wr[si]))
+            palm_offsets[side] = {
+                "pos": [round(float(v), 5) for v in pos_local],
+                "rot": [round(float(v), 5) for v in rot_local],
+            }
+
+    return {
+        "bone": chosen_bone,
+        "events": primary_events,
+        "palmOffsets": palm_offsets,
+    }
+
+
 def write_clip_placement_json(
     out_path: Path,
     rig: Sims4Rig,
@@ -355,6 +507,7 @@ def write_clip_placement_json(
         "hasReferenceFrameChanges": bool(clip.reference_frame_changes),
         "rootIk": best_root_ik,
         "handIks": hand_iks,
+        "propAttachment": _resolve_prop_attachment(rig, clip, wp, wr),
     }
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)
