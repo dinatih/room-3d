@@ -894,7 +894,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const resolvedPartnerActors = useMemo(() => {
     const distinctSimsPresets = [
-      SIMS_PRESETS.dinatih,
       SIMS_PRESETS.rosanna,
       SIMS_PRESETS.marissa,
       SIMS_PRESETS.cha,
@@ -904,6 +903,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       SIMS_PRESETS.sara,
       SIMS_PRESETS.helena,
       SIMS_PRESETS.lucia,
+      SIMS_PRESETS.dinatih,
     ];
     return simsPartners.map((actor, index) => {
       const presetPartner = index === 0
@@ -926,6 +926,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           ? getSims4CacheOutfitUrl(variant.id, outfit)
           : variant.glbPath;
       return {
+        presetKey: presetPartner ? Object.entries(SIMS_PRESETS).find(([, v]) => v === presetPartner)?.[0] : undefined,
         glbPath,
         scale: presetPartner?.scale,
         breastPhysics: presetPartner?.breastPhysics ?? true,
@@ -1160,15 +1161,25 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             </Sims4BedSupport>
             {simsPartners.map((actor, index) => {
               const dynamicPartner = undefined as CharacterConfig | undefined;
+              const pool = (Object.entries(SIMS_PRESETS) as [SimsPresetId, typeof SIMS_PRESETS[SimsPresetId]][])
+                .filter(([id]) => id !== selection)
+                .sort(([a], [b]) => {
+                  const order: readonly SimsPresetId[] = ['rosanna', 'marissa', 'cha', 'sabira', 'inyeong', 'delphina', 'sara', 'helena', 'lucia', 'dinatih'];
+                  return order.indexOf(a) - order.indexOf(b);
+                });
+              const fallbackPreset = index >= 1 ? pool[(index - 1) % pool.length]?.[1] : undefined;
               const resolvedPartner = resolvedPartnerActors[index];
               const actorGlbPath = dynamicPartner
                 ? SIMS4_REAL_VARIANTS[0].glbPath
-                : resolvedPartner.glbPath;
+                : (fallbackPreset ? fallbackPreset.glbPath : resolvedPartner.glbPath);
+              const actorScale = fallbackPreset ? fallbackPreset.scale : resolvedPartner.scale;
+              const actorBreastPhysics = fallbackPreset ? fallbackPreset.breastPhysics : resolvedPartner.breastPhysics;
+              const actorBreastIntensity = fallbackPreset ? (fallbackPreset.breastPhysics ? 1 : 0) : resolvedPartner.breastIntensity;
               return (
                 <Sims4BedSupport key={actor.id} surface={contactSurface}>
                   <Sims4ReferenceCharacter
                     glbPath={actorGlbPath}
-                    scale={resolvedPartner.scale}
+                    scale={actorScale}
                     renderStudioSkin={dynamicPartner ? reg => (
                       <Character
                         key={dynamicPartner.id}
@@ -1189,8 +1200,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     rotationY={actor.yaw}
                     wireframe={wireframe}
                     showSkeleton={showSkeleton}
-                    breastPhysics={breastPhysics && resolvedPartner.breastPhysics}
-                    breastIntensity={resolvedPartner.breastIntensity}
+                    breastPhysics={breastPhysics && actorBreastPhysics}
+                    breastIntensity={actorBreastIntensity}
                     previewPlayback={projectPlayback}
                   />
                 </Sims4BedSupport>
