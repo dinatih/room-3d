@@ -1,4 +1,5 @@
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '../sims4-comparison/sims4Lucia';
+import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_SCALE } from '../sims4-comparison/sims4Marissa';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../sims4-comparison/sims4Types';
 import { SIMS4_PACK_NAMES } from '../sims4-comparison/sims4PackNames';
 
@@ -8,6 +9,7 @@ export const ACTORS = {
   dinatih: { name: 'dinatih', path: '/models/dinatih.glb', frame: 'male', scale: 100 },
   standard: { name: 'Sims standard', path: SIMS4_REAL_SIM_GLB_PATH, frame: 'female', scale: 100 },
   lucia: { name: 'Lucia Sims', path: SIMS4_LUCIA_GLB_PATH, frame: 'female', scale: SIMS4_LUCIA_SCALE },
+  marissa: { name: 'Marissa Sims', path: SIMS4_MARISSA_GLB_PATH, frame: 'female', scale: SIMS4_MARISSA_SCALE },
   curvy: { name: 'Curvy Max', path: null, frame: 'female', scale: 100 },
 } as const;
 

@@ -109,6 +109,7 @@ import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes'
 import { ALL_LARA_CHARACTERS, findCharacter } from '@features/scene/characterConfig';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_SCALE } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '@features/sims4-comparison/sims4Lucia';
+import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_SCALE } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 import { SimsCharacterPreview } from './SimsCharacterPreview';
 import { BlackHornetDrone }                            from '@features/scene/items/BlackHornetDrone';
@@ -269,6 +270,9 @@ SCENE_REGISTRY['lara-sim'] = function LaraSimPreview({ actionState, onSize }: Sc
 };
 SCENE_REGISTRY['lucia-sim'] = function LuciaSimPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsCharacterPreview glbPath={SIMS4_LUCIA_GLB_PATH} scale={SIMS4_LUCIA_SCALE} actionState={actionState} onSize={onSize} />;
+};
+SCENE_REGISTRY['marissa-sim'] = function MarissaSimPreview({ actionState, onSize }: SceneItemProps) {
+  return <SimsCharacterPreview glbPath={SIMS4_MARISSA_GLB_PATH} scale={SIMS4_MARISSA_SCALE} actionState={actionState} onSize={onSize} />;
 };
 for (const char of ALL_LARA_CHARACTERS) {
   SCENE_REGISTRY[`sims-${char.id}`] = function LaraAurigPreview({ actionState, onSize }: SceneItemProps) {

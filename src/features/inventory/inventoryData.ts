@@ -768,6 +768,7 @@ import { SIMS_LABELS } from '@features/scene/character/simsProfiles';
 import { ALL_LARA_CHARACTERS, SIMS4_STANDARD, UNITREE_H2, findCharacter, isMakeHumanLaraId } from '@features/scene/characterConfig';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
+import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 
 const simsNativeChar = findCharacter('native')!;
@@ -846,6 +847,20 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
       { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
     ],
     notes: 'Sim Lucia Caminos (tenue inspirée de GTA VI, rig auRig Sims 4, 170 cm).',
+  },
+  {
+    id: 'marissa-sim',
+    name: 'Marissa Sim',
+    brand: 'The Sims 4',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 45, d: 25, h: SIMS4_MARISSA_HEIGHT_CM },
+    glbPath: SIMS4_MARISSA_GLB_PATH.replace(/^\//, ''),
+    links: [
+      { label: 'Create Sims’ Styles', href: `${import.meta.env.BASE_URL}create-sims-styles.html?actor=marissa` },
+      { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
+    ],
+    notes: 'Marissa recréée en Sims 4 (cheveux châtain clair, piercings, tatouages, rig auRig, 173.4 cm).',
   },
   ...SIMS4_REAL_VARIANTS.slice(1).map(variant => ({
     id: `sims4-${variant.id}`,

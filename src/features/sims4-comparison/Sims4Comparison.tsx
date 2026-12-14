@@ -21,6 +21,7 @@ import {
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
+import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } from './sims4Marissa';
 import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
@@ -105,6 +106,14 @@ const SIMS_PRESETS = {
     glbPath: SIMS4_LUCIA_GLB_PATH,
     scale: SIMS4_LUCIA_SCALE,
     details: 'tenue inspirée de Lucia (GTA VI)',
+    breastPhysics: true,
+  },
+  marissa: {
+    title: 'Sims 4 · Marissa Sim',
+    height: SIMS4_MARISSA_HEIGHT_CM,
+    glbPath: SIMS4_MARISSA_GLB_PATH,
+    scale: SIMS4_MARISSA_SCALE,
+    details: 'cheveux châtain clair · piercings · tatouages',
     breastPhysics: true,
   },
   dinatih: {
@@ -1066,6 +1075,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const distinctSimsGlbs = [
       SIMS4_LARA_GLB_PATH,
       SIMS4_LUCIA_GLB_PATH,
+      SIMS4_MARISSA_GLB_PATH,
       ...SIMS4_REAL_VARIANTS.slice(1).map(v => v.glbPath),
     ];
     return simsPartners.map((actor, index) => {
@@ -2088,6 +2098,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
             {!duoPage && renderRealVariant('lara')}
             {!duoPage && renderRealVariant('lucia')}
+            {!duoPage && renderRealVariant('marissa')}
             {renderRealVariant('native')}
             {renderRealVariant('mannequin')}
             {renderRealVariant('astra')}

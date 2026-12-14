@@ -1,0 +1,14 @@
+{
+  "morph": "fit",
+  "top": "yfTop_GP02TankSpa_SolidGray",
+  "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
+  "shoes": "yfShoes_EV0641HikingBoots_SolidWhite",
+  "hair": "yfHair_SDX003BraidSingle_LightBrown",
+  "accessories": [
+    "yuAcc_NoseLeftEP09WWRing_Silver"
+  ],
+  "makeup": [
+    "yfMakeupEyeColor_Black",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_brown"
+  ]
+}

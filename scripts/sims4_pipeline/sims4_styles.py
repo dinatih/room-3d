@@ -251,6 +251,7 @@ class StyleCatalog:
     @cached_property
     def presets(self):
         lucia = json.loads((PRESETS / 'sims4LuciaPreset.json').read_text())
+        marissa = json.loads((PRESETS / 'sims4MarissaPreset.json').read_text())
         dinatih = json.loads((PRESETS / 'sims4DinatihPreset.json').read_text())
         return {
             'standard': {**STANDARD_CAS_PARTS, 'morph': 'standard'},
@@ -263,6 +264,7 @@ class StyleCatalog:
                 'hair': 'yfHair_PonyTailTight_Red',
             },
             'lucia': {**lucia, 'head': 'yfHead'},
+            'marissa': {**marissa, 'head': 'yfHead'},
             'dinatih': dinatih,
         }
 
@@ -320,6 +322,9 @@ class StyleCatalog:
                 swatch=None,
                 fit_opacity=.35,
             )
+            if actor == 'marissa':
+                from marissa_tattoos import apply_marissa_tattoos
+                body = apply_marissa_tattoos(body)
 
         shoe_geoms = self.meshes(selected[SHOES], rig)
         shoe_top = max(float(mesh.positions[:, 1].max()) for mesh in shoe_geoms)
@@ -367,6 +372,12 @@ class StyleCatalog:
             scale = preset['heightCm'] / (100 * float(height))
         elif body_morph:
             primitives = weld_body_normals(primitives, head_name=head.name)
+        if actor == 'marissa':
+            from marissa_tattoos import make_cupid_piercing_geom
+            cupid_geom, cupid_mat = make_cupid_piercing_geom(rig)
+            cupid_mat_idx = len(materials)
+            materials.append(cupid_mat)
+            primitives.append(('MarissaCupidPiercing', cupid_geom, cupid_mat_idx))
         images[0] = rgba_to_png_bytes(body, max_dim=1024)
         return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
 
