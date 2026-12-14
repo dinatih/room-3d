@@ -67,7 +67,6 @@ class SmartObjectOccupancyManager {
     if (objectId in MOVING_OBJECT_KEYS && (LAYOUT_KEYS.some(key => movingFurniture.has(key))
       || state.furniture.bedDouble !== (positionState['bed-double']?.idx === 1)
       || Boolean(state.extraStates['bed-position']) !== (positionState['bed-position']?.idx === 1))) return false;
-    if (objectId === 'tv-view' && (state.desk2ScreenActive || state.extraStates.desk2Screen)) return false;
     const owner = SMART_OBJECTS[objectId]?.ownerCharacterId;
     return !owner || owner === characterId;
   }

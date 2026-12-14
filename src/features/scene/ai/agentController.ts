@@ -200,7 +200,6 @@ export function createAgentController(
     releaseKitchenStorageAccess(_characterId);
     resetRoute(route, _characterId);
     if (claimedSlot) {
-      if (claimedSlot.objectId === 'tv-view') useSceneStore.getState().triggerAction('tv-toggle', false);
       if (claimedSlot.objectId === 'desk-bollsidan-2') {
         setDesk2SmartActionState(_characterId, false);
       }

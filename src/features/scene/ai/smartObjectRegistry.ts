@@ -19,7 +19,6 @@ import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, BED_FRAME_
 import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../items/kallaxCuisineDrona';
 import { BATHTUB } from '../bathtubData';
-import { TV_POSITION } from '../tvData';
 import { EXTERIOR_GROUND } from '../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../character/simsSalonSeat';
 import { UTAKER_SEAT_IDS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../items/utakerBedRig';
@@ -53,12 +52,6 @@ function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): SmartObject
 }
 
 export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
-  'tv-view': {
-    id: 'tv-view', name: 'Regarder la télé', category: 'appliance',
-    exclusiveGroup: 'desk-tv-standing',
-    position: [ROOM_W / 2, 0, TV_POSITION[2]],
-    slots: [{ slotId: 'watch', name: 'Regarder la télé', rotY: Math.PI / 2, animation: 'looking', triggerEventKey: 'tv-toggle', triggerEventValue: true }],
-  },
   'garden-conversation': {
     id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
     slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isDuo: true,
@@ -171,7 +164,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   'desk-bollsidan-2': {
     id: 'desk-bollsidan-2',
     exclusive: true,
-    exclusiveGroup: 'desk-tv-standing',
     name: 'Bureau Bollsidan 2',
     category: 'surface',
     itemId: 'desk-bollsidan-2',
@@ -1229,10 +1221,6 @@ export function buildSmartObjectInstructionSequence(
     triggerEventKey: slot.triggerEventKey,
     triggerEventValue: slot.triggerEventValue,
   };
-
-  // Keep the shared standing area reserved until its user has actually left it.
-  if (obj.exclusiveGroup === 'desk-tv-standing') return [baseInstruction,
-    { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId, targetZoneId: 'living' }];
 
   if (objectId.startsWith('clean-floor-')) return [{ ...baseInstruction, targetZoneId: objectId.slice('clean-floor-'.length) }];
 

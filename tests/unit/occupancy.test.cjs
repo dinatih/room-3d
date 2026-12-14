@@ -8,7 +8,7 @@ function fixture() {
     const objects = { living: { id: 'living', position: [100, 0, 100], slots }, outside: { id: 'outside', position: [100, 0, -100], slots: [{ slotId: 'use', offset: [100, 0, -100] }] } };
     objects.corridor = { id: 'corridor', position: [250, 0, 550], slots: slots.map(slot => ({ ...slot, offset: [250, 0, 550] })) };
     for (const id of ['toilet', 'vasque-sdb', 'sdb-closet', 'shower', 'storage-box']) objects[id] = { id, position: [100, 0, 550], slots: [{ slotId: 'use', offset: [100, 0, 550], approachOffset: [250, 0, 550] }] };
-    const camera = { positions: {} }, store = { activeCharacterId: 'player', desk2ScreenActive: false, furniture: { bedDouble: false }, extraStates: { desk2Screen: false } };
+    const camera = { positions: {} }, store = { activeCharacterId: 'player', furniture: { bedDouble: false }, extraStates: {} };
     const movingFurniture = new Set();
     const module = load('src/features/scene/ai/occupancyManager.ts', {
         '../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
@@ -48,22 +48,6 @@ it('bloque les nouvelles arrivées dès la commande, avant le premier rendu du n
         assert.equal(manager.canUseObject(id, 'npc-0'), false);
     }
     assert(manager.canUseObject('outside', 'npc-0'));
-});
-
-it('rend la télé indisponible pendant l’utilisation automatique ou manuelle de l’ordinateur', () => {
-    const { manager, store, objects } = fixture();
-    objects['tv-view'] = { id: 'tv-view', position: [100, 0, 100], slots: [{ slotId: 'watch' }] };
-    for (const state of [store, store.extraStates]) {
-        const key = state === store ? 'desk2ScreenActive' : 'desk2Screen';
-        state[key] = true;
-        assert.equal(manager.canUseObject('tv-view', 'player'), false);
-        assert.equal(manager.getAvailableSlot('tv-view', 'npc-0'), null);
-        assert.equal(manager.claimSlot('tv-view', 'watch', 'npc-0'), false);
-        assert(manager.canUseObject('outside', 'npc-0'));
-        state[key] = false;
-        assert(manager.claimSlot('tv-view', 'watch', 'npc-0'));
-        manager.releaseAllForCharacter('npc-0');
-    }
 });
 
 it('exclut réciproquement les objets et slots d’un groupe, puis les libère', () => {
@@ -216,50 +200,29 @@ describe('Capacité des pièces', () => {
     });
 });
 
-it('réserve le bureau à une seule personne, puis le libère pour la suivante', () => {
-    const { desk } = load('src/features/scene/ai/smartObjectRegistry.ts', {}, source => {
-        const start = source.indexOf("  'desk-bollsidan-2': {");
-        const end = source.indexOf('// ── HYGIÈNE', start);
-        assert(start > 0 && end > start);
-        return `export const desk = ({${source.slice(start, end)}})['desk-bollsidan-2'];`;
-    });
+it('réserve le bureau à un seul Sim et ne lui impose aucune marche après utilisation', () => {
     const { objects, manager, ids } = fixture();
-    objects[desk.id] = { ...desk, position: [100, 0, 100] };
-    assert.equal(desk.exclusive, true);
-    assert(manager.claimSlot(desk.id, 'work-standing', ids[0]));
-    assert.equal(manager.claimSlot(desk.id, 'work-standing', ids[1]), false);
-    assert.equal(manager.getAvailableSlot(desk.id, ids[1]), null);
-    manager.releaseAllForCharacter(ids[0]);
-    assert(manager.claimSlot(desk.id, 'work-standing', ids[1]));
-});
-
-it('exclut le bureau et la télé qui partagent le même espace et prévoit une vraie sortie avant libération', () => {
-    const { objects, manager, ids } = fixture();
-    const { desk, tv, buildSmartObjectInstructionSequence } = load('src/features/scene/ai/smartObjectRegistry.ts', { fixture: { objects, manager } }, source => {
+    const { desk, buildSmartObjectInstructionSequence } = load('src/features/scene/ai/smartObjectRegistry.ts', { fixture: { objects, manager } }, source => {
         const deskStart = source.indexOf("  'desk-bollsidan-2': {");
         const deskEnd = source.indexOf('// ── HYGIÈNE', deskStart);
-        const tvStart = source.indexOf("  'tv-view': {");
-        const tvEnd = source.indexOf("  'garden-conversation':", tvStart);
+        assert(deskStart > 0 && deskEnd > deskStart);
         const fnStart = source.indexOf('export function buildSmartObjectInstructionSequence(');
         const fnEnd = source.indexOf('export function getSmartObject(', fnStart);
         return `import { objects, manager } from 'fixture';
-            const ROOM_W = 316, TV_POSITION = [288, 220, 50];
             const SMART_OBJECTS = objects, OccupancyManager = manager, getSmartObject = id => objects[id];
-            const definitions = {${source.slice(deskStart, deskEnd)}${source.slice(tvStart, tvEnd)}};
-            export const desk = definitions['desk-bollsidan-2'], tv = definitions['tv-view'];
+            const BATHROOM_STORAGE_ITEMS = {}, KITCHEN_DRONA_ITEMS = {}, DRONA_SPECIAL_ITEMS = {}, DRONA_SE_ITEMS = {};
+            export const desk = ({${source.slice(deskStart, deskEnd)}})['desk-bollsidan-2'];
             ${source.slice(fnStart, fnEnd)}`;
     });
-    for (const object of [desk, tv]) objects[object.id] = { ...object, position: [100, 0, 100] };
-    for (const [first, second] of [[desk, tv], [tv, desk]]) {
-        const [use, exit] = buildSmartObjectInstructionSequence(first.id, first.slots[0].slotId, ids[0]);
-        assert.equal(use.type, 'USE_OBJECT');
-        assert.deepEqual(exit, { type: 'MOVE_TO', smartObjectId: first.id, slotId: first.slots[0].slotId, targetZoneId: 'living' });
-        assert(manager.claimSlot(first.id, use.slotId, ids[0]));
-        assert.equal(manager.claimSlot(second.id, second.slots[0].slotId, ids[1]), false);
-        assert.equal(manager.getAvailableSlot(second.id, ids[1]), null);
-        assert(manager.claimSlot(first.id, exit.slotId, ids[0]), 'The departure belongs to the same reservation');
-        manager.releaseSlot(first.id, exit.slotId, ids[0]);
-        assert(manager.claimSlot(second.id, second.slots[0].slotId, ids[1]));
-        manager.releaseAllForCharacter(ids[1]);
-    }
+    objects[desk.id] = { ...desk, position: [100, 0, 100] };
+    const slot = 'work-standing';
+    const route = buildSmartObjectInstructionSequence(desk.id, slot, ids[0]);
+    assert.deepEqual(route.map(step => step.type), ['USE_OBJECT']);
+    assert.equal(route[0].slotId, slot);
+    assert.equal(desk.exclusive, true);
+    assert(manager.claimSlot(desk.id, slot, ids[0]));
+    assert.equal(manager.claimSlot(desk.id, slot, ids[1]), false);
+    assert.equal(manager.getAvailableSlot(desk.id, ids[1]), null);
+    manager.releaseAllForCharacter(ids[0]);
+    assert(manager.claimSlot(desk.id, slot, ids[1]));
 });
