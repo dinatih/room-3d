@@ -1,0 +1,17 @@
+{
+  "morph": "thin",
+  "heightCm": 165.0,
+  "faceStyle": "korean",
+  "skinSwatch": [242, 212, 192],
+  "top": "yfTop_TankTightTucked_SolidWhite",
+  "topTint": [215, 22, 32],
+  "bottom": "yfBottom_ShortsFrayStuds_AcidWashwhite",
+  "bottomTint": [180, 16, 26],
+  "shoes": "yfShoes_KneeCombatGoth_Red",
+  "hair": "yfHair_EF60LongStraightMiddlePart_Black",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_DarkBrown",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_Black"
+  ]
+}

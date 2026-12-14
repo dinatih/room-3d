@@ -112,6 +112,15 @@ def shape_character_face(geom, style: str):
         lips = gauss(x, 0.0, 0.024) * gauss(y, 1.674, 0.014) * front
         pos[:, 1] += 0.18 * (y - 1.674) * lips
         pos[:, 2] += 0.0020 * lips
+    elif style == 'korean':
+        # Slender V-line jawline, delicate cheekbones, soft refined chin (28yo Korean look)
+        jaw = gauss(y, 1.652, 0.024) * gauss(np.abs(x), 0.038, 0.020) * front
+        pos[:, 0] -= 0.12 * x * jaw
+        cheeks = gauss(y, 1.724, 0.016) * gauss(np.abs(x), 0.042, 0.016) * front
+        pos[:, 2] += 0.0022 * cheeks
+        pos[:, 0] -= 0.04 * x * cheeks
+        chin = gauss(y, 1.638, 0.012) * gauss(x, 0.0, 0.018) * front
+        pos[:, 0] -= 0.10 * x * chin
 
     return replace(geom, positions=pos, normals=recompute_smooth_normals(pos, geom.indices, geom.normals))
 

@@ -2,18 +2,14 @@ import { Sims4SourceFilter } from './Sims4SourceFilter';
 import { useWickedWhimsLoops } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
-import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
 import { Character } from '../scene/character/Character';
-import { CharacterRuntimeProvider } from '../scene/character/CharacterRuntimeProvider';
 import { getStudioCharacterProps } from '../scene/character/sims4AurigRuntime';
 import type { PreviewOutfit, PreviewPlayback } from '../scene/character/characterTypes';
-import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationContext';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
-import { getAnimationDef } from '../scene/animations/animationResolver';
 import {
   CHARACTERS,
-  findCharacter,
   type CharacterConfig,
 } from '../scene/characterConfig';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
@@ -25,7 +21,7 @@ import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
-import { Sims4FightCloud, getSims4FightCloudStyle, type FightCloudStyle } from './Sims4FightCloud';
+import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
@@ -55,12 +51,10 @@ import {
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
   getSims4CacheOutfitUrl,
-  getSims4ComparisonAurigUrl,
   getSims4ClipPlacementUrl,
   resolveSims4PartnerClip,
   resolveSims4ObjectCategory,
   sims4CatalogClipKey,
-  sims4ClipToProjectAnimId,
   type Sims4CatalogClip,
   type Sims4Category,
   type Sims4ClipMeta,
@@ -70,7 +64,6 @@ import {
   type Sims4ObjectMeta,
   type Sims4ObjectsIndexJson,
   type Sims4OutfitSelection,
-  type Sims4PropAttachment,
   type Sims4ReferenceMeta,
 } from './sims4Types';
 import { buildClipUrl, parseClipParam, resolveClipParam } from './sims4UrlClip';
@@ -121,6 +114,7 @@ const SIMS_PRESETS = {
   sabira: { ...SIMS4_EXTRA_PRESETS.sabira, breastPhysics: true },
   sara: { ...SIMS4_EXTRA_PRESETS.sara, breastPhysics: true },
   helena: { ...SIMS4_EXTRA_PRESETS.helena, breastPhysics: true },
+  inyeong: { ...SIMS4_EXTRA_PRESETS.inyeong, breastPhysics: true },
   dinatih: {
     title: 'dinatih',
     height: dinatihPreset.heightCm,
@@ -138,10 +132,6 @@ type SimsPresetId = keyof typeof SIMS_PRESETS;
 function isSimsPresetId(id: string): id is SimsPresetId {
   return Object.prototype.hasOwnProperty.call(SIMS_PRESETS, id);
 }
-
-const COMPARE_CHARACTER_IDS = [
-  'mannequin',
-] as const;
 
 const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
   laraTop: 'native',
@@ -382,141 +372,6 @@ interface ComparisonPartner {
   yaw: number;
 }
 
-function StudioCardBody({
-  model,
-  instanceId,
-  characterAnim,
-  playback,
-  wireframe,
-  haircut = 'original',
-  useNativeHead = false,
-  partners,
-  leadPosition,
-  leadYaw,
-  bedSurface,
-  cuddleActive,
-  cuddle,
-  objectKey = null,
-  objectClip = null,
-  propAttachment = null,
-  objectScale = 100,
-  objectPosition,
-  objectQuaternion,
-  fightCloudStyle,
-  fightCloudCenter,
-  clothing,
-  simsPartner,
-}: {
-  model: CharacterConfig;
-  instanceId: string;
-  characterAnim: string;
-  playback: PreviewPlayback;
-  wireframe: boolean;
-  haircut?: string;
-  useNativeHead?: boolean;
-  partners: ComparisonPartner[];
-  leadPosition: [number, number, number];
-  leadYaw: number;
-  bedSurface: Sims4BedSurface | null;
-  cuddleActive: boolean;
-  cuddle: CuddleCardProps | null;
-  objectKey?: string | null;
-  objectClip?: string | null;
-  propAttachment?: Sims4PropAttachment | null;
-  objectScale?: number;
-  objectPosition?: [number, number, number];
-  objectQuaternion?: [number, number, number, number];
-  fightCloudStyle?: FightCloudStyle | null;
-  fightCloudCenter?: [number, number, number];
-  clothing?: PreviewOutfit;
-  simsPartner: Pick<React.ComponentProps<typeof Sims4ReferenceCharacter>,
-    'glbPath' | 'playing' | 'speed' | 'seekTime' | 'seekVersion' | 'showSkeleton'>;
-}) {
-  const nativeOutfit = model.id === 'native';
-  const outfit = useMemo<PreviewOutfit>(
-    () => ({
-      ...clothing,
-      ...(nativeOutfit && {
-        laraTop: 'native', laraBottom: 'native', laraShoes: true, laraGlasses: true,
-        laraSocks: false, laraSneakers: false, laraNeckBandana: false, laraWristBandana: false,
-      } as const),
-      characterWireframe: wireframe, laraPistols: false, accessories: nativeOutfit,
-    }),
-    [wireframe, clothing, nativeOutfit]
-  );
-
-  return (
-    <NavigationEnabledContext.Provider value={false}>
-      <CharacterRuntimeProvider isPreview framePriority={-1}>
-        <Suspense fallback={null}>
-          <ComparisonActors cuddleActive={cuddleActive} cuddle={cuddle} wireframe={wireframe} showBed={Boolean(objectKey)} aurig="y">
-            {register => <>
-              <Sims4BedSupport surface={bedSurface}>
-                <Character
-                  id={model.id}
-                  variant={model.variant}
-                  name={model.name}
-                  modelPath={model.path}
-                  isLara={model.isLara !== false}
-                  targetHeight={model.height}
-                  isActive={false}
-                  isPreview
-                  isGridPartner
-                  instanceId={instanceId}
-                  previewRig={register?.x}
-                  characterAnim={register ? undefined : characterAnim}
-                  resolveClipUrl={getSims4ComparisonAurigUrl}
-                  previewPlayback={playback}
-                  previewOutfit={outfit}
-                  previewHaircut={haircut}
-                  previewHairColor="naturel"
-                  useNativeHead={useNativeHead}
-                  previewPosition={leadPosition}
-                  previewRotationY={leadYaw}
-                />
-              </Sims4BedSupport>
-              {partners.map((actor, index) => (
-                <Sims4BedSupport key={actor.id} surface={bedSurface}>
-                  <Sims4ReferenceCharacter
-                    {...simsPartner}
-                    animationName={register && index === 0 ? null : actor.asset}
-                    previewRig={index === 0 ? register?.y : undefined}
-                    previewPlayback={playback}
-                    position={actor.position}
-                    rotationY={actor.yaw}
-                    wireframe={wireframe}
-                    breastPhysics={false}
-                  />
-                </Sims4BedSupport>
-              ))}
-              {!cuddle?.pose && objectKey && (
-                <Sims4ObjectProp
-                  objectKey={objectKey}
-                  objectClip={objectClip}
-                  propAttachment={propAttachment}
-                  previewPlayback={playback}
-                  scale={objectScale}
-                  worldPosition={objectPosition}
-                  worldQuaternion={objectQuaternion}
-                  wireframe={wireframe}
-                />
-              )}
-              {fightCloudStyle && fightCloudCenter && (
-                <Sims4FightCloud
-                  style={fightCloudStyle}
-                  center={fightCloudCenter}
-                  previewPlayback={playback}
-                  wireframe={wireframe}
-                />
-              )}
-            </>}
-          </ComparisonActors>
-        </Suspense>
-      </CharacterRuntimeProvider>
-    </NavigationEnabledContext.Provider>
-  );
-}
-
 export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControls }: { duoPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
@@ -526,6 +381,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [extraPartnerOutfits, setExtraPartnerOutfits] = useState<Sims4OutfitSelection[]>([]);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
+  const [partnerChoice, setPartnerChoice] = useState<string>('curvy');
   const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
   const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING, duoPage));
   const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
@@ -561,9 +417,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [simsAnim, setSimsAnim] = useState(duoPage && !initialUrlClip ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
-  const [projectCharId, setProjectCharId] = useState<string>('native');
-  const [projectAnim, setProjectAnim] = useState(() => duoPage && !initialUrlClip
-    ? DEFAULT_BED_DUO : sims4ClipToProjectAnimId(DEFAULT_SOLO_CLIP));
 
   const [playing, setPlaying] = useState(autoPlay);
   const [speed, setSpeed] = useState<number>(1);
@@ -694,20 +547,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       (cat) => cat === 'all' || set.has(cat)
     );
   }, [allClips]);
-
-  const compareCharacters = useMemo(
-    () =>
-      COMPARE_CHARACTER_IDS.map((id) => findCharacter(id)).filter(
-        (c): c is NonNullable<typeof c> => Boolean(c)
-      ),
-    []
-  );
-
-  const projectChar = useMemo(
-    () => findCharacter(projectCharId) ?? CHARACTERS[0],
-    [projectCharId]
-  );
-
 
   const partnerSimsAnim = useMemo(() => {
     if (selectedLoop) return duoPage || showDuoPartner ? selectedLoop.y?.name ?? null : null;
@@ -907,8 +746,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setSimsAnim(name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
-    const mapped = sims4ClipToProjectAnimId(name);
-    setProjectAnim(getAnimationDef(mapped) ? mapped : name);
   }, []);
 
   const handleSelectCatalogClip = useCallback((clip: Sims4CatalogClip) => {
@@ -921,7 +758,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setSimsAnim(clip.name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
-    setProjectAnim(clip.name);
   }, []);
 
   useEffect(() => {
@@ -1081,36 +917,43 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       ...SIMS4_REAL_VARIANTS.slice(1).map(v => v.glbPath),
     ];
     return simsPartners.map((actor, index) => {
-      const variant = SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
+      const presetPartner = index === 0 && isSimsPresetId(partnerChoice) ? SIMS_PRESETS[partnerChoice] : undefined;
+      const variant = index === 0 && !presetPartner
+        ? (SIMS4_REAL_VARIANTS.find(v => v.id === partnerChoice) ?? SIMS4_REAL_VARIANTS[1])
+        : SIMS4_REAL_VARIANTS[(index + 1) % SIMS4_REAL_VARIANTS.length];
       const dressedOutfit = index === 0
         ? partnerOutfit
         : (extraPartnerOutfits[index % extraPartnerOutfits.length] ?? partnerOutfit);
-      const outfit = nudeMode
-        ? (clothingIndex && dressedOutfit
-            ? buildNudeSims4Outfit(clothingIndex, dressedOutfit.hairIdx)
-            : activeSimsOutfit)
-        : dressedOutfit;
+      const outfit = presetPartner
+        ? null
+        : nudeMode
+          ? (clothingIndex && dressedOutfit
+              ? buildNudeSims4Outfit(clothingIndex, dressedOutfit.hairIdx)
+              : activeSimsOutfit)
+          : dressedOutfit;
       const sourceKind: ResolvedSims4Actor['sourceKind'] = nudeMode
         ? 'nude'
         : index === 0 && !customPartnerOutfit
           ? 'default'
           : 'random';
-      const glbPath = outfit
-        ? getSims4CacheOutfitUrl(variant.id, outfit)
-        : distinctSimsGlbs[index % distinctSimsGlbs.length];
+      const glbPath = presetPartner
+        ? (!nudeMode && 'dressedGlbPath' in presetPartner ? presetPartner.dressedGlbPath : presetPartner.glbPath)
+        : outfit
+          ? getSims4CacheOutfitUrl(variant.id, outfit)
+          : distinctSimsGlbs[index % distinctSimsGlbs.length];
       return {
         actorIndex: index + 1,
-        label: `Sim ${index + 2}`,
+        label: presetPartner ? presetPartner.title : `Sim ${index + 2}`,
         roleLabel: `Partenaire ${index + 1}`,
         variant,
-        heightCm: restHeightCm * variant.heightRatio,
+        heightCm: presetPartner ? presetPartner.height : restHeightCm * variant.heightRatio,
         outfit,
         sourceKind,
         glbPath,
         clipName: actor.asset ?? null,
       };
     });
-  }, [simsPartners, nudeMode, clothingIndex, activeSimsOutfit, partnerOutfit, extraPartnerOutfits, customPartnerOutfit, restHeightCm]);
+  }, [simsPartners, partnerChoice, nudeMode, clothingIndex, activeSimsOutfit, partnerOutfit, extraPartnerOutfits, customPartnerOutfit, restHeightCm]);
 
   const resolvedSimsActors = useMemo<ResolvedSims4Actor[]>(() => {
     const leadVariant = SIMS4_REAL_VARIANTS[0];
@@ -1334,7 +1177,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
         showRuler={showRuler}
-        rulerTargetHeightCm={preset?.height ?? projectChar.height}
+        rulerTargetHeightCm={preset?.height ?? restHeightCm}
         rulerSimsHeightCm={restHeightCm}
       >
         <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
@@ -1373,6 +1216,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {simsPartners.map((actor, index) => {
               const dynamicPartner = undefined as CharacterConfig | undefined;
               const resolvedPartner = resolvedPartnerActors[index];
+              const presetPartner = index === 0 && isSimsPresetId(partnerChoice) ? SIMS_PRESETS[partnerChoice] : undefined;
               const actorGlbPath = dynamicPartner
                 ? SIMS4_REAL_VARIANTS[0].glbPath
                 : resolvedPartner.glbPath;
@@ -1380,6 +1224,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 <Sims4BedSupport key={actor.id} surface={contactSurface}>
                   <Sims4ReferenceCharacter
                     glbPath={actorGlbPath}
+                    scale={presetPartner ? presetPartner.scale : undefined}
                     renderStudioSkin={dynamicPartner ? reg => (
                       <Character
                         key={dynamicPartner.id}
@@ -1693,15 +1538,20 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               </div>
               <div className="row g-2">
                 <div className="col-8">
-                  <label className="form-label small mb-1 fw-semibold">Personnage du studio</label>
+                  <label className="form-label small mb-1 fw-semibold">Perso secondaire</label>
                   <select
                     className="form-select form-select-sm"
-                    value={projectCharId}
-                    onChange={(e) => setProjectCharId(e.target.value)}
+                    value={partnerChoice}
+                    onChange={(e) => setPartnerChoice(e.target.value)}
                   >
-                    {compareCharacters.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.emoji} {c.name} ({c.height} cm)
+                    {SIMS4_REAL_VARIANTS.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.badge}
+                      </option>
+                    ))}
+                    {(Object.entries(SIMS_PRESETS) as [SimsPresetId, typeof SIMS_PRESETS[SimsPresetId]][]).map(([id, p]) => (
+                      <option key={id} value={id}>
+                        {p.title} ({p.height} cm)
                       </option>
                     ))}
                   </select>
@@ -1954,7 +1804,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               selectedBone={selectedBone}
               onSelectBone={setSelectedBone}
               showRuler={showRuler}
-              rulerTargetHeightCm={projectChar.height}
+              rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
               <ComparisonActors aurig fitBed cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
@@ -2041,68 +1891,17 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
             {renderRealVariant(SIMS4_REAL_VARIANTS[0])}
 
-            {!duoPage && renderRealVariant('lara')}
-            {!duoPage && renderRealVariant('lucia')}
-            {!duoPage && renderRealVariant('marissa')}
-            {!duoPage && renderRealVariant('rosanna')}
-            {!duoPage && renderRealVariant('delphina')}
-            {!duoPage && renderRealVariant('cha')}
-            {!duoPage && renderRealVariant('sabira')}
-            {!duoPage && renderRealVariant('sara')}
-            {!duoPage && renderRealVariant('helena')}
+            {renderRealVariant('lara')}
+            {renderRealVariant('lucia')}
+            {renderRealVariant('marissa')}
+            {renderRealVariant('rosanna')}
+            {renderRealVariant('delphina')}
+            {renderRealVariant('cha')}
+            {renderRealVariant('sabira')}
+            {renderRealVariant('sara')}
+            {renderRealVariant('helena')}
+            {renderRealVariant('inyeong')}
             {renderRealVariant('mannequin')}
-
-            {duoPage && simsPartners.length > 0 && (() => {
-              const native = CHARACTERS[0];
-              const variant = SIMS4_REAL_VARIANTS[0];
-              const outfit = nudeMode
-                ? (clothingIndex && partnerOutfit
-                    ? buildNudeSims4Outfit(clothingIndex, partnerOutfit.hairIdx)
-                    : activeSimsOutfit)
-                : partnerOutfit;
-              const simsY = outfit ? getSims4CacheOutfitUrl(variant.id, outfit) : variant.glbPath;
-              return (
-                <ComparisonCard
-                  title="Lara Native × Sims 4 Standard"
-                  badge="Native + auRig"
-                  footer="X · Lara Native / Y · Sims 4 auRig"
-                  cameraBus={cameraBus}
-                  projection={projection}
-                  showSkeleton={showSkeleton}
-                  selectedBone={selectedBone}
-                  onSelectBone={setSelectedBone}
-                  showRuler={false}
-                  rulerTargetHeightCm={native.height}
-                  rulerSimsHeightCm={restHeightCm}
-                >
-                  <StudioCardBody
-                    model={native}
-                    instanceId="sims4-duo-mixed"
-                    characterAnim={projectAnim}
-                    playback={projectPlayback}
-                    wireframe={wireframe}
-                    clothing={activeLaraClothing}
-                    partners={simsPartners}
-                    leadPosition={simsLeadPos}
-                    leadYaw={simsLeadYaw}
-                    simsPartner={{
-                      glbPath: simsY,
-                      playing, speed, seekTime: seekState.time, seekVersion: seekState.version, showSkeleton: false,
-                    }}
-                    bedSurface={contactSurface}
-                    cuddleActive={cuddle.active}
-                    cuddle={cuddle.interaction}
-                    objectKey={visibleObjectKey}
-                    objectClip={activeObjectClip}
-                    propAttachment={activePropAttachment}
-                    objectPosition={solvedPlacement?.objectPosition}
-                    objectQuaternion={solvedPlacement?.objectQuaternion}
-                    fightCloudStyle={activeFightCloudStyle}
-                    fightCloudCenter={fightCloudCenter}
-                  />
-                </ComparisonCard>
-              );
-            })()}
             {showExtraCards && SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
           </div>
           </div>

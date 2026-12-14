@@ -46,6 +46,7 @@ CHARACTER_PRESETS = {
     'sabira': ('sims4SabiraPreset.json', 'sims4_sabira.glb'),
     'sara': ('sims4SaraPreset.json', 'sims4_sara.glb'),
     'helena': ('sims4HelenaPreset.json', 'sims4_helena.glb'),
+    'inyeong': ('sims4InyeongPreset.json', 'sims4_inyeong.glb'),
 }
 
 

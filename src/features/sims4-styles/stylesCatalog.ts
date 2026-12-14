@@ -17,6 +17,7 @@ export const ACTORS = {
   sabira: { name: 'Sabira Sims', path: SIMS4_EXTRA_PRESETS.sabira.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.sabira.scale },
   sara: { name: 'Sara Sims', path: SIMS4_EXTRA_PRESETS.sara.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.sara.scale },
   helena: { name: 'Helena Sims', path: SIMS4_EXTRA_PRESETS.helena.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.helena.scale },
+  inyeong: { name: 'Inyeong Sims', path: SIMS4_EXTRA_PRESETS.inyeong.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.inyeong.scale },
   curvy: { name: 'Bertha', path: null, frame: 'female', scale: 100 },
 } as const;
 

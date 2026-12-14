@@ -255,7 +255,7 @@ class StyleCatalog:
         dinatih = json.loads((PRESETS / 'sims4DinatihPreset.json').read_text())
         extra = {
             cid: {**json.loads((PRESETS / f'sims4{cid.capitalize()}Preset.json').read_text()), 'head': 'yfHead'}
-            for cid in ('rosanna', 'delphina', 'cha', 'sabira', 'sara', 'helena')
+            for cid in ('rosanna', 'delphina', 'cha', 'sabira', 'sara', 'helena', 'inyeong')
         }
         return {
             'standard': {**STANDARD_CAS_PARTS, 'morph': 'standard'},

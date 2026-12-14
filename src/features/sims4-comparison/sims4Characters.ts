@@ -57,4 +57,13 @@ export const SIMS4_EXTRA_PRESETS = {
     details: 'peau mate · mohawk noir · chemise blanche · short noir',
     spawnZone: 'bedroom',
   },
+  inyeong: {
+    title: 'Sims 4 · Inyeong Sim',
+    label: 'Inyeong Sim',
+    glbPath: '/models/sims4_inyeong.glb',
+    height: 165.0,
+    scale: 100 * 165.0 / 187.51,
+    details: 'coréenne · 28 ans · très fine · cheveux lisses longs · tenue rouge',
+    spawnZone: 'living',
+  },
 } as const;
