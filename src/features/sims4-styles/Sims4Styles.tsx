@@ -1,5 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FILTER_LABELS, partFilters, type StyleFacet } from './styleFilters';
+import { useSims4Favorites } from '../sims4-comparison/sims4Favorites';
+import { Sims4FavoriteButton } from '../sims4-comparison/Sims4FavoriteButton';
 import { StylePreview } from './StylePreview';
 import {
   ACTORS, API, CATEGORIES, SLOT_LABELS, fetchStyle, groupParts, packLabel, partReference, searchText, variantLabel,
@@ -21,10 +23,12 @@ function partSlotGroup(part: StylePart) {
   return categoryEntries.find(([, group]) => Object.keys(group.slots).includes(part.slot))?.[1];
 }
 
-function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
+function SourceDetails({ part, group, equipped, favorite, onFavorite, onSelect, onCopy }: {
   part: StylePart;
   group: PartGroup;
   equipped: boolean;
+  favorite: boolean;
+  onFavorite: () => void;
   onSelect: (part: StylePart) => void;
   onCopy: () => void;
 }) {
@@ -36,9 +40,13 @@ function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
           <div className="style-caption mb-1">Référence Sims 4</div>
           <h3 id="style-source-title" className="h5 mb-0">{group.title}</h3>
         </div>
-        <button type="button" className="btn btn-sm style-outline" onClick={onCopy}>
-          <Icon name="clipboard" /> Copier la référence
-        </button>
+        <div className="d-flex flex-wrap gap-2">
+          <Sims4FavoriteButton active={favorite} onToggle={onFavorite}
+            label={part.name} className={`btn btn-sm ${favorite ? 'btn-warning' : 'style-outline'}`} />
+          <button type="button" className="btn btn-sm style-outline" onClick={onCopy}>
+            <Icon name="clipboard" /> Copier la référence
+          </button>
+        </div>
       </div>
       {group.parts.length > 1 && <label className="d-flex align-items-center gap-2 mb-3">
         <span className="small fw-semibold">Variante</span>
@@ -67,10 +75,11 @@ function SourceDetails({ part, group, equipped, onSelect, onCopy }: {
   );
 }
 
-function CatalogueCard({ group, frame, activeIds, focused, onSelect }: {
+function CatalogueCard({ group, frame, activeIds, favorites, focused, onSelect }: {
   group: PartGroup;
   frame: Frame;
   activeIds: ReadonlySet<string>;
+  favorites: ReadonlySet<string>;
   focused?: string;
   onSelect: (part: StylePart) => void;
 }) {
@@ -95,6 +104,9 @@ function CatalogueCard({ group, frame, activeIds, focused, onSelect }: {
       <div className="style-card-text p-2">
         <div className="style-card-title" title={group.title}>{group.title}</div>
         <div className="style-card-meta">
+          {group.parts.some(item => favorites.has(item.id)) && <span className="text-warning-emphasis" aria-label="Contient un favori">
+            <Icon name="star-fill" />
+          </span>}
           <span>{part.pack === 'BASE' ? 'Base' : part.pack}</span>
           {group.parts.length > 1 && <span>{group.parts.length} variantes</span>}
           {!!part.colors.length && <span className="style-colors" aria-label="Couleurs">
@@ -116,6 +128,8 @@ export function Sims4Styles() {
   const [query, setQuery] = useState('');
   const [pack, setPack] = useState('');
   const [slot, setSlot] = useState('');
+  const { favorites, toggleFavorite } = useSims4Favorites();
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [allFrames, setAllFrames] = useState(false);
   const [filters, setFilters] = useState<Partial<Record<StyleFacet, string>>>({});
   const [page, setPage] = useState(0);
@@ -171,12 +185,13 @@ export function Sims4Styles() {
     const words = normalize(deferredQuery).trim().split(/\s+/).filter(Boolean);
     return groupParts(categoryParts.filter(part => {
       const facets = facetsByPart.get(part.id)!;
+      if (favoritesOnly && !favorites.has(part.id)) return false;
       if ((pack && pack !== part.pack) || FACETS.some(id => filters[id] && !facets[id].includes(filters[id]!))) return false;
       if (!words.length) return true;
       const text = `${searchText(part)} ${normalize(Object.values(facets).flat().join(' '))}`;
       return words.every(word => text.includes(word));
     }));
-  }, [categoryParts, deferredQuery, facetsByPart, filters, pack]);
+  }, [categoryParts, deferredQuery, facetsByPart, favorites, favoritesOnly, filters, pack]);
   const totalVariants = groups.reduce((count, group) => count + group.parts.length, 0);
   const pageCount = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
   const pageIndex = Math.min(page, pageCount - 1);
@@ -352,6 +367,11 @@ export function Sims4Styles() {
                     onChange={event => { setAllFrames(event.target.checked); setPack(''); setPage(0); }} />
                   <span className="form-check-label">Toutes les coupes</span>
                 </label>
+                <label className="form-check small mb-0">
+                  <input className="form-check-input" type="checkbox" checked={favoritesOnly}
+                    onChange={event => { setFavoritesOnly(event.target.checked); setPage(0); }} />
+                  <span className="form-check-label">Favoris uniquement</span>
+                </label>
               </div>
 
               {catalogError ? (
@@ -367,7 +387,7 @@ export function Sims4Styles() {
                 <>
                   <div className="style-card-grid">
                     {shown.map(group => <CatalogueCard key={group.parts[0].id} group={group}
-                      frame={profile.frame} activeIds={activeIds} focused={focused} onSelect={select} />)}
+                      frame={profile.frame} activeIds={activeIds} favorites={favorites} focused={focused} onSelect={select} />)}
                   </div>
                   {pageCount > 1 && <nav className="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
                     <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
@@ -383,6 +403,7 @@ export function Sims4Styles() {
             </div>
 
             {detail && detailFallback && <SourceDetails part={detail} group={detailGroup ?? detailFallback} equipped={activeIds.has(detail.id)}
+              favorite={favorites.has(detail.id)} onFavorite={() => toggleFavorite(detail.id)}
               onSelect={select} onCopy={() => void copy(partReference(detail), 'Référence copiée.')} />}
             <div className={copyStatus ? 'style-copy-status px-3 py-2' : 'visually-hidden'} role="status">
               {copyStatus}
