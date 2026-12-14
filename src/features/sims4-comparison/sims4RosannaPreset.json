@@ -1,0 +1,15 @@
+{
+  "morph": "fit",
+  "top": "yfTop_TankTightTucked_SolidWhite",
+  "topTint": [255, 34, 34],
+  "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
+  "shoes": "yfShoes_KneeCombatGoth_Black",
+  "hair": "yfHair_SDX003BraidSingle_DarkBrown",
+  "accessories": [
+    "yuAcc_GlassesAviators_goldYellow"
+  ],
+  "makeup": [
+    "yfMakeupEyeColor_Brown",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_DarkBrown"
+  ]
+}

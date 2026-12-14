@@ -769,6 +769,7 @@ import { ALL_LARA_CHARACTERS, SIMS4_STANDARD, UNITREE_H2, findCharacter, isMakeH
 import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '@features/sims4-comparison/sims4Marissa';
+import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 
 const simsNativeChar = findCharacter('native')!;
@@ -862,6 +863,20 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     ],
     notes: 'Marissa recréée en Sims 4 (cheveux châtain clair, piercings, tatouages, rig auRig, 173.4 cm).',
   },
+  ...(Object.entries(SIMS4_EXTRA_PRESETS) as [keyof typeof SIMS4_EXTRA_PRESETS, typeof SIMS4_EXTRA_PRESETS[keyof typeof SIMS4_EXTRA_PRESETS]][]).map(([id, preset]) => ({
+    id: `${id}-sim`,
+    name: preset.label,
+    brand: 'The Sims 4',
+    category: 'characters' as const,
+    qty: 1,
+    dims: { w: 45, d: 25, h: preset.height },
+    glbPath: preset.glbPath.replace(/^\//, ''),
+    links: [
+      { label: 'Create Sims’ Styles', href: `${import.meta.env.BASE_URL}create-sims-styles.html?actor=${id}` },
+      { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
+    ],
+    notes: `${preset.label} recréée en Sims 4 (${preset.details}, rig auRig, ${preset.height} cm).`,
+  })),
   ...SIMS4_REAL_VARIANTS.slice(1).map(variant => ({
     id: `sims4-${variant.id}`,
     name: variant.title,

@@ -253,6 +253,10 @@ class StyleCatalog:
         lucia = json.loads((PRESETS / 'sims4LuciaPreset.json').read_text())
         marissa = json.loads((PRESETS / 'sims4MarissaPreset.json').read_text())
         dinatih = json.loads((PRESETS / 'sims4DinatihPreset.json').read_text())
+        extra = {
+            cid: {**json.loads((PRESETS / f'sims4{cid.capitalize()}Preset.json').read_text()), 'head': 'yfHead'}
+            for cid in ('rosanna', 'delphina', 'cha', 'sabira', 'sara', 'helena')
+        }
         return {
             'standard': {**STANDARD_CAS_PARTS, 'morph': 'standard'},
             'curvy': {
@@ -265,14 +269,15 @@ class StyleCatalog:
             },
             'lucia': {**lucia, 'head': 'yfHead'},
             'marissa': {**marissa, 'head': 'yfHead'},
+            **extra,
             'dinatih': dinatih,
         }
 
     def write_catalog(self, out):
         presets = {}
+        ignored = {'head', 'morph', 'heightCm', 'accessories', 'makeup', 'tattoos', 'skinSwatch', 'topTint', 'bottomTint', 'accessoryTints'}
         for actor, preset in self.presets.items():
-            names = [name for slot, name in preset.items() if slot not in
-                     {'head', 'morph', 'heightCm', 'accessories', 'makeup'}]
+            names = [name for slot, name in preset.items() if slot not in ignored]
             names += preset.get('accessories', []) + preset.get('makeup', [])
             presets[actor] = [self.preset_part(name, actor).id for name in names]
         entries = [
@@ -314,17 +319,24 @@ class StyleCatalog:
             )
         else:
             fit = self.texture_by_instance(FEMALE_FIT_DETAIL) if preset['morph'] == 'fit' else None
+            swatch = None
+            if 'skinSwatch' in preset:
+                import numpy as np
+                swatch = np.array(preset['skinSwatch'], dtype=np.float32) / 255.0
             body = skin_atlas(
                 body,
                 self.texture_by_instance(FEMALE_SKIN),
                 self.texture_by_instance(FEMALE_NEUTRAL_DETAIL),
                 fit,
-                swatch=None,
+                swatch=swatch,
                 fit_opacity=.35,
             )
             if actor == 'marissa':
                 from marissa_tattoos import apply_marissa_tattoos
                 body = apply_marissa_tattoos(body)
+            elif preset.get('tattoos'):
+                from character_tattoos import apply_character_tattoos
+                body = apply_character_tattoos(body, preset['tattoos'])
 
         shoe_geoms = self.meshes(selected[SHOES], rig)
         shoe_top = max(float(mesh.positions[:, 1].max()) for mesh in shoe_geoms)
@@ -378,7 +390,7 @@ class StyleCatalog:
             cupid_mat_idx = len(materials)
             materials.append(cupid_mat)
             primitives.append(('MarissaCupidPiercing', cupid_geom, cupid_mat_idx))
-        images[0] = rgba_to_png_bytes(body, max_dim=4096 if actor == 'marissa' else 1024)
+        images[0] = rgba_to_png_bytes(body, max_dim=4096 if (actor == 'marissa' or preset.get('tattoos')) else 1024)
         return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
 
     def texture_by_instance(self, instance):

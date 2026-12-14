@@ -32,6 +32,12 @@ const INITIAL_BOWEL_FACTORS: Record<StudioSimId, number> = {
   'sims-native': 1,
   dinatih: 0.6,
   'marissa-sim': 0.85,
+  'rosanna-sim': 0.35,
+  'delphina-sim': 0.45,
+  'cha-sim': 0.65,
+  'sabira-sim': 0.15,
+  'sara-sim': 0.90,
+  'helena-sim': 0.55,
 };
 
 export type ToiletVisitKind = 'urinate' | 'defecate';

@@ -60,7 +60,18 @@ const isMealScene = (scene: SimsDuoScene) => scene.kind === 'mealTogether' || sc
 const MEAL_CHAT_TURN_SECONDS = 5;
 
 export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
-  simsa: 'sims-native', 'lara-sim': 'simsa', 'sims-native': 'sims-mannequin', 'sims-mannequin': 'sims-native', dinatih: 'lara-sim', 'marissa-sim': 'dinatih',
+  simsa: 'sims-native',
+  'lara-sim': 'simsa',
+  'sims-native': 'sims-mannequin',
+  'sims-mannequin': 'sims-native',
+  dinatih: 'lara-sim',
+  'marissa-sim': 'dinatih',
+  'rosanna-sim': 'delphina-sim',
+  'delphina-sim': 'rosanna-sim',
+  'cha-sim': 'sabira-sim',
+  'sabira-sim': 'cha-sim',
+  'sara-sim': 'helena-sim',
+  'helena-sim': 'sara-sim',
 };
 export const otherSims = (host: StudioSimId) => (Object.keys(SIMS_LABELS) as StudioSimId[]).filter(actor => actor !== host);
 export function requestedGuests(host: StudioSimId, request: SimsCommandRequest) {

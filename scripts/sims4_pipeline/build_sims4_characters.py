@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Batch-assemble Rosanna, Delphina, Cha, Sabira, Sara, and Helena from local Sims 4 CAS resources."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from build_sims4_clothing_index import parse_casp_lod_tgis
+from character_tattoos import apply_character_tattoos
+from extract_sims4_real_sim import (
+    DEFAULT_MATERIALS_SPEC,
+    MORPH_VARIANTS,
+    TYPE_GEOM,
+    TYPE_RLE2,
+    collect_cas_resources,
+    composite_rgba,
+    decode_rle2_rgba,
+    enhance_breast_rig_weights,
+    parse_geom_skinned,
+    read_casp_tgis,
+    read_from,
+    rgba_to_png_bytes,
+    weld_body_normals,
+    write_real_sim_glb,
+)
+from sims4_formats import DBPFArchive, discover_sims4_dir
+from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, skin_atlas
+
+ROOT = SCRIPT_DIR.parent.parent
+PRESETS_DIR = ROOT / 'src/features/sims4-comparison'
+OUT_DIR = ROOT / 'public/models'
+
+CHARACTER_PRESETS = {
+    'rosanna': ('sims4RosannaPreset.json', 'sims4_rosanna.glb'),
+    'delphina': ('sims4DelphinaPreset.json', 'sims4_delphina.glb'),
+    'cha': ('sims4ChaPreset.json', 'sims4_cha.glb'),
+    'sabira': ('sims4SabiraPreset.json', 'sims4_sabira.glb'),
+    'sara': ('sims4SaraPreset.json', 'sims4_sara.glb'),
+    'helena': ('sims4HelenaPreset.json', 'sims4_helena.glb'),
+}
+
+
+def tint_rgba(rgba: np.ndarray, rgb: List[int]) -> np.ndarray:
+    """Multiply RGB channels by a normalized target color while preserving shading and alpha."""
+    out = rgba.copy()
+    factor = np.array(rgb, dtype=np.float32) / 255.0
+    out[:, :, :3] = np.clip(out[:, :, :3].astype(np.float32) * factor[None, None, :], 0, 255).astype(np.uint8)
+    return out
+
+
+def export_sim_from_preset(
+    preset: Dict,
+    out_path: Path,
+    install: Path,
+    casps: Dict,
+    by_tgi: Dict,
+    by_ti: Dict,
+    rig,
+    pkg_cache: Dict[Path, DBPFArchive],
+) -> Tuple[int, float]:
+    """Build one Sims 4 female character GLB from an already-indexed CAS resource map."""
+    morph_id = preset.get('morph', 'fit')
+    morph_fn, rig_scale = MORPH_VARIANTS[morph_id]
+
+    def load_tgi(tgi: Tuple[int, int, int]) -> bytes:
+        inst, grp, typ = tgi
+        loc = by_tgi.get((typ, grp, inst)) or by_ti.get((typ, inst))
+        if loc is None:
+            raise KeyError(f'Ressource Sims 4 introuvable : {typ:08x}:{grp:08x}:{inst:016x}')
+        return read_from(pkg_cache, loc)
+
+    def load_rle(name: str) -> np.ndarray:
+        tgis = read_casp_tgis(casps[name.lower()])
+        for tgi in tgis:
+            if tgi[2] == TYPE_RLE2 and ((tgi[2], tgi[1], tgi[0]) in by_tgi or (tgi[2], tgi[0]) in by_ti):
+                rgba = decode_rle2_rgba(load_tgi(tgi))
+                if rgba is not None:
+                    return rgba
+        raise ValueError(f'Texture RLE2 illisible : {name}')
+
+    def load_geoms(name: str, optional: bool = False):
+        lods = parse_casp_lod_tgis(casps[name.lower()])
+        if not lods or 0 not in lods:
+            if optional:
+                return []
+            raise ValueError(f'LOD0 introuvable : {name}')
+        return [parse_geom_skinned(load_tgi(tgi), rig) for tgi in lods[0] if tgi[2] == TYPE_GEOM]
+
+    def tex_by_inst(inst: int) -> np.ndarray:
+        loc = by_ti.get((TYPE_RLE2, inst))
+        if loc is None:
+            raise KeyError(f'Texture Sims 4 introuvable : {inst:016x}')
+        rgba = decode_rle2_rgba(read_from(pkg_cache, loc))
+        if rgba is None:
+            raise ValueError(f'Texture RLE2 illisible : {inst:016x}')
+        return rgba
+
+    swatch = np.array(preset['skinSwatch'], dtype=np.float32) / 255.0 if 'skinSwatch' in preset else None
+    fit = tex_by_inst(FEMALE_FIT_DETAIL) if morph_id == 'fit' else None
+    body_tex = skin_atlas(
+        load_rle('yfHead'),
+        tex_by_inst(FEMALE_SKIN),
+        tex_by_inst(FEMALE_NEUTRAL_DETAIL),
+        fit,
+        swatch=swatch,
+        fit_opacity=0.35,
+    )
+    for makeup_name in preset.get('makeup', []):
+        body_tex = composite_rgba(body_tex, load_rle(makeup_name))
+
+    tattoo_style: Optional[str] = preset.get('tattoos')
+    if tattoo_style:
+        body_tex = apply_character_tattoos(body_tex, tattoo_style)
+
+    shoes_tex = load_rle(preset['shoes'])
+    bottom_tex = load_rle(preset['bottom'])
+    if 'bottomTint' in preset:
+        bottom_tex = tint_rgba(bottom_tex, preset['bottomTint'])
+    top_tex = load_rle(preset['top'])
+    if 'topTint' in preset:
+        top_tex = tint_rgba(top_tex, preset['topTint'])
+    for overlay in (shoes_tex, bottom_tex, top_tex):
+        body_tex = composite_rgba(body_tex, overlay)
+
+    hair_tex = load_rle(preset['hair'])
+
+    head_geoms = load_geoms('yfHead')
+    top_geoms = [enhance_breast_rig_weights(g, rig) for g in load_geoms(preset['top'])]
+    shoes_geoms = load_geoms(preset['shoes'])
+    boot_top = max(float(g.positions[:, 1].max()) for g in shoes_geoms)
+    bottom_geoms = [g for g in load_geoms(preset['bottom']) if float(g.positions[:, 1].max()) > boot_top]
+    hair_geoms = [max(load_geoms(preset['hair']), key=lambda g: len(g.positions))]
+
+    primitives: List[Tuple[str, object, int]] = [('Head', g, 0) for g in head_geoms]
+    for label, meshes in (('Top', top_geoms), ('Bottom', bottom_geoms), ('Shoes', shoes_geoms)):
+        for geom in meshes:
+            primitives.append((label, morph_fn(geom, rig) if morph_fn else geom, 0))
+    if morph_fn is not None:
+        primitives = weld_body_normals(primitives)
+    for geom in hair_geoms:
+        primitives.append(('Hair', geom, 1))
+
+    images = [body_tex, hair_tex]
+    materials = list(DEFAULT_MATERIALS_SPEC)
+    acc_tints = preset.get('accessoryTints', {})
+    for acc_name in preset.get('accessories', []):
+        acc_tex = load_rle(acc_name)
+        if acc_name in acc_tints:
+            acc_tex = tint_rgba(acc_tex, acc_tints[acc_name])
+        acc_geoms = load_geoms(acc_name, optional=True)
+        if not acc_geoms:
+            body_tex = composite_rgba(body_tex, acc_tex)
+            images[0] = body_tex
+            continue
+        mat_idx = len(materials)
+        images.append(acc_tex)
+        is_glasses = 'glasses' in acc_name.lower()
+        materials.append({
+            'name': f'{out_path.stem} · {acc_name}',
+            'alphaMode': 'BLEND' if is_glasses else 'MASK',
+            **({'alphaCutoff': 0.4} if not is_glasses else {}),
+            'doubleSided': True,
+            'pbrMetallicRoughness': {
+                'baseColorTexture': {'index': len(images) - 1},
+                'roughnessFactor': 0.35 if is_glasses else 0.52,
+                'metallicFactor': 0.1 if is_glasses else 0.0,
+            },
+        })
+        for geom in acc_geoms:
+            primitives.append((acc_name, geom, mat_idx))
+
+    max_y = max(float(geom.positions[:, 1].max()) for _, geom, _ in primitives) * rig_scale
+    body_max_dim = 4096 if tattoo_style else 2048
+    size = write_real_sim_glb(
+        out_path,
+        rig,
+        primitives,
+        materials,
+        [rgba_to_png_bytes(img, max_dim=body_max_dim if i == 0 else 1024) for i, img in enumerate(images)],
+        rig_scale=rig_scale,
+    )
+    return size, max_y
+
+
+def main() -> int:
+    install, _ = discover_sims4_dir()
+    if install is None:
+        raise RuntimeError('Installation des Sims 4 introuvable')
+
+    targets = [arg for arg in sys.argv[1:] if arg in CHARACTER_PRESETS] or list(CHARACTER_PRESETS)
+    presets = {
+        cid: json.loads((PRESETS_DIR / CHARACTER_PRESETS[cid][0]).read_text(encoding='utf-8'))
+        for cid in targets
+    }
+    all_parts = ['yfHead']
+    for p in presets.values():
+        all_parts.extend([p['top'], p['bottom'], p['shoes'], p['hair'], *p.get('accessories', []), *p.get('makeup', [])])
+    all_parts = list(dict.fromkeys(all_parts))
+
+    casps, by_tgi, by_ti, rig = collect_cas_resources(install, all_parts)
+    pkg_cache: Dict[Path, DBPFArchive] = {}
+    try:
+        for cid in targets:
+            out_path = OUT_DIR / CHARACTER_PRESETS[cid][1]
+            size, max_y = export_sim_from_preset(presets[cid], out_path, install, casps, by_tgi, by_ti, rig, pkg_cache)
+            print(f'{cid}: {out_path} ({size / 1024:.1f} KiB, max_y={max_y * 100:.2f} cm)')
+    finally:
+        for arc in pkg_cache.values():
+            arc.__exit__(None, None, None)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

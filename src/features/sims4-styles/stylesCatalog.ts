@@ -1,5 +1,6 @@
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '../sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_SCALE } from '../sims4-comparison/sims4Marissa';
+import { SIMS4_EXTRA_PRESETS } from '../sims4-comparison/sims4Characters';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../sims4-comparison/sims4Types';
 import { SIMS4_PACK_NAMES } from '../sims4-comparison/sims4PackNames';
 
@@ -10,6 +11,12 @@ export const ACTORS = {
   standard: { name: 'Sims standard', path: SIMS4_REAL_SIM_GLB_PATH, frame: 'female', scale: 100 },
   lucia: { name: 'Lucia Sims', path: SIMS4_LUCIA_GLB_PATH, frame: 'female', scale: SIMS4_LUCIA_SCALE },
   marissa: { name: 'Marissa Sims', path: SIMS4_MARISSA_GLB_PATH, frame: 'female', scale: SIMS4_MARISSA_SCALE },
+  rosanna: { name: 'Rosanna Sims', path: SIMS4_EXTRA_PRESETS.rosanna.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.rosanna.scale },
+  delphina: { name: 'Delphina Sims', path: SIMS4_EXTRA_PRESETS.delphina.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.delphina.scale },
+  cha: { name: 'Cha Sims', path: SIMS4_EXTRA_PRESETS.cha.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.cha.scale },
+  sabira: { name: 'Sabira Sims', path: SIMS4_EXTRA_PRESETS.sabira.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.sabira.scale },
+  sara: { name: 'Sara Sims', path: SIMS4_EXTRA_PRESETS.sara.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.sara.scale },
+  helena: { name: 'Helena Sims', path: SIMS4_EXTRA_PRESETS.helena.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.helena.scale },
   curvy: { name: 'Curvy Max', path: null, frame: 'female', scale: 100 },
 } as const;
 

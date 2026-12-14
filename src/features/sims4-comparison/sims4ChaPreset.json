@@ -1,0 +1,14 @@
+{
+  "morph": "fit",
+  "tattoos": "cha",
+  "top": "yfTop_TankTightTucked_SolidBlue",
+  "bottom": "yfBottom_ShortsFrayStuds_AcidWashwhite",
+  "bottomTint": [230, 20, 20],
+  "shoes": "yfShoes_KneeCombatGoth_Black",
+  "hair": "yfHair_SDX003BraidSingle_DirtyBlonde",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_Green",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_DirtyBlonde"
+  ]
+}

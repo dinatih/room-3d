@@ -145,6 +145,13 @@ def _rasterize_marissa_uv_overlay() -> np.ndarray:
         uv = geom.uvs
         tris = geom.indices.reshape(-1, 3)
 
+        arm_pts = pos[(pos[:, 0] > 0.37) & (pos[:, 0] < 0.52)]
+        arm_fit = None
+        if len(arm_pts) > 10:
+            my, by = np.polyfit(arm_pts[:, 0], arm_pts[:, 1], 1)
+            mz, bz = np.polyfit(arm_pts[:, 0], arm_pts[:, 2], 1)
+            arm_fit = (float(my), float(by), float(mz), float(bz))
+
         # In glTF/Sims 4, UV v=0 is top of image (DirectX / PIL top-left convention).
         u_px = uv[:, 0] * (ATLAS_W - 1)
         v_px = uv[:, 1] * (ATLAS_H - 1)
@@ -225,15 +232,18 @@ def _rasterize_marissa_uv_overlay() -> np.ndarray:
             band_mask = inside & (((x_cm < 0.0) & (h_cm > 61.0) & (h_cm < 65.0)) | ((h_cm > 9.0) & (h_cm < 10.0)))
             ink_alpha = np.where(band_mask, np.maximum(ink_alpha, 0.92), ink_alpha)
 
-            # Left forearm lion tattoo on the OUTER (dorsal/top, ny > -0.1) side of the forearm
-            arm_mask = inside & (px > 0.37) & (px < 0.52) & (ny > -0.1)
-            if np.any(arm_mask):
-                # Map along forearm from elbow (0.38) to wrist (0.50), and across outer width (pz)
+            # Left forearm lion tattoo smoothly wrapped on the OUTER side of the forearm
+            arm_mask = inside & (arm_fit is not None) & (px > 0.37) & (px < 0.52)
+            if arm_fit is not None and np.any(arm_mask):
+                my, by, mz, bz = arm_fit
+                dy = py - (my * px + by)
+                dz = pz - (mz * px + bz)
+                angle = np.arctan2(dz, dy)
+                # Center lion on outer ridge (angle=0, dy>0), spanning +-1.15 rad (~66 deg each side)
                 au = (px - 0.38) / 0.12
-                av = 0.5 + (pz + 0.005) / 0.075
-                in_lion = arm_mask & (au >= 0.0) & (au < 1.0) & (av >= 0.0) & (av < 1.0)
+                av = 0.5 + angle / 2.3
+                in_lion = arm_mask & (dy > -0.01) & (au >= 0.0) & (au < 1.0) & (av >= 0.0) & (av < 1.0)
                 if np.any(in_lion):
-                    # Rotate lion so head faces toward the shoulder (au=0)
                     lu = np.clip((av * (lw - 1)).astype(np.int32), 0, lw - 1)
                     lv = np.clip((au * (lh - 1)).astype(np.int32), 0, lh - 1)
                     ls = lion_rgba[lv, lu]
