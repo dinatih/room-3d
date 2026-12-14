@@ -75,11 +75,12 @@ function SourceDetails({ part, group, equipped, favorite, onFavorite, onSelect, 
   );
 }
 
-function CatalogueCard({ group, frame, activeIds, favorites, focused, onSelect }: {
+function CatalogueCard({ group, frame, activeIds, favorites, focused, onFavorite, onSelect }: {
   group: PartGroup;
   frame: Frame;
   activeIds: ReadonlySet<string>;
   favorites: ReadonlySet<string>;
+  onFavorite: (id: string) => void;
   focused?: string;
   onSelect: (part: StylePart) => void;
 }) {
@@ -91,30 +92,34 @@ function CatalogueCard({ group, frame, activeIds, favorites, focused, onSelect }
     ?? group.parts[0];
   const equipped = group.parts.some(item => activeIds.has(item.id));
   return (
-    <button className="style-catalogue-card text-start" type="button"
-      aria-label={`${group.title} · ${SLOT_LABELS[part.slot]}`}
-      aria-pressed={group.parts.some(item => item.id === focused)}
-      onClick={() => onSelect(part)}>
-      <div className="style-card-art">
-        <Icon name={partSlotGroup(part)?.icon ?? 'grid'} />
-        {hasPortrait(part) && <img alt="" title="Vignette du jeu" key={part.id} src={`${API}/thumbnail/${portraitFrame(part)}/${part.id}`} loading="lazy" decoding="async"
-          onError={event => { event.currentTarget.hidden = true; }} />}
-        {equipped && <span className="style-card-check" title="Porté"><Icon name="check-lg" /></span>}
-      </div>
-      <div className="style-card-text p-2">
-        <div className="style-card-title" title={group.title}>{group.title}</div>
-        <div className="style-card-meta">
-          {group.parts.some(item => favorites.has(item.id)) && <span className="text-warning-emphasis" aria-label="Contient un favori">
-            <Icon name="star-fill" />
-          </span>}
-          <span>{part.pack === 'BASE' ? 'Base' : part.pack}</span>
-          {group.parts.length > 1 && <span>{group.parts.length} variantes</span>}
-          {!!part.colors.length && <span className="style-colors" aria-label="Couleurs">
-            {part.colors.map((color, index) => <span key={index} style={{ backgroundColor: color }} />)}
-          </span>}
+    <div className="position-relative">
+      <button className="style-catalogue-card text-start w-100 h-100" type="button"
+        aria-label={`${group.title} · ${SLOT_LABELS[part.slot]}`}
+        aria-pressed={group.parts.some(item => item.id === focused)}
+        onClick={() => onSelect(part)}>
+        <div className="style-card-art">
+          <Icon name={partSlotGroup(part)?.icon ?? 'grid'} />
+          {hasPortrait(part) && <img alt="" title="Vignette du jeu" key={part.id} src={`${API}/thumbnail/${portraitFrame(part)}/${part.id}`} loading="lazy" decoding="async"
+            onError={event => { event.currentTarget.hidden = true; }} />}
+          {equipped && <span className="style-card-check" title="Porté"><Icon name="check-lg" /></span>}
         </div>
-      </div>
-    </button>
+        <div className="style-card-text p-2">
+          <div className="style-card-title" title={group.title}>{group.title}</div>
+          <div className="style-card-meta">
+            {!favorites.has(part.id) && group.parts.some(item => favorites.has(item.id)) && <span className="text-warning-emphasis" aria-label="Autre variante en favori">
+              <Icon name="star-fill" />
+            </span>}
+            <span>{part.pack === 'BASE' ? 'Base' : part.pack}</span>
+            {group.parts.length > 1 && <span>{group.parts.length} variantes</span>}
+            {!!part.colors.length && <span className="style-colors" aria-label="Couleurs">
+              {part.colors.map((color, index) => <span key={index} style={{ backgroundColor: color }} />)}
+            </span>}
+          </div>
+        </div>
+      </button>
+      <Sims4FavoriteButton active={favorites.has(part.id)} onToggle={() => onFavorite(part.id)}
+        label={part.name} className={`btn btn-sm position-absolute top-0 start-0 m-2 ${favorites.has(part.id) ? 'btn-warning' : 'btn-light'}`} />
+    </div>
   );
 }
 
@@ -387,7 +392,7 @@ export function Sims4Styles() {
                 <>
                   <div className="style-card-grid">
                     {shown.map(group => <CatalogueCard key={group.parts[0].id} group={group}
-                      frame={profile.frame} activeIds={activeIds} favorites={favorites} focused={focused} onSelect={select} />)}
+                      frame={profile.frame} activeIds={activeIds} favorites={favorites} focused={focused} onFavorite={toggleFavorite} onSelect={select} />)}
                   </div>
                   {pageCount > 1 && <nav className="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
                     <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
