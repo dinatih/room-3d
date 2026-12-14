@@ -90,6 +90,7 @@ function CatalogueCard({ group, frame, activeIds, favorites, focused, onFavorite
     ?? group.parts.find(item => activeIds.has(item.id))
     ?? group.parts.find(item => variantLabel(item).toLowerCase() === 'solid red')
     ?? group.parts.find(item => variantLabel(item).toLowerCase() === 'red')
+    ?? group.parts.find(item => /\bred\b/i.test(variantLabel(item)))
     ?? group.parts.find(hasPortrait)
     ?? group.parts[0];
   const equipped = group.parts.some(item => activeIds.has(item.id));
