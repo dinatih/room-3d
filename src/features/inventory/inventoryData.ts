@@ -766,7 +766,6 @@ INVENTORY.push({
 
 import { SIMS_LABELS } from '@features/scene/character/simsProfiles';
 import { SIMS4_STANDARD, UNITREE_H2, findCharacter } from '@features/scene/characterConfig';
-import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
@@ -785,20 +784,6 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     glbPath: SIMS4_REAL_VARIANTS[0].glbPath.replace(/^\//, ''),
     links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
     notes: 'Sim principal du foyer du Studio (modèle Sims 4 standard sur rig auRig, 184,3 cm).',
-  },
-  {
-    id: 'lara-sim',
-    name: SIMS_LABELS['lara-sim'],
-    brand: 'The Sims 4',
-    category: 'characters',
-    qty: 1,
-    dims: { w: 45, d: 25, h: SIMS4_LARA_HEIGHT_CM },
-    glbPath: SIMS4_LARA_GLB_PATH.replace(/^\//, ''),
-    links: [
-      { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
-      { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
-    ],
-    notes: 'Sim Lara Croft du foyer du Studio (tenue et tresse CAS, rig auRig Sims 4, 173,4 cm).',
   },
   {
     id: 'sims-mannequin',

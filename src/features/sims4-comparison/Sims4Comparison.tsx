@@ -13,7 +13,6 @@ import {
   type CharacterConfig,
 } from '../scene/characterConfig';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
-import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_HEIGHT_CM, SIMS4_LARA_SCALE } from './sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } from './sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from './sims4Characters';
@@ -79,14 +78,6 @@ const DOUBLE_BED_SIDE_CM = 38.6;
 const DOUBLE_BED_PILLOW_Z_CM = -96.3;
 
 const SIMS_PRESETS = {
-  lara: {
-    title: 'Sims 4 · Lara Sim',
-    height: SIMS4_LARA_HEIGHT_CM,
-    glbPath: SIMS4_LARA_GLB_PATH,
-    scale: SIMS4_LARA_SCALE,
-    details: 'tenue inspirée de Lara Native',
-    breastPhysics: true,
-  },
   lucia: {
     title: 'Sims 4 · Lucia Sim',
     height: SIMS4_LUCIA_HEIGHT_CM,
@@ -903,17 +894,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const resolvedPartnerActors = useMemo(() => {
     const distinctSimsPresets = [
-      SIMS_PRESETS.lucia,
-      SIMS_PRESETS.marissa,
+      SIMS_PRESETS.dinatih,
       SIMS_PRESETS.rosanna,
-      SIMS_PRESETS.delphina,
+      SIMS_PRESETS.marissa,
       SIMS_PRESETS.cha,
       SIMS_PRESETS.sabira,
+      SIMS_PRESETS.inyeong,
+      SIMS_PRESETS.delphina,
       SIMS_PRESETS.sara,
       SIMS_PRESETS.helena,
-      SIMS_PRESETS.inyeong,
-      SIMS_PRESETS.lara,
-      SIMS_PRESETS.dinatih,
+      SIMS_PRESETS.lucia,
     ];
     return simsPartners.map((actor, index) => {
       const presetPartner = index === 0
@@ -1845,7 +1835,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {renderRealVariant('sabira')}
             {renderRealVariant('sara')}
             {renderRealVariant('helena')}
-            {renderRealVariant('lara')}
             {renderRealVariant('lucia')}
             {renderRealVariant('inyeong')}
             {renderRealVariant('mannequin')}

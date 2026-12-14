@@ -31,11 +31,10 @@ import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDr
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
 import { normalizeAngle, type PreviewSimPlan } from './smartObjectPreviewSim';
 
-export type PreviewSimActorId = 'simsa' | 'lara-sim' | 'sims-mannequin';
+export type PreviewSimActorId = 'simsa' | 'sims-mannequin';
 
 export const PREVIEW_SIM_ACTORS: ReadonlyArray<{ id: PreviewSimActorId; label: string }> = [
   { id: 'simsa', label: 'Simsa (auRig)' },
-  { id: 'lara-sim', label: 'Lara Sim' },
   { id: 'sims-mannequin', label: 'Mannequin' },
 ];
 
@@ -115,7 +114,7 @@ export function SmartObjectPreviewActor({
   onStatus?: (status: PreviewSimStatus) => void;
   onLoopReplay?: () => void;
 }) {
-  const isLaraSim = actorId === 'lara-sim';
+  const isLaraSim = false;
   const usesNativeSkin = false;
   const usesMannequinSkin = actorId === 'sims-mannequin';
   const usesExternalSkin = usesNativeSkin || usesMannequinSkin;

@@ -107,7 +107,6 @@ import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
 import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes';
 import { ALL_LARA_CHARACTERS, findCharacter } from '@features/scene/characterConfig';
-import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_SCALE } from '@features/sims4-comparison/sims4Lara';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_SCALE } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
@@ -265,9 +264,6 @@ const simsMannequinModel = findCharacter('mannequin')!;
 
 SCENE_REGISTRY['simsa'] = function SimsaPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsCharacterPreview glbPath={SIMS4_REAL_VARIANTS[0].glbPath} breastIntensity={SIMS4_REAL_VARIANTS[0].breastIntensity} actionState={actionState} onSize={onSize} />;
-};
-SCENE_REGISTRY['lara-sim'] = function LaraSimPreview({ actionState, onSize }: SceneItemProps) {
-  return <SimsCharacterPreview glbPath={SIMS4_LARA_GLB_PATH} scale={SIMS4_LARA_SCALE} actionState={actionState} onSize={onSize} />;
 };
 SCENE_REGISTRY['lucia-sim'] = function LuciaSimPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsCharacterPreview glbPath={SIMS4_LUCIA_GLB_PATH} scale={SIMS4_LUCIA_SCALE} actionState={actionState} onSize={onSize} />;
