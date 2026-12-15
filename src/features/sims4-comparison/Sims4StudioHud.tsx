@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useStore, type StoreApi } from 'zustand';
-import { Sims4LaraEditor } from './Sims4LaraEditor';
 import { Sims4SocialControls } from './Sims4SocialControls';
-import type { SimsHairStyle, SimsSocialDecision, SimsSocialInteraction } from '../scene/character/simsSocial';
-import type { Sims4LaraLook } from './sims4Lara';
+import type { SimsSocialDecision, SimsSocialInteraction } from '../scene/character/simsSocial';
 import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
 import { useSceneStore } from '../scene/store/useSceneStore';
@@ -31,14 +29,10 @@ import './Sims4StudioHud.scss';
 const SIMS = Object.keys(SIMS_LABELS) as StudioSimId[];
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
-export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLaraLook, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, favoriteHair, onSocialDecision }: {
+export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, onSocialDecision }: {
   status: SimsaStatus;
   activitiesStore: StoreApi<SimsActivities>;
-  laraLook: Sims4LaraLook;
-  onLaraLook: (look: Sims4LaraLook, path: string) => void;
-  lucia: boolean;
   interaction?: SimsSocialInteraction;
-  favoriteHair: readonly SimsHairStyle[];
   onSocialDecision: (decision: SimsSocialDecision) => void;
   onClose: () => void;
   commands: SimsCommandQueues;
@@ -71,15 +65,16 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
   const canRecover = useSimulationTime(() => activeSimsMood(moods[initiator], simulationClock.minutes)?.kind === 'exercised');
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
-  const [editing, setEditing] = useState(false);
   const [contactClip, setContactClip] = useState<string>();
   const [modelContact, setModelContact] = useState(true);
   const [venue, setVenue] = useState<SimsVenue>('beds');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
+  const showMannequin = useSceneStore(state => Boolean(state.layers.extraCharacters));
+  const visibleSims = SIMS.filter(id => id !== 'sims-mannequin' || showMannequin);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const [excludedGuests, setExcludedGuests] = useState<StudioSimId[]>([]);
-  const guests = otherSims(initiator).filter(id => !excludedGuests.includes(id));
+  const guests = otherSims(initiator).filter(id => (id !== 'sims-mannequin' || showMannequin) && !excludedGuests.includes(id));
   const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
   const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
   const [hugJoinError, setHugJoinError] = useState<StudioSimId>();
@@ -87,17 +82,14 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
   const commandsDisabled = status === 'loading' || checkpoint.reviewing || sessions.busy && !sessions.observing;
   const groupUnavailable = commandsDisabled || guests.length < 2;
   const hugging = Object.values(activities).some(isPausableSimsHug);
-  const stylingQueued = commands['lara-sim']?.some(request => request.command === 'hairStyling') ?? false;
-  const busy = hugging || commandsDisabled;
   const onCommand = (actor: StudioSimId, command: HudSimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
-  const contactModel = modelContact ? initiator === 'lara-sim' ? `lara-sim:${laraLook.morph}`
-    : initiator === 'sims-mannequin' ? 'mannequin' : initiator : undefined;
+  const contactModel = modelContact ? initiator === 'sims-mannequin' ? 'mannequin' : initiator : undefined;
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip, contactModel);
   const currentActivity = activities[initiator] ?? SIM_LOADING;
-  const simLabel = (id: StudioSimId) => id === 'lara-sim' && lucia ? 'Lucia Sim' : SIMS_LABELS[id];
+  const simLabel = (id: StudioSimId) => SIMS_LABELS[id];
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
@@ -114,7 +106,7 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
         </div>
         <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
       </header>
-      <button type="button" className="btn btn-sm btn-outline-light" disabled={editing || commandsDisabled}
+      <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
       {hugging && <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
         onClick={() => onHugControls({ ...hugControls, paused: !hugControls.paused })}>
@@ -230,10 +222,8 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
                 {duoKind === 'groupTable' ? 'Ajouter le groupe' : duoKind === 'visit' ? 'Ajouter la visite' : 'Ajouter le duo'}</button>
             </div>
           </div>
-          <Sims4SocialControls interaction={interaction} ready={!stylingQueued && !editing} disabled={commandsDisabled}
-            recipient={simLabel('lara-sim')} morph={laraLook.morph} label={simLabel} favoriteHair={favoriteHair}
-            onStyle={(partner, hair) => onCommand('lara-sim', 'hairStyling', partner, undefined, undefined, { hair })}
-            onDecision={onSocialDecision} />
+          <Sims4SocialControls interaction={interaction} disabled={commandsDisabled}
+            label={simLabel} onDecision={onSocialDecision} />
           <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Activité et récupération pour ${simLabel(initiator)}`}>
             {(['yoga', 'dance'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-light"
               disabled={commandsDisabled} onClick={() => onCommand(initiator, command)}>{SIMS_COMMANDS[command]}</button>)}
@@ -369,7 +359,7 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
           <div>Plan de travail · {household.counter ? 'À nettoyer' : 'Propre'}</div>
           <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(initiator)}`}>
-            {otherSims(initiator).map(id => {
+            {otherSims(initiator).filter(id => id !== 'sims-mannequin' || showMannequin).map(id => {
               const { affinity, encounters, memories, disagreement } = relationship(relations, initiator, id);
               return <li key={id} className="mb-1">
                 <details>
@@ -390,7 +380,7 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Besoins</summary>
         <div className="row g-2 mt-1">
-          {SIMS.map(id => (
+          {visibleSims.map(id => (
             <div className="col-6" key={id}>
               <strong>{simLabel(id)}</strong>
               <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
@@ -404,9 +394,7 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
           ))}
         </div>
       </details>
-      <details className="border-top border-secondary pt-2" onToggle={event => {
-        if (!event.currentTarget.open) setEditing(false);
-      }}>
+      <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Options</summary>
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
           <button type="button" className={`btn btn-sm ${hugControls.showContacts ? 'btn-info' : 'btn-outline-info'}`}
@@ -417,16 +405,9 @@ export function Sims4StudioHud({ status, activitiesStore, laraLook, lucia, onLar
               onClick={() => onHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
             <div className="w-100"><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></div>
           </>}
-          <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setEditing(!editing)} disabled={busy || stylingQueued} aria-expanded={editing}>
-            Personnaliser Lara Sim
-          </button>
           <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
             Comparateur
           </a>
-          {editing && <Sims4LaraEditor look={laraLook} disabled={busy || stylingQueued} onClose={() => setEditing(false)} onApply={(look, path) => {
-            onLaraLook(look, path);
-            setEditing(false);
-          }} />}
         </div>
       </details>
     </section>

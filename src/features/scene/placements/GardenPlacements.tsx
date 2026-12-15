@@ -26,8 +26,6 @@ import { Vatterso20562909 } from '../items/Vatterso20562909';
 import { BlackHornetDrone } from '../items/BlackHornetDrone';
 import { DogBowl } from '../items/DogBowl';
 import { ULOTTE_BOWL_POSITION } from '../items/dogBowlData';
-import { FemaleAnatomyBones } from '../items/FemaleAnatomyBones';
-import { FemaleAnatomyMuscles } from '../items/FemaleAnatomyMuscles';
 import { BeachBall } from '../items/BeachBall';
 
 // Pass 1 — Furniture (Structure & gros volumes)
@@ -110,13 +108,6 @@ export function GardenDecor() {
         <NavigationObstacle id="palm" solidOnly><WindPlant rootHeight={35}><PottedPalm /></WindPlant></NavigationObstacle>
       </group>
 
-      {/* Statues anatomiques (Chera - Squelette & Muscles) déplacées à gauche du trio */}
-      <group position={[270, 0, -700]} userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Anatomie Féminine (Squelette)' }}>
-        <NavigationObstacle id="statue-bones"><FemaleAnatomyBones /></NavigationObstacle>
-      </group>
-      <group position={[340, 0, -700]} userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Anatomie Féminine (Muscles)' }}>
-        <NavigationObstacle id="statue-muscles"><FemaleAnatomyMuscles /></NavigationObstacle>
-      </group>
     </MergedStaticGroup>
   );
 }

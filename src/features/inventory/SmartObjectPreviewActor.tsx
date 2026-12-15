@@ -26,7 +26,6 @@ import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
 import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimations';
-import { SIMS4_LARA_GLB_PATH, SIMS4_LARA_SCALE } from '@features/sims4-comparison/sims4Lara';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
 import { normalizeAngle, type PreviewSimPlan } from './smartObjectPreviewSim';
@@ -114,15 +113,14 @@ export function SmartObjectPreviewActor({
   onStatus?: (status: PreviewSimStatus) => void;
   onLoopReplay?: () => void;
 }) {
-  const isLaraSim = false;
   const usesNativeSkin = false;
   const usesMannequinSkin = actorId === 'sims-mannequin';
   const usesExternalSkin = usesNativeSkin || usesMannequinSkin;
   const sourceModel = useMemo(() => findCharacter(usesMannequinSkin ? 'mannequin' : 'native')!, [usesMannequinSkin]);
-  const scale = isLaraSim ? SIMS4_LARA_SCALE : 100;
+  const scale = 100;
   const walkClipName = actorId === 'simsa' ? 'walk_female' : 'walk_default';
 
-  const { scene: template } = useGLTFClone(isLaraSim ? SIMS4_LARA_GLB_PATH : SIMS4_REAL_SIM_GLB_PATH);
+  const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));

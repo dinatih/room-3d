@@ -2,7 +2,7 @@ import type { Object3D } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
 import type { createAgentController } from '../ai/agentController';
 import type { SimsMorningProgress } from './simsMorning';
-import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
+import { type StudioSimId } from './simsProfiles';
 import type { MealProgress, Needs } from './simsaLife';
 import { bowelTimeRemaining, restoreToiletSchedule } from './simsToilet';
 
@@ -48,7 +48,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
     get restoring() { return restoring; },
     get stabilizing() { return stabilizing; },
     get detached() { return attached.size === 0; },
-    get allReady() { return ready.size === Object.keys(SIMS_LABELS).length; },
+    get allReady() { return attached.size > 0 && ready.size === attached.size; },
     attach(id: StudioSimId) {
       attached.add(id);
       if (restoring) ready.add(id);
@@ -62,7 +62,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
       held.set(id, { needs: { ...needs }, position: { x, y, z, rotY }, morning, bowelDueIn: bowelTimeRemaining(id), sleepDay, meal });
     },
     stableActors() {
-      if (held.size === Object.keys(SIMS_LABELS).length) return Object.fromEntries(held) as StableSimsActors;
+      if (attached.size > 0 && held.size === attached.size) return Object.fromEntries(held) as StableSimsActors;
     },
     restoreActors(snapshot: StableSimsActors) {
       actors = snapshot;

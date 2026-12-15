@@ -11,7 +11,6 @@ export const CHARACTER_CONTROL_ANIMATIONS = {
 export const CAMERA_SUBJECTS = [
   { id: 'character', target: 'character', label: 'Personnage actif', icon: 'bi-person-bounding-box', category: 'Personnages' },
   { id: 'simsa', target: 'simsa', label: 'Simsa', icon: 'bi-person', category: 'Personnages' },
-  { id: 'lara-sim', target: 'lara-sim', label: 'Lara Sim', icon: 'bi-person', category: 'Personnages' },
   ...EXTRA_SIMS.map(({ id, label }) => ({ id, target: id, label, icon: 'bi-person', category: 'Personnages' as const })),
   { id: 'drone', target: 'hornet', label: 'Hornet', icon: 'bi-airplane', category: 'Robots' },
   { id: 'ring-drone-cam', target: 'ring-drone-cam', label: 'Ring Drone', icon: 'bi-airplane', category: 'Robots' },
@@ -26,7 +25,7 @@ export const CAMERA_SUBJECTS = [
 
 export type CameraSubjectId = typeof CAMERA_SUBJECTS[number]['id'];
 export function isSimsCameraSubject(id: string | null | undefined): id is StudioSimId {
-  return id === 'simsa' || id === 'lara-sim' || EXTRA_SIMS.some(sim => sim.id === id);
+  return id === 'simsa' || EXTRA_SIMS.some(sim => sim.id === id);
 }
 export function isFlyingSubject(id: string | null): boolean {
   return id === 'drone' || id === 'ring-drone-cam';

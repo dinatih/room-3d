@@ -1,39 +1,12 @@
-import { useState } from 'react';
-import { SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
-import { SIMS_HAIRSTYLES, type SimsDanceTempo, type SimsHairChoice, type SimsHairStyle, type SimsSocialDecision, type SimsSocialInteraction } from '../scene/character/simsSocial';
-import { fetchSims4Look, SIMS4_LARA_DEFAULT_LOOK, sims4LaraLookPath, type Sims4LaraLook } from './sims4Lara';
-import { loadSims4ClothingIndex } from './sims4Types';
+import type { StudioSimId } from '../scene/character/simsProfiles';
+import type { SimsDanceTempo, SimsSocialDecision, SimsSocialInteraction } from '../scene/character/simsSocial';
 
-export function Sims4SocialControls({ interaction, ready, disabled, recipient, favoriteHair, morph, label, onStyle, onDecision }: {
+export function Sims4SocialControls({ interaction, disabled, label, onDecision }: {
   interaction?: SimsSocialInteraction;
-  ready: boolean;
   disabled: boolean;
-  recipient: string;
-  favoriteHair: readonly SimsHairStyle[];
-  morph: Sims4LaraLook['morph'];
   label: (id: StudioSimId) => string;
-  onStyle: (partner: StudioSimId, hair: SimsHairChoice) => void;
   onDecision: (decision: SimsSocialDecision) => void;
 }) {
-  const [partner, setPartner] = useState<StudioSimId>('dinatih');
-  const [style, setStyle] = useState<SimsHairStyle>('braid');
-  const [preparing, setPreparing] = useState(false);
-  const [error, setError] = useState('');
-  const reviewing = interaction?.kind === 'hairStyling' && interaction.reviewing;
-  async function prepare(retouch: boolean) {
-    setPreparing(true);
-    setError('');
-    try {
-      const index = await loadSims4ClothingIndex();
-      const path = sims4LaraLookPath({ ...SIMS4_LARA_DEFAULT_LOOK, morph, hair: SIMS_HAIRSTYLES[style].part, glasses: false, gloves: false }, index);
-      await fetchSims4Look(path);
-      const hair = { path, style };
-      if (retouch) onDecision({ type: 'hair', action: 'retouch', hair });
-      else onStyle(partner, hair);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    } finally { setPreparing(false); }
-  }
   return <>
     {interaction?.kind === 'mutualMassage' && <fieldset className="border border-secondary rounded p-2" disabled={disabled}>
       <legend className="small fw-semibold mb-1">Massage à tour de rôle</legend>
@@ -59,34 +32,5 @@ export function Sims4SocialControls({ interaction, ready, disabled, recipient, f
         </div>
       </>}
     </fieldset>}
-    <details className="border border-secondary rounded p-2" open={reviewing || undefined}>
-      <summary>Coiffer {recipient}</summary>
-      <fieldset className="d-grid gap-1 mt-1" disabled={disabled || preparing || !ready && !reviewing}>
-        {!reviewing && <label className="d-grid gap-1">Partenaire pour la coiffure
-          <select className="form-select form-select-sm" value={partner} onChange={event => setPartner(event.target.value as StudioSimId)}>
-            {(Object.keys(SIMS_LABELS) as StudioSimId[]).filter(id => id !== 'lara-sim').map(id => <option key={id} value={id}>{label(id)}</option>)}
-          </select>
-        </label>}
-        {interaction?.kind === 'hairStyling' && <div role="status">
-          {interaction.reviewing ? `Aperçu · ${SIMS_HAIRSTYLES[interaction.hair.style].label}` : `${label(interaction.guest)} coiffe ${recipient}.`}
-        </div>}
-        <label className="d-grid gap-1">Coiffure
-          <select className="form-select form-select-sm" value={style} onChange={event => setStyle(event.target.value as SimsHairStyle)}>
-            {(Object.keys(SIMS_HAIRSTYLES) as SimsHairStyle[]).map(id => (
-              <option key={id} value={id}>{SIMS_HAIRSTYLES[id].label}{favoriteHair.includes(id) ? ' · Favori' : ''}</option>
-            ))}
-          </select>
-        </label>
-        <div className="d-flex flex-wrap gap-1">
-          {reviewing ? <>
-            <button className="btn btn-sm btn-outline-light" onClick={() => onDecision({ type: 'hair', action: 'keep' })}>Garder en favori</button>
-            <button className="btn btn-sm btn-outline-light" disabled={interaction.hair.style === style} onClick={() => void prepare(true)}>Demander une retouche</button>
-            <button className="btn btn-sm btn-outline-light" onClick={() => onDecision({ type: 'hair', action: 'discard' })}>Reprendre la coiffure précédente</button>
-          </> : <button className="btn btn-sm btn-outline-light" onClick={() => void prepare(false)}>Ajouter la coiffure</button>}
-        </div>
-      </fieldset>
-      {preparing && <div role="status">Préparation de la coiffure…</div>}
-      {error && <div className="text-warning" role="alert">{error}</div>}
-    </details>
   </>;
 }

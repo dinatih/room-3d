@@ -27,7 +27,7 @@ export const isSimsDuo = (command: SimsCommand): command is SimsDuoKind =>
   || isSimsExercise(command) || isSimsMassage(command);
 export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchMeal' | 'leftover' | 'mealTogether' =>
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
-export type SimsActor = 'simsa' | 'lara-sim';
+export type SimsActor = 'simsa';
 export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';

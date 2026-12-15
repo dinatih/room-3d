@@ -60,10 +60,9 @@ const isMealScene = (scene: SimsDuoScene) => scene.kind === 'mealTogether' || sc
 const MEAL_CHAT_TURN_SECONDS = 5;
 
 export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
-  simsa: 'lara-sim',
-  'lara-sim': 'simsa',
+  simsa: 'dinatih',
   'sims-mannequin': 'dinatih',
-  dinatih: 'lara-sim',
+  dinatih: 'simsa',
   'marissa-sim': 'dinatih',
   'rosanna-sim': 'delphina-sim',
   'delphina-sim': 'rosanna-sim',
@@ -369,7 +368,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     const visitMeal = kind === 'visit' && house.portions >= participants.length && participants.every(id => actors.get(id)!.hunger() >= READY_TO_SHARE_HUNGER);
     const hugRoutes = kind === 'groupHug' ? groupHugRoutes(host, leader.position()) : undefined;
     const guest = guests[0];
-    if (kind === 'hairStyling' && (host !== 'lara-sim' || !request?.hair)) throw new Error('Une coiffure doit cibler Lara Sim ou Lucia Sim.');
+    if (kind === 'hairStyling' && !request?.hair) throw new Error('Une coiffure doit être sélectionnée.');
     const placement = kind === 'hug'
       ? gardenRoutes(host, guests[0], leader.position(), actors.get(guests[0])!.position(), hug)?.map(route => ({ route, seat: undefined, table: undefined }))
       : kind === 'groupHug' ? hugRoutes?.slice(0, 2).map(route => ({ route }))

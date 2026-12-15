@@ -7,7 +7,7 @@ const LABELS = { dinner: 'Dîner', visit: 'Visite' };
 const STATUSES = { planned: 'Prévu', waiting: 'En attente', started: 'Lancé', missed: 'Manqué', cancelled: 'Annulé' };
 const RESIDENTS = Object.entries(SIMS_LABELS);
 const emptyForm = (): SimsAppointmentInput => ({
-  kind: 'dinner', day: lifeClock(simulationClock.minutes).day, time: '19:00', host: 'simsa', guest: 'lara-sim',
+  kind: 'dinner', day: lifeClock(simulationClock.minutes).day, time: '19:00', host: 'simsa', guest: 'dinatih',
 });
 
 export function SimsAgendaPanel({ events, disabled, save, cancel }: {
