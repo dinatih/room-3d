@@ -3,7 +3,7 @@ import type { MutableRefObject } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { ArrowControl, CameraMode, CameraTarget, CameraMovement, OrbitMouseMode, FollowPosition } from './types';
-import { chooseRandomCharacter } from '../store/randomCharacter';
+import { chooseNextHumanCharacter, chooseRandomCharacter } from '../store/randomCharacter';
 import { useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
 import { droneInput, useDroneControlStore } from '../droneControls';
@@ -361,6 +361,12 @@ export function useCameraShortcuts({
       if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (!e.repeat) chooseRandomCharacter();
+        return;
+      }
+
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        if (!e.repeat) chooseNextHumanCharacter();
         return;
       }
 

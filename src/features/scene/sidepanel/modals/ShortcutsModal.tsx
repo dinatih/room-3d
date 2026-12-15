@@ -44,6 +44,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
             <div>
               <Section title="Global" />
               <R label={<>Sujet aléatoire (personnages, robots, animaux) <i className="bi bi-shuffle" aria-hidden="true" /></>} keys={['S']} />
+              <R label="Changer de personnage humain (sans robots, animaux)" keys={['L']} />
               <R label={<><i className="bi bi-camera me-1" aria-hidden="true" />Photo Raytracing HD</>} keys={['F10']} />
               <R label="Inventaire (toggle)"        keys={['I']} />
               <R label="Inventaire Animations (direct)" keys={['Shift+I']} />
