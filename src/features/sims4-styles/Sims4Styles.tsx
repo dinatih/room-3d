@@ -249,7 +249,8 @@ export function Sims4Styles() {
 
   useEffect(() => {
     function paginate(event: KeyboardEvent) {
-      const direction = event.key === '<' ? -1 : event.key === '>' ? 1
+      const key = event.key.toLowerCase();
+      const direction = key === '<' || key === 'k' ? -1 : key === '>' || key === 'l' ? 1
         : event.code === 'IntlBackslash' ? (event.shiftKey ? 1 : -1) : 0;
       if (!direction) return;
       if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -260,8 +261,8 @@ export function Sims4Styles() {
       setPage(current => Math.max(0, Math.min(pageCount - 1, Math.min(current, pageCount - 1) + direction)));
     }
 
-    window.addEventListener('keydown', paginate);
-    return () => window.removeEventListener('keydown', paginate);
+    window.addEventListener('keydown', paginate, true);
+    return () => window.removeEventListener('keydown', paginate, true);
   }, [pageCount]);
 
   function setSelection(ids: string[]) {
@@ -470,7 +471,8 @@ export function Sims4Styles() {
                       frame={profile.frame} activeIds={activeIds} favorites={favorites} focused={focused} onFavorite={toggleFavorite} onSelect={select} />)}
                   </div>
                   {pageCount > 1 && <nav className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
-                    <button type="button" className="btn btn-sm style-outline" title="Page précédente (<)"
+                    <button type="button" className="btn btn-sm style-outline" title="Page précédente (K ou <)"
+                      aria-keyshortcuts="K"
                       disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
                       <Icon name="chevron-left" /> Précédent
                     </button>
@@ -487,7 +489,8 @@ export function Sims4Styles() {
                       <span id="style-page-total" className="small text-nowrap">/ {pageCount}</span>
                       <button type="submit" className="btn btn-sm style-outline">Aller</button>
                     </form>
-                    <button type="button" className="btn btn-sm style-outline" title="Page suivante (>)"
+                    <button type="button" className="btn btn-sm style-outline" title="Page suivante (L ou >)"
+                      aria-keyshortcuts="L"
                       disabled={pageIndex === pageCount - 1} onClick={() => setPage(pageIndex + 1)}>
                       Suivant <Icon name="chevron-right" />
                     </button>
