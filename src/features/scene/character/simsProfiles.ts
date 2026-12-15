@@ -36,7 +36,7 @@ export const SIMS_LABELS: Record<StudioSimId, string> = {
 export const SIMS_APPEARANCE: Record<StudioSimId, { emoji: string; color: string }> = {
   simsa: { emoji: '💎', color: '#22c55e' },
   'sims-mannequin': { emoji: '🧍', color: '#888888' },
-  dinatih: { emoji: '👔', color: '#357abd' },
+  dinatih: { emoji: '🍫', color: '#357abd' },
   'marissa-sim': { emoji: '💇‍♀️', color: '#ff6b9d' },
   'rosanna-sim': { emoji: '🏀', color: '#ff8844' },
   'delphina-sim': { emoji: '🐕️', color: '#00ff88' },

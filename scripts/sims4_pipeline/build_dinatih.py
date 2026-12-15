@@ -83,6 +83,8 @@ def shape_body(geom, rig):
 
 def build(install, preset, out):
     geometry_parts = {part: preset[part] for part in ('head', 'top', 'bottom', 'shoes')}
+    if 'hat' in preset:
+        geometry_parts['hat'] = preset['hat']
     visible_overlays = [preset[part] for part in ('hair', 'eyebrows', 'eyes', 'beard')]
     casps, by_tgi, by_ti, rig = collect_cas_resources(
         install, [*geometry_parts.values(), *visible_overlays, TEETH_CAS_PART],
@@ -141,24 +143,34 @@ def build(install, preset, out):
         shoe_top = max(float(geom.positions[:, 1].max()) for geom in shoes_geoms)
 
         primitives = []
+        materials = [*DEFAULT_MATERIALS_SPEC[:1], TEETH_MATERIAL]
+        images = [rgba_to_png_bytes(atlas, max_dim=2048)]
         for part, name in geometry_parts.items():
             geoms = shoes_geoms if part == 'shoes' else load_geoms(name)
             if part == 'bottom':
                 geoms = [geom for geom in geoms if float(geom.positions[:, 1].max()) > shoe_top]
+            mat_index = 0
+            if part == 'hat':
+                hat_tex = optional_texture(name)
+                if hat_tex is not None:
+                    mat_index = len(materials)
+                    materials.append({**DEFAULT_MATERIALS_SPEC[0], 'name': 'Sims4_Hat_Mat', 'pbrMetallicRoughness': {**DEFAULT_MATERIALS_SPEC[0]['pbrMetallicRoughness'], 'baseColorTexture': {'index': len(images)}}})
+                    images.append(rgba_to_png_bytes(hat_tex, max_dim=1024))
             for geom in geoms:
                 if part == 'head':
                     # The second mesh is the teeth and interior of the mouth.
                     geom = shape_face(geom) if geom is geoms[0] else geom
-                else:
+                elif part != 'hat':
                     geom = shape_body(geom, rig)
-                primitives.append((part, geom, 0))
+                primitives.append((part, geom, mat_index))
 
         for geom in load_geoms(TEETH_CAS_PART):
             primitives.append(('teeth', geom, 1))
 
-        height = max(geom.positions[:, 1].max() for _, geom, _ in primitives)
+        # Keep dinatih's preset stature irrespective of the selected hat.
+        height = max(geom.positions[:, 1].max() for part, geom, _ in primitives if part == 'head')
         size = write_real_sim_glb(
-            out, rig, primitives, [*DEFAULT_MATERIALS_SPEC[:1], TEETH_MATERIAL], [rgba_to_png_bytes(atlas, max_dim=2048)],
+            out, rig, primitives, materials, images,
             rig_scale=preset['heightCm'] / (100 * float(height)),
         )
         print(f'{out} ({size / 1024:.0f} Kio, {preset["heightCm"]} cm)')
