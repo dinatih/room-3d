@@ -95,7 +95,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'lie-down',
         name: 'Dormir couché',
-        offset: [1.5, 45, 0],
+        offset: [1.5, 45, -BED_FRAME_WIDTH / 6],
         animationsRandom: 'sleep',
         rotY: Math.PI / 2,
       },
@@ -120,7 +120,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'lie-down',
         name: 'Dormir couché',
-        offset: [0, 45, 0],
+        offset: [0, 45, BED_FRAME_WIDTH / 6],
         animationsRandom: 'sleep',
         rotY: Math.PI / 2,
       },
