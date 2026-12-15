@@ -249,13 +249,15 @@ export function Sims4Styles() {
 
   useEffect(() => {
     function paginate(event: KeyboardEvent) {
-      if (event.key !== '<' && event.key !== '>') return;
+      const direction = event.key === '<' ? -1 : event.key === '>' ? 1
+        : event.code === 'IntlBackslash' ? (event.shiftKey ? 1 : -1) : 0;
+      if (!direction) return;
       if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
       const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
+      if (target instanceof HTMLElement && (target.isContentEditable
+        || target.matches('textarea, input:not([type="checkbox"]):not([type="number"])'))) return;
       event.preventDefault();
-      const step = event.key === '<' ? -1 : 1;
-      setPage(current => Math.max(0, Math.min(pageCount - 1, Math.min(current, pageCount - 1) + step)));
+      setPage(current => Math.max(0, Math.min(pageCount - 1, Math.min(current, pageCount - 1) + direction)));
     }
 
     window.addEventListener('keydown', paginate);
