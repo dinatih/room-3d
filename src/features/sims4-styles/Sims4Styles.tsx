@@ -247,6 +247,21 @@ export function Sims4Styles() {
   const detailGroup = detail && groups.find(group => group.parts.includes(detail));
   const detailFallback = detail && groupParts([detail])[0];
 
+  useEffect(() => {
+    function paginate(event: KeyboardEvent) {
+      if (event.key !== '<' && event.key !== '>') return;
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
+      event.preventDefault();
+      const step = event.key === '<' ? -1 : 1;
+      setPage(current => Math.max(0, Math.min(pageCount - 1, Math.min(current, pageCount - 1) + step)));
+    }
+
+    window.addEventListener('keydown', paginate);
+    return () => window.removeEventListener('keydown', paginate);
+  }, [pageCount]);
+
   function setSelection(ids: string[]) {
     setLooks(current => ({ ...current, [actor]: ids }));
   }
@@ -453,7 +468,8 @@ export function Sims4Styles() {
                       frame={profile.frame} activeIds={activeIds} favorites={favorites} focused={focused} onFavorite={toggleFavorite} onSelect={select} />)}
                   </div>
                   {pageCount > 1 && <nav className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" aria-label="Pages du catalogue">
-                    <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
+                    <button type="button" className="btn btn-sm style-outline" title="Page précédente (<)"
+                      disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
                       <Icon name="chevron-left" /> Précédent
                     </button>
                     <form className="d-flex align-items-center gap-2" onSubmit={event => {
@@ -469,7 +485,8 @@ export function Sims4Styles() {
                       <span id="style-page-total" className="small text-nowrap">/ {pageCount}</span>
                       <button type="submit" className="btn btn-sm style-outline">Aller</button>
                     </form>
-                    <button type="button" className="btn btn-sm style-outline" disabled={pageIndex === pageCount - 1} onClick={() => setPage(pageIndex + 1)}>
+                    <button type="button" className="btn btn-sm style-outline" title="Page suivante (>)"
+                      disabled={pageIndex === pageCount - 1} onClick={() => setPage(pageIndex + 1)}>
                       Suivant <Icon name="chevron-right" />
                     </button>
                   </nav>}
