@@ -7,7 +7,8 @@ import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { adaptClipToRootScale, computeAurigRootPosScale, loadSims4ReferenceClips } from '../scene/character/sims4AurigRuntime';
 import { SIMS4_META_PATH, type Sims4ReferenceMeta } from '../sims4-comparison/sims4Types';
 import { fetchStyle } from './stylesCatalog';
-import type { FaceShape } from './faceShape';
+import { FacePresetFrames } from './FacePresetFrames';
+import type { FaceRegion, FaceShape } from './faceShape';
 import { prepareStyleFace } from './styleFaceGeometry';
 
 const VIEWS = {
@@ -171,12 +172,14 @@ function StyleFace({ editor, shape }: { editor: ReturnType<typeof prepareStyleFa
   return null;
 }
 
-export function StylePreview({ name, path, scale, faceEditing, faceShape }: {
+export function StylePreview({ name, path, scale, faceEditing, faceShape, presetRegion, presetSurfaces }: {
   name: string;
   path: string;
   scale: number;
   faceEditing: boolean;
   faceShape: FaceShape;
+  presetRegion?: FaceRegion;
+  presetSurfaces: RefObject<Map<number, HTMLCanvasElement>>;
 }) {
   const surface = useRef<HTMLCanvasElement | null>(null);
   const [camera, setCamera] = useState<{ name: string; faceEditing: boolean; view: View; revision: number }>({
@@ -284,6 +287,10 @@ export function StylePreview({ name, path, scale, faceEditing, faceShape }: {
             <StyleMotion model={model.scene} clip={faceEditing ? undefined : clip} playing={playing && !contextLost} />
             <Camera key={model.name} view={view} revision={camera.revision}
               portraitTarget={model.portraitTarget} onContextLoss={setContextLost} />
+            {presetRegion && model.path === path && !contextLost && (
+              <FacePresetFrames editor={model.face} region={presetRegion} scale={model.scale}
+                shape={faceShape} surfaces={presetSurfaces} />
+            )}
             <PreviewFrame surface={surface} />
           </Canvas>
           <canvas className="style-stage-screen" ref={surface} aria-hidden="true" />

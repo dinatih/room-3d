@@ -219,6 +219,15 @@
 
 .style-card-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; font-weight: 650; }
 .style-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem; color: var(--muted); font-size: .65rem; }
+.style-face-preset-art { aspect-ratio: 144 / 82; }
+.style-face-preset-portrait { aspect-ratio: 144 / 120; }
+.style-face-preset-art > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleY(-1);
+}
 .style-colors { display: inline-flex; gap: .15rem; }
 .style-colors > span { width: .48rem; height: .48rem; border-radius: 50%; border: 1px solid #26203844; }
 

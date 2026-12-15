@@ -1,11 +1,12 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FILTER_LABELS, partFilters, type StyleFacet } from './styleFilters';
 import { useSims4Favorites } from '../sims4-comparison/sims4Favorites';
 import { Sims4FavoriteButton } from '../sims4-comparison/Sims4FavoriteButton';
 import { SavedLooks } from './SavedLooks';
 import { StylePreview } from './StylePreview';
 import { FaceEditor } from './FaceEditor';
-import { DEFAULT_FACE_SHAPE, describeFaceShape, type FaceFeature, type FaceShape } from './faceShape';
+import { withFacePreset } from './facePresets';
+import { DEFAULT_FACE_SHAPE, describeFaceShape, type FaceFeature, type FaceRegion, type FaceShape } from './faceShape';
 import {
   ACTORS, API, CATEGORIES, SLOT_LABELS, fetchStyle, groupParts, packLabel, partReference, searchText, variantLabel,
   type Actor, type Category, type Frame, type PartGroup, type StyleCatalog, type StylePart,
@@ -157,6 +158,8 @@ export function Sims4Styles() {
   const [faces, setFaces] = useState<Partial<Record<Actor, FaceShape>>>({});
   const [category, setCategory] = useState<Category>('hair');
   const [facePanel, setFacePanel] = useState<'traits' | 'makeup'>('traits');
+  const [faceRegion, setFaceRegion] = useState<FaceRegion>('face');
+  const presetSurfaces = useRef(new Map<number, HTMLCanvasElement>());
   const [query, setQuery] = useState('');
   const [pack, setPack] = useState('');
   const [slot, setSlot] = useState('');
@@ -371,7 +374,8 @@ export function Sims4Styles() {
             </div>
 
             {modelPath && <StylePreview name={profile.name} path={modelPath} scale={profile.scale}
-              faceEditing={editingFace} faceShape={faceShape} />}
+              faceEditing={editingFace} faceShape={faceShape}
+              presetRegion={editingTraits ? faceRegion : undefined} presetSurfaces={presetSurfaces} />}
 
             <section className="style-look p-3" aria-labelledby="style-look-title">
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -455,7 +459,11 @@ export function Sims4Styles() {
                 <button type="button" className="btn btn-sm style-category" aria-pressed={!editingTraits}
                   onClick={() => setFacePanel('makeup')}>Maquillage et détails</button>
               </div>}
-              {editingTraits && <FaceEditor shape={faceShape} onChange={changeFace} onReset={resetFace} />}
+              {editingTraits && <FaceEditor region={faceRegion} onRegionChange={setFaceRegion} shape={faceShape}
+                modelPath={modelPath} surfaces={presetSurfaces} onChange={changeFace} onReset={resetFace}
+                onPreset={preset => setFaces(current => ({
+                  ...current, [actor]: withFacePreset(current[actor] ?? DEFAULT_FACE_SHAPE, faceRegion, preset),
+                }))} />}
               {!editingTraits && <>
               <div className="style-filter-row mb-2">
                 <label className="input-group input-group-sm">
