@@ -35,8 +35,7 @@ it('expose uniquement les lits présents dans la configuration active', () => {
   assert.deepEqual(getAllSmartObjectIds(), ['bed-west', 'bed-east', 'shower']);
 });
 
-it('déclare des places de couchage qui bloquent chaque assise du même lit', () => {
-  const { UTAKER_SEAT_IDS } = require('../../src/features/scene/items/utakerBedRig.ts');
+it('déclare des places de couchage qui autorisent les assises simultanées', () => {
   const { beds } = load('src/features/scene/ai/smartObjectRegistry.ts', {
     furniture: require('../../src/features/scene/furniturePositions.ts'),
     rig: require('../../src/features/scene/items/utakerBedRig.ts'),
@@ -45,16 +44,16 @@ it('déclare des places de couchage qui bloquent chaque assise du même lit', ()
     const begin = source.indexOf("  'bed-double': {");
     const end = source.indexOf("\n  },", source.indexOf("  'bed-east': {", begin)) + 5;
     return `import { BED_FRAME_WIDTH, SINGLE_BED_POSITIONS } from 'furniture';
-      import { utakerSeatAnchors, UTAKER_SEAT_IDS } from 'rig';
+      import { utakerSeatAnchors } from 'rig';
       ${makeSeats}
       export const beds = { ${source.slice(begin, end)} };`;
   });
   for (const [id, bed] of Object.entries(beds)) {
     const sleep = bed.slots.filter(slot => slot.slotId.startsWith('lie-down'));
-    assert.equal(sleep.length, id === 'bed-double' ? 3 : 1);
+    assert.equal(sleep.length, id === 'bed-double' ? 3 : 2);
     for (const slot of sleep) {
       assert.equal(slot.animationsRandom, 'sleep');
-      assert.deepEqual(slot.excludes, UTAKER_SEAT_IDS);
+      assert.equal(slot.excludes, undefined);
     }
   }
 });

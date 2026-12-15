@@ -13,8 +13,7 @@ import { MergedStaticGroup } from '../Building';
 import { positionState } from '@features/scene/positionState';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 import { PositionTransition } from '../utils/PositionTransition';
-import { bedDaytimePositions, bedLayoutBlock } from '../ai/bedLayout';
-import { appLog } from '@features/ui/AppConsole';
+import { bedDaytimePositions } from '../ai/bedLayout';
 
 import { KallaxNE, KallaxNEDrona } from '../items/KallaxNE';
 import { KALLAX_NE_POSITION, KALLAX_NE_ROTATION } from '../items/kallaxNeDrona';
@@ -150,9 +149,7 @@ export function Beds() {
           return;
         }
         const next = (doublePosIdx + 1) % DOUBLE_BED_POSITIONS.length;
-        const reason = bedLayoutBlock(isDouble, next);
-        if (reason) appLog('system', `Réaménagement des lits différé : ${reason}`, { category: 'object', action: 'bed_layout_blocked', reason });
-        else setDoublePosIdx(next);
+        setDoublePosIdx(next);
       }
     };
     document.addEventListener('furniture-toggle', handler);

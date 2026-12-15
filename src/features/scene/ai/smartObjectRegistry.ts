@@ -21,7 +21,7 @@ import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../items/ka
 import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../bathtubData';
 import { EXTERIOR_GROUND } from '../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../character/simsSalonSeat';
-import { UTAKER_SEAT_IDS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../items/utakerBedRig';
+import { utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../items/utakerBedRig';
 
 
 export const CLOSET_DOOR_DURATION = 0.8;
@@ -76,7 +76,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       ...Array.from({ length: 3 }, (_, i) => ({
         slotId: `lie-down-length-${i + 1}`,
         name: `Dormir dans la longueur (${['Gauche', 'Milieu', 'Droite'][i]})`,
-        excludes: UTAKER_SEAT_IDS,
         relative: true,
         offset: [0, 45, 2 * BED_FRAME_WIDTH * (i - 1) / 3] as [number, number, number],
         rotY: Math.PI / 2,
@@ -95,12 +94,18 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       ...utakerSeatSlots('west'),
       {
         slotId: 'lie-down',
-        excludes: UTAKER_SEAT_IDS,
         name: 'Dormir couché',
         offset: [1.5, 45, 0],
         animationsRandom: 'sleep',
         rotY: Math.PI / 2,
-      }
+      },
+      {
+        slotId: 'lie-down-wall',
+        name: 'Dormir côté mur',
+        offset: [1.5, 45, -20],
+        animationsRandom: 'sleep',
+        rotY: Math.PI / 2,
+      },
     ]
   },
   'bed-east': {
@@ -114,12 +119,18 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       ...utakerSeatSlots('east'),
       {
         slotId: 'lie-down',
-        excludes: UTAKER_SEAT_IDS,
         name: 'Dormir couché',
         offset: [0, 45, 0],
         animationsRandom: 'sleep',
         rotY: Math.PI / 2,
-      }
+      },
+      {
+        slotId: 'lie-down-wall',
+        name: 'Dormir côté mur',
+        offset: [0, 45, 20],
+        animationsRandom: 'sleep',
+        rotY: Math.PI / 2,
+      },
     ]
   },
 
@@ -1306,7 +1317,7 @@ export function buildSmartObjectInstructionSequence(
       { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
     ];
   }
-  if ((objectId === 'bed-west' || objectId === 'bed-east') && slot.slotId === 'lie-down') {
+  if ((objectId === 'bed-west' || objectId === 'bed-east') && slot.slotId.startsWith('lie-down')) {
     const isWest = objectId === 'bed-west';
     // Utåker is rotated by PI/2: local +Z faces the room for west, -Z for east.
     const side = isWest ? 1 : -1;
