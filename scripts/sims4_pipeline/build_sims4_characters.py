@@ -33,7 +33,7 @@ from extract_sims4_real_sim import (
     write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, discover_sims4_dir
-from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, skin_atlas
+from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, TEETH_CAS_PART, TEETH_MATERIAL, skin_atlas
 
 ROOT = SCRIPT_DIR.parent.parent
 PRESETS_DIR = ROOT / 'src/features/sims4-comparison'
@@ -201,6 +201,11 @@ def export_sim_from_preset(
         for geom in acc_geoms:
             primitives.append((acc_name, geom, mat_idx))
 
+    materials.append(TEETH_MATERIAL)
+    teeth_mat_idx = len(materials) - 1
+    for geom in load_geoms(TEETH_CAS_PART):
+        primitives.append(('Teeth', geom, teeth_mat_idx))
+
     max_y = max(float(geom.positions[:, 1].max()) for _, geom, _ in primitives) * rig_scale
     body_max_dim = 4096 if tattoo_style else 2048
     size = write_real_sim_glb(
@@ -224,7 +229,7 @@ def main() -> int:
         cid: json.loads((PRESETS_DIR / CHARACTER_PRESETS[cid][0]).read_text(encoding='utf-8'))
         for cid in targets
     }
-    all_parts = ['yfHead']
+    all_parts = ['yfHead', TEETH_CAS_PART]
     for p in presets.values():
         garments = [p['fullBody']] if 'fullBody' in p else [p['top'], p['bottom']]
         all_parts.extend([*garments, p['shoes'], p['hair'], *p.get('accessories', []), *p.get('makeup', [])])

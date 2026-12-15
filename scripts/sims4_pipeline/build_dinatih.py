@@ -25,6 +25,8 @@ from sims4_formats import discover_sims4_dir
 from sims4_textures import (
     FIT_DETAIL,
     NEUTRAL_DETAIL,
+    TEETH_CAS_PART,
+    TEETH_MATERIAL,
     WARM_SKIN,
     composite_rgba,
     decode_rle2_rgba,
@@ -83,7 +85,7 @@ def build(install, preset, out):
     geometry_parts = {part: preset[part] for part in ('head', 'top', 'bottom', 'shoes')}
     visible_overlays = [preset[part] for part in ('hair', 'eyebrows', 'eyes', 'beard')]
     casps, by_tgi, by_ti, rig = collect_cas_resources(
-        install, [*geometry_parts.values(), *visible_overlays],
+        install, [*geometry_parts.values(), *visible_overlays, TEETH_CAS_PART],
     )
     archives = {}
 
@@ -151,9 +153,12 @@ def build(install, preset, out):
                     geom = shape_body(geom, rig)
                 primitives.append((part, geom, 0))
 
+        for geom in load_geoms(TEETH_CAS_PART):
+            primitives.append(('teeth', geom, 1))
+
         height = max(geom.positions[:, 1].max() for _, geom, _ in primitives)
         size = write_real_sim_glb(
-            out, rig, primitives, DEFAULT_MATERIALS_SPEC[:1], [rgba_to_png_bytes(atlas, max_dim=2048)],
+            out, rig, primitives, [*DEFAULT_MATERIALS_SPEC[:1], TEETH_MATERIAL], [rgba_to_png_bytes(atlas, max_dim=2048)],
             rig_scale=preset['heightCm'] / (100 * float(height)),
         )
         print(f'{out} ({size / 1024:.0f} Kio, {preset["heightCm"]} cm)')

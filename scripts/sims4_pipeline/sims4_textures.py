@@ -231,6 +231,17 @@ FEMALE_SKIN = 0xF4350416521A932F
 FEMALE_NEUTRAL_DETAIL = 0x59093C1074E2C911
 FEMALE_FIT_DETAIL = 0x3A8BC2ABBFEA0DCF
 
+TEETH_CAS_PART = "yuTeeth"
+TEETH_MATERIAL = {
+    "name": "Sims4_Teeth_Mat",
+    "doubleSided": False,
+    "pbrMetallicRoughness": {
+        "baseColorFactor": [0.94, 0.92, 0.88, 1.0],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.25,
+    },
+}
+
 
 def skin_atlas(
     base: np.ndarray,

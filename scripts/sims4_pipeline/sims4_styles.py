@@ -17,7 +17,8 @@ from extract_sims4_real_sim import (
 )
 from sims4_formats import DBPFArchive, DBPFEntry
 from sims4_textures import (
-    FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, FIT_DETAIL, NEUTRAL_DETAIL, WARM_SKIN,
+    FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, FIT_DETAIL, NEUTRAL_DETAIL,
+    TEETH_CAS_PART, TEETH_MATERIAL, WARM_SKIN,
     composite_rgba, decode_rle2_rgba, rgba_to_png_bytes, skin_atlas,
 )
 
@@ -409,6 +410,11 @@ class StyleCatalog:
             cupid_mat_idx = len(materials)
             materials.append(cupid_mat)
             primitives.append(('MarissaCupidPiercing', cupid_geom, cupid_mat_idx))
+        if TEETH_CAS_PART.lower() in self.by_name:
+            teeth = self.by_name[TEETH_CAS_PART.lower()][0]
+            teeth_mat = len(materials)
+            materials.append(TEETH_MATERIAL)
+            primitives.extend(('Teeth', mesh, teeth_mat) for mesh in self.meshes(teeth, rig))
         images[0] = rgba_to_png_bytes(body, max_dim=4096 if (actor == 'marissa' or preset.get('tattoos')) else 1024)
         return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
 

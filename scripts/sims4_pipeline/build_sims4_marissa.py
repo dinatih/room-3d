@@ -32,7 +32,7 @@ from extract_sims4_real_sim import (
 from marissa_tattoos import apply_marissa_tattoos, make_cupid_piercing_geom
 from character_tattoos import shape_character_face
 from sims4_formats import DBPFArchive, discover_sims4_dir
-from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, skin_atlas
+from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, TEETH_CAS_PART, TEETH_MATERIAL, skin_atlas
 import numpy as np
 
 ROOT = SCRIPT_DIR.parent.parent
@@ -44,6 +44,7 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
     """Build Marissa Sim GLB from Sims 4 CAS parts, then apply her tattoos and Cupid's bow piercing."""
     part_names = [
         'yfHead',
+        TEETH_CAS_PART,
         preset['top'],
         preset['bottom'],
         preset['shoes'],
@@ -158,6 +159,11 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
         cupid_mat_idx = len(materials)
         materials.append(cupid_mat)
         primitives.append(('MarissaCupidPiercing', cupid_geom, cupid_mat_idx))
+
+        materials.append(TEETH_MATERIAL)
+        teeth_mat_idx = len(materials) - 1
+        for geom in load_geoms(TEETH_CAS_PART):
+            primitives.append(('Teeth', geom, teeth_mat_idx))
 
         max_y = max(float(geom.positions[:, 1].max()) for _, geom, _ in primitives) * rig_scale
         size = write_real_sim_glb(

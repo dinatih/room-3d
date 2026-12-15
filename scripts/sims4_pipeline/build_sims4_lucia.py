@@ -30,7 +30,7 @@ from extract_sims4_real_sim import (
     write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, discover_sims4_dir
-from sims4_textures import apply_female_skin_atlas
+from sims4_textures import TEETH_CAS_PART, TEETH_MATERIAL, apply_female_skin_atlas
 
 ROOT = SCRIPT_DIR.parent.parent
 PRESET = ROOT / 'src/features/sims4-comparison/sims4LuciaPreset.json'
@@ -41,6 +41,7 @@ def export_lucia_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int, 
     """Build Lucia Sim GLB from Sims 4 CAS parts and return (bytes_written, max_height_m)."""
     part_names = [
         'yfHead',
+        TEETH_CAS_PART,
         preset['top'],
         preset['bottom'],
         preset['shoes'],
@@ -131,6 +132,11 @@ def export_lucia_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int, 
             apply_morph = morph_fn is not None and 'wrist' in acc_name.lower()
             for geom in acc_geoms:
                 primitives.append((acc_name, morph_fn(geom, rig) if apply_morph else geom, mat_idx))
+
+        materials.append(TEETH_MATERIAL)
+        teeth_mat_idx = len(materials) - 1
+        for geom in load_geoms(TEETH_CAS_PART):
+            primitives.append(('Teeth', geom, teeth_mat_idx))
 
         max_y = max(float(geom.positions[:, 1].max()) for _, geom, _ in primitives) * rig_scale
         size = write_real_sim_glb(
