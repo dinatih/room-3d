@@ -1443,7 +1443,7 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      {showSimsHud && !hideUI && (
+      {showSimsHud && !hideUI && !showInventory && (
         <Suspense fallback={null}>
           <Sims4StudioHud status={simsaStatus} activitiesStore={simsActivities}
             hugControls={hugControls} onHugControls={setHugControls}
