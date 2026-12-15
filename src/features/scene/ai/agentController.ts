@@ -766,16 +766,20 @@ export function createAgentController(
       agentStatus = 'MOVING';
       if (distance(position, goal) < 1e-6) {
         if (entering) {
+          const animation = resolveAnimationId(target.entryAnimation!);
           postureTransition = {
-            animation: resolveAnimationId(target.entryAnimation!),
+            animation,
             nextStatus: 'MOVING',
             targetAnimation: resolveAnimationId(currentInstruction.animation ?? target.anim ?? 'idle'),
             y: state.y, departure: { ...position },
             destination: { x: target.tx, z: target.tz }, owner: target.owner ?? currentInstruction.smartObjectId,
           };
+          // The lounge clip expects the seat anchor before its first frame is rendered.
+          const alpha = postureCurves.get(animation)?.(0) ?? 0;
+          state.seatOffset = { x: (target.tx - position.x) * alpha, z: (target.tz - position.z) * alpha };
           animationPlayback = null;
           state.rotY = currentInstruction.rotY ?? target.rotY ?? state.rotY;
-          state.animation = postureTransition.animation;
+          state.animation = animation;
           agentStatus = 'TRANSITIONING';
           return state;
         }

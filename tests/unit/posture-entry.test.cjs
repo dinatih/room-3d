@@ -32,30 +32,22 @@ it('laisse le déplacement au sol à la navigation même avec un bassin dans un 
   assert.deepEqual([...source.tracks[0].values.slice(3, 6)], [12, -30, 70]);
 });
 
-it('sort uniquement des assises configurées et attend la fin réelle du relèvement devant le siège', () => {
+it('applique l’ancrage du siège dès la première image et attend la fin réelle du relèvement', () => {
   const { harness } = load('src/features/scene/ai/agentController.ts', {}, source => {
     const begin = source.indexOf('  const beginSlotExit =');
     const end = source.indexOf('  const releaseClaimedSlot =', begin);
     const update = source.indexOf("    if (agentStatus === 'TRANSITIONING') {");
     const updateEnd = source.indexOf('    const scenarioLength =', update);
-    const entry = source.indexOf('          postureTransition = {', source.indexOf('        if (entering) {'));
+    const entry = source.indexOf('\n', source.indexOf('        if (entering) {')) + 1;
     const entryEnd = source.indexOf('          return state;', entry);
     assert(begin > 0 && end > begin && update > end && updateEnd > update);
-    return `export function harness(exitAnimation) {
-      const state = { x: 270, y: 0, z: -80, rotY: -Math.PI / 2, animation: 'sitting-idle' };
+    return `export function harness(exitAnimation, lounge = false) {
+      const state = { x: 225, y: 0, z: -80, rotY: -Math.PI / 2, animation: 'sitting-idle', seatOffset: { x: 45, z: 0 } };
       const postureDistances = new Map([['sit-to-stand', 45]]);
-      const postureCurves = new Map();
+      const postureCurves = new Map(lounge ? [['stand-to-sit', () => 1], ['sit-to-stand', () => 0]] : []);
       const cachedCoords = { exitAnimation, approach: { x: 225, z: -80 }, owner: 'sofa-garden-east' };
       let agentStatus = 'INTERACTING', postureTransition = null, animationPlayback = null;
-      const laundryReturn = null;
       const resolveAnimationId = id => id;
-      const route = {}, _characterId = 'test', BOOLEAN_PRECISION = 1e-6;
-      const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-      const movePostureTransition = (route, id, previous, target, owner) => {
-        if (owner !== cachedCoords.owner) throw Error('Lost furniture collision owner');
-        return target;
-      };
-      const reportNavigationStop = () => { throw Error('Unexpected block'); };
       ${source.slice(begin, end)}
       return { begin: beginSlotExit, state, status: () => agentStatus,
         enter() {
@@ -77,19 +69,32 @@ it('sort uniquement des assises configurées et attend la fin réelle du relève
   assert.equal(seat.begin(), true);
   assert.equal(seat.begin(), false, 'Do not restart a running exit');
   seat.tick(0.5);
-  assert.equal(seat.state.x, 247.5);
+  assert.equal(seat.state.x, 225);
+  assert.deepEqual(seat.state.seatOffset, { x: 22.5, z: 0 });
   assert.equal(seat.status(), 'TRANSITIONING');
   seat.tick(1);
   assert.equal(seat.status(), 'TRANSITIONING', 'Elapsed progress alone cannot complete playback');
   seat.tick(1, true);
   assert.equal(seat.state.x, 225);
   assert.equal(seat.state.z, -80);
+  assert.equal(seat.state.seatOffset, undefined);
   assert.equal(seat.state.animation, 'idle');
   assert.equal(seat.status(), 'IDLE');
-  const entry = harness(undefined);
-  entry.enter(); entry.tick(1, true);
-  assert.equal(entry.status(), 'MOVING', 'L’arrivée doit poursuivre USE_OBJECT sans repasser par l’attente debout');
-  assert.equal(entry.state.animation, 'sitting-idle');
+  seat.enter();
+  assert.equal(seat.state.seatOffset?.x ?? 0, 0);
+  seat.tick(1, true);
+  assert.equal(seat.status(), 'MOVING', 'L’arrivée doit poursuivre USE_OBJECT sans repasser par l’attente debout');
+  assert.equal(seat.state.animation, 'sitting-idle');
+
+  const lounge = harness('sit-to-stand', true);
+  lounge.begin();
+  lounge.tick(1, true);
+  lounge.enter();
+  assert.equal(lounge.state.animation, 'stand-to-sit');
+  assert.equal(lounge.status(), 'TRANSITIONING');
+  assert.deepEqual(lounge.state.seatOffset, { x: 45, z: 0 }, 'Le clip lounge déplace déjà le corps dès sa première image');
+  lounge.tick(0);
+  assert.deepEqual(lounge.state.seatOffset, { x: 45, z: 0 });
 });
 
 it('supprime le saut de repère Sims 4 dans la courbe et la rotation de posture', () => {
