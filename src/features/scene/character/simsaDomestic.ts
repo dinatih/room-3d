@@ -116,13 +116,6 @@ export function computeSleepPlacement(
   const standingOffset = new Vector3(...manifest.sleep[0].offsetPosition).multiplyScalar(CM_PER_METRE);
   const standingYaw = new Euler().setFromQuaternion(new Quaternion(...manifest.sleep[0].offsetRotation).normalize(), 'YXZ').y;
   const surfacePosition = surface.getWorldPosition(new Vector3());
-  if (objectId === 'bed-west' || objectId === 'bed-east') {
-    const wallSign = objectId === 'bed-west' ? -1 : 1;
-    // Milieu des 2 premiers tiers côté mur (83 / 6 ≈ 13.83 cm) ou 20 cm pour lie-down-wall.
-    const wallOffset = slotId === 'lie-down-wall' ? 20 : 83 / 6;
-    const frameQuat = surface.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion().setFromAxisAngle(up, Math.PI / 2);
-    surfacePosition.add(new Vector3(0, 0, wallSign * wallOffset).applyQuaternion(frameQuat));
-  }
   const bedYaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y;
   const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
   return {

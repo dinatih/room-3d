@@ -13,6 +13,7 @@ import type { SceneModelProps } from '@shared/types';
 import { Anneland70481722 } from './Anneland70481722';
 import { Vestmarka90470195 } from './Vestmarka90470195';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
+import { BED_FRAME_WIDTH } from '../furniturePositions';
 import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, type UtakerSide } from './utakerBedRig';
 
 const BAS_GLB   = 'items/utaker00360484/Utaker00360484-1.glb';
@@ -94,6 +95,7 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
     ? (hasTopper ? 20 : 16)
     : (hasTopper ? 17 : 14);
   const sleepSurface = utakerSleepSurfaceName(side);
+  const sleepZ = !doubleWall || doubleWall === side ? (isUpper ? -BED_FRAME_WIDTH / 6 : BED_FRAME_WIDTH / 6) : 0;
 
   return (
     <group ref={groupRef}>
@@ -104,7 +106,7 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} zOffset={isUpper ? -26 : 26} />
       <bone name={`Utaker-${side}-b__ROOT__`}>
-        <bone name={sleepSurface} position={[hasTopper ? 22 : -22, topY, 0]} rotation-y={hasTopper ? Math.PI / 2 : -Math.PI / 2}>
+        <bone name={sleepSurface} position={[hasTopper ? 22 : -22, topY, sleepZ]} rotation-y={hasTopper ? Math.PI / 2 : -Math.PI / 2}>
           <bone name={`${sleepSurface}Standing`} position={[-80.58, -topY, -35]} />
         </bone>
         {utakerSeatAnchors(side, doubleWall).map(({ seatAnchor, slotId, offset, approachOffset, rotY, seatY }) => (
