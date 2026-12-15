@@ -26,6 +26,7 @@ const STALE_OUTFIT = 'Le catalogue de vêtements a changé. Rechargez la page.';
 const STYLE_PART_KEY = '034aeecb:[0-9a-f]{8}:[0-9a-f]{16}';
 const STYLE_THUMBNAIL_RE = new RegExp(`^/thumbnail/((?:male|female)/${STYLE_PART_KEY})$`);
 const STYLE_PREVIEW_RE = new RegExp(`^/preview/((?:standard|lucia|marissa|rosanna|delphina|cha|sabira|sara|helena|inyeong|dinatih|curvy)(?:~${STYLE_PART_KEY})+)\\.glb$`);
+const STYLE_PREVIEW_CACHE_BYTES = 64 * 1024 * 1024;
 const clothingRevision = ({ ino, mtimeNs }: BigIntStats) => `${ino}-${mtimeNs}`;
 
 type StyleMode = 'style-catalog' | 'style-thumbnail' | 'style-preview';
@@ -39,32 +40,35 @@ interface WorkerJob {
 class Sims4PythonWorker {
   private proc: ChildProcessWithoutNullStreams | null = null;
   private readyPromise: Promise<void> | null = null;
-  private scriptMtimeMs = 0;
+  private revision = '';
   private jobs = new Map<number, WorkerJob>();
   private nextId = 1;
   private readonly scriptPath: string;
   private readonly catalogPath: string;
+  private readonly presetsPath: string;
 
   constructor(rootDir: string, publicDir: string) {
     this.scriptPath = path.join(rootDir, 'scripts/sims4_pipeline/sims4_ondemand_worker.py');
     this.catalogPath = path.join(publicDir, 'animations/sims4/catalog.json');
+    this.presetsPath = path.join(rootDir, 'src/features/sims4-comparison');
   }
 
-  private latestPipelineMtimeMs(): number {
-    const dir = path.dirname(this.scriptPath);
-    let latest = 0;
-    for (const name of readdirSync(dir)) {
-      if (!name.endsWith('.py')) continue;
-      latest = Math.max(latest, statSync(path.join(dir, name)).mtimeMs);
-    }
-    return latest;
+  getRevision(): string {
+    const revisionsIn = (dir: string, suffix: string) => readdirSync(dir).sort()
+      .filter(name => name.endsWith(suffix))
+      .map(name => `${name}:${clothingRevision(statSync(path.join(dir, name), { bigint: true }))}`);
+    return [
+      clothingRevision(statSync(this.catalogPath, { bigint: true })),
+      ...revisionsIn(path.dirname(this.scriptPath), '.py'),
+      ...revisionsIn(this.presetsPath, 'Preset.json'),
+    ].join('|');
   }
 
   private ensureStarted(): Promise<void> {
-    const currentMtime = this.latestPipelineMtimeMs();
-    if (this.readyPromise && this.scriptMtimeMs === currentMtime) return this.readyPromise;
+    const currentRevision = this.getRevision();
+    if (this.readyPromise && this.revision === currentRevision) return this.readyPromise;
     if (this.readyPromise) this.dispose();
-    this.scriptMtimeMs = currentMtime;
+    this.revision = currentRevision;
 
     this.readyPromise = new Promise<void>((resolveReady, rejectReady) => {
       const proc = spawn('python3', [this.scriptPath, this.catalogPath], {
@@ -88,7 +92,7 @@ class Sims4PythonWorker {
             resolveReady();
           } else {
             rejectReady(new Error(msg.fatal || 'Sims 4 worker failed to initialize'));
-            this.reset(new Error(msg.fatal || 'Sims 4 worker initialization failed'));
+            if (this.proc === proc) this.reset(new Error(msg.fatal || 'Sims 4 worker initialization failed'));
           }
           return;
         }
@@ -113,7 +117,7 @@ class Sims4PythonWorker {
           settledReady = true;
           rejectReady(err);
         }
-        this.reset(err);
+        if (this.proc === proc) this.reset(err);
       });
     });
 
@@ -326,7 +330,16 @@ export function sims4AnimationPlugin(): Plugin {
       });
 
       const styleWorker = worker;
-      let styleCatalog: Promise<Buffer> | undefined;
+      function createStyleCache(revision: string) {
+        return {
+          revision,
+          catalog: undefined as Promise<Buffer> | undefined,
+          previews: new Map<string, Buffer>(),
+          pending: new Map<string, Promise<Buffer>>(),
+          bytes: 0,
+        };
+      }
+      let styleCache = createStyleCache('');
 
       async function readStyle(mode: StyleMode, key: string) {
         const directory = await mkdtemp(path.join(tmpdir(), 'room-sims-style-'));
@@ -339,6 +352,32 @@ export function sims4AnimationPlugin(): Plugin {
         }
       }
 
+      function readStylePreview(cache: typeof styleCache, key: string) {
+        const cached = cache.previews.get(key);
+        if (cached) {
+          cache.previews.delete(key);
+          cache.previews.set(key, cached);
+          return cached;
+        }
+        const pending = cache.pending.get(key);
+        if (pending) return pending;
+
+        const generation = readStyle('style-preview', key).then(bytes => {
+          if (bytes.length <= STYLE_PREVIEW_CACHE_BYTES) {
+            for (const [oldKey, oldBytes] of cache.previews) {
+              if (cache.bytes + bytes.length <= STYLE_PREVIEW_CACHE_BYTES) break;
+              cache.previews.delete(oldKey);
+              cache.bytes -= oldBytes.length;
+            }
+            cache.previews.set(key, bytes);
+            cache.bytes += bytes.length;
+          }
+          return bytes;
+        }).finally(() => cache.pending.delete(key));
+        cache.pending.set(key, generation);
+        return generation;
+      }
+
       server.middlewares.use('/api/sims4-styles', async (req, res, next) => {
         if (req.method !== 'GET' || !req.url) return next();
         const isCatalog = req.url === '/catalog.json';
@@ -346,20 +385,23 @@ export function sims4AnimationPlugin(): Plugin {
         const preview = STYLE_PREVIEW_RE.exec(req.url)?.[1];
         if (!isCatalog && !thumbnail && !preview) return next();
         try {
+          const revision = styleWorker.getRevision();
+          if (revision !== styleCache.revision) styleCache = createStyleCache(revision);
+          const cache = styleCache;
           let bytes: Buffer;
           let contentType: string;
           if (isCatalog) {
-            styleCatalog ??= readStyle('style-catalog', '').catch(error => {
-              styleCatalog = undefined;
+            cache.catalog ??= readStyle('style-catalog', '').catch(error => {
+              cache.catalog = undefined;
               throw error;
             });
-            bytes = await styleCatalog;
+            bytes = await cache.catalog;
             contentType = 'application/json; charset=utf-8';
           } else if (thumbnail) {
             bytes = await readStyle('style-thumbnail', thumbnail);
             contentType = 'image/png';
           } else {
-            bytes = await readStyle('style-preview', preview!);
+            bytes = await readStylePreview(cache, preview!);
             contentType = 'model/gltf-binary';
           }
           res.writeHead(200, {

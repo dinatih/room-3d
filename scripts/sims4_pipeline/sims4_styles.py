@@ -1,7 +1,7 @@
 """Read local CAS resources for the style fitting room."""
 
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, lru_cache
 from io import BytesIO
 import json
 from pathlib import Path
@@ -296,20 +296,12 @@ class StyleCatalog:
         ]
         return out.write_text(json.dumps({'items': entries, 'presets': presets}, separators=(',', ':')))
 
-    def export(self, actor, ids, rig, out):
+    # Keep the last actor's atlas in memory while fitting successive garments.
+    @lru_cache(maxsize=1)
+    def skin_for_actor(self, actor):
         preset = self.presets[actor]
         head = self.preset_part(preset['head'], actor)
-        parts = [self.parts[part_id] for part_id in ids]
-        selected = {part.body_type: part for part in parts}
-        if len(selected) != len(parts) or HEAD in selected:
-            raise ValueError('Sélection CAS invalide · une variante par emplacement')
-        if ((FULL_BODY in selected and (TOP in selected or BOTTOM in selected))
-                or (FULL_BODY not in selected and not {TOP, BOTTOM}.issubset(selected))
-                or SHOES not in selected):
-            raise ValueError('Sélection CAS invalide · choisir un haut et un bas ou une tenue complète, et des chaussures')
-
         male = actor == 'dinatih'
-        body_morph, scale = (shape_body, 1) if male else MORPH_VARIANTS[preset['morph']]
         body = self.part_texture(head)
         if male:
             body = skin_atlas(
@@ -338,6 +330,23 @@ class StyleCatalog:
             elif preset.get('tattoos'):
                 from character_tattoos import apply_character_tattoos
                 body = apply_character_tattoos(body, preset['tattoos'])
+        return body
+
+    def export(self, actor, ids, rig, out):
+        preset = self.presets[actor]
+        head = self.preset_part(preset['head'], actor)
+        parts = [self.parts[part_id] for part_id in ids]
+        selected = {part.body_type: part for part in parts}
+        if len(selected) != len(parts) or HEAD in selected:
+            raise ValueError('Sélection CAS invalide · une variante par emplacement')
+        if ((FULL_BODY in selected and (TOP in selected or BOTTOM in selected))
+                or (FULL_BODY not in selected and not {TOP, BOTTOM}.issubset(selected))
+                or SHOES not in selected):
+            raise ValueError('Sélection CAS invalide · choisir un haut et un bas ou une tenue complète, et des chaussures')
+
+        male = actor == 'dinatih'
+        body_morph, scale = (shape_body, 1) if male else MORPH_VARIANTS[preset['morph']]
+        body = self.skin_for_actor(actor)
 
         shoe_geoms = self.meshes(selected[SHOES], rig)
         shoe_top = max(float(mesh.positions[:, 1].max()) for mesh in shoe_geoms)
@@ -379,7 +388,7 @@ class StyleCatalog:
             material = 0
             if meshes and slot not in (TOP, BOTTOM, FULL_BODY, SHOES) and texture is not None:
                 material = len(images)
-                images.append(rgba_to_png_bytes(texture, max_dim=1024))
+                images.append(rgba_to_png_bytes(texture, max_dim=1024, optimize=False))
                 materials.append({
                     **DEFAULT_MATERIALS_SPEC[1], 'name': part.name,
                     'alphaMode': 'BLEND' if slot == EYEGLASSES else 'MASK',
@@ -415,7 +424,10 @@ class StyleCatalog:
             teeth_mat = len(materials)
             materials.append(TEETH_MATERIAL)
             primitives.extend(('Teeth', mesh, teeth_mat) for mesh in self.meshes(teeth, rig))
-        images[0] = rgba_to_png_bytes(body, max_dim=4096 if (actor == 'marissa' or preset.get('tattoos')) else 1024)
+        images[0] = rgba_to_png_bytes(
+            body, max_dim=4096 if (actor == 'marissa' or preset.get('tattoos')) else 1024,
+            optimize=False,
+        )
         return write_real_sim_glb(out, rig, primitives, materials, images, rig_scale=scale)
 
     def texture_by_instance(self, instance):

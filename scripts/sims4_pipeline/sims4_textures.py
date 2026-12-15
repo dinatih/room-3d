@@ -192,13 +192,13 @@ def decode_dst_rgba(buf: bytes) -> Optional[np.ndarray]:
     return None
 
 
-def rgba_to_png_bytes(rgba: np.ndarray, max_dim: Optional[int] = None) -> bytes:
+def rgba_to_png_bytes(rgba: np.ndarray, max_dim: Optional[int] = None, *, optimize: bool = True) -> bytes:
     img = Image.fromarray(rgba, mode="RGBA")
     if max_dim is not None and max(img.size) > max_dim:
         scale = max_dim / max(img.size)
         img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))), Image.Resampling.LANCZOS)
     bio = io.BytesIO()
-    img.save(bio, format="PNG", optimize=True)
+    img.save(bio, format="PNG", optimize=optimize)
     return bio.getvalue()
 
 
