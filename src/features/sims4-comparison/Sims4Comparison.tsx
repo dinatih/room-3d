@@ -216,6 +216,7 @@ function ComparisonCard({
   footer,
   cameraBus,
   projection,
+  fpv = false,
   showSkeleton,
   selectedBone,
   onSelectBone,
@@ -231,6 +232,7 @@ function ComparisonCard({
   footer: string;
   cameraBus: CameraSyncBus;
   projection: CameraProjection;
+  fpv?: boolean;
   showSkeleton: boolean;
   selectedBone: string | null;
   onSelectBone: (bone: string | null) => void;
@@ -251,7 +253,7 @@ function ComparisonCard({
           <ambientLight intensity={1.45} />
           <directionalLight position={[260, 420, 320]} intensity={2.3} castShadow />
           <directionalLight position={[-260, 180, -240]} intensity={1.25} />
-          <SyncedCardCamera bus={cameraBus} projection={projection} />
+          <SyncedCardCamera bus={cameraBus} projection={projection} fpv={fpv} />
           <Grid
             args={[260, 260]}
             cellSize={20}
@@ -437,6 +439,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [uniformDefaultHeight, setUniformDefaultHeight] = useState(false);
+  const [fpv, setFpv] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
   const [showFightCloud, setShowFightCloud] = useState(true);
@@ -1125,6 +1128,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         footer={studioModel ? `${studioModel.height} cm · proportions Studio` : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
         cameraBus={cameraBus}
         projection={projection}
+        fpv={fpv}
         showSkeleton={showSkeleton}
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
@@ -1668,6 +1672,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   />
                   Taille par défaut (1,84 m)
                 </label>
+                <label className="form-check-label d-inline-flex align-items-center gap-1">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-0"
+                    checked={fpv}
+                    onChange={(e) => setFpv(e.target.checked)}
+                  />
+                  Vue FPV
+                </label>
                 {!duoPage && (
                   <label className="form-check-label d-inline-flex align-items-center gap-1">
                     <input
@@ -1763,6 +1776,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               footer={`${restHeightCm.toFixed(1)} cm · ${activeClipMeta?.label ?? simsAnim}`}
               cameraBus={cameraBus}
               projection={projection}
+              fpv={fpv}
               showSkeleton={showSkeleton}
               selectedBone={selectedBone}
               onSelectBone={setSelectedBone}
