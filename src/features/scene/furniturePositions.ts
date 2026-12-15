@@ -58,8 +58,10 @@ const WEST_BED_Z = KALLAX_NW_SOUTH_Z + BED_FRAME_LENGTH / 2;
 const WEST_BED_SOUTH_Z = KALLAX_NW_SOUTH_Z + BED_FRAME_LENGTH;
 const SMORKULL_WIDTH = 65;
 
+const DOUBLE_WEST_OFFSET_Z = 10;
+
 export const SMORKULL_POSITIONS: readonly FurnitureTransform[] = [
-  { x: 96,  z: WEST_BED_SOUTH_Z + SMORKULL_WIDTH / 2, ry: Math.PI / 2 + (20 * Math.PI) / 180 }, // collée au sud du lit Ouest, tournée de 20° vers le centre du séjour
+  { x: 96,  z: WEST_BED_SOUTH_Z + DOUBLE_WEST_OFFSET_Z + SMORKULL_WIDTH / 2, ry: Math.PI / 2 + (20 * Math.PI) / 180 }, // collée au sud du lit Ouest, tournée de 20° vers le centre du séjour
   { x: 150, z: 100, ry: Math.PI      },
   { x: 150, z: 300, ry: Math.PI      },
   { x: 240, z: 38,  ry: -Math.PI / 2 }, // devant KallaxNE
@@ -89,7 +91,7 @@ export const SINGLE_BED_POSITIONS = {
 } as const;
 
 export const DOUBLE_BED_POSITIONS: readonly DoubleBedConfig[] = [
-  { label: 'Mur Ouest', west: { x: DIMPA_X + 22 / 2 + BED_FRAME_WIDTH / 2, z: WEST_BED_Z }, east: { x: DIMPA_X + 22 / 2 + BED_FRAME_WIDTH * 1.5, z: WEST_BED_Z } },
+  { label: 'Mur Ouest', west: { x: DIMPA_X + 22 / 2 + BED_FRAME_WIDTH / 2, z: WEST_BED_Z + DOUBLE_WEST_OFFSET_Z }, east: { x: DIMPA_X + 22 / 2 + BED_FRAME_WIDTH * 1.5, z: WEST_BED_Z + DOUBLE_WEST_OFFSET_Z } },
   { label: 'Mur Est',   west: { x: ROOM_W - 128.5, z: 190 },     east: { x: ROOM_W - 45.5, z: 190 } },
 ];
 
