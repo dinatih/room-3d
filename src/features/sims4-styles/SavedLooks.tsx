@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
 import type { Actor } from './stylesCatalog';
+import { DEFAULT_FACE_SHAPE, isFaceShape, type FaceShape } from './faceShape';
 
 interface SavedLook {
   name: string;
   partIds: string[];
+  faceShape?: FaceShape;
 }
 
 function isSavedLook(value: unknown): value is SavedLook {
   if (!value || typeof value !== 'object') return false;
-  const { name, partIds } = value as Partial<SavedLook>;
+  const { name, partIds, faceShape } = value as Partial<SavedLook>;
   return typeof name === 'string' && name.trim() !== ''
     && Array.isArray(partIds) && partIds.length > 0
     && partIds.every(id => typeof id === 'string')
-    && new Set(partIds).size === partIds.length;
+    && new Set(partIds).size === partIds.length
+    && (faceShape === undefined || isFaceShape(faceShape));
 }
 
 function readLooks(key: string): SavedLook[] {
@@ -34,10 +37,11 @@ function loadLooks(key: string) {
   }
 }
 
-export function SavedLooks({ actor, partIds, onApply }: {
+export function SavedLooks({ actor, partIds, faceShape, onApply }: {
   actor: Actor;
   partIds?: string[];
-  onApply: (ids: string[]) => void;
+  faceShape: FaceShape;
+  onApply: (ids: string[], faceShape: FaceShape) => void;
 }) {
   const key = `room-3d:sims4-styles:looks:${actor}`;
   const [{ looks, error: loadError }, setStored] = useState(() => loadLooks(key));
@@ -85,7 +89,7 @@ export function SavedLooks({ actor, partIds, onApply }: {
             setError('Un look porte déjà ce nom pour ce personnage.');
             return;
           }
-          return [...current, { name: label, partIds }];
+          return [...current, { name: label, partIds, faceShape }];
         }, `« ${label} » enregistré.`)) setName('');
       }}>
         <label className="small flex-grow-1">
@@ -105,7 +109,7 @@ export function SavedLooks({ actor, partIds, onApply }: {
                 setError('');
                 setStatus('');
                 try {
-                  onApply(look.partIds);
+                  onApply(look.partIds, look.faceShape ?? DEFAULT_FACE_SHAPE);
                   setStatus(`« ${look.name} » appliqué.`);
                 } catch (reason) {
                   setError(reason instanceof Error ? reason.message : String(reason));

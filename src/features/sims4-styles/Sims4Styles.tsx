@@ -4,6 +4,8 @@ import { useSims4Favorites } from '../sims4-comparison/sims4Favorites';
 import { Sims4FavoriteButton } from '../sims4-comparison/Sims4FavoriteButton';
 import { SavedLooks } from './SavedLooks';
 import { StylePreview } from './StylePreview';
+import { FaceEditor } from './FaceEditor';
+import { DEFAULT_FACE_SHAPE, describeFaceShape, type FaceFeature, type FaceShape } from './faceShape';
 import {
   ACTORS, API, CATEGORIES, SLOT_LABELS, fetchStyle, groupParts, packLabel, partReference, searchText, variantLabel,
   type Actor, type Category, type Frame, type PartGroup, type StyleCatalog, type StylePart,
@@ -152,7 +154,9 @@ export function Sims4Styles() {
   const [catalogError, setCatalogError] = useState('');
   const [retry, setRetry] = useState(0);
   const [looks, setLooks] = useState<Partial<Record<Actor, string[]>>>({});
+  const [faces, setFaces] = useState<Partial<Record<Actor, FaceShape>>>({});
   const [category, setCategory] = useState<Category>('hair');
+  const [facePanel, setFacePanel] = useState<'traits' | 'makeup'>('traits');
   const [query, setQuery] = useState('');
   const [pack, setPack] = useState('');
   const [slot, setSlot] = useState('');
@@ -184,7 +188,9 @@ export function Sims4Styles() {
             const preset = data.presets[currentActor];
             if (!preset) throw new Error(`Préréglage absent du catalogue pour ${currentActor}`);
             setFocused(part.id);
-            setCategory(categoryEntries.find(([, group]) => part.slot in group.slots)?.[0] ?? 'all');
+            const partCategory = categoryEntries.find(([, group]) => part.slot in group.slots)?.[0] ?? 'all';
+            setCategory(partCategory);
+            if (partCategory === 'face') setFacePanel('makeup');
             setAllFrames(!part[ACTORS[currentActor].frame]);
             if (!preset.includes(part.id)) {
               setLooks({ [currentActor]: equipPart(part, preset.map(id => items.get(id)!), preset, items) });
@@ -207,6 +213,10 @@ export function Sims4Styles() {
   const equipped = selectedIds?.map(id => byId.get(id)!) ?? [];
   const activeIds = new Set(selectedIds);
   const profile = ACTORS[actor];
+  const faceShape = faces[actor] ?? DEFAULT_FACE_SHAPE;
+  const hasFaceEdits = Object.keys(faceShape).length > 0;
+  const editingFace = category === 'face';
+  const editingTraits = editingFace && facePanel === 'traits';
   const modelPath = profile.path && !looks[actor]
     ? profile.path
     : selectedIds && `${API}/preview/${[actor, ...[...selectedIds].sort()].join('~')}.glb`;
@@ -248,6 +258,7 @@ export function Sims4Styles() {
   const detailFallback = detail && groupParts([detail])[0];
 
   useEffect(() => {
+    if (editingTraits) return;
     function paginate(event: KeyboardEvent) {
       const key = event.key.toLowerCase();
       const direction = key === '<' || key === 'k' ? -1 : key === '>' || key === 'l' ? 1
@@ -263,7 +274,7 @@ export function Sims4Styles() {
 
     window.addEventListener('keydown', paginate, true);
     return () => window.removeEventListener('keydown', paginate, true);
-  }, [pageCount]);
+  }, [editingTraits, pageCount]);
 
   function setSelection(ids: string[]) {
     setLooks(current => ({ ...current, [actor]: ids }));
@@ -285,22 +296,34 @@ export function Sims4Styles() {
     setSelection(equipPart(part, equipped, defaults!, byId));
   }
 
+  function changeFace(feature: FaceFeature, value: number) {
+    setFaces(current => {
+      const shape = { ...current[actor] };
+      if (value === 0) delete shape[feature];
+      else shape[feature] = value;
+      return { ...current, [actor]: shape };
+    });
+  }
+
+  function resetFace() {
+    setFaces(current => ({ ...current, [actor]: undefined }));
+  }
+
   function reset() {
     setLooks(current => ({ ...current, [actor]: undefined }));
+    resetFace();
     focusItem();
     setCopyStatus('');
   }
 
-  function applySavedLook(ids: string[]) {
+  function applySavedLook(ids: string[], shape: FaceShape) {
     const missing = ids.filter(id => !byId.has(id));
     if (missing.length) {
       throw new Error(`Pièces absentes du catalogue pour ce look (${missing.length}).`);
     }
-    if (defaults?.length === ids.length && defaults.every(id => ids.includes(id))) {
-      reset();
-      return;
-    }
-    setSelection(ids);
+    const usesDefaults = defaults?.length === ids.length && defaults.every(id => ids.includes(id));
+    setLooks(current => ({ ...current, [actor]: usesDefaults ? undefined : ids }));
+    setFaces(current => ({ ...current, [actor]: shape }));
     focusItem();
     setCopyStatus('');
   }
@@ -326,7 +349,7 @@ export function Sims4Styles() {
           <p className="mb-0">Essayez les pièces de votre installation Sims 4 et retrouvez la référence exacte de chaque variante.</p>
         </div>
 
-        <div className="style-layout pb-5">
+        <div className={`style-layout pb-5${editingFace ? ' style-editing-face' : ''}`}>
           <div className="style-preview-column">
             <div className="style-actors p-3">
               <h2 className="style-caption mb-2">Personnage</h2>
@@ -347,15 +370,22 @@ export function Sims4Styles() {
               </div>
             </div>
 
-            {modelPath && <StylePreview name={profile.name} path={modelPath} scale={profile.scale} />}
+            {modelPath && <StylePreview name={profile.name} path={modelPath} scale={profile.scale}
+              faceEditing={editingFace} faceShape={faceShape} />}
 
             <section className="style-look p-3" aria-labelledby="style-look-title">
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h2 id="style-look-title" className="h6 mb-0">Look en cours</h2>
                 <div className="d-flex flex-wrap gap-2">
-                  <button type="button" className="btn btn-sm style-outline" disabled={!looks[actor]} onClick={reset}>Réinitialiser</button>
+                  <button type="button" className="btn btn-sm style-outline"
+                    disabled={!looks[actor] && !hasFaceEdits} onClick={reset}>Réinitialiser</button>
                   <button type="button" className="btn btn-sm style-accent" disabled={!equipped.length}
-                    onClick={() => void copy(`${profile.name} — Les Sims 4\n\n${equipped.map(partReference).join('\n\n')}`, 'Look copié.')}>
+                    onClick={() => {
+                      const traits = describeFaceShape(faceShape);
+                      const sections = [`${profile.name} — Les Sims 4`, ...equipped.map(partReference)];
+                      if (traits.length) sections.push(['Traits du visage', ...traits].join('\n'));
+                      void copy(sections.join('\n\n'), 'Look copié.');
+                    }}>
                     <Icon name="clipboard" /> Copier le look
                   </button>
                 </div>
@@ -363,7 +393,17 @@ export function Sims4Styles() {
               {!!equipped.length && <ul className="style-look-list list-unstyled mb-0 mt-3">
                 {equipped.map(item => (
                   <li key={item.id} className="d-flex align-items-center gap-2">
-                    <button type="button" className="style-look-part text-start p-0" title={item.name} onClick={() => focusItem(item.id)}>
+                    <button type="button" className="style-look-part text-start p-0" title={item.name} onClick={() => {
+                      if (editingTraits || item.slot in CATEGORIES.face.slots) {
+                        const itemCategory = categoryEntries.find(([, group]) => item.slot in group.slots)?.[0] ?? 'all';
+                        setCategory(itemCategory);
+                        if (itemCategory === 'face') setFacePanel('makeup');
+                        setSlot(item.slot);
+                        setFilters({});
+                        setPage(0);
+                      }
+                      focusItem(item.id);
+                    }}>
                       <span className="style-look-slot">{SLOT_LABELS[item.slot]}</span>
                       <span className="font-monospace">{item.name}</span>
                     </button>
@@ -385,7 +425,7 @@ export function Sims4Styles() {
                   </li>
                 ))}
               </ul>}
-              <SavedLooks key={actor} actor={actor} partIds={selectedIds} onApply={applySavedLook} />
+              <SavedLooks key={actor} actor={actor} partIds={selectedIds} faceShape={faceShape} onApply={applySavedLook} />
             </section>
           </div>
 
@@ -393,7 +433,7 @@ export function Sims4Styles() {
             <div className="p-3 p-lg-4">
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 id="style-catalogue-title" className="h5 mb-0">Catalogue CAS</h2>
-                {catalog && <span className="style-result-count small" role="status">
+                {!editingTraits && catalog && <span className="style-result-count small" role="status">
                   {numberFormat.format(groups.length)} {groups.length === 1 ? 'modèle' : 'modèles'} ·{' '}
                   {numberFormat.format(totalVariants)} {totalVariants === 1 ? 'variante' : 'variantes'}
                 </span>}
@@ -408,6 +448,15 @@ export function Sims4Styles() {
                 ))}
               </div>
 
+              {editingFace && <div className="d-flex flex-wrap gap-2 border-bottom pb-3 mb-3"
+                role="group" aria-label="Édition du visage">
+                <button type="button" className="btn btn-sm style-category" aria-pressed={editingTraits}
+                  onClick={() => setFacePanel('traits')}>Traits du visage</button>
+                <button type="button" className="btn btn-sm style-category" aria-pressed={!editingTraits}
+                  onClick={() => setFacePanel('makeup')}>Maquillage et détails</button>
+              </div>}
+              {editingTraits && <FaceEditor shape={faceShape} onChange={changeFace} onReset={resetFace} />}
+              {!editingTraits && <>
               <div className="style-filter-row mb-2">
                 <label className="input-group input-group-sm">
                   <span className="input-group-text"><Icon name="search" /></span>
@@ -497,9 +546,10 @@ export function Sims4Styles() {
                   </nav>}
                 </>
               ) : <p className="style-empty mb-0" role="status">Aucune pièce avec ces filtres.</p>}
+              </>}
             </div>
 
-            {detail && detailFallback && <SourceDetails part={detail} group={detailGroup ?? detailFallback} equipped={activeIds.has(detail.id)}
+            {!editingTraits && detail && detailFallback && <SourceDetails part={detail} group={detailGroup ?? detailFallback} equipped={activeIds.has(detail.id)}
               favorite={favorites.has(detail.id)} onFavorite={() => toggleFavorite(detail.id)}
               onSelect={select} onCopy={() => void copy(partReference(detail), 'Référence copiée.')} />}
             <div className={copyStatus ? 'style-copy-status px-3 py-2' : 'visually-hidden'} role="status">

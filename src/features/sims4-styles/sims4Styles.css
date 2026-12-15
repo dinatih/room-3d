@@ -248,6 +248,12 @@
   .style-layout { grid-template-columns: minmax(0, 1fr); }
   .style-preview-column { display: contents; }
   .style-stage { height: min(64vh, 30rem); }
+  .style-editing-face { --style-portrait-height: min(36vh, 19rem); }
+  .style-editing-face #style-preview { position: sticky; top: 0; z-index: 1; }
+  .style-editing-face .style-stage { height: var(--style-portrait-height); }
+  .style-editing-face .style-catalogue :is(button, input, select) {
+    scroll-margin-top: calc(var(--style-portrait-height) + .75rem);
+  }
   .style-look { order: 1; }
 }
 

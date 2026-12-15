@@ -1,18 +1,20 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AnimationMixer, Bone, Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture, type AnimationClip } from 'three';
+import { AnimationMixer, Bone, Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture, type AnimationClip, type Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { adaptClipToRootScale, computeAurigRootPosScale, loadSims4ReferenceClips } from '../scene/character/sims4AurigRuntime';
 import { SIMS4_META_PATH, type Sims4ReferenceMeta } from '../sims4-comparison/sims4Types';
 import { fetchStyle } from './stylesCatalog';
+import type { FaceShape } from './faceShape';
+import { prepareStyleFace } from './styleFaceGeometry';
 
 const VIEWS = {
   front: { label: 'Face', position: [0, 100, 355], target: [0, 94, 0] },
   angle: { label: '¾', position: [178, 107, 308], target: [0, 94, 0] },
   back: { label: 'Dos', position: [0, 100, -355], target: [0, 94, 0] },
-  portrait: { label: 'Portrait', position: [0, 169, 120], target: [0, 164, 0] },
+  portrait: { label: 'Portrait', position: [0, 4, 55], target: [0, 0, 0] },
 } as const;
 const INITIAL_CAMERA = { position: [...VIEWS.front.position] as [number, number, number], fov: 34, near: 1, far: 1000 };
 type View = keyof typeof VIEWS;
@@ -46,23 +48,30 @@ function PreviewFrame({ surface }: { surface: RefObject<HTMLCanvasElement | null
   return null;
 }
 
-function Camera({ view, revision, onContextLoss }: { view: View; revision: number; onContextLoss: (lost: boolean) => void }) {
+function Camera({ view, revision, portraitTarget, onContextLoss }: {
+  view: View;
+  revision: number;
+  portraitTarget: Vector3;
+  onContextLoss: (lost: boolean) => void;
+}) {
   const controls = useRef<OrbitControlsType>(null);
   const { camera, gl, invalidate, size } = useThree();
   const aspect = size.width / size.height;
   useLayoutEffect(() => {
-    const { position: [x, y, z], target: [targetX, targetY, targetZ] } = VIEWS[view];
-    camera.position.set(x, y, z);
-    // Keep the entire figure in frame on a narrow phone.
+    const { position, target } = VIEWS[view];
+    const focus = view === 'portrait' ? portraitTarget.toArray() : target;
+    camera.position.fromArray(position);
+    // Keep the subject in frame on a narrow phone.
     if (aspect < 0.65 && Number.isFinite(aspect) && aspect > 0) {
       camera.position.x *= 0.65 / aspect;
       camera.position.z *= 0.65 / aspect;
     }
-    camera.lookAt(targetX, targetY, targetZ);
-    controls.current?.target.set(targetX, targetY, targetZ);
+    if (view === 'portrait') camera.position.add(portraitTarget);
+    camera.lookAt(focus[0], focus[1], focus[2]);
+    controls.current?.target.fromArray(focus);
     controls.current?.update();
     invalidate();
-  }, [aspect, camera, invalidate, revision, view]);
+  }, [aspect, camera, invalidate, portraitTarget, revision, view]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -84,7 +93,8 @@ function Camera({ view, revision, onContextLoss }: { view: View; revision: numbe
     };
   }, [gl, invalidate, onContextLoss]);
 
-  return <OrbitControls key={revision} ref={controls} enablePan enableDamping={false} minDistance={60} maxDistance={650} />;
+  return <OrbitControls key={revision} ref={controls} enablePan enableDamping={false}
+    minDistance={view === 'portrait' ? 28 : 60} maxDistance={650} />;
 }
 
 class PreviewErrorBoundary extends Component<{
@@ -152,10 +162,30 @@ function StyleMotion({ model, clip, playing }: { model: Group; clip?: AnimationC
   return null;
 }
 
-export function StylePreview({ name, path, scale }: { name: string; path: string; scale: number }) {
+function StyleFace({ editor, shape }: { editor: ReturnType<typeof prepareStyleFace>; shape?: FaceShape }) {
+  const invalidate = useThree(state => state.invalidate);
+  useLayoutEffect(() => {
+    if (shape) editor.apply(shape);
+    invalidate();
+  }, [editor, invalidate, shape]);
+  return null;
+}
+
+export function StylePreview({ name, path, scale, faceEditing, faceShape }: {
+  name: string;
+  path: string;
+  scale: number;
+  faceEditing: boolean;
+  faceShape: FaceShape;
+}) {
   const surface = useRef<HTMLCanvasElement | null>(null);
-  const [camera, setCamera] = useState<{ name: string; view: View; revision: number }>({ name, view: 'front', revision: 0 });
-  const [model, setModel] = useState<{ name: string; path: string; scale: number; scene: Group }>();
+  const [camera, setCamera] = useState<{ name: string; faceEditing: boolean; view: View; revision: number }>({
+    name, faceEditing, view: faceEditing ? 'portrait' : 'front', revision: 0,
+  });
+  const [model, setModel] = useState<{
+    name: string; path: string; scale: number; scene: Group;
+    face: ReturnType<typeof prepareStyleFace>; portraitTarget: Vector3;
+  }>();
   const [failure, setFailure] = useState<{ path: string; message: string }>();
   const [contextLost, setContextLost] = useState(false);
   const [rendererRevision, setRendererRevision] = useState(0);
@@ -168,7 +198,10 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
   const error = failure?.path === path ? failure.message : null;
   const loading = model?.path !== path && !error;
   const displayedName = model?.name ?? name;
-  const view = camera.name === displayedName ? camera.view : 'front';
+  const view = camera.view;
+  if (camera.name !== displayedName || camera.faceEditing !== faceEditing) {
+    setCamera({ name: displayedName, faceEditing, view: faceEditing ? 'portrait' : 'front', revision: camera.revision + 1 });
+  }
 
   useEffect(() => {
     const request = new AbortController();
@@ -201,8 +234,13 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
         const { scene } = await new GLTFLoader().parseAsync(data, '');
         if (request.signal.aborted) disposeScene(scene);
         else {
-          scene.traverse(object => { if (object instanceof SkinnedMesh) object.frustumCulled = false; });
-          setModel({ name, path, scale, scene });
+          try {
+            const face = prepareStyleFace(scene);
+            setModel({ name, path, scale, scene, face, portraitTarget: face.target.clone().multiplyScalar(scale) });
+          } catch (reason) {
+            disposeScene(scene);
+            throw reason;
+          }
         }
       } catch (reason) {
         if (!request.signal.aborted) {
@@ -242,8 +280,10 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
             <directionalLight position={[-180, 95, 55]} intensity={0.85} color="#c6d3ff" />
             <directionalLight position={[0, 290, -200]} intensity={1.6} color="#eec9ff" />
             <group scale={model.scale} dispose={null}><primitive key={model.path} object={model.scene} /></group>
-            <StyleMotion model={model.scene} clip={clip} playing={playing && !contextLost} />
-            <Camera key={model.name} view={view} revision={camera.revision} onContextLoss={setContextLost} />
+            <StyleFace editor={model.face} shape={model.name === name ? faceShape : undefined} />
+            <StyleMotion model={model.scene} clip={faceEditing ? undefined : clip} playing={playing && !contextLost} />
+            <Camera key={model.name} view={view} revision={camera.revision}
+              portraitTarget={model.portraitTarget} onContextLoss={setContextLost} />
             <PreviewFrame surface={surface} />
           </Canvas>
           <canvas className="style-stage-screen" ref={surface} aria-hidden="true" />
@@ -258,7 +298,7 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
           {(Object.keys(VIEWS) as View[]).map(angle => (
             <button type="button" className="btn btn-sm style-view-button" key={angle}
               aria-pressed={view === angle}
-              onClick={() => setCamera(current => ({ name: displayedName, view: angle, revision: current.revision + 1 }))}>
+              onClick={() => setCamera(current => ({ ...current, view: angle, revision: current.revision + 1 }))}>
               {VIEWS[angle].label}
             </button>
           ))}
@@ -280,7 +320,7 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
         </div>}
       </div>
       </div>
-      <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+      {!faceEditing && <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
         <label className="visually-hidden" htmlFor="style-animation">Animation</label>
         <select id="style-animation" className="form-select form-select-sm w-auto mw-100"
           value={animation} disabled={!animationList.length}
@@ -300,7 +340,7 @@ export function StylePreview({ name, path, scale }: { name: string; path: string
         </button>}
         {animation && !clip && !animationError && <span className="small" role="status">Chargement de l’animation…</span>}
         {animationError && <span className="small text-danger" role="alert">Animation indisponible · {animationError}</span>}
-      </div>
+      </div>}
     </section>
   );
 }
