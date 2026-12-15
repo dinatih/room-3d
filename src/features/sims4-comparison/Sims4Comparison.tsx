@@ -438,7 +438,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const selectedLoop = (duoPage ? allDuoLoops : imported.loops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
-  const [uniformDefaultHeight, setUniformDefaultHeight] = useState(false);
+  const [uniformDefaultHeight, setUniformDefaultHeight] = useState(true);
   const [fpv, setFpv] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
@@ -1056,6 +1056,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           const requested: CameraProjection = k === 'o' ? 'ortho' : 'persp';
           setProjection((prev) => (prev === requested ? (requested === 'ortho' ? 'persp' : 'ortho') : requested));
         }
+        return;
+      }
+      if (k === 'a') {
+        event.preventDefault();
+        setFpv((v) => !v);
         return;
       }
       if (k === 'k') {
@@ -1679,7 +1684,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     checked={fpv}
                     onChange={(e) => setFpv(e.target.checked)}
                   />
-                  Vue FPV
+                  Vue FPV <kbd className="small">A</kbd>
                 </label>
                 {!duoPage && (
                   <label className="form-check-label d-inline-flex align-items-center gap-1">
@@ -1754,7 +1759,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>A</kbd> FPV · <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
