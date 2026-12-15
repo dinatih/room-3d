@@ -20,6 +20,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
 import { nextToiletDuration } from './simsToilet';
+import { pickSimsVariant, SIMS_CHAT_VARIANTS, SIMS_SEATED_CLIPS } from './simsSeatedAnimations';
 
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
@@ -106,6 +107,7 @@ export function interactionTarget(activity: InteractionActivity) {
 }
 
 export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
+  ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_VARIANTS).flat(),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
 export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
@@ -177,6 +179,12 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as InteractionStatus,
     actions: name === 'computer' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet')) },
   ]));
+  const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
+    (['tableTalk', 'tableListen'] as const).map(role => {
+      const base = SIMS4_HOUSEHOLD[role][0];
+      return [base, { actions: [...sequences.get(base)!.actions, ...SIMS_CHAT_VARIANTS[role].map(name => makeAction(name))] }];
+    }),
+  );
   const computerStartAction = makeAction(SIMS4_COMPUTER_STAND_START);
   const computerStopAction = makeAction(SIMS4_COMPUTER_STAND_STOP);
   const computerPoolActions = new Map<string, AnimationAction>(SIMS4_COMPUTER_STAND_POOL.map(clip => [clip, makeAction(clip)] as const));
@@ -200,22 +208,28 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
     return chosen;
   };
   let current = '';
+  let chatTurn: number | undefined;
+  let chatAction: AnimationAction | undefined;
   let phase = 0;
   let doorEventPhase = -1;
   return {
     getClip,
-    sample(animation: string) {
+    sample(animation: string, conversationTurn?: number) {
       const sequence = sequences.get(animation);
-      if (animation !== current) {
+      if (animation !== current || conversationTurn !== chatTurn) {
         current = animation;
+        chatTurn = conversationTurn;
+        const chat = chatTurn === undefined ? undefined : chatVariants.get(animation);
+        chatAction = chat ? chat.previous = pickSimsVariant(chat.actions, chat.previous) : undefined;
         phase = 0;
         doorEventPhase = -1;
         if (sequence && animation === SIMS4_COMPUTER_STAND_START) {
           sequence.actions = nextComputerSequence();
         }
-        if (sequence) return { status: sequence.status, action: sequence.actions[0], final: sequence.actions.length === 1 };
+        if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: sequence.actions.length === 1 };
       }
       if (!sequence) return;
+      if (chatAction) return { status: sequence.status, action: chatAction, final: true };
       const action = sequence.actions[phase];
       if (action.time >= action.getClip().duration && phase < sequence.actions.length - 1) phase++;
       return { status: sequence.status, action: sequence.actions[phase], final: phase === sequence.actions.length - 1 };

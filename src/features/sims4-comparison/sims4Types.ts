@@ -215,7 +215,7 @@ export function getSims4ComparisonAurigUrl(clipName: string): string {
     : `/animations/sims4/cache/comparison/${encodeURIComponent(clipName)}.aurig.glb`;
 }
 
-/** URL for on-demand Sims 4 object prop GLB loaded strictly inside Sims4Comparison */
+/** URL for an on-demand Sims 4 object prop GLB. */
 export function getSims4CacheObjectUrl(category: string): string {
   return `/animations/sims4/cache/obj_${encodeURIComponent(category)}.glb`;
 }

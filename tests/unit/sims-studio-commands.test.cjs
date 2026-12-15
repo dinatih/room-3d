@@ -172,6 +172,7 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
     '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
     '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
     './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
+    './simsSeatedAnimations': require('../../src/features/scene/character/simsSeatedAnimations.ts'),
   });
 
   assert.equal(interactionActivityForSlot('sofa-garden-east', 'lounge'), 'lounge');

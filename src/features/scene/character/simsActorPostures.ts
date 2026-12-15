@@ -11,6 +11,7 @@ import type { createInteractionPlayback, InteractionStatus } from './simsInterac
 import { preferredTableSeat, tableTurnDelta, type TableSeat } from './simsaLife';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight } from './simsFurnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
+import type { createSeatedIdlePlayback } from './simsSeatedAnimations';
 import { postureMotionCurve } from './walkCadence';
 
 const CM_PER_METRE = 100;
@@ -119,8 +120,9 @@ export function createSimsPostureDriver(params: {
   actions: SimsPostureActions;
   idle: AnimationAction;
   walk: AnimationAction;
+  seatedIdle: ReturnType<typeof createSeatedIdlePlayback>;
 }) {
-  const { actorId, world, rig, agent, scale, clips, actions, idle, walk } = params;
+  const { actorId, world, rig, agent, scale, clips, actions, idle, walk, seatedIdle } = params;
   const root = rig.getObjectByName('b__ROOT_bind__')!;
   const bathPosition = new Vector3();
   let posture: PostureKind = 'chair';
@@ -129,6 +131,7 @@ export function createSimsPostureDriver(params: {
   let seatedWeight = 0;
 
   const configureRoute = (scenario: AgentInstruction[], forceToilet = false) => {
+    seatedIdle.stop();
     upright = uprightSupport(world, scenario, scale);
     const tableStep = scenario.find(step => isSimsTable(step.smartObjectId));
     usingTable = Boolean(tableStep);
@@ -153,22 +156,24 @@ export function createSimsPostureDriver(params: {
   const resolveAction = (
     animation: string,
     moving: boolean,
-    scenePose: { animation?: string; time: number | null; pose?: boolean; seated?: boolean } | undefined,
+    scenePose: { animation?: string; time: number | null; pose?: boolean; seated?: boolean; waitingAtSeat?: boolean } | undefined,
     interactionFrame: { action: AnimationAction; status: InteractionStatus; final: boolean } | undefined,
     sharedActions: ReadonlyMap<string, AnimationAction>,
   ) => {
     const held = scenePose?.time === null;
     const entry = animation === clips.entryId;
     const exit = animation === clips.exitId;
+    const rest = !scenePose && posture !== 'toilet' && animation === SIMS_SEAT_IDLE && agent.getStatus() === 'INTERACTING';
+    const ambientAction = seatedIdle.sample(rest ? agent.interactionSecondsRemaining : scenePose?.waitingAtSeat ? Infinity : undefined);
     const action = entry
       ? (posture === 'toilet' ? actions.toiletSit : posture === 'sofa' ? actions.loungeSit : actions.sit)
       : exit
         ? (posture === 'toilet' ? actions.toiletRise : posture === 'sofa' ? actions.loungeRise : actions.rise)
         : held || scenePose?.pose
-          ? (scenePose.seated ? actions.seated : idle)
+          ? (ambientAction ?? (scenePose.seated ? actions.seated : idle))
           : interactionFrame?.action
             ?? sharedActions.get(scenePose?.animation ?? animation)
-            ?? (animation === SIMS_SEAT_IDLE ? actions.seated : moving ? walk : idle);
+            ?? ambientAction ?? (animation === SIMS_SEAT_IDLE ? actions.seated : moving ? walk : idle);
     return { action, entry, exit, held };
   };
 

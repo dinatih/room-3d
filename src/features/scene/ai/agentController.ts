@@ -1150,6 +1150,7 @@ export function createAgentController(
   return {
     update, setPosition, setRotation, getStatus, setPostureDistance, reportAnimationPlayback, connect, isFinalRepeat,
     get state() { return state; },
+    get interactionSecondsRemaining() { return timer; },
     get currentInstruction() { return dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex]; },
     get navigationStop() { return navigationStop; },
     get navigationAbandoned() { return Boolean(abandonedMove && agentStatus === 'BLOCKED'); },

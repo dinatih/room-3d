@@ -328,6 +328,8 @@ it('garde une discussion active pendant un départ, une arrivée et un retour', 
   assert(scenes.requestJoin(ids[3]));
   assert(actors[3].boundary());
   assert.equal(frame(0).time, 8);
+  assert.equal(frame(0).conversationTurn, 1);
+  assert.equal(frame(0).clipTime(10), 3);
   assert.equal(frame(3).time, 8);
   assert.equal(seats.size, 4);
   assert(scenes.requestBreak(ids[2]));
@@ -445,7 +447,7 @@ it('restitue les portions si l’accueil échoue puis les décompte quand la vis
 
 it('fait discuter les convives assis avant de commencer le repas ensemble', () => {
   const { scenes, house, bindSimsDuoActor, duoMealProps } = fixture();
-  const [host, guest, late] = ids;
+  const [host, guest, late] = ['simsa', 'dinatih', 'marissa-sim'];
   const diners = [host, guest, late];
   const ate = [];
   for (const id of diners) scenes.register(id, () => true, () => ({}), () => undefined);
@@ -455,14 +457,17 @@ it('fait discuter les convives assis avant de commencer le repas ensemble', () =
   const frame = index => actors[index].frame('eat', true);
 
   const alone = frame(0);
-  assert(alone.waitingForDiners && alone.seated);
+  assert(alone.waitingForDiners && alone.waitingAtSeat && alone.seated);
   assert.equal(alone.time, null);
   const listener = frame(1);
   assert.equal(listener.animation, 'tableListen');
+  assert.equal(listener.waitingAtSeat, false);
+  assert.equal(listener.conversationTurn, 0);
   assert.equal(frame(0).animation, 'tableTalk');
   scenes.tick(5);
   assert.equal(frame(0).animation, 'tableListen');
   assert.equal(frame(1).animation, 'tableTalk');
+  assert.equal(frame(1).conversationTurn, 1);
   assert.equal(duoMealProps(scenes.current, guest, 'tableTalk').plate, 'table');
   listener.played();
   assert.deepEqual(ate, []);
@@ -470,7 +475,7 @@ it('fait discuter les convives assis avant de commencer le repas ensemble', () =
   assert.equal(house.snapshot().dishes, 0);
 
   frame(2);
-  scenes.tick(1);
+  scenes.tick(0);
   assert.equal(frame(0).waitingForDiners, false);
   assert.equal(frame(0).animation, undefined);
   const biteSeconds = 3;
@@ -478,7 +483,7 @@ it('fait discuter les convives assis avant de commencer le repas ensemble', () =
   assert.equal(frame(0).clipTime(biteSeconds), biteSeconds - 0.5);
   assert.equal(frame(2).complete, false);
 
-  scenes.tick(0.5);
+  scenes.tick(3 * biteSeconds + 0.5);
   for (const index of [0, 1, 2]) {
     assert.equal(frame(index).clipTime(biteSeconds), biteSeconds);
     frame(index).played();

@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, FileLoader, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
-import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
+import { getSims4CacheAurigUrl, getSims4CacheObjectUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { measureHumanProfile } from '../ai/navigation/profiles';
@@ -31,6 +31,7 @@ import { resolveSmartObjectCommand } from './simsSmartObject';
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './simsSeating';
+import { createSeatedIdlePlayback } from './simsSeatedAnimations';
 import { bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver, transitionPostureAction } from './simsActorPostures';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
@@ -100,6 +101,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
+  const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
   const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
   const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4Hug, [hugJson]);
   const hugAssets = useGLTF([hugData.x.clip, hugData.y.clip].map(getSims4CacheAurigUrl));
@@ -140,6 +142,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
     const idle = mixer.clipAction(idleClip);
     const domestic = createDomesticPlayer(world, scene, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)]);
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
+    const seatedIdle = createSeatedIdlePlayback(mixer, interactions.getClip, scene, phone);
     idle.play();
     const postureClips = createSimsPostureClips(interactions, chairAssets, scene);
     const postureActions = bindSimsPostureActions(mixer, scene, idleClip, postureClips);
@@ -159,7 +162,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       undefined, true, { animation: WALK, speed: cycleSpeed, recoverStalls: true });
     const postures = createSimsPostureDriver({
       actorId: ID, world, rig: scene, agent, scale: CENTIMETRES_PER_METRE,
-      clips: postureClips, actions: postureActions, idle, walk,
+      clips: postureClips, actions: postureActions, idle, walk, seatedIdle,
     });
     const setRoute = (scenario: AgentInstruction[], toiletRoute = false) => postures.configureRoute(scenario, toiletRoute);
     setRoute(first);
@@ -616,7 +619,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       const sceneFrame = duos[ID].frame(state.animation, agent.getStatus() === 'INTERACTING');
       const held = sceneFrame?.time === null;
       if (sceneFrame && !held) intermissions[ID].duringConversation();
-      const interactionFrame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation);
+      const interactionFrame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn);
       const { action, entry: isEntry, exit: isExit } = postures.resolveAction(
         state.animation, distance > 0, sceneFrame, interactionFrame, duoActions,
       );
@@ -662,7 +665,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       }
       const status = agent.getStatus() === 'BLOCKED' ? 'blocked' : interactionFrame?.status
         ?? (isEntry ? 'sitting-down' : isExit ? 'standing-up' : sceneFrame && !held ? careStatus(duos[ID].scene!.kind)
-          : action === postureActions.seated ? 'seated' : distance > 0 ? 'walking' : 'waiting');
+          : sitting || held && sceneFrame?.seated ? 'seated' : distance > 0 ? 'walking' : 'waiting');
       activity[ID] = simsActivity(status, agent, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(ID, duos[ID].scene)
         : status === 'waiting' ? furnitureQueue.getWait(ID) ?? invitedWait[ID] : status === 'seated' ? invitedWait[ID] : undefined);
       if (clearingKitchen[ID] && activity[ID].status === 'walking') activity[ID].reason = KITCHEN_CLEARANCE_REASON;
@@ -719,6 +722,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
 
     return () => {
       tick.current = null;
+      seatedIdle.stop();
       onActivity(ID, SIM_LOADING);
       objectContacts.restore();
       body.visible = false;
@@ -741,7 +745,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, chairAssets, interactionAssets, hugAssets, exerciseAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, commands, scheduledWait, world, invalidate, navigationEnabled, onStatus, onNeeds, onActivity]);
+  }, [scene, animations, chairAssets, interactionAssets, phone, hugAssets, exerciseAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, commands, scheduledWait, world, invalidate, navigationEnabled, onStatus, onNeeds, onActivity]);
 
   useFrame(() => duoScenes.restoreCarePose(), -2);
   useFrame(() => { if (!checkpoint.restoring) duoScenes.applyCarePose(); }, -0.5);

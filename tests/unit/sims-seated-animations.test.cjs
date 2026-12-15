@@ -1,0 +1,46 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+require('../support/load-ts.cjs');
+const { AnimationClip, AnimationMixer, Object3D } = require('three');
+const { createSeatedIdlePlayback } = require('../../src/features/scene/character/simsSeatedAnimations.ts');
+
+it('termine le téléphone en trois phases et ne le ressort pas pendant la même attente', t => {
+  const rig = new Object3D();
+  const grip = new Object3D();
+  grip.name = 'b__R_Stigmata';
+  rig.add(grip);
+  const phone = new Object3D();
+  const mixer = new AnimationMixer(rig);
+  const playback = createSeatedIdlePlayback(mixer, name => new AnimationClip(name, 1, []), rig, phone);
+  t.mock.method(Math, 'random', () => 0);
+  const finish = action => { action.time = action.getClip().duration; };
+
+  const firstIdle = playback.sample(12);
+  assert.equal(phone.parent, null);
+  finish(firstIdle);
+  const on = playback.sample(11);
+  assert.match(on.getClip().name, /phone_on/);
+  assert.equal(phone.parent, grip);
+  finish(on);
+  const reading = playback.sample(10);
+  assert.match(reading.getClip().name, /phone_readLines/);
+  finish(reading);
+  const off = playback.sample(9);
+  assert.match(off.getClip().name, /phone_off/);
+  assert.equal(phone.parent, grip);
+  finish(off);
+  const secondIdle = playback.sample(8);
+  assert.equal(phone.parent, null);
+  assert.notEqual(secondIdle, firstIdle);
+  finish(secondIdle);
+  assert.doesNotMatch(playback.sample(7).getClip().name, /phone/);
+
+  playback.stop();
+  finish(playback.sample(3));
+  assert.doesNotMatch(playback.sample(2).getClip().name, /phone/);
+  playback.stop();
+  finish(playback.sample(Infinity));
+  assert.match(playback.sample(Infinity).getClip().name, /phone_on/);
+  assert.equal(playback.sample(undefined), undefined);
+  assert.equal(phone.parent, null);
+});

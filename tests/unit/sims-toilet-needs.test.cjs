@@ -78,6 +78,7 @@ const { interactionRoute } = load('src/features/scene/character/simsInteractions
   '../items/Fridge': { FRIDGE_DOOR_DURATION: 1 },
   '../items/NinjaSP101': { NINJA_DOOR_DURATION: 1 },
   './simsToilet': simsToilet,
+  './simsSeatedAnimations': require(root + 'simsSeatedAnimations.ts'),
 });
 
 it('ralentit l’évolution du besoin Toilette pour rester entre 4 et 8 passages par jour virtuel', () => {

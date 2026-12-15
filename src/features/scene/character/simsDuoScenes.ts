@@ -57,7 +57,7 @@ export type SimsDuoScene = {
 };
 
 const isMealScene = (scene: SimsDuoScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'table';
-const MEAL_CHAT_TURN_SECONDS = 5;
+const CHAT_TURN_SECONDS = 5;
 
 export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
   simsa: 'dinatih',
@@ -851,22 +851,31 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
       const meal = isMealScene(scene);
       const waitingForDiners = meal && scene.time === null && !scene.aborted;
       const active = group || waitingForDiners
-        ? [...scene.places].filter(([, person]) => person.arrived && !person.departing && !person.left) : [];
+        ? [...scene.places].filter(([, person]) => person.arrived && !person.departing && !person.left && !person.replacement
+          && (!person.toiletBreak || person.toiletBreak === 'returning')) : [];
       const chatting = waitingForDiners && active.length > 1;
-      const chatTime = scene.mealChatTime ?? 0;
-      const turn = Math.floor(chatTime / MEAL_CHAT_TURN_SECONDS);
-      const speaker = chatting ? active[turn % active.length] : active.find(([actor]) => actor === scene!.host) ?? active[0];
+      const groupChatTime = group && !scene.request?.sequence ? scene.time ?? undefined : undefined;
+      const chatTime = chatting ? scene.mealChatTime ?? 0 : groupChatTime;
+      const turn = chatTime === undefined ? undefined : Math.floor(chatTime / CHAT_TURN_SECONDS);
+      const speaker = turn !== undefined && active.length ? active[turn % active.length]
+        : active.find(([actor]) => actor === scene!.host) ?? active[0];
       const authored = group && scene.request?.sequence && scene.time !== null
         ? studioSequenceFrame(scene.request.sequence, scene.time, speaker?.[0] === id ? 'host' : 'guest') : undefined;
       if (group && (scene.time ?? 0) > 0) place.played = true;
       const dancing = scene.social?.kind === 'danceTogether' && scene.social.accepted && !scene.socialDone;
       const pose = isCarePose(scene.kind) || scene.kind === 'danceTogether' && !dancing;
       if (pose && !scene.social && !scene.aborted && (scene.time ?? 0) >= careDuration(scene.kind)) place.played = true;
-      const time = scene.aborted ? null : dancing ? scene.beatTime! : chatting ? chatTime % MEAL_CHAT_TURN_SECONDS : authored?.time ?? scene.time;
-      const loop = authored?.loop ?? (dancing || chatting || Boolean(group));
+      const time = scene.aborted ? null : dancing ? scene.beatTime! : chatting ? chatTime! % CHAT_TURN_SECONDS
+        : authored?.time ?? scene.time;
+      const animationTime = time !== null && groupChatTime !== undefined ? groupChatTime % CHAT_TURN_SECONDS : time ?? 0;
+      const loop = authored?.loop ?? dancing;
       const mealBites = scene.kind === 'mealTogether' && !authored && !chatting && !group ? 4 : 1;
       const eatTime = mealBites > 1 ? (place.eatTime ?? time) : time;
+      const conversation = chatting || isConversation(scene.kind) || scene.kind === 'visit' && !meal && !scene.visit?.sipping;
       return { time, waitingForDiners,
+        waitingAtSeat: time === null && !scene.aborted && !place.departing && !place.replacement
+          && (meal || isConversation(scene.kind) || scene.kind === 'visit'),
+        conversationTurn: time !== null && !authored && conversation ? turn ?? 0 : undefined,
         seated: scene.kind === 'hairStyling' ? scene.host === id
           : scene.kind !== 'hug' && scene.kind !== 'groupHug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
         animation: dancing ? SIMS_EXERCISE_CLIP.dance
@@ -874,7 +883,7 @@ export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof crea
           : group || chatting ? SIMS4_HOUSEHOLD[speaker?.[0] === id ? 'tableTalk' : 'tableListen'][0] : undefined),
         clipTime(duration: number) {
           if (mealBites > 1) return (eatTime ?? 0) >= duration * mealBites ? duration : (eatTime ?? 0) % duration;
-          return loop ? (time ?? 0) % duration : Math.min(time ?? 0, duration);
+          return loop ? animationTime % duration : Math.min(animationTime, duration);
         },
         played() {
           if (pose || waitingForDiners) return;
