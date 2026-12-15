@@ -1,4 +1,5 @@
 import { SIMS4_EXTRA_PRESETS } from '../../sims4-comparison/sims4Characters';
+import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '../../sims4-comparison/sims4Lucia';
 
 export const MAX_SIMS_FRAME_DELTA = 0.1;
 
@@ -12,6 +13,7 @@ export const EXTRA_SIMS = [
   { id: 'sabira-sim', glbPath: SIMS4_EXTRA_PRESETS.sabira.glbPath, height: SIMS4_EXTRA_PRESETS.sabira.height, label: SIMS4_EXTRA_PRESETS.sabira.label, spawnZone: SIMS4_EXTRA_PRESETS.sabira.spawnZone },
   { id: 'sara-sim', glbPath: SIMS4_EXTRA_PRESETS.sara.glbPath, height: SIMS4_EXTRA_PRESETS.sara.height, label: SIMS4_EXTRA_PRESETS.sara.label, spawnZone: SIMS4_EXTRA_PRESETS.sara.spawnZone },
   { id: 'helena-sim', glbPath: SIMS4_EXTRA_PRESETS.helena.glbPath, height: SIMS4_EXTRA_PRESETS.helena.height, label: SIMS4_EXTRA_PRESETS.helena.label, spawnZone: SIMS4_EXTRA_PRESETS.helena.spawnZone },
+  { id: 'lucia-sim', glbPath: SIMS4_LUCIA_GLB_PATH, height: SIMS4_LUCIA_HEIGHT_CM, label: 'Lucia Sim', spawnZone: 'living' },
   { id: 'inyeong-sim', glbPath: SIMS4_EXTRA_PRESETS.inyeong.glbPath, height: SIMS4_EXTRA_PRESETS.inyeong.height, label: SIMS4_EXTRA_PRESETS.inyeong.label, spawnZone: SIMS4_EXTRA_PRESETS.inyeong.spawnZone },
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
@@ -27,8 +29,28 @@ export const SIMS_LABELS: Record<StudioSimId, string> = {
   'sabira-sim': EXTRA_SIMS[6].label,
   'sara-sim': EXTRA_SIMS[7].label,
   'helena-sim': EXTRA_SIMS[8].label,
-  'inyeong-sim': EXTRA_SIMS[9].label,
+  'lucia-sim': EXTRA_SIMS[9].label,
+  'inyeong-sim': EXTRA_SIMS[10].label,
 };
+
+export const SIMS_APPEARANCE: Record<StudioSimId, { emoji: string; color: string }> = {
+  simsa: { emoji: '💎', color: '#22c55e' },
+  'sims-mannequin': { emoji: '🧍', color: '#888888' },
+  dinatih: { emoji: '👔', color: '#357abd' },
+  'marissa-sim': { emoji: '💇‍♀️', color: '#ff6b9d' },
+  'rosanna-sim': { emoji: '🏀', color: '#ff8844' },
+  'delphina-sim': { emoji: '🐕️', color: '#00ff88' },
+  'cha-sim': { emoji: '🦸', color: '#00ccff' },
+  'sabira-sim': { emoji: '🌸', color: '#ffff44' },
+  'sara-sim': { emoji: '🧗‍♀️', color: '#ff4444' },
+  'helena-sim': { emoji: '🐆', color: '#f39c12' },
+  'lucia-sim': { emoji: '🌴', color: '#ff7675' },
+  'inyeong-sim': { emoji: '🇰🇷', color: '#e11d48' },
+};
+
+export function isStudioSimId(id: string): id is StudioSimId {
+  return Object.prototype.hasOwnProperty.call(SIMS_LABELS, id);
+}
 
 export const SIM_PROFILES = {
   simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.48, socialAt: 0.76 },
@@ -41,5 +63,6 @@ export const SIM_PROFILES = {
   'sabira-sim': { leisure: 'bath', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.53, socialAt: 0.71 },
   'sara-sim': { leisure: 'mirror', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', restAt: 0.56, socialAt: 0.69 },
   'helena-sim': { leisure: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.51, socialAt: 0.73 },
+  'lucia-sim': { leisure: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'hot', rest: 'bed', restAt: 0.55, socialAt: 0.68 },
   'inyeong-sim': { leisure: 'computer', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.47, socialAt: 0.67 },
 } as const;

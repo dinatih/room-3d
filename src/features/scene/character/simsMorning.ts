@@ -13,6 +13,7 @@ const STARTS: Record<StudioSimId, string> = {
   'sabira-sim': '10:10',
   'sara-sim': '10:15',
   'helena-sim': '10:20',
+  'lucia-sim': '08:40',
   'inyeong-sim': '10:25',
 };
 const MORNING_BEGIN = '06:00';

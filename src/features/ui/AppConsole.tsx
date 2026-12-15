@@ -7,6 +7,7 @@
  */
 import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CHARACTERS, findCharacter } from '@features/scene/characterConfig';
+import { isStudioSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/character/simsProfiles';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { getDebugPreset } from '@features/scene/store/debugPresets';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
@@ -27,6 +28,7 @@ const TAG_COLORS: Record<string, string> = {
   error:  '#dc2626',
   robin:  '#ea580c',
   ...Object.fromEntries(CHARACTERS.map(c => [c.id, c.color])),
+  ...Object.fromEntries(Object.entries(SIMS_APPEARANCE).map(([id, { color }]) => [id, color])),
 };
 
 function getTagColor(tag: string): string {
@@ -164,7 +166,7 @@ export const appLog = (tag: string, message: string, meta?: AppLogMetadata): voi
   const actors = meta?.actors ?? tag
     .split('+')
     .map(s => s.trim())
-    .filter(s => Boolean(findCharacter(s)));
+    .filter(s => Boolean(findCharacter(s)) || isStudioSimId(s));
   const entry: AppLogEntry = {
     id: ++_logCounter,
     tag,
@@ -255,19 +257,23 @@ const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSe
             </span>
           ) : tagParts.map((part, i) => {
             const ch = findCharacter(part);
-            const partColor = ch?.color ?? getTagColor(part);
-            const Tag = ch ? 'button' : 'span';
+            const sim = !ch && isStudioSimId(part)
+              ? { id: part, name: SIMS_LABELS[part], ...SIMS_APPEARANCE[part] }
+              : undefined;
+            const actor = ch ?? sim;
+            const partColor = actor?.color ?? getTagColor(part);
+            const Tag = actor ? 'button' : 'span';
             return (
               <span key={i}>
                 {i > 0 && <span className="text-muted mx-0.5" style={{ fontSize: '8px' }}>+</span>}
                 <Tag
-                  type={ch ? 'button' : undefined}
-                  onClick={ch ? () => onSelectCharacter(ch.id) : undefined}
-                  title={ch ? `Activer ${ch.name} et afficher ses logs` : undefined}
+                  type={actor ? 'button' : undefined}
+                  onClick={actor ? () => onSelectCharacter(actor.id) : undefined}
+                  title={actor ? `Activer ${actor.name} et afficher ses logs` : undefined}
                   className="badge py-0 px-1 font-monospace"
                   style={{ backgroundColor: `${partColor}18`, color: partColor, border: `1px solid ${partColor}40`, fontSize: '10px' }}
                 >
-                  {ch ? `${ch.emoji} ${ch.name}` : part}
+                  {actor ? `${actor.emoji} ${actor.name}` : part}
                 </Tag>
               </span>
             );
@@ -508,7 +514,8 @@ export function AppConsole({
   }, [hidden, isMobile]);
 
   const selectLogCharacter = useCallback((id: string) => {
-    useSceneStore.getState().setActiveCharacterId(id);
+    if (isStudioSimId(id)) useSceneStore.getState().setCameraTarget(id);
+    else useSceneStore.getState().setActiveCharacterId(id);
     setFilterBubbleOnly(true);
     setCategoryFilter('');
     setActionFilter('');
@@ -520,7 +527,7 @@ export function AppConsole({
   const availableHeight = `calc(100dvh - ${bottomDockHeight}px - ${isMobile ? 'env(safe-area-inset-top) - 16px' : '32px'})`;
   const panelWidth = bottomDockWidth ?? (isMobile ? 260 : 280);
   const dockRightOffset = bottomDockRight ?? (isMobile ? 8 : 12);
-  const pnjColor = activeChar?.color ?? '#6c757d';
+  const pnjColor = (isStudioSimId(logActorId) ? SIMS_APPEARANCE[logActorId].color : undefined) ?? activeChar?.color ?? '#6c757d';
 
   const handleToggle = () => {
     setIsPaused(true);

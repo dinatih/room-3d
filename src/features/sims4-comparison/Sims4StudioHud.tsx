@@ -15,7 +15,7 @@ import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulati
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
-import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
+import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
 import { otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHouseholdState } from '../scene/character/simsHousehold';
@@ -90,7 +90,7 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
   const contactModel = modelContact ? initiator === 'sims-mannequin' ? 'mannequin' : initiator : undefined;
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip, contactModel);
   const currentActivity = activities[initiator] ?? SIM_LOADING;
-  const simLabel = (id: StudioSimId) => SIMS_LABELS[id];
+  const simLabel = (id: StudioSimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"

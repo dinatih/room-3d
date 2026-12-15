@@ -36,6 +36,7 @@ const INITIAL_BOWEL_FACTORS: Record<StudioSimId, number> = {
   'sabira-sim': 0.15,
   'sara-sim': 0.90,
   'helena-sim': 0.55,
+  'lucia-sim': 0.75,
   'inyeong-sim': 0.40,
 };
 

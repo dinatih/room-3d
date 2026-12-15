@@ -1,6 +1,6 @@
 import type { CameraMode, CameraTarget } from './types';
 
-import { EXTRA_SIMS, type StudioSimId } from '../character/simsProfiles';
+import { EXTRA_SIMS, SIMS_APPEARANCE, type StudioSimId } from '../character/simsProfiles';
 
 export const CHARACTER_CONTROL_ANIMATIONS = {
   Elevate: 'miley-armature-cheer-feminine-jump',
@@ -10,8 +10,8 @@ export const CHARACTER_CONTROL_ANIMATIONS = {
 /** IDs match the poses published by animals and RobotPlacements. */
 export const CAMERA_SUBJECTS = [
   { id: 'character', target: 'character', label: 'Personnage actif', icon: 'bi-person-bounding-box', category: 'Personnages' },
-  { id: 'simsa', target: 'simsa', label: 'Simsa', icon: 'bi-person', category: 'Personnages' },
-  ...EXTRA_SIMS.map(({ id, label }) => ({ id, target: id, label, icon: 'bi-person', category: 'Personnages' as const })),
+  { id: 'simsa', target: 'simsa', label: `${SIMS_APPEARANCE.simsa.emoji} Simsa`, icon: 'bi-person', category: 'Personnages' },
+  ...EXTRA_SIMS.map(({ id, label }) => ({ id, target: id, label: `${SIMS_APPEARANCE[id].emoji} ${label}`, icon: 'bi-person', category: 'Personnages' as const })),
   { id: 'drone', target: 'hornet', label: 'Hornet', icon: 'bi-airplane', category: 'Robots' },
   { id: 'ring-drone-cam', target: 'ring-drone-cam', label: 'Ring Drone', icon: 'bi-airplane', category: 'Robots' },
   { id: 'shiba', target: 'ushiro', label: 'Ushiro', icon: 'bi-heart', category: 'Animaux' },

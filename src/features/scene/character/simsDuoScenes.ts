@@ -70,6 +70,7 @@ export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
   'sabira-sim': 'cha-sim',
   'sara-sim': 'helena-sim',
   'helena-sim': 'sara-sim',
+  'lucia-sim': 'simsa',
   'inyeong-sim': 'dinatih',
 };
 export const otherSims = (host: StudioSimId) => (Object.keys(SIMS_LABELS) as StudioSimId[]).filter(actor => actor !== host);
