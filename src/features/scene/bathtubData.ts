@@ -9,3 +9,11 @@ export const BATHTUB = {
   wallThickness: 4,
   cornerRadius: 35,
 };
+
+// Keep the seated clip 25 cm in from the foot end. The unwrapped entry
+// starts beside the long rim at these coordinates in the clip's frame.
+export const BATH_CLIP_STAND = { x: 79.93, z: -23.985, yaw: -Math.PI / 2 };
+export const BATH_CLIP_ORIGIN_Z = BATHTUB.length / 2 - 25;
+// Turn the sequence around the tub centre to use the rim opposite the yucca.
+export const BATH_STANDING_POSITION: [number, number, number] = [-BATH_CLIP_STAND.x, 0, -(BATH_CLIP_ORIGIN_Z + BATH_CLIP_STAND.z)];
+export const BATH_STANDING_YAW = BATH_CLIP_STAND.yaw + Math.PI;

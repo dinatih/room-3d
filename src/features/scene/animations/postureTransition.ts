@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BATH_CLIP_STAND } from '../bathtubData';
 
 export function measureSims4ClipRootTravel(clip: THREE.AnimationClip, boneName = 'b__ROOT_bind__'): number {
   const track = clip.tracks.find(t => t.name === `${boneName}.position`);
@@ -123,8 +124,8 @@ export function mirrorSims4ClipX(clip: THREE.AnimationClip, rig: THREE.Object3D)
   return new THREE.AnimationClip(`${clip.name}_mirrorX`, clip.duration, mirroredTracks, clip.blendMode);
 }
 
-/** Remove single-frame Sims 4 parent-slot cuts from lounge transitions so root motion stays continuous. */
-export function unwrapLoungeTransition(
+/** Remove single-frame Sims 4 parent-slot cuts so root motion stays continuous. */
+export function unwrapSlotTransition(
   clip: THREE.AnimationClip,
   side: 'entry' | 'exit',
   rootBoneName = 'b__ROOT_bind__',
@@ -155,7 +156,7 @@ export function unwrapLoungeTransition(
   const fFix = new THREE.Vector3(0, 0, 1).applyQuaternion(qPrev.fromArray(quatTrack.values, fixedIdx * 4)).setY(0).normalize();
   const fMov = new THREE.Vector3(0, 0, 1).applyQuaternion(qCur.fromArray(quatTrack.values, movingIdx * 4)).setY(0).normalize();
   const rawYaw = Math.atan2(fMov.z * fFix.x - fMov.x * fFix.z, fMov.x * fFix.x + fMov.z * fFix.z);
-  // Sims 4 lounge transitions align perpendicular (90 deg) between side approach and reclined pose.
+  // The slot and standing frames differ by a quarter turn.
   const dYaw = Math.round(rawYaw / (Math.PI / 2)) * (Math.PI / 2);
   const qDelta = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dYaw);
   const pFix = new THREE.Vector3().fromArray(posTrack.values, fixedIdx * 3);
@@ -175,6 +176,31 @@ export function unwrapLoungeTransition(
     if (qPrev.dot(qCur) < 0) qCur.set(-qCur.x, -qCur.y, -qCur.z, -qCur.w).toArray(quatTrack.values, i * 4);
   }
   return unwrapped;
+}
+
+/** Express the bath sequence in the standing actor's frame, keeping its pose in the tub. */
+export function fitBathClip(clip: THREE.AnimationClip, side?: 'entry' | 'exit'): THREE.AnimationClip {
+  const fitted = side ? unwrapSlotTransition(clip, side) : clip.clone();
+  const position = fitted.tracks.find(track => track.name === 'b__ROOT_bind__.position');
+  const rotation = fitted.tracks.find(track => track.name === 'b__ROOT_bind__.quaternion');
+  if (!position || !rotation) throw new Error(`Missing bath root tracks for ${clip.name}`);
+
+  const toStanding = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -BATH_CLIP_STAND.yaw);
+  const origin = new THREE.Vector3(-BATH_CLIP_STAND.x / 100, 0, -BATH_CLIP_STAND.z / 100);
+  const exitCorrection = side === 'exit'
+    ? new THREE.Vector3().fromArray(position.values, position.values.length - 3).add(origin).setY(0)
+    : new THREE.Vector3();
+  const point = new THREE.Vector3();
+  for (const [index, time] of position.times.entries()) {
+    point.fromArray(position.values, index * 3).add(origin)
+      .addScaledVector(exitCorrection, -time / fitted.duration)
+      .applyQuaternion(toStanding).toArray(position.values, index * 3);
+  }
+  const orientation = new THREE.Quaternion();
+  for (let index = 0; index < rotation.times.length; index++) {
+    orientation.fromArray(rotation.values, index * 4).premultiply(toStanding).toArray(rotation.values, index * 4);
+  }
+  return fitted;
 }
 
 /** Fit a posture change to the actual pelvis pose and the target idle endpoint.

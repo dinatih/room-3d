@@ -125,6 +125,8 @@ export function resolvePreviewSmartObjectSlot(
       z: bedCenterZ - (-80.58) * sin + (-35) * cos,
     };
     localRotY = normalizeAngle(bedYaw + Math.PI / 2);
+  } else if (isBath) {
+    approach = { x: localX, z: localZ };
   } else if (slot.seatAnchor) {
     if (!slot.approachOffset) throw new Error(`Repère d’approche introuvable · ${slot.seatAnchor}`);
     approach = { x: slot.approachOffset[0], z: slot.approachOffset[2] };

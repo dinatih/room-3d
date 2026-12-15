@@ -3,6 +3,7 @@ import type { AgentInstruction } from '../ai/aiTypes';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { buildSmartObjectInstructionSequence, getSmartObject } from '../ai/smartObjectRegistry';
+import { fitBathClip } from '../animations/postureTransition';
 import {
   SIMS4_COMPUTER_STAND_POOL,
   SIMS4_COMPUTER_STAND_START,
@@ -160,7 +161,11 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
     return clip;
   };
   const makeAction = (clipName: string, loop = false) => {
-    const action = mixer.clipAction(getClip(clipName));
+    const source = getClip(clipName);
+    const bath = SIMS4_HOUSEHOLD.bath;
+    const phase = bath.findIndex(name => name === clipName);
+    const action = mixer.clipAction(phase < 0 ? source : fitBathClip(source,
+      phase === 0 ? 'entry' : phase === bath.length - 1 ? 'exit' : undefined));
     if (!loop) {
       action.setLoop(LoopOnce, 1);
       action.clampWhenFinished = true;

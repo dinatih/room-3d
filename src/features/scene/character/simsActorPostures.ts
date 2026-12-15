@@ -3,7 +3,7 @@ import type { AgentInstruction } from '../ai/aiTypes';
 import type { createAgentController } from '../ai/agentController';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { resolveAnimationId } from '../animations/animationResolver';
-import { fitPostureTransition, mirrorSims4ClipX, unwrapLoungeTransition } from '../animations/postureTransition';
+import { fitPostureTransition, mirrorSims4ClipX, unwrapSlotTransition } from '../animations/postureTransition';
 import { cameraState } from '../cameraState';
 import { isSimsTable } from '../simsDining';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
@@ -48,8 +48,8 @@ export function createSimsPostureClips(
   const toiletSitClip = interactions.getClip(SIMS4_TOILET_TRANSITIONS[0]);
   const toiletRiseClip = interactions.getClip(SIMS4_TOILET_TRANSITIONS[1]);
   const loungePose = interactions.getClip(SIMS4_HOUSEHOLD.lounge[0]);
-  const loungeSitClip = unwrapLoungeTransition(mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transStand2Relax_x'), mirrorRig), 'entry');
-  const loungeRiseClip = unwrapLoungeTransition(mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transRelax2Stand_x'), mirrorRig), 'exit');
+  const loungeSitClip = unwrapSlotTransition(mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transStand2Relax_x'), mirrorRig), 'entry');
+  const loungeRiseClip = unwrapSlotTransition(mirrorSims4ClipX(interactions.getClip('a2o_loungeChair_transRelax2Stand_x'), mirrorRig), 'exit');
   const loungeStart = rootTrackPosition(loungeSitClip);
   const sofaTravel = Math.hypot(loungeStart.x, loungeStart.z) * CM_PER_METRE;
   return {
@@ -121,6 +121,8 @@ export function createSimsPostureDriver(params: {
   walk: AnimationAction;
 }) {
   const { actorId, world, rig, agent, scale, clips, actions, idle, walk } = params;
+  const root = rig.getObjectByName('b__ROOT_bind__')!;
+  const bathPosition = new Vector3();
   let posture: PostureKind = 'chair';
   let usingTable = false;
   let upright: ReturnType<typeof uprightSupport>;
@@ -194,12 +196,16 @@ export function createSimsPostureDriver(params: {
     body.rotation.set(0, yaw, 0);
     applySeatOffset(rig, state.seatOffset, yaw);
     body.visible = true;
+    const clip = action.getClip().name;
+    // The bath root moves from the standing navigation point into the tub.
+    const bathing = SIMS4_HOUSEHOLD.bath.some(name => name === clip);
+    if (bathing) root.getWorldPosition(bathPosition);
     cameraState.positions[actorId] = {
-      x: state.x + (state.seatOffset?.x ?? 0),
+      x: bathing ? bathPosition.x : state.x + (state.seatOffset?.x ?? 0),
       y: state.y,
-      z: state.z + (state.seatOffset?.z ?? 0),
+      z: bathing ? bathPosition.z : state.z + (state.seatOffset?.z ?? 0),
       yaw,
-      anim: action.getClip().name,
+      anim: clip,
     };
     return { sitting, seatedWeight };
   };

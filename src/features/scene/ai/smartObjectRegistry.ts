@@ -18,7 +18,7 @@ import { positionState } from '../positionState';
 import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, BED_FRAME_LENGTH, SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, GARDEN_SOFA_SEAT_Y } from '../furniturePositions';
 import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../items/kallaxCuisineDrona';
-import { BATHTUB } from '../bathtubData';
+import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../bathtubData';
 import { EXTERIOR_GROUND } from '../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../character/simsSalonSeat';
 import { UTAKER_SEAT_IDS, utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../items/utakerBedRig';
@@ -325,13 +325,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'native-bath',
         name: 'Prendre un bain',
         relative: true,
-        // The native clip enters backwards from the foot end and settles ~81 cm
-        // behind the origin; shift inward so the back rests against the rear rim
-        // and the feet stay inside the 150 cm tub.
-        offset: [0, 0, BATHTUB.length / 2 - 25],
-        rotY: 0,
-        seatY: BATHTUB.wallThickness,
-        approachZ: 45,
+        offset: BATH_STANDING_POSITION,
+        rotY: BATH_STANDING_YAW,
+        seatY: 0,
+        approachZ: 0,
         animation: 'idle',
         excludes: ['center', 'west', 'east'],
       },

@@ -1,8 +1,11 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
 const { load } = require('../support/load-ts.cjs');
 const THREE = require('three');
-const { fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX, unwrapLoungeTransition } = require('../../src/features/scene/animations/postureTransition.ts');
+const { fitBathClip, fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX, unwrapSlotTransition } = require('../../src/features/scene/animations/postureTransition.ts');
+const { BATHTUB, BATH_CLIP_ORIGIN_Z, BATH_CLIP_STAND, BATH_STANDING_POSITION, BATH_STANDING_YAW } = require('../../src/features/scene/bathtubData.ts');
+const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
 
 it('ajuste la descente du bassin de la pose debout actuelle à la pose assise sans modifier le clip partagé', () => {
@@ -168,7 +171,7 @@ it('supprime le saut de repère position+rotation des transitions lounge', () =>
       ...q0.toArray(), ...q1.toArray(), ...q2.toArray(), ...q3.toArray(), ...q4.toArray(),
     ]),
   ]);
-  const unwrapped = unwrapLoungeTransition(entry, 'entry');
+  const unwrapped = unwrapSlotTransition(entry, 'entry');
   const pos = unwrapped.tracks.find(t => t.name === 'b__ROOT_bind__.position');
   const quat = unwrapped.tracks.find(t => t.name === 'b__ROOT_bind__.quaternion');
   const p2 = new THREE.Vector3().fromArray(pos.values, 6);
@@ -185,4 +188,43 @@ it('supprime le saut de repère position+rotation des transitions lounge', () =>
   const fitted = fitPostureTransition(unwrapped, hips, loungePose, hips.position, true);
   const fittedPos = fitted.tracks.find(t => t.name === 'b__ROOT_bind__.position');
   assert(Math.hypot(fittedPos.values[0], fittedPos.values[2]) > 0.6, `preserveHorizontal doit conserver le départ approche (reçu ${fittedPos.values[0]}, ${fittedPos.values[2]})`);
+});
+
+it('enjambe le grand côté de la baignoire et raccorde les poses du bain', async () => {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  const bath = SIMS4_HOUSEHOLD.bath;
+  const clips = await Promise.all(bath.map(async name => {
+    const bytes = await readFile(`public/animations/sims4/cache/${name}.aurig.glb`);
+    const { animations } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    return animations[0];
+  }));
+  const up = new THREE.Vector3(0, 1, 0);
+  const standing = new THREE.Vector3(...BATH_STANDING_POSITION);
+  const inTubFrame = point => point.applyAxisAngle(up, BATH_STANDING_YAW).multiplyScalar(100).add(standing);
+  const last = clips.length - 1;
+  const fixed = clips.map((clip, i) => fitBathClip(clip, i === 0 ? 'entry' : i === last ? 'exit' : undefined));
+  const roots = fixed.map(clip => clip.tracks.find(track => track.name === 'b__ROOT_bind__.position').values);
+  const start = inTubFrame(new THREE.Vector3().fromArray(roots[0]));
+  const end = inTubFrame(new THREE.Vector3().fromArray(roots[last], roots[last].length - 3));
+  assert.ok(start.x < -BATHTUB.width / 2 && Math.abs(start.z) < BATHTUB.length / 2);
+  assert.ok(Math.hypot(start.x - end.x, start.z - end.z) < 0.1);
+  for (const [index, root] of roots.entries()) {
+    const quats = fixed[index].tracks.find(track => track.name === 'b__ROOT_bind__.quaternion').values;
+    for (let frame = 3; frame < root.length; frame += 3) {
+      assert.ok(new THREE.Vector3().fromArray(root, frame).distanceTo(new THREE.Vector3().fromArray(root, frame - 3)) < 0.11);
+    }
+    for (let frame = 4; frame < quats.length; frame += 4) {
+      assert.ok(new THREE.Quaternion().fromArray(quats, frame).angleTo(new THREE.Quaternion().fromArray(quats, frame - 4)) < 0.12);
+    }
+    if (index === last) continue;
+    const seated = inTubFrame(new THREE.Vector3().fromArray(root, root.length - 3));
+    const source = clips[index].tracks.find(track => track.name === 'b__ROOT_bind__.position').values;
+    const original = new THREE.Vector3().fromArray(source, source.length - 3).multiplyScalar(100);
+    original.z += BATH_CLIP_ORIGIN_Z;
+    original.applyAxisAngle(up, BATH_STANDING_YAW - BATH_CLIP_STAND.yaw);
+    assert.ok(seated.distanceTo(original) < 0.1, 'La pose reste calée par rapport au rebord');
+    const next = inTubFrame(new THREE.Vector3().fromArray(roots[index + 1]));
+    assert.ok(seated.distanceTo(next) < 0.2, 'Les clips se raccordent sans déplacement brusque');
+  }
 });

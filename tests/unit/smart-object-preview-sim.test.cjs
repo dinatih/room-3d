@@ -43,7 +43,7 @@ const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('s
   '../character/simsFurnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
   '../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [], BATHROOM_BOX_APPROACH: [0, 0, 0] },
   '../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [], KALLAX_CUISINE_DRONA_POSITIONS: {} },
-  '../bathtubData': { BATHTUB: { position: [0, 0, 0], rotation: [0, 0, 0], length: 150, waterHeight: 38, wallThickness: 4 } },
+  '../bathtubData': require('../../src/features/scene/bathtubData.ts'),
   '../tvData': { TV_POSITION: [0, 0, 0] },
   '../environmentData': { EXTERIOR_GROUND: {} },
   '../character/simsSalonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SIMS_SALON_SEAT: 'sims-salon-seat' },

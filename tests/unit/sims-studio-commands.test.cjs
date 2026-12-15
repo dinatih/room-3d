@@ -156,6 +156,7 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
   const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
   const { LOUNGE_DRINK_SEQUENCES } = require('../../src/features/sims4-comparison/sims4LoungeDrinks.ts');
   const { interactionActivityForSlot, interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
+    '../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
     three: require('three'),
     '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
     '../ai/navigation/obstacles': { furnitureObstacles: new Map([['sofa', { owner: 'sofa-garden-east' }]]) },
