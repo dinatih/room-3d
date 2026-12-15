@@ -20,7 +20,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
 import { nextToiletDuration } from './simsToilet';
-import { pickSimsVariant, SIMS_CHAT_VARIANTS, SIMS_SEATED_CLIPS } from './simsSeatedAnimations';
+import { pickSimsVariant, SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_CLIPS } from './simsSeatedAnimations';
 
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
@@ -107,7 +107,7 @@ export function interactionTarget(activity: InteractionActivity) {
 }
 
 export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
-  ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_VARIANTS).flat(),
+  ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
 export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
@@ -182,7 +182,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
     (['tableTalk', 'tableListen'] as const).map(role => {
       const base = SIMS4_HOUSEHOLD[role][0];
-      return [base, { actions: [...sequences.get(base)!.actions, ...SIMS_CHAT_VARIANTS[role].map(name => makeAction(name))] }];
+      return [base, { actions: [...sequences.get(base)!.actions, ...Object.keys(SIMS_CHAT_CLIP_LABELS[role]).map(name => makeAction(name))] }];
     }),
   );
   const computerStartAction = makeAction(SIMS4_COMPUTER_STAND_START);

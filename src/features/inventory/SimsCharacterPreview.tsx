@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
@@ -6,10 +6,12 @@ import type { PreviewOutfit, PreviewPlayback } from '@features/scene/character/c
 import { Character } from '@features/scene/character/Character';
 import { getStudioCharacterProps, resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
 import { isOnePieceTop } from '@features/scene/character/laraOutfits';
+import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
 import { isMakeHumanLaraId, type CharacterConfig } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
-import { getSims4CacheAurigUrl } from '@features/sims4-comparison/sims4Types';
+import { getSims4CacheAurigUrl, getSims4CacheObjectUrl } from '@features/sims4-comparison/sims4Types';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 
 function OnMount({ callback }: { callback: () => void }) {
@@ -17,6 +19,23 @@ function OnMount({ callback }: { callback: () => void }) {
     callback();
   }, [callback]);
   return null;
+}
+
+function SeatedPhonePreview({ rig }: { rig: THREE.Object3D }) {
+  const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
+  const transform = useMemo(() => new THREE.Matrix4(), []);
+  const grip = rig.getObjectByName(SIMS_PHONE_GRIP);
+  if (!grip) throw new Error('Repère auRig du téléphone introuvable');
+
+  useFrame(() => {
+    const parent = phone.parent!;
+    parent.updateWorldMatrix(true, false);
+    grip.updateWorldMatrix(true, false);
+    transform.copy(parent.matrixWorld).invert().multiply(grip.matrixWorld);
+    transform.decompose(phone.position, phone.quaternion, phone.scale);
+  });
+
+  return <primitive object={phone} />;
 }
 
 export interface SimsCharacterPreviewProps {
@@ -54,6 +73,8 @@ export function SimsCharacterPreview({
   const laraHairColor = useSceneStore(state => state.layers.laraHairColor);
   const [loadedTick, setLoadedTick] = useState(0);
   const animName = resolveSims4ClipName(actionState?.characterAnim);
+  const showPhone = animName !== null && Object.prototype.hasOwnProperty.call(SIMS_SEATED_PHONE_LABELS, animName);
+  const [phoneRig, setPhoneRig] = useState<THREE.Object3D | null>(null);
   const playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: false, loop: false }), [animName]);
 
   useLayoutEffect(() => {
@@ -96,7 +117,7 @@ export function SimsCharacterPreview({
     };
   }, [studioModel, wireframe, laraTop, laraBottom]);
 
-  return (
+  return <>
     <Sims4ReferenceCharacter
       glbPath={glbPath}
       studioSkin={studioSkin}
@@ -124,6 +145,7 @@ export function SimsCharacterPreview({
       breastPhysics={breastPhysics}
       breastIntensity={breastIntensity * breastIntensityLayer}
       previewPlayback={playback}
+      previewRig={showPhone ? setPhoneRig : undefined}
       onClipDuration={(name, duration) => {
         if (name !== animName) return;
         playback.duration = duration;
@@ -131,5 +153,6 @@ export function SimsCharacterPreview({
       }}
       onLoaded={notifyLoaded}
     />
-  );
+    {showPhone && phoneRig && <Suspense fallback={null}><SeatedPhonePreview rig={phoneRig} /></Suspense>}
+  </>;
 }

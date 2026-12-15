@@ -3,6 +3,7 @@ import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-compa
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
 import { SIMS_EXERCISE_CLIP } from '@features/scene/character/simsCare';
+import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
 import type { AnnotationStatus, ItemAnnotation } from './useItemAnnotations';
 
 export interface AppAnimationEntry {
@@ -105,6 +106,13 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS_EXERCISE_CLIP.yoga]: { label: 'Yoga — Posture du guerrier', category: 'exercise', usage: 'Simsa / Foyer · Séance yoga' },
   [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Simsa / Foyer · Danse solo / duo' },
 };
+
+for (const [clip, label] of Object.entries({ ...SIMS_SEATED_IDLE_LABELS, ...SIMS_SEATED_PHONE_LABELS })) {
+  HOUSEHOLD_CLIP_META[clip] = { label, category: 'seating_sleep', usage: 'Simsa / Foyer · Attente assise' };
+}
+for (const [clip, label] of Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(group => Object.entries(group))) {
+  HOUSEHOLD_CLIP_META[clip] = { label, category: 'social', usage: 'Simsa / Foyer · Conversations assises' };
+}
 
 const DRINK_LABELS: Record<string, string> = {
   Bottle: 'Bouteille',
