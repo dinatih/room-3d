@@ -63,7 +63,10 @@
 }
 
 .sims4-card-viewport {
-  height: clamp(230px, 34vh, 360px);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 300px;
+  max-height: 70vh;
   background: radial-gradient(circle at 50% 35%, #273145 0%, #161b26 100%);
 }
 
