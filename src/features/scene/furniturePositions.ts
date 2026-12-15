@@ -58,7 +58,7 @@ const WEST_BED_Z = KALLAX_NW_SOUTH_Z + BED_FRAME_LENGTH / 2;
 const WEST_BED_SOUTH_Z = KALLAX_NW_SOUTH_Z + BED_FRAME_LENGTH;
 const SMORKULL_WIDTH = 65;
 
-const DOUBLE_WEST_OFFSET_Z = 10;
+const DOUBLE_WEST_OFFSET_Z = 16;
 
 export const SMORKULL_POSITIONS: readonly FurnitureTransform[] = [
   { x: 96,  z: WEST_BED_SOUTH_Z + DOUBLE_WEST_OFFSET_Z + SMORKULL_WIDTH / 2, ry: Math.PI / 2 + (20 * Math.PI) / 180 }, // collée au sud du lit Ouest, tournée de 20° vers le centre du séjour
