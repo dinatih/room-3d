@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FILTER_LABELS, partFilters, type StyleFacet } from './styleFilters';
 import { useSims4Favorites } from '../sims4-comparison/sims4Favorites';
 import { Sims4FavoriteButton } from '../sims4-comparison/Sims4FavoriteButton';
+import { SavedLooks } from './SavedLooks';
 import { StylePreview } from './StylePreview';
 import {
   ACTORS, API, CATEGORIES, SLOT_LABELS, fetchStyle, groupParts, packLabel, partReference, searchText, variantLabel,
@@ -272,6 +273,20 @@ export function Sims4Styles() {
     setCopyStatus('');
   }
 
+  function applySavedLook(ids: string[]) {
+    const missing = ids.filter(id => !byId.has(id));
+    if (missing.length) {
+      throw new Error(`Pièces absentes du catalogue pour ce look (${missing.length}).`);
+    }
+    if (defaults?.length === ids.length && defaults.every(id => ids.includes(id))) {
+      reset();
+      return;
+    }
+    setSelection(ids);
+    focusItem();
+    setCopyStatus('');
+  }
+
   async function copy(value: string, label: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -352,6 +367,7 @@ export function Sims4Styles() {
                   </li>
                 ))}
               </ul>}
+              <SavedLooks key={actor} actor={actor} partIds={selectedIds} onApply={applySavedLook} />
             </section>
           </div>
 
