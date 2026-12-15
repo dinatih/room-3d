@@ -35,9 +35,9 @@ export const SIMS4_EXTRA_PRESETS = {
     label: 'Sabira Sim',
     glbPath: '/models/sims4_sabira.glb',
     height: 165.0,
-    scale: 100 * 165.0 / 188.23,
+    scale: 100 * 165.0 / 188.34,
     details: 'tatouage fleur avant-bras · tenue sport jaune/noir',
-    spawnZone: 'kitchen',
+    spawnZone: 'living',
   },
   sara: {
     title: 'Sims 4 · Sara Sim',
@@ -55,7 +55,7 @@ export const SIMS4_EXTRA_PRESETS = {
     height: 170.0,
     scale: 100 * 170.0 / 197.27,
     details: 'peau mate · mohawk noir · chemise blanche · short noir',
-    spawnZone: 'bedroom',
+    spawnZone: 'living',
   },
   inyeong: {
     title: 'Sims 4 · Inyeong Sim',
