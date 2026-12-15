@@ -11,6 +11,12 @@ const SEAT_ROWS = [
 ] as const;
 
 export const UTAKER_SEAT_IDS = SEAT_ROWS.map(row => row.slotId);
+export const UTAKER_FOOTPRINT = [
+  { x: -BED_FRAME_LENGTH / 2, z: -BED_FRAME_WIDTH / 2 },
+  { x:  BED_FRAME_LENGTH / 2, z: -BED_FRAME_WIDTH / 2 },
+  { x:  BED_FRAME_LENGTH / 2, z:  BED_FRAME_WIDTH / 2 },
+  { x: -BED_FRAME_LENGTH / 2, z:  BED_FRAME_WIDTH / 2 },
+];
 export const UTAKER_FOOT_TARGETS = ['_IKtarget_L_foot_', '_IKtarget_R_foot_'] as const;
 // Stance measured from the adult seat targets of the Sims 4 double bed, in cm.
 export const UTAKER_FOOT_HALF_SPACING = 9.9;

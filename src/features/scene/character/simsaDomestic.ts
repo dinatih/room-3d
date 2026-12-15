@@ -224,8 +224,9 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
   const sleepPlan = (actor: string, start: Point, graph: NavigationGraph,
     target?: { objectId: string; slotId: string }): SleepPlan | undefined => {
     const double = useSceneStore.getState().furniture.bedDouble;
+    const targetSurface = target ? resolveBedSleepSurfaceName(target.objectId, target.slotId) : undefined;
     const sides = (double ? ['west', 'east'] as const : ['east', 'west'] as const).filter(side =>
-      !target || (double ? target.objectId === 'bed-double' && target.slotId.endsWith(side) : target.objectId === `bed-${side}`));
+      !targetSurface || targetSurface === (side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface'));
     for (const side of sides) {
       const surface = world.getObjectByName(side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface');
       if (!surface) continue;

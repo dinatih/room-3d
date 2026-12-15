@@ -30,6 +30,7 @@ import { Mulig30179435, MuligHangers } from '../items/Mulig30179435';
 import { ShoeHatRackCaps } from '../items/ShoeHatRack';
 import { SHOE_HAT_RACK } from '../shoeHatRackData';
 import { Smorkull, SMORKULL_FOOTPRINT } from '../items/Smorkull';
+import { UTAKER_FOOTPRINT } from '../items/utakerBedRig';
 import { SneakersRed } from '../items/SneakersRed';
 import { JordanHexMule } from '../items/JordanHexMule';
 import { RugLarge, RugSmall } from '../items/Rugs';
@@ -223,13 +224,13 @@ export function Beds() {
     <>
       <PositionTransition furnitureKey="bed-west-position" x={westPos.x} z={westPos.z} ry={Math.PI / 2}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: westHoverActions } }}>
-          <NavigationObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'}><UtakerFrame side="west" doubleWall={doubleWall} /></NavigationObstacle>
+          <NavigationObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="west" doubleWall={doubleWall} /></NavigationObstacle>
         </group>
       </PositionTransition>
 
       <PositionTransition furnitureKey="bed-east-position" x={eastPos.x} z={eastPos.z} ry={Math.PI / 2}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: eastHoverActions } }}>
-          <NavigationObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'}><UtakerFrame side="east" doubleWall={doubleWall} /></NavigationObstacle>
+          <NavigationObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="east" doubleWall={doubleWall} /></NavigationObstacle>
         </group>
       </PositionTransition>
 
