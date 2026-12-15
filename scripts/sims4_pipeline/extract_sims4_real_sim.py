@@ -36,10 +36,11 @@ TYPE_RIG  = 0x8EAF13DE
 AURIG_INSTANCE = 0xD057FCC534C1BCBB
 STANDARD_CAS_PARTS = {
     "head": "yfHead",
-    "top": "yfTop_TshirtRolled_WhiteNavy",
-    "bottom": "yfBottom_SkinnyLeather_Black",
-    "shoes": "yfShoes_AnklePixie_Black",
-    "hair": "yfHair_PonyMidBraid_Brown",
+    "top": "yfTop_Cardigan_Red",
+    "bottom": "yfBottom_PantsSkinny_Red",
+    "shoes": "yfShoes_SDX037Sneaker_SolidRed",
+    "hair": "yfHair_PonyMidBraid_Red",
+    "eyes": "yfMakeupEyeColor_Green",
 }
 
 
@@ -991,12 +992,13 @@ def main() -> int:
             raise ValueError(f"Failed decoding RLE2 0x{inst:016x}")
         return img
 
-    head_casp = found["yfHead"][1]
+    head_casp = found[STANDARD_CAS_PARTS["head"]][1]
     head_tgis = read_casp_tgis(head_casp)
-    top_tgis = read_casp_tgis(found["yfTop_TshirtRolled_WhiteNavy"][1])
-    bot_tgis = read_casp_tgis(found["yfBottom_SkinnyLeather_Black"][1])
-    shoe_tgis = read_casp_tgis(found["yfShoes_AnklePixie_Black"][1])
-    hair_tgis = read_casp_tgis(found["yfHair_PonyMidBraid_Brown"][1])
+    top_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["top"]][1])
+    bot_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["bottom"]][1])
+    shoe_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["shoes"]][1])
+    hair_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["hair"]][1])
+    eyes_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["eyes"]][1])
 
     # Pick diffuse RLE2 (first RLE2 entry in each CASP)
     def first_rle(tgis: Sequence[Tuple[int, int, int]]) -> np.ndarray:
@@ -1005,9 +1007,9 @@ def main() -> int:
                 return load_rle_rgba(tgi)
         raise ValueError("CASP has no RLE2 texture")
 
-    # Build combined skin + clothes atlas (1024x2048): clean female skin -> shoes -> bottom -> top
+    # Build combined skin + clothes atlas (1024x2048): clean female skin -> eyes -> shoes -> bottom -> top
     body_tex = apply_female_skin_atlas(first_rle(head_tgis), s4_dir)
-    for part_tgis in (shoe_tgis, bot_tgis, top_tgis):
+    for part_tgis in (eyes_tgis, shoe_tgis, bot_tgis, top_tgis):
         body_tex = composite_rgba(body_tex, first_rle(part_tgis))
     hair_tex = first_rle(hair_tgis)
 
