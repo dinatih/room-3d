@@ -35,7 +35,7 @@ export type DomesticStatus = 'opening-cabinet' | 'taking-cup' | 'drinking' | 'pu
 
 type Place = { objectId: string; slotId: string; position: [number, number, number]; yaw: number };
 type CupPlan = Place & { kind: 'cup'; shelf: Object3D; cup: Object3D; hinge: Object3D };
-type SleepPlan = Place & { kind: 'sleep'; surface: Object3D; bedYaw: number };
+type SleepPlan = Place & { kind: 'sleep'; surface: Object3D; bedYaw: number; bedPosition?: [number, number, number] };
 export type DomesticPlan = CupPlan | SleepPlan;
 export type SleepOutcome = { completed: boolean; nightDay: number | null };
 
@@ -97,10 +97,11 @@ export function domesticRoute(plan: DomesticPlan): AgentInstruction[] {
   return [{ ...target, type: 'MOVE_TO' }, { ...target, type: 'WAIT', animation: DOMESTIC_WAIT, duration: 1 }];
 }
 
-export function resolveBedSleepSurfaceName(objectId: string, slotId: string): 'BedWestSleepSurface' | 'BedEastSleepSurface' {
+export function resolveBedSleepSurfaceName(objectId: string, _slotId: string): 'BedWestSleepSurface' | 'BedEastSleepSurface' {
   if (objectId === 'bed-east') return 'BedEastSleepSurface';
-  if (objectId === 'bed-double' && (slotId.endsWith('east') || slotId.endsWith('-3'))) {
-    return 'BedEastSleepSurface';
+  if (objectId === 'bed-double') {
+    const bedPosEast = Boolean(useSceneStore.getState().extraStates?.['bed-position']);
+    return bedPosEast ? 'BedWestSleepSurface' : 'BedEastSleepSurface';
   }
   return 'BedWestSleepSurface';
 }
@@ -118,12 +119,25 @@ export function computeSleepPlacement(
   const surfacePosition = surface.getWorldPosition(new Vector3());
   const bedYaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y;
   const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
+  let bedPosition: [number, number, number] | undefined;
+  if (objectId === 'bed-double' && slotId.startsWith('lie-down-length-')) {
+    const idx = Number(slotId.slice('lie-down-length-'.length)) - 1;
+    if (idx >= 0 && idx <= 2) {
+      const bedPosEast = Boolean(useSceneStore.getState().extraStates?.['bed-position']);
+      const surfaceDoubleZ = bedPosEast ? -83 / 2 : 83 / 2;
+      const targetDoubleZ = 2 * 83 * (idx - 1) / 3;
+      const frameQuat = surface.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion().setFromAxisAngle(up, Math.PI / 2);
+      const bedWorld = surfacePosition.clone().add(new Vector3(0, 0, targetDoubleZ - surfaceDoubleZ).applyQuaternion(frameQuat));
+      bedPosition = [bedWorld.x, bedWorld.y, bedWorld.z];
+    }
+  }
   return {
     kind: 'sleep',
     objectId,
     slotId,
     surface,
     bedYaw,
+    bedPosition,
     position: [origin.x, groundY ?? getWalkableGroundY(origin.x, origin.z), origin.z],
     yaw: bedYaw + standingYaw,
   };
@@ -225,7 +239,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     target?: { objectId: string; slotId: string }): SleepPlan | undefined => {
     const double = useSceneStore.getState().furniture.bedDouble;
     const targetSurface = target ? resolveBedSleepSurfaceName(target.objectId, target.slotId) : undefined;
-    const sides = (double ? ['west', 'east'] as const : ['east', 'west'] as const).filter(side =>
+    const sides = (double ? ['east', 'west'] as const : ['east', 'west'] as const).filter(side =>
       !targetSurface || targetSurface === (side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface'));
     for (const side of sides) {
       const surface = world.getObjectByName(side === 'east' ? 'BedEastSleepSurface' : 'BedWestSleepSurface');
@@ -282,7 +296,8 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     } else {
       standingFrame.position.fromArray(plan.position);
       standingFrame.quaternion.setFromAxisAngle(up, plan.yaw);
-      bedFrame.position.copy(plan.surface.getWorldPosition(new Vector3()));
+      if (plan.bedPosition) bedFrame.position.fromArray(plan.bedPosition);
+      else bedFrame.position.copy(plan.surface.getWorldPosition(new Vector3()));
       bedFrame.position.y -= mattressHeight;
       bedFrame.quaternion.setFromAxisAngle(up, plan.bedYaw);
     }
