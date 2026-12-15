@@ -70,7 +70,8 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
   const [venue, setVenue] = useState<SimsVenue>('beds');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
-  const showMannequin = useSceneStore(state => Boolean(state.layers.extraCharacters));
+  const showMannequin = useSceneStore(state => state.showMannequin);
+  const toggleMannequin = useSceneStore(state => state.toggleMannequin);
   const visibleSims = SIMS.filter(id => id !== 'sims-mannequin' || showMannequin);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const [excludedGuests, setExcludedGuests] = useState<StudioSimId[]>([]);
@@ -405,6 +406,9 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
               onClick={() => onHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
             <div className="w-100"><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></div>
           </>}
+          <button type="button" className={`btn btn-sm ${showMannequin ? 'btn-info' : 'btn-outline-info'}`}
+            aria-pressed={showMannequin}
+            onClick={toggleMannequin}>Mannequin</button>
           <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
             Comparateur
           </a>

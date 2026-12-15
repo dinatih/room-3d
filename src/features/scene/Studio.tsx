@@ -552,6 +552,7 @@ export function Studio() {
   const isMobile = useIsMobile();
   const isHaView = isHaUrl();
   const layers = useSceneStore(state => state.layers);
+  const showMannequin = useSceneStore(state => state.showMannequin);
   const measurementActive = useSceneStore(state => state.measurementActive);
   const cameraMode = useSceneStore(state => state.cameraMode);
   const onToggleLayer = useSceneStore(state => state.toggleLayer);
@@ -1161,7 +1162,7 @@ export function Studio() {
                   commands={simsCommandQueue} scheduledWait={scheduledWait} onNeeds={updatePairNeeds} duoScenes={simsScenes}
                   furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
               </Suspense>
-              {EXTRA_SIMS.filter(actor => actor.id !== 'sims-mannequin' || layers.extraCharacters).map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
+              {EXTRA_SIMS.filter(actor => actor.id !== 'sims-mannequin' || showMannequin).map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
                 <SimsStudioActor actor={actor} modelId={'model' in actor ? actor.model : undefined} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
                   onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
               </Suspense>)}
