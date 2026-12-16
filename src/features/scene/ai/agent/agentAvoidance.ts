@@ -1,6 +1,6 @@
 import { cameraState } from '../../cameraState';
 import { useSceneStore } from '../../store/useSceneStore';
-import { getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from '../navigation/obstacles';
+import { getAgentProfile, hasAgentProfile, AGENT_FOOTPRINT_SCALE, NAVIGATION_RADIUS_CM } from '../navigation/obstacles';
 import { inflate, CLEARANCE_ERROR, BOOLEAN_PRECISION, pointInRing, projectToSegment, distance, type Point, type Polygon } from '../navigation/geometry';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 
@@ -9,7 +9,7 @@ const SHARED_STEER: SteeringResult = { steerX: 0, steerZ: 0 };
 const TWO_PI = 2 * Math.PI;
 const STEERING_RADIUS_CM = 12;
 // Fixed avoidance radius in centimetres, shared with the debug display.
-export const actorRadius = (_profile: { radius: number }): number => NAVIGATION_RADIUS_CM;
+export const actorRadius = (_profile: { radius: number }): number => NAVIGATION_RADIUS_CM * AGENT_FOOTPRINT_SCALE;
 export const actorClearance = (profile: { radius: number }, body: { radius: number }): number =>
   actorRadius(profile) + actorRadius(body);
 const destinations = new Map<string, Point>();

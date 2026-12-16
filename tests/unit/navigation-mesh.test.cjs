@@ -61,6 +61,22 @@ describe('Réseau permanent de passages au sol', () => {
     assert.equal(g.segmentFree(b, a, obstacles), true);
     assert.equal(g.segmentFree(a, { x: b.x, z: b.z + 1 }, obstacles), false);
   });
+  it('retrouve un trajet depuis le départ bloqué de Sara près de la porte du séjour', () => {
+    const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');
+    const { buildNavigationGraph } = require('../../src/features/scene/ai/navigation/queries.ts');
+    const { wallClearance, NAVIGATION_RADIUS_CM } = require('../../src/features/scene/ai/navigation/obstacles.ts');
+    const { pX, pZ } = require('../../src/features/scene/wallData.ts');
+    // Recorded departure and body radius. Use an open living-room door to isolate the jambs.
+    const start = { x: 204.6, z: 391.5 }, profile = { radius: 27.22659 };
+    const doorWidth = 83;
+    const target = { x: (pX('door-living-w') + pX('door-living-e')) / 2, z: 450 };
+    const door = g.rectangle(target.x + doorWidth / 2, pZ('door-living-w') - doorWidth / 2, 4, doorWidth);
+    const graph = buildNavigationGraph({ surfaces: walkableSurfaces, solids: [
+      ...architectureObstacles.map(o => ({ polygon: o.polygon, radius: wallClearance(profile) })),
+      { polygon: door, radius: NAVIGATION_RADIUS_CM },
+    ] });
+    assert(graph.find(start, target));
+  });
   it('calcule les patrouilles des robots autour de l’architecture réelle', () => {
     const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');
     const { buildNavigationGraph } = require('../../src/features/scene/ai/navigation/queries.ts');

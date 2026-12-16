@@ -51,7 +51,7 @@ function drawLines(group: THREE.Group, outlines: Outline[]): void {
 export function CollisionDebugLegend({ furniture, actors, npcCollisions }: { furniture: boolean; actors: boolean; npcCollisions: boolean }) {
   const keys: [Color, string][] = [];
   if (furniture) keys.push(['obstacle', 'Murs et objets'], ['door', 'Battants (pose actuelle)'], ['forbidden', 'Limites du trajet du Sim sélectionné'], ['comfort', 'Confort de trajet']);
-  if (actors) keys.push(['body', 'Gabarit contre les murs']);
+  if (actors) keys.push(['body', 'Marge de navigation aux murs']);
   if (actors && npcCollisions) keys.push(['actor', 'Empreinte inter-PNJ']);
   if (furniture || actors) keys.push(['route', 'Trajet du Sim sélectionné'], ['error', 'Destination bloquée']);
   return <ul className="list-unstyled small mb-0">

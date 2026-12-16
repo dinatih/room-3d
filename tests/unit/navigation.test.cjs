@@ -29,10 +29,10 @@ const navigationDependencies = {
     }, '../../cameraState': { cameraState },
 };
 const nav = load('src/features/scene/ai/navigation/service.ts', navigationDependencies);
-const loadAvoidance = () => load('src/features/scene/ai/agent/agentAvoidance.ts', {
+const loadAvoidance = (footprintScale = obstacles.AGENT_FOOTPRINT_SCALE) => load('src/features/scene/ai/agent/agentAvoidance.ts', {
     '@/devLog': { devLog() {} }, '../../cameraState': { cameraState },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { npcCollisions: true } }) } },
-    '../navigation/obstacles': obstacles, '../navigation/geometry': g,
+    '../navigation/obstacles': { ...obstacles, AGENT_FOOTPRINT_SCALE: footprintScale }, '../navigation/geometry': g,
     '../duoSessionManager': { duoSessionManager: { getSessionFor: () => undefined } },
 });
 function setup(active, gap) {
@@ -130,6 +130,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({}, 83);
         const avoidance = loadAvoidance(), ids = ['walker', 'oncoming'];
         obstacles.setAgentProfile('oncoming', obstacles.getAgentProfile('walker'));
+        const clearance = avoidance.actorClearance(...ids.map(obstacles.getAgentProfile));
         const actors = ids.map((id, i) => ({ id, position: crossing && i ? { x: 0, z: -10 } : { x: i ? 60 : -60, z: 50 }, target: crossing && i ? { x: 0, z: 110 } : { x: i ? -60 : 60, z: 50 } }));
         try {
             let anticipated = false;
@@ -153,7 +154,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                     return p;
                 });
                 actors.forEach((a, i) => { a.position = next[i]; });
-                assert(!g.pointInRing(actors[0].position, g.inflate([actors[1].position], obstacles.NAVIGATION_RADIUS_CM * 2)), JSON.stringify({ crossing, travel, frame, actors }));
+                assert(!g.pointInRing(actors[0].position, g.inflate([actors[1].position], clearance)), JSON.stringify({ crossing, travel, frame, actors }));
                 if (actors.every(a => g.distance(a.position, a.target) === 0)) break;
             }
             assert(crossing || anticipated, 'Avoidance must begin before the former 24 cm limit');
@@ -250,7 +251,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     });
     it('traverse un PNJ qui bouche un couloir sans traverser les murs', () => {
         setup({}, 83);
-        const halfGap = obstacles.getAgentProfile('walker').radius + g.CLEARANCE_ERROR;
+        const halfGap = obstacles.wallClearance(obstacles.getAgentProfile('walker')) + g.CLEARANCE_ERROR;
         architecture.architectureObstacles.splice(0, architecture.architectureObstacles.length,
             ...[-1, 1].map(side => ({ id: `neck-${side}`, polygon: g.rectangle(side * (150 + halfGap / 2), 0, 300 - halfGap, 80), yMin: 0, yMax: 250 })));
         const avoidance = loadAvoidance(), { NavigationMesh } = require('../../src/features/scene/ai/navigation/mesh.ts');
@@ -275,7 +276,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 assert.equal(route.error, null);
                 assert(g.segmentFree(before, position, route.crowd?.base.obstacles ?? route.graph.obstacles), 'Walls must still block every step');
                 cameraState.positions.walker = { ...position, y: 0 };
-                crossed ||= g.distance(position, cameraState.positions.blocker) < 2 * obstacles.NAVIGATION_RADIUS_CM;
+                crossed ||= g.distance(position, cameraState.positions.blocker) < 2 * avoidance.actorRadius(obstacles.getAgentProfile('walker'));
             }
             assert(crossed, 'An impossible detour must allow crossing the actor');
             assert.deepEqual(position, target);
@@ -292,7 +293,8 @@ describe('Navigation et portes — géométrie isolée', () => {
     });
     it('laisse Vivida et Ybot suivre leurs tangentes sans enfermer les départs au contact après arrondi', () => {
         setup({}, 83);
-        const avoidance = loadAvoidance();
+        // These recorded contact coordinates use the original 6 cm footprint per actor.
+        const avoidance = loadAvoidance(1);
         const cases = [
             [{ x: -211.06665584452736, z: -206.72909010546846 }, { x: -216.83606, z: -217.32803 }, { x: -216.83606, z: -204.33932 }, true],
             [{ x: -216.83606, z: -217.32803 }, { x: -211.06665584452736, z: -206.72909010546846 }, { x: -211.06666, z: -219.7178 }, true],
@@ -325,7 +327,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         let position = { x: -100, z: 0 }, lateral = 0;
         cameraState.positions.encounter = { x: 0, z: 14, y: 0 };
         try {
-            // This neighbour misses the 12 cm hard footprint but enters the 24 cm soft clearance.
+            // This neighbour misses the hard footprint but enters the 24 cm soft clearance.
             for (let frame = 0; frame < 200 && g.distance(position, target); frame++) {
                 cameraState.positions.walker = { ...position, y: 0 };
                 const next = crowded.followRoute(route, 'walker', position, target, 3, (direction, remaining) => {
@@ -337,7 +339,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 lateral = Math.max(lateral, Math.abs(next.z));
                 position = next;
             }
-            assert(lateral > obstacles.NAVIGATION_RADIUS_CM, 'The sidestep must be visible beyond the hard footprint');
+            assert(lateral > avoidance.actorRadius(obstacles.getAgentProfile('walker')), 'The sidestep must be visible beyond the hard footprint');
             assert.deepEqual(position, target);
         } finally {
             crowded.resetRoute(route, 'walker');
@@ -350,19 +352,20 @@ describe('Navigation et portes — géométrie isolée', () => {
         const gap = 40;
         setup({ living: { ...leaf, length: gap, thickness: 1, pivot: { x: -gap / 2, z: 0 } } }, gap);
         const profile = obstacles.getAgentProfile('walker'), graph = nav.getNavigationGraph(profile);
-        assert(profile.radius > obstacles.NAVIGATION_RADIUS_CM);
-        assert.equal(loadAvoidance().actorRadius(profile), obstacles.NAVIGATION_RADIUS_CM);
+        const clearance = obstacles.wallClearance(profile);
+        assert.equal(clearance, profile.radius / 2);
+        assert.equal(loadAvoidance().actorRadius(profile), obstacles.NAVIGATION_RADIUS_CM / 2);
         assert.equal(obstacles.furnitureClearance(profile), obstacles.NAVIGATION_RADIUS_CM);
-        const wallHugging = { x: gap / 2 - obstacles.NAVIGATION_RADIUS_CM - g.CLEARANCE_ERROR, z: 0 };
-        assert(!graph.canReach(wallHugging, wallHugging), 'Le gabarit dépasse sur le mur quand son centre passe à 7 cm');
+        const wallHugging = { x: gap / 2 - clearance / 2, z: 0 };
+        assert(!graph.canReach(wallHugging, wallHugging), 'La marge aux murs doit rester interdite');
         const start = { x: 0, z: -50 }, target = { x: wallHugging.x, z: 100 }, path = graph.find(start, target);
         assert(path, 'Le même trajet doit rester possible en s’écartant du mur');
-        const walls = architecture.architectureObstacles.map(o => [g.inflate(o.polygon, profile.radius)]);
+        const walls = architecture.architectureObstacles.map(o => [g.inflate(o.polygon, clearance)]);
         assert(path.every((point, i) => g.segmentFree(i ? path[i - 1] : start, point, walls)));
         doors.doorCollisionState.living.angle = Math.PI / 2;
         walk(start, target, ['living']);
-        setup({}, profile.radius * 2 - g.CLEARANCE_ERROR);
-        assert(!nav.getNavigationGraph(obstacles.getAgentProfile('walker')).canReach(start, target), 'Une ouverture plus étroite que le corps est bloquée');
+        setup({}, clearance * 2 - g.CLEARANCE_ERROR);
+        assert(!nav.getNavigationGraph(obstacles.getAgentProfile('walker')).canReach(start, target), 'Une ouverture plus étroite que le gabarit de navigation est bloquée');
     });
     it('contourne une pièce de transit pleine puis reprend le chemin direct quand elle se libère', () => {
         setup({}, 83);
