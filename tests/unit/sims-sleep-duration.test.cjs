@@ -30,7 +30,7 @@ const { createNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.
   './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
 });
 
-const { SIMS_SLEEP_LABELS } = require('../../src/features/sims4-comparison/sims4SleepClips.ts');
+const { sleep: { idle: SIMS_SLEEP_LABELS } } = require('../../src/features/sims4-comparison/sims4DomesticClips.json');
 function sleepContact(clip, blend, namespace, position) {
   return {
     clip, blend, offsetPosition: [0, 0, 0], offsetRotation: [0, 0, 0, 1], tickDuration: 1 / 30,

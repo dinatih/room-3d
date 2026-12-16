@@ -51,9 +51,13 @@ export function measureWalkCycleSpeed(clip: THREE.AnimationClip, scene: THREE.Ob
   return speed;
 }
 
-export const SIMS_WALK_STYLES = [
-  'confident', 'energetic', 'feminine', 'goofy', 'masculine', 'perky', 'sleepy', 'snooty', 'swagger',
-].map(style => `a_CAS_loco_walk_${style}_medium_x`);
+const WALK_STYLE_NAMES = {
+  confident: 'Assurée', energetic: 'Énergique', feminine: 'Féminine', goofy: 'Loufoque',
+  masculine: 'Masculine', perky: 'Enjouée', sleepy: 'Endormie', snooty: 'Hautaine', swagger: 'Frimeuse',
+};
+export const SIMS_WALK_STYLE_LABELS = Object.fromEntries(Object.entries(WALK_STYLE_NAMES)
+  .map(([style, label]) => [`a_CAS_loco_walk_${style}_medium_x`, `Marche — ${label}`]));
+export const SIMS_WALK_STYLES = Object.keys(SIMS_WALK_STYLE_LABELS);
 
 export function bindSimsWalkStyles(
   mixer: THREE.AnimationMixer, rig: THREE.Object3D, clips: THREE.AnimationClip[], defaultWalk: THREE.AnimationAction,

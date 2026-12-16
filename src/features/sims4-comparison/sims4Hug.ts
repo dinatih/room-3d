@@ -3,6 +3,9 @@ import type { Object3D } from 'three';
 import { SIM_ROLES, type Contact, type Quat, type SimRole, type Vec3 } from './sims4Asm';
 import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from './sims4CuddlePose';
 
+import standingHugs from './sims4StandingHugs.json';
+
+export const STANDING_HUG_PAIRS = standingHugs.map(name => SIM_ROLES.map(role => `${name}_${role}`));
 export const SIMS4_HUG_MANIFEST = '/animations/sims4/cache/friendly-hug-contacts-v2.json';
 
 type HugRole = {

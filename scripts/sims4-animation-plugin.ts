@@ -196,6 +196,11 @@ export function sims4AnimationPlugin(): Plugin {
       const getPlacementVersion = () => maxMtimeMs(placementSources);
       const getComparisonClipVersion = () => maxMtimeMs(comparisonClipSources);
 
+      const animationManifestSources = {
+        hug: ['src/features/sims4-comparison/sims4StandingHugs.json', 'scripts/sims4_pipeline/sims4_asm.py'],
+        domestic: ['src/features/sims4-comparison/sims4DomesticClips.json', 'scripts/sims4_pipeline/sims4_domestic.py'],
+      };
+
       server.httpServer?.once('close', () => {
         worker?.dispose();
         worker = null;
@@ -267,7 +272,10 @@ export function sims4AnimationPlugin(): Plugin {
 
         let cacheHit = false;
         try {
-          if (mode === 'object' || mode === 'objanim') {
+          if (mode === 'hug' || mode === 'domestic') {
+            cacheHit = (await stat(outPath)).mtimeMs >= await maxMtimeMs(
+              animationManifestSources[mode].map(file => path.join(server.config.root, file)));
+          } else if (mode === 'object' || mode === 'objanim') {
             cacheHit = (await stat(outPath)).mtimeMs >= await getObjectVersion();
           } else if (mode === 'placement') {
             cacheHit = (await stat(outPath)).mtimeMs >= await getPlacementVersion();

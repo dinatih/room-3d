@@ -1,9 +1,12 @@
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
-import { SIMS_SLEEP_LABELS } from '@features/sims4-comparison/sims4SleepClips';
+import domesticClips from '@features/sims4-comparison/sims4DomesticClips.json';
 import { SIMS_SEATED_DRINKS } from '@features/scene/character/simsSeatedDrinks';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
+import { INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
+import { SIMS_WALK_STYLE_LABELS } from '@features/scene/character/walkCadence';
+import { SEATED_HUG_PAIRS, STANDING_HUG_PAIRS } from '@features/sims4-comparison/sims4Hug';
 import { SIMS_EXERCISE_CLIP } from '@features/scene/character/simsCare';
 import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
 import type { AnnotationStatus, ItemAnnotation } from './useItemAnnotations';
@@ -156,19 +159,26 @@ for (const clip of SIMS4_HOUSEHOLD.computer) {
 }
 
 const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: string; usage: string }> = [
-  { clip: 'a2o_drinkCupTeaHandle_carry_pickUp_low_x', label: 'Tasse — Prendre dans le placard', category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine' },
-  { clip: 'a2o_drinkCupTeaHandle_sip_normal_x', label: 'Tasse — Boire une gorgée', category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine' },
-  { clip: 'a2o_drinkCupTeaHandle_carry_putDown_low_x', label: 'Tasse — Reposer dans le placard', category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine' },
-  { clip: 'a2o_bed_trans_stand_to_sleep_x', label: 'Lit — Se coucher', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
-  ...Object.entries(SIMS_SLEEP_LABELS).map(([clip, label]) => ({
+  ...Object.entries(domesticClips.cup).map(([clip, label]) => ({
+    clip, label: `Tasse — ${label}`, category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine',
+  })),
+  { clip: domesticClips.sleep.enter, label: 'Lit — Se coucher', category: 'seating_sleep', usage: 'Simsa / Foyer · Sommeil' },
+  ...Object.entries(domesticClips.sleep.idle).map(([clip, label]) => ({
     clip, label: `Lit — ${label}`, category: 'seating_sleep', usage: 'Simsa / Foyer · Sommeil',
   })),
   ...SIMS_SEATED_DRINKS.flatMap(({ name, clips }) => ['Sortir', 'Boire une gorgée', 'Ranger'].map((phase, index) => ({
     clip: clips[index], label: `${name} — ${phase}`, category: 'seating_sleep', usage: 'Simsa / Foyer · Attente assise',
   }))),
-  { clip: 'a2o_bed_trans_sleep_to_stand_x', label: 'Lit — Se lever', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
-  { clip: 'a2a_friendly_T_hug_succeed_x', label: 'Câlin amical — Acteur A (X)', category: 'social', usage: 'Simsa / Foyer · Câlin duo' },
-  { clip: 'a2a_friendly_T_hug_succeed_y', label: 'Câlin amical — Partenaire B (Y)', category: 'social', usage: 'Simsa / Foyer · Câlin duo' },
+  { clip: domesticClips.sleep.exit, label: 'Lit — Se lever', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
+  ...Object.entries(SIMS_WALK_STYLE_LABELS).map(([clip, label]) => ({
+    clip, label, category: 'base', usage: 'Simsa / Foyer · Marche',
+  })),
+  ...[SEATED_HUG_PAIRS, STANDING_HUG_PAIRS].flatMap((pool, index) => pool.flatMap((pair, number) =>
+    pair.map((clip, role) => ({ clip,
+      label: `Câlin ${index === 0 ? 'assis' : 'debout'} ${number + 1} — Rôle ${role === 0 ? 'X' : 'Y'}`,
+      category: 'social', usage: 'Simsa / Foyer · Câlin duo',
+    })),
+  )),
 ];
 
 export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
@@ -244,6 +254,14 @@ function buildCatalog(): AppAnimationEntry[] {
       categoryLabel: CATEGORY_LABEL_MAP[item.category] ?? item.category,
       usage: item.usage,
     });
+  }
+
+  for (const clip of INTERACTION_CLIPS) {
+    const category = clip.startsWith('a2o_loungeChair_') ? 'lounge' : 'base';
+    const label = clip.replace(/^(?:a2o|a2a|a)_/, '').replace(/_x$/, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+    pushEntry({ id: clip, clipId: clip, annotationId: `anim:${clip}`, label,
+      category, categoryLabel: CATEGORY_LABEL_MAP[category], usage: 'Simsa / Foyer' });
   }
 
   return entries;

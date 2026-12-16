@@ -211,9 +211,11 @@ def resolve_contacts(clip, namespace_map, rigs):
 
 def extract_friendly_hug(read_sim_clip, sim_rig, out_path):
     roles = ("x", "y")
+    source = Path(__file__).resolve().parents[2] / "src/features/sims4-comparison/sims4StandingHugs.json"
+    prefixes = json.loads(source.read_text())
     manifest = {}
     for role in roles:
-        name = f"a2a_friendly_T_hug_succeed_{role}"
+        name = f"{prefixes[0]}_{role}"
         clip = parse_clip(read_sim_clip(name), include_ik=True)
         contacts, unresolved = resolve_contacts(clip, {key: key for key in roles}, {key: sim_rig for key in roles})
         if unresolved:
@@ -232,12 +234,7 @@ def extract_friendly_hug(read_sim_clip, sim_rig, out_path):
         }
 
     variants = []
-    for prefix in (
-        "a2a_friendly_T_broHug_succeed",
-        "a2a_romantic_T_hug_succeed", "a2a_soc_celebrityInteractions_T_hug_succeed",
-        "a2a_soc_T_hugItOut_succeed", "a2a_soc_T_lovingHug_succeed",
-        "a2a_actingGig_hug_safeSuccess",
-    ):
+    for prefix in prefixes[1:]:
         pair = {}
         for role in roles:
             name = f"{prefix}_{role}"

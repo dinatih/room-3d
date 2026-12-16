@@ -3,29 +3,16 @@
 import json
 import re
 from dataclasses import asdict
+from pathlib import Path
 
 from sims4_asm import TYPE_ASM, decode_packed_xml
 from sims4_formats import DBPFArchive, fnv32, fnv64, parse_clip
 
 SLEEP_ASM = "Bed_Sleep_Posture"
-PICK_UP = "a2o_drinkCupTeaHandle_carry_pickUp_low_x"
-DRINK = "a2o_drinkCupTeaHandle_sip_normal_x"
-PUT_DOWN = "a2o_drinkCupTeaHandle_carry_putDown_low_x"
-SLEEP_IDLES = (
-    "a2o_bed_sleep_idle_breathe_x",
-    "a2o_bed_sleep_idle_breathe_short_x",
-    "a2o_bed_sleep_idle_breathe_happy_x",
-    "a2o_bed_sleep_giggle_silly_x",
-    "a2o_bed_sleep_idle_breathe_bored_x",
-    "a2o_bed_sleep_idle_breathe_dazed_x",
-    "a2o_bed_sleep_idle_breathe_embarrassed_x",
-    "a2o_bed_sleep_idle_breathe_sad_x",
-    "a2o_bed_sleep_laugh_playful_x",
-    "a2o_bed_sleep_hmm_flirty_x",
-)
+CLIP_SOURCE = Path(__file__).resolve().parents[2] / "src/features/sims4-comparison/sims4DomesticClips.json"
 
 
-def sleep_states(game_dir):
+def sleep_states(game_dir, sleep):
     for package in ("ClientDeltaBuild0.package", "ClientFullBuild0.package"):
         with DBPFArchive(game_dir / "Data" / "Client" / package) as archive:
             entry = next((entry for entry in archive.entries
@@ -39,9 +26,9 @@ def sleep_states(game_dir):
     links = {(link.attrib["from"], link.attrib["to"]) for link in root.findall("Connection")}
     if ("get_in", SLEEP_ASM) not in links or (SLEEP_ASM, "mirror_0") not in links or ("mirror_0", "get_out") not in links:
         raise ValueError(f"Transitions de sommeil inconnues dans {SLEEP_ASM}")
-    for state, expected in (("get_in", "a2o_bed_trans_stand_to_sleep_x"),
+    for state, expected in (("get_in", sleep["enter"]),
                             (SLEEP_ASM, "a2o_bed_sleep_posture_x"),
-                            ("get_out", "a2o_bed_trans_sleep_to_stand_x")):
+                            ("get_out", sleep["exit"])):
         for node in root.findall(f"State[@name='{state}']"):
             for controller in node.iter("Controller"):
                 expression = controller.attrib["controller"]
@@ -59,8 +46,10 @@ def sleep_states(game_dir):
 
 
 def extract_domestic(game_dir, read_sim_clip, sim_rig, out_path):
+    catalog = json.loads(CLIP_SOURCE.read_text())
+    pick_up, drink, put_down = catalog["cup"]
     events = []
-    for name in (PICK_UP, PUT_DOWN):
+    for name in (pick_up, put_down):
         clip = parse_clip(read_sim_clip(name), include_events=True)
         event, = clip.parent_events
         events.append(event)
@@ -79,11 +68,11 @@ def extract_domestic(game_dir, read_sim_clip, sim_rig, out_path):
                 "offsetPosition": clip.initial_position, "offsetRotation": clip.initial_rotation,
                 "rootContacts": [asdict(contact) for contact in contacts]}
 
-    (_, enter, enter_blend), (_, _, idle_blend), (_, exit_, exit_blend) = sleep_states(game_dir)
+    (_, enter, enter_blend), (_, _, idle_blend), (_, exit_, exit_blend) = sleep_states(game_dir, catalog["sleep"])
     sleep = {"enter": sleep_contact(enter, enter_blend),
-             "idle": [sleep_contact(name, idle_blend) for name in SLEEP_IDLES],
+             "idle": [sleep_contact(name, idle_blend) for name in catalog["sleep"]["idle"]],
              "exit": sleep_contact(exit_, exit_blend)}
-    data = {"cup": {"clips": [PICK_UP, DRINK, PUT_DOWN], "attach": attach, "release": release, "grip": grip},
+    data = {"cup": {"clips": [pick_up, drink, put_down], "attach": attach, "release": release, "grip": grip},
             "sleep": sleep}
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
     temporary = out_path.with_suffix(".json.tmp")
