@@ -994,7 +994,8 @@ def main() -> int:
 
     head_casp = found[STANDARD_CAS_PARTS["head"]][1]
     head_tgis = read_casp_tgis(head_casp)
-    top_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["top"]][1])
+    top_casp = found[STANDARD_CAS_PARTS["top"]][1]
+    top_tgis = read_casp_tgis(top_casp)
     bot_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["bottom"]][1])
     shoe_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["shoes"]][1])
     hair_tgis = read_casp_tgis(found[STANDARD_CAS_PARTS["hair"]][1])
@@ -1018,15 +1019,15 @@ def main() -> int:
         raise ValueError("yfHead CASP has no LOD0")
     # LOD0 contains both the face and the skinned interior of the mouth.
     head_geoms = [load_geom(t) for t in head_lods[0] if t[2] == TYPE_GEOM]
-    top_geoms = [t for t in top_tgis if t[2] == TYPE_GEOM]
+    top_lods = parse_casp_lod_tgis(top_casp)
+    if not top_lods or not any(t[2] == TYPE_GEOM for t in top_lods[0]):
+        raise ValueError("Cardigan CASP has no LOD0 geometry")
+    top_geoms = [load_geom(t) for t in top_lods[0] if t[2] == TYPE_GEOM]
     bot_geoms = [t for t in bot_tgis if t[2] == TYPE_GEOM]
     shoe_geoms = [t for t in shoe_tgis if t[2] == TYPE_GEOM]
     hair_geoms = [t for t in hair_tgis if t[2] == TYPE_GEOM]
 
     # Load candidates and pick LOD0 cleanly
-    top_loaded = [(load_geom(t), t) for t in top_geoms]
-    top_lod0 = max(top_loaded, key=lambda x: len(x[0].positions))[0]
-
     shoe_loaded = [(load_geom(t), t) for t in shoe_geoms]
     shoe_lod0 = max(shoe_loaded, key=lambda x: len(x[0].positions))[0]
 
@@ -1042,7 +1043,7 @@ def main() -> int:
 
     primitives: List[Tuple[str, GeomMesh, int]] = [
         *(("Head", geom, 0) for geom in head_geoms),
-        ("Top", enhance_breast_rig_weights(top_lod0, rig), 0),
+        *((f"Top_{idx}", enhance_breast_rig_weights(geom, rig), 0) for idx, geom in enumerate(top_geoms)),
         ("Shoes", shoe_lod0, 0),
     ]
     for idx, bslice in enumerate(bot_slices):
