@@ -198,8 +198,6 @@ export interface LayerState {
   inventoryGrid?: boolean;
   wigGrid?: boolean;
   smokeTransition?: boolean;
-  animOriginLerp?: boolean;
-  animCrossfade?: boolean;
 }
 
 export type LidarMode = 0 | 1 | 2 | 3;

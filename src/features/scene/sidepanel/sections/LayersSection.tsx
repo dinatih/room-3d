@@ -176,8 +176,6 @@ export function LayersSection({
       {layerBtn('Habillage (Furnishings)', 'furnishings')}
       {layerBtn('Décoration (Decor)',      'decor')}
       {layerBtn(iconLabel('bi-people-fill', 'Personnages 3D'), 'character', 'characterWireframe')}
-      {layerBtn(iconLabel('bi-arrows-move', 'Lissage origine (anti-téléportation)'), 'animOriginLerp')}
-      {layerBtn(iconLabel('bi-bezier2', 'Fondu squelettique (Crossfade)'), 'animCrossfade')}
       {layerBtn(iconLabel('bi-heart-pulse', 'Animaux'), 'animals')}
       {layerBtn(iconLabel('bi-robot', 'Robots'), 'robots')}
       {layerBtn('Surfaces des miroirs',           'mirrorSurfaces')}
