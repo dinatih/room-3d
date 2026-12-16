@@ -1,5 +1,6 @@
 """Index the locally downloaded hip-hop and bachata dance clips for the Sims 4 comparator."""
 import json
+import re
 import struct
 
 from import_romance import CACHE, RAW_CLIPS, ROOT, actor, scan
@@ -33,7 +34,8 @@ def main():
             raw = clips[name]
             if clip_ticks(raw) <= 2:
                 continue
-            scene_id = f"dance-{filename[:16].lower().replace(' ', '-')}-{idx}"
+            slug = re.sub(r"[^a-z0-9]+", "-", filename.lower()).strip("-")
+            scene_id = f"dance-{slug}-{idx}"
             label = title if len(ordered) == 1 else f"{title} {idx}"
             track = actor(name, raw, scene_id, 0)
             scenes.append(dict(
