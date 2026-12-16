@@ -38,11 +38,12 @@ BASE_SOCIAL_GROUPS = {
     120574: (19509, {"Actor": 1, "TargetSim": 0}, 360.0),
 }
 ROOT_BIND_HASH = fnv32("b__ROOT_bind__")
+PELVIS_HASH = fnv32("b__Pelvis__")
 SEATED_ROOT_MIN_M = 0.48
 SEATED_ROOT_MAX_M = 0.65
 LOVESEAT_HALF_SPAN_M = 0.30
-# These clips share an authored frame: both face the same way, and the
-# pelvis tracks carry the lateral spacing that the root-bind test misses.
+# These clips face the same way, but need their lateral starting slots
+# exchanged so the performers reach inward toward each other.
 INTIMATE_HUG_CLIPS = frozenset((
     "Error404Phillips:PosePack_202411052319230647_set_3",
     "Error404Phillips:PosePack_202411052319230647_set_4",
@@ -311,6 +312,13 @@ def has_embedded_root_offset(raw_x, raw_y):
     return math.hypot(px[0] - py[0], px[2] - py[2]) > 0.15
 
 
+def initial_pelvis_x(raw):
+    clip = parse_clip(raw)
+    root = clip.tracks[ROOT_BIND_HASH]
+    pelvis = clip.tracks[PELVIS_HASH]
+    return root.positions[0][1][0] + qrot(qnorm(root.rotations[0][1]), pelvis.positions[0][1])[0]
+
+
 def actor(name, raw, scene_id, role, position=None, yaw=0):
     header = raw.find(b"_pilC3S_")
     if header < 0:
@@ -448,12 +456,12 @@ def main():
                             raw = read_dbpf_blob(game_handles, game, catalog["packages"][row[5]], *row[6:9])
                         raw_pair.append(raw)
 
-                    is_intimate_hug = title == "Romantic Extensions" and frozenset(pair) == INTIMATE_HUG_CLIPS
-                    if is_intimate_hug:
+                    if title == "Romantic Extensions" and frozenset(pair) == INTIMATE_HUG_CLIPS:
+                        lateral_offset = initial_pelvis_x(raw_pair[1]) - initial_pelvis_x(raw_pair[0])
                         pose_by_role, source = {
-                            "x": ((0.0, 0.0, 0.0), 0.0),
-                            "y": ((0.0, 0.0, 0.0), 0.0),
-                        }, "authored_pose_pair"
+                            "x": ((lateral_offset, 0.0, 0.0), 0.0),
+                            "y": ((-lateral_offset, 0.0, 0.0), 0.0),
+                        }, "swapped_lateral_slots"
                     elif (asm_iid, label) in state_resolved:
                         pose_by_role, source = state_resolved[(asm_iid, label)]
                     elif pair in pair_resolved:
@@ -480,11 +488,6 @@ def main():
                         actor(name, raw_pair[role], key, role, *centered["x" if role == 0 else "y"])
                         for role, name in enumerate(pair)
                     ]
-                    if is_intimate_hug:
-                        # The lead performer plays set_4. Keep each clip's cache key.
-                        tracks.sort(key=lambda track: track["clip"], reverse=True)
-                        for role, track in enumerate(tracks):
-                            track["id"] = role
                     variant = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", label.replace("_", " "))
                     if title == "More Kisses" and label == "Utopya6":
                         variant = "Soothing Snuggle"
