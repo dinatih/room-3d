@@ -1,0 +1,145 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('../support/load-ts.cjs');
+const { createSimsRelationships, relationship } = require('../../src/features/scene/character/simsRelationships.ts');
+const { careDuration } = require('../../src/features/scene/character/simsCare.ts');
+
+const pair = ['simsa', 'dinatih'];
+const duration = careDuration('comfortHug');
+const clip = (name, offsetPosition) => ({ clip: name, offsetPosition, offsetRotation: [0, 0, 0, 1] });
+const friendly = { duration: 3, hug: { x: clip('hug_x', [0, 0, 0]), y: clip('hug_y', [0, 0, 0.7]) } };
+
+function fixture(t) {
+  let time = 0, roll = 0.4, rolls = 0, canReturn = true;
+  const relations = createSimsRelationships(() => {});
+  const { createSimsSpontaneousHugs } = load('src/features/scene/character/simsSpontaneousHugs.ts', {
+    three: require('three'),
+    '../../sims4-comparison/sims4Hug': require('../../src/features/sims4-comparison/sims4Hug.ts'),
+    '../ai/agent/agentAvoidance': { isAgentDestinationFree: () => true },
+    '../ai/navigation/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
+    '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
+    '../ai/navigation/obstacles': { getAgentProfile: id => id },
+    '../ai/navigation/navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
+    '../ai/navigation/service': { getNavigationGraph: () => ({ canReach: (_start, goal) => canReturn || Math.abs(goal.x) < 100 }) },
+    '../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
+    './simsRelationships': { relationship },
+    './simsSeating': { neighbouringSimsSeats: (a, b) => a.smartObjectId === b.smartObjectId && a.slotId !== b.slotId },
+    './simsCare': { careDuration },
+  });
+  const hugs = createSimsSpontaneousHugs(relations, () => time);
+  const members = pair.map((id, index) => {
+    const side = index ? 1 : -1;
+    const state = { x: side * 48, z: 0 };
+    const crossingWalk = { from: state, toward: { x: -side * 200, z: 0 }, destination: { x: -side * 200, z: 0 }, speed: 110 };
+    const member = {
+      seated: false, available: true, walking: false, phase: undefined, state, resume: [],
+      step: { type: 'USE_OBJECT', smartObjectId: 'sofa-garden-east', slotId: `seat-${index + 1}` },
+    };
+    hugs.register(id, {
+      available: () => member.available,
+      seat: () => member.seated ? { step: member.step, seconds: 10 } : undefined,
+      agent: {
+        state,
+        get crossingWalk() { return member.walking && !member.phase ? crossingWalk : undefined; },
+        get passingHug() { return member.phase; },
+        startPassingHug(target, yaw, name) { member.target = { target, yaw, name }; member.phase = 'approaching'; },
+        resumeAfterHug() { member.resume.push(crossingWalk.destination); member.phase = undefined; },
+      },
+    });
+    return member;
+  });
+  t.mock.method(Math, 'random', () => { rolls++; return roll; });
+  return {
+    hugs, members,
+    count: () => rolls, affinity: () => relationship(relations.snapshot(), ...pair).affinity,
+    roll: value => { roll = value; }, advance: ms => { time += ms; },
+    blockReturn: blocked => { canReturn = !blocked; },
+    meet: (points, memories) => relations.met(pair, points, memories),
+    seated: value => members.forEach(member => { member.seated = value; }),
+    walking: value => members.forEach(member => { member.walking = value; }),
+  };
+}
+
+it('tire une seule fois par rencontre et attend une minute réelle avant la variante réciproque', t => {
+  const f = fixture(t);
+  f.seated(true);
+  f.hugs.tick(0);
+  assert.equal(f.hugs.seated, undefined);
+  for (let i = 0; i < 10; i++) f.hugs.tick(1);
+  assert.equal(f.count(), 1);
+  f.seated(false);
+  f.hugs.tick(0);
+  f.meet(1);
+  f.seated(true);
+  f.hugs.tick(0);
+  assert.equal(f.hugs.seated.mutual, false);
+  f.hugs.tick(duration);
+  assert.equal(f.affinity(), 3);
+  f.seated(false);
+  f.hugs.tick(0);
+  f.seated(true);
+  f.advance(59_999);
+  f.hugs.tick(0);
+  assert.equal(f.hugs.seated, undefined);
+  f.advance(1);
+  f.hugs.tick(0);
+  assert.equal(f.hugs.seated.mutual, true);
+  f.members[1].available = false;
+  f.hugs.tick(0);
+  assert.equal(f.hugs.seated, undefined);
+  assert.equal(f.affinity(), 3);
+});
+
+it('accepte une paire neutre sous 10 % et écarte les paires en désaccord', t => {
+  const f = fixture(t);
+  f.roll(0.09);
+  f.meet(0, ['disagreement']);
+  f.seated(true);
+  f.hugs.tick(0);
+  assert.equal(f.count(), 0);
+  f.meet(0, ['reconciliation']);
+  f.hugs.tick(0);
+  assert.deepEqual(f.hugs.seated.pair, pair);
+});
+
+it('synchronise les deux rôles et restitue les destinations après un câlin ou un blocage', t => {
+  const f = fixture(t);
+  f.meet(1);
+  f.walking(true);
+  f.blockReturn(true);
+  const tick = (delta = 0) => f.hugs.tick(delta, false, false, friendly);
+  tick();
+  assert.equal(f.count(), 0);
+  f.blockReturn(false);
+  tick();
+  const [a, b] = f.members;
+  assert.equal(a.target.name, 'hug_x');
+  assert.equal(b.target.name, 'hug_y');
+  a.phase = 'arrived';
+  tick(0.5);
+  assert.equal(f.hugs.standingFrame(pair[0]).time, null);
+  assert.equal(f.hugs.standingFrame(pair[1]), undefined);
+  b.phase = 'arrived';
+  tick(0.5);
+  tick(0.5);
+  assert.equal(f.hugs.standingFrame(pair[0]).time, 0.5);
+  assert.equal(f.hugs.standingFrame(pair[1]).time, 0.5);
+  tick(2.5);
+  assert.deepEqual(a.resume, [{ x: 200, z: 0 }]);
+  assert.deepEqual(b.resume, [{ x: -200, z: 0 }]);
+  assert.equal(f.affinity(), 3);
+  a.state.x = -150;
+  b.state.x = 150;
+  tick();
+  f.advance(60_000);
+  a.state.x = -48;
+  b.state.x = 48;
+  tick();
+  assert.equal(a.phase, 'approaching');
+  b.phase = 'blocked';
+  tick();
+  assert.equal(a.phase, undefined);
+  assert.equal(a.resume.length, 2);
+  assert.equal(b.resume.length, 2);
+  assert.equal(f.affinity(), 3);
+});

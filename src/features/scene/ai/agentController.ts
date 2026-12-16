@@ -77,6 +77,7 @@ export function createAgentController(
   // Instructions temporaires (actions demandées, rendez-vous et interactions duo).
   let dynamicNavQueue: AgentInstruction[] = [];
   let dynamicNavIndex = 0;
+  let hugApproach: { steps: AgentInstruction[]; restoreTarget: () => void } | undefined;
   let route = createRouteState();
   let routeInstruction: AgentInstruction | null = null;
   let navigationError: string | null = null;
@@ -254,6 +255,7 @@ export function createAgentController(
       prevScenario = scenario;
       dynamicNavQueue = [];
       dynamicNavIndex = 0;
+      hugApproach = undefined;
       resetRoute(route, _characterId);
       route.owner = departureOwner;
       routeInstruction = null;
@@ -1161,6 +1163,53 @@ export function createAgentController(
     },
     get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },
+    get crossingWalk() {
+      const step = scenario?.[stepIndex];
+      const toward = route.path[route.index], destination = route.destination;
+      if (agentStatus !== 'MOVING' || !step || step.doorKey || step.protectedDoor || step.navigation
+        || dynamicNavQueue.length || !toward || !destination || route.waitReason || navigationStop || route.exit) return;
+      return { from: { x: state.x, z: state.z }, toward, destination, speed: walkSpeed() };
+    },
+    startPassingHug(targetPos: [number, number, number], rotY: number, animation: string) {
+      const steps: AgentInstruction[] = [{ type: 'MOVE_TO', targetPos },
+        { type: 'WAIT', targetPos, rotY, animation, waitForAnimation: true }];
+      const { coords, instruction, revision, key } = {
+        coords: cachedCoords, instruction: cachedCoordsInstruction, revision: cachedCoordsRevision, key: cachedTargetKey,
+      };
+      hugApproach = { steps, restoreTarget() {
+        cachedCoords = coords;
+        cachedCoordsInstruction = instruction;
+        cachedCoordsRevision = revision;
+        cachedTargetKey = key;
+      } };
+      dynamicNavQueue = steps;
+      dynamicNavIndex = 0;
+      agentStatus = 'IDLE';
+      resetRoute(route, _characterId);
+      clearSimsPassing(_characterId);
+    },
+    get passingHug() {
+      if (!hugApproach || dynamicNavQueue !== hugApproach.steps) return;
+      if (agentStatus === 'BLOCKED' || navigationStop && !navigationStop.pending) return 'blocked';
+      return agentStatus === 'INTERACTING' && dynamicNavQueue[dynamicNavIndex]?.type === 'WAIT' ? 'arrived' : 'approaching';
+    },
+    resumeAfterHug() {
+      if (!hugApproach || dynamicNavQueue !== hugApproach.steps) return;
+      hugApproach.restoreTarget();
+      hugApproach = undefined;
+      dynamicNavQueue = [];
+      dynamicNavIndex = 0;
+      agentStatus = 'IDLE';
+      animationPlayback = null;
+      abandonedMove = undefined;
+      failedApproach = undefined;
+      blockedCoords = null;
+      routeInstruction = null;
+      navigationStop = undefined;
+      navigationError = null;
+      resetRoute(route, _characterId);
+      clearSimsPassing(_characterId);
+    },
     configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void }) {
       if (recoverStall) clearSimsPassing(_characterId);
       abandonedMove = undefined;

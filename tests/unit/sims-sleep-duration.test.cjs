@@ -1,15 +1,14 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
 const { load } = require('../support/load-ts.cjs');
 const three = require('three');
 const { AnimationClip, AnimationMixer, BoxGeometry, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Object3D } = three;
 const simulationTime = require('../../src/features/scene/simulationTime.ts');
 const { SLEEP_BLOCK_MINUTES, restoreSimulationClock, simulationClock, sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
 const cuddlePose = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
-const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer } = load('src/features/scene/character/simsaDomestic.ts', {
+const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames } = load('src/features/scene/character/simsaDomestic.ts', {
   three,
+  './simsSeatedAnimations': require('../../src/features/scene/character/simsSeatedAnimations.ts'),
   '../../sims4-comparison/sims4CuddlePose': cuddlePose,
   '../ai/agent/agentAvoidance': { isAgentDestinationFree: () => true },
   '../ai/occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
@@ -30,6 +29,23 @@ const { createNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.
   './simsHousehold': require('../../src/features/scene/character/simsHousehold.ts'),
   './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
 });
+
+const { SIMS_SLEEP_LABELS } = require('../../src/features/sims4-comparison/sims4SleepClips.ts');
+function sleepContact(clip, blend, namespace, position) {
+  return {
+    clip, blend, offsetPosition: [0, 0, 0], offsetRotation: [0, 0, 0, 1], tickDuration: 1 / 30,
+    rootContacts: [{ namespace, chain: 4, bone: 'b__ROOT__', weights: [[0, 1]],
+      positions: [[0, position]], rotations: [[0, [0, 0, 0, 1]]] }],
+  };
+}
+const manifest = {
+  cup: { clips: ['pick', 'drink', 'put'], attach: 0.3, release: 0.4, grip: 'b__R_Stigmata' },
+  sleep: {
+    enter: sleepContact('enter', 0, 'x', [0, 1, 0]),
+    idle: Object.keys(SIMS_SLEEP_LABELS).map((clip, index) => sleepContact(clip, 0.25, 'bed', [index / 100, 0.6, 0])),
+    exit: sleepContact('exit', 0, 'x', [0, 1, 0]),
+  },
+};
 
 function buildSleepRig() {
   const rig = new Object3D();
@@ -81,17 +97,10 @@ it('calcule les durées de sommeil par tranches de 2 heures virtuelles (minimum 
 });
 
 it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', () => {
-  const manifest = JSON.parse(readFileSync(join(process.cwd(), 'public/animations/sims4/cache/domestic-interactions-v2.json'), 'utf8'));
   const { world, rig } = buildSleepRig();
   const mixer = new AnimationMixer(rig);
-  const clips = [
-    makeClip('idle_standing', 1),
-    ...manifest.cup.clips.map(name => makeClip(name, 1.5)),
-    makeClip(manifest.sleep[0].clip, 3),
-    makeClip(manifest.sleep[1].clip, 2.4),
-    makeClip(manifest.sleep[2].clip, 3),
-  ];
-  const player = createDomesticPlayer(world, rig, mixer, manifest, clips);
+  const normalClips = [makeClip('idle_standing', 1), ...domesticClipNames(manifest).map(name => makeClip(name, 3))];
+  const player = createDomesticPlayer(world, rig, mixer, manifest, normalClips);
   const surface = new Object3D();
   surface.position.set(100, 50, 100);
   world.add(surface);
@@ -147,16 +156,9 @@ it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', 
 });
 
 it('permet un réveil anticipé sur interruption sans marquer le sommeil comme complet', () => {
-  const manifest = JSON.parse(readFileSync(join(process.cwd(), 'public/animations/sims4/cache/domestic-interactions-v2.json'), 'utf8'));
   const { world, rig } = buildSleepRig();
   const mixer = new AnimationMixer(rig);
-  const clips = [
-    makeClip('idle_standing', 1),
-    ...manifest.cup.clips.map(name => makeClip(name, 1.5)),
-    makeClip(manifest.sleep[0].clip, 2),
-    makeClip(manifest.sleep[1].clip, 2.4),
-    makeClip(manifest.sleep[2].clip, 2),
-  ];
+  const clips = [makeClip('idle_standing', 1), ...domesticClipNames(manifest).map(name => makeClip(name, 2))];
   const player = createDomesticPlayer(world, rig, mixer, manifest, clips);
   const surface = new Object3D();
   world.add(surface);
@@ -185,8 +187,45 @@ it('permet un réveil anticipé sur interruption sans marquer le sommeil comme c
   }
 });
 
+it('permute les variantes sans répétition sur chaque repère de lit et garde la même échéance', t => {
+  const saved = simulationClock.minutes;
+  const { world, rig } = buildSleepRig();
+  const clips = [makeClip('idle_standing', 1), ...domesticClipNames(manifest).map(name => makeClip(name, 2))];
+  const player = createDomesticPlayer(world, rig, new AnimationMixer(rig), manifest, clips);
+  const root = rig.getObjectByName('b__ROOT_bind__');
+  try {
+    let draw = 0;
+    t.mock.method(Math, 'random', () => draw);
+    for (const [objectId, x, yaw] of [['bed-west', 80, 0], ['bed-east', 200, Math.PI]]) {
+      draw = 0;
+      restoreSimulationClock(20 * 60);
+      const surface = new Object3D();
+      surface.position.set(x, 50, 100);
+      surface.rotation.y = yaw;
+      world.add(surface);
+      player.start(player.sleepTargetPlan(surface, objectId, 'lie-down-1'));
+      const variants = new Set([player.update(2).animation]);
+      for (let index = 1; index < manifest.sleep.idle.length; index++) {
+        draw = [0, 0, 0.5, 0.99][index];
+        simulationClock.minutes++;
+        const frame = player.update(2);
+        assert.equal(frame.reason, 'Jusqu’à 06:00');
+        variants.add(frame.animation);
+        player.update(0.25);
+        assert.equal(root.position.x, x + Math.cos(yaw) * index);
+      }
+      assert.deepEqual([...variants], Object.keys(SIMS_SLEEP_LABELS));
+      assert.equal(player.update(2, true).status, 'waking-up');
+      assert.equal(player.update(2), null);
+      assert.deepEqual(player.takeSleepOutcome(), { completed: false, nightDay: 1 });
+    }
+  } finally {
+    restoreSimulationClock(saved);
+  }
+});
+
 it('les besoins initiaux sont décalés entre les 4 Sims pour éviter qu’ils dorment tous en même temps', () => {
-  const actors = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
+  const actors = ['simsa', 'marissa-sim', 'sims-mannequin', 'dinatih'];
   const allNeeds = actors.map((actor) => createNeeds(actor));
   const restValues = allNeeds.map((needs) => needs.rest);
   assert.equal(new Set(restValues).size, actors.length);

@@ -18,7 +18,7 @@ import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
 import { getNavigationGraph } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { SIMS4_HUG_MANIFEST, type HugControls, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
-import { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
+import { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
 import { sleepRestRecovery } from '../simulationTime';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { createInteractionPlayback, INTERACTION_CLIPS, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
@@ -108,7 +108,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
   const exerciseAssets = useGLTF(Object.values(SIMS_EXERCISE_CLIP).map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
-  const domesticAssets = useGLTF([...domesticData.cup.clips, ...domesticData.sleep.map(state => state.clip)].map(getSims4CacheAurigUrl));
+  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getSims4CacheAurigUrl));
   const group = useRef<Group>(null);
   const furnitureMarkers = useRef<Group>(null!);
   const furniture = useRef(furnitureContacts);
@@ -283,6 +283,20 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
           : success || session.declined || session.request.eventId !== undefined ? 'done' : 'waiting');
       }, () => moods.set(actor, 'satisfied'));
     const duos = { [ID]: bindDuo(ID, setRoute) };
+    const unregisterHugs = duoScenes.spontaneous.register(ID, {
+      agent,
+      available(seated) {
+        const request = commands.head(ID);
+        const conversation = seated && request?.phase === 'running' && request.id === duos[ID].scene?.request?.id;
+        return navigationEnabled && !furniture.current.paused && !checkpoint.reviewing && !checkpoint.isHeld(ID)
+          && !playingDomestic && !domesticPlan && !meals[ID] && !mealWork[ID].active && !direct[ID] && !clearingKitchen[ID]
+          && lives[ID].toilet < URGENT_TOILET_NEED && !duoScenes.hasIncomingRequest(ID, seated ? duos[ID].scene?.request?.id : undefined)
+          && (!duoScenes.current?.places.has(ID) || seated)
+          && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
+      },
+      seat: () => agent.getStatus() === 'INTERACTING'
+        ? duoScenes.spontaneousSeat(ID, agent.currentInstruction, agent.interactionSecondsRemaining) : undefined,
+    });
     const invite = (actor: SimsActor, kind: SimsDuoKind, request?: SimsCommandRequest) => {
       if (!duoScenes.invite(actor, kind, hugData, request)) {
         if (request) {
@@ -499,7 +513,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       }
       if (!pending(ID) && elapsed >= socialRetryAt[ID] && lives[ID].company >= SIM_PROFILES[ID].socialAt && invite(ID, 'table')) return;
       if (!pending(ID) && lives[ID].rest >= SIM_PROFILES[ID].restAt) {
-        const rest = restRoute(ID, sheltered ? 'indoors' : undefined, agent.state);
+        const rest = restRoute(ID, undefined, agent.state, sheltered);
         if (rest.length) { setRoute(rest); return; }
       }
       const graph = getNavigationGraph(getAgentProfile(ID));
@@ -595,7 +609,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
         mixer.update(0);
       }
       if (checkpoint.isHeld(ID)) return;
-      if (agent.getStatus() === 'FINISHED' || (agent.getStatus() === 'BLOCKED' && (checkpoint.stabilizing || agent.navigationAbandoned || mealWork[ID].active || clearingKitchen[ID] || duos[ID].scene || commands.head(ID)))) {
+      if (!agent.passingHug && (agent.getStatus() === 'FINISHED' || (agent.getStatus() === 'BLOCKED' && (checkpoint.stabilizing || agent.navigationAbandoned || mealWork[ID].active || clearingKitchen[ID] || duos[ID].scene || commands.head(ID))))) {
         domesticPlan = undefined;
         try {
           chooseActivity();
@@ -617,11 +631,13 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
 
       const distance = state.animation === WALK ? Math.hypot(state.x - x, state.z - z) : 0;
       const sceneFrame = duos[ID].frame(state.animation, agent.getStatus() === 'INTERACTING');
+      const standingHug = duoScenes.spontaneous.standingFrame(ID);
+      const seatedHug = agent.getStatus() === 'INTERACTING' && duoScenes.spontaneous.seated?.pair.includes(ID);
       const held = sceneFrame?.time === null;
       if (sceneFrame && !held) intermissions[ID].duringConversation();
       const interactionFrame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn);
       const { action, entry: isEntry, exit: isExit } = postures.resolveAction(
-        state.animation, distance > 0, sceneFrame, interactionFrame, duoActions,
+        state.animation, distance > 0, standingHug ?? sceneFrame, interactionFrame, duoActions, seatedHug,
       );
       if (action !== active) {
         active = transitionPostureAction(active, action, BLEND_SECONDS, postureActions, idle, walk);
@@ -631,16 +647,17 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
         activeCycle = state.animationCycle ?? 0;
       }
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, cycleSpeed));
-      const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
+      const syncTime = standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (sceneFrame && syncTime != null) action.time = sceneFrame.clipTime(action.getClip().duration);
+      if (syncTime != null) action.time = sceneFrame
+        ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (interactionFrame) interactions.updateAppliance(action);
       if (isEntry || isExit || interactionFrame || sceneFrame) {
         const duration = action.getClip().duration;
         const progress = duration > 0 ? Math.min(1, action.time / duration) : 1;
         const finished = progress === 1 && (!interactionFrame || interactionFrame.final);
-        if (sceneFrame && !held && finished) sceneFrame.played();
+        if (sceneFrame && !held && !seatedHug && finished) sceneFrame.played();
         agent.reportAnimationPlayback(state.animation, progress, sceneFrame?.complete ?? finished);
         if (!sceneFrame && (!interactionFrame || interactionFrame.final)) observePlayback(ID, action);
       }
@@ -663,7 +680,8 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
         domestic.start(plan);
         playingDomestic = true;
       }
-      const status = agent.getStatus() === 'BLOCKED' ? 'blocked' : interactionFrame?.status
+      const status = agent.getStatus() === 'BLOCKED' ? 'blocked' : seatedHug ? 'comfortHug'
+        : standingHug?.time != null ? 'hugging' : interactionFrame?.status
         ?? (isEntry ? 'sitting-down' : isExit ? 'standing-up' : sceneFrame && !held ? careStatus(duos[ID].scene!.kind)
           : sitting || held && sceneFrame?.seated ? 'seated' : distance > 0 ? 'walking' : 'waiting');
       activity[ID] = simsActivity(status, agent, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(ID, duos[ID].scene)
@@ -727,6 +745,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       objectContacts.restore();
       body.visible = false;
       careListeners.forEach(unregister => unregister());
+      unregisterHugs();
       duoListeners.forEach(unregister => unregister());
       for (const actor of [ID] as const) {
         furnitureQueue.cancel(actor);
@@ -752,7 +771,9 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
   useFrame((_, delta) => {
     const elapsed = Math.min(delta, MAX_SIMS_FRAME_DELTA);
     if (checkpoint.restoring) { invalidate(); return; }
-    if (cameraState.isSceneLaunched) duoScenes.tick(elapsed, controls.current.paused, checkpoint.stabilizing);
+    if (cameraState.isSceneLaunched) duoScenes.tick(elapsed, controls.current.paused, checkpoint.stabilizing, {
+      hug: hugData, duration: Math.max(...hugAssets.map(asset => asset.animations[0].duration)),
+    });
     tick.current?.(elapsed);
     if (tick.current) invalidate();
   }, -1);

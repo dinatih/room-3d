@@ -1,6 +1,8 @@
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
+import { SIMS_SLEEP_LABELS } from '@features/sims4-comparison/sims4SleepClips';
+import { SIMS_SEATED_DRINKS } from '@features/scene/character/simsSeatedDrinks';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
 import { SIMS_EXERCISE_CLIP } from '@features/scene/character/simsCare';
 import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
@@ -158,7 +160,12 @@ const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: strin
   { clip: 'a2o_drinkCupTeaHandle_sip_normal_x', label: 'Tasse — Boire une gorgée', category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine' },
   { clip: 'a2o_drinkCupTeaHandle_carry_putDown_low_x', label: 'Tasse — Reposer dans le placard', category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine' },
   { clip: 'a2o_bed_trans_stand_to_sleep_x', label: 'Lit — Se coucher', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
-  { clip: 'a2o_bed_sleep_idle_breathe_x', label: 'Lit — Dormir', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
+  ...Object.entries(SIMS_SLEEP_LABELS).map(([clip, label]) => ({
+    clip, label: `Lit — ${label}`, category: 'seating_sleep', usage: 'Simsa / Foyer · Sommeil',
+  })),
+  ...SIMS_SEATED_DRINKS.flatMap(({ name, clips }) => ['Sortir', 'Boire une gorgée', 'Ranger'].map((phase, index) => ({
+    clip: clips[index], label: `${name} — ${phase}`, category: 'seating_sleep', usage: 'Simsa / Foyer · Attente assise',
+  }))),
   { clip: 'a2o_bed_trans_sleep_to_stand_x', label: 'Lit — Se lever', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
   { clip: 'a2a_friendly_T_hug_succeed_x', label: 'Câlin amical — Acteur A (X)', category: 'social', usage: 'Simsa / Foyer · Câlin duo' },
   { clip: 'a2a_friendly_T_hug_succeed_y', label: 'Câlin amical — Partenaire B (Y)', category: 'social', usage: 'Simsa / Foyer · Câlin duo' },

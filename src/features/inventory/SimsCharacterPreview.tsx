@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import type { PreviewOutfit, PreviewPlayback } from '@features/scene/character/characterTypes';
@@ -7,6 +7,8 @@ import { Character } from '@features/scene/character/Character';
 import { getStudioCharacterProps, resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
 import { isOnePieceTop } from '@features/scene/character/laraOutfits';
 import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
+import { heldSeatedDrink, seatedDrinkForClip, SIMS_DRINK_GRIP } from '@features/scene/character/simsSeatedDrinks';
+import { SimsDrinkVessel } from '@features/scene/character/SimsDrinkVessel';
 import { isMakeHumanLaraId, type CharacterConfig } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
@@ -36,6 +38,16 @@ function SeatedPhonePreview({ rig }: { rig: THREE.Object3D }) {
   });
 
   return <primitive object={phone} />;
+}
+
+function SeatedDrinkPreview({ rig, clip, playback }: { rig: THREE.Object3D; clip: string; playback: PreviewPlayback }) {
+  const vessel = useRef<THREE.Group>(null!);
+  const grip = rig.getObjectByName(SIMS_DRINK_GRIP);
+  if (!grip) throw new Error('Repère auRig de la boisson introuvable');
+  useFrame(() => { vessel.current.visible = playback.ready && Boolean(heldSeatedDrink(clip, playback.time)); });
+  return createPortal(<group ref={vessel} scale={0.01} visible={false}>
+    <SimsDrinkVessel prop={seatedDrinkForClip(clip)!.prop} />
+  </group>, grip);
 }
 
 export interface SimsCharacterPreviewProps {
@@ -74,7 +86,8 @@ export function SimsCharacterPreview({
   const [loadedTick, setLoadedTick] = useState(0);
   const animName = resolveSims4ClipName(actionState?.characterAnim);
   const showPhone = animName !== null && Object.prototype.hasOwnProperty.call(SIMS_SEATED_PHONE_LABELS, animName);
-  const [phoneRig, setPhoneRig] = useState<THREE.Object3D | null>(null);
+  const showDrink = Boolean(animName && seatedDrinkForClip(animName));
+  const [propRig, setPropRig] = useState<THREE.Object3D | null>(null);
   const playback = useMemo<PreviewPlayback>(() => ({ time: 0, duration: 0, ready: false, playing: false, loop: false }), [animName]);
 
   useLayoutEffect(() => {
@@ -145,7 +158,7 @@ export function SimsCharacterPreview({
       breastPhysics={breastPhysics}
       breastIntensity={breastIntensity * breastIntensityLayer}
       previewPlayback={playback}
-      previewRig={showPhone ? setPhoneRig : undefined}
+      previewRig={showPhone || showDrink ? setPropRig : undefined}
       onClipDuration={(name, duration) => {
         if (name !== animName) return;
         playback.duration = duration;
@@ -153,6 +166,7 @@ export function SimsCharacterPreview({
       }}
       onLoaded={notifyLoaded}
     />
-    {showPhone && phoneRig && <Suspense fallback={null}><SeatedPhonePreview rig={phoneRig} /></Suspense>}
+    {showPhone && propRig && <Suspense fallback={null}><SeatedPhonePreview rig={propRig} /></Suspense>}
+    {showDrink && propRig && <SeatedDrinkPreview rig={propRig} clip={animName!} playback={playback} />}
   </>;
 }

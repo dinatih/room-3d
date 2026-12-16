@@ -11,6 +11,12 @@ SLEEP_ASM = "Bed_Sleep_Posture"
 PICK_UP = "a2o_drinkCupTeaHandle_carry_pickUp_low_x"
 DRINK = "a2o_drinkCupTeaHandle_sip_normal_x"
 PUT_DOWN = "a2o_drinkCupTeaHandle_carry_putDown_low_x"
+SLEEP_IDLES = (
+    "a2o_bed_sleep_idle_breathe_x",
+    "a2o_bed_sleep_idle_breathe_short_x",
+    "a2o_bed_sleep_idle_breathe_happy_x",
+    "a2o_bed_sleep_giggle_silly_x",
+)
 
 
 def sleep_states(game_dir):
@@ -57,19 +63,20 @@ def extract_domestic(game_dir, read_sim_clip, sim_rig, out_path):
     if not grip or parent != fnv32("x") or cup != released_cup or released_parent:
         raise ValueError("Événements d’attache de la tasse incompatibles")
 
-    sleep = []
-    for state, name, blend in sleep_states(game_dir):
-        # The posture clip is the static state. Its breathing clip shares the same bed reference.
-        if state == SLEEP_ASM:
-            name = "a2o_bed_sleep_idle_breathe_x"
+    def sleep_contact(name, blend):
         clip = parse_clip(read_sim_clip(name), include_ik=True)
         contacts = [assignment for assignment in clip.ik_assignments if assignment.chain == 4]
         if not contacts or any(a.namespace not in ("bed", "x") or a.bone != "b__ROOT__"
                                or not (a.weights and a.positions and a.rotations) for a in contacts):
             raise ValueError(f"Repères de sommeil incomplets pour {name}")
-        sleep.append({"state": state, "clip": name, "blend": blend, "tickDuration": clip.tick_duration,
-                      "offsetPosition": clip.initial_position, "offsetRotation": clip.initial_rotation,
-                      "rootContacts": [asdict(contact) for contact in contacts]})
+        return {"clip": name, "blend": blend, "tickDuration": clip.tick_duration,
+                "offsetPosition": clip.initial_position, "offsetRotation": clip.initial_rotation,
+                "rootContacts": [asdict(contact) for contact in contacts]}
+
+    (_, enter, enter_blend), (_, _, idle_blend), (_, exit_, exit_blend) = sleep_states(game_dir)
+    sleep = {"enter": sleep_contact(enter, enter_blend),
+             "idle": [sleep_contact(name, idle_blend) for name in SLEEP_IDLES],
+             "exit": sleep_contact(exit_, exit_blend)}
     data = {"cup": {"clips": [PICK_UP, DRINK, PUT_DOWN], "attach": attach, "release": release, "grip": grip},
             "sleep": sleep}
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()

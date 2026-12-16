@@ -1,4 +1,4 @@
-import { Box3, Euler, LoopOnce, LoopRepeat, AnimationMixer, MathUtils, Object3D, Quaternion, type SkinnedMesh, Vector3 } from 'three';
+import { Box3, Euler, LoopOnce, AnimationMixer, MathUtils, Object3D, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AnimationClip } from 'three';
 import type { Contact, Quat, Vec3 } from '../../sims4-comparison/sims4Asm';
 import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from '../../sims4-comparison/sims4CuddlePose';
@@ -13,12 +13,12 @@ import { KITCHEN_CABINET_HINGE, KITCHEN_CABINET_OPEN_ANGLE, KITCHEN_CUP, KITCHEN
 import { lifeClock, lifeNightDay, simulationClock, sleepDurationMinutes } from '../simulationTime';
 import { useSceneStore } from '../store/useSceneStore';
 import type { Needs } from './simsaLife';
+import { pickSimsVariant } from './simsSeatedAnimations';
 
-export const DOMESTIC_MANIFEST = '/animations/sims4/cache/domestic-interactions-v2.json';
+export const DOMESTIC_MANIFEST = '/animations/sims4/cache/domestic-interactions-v3.json';
 export const DOMESTIC_WAIT = 'simsa-domestic';
 
 type SleepStage = {
-  state: string;
   clip: string;
   blend: number;
   tickDuration: number;
@@ -28,8 +28,10 @@ type SleepStage = {
 };
 export type DomesticManifest = {
   cup: { clips: [string, string, string]; attach: number; release: number; grip: string };
-  sleep: [SleepStage, SleepStage, SleepStage];
+  sleep: { enter: SleepStage; idle: SleepStage[]; exit: SleepStage };
 };
+export const domesticClipNames = ({ cup, sleep }: DomesticManifest) =>
+  [...cup.clips, sleep.enter.clip, ...sleep.idle.map(stage => stage.clip), sleep.exit.clip];
 export type DomesticStatus = 'opening-cabinet' | 'taking-cup' | 'drinking' | 'putting-cup-back' | 'closing-cabinet'
   | 'lying-down' | 'sleeping' | 'waking-up';
 
@@ -114,8 +116,8 @@ export function computeSleepPlacement(
   groundY?: number,
 ): SleepPlan {
   const up = new Vector3(0, 1, 0);
-  const standingOffset = new Vector3(...manifest.sleep[0].offsetPosition).multiplyScalar(CM_PER_METRE);
-  const standingYaw = new Euler().setFromQuaternion(new Quaternion(...manifest.sleep[0].offsetRotation).normalize(), 'YXZ').y;
+  const standingOffset = new Vector3(...manifest.sleep.enter.offsetPosition).multiplyScalar(CM_PER_METRE);
+  const standingYaw = new Euler().setFromQuaternion(new Quaternion(...manifest.sleep.enter.offsetRotation).normalize(), 'YXZ').y;
   const surfacePosition = surface.getWorldPosition(new Vector3());
   const bedYaw = new Euler().setFromQuaternion(surface.getWorldQuaternion(new Quaternion()), 'YXZ').y;
   const origin = standingOffset.clone().applyAxisAngle(up, bedYaw).add(surfacePosition);
@@ -156,13 +158,8 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     return action;
   };
   const [pick, drink, put] = manifest.cup.clips.map(oneShot);
-  const sleepActions = manifest.sleep.map(({ clip: name }, index) => {
-    const action = mixer.clipAction(clip(name));
-    if (index === 1) return action.setLoop(LoopRepeat, Infinity);
-    action.setLoop(LoopOnce, 1);
-    action.clampWhenFinished = true;
-    return action;
-  });
+  const { enter, idle: sleepVariants, exit } = manifest.sleep;
+  const sleepActions = new Map([enter, ...sleepVariants, exit].map(spec => [spec, oneShot(spec.clip)]));
   const grip = findBone(rig, manifest.cup.grip);
   const root = findBone(rig, 'b__ROOT_bind__');
   const arm: [Object3D, Object3D, Object3D] = [
@@ -183,7 +180,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
   // Measure pelvis/spine contact surface on the animation's rig so hanging footwear/hands
   // below the hips don't lift the torso into the air above the mattress.
   const supportMixer = supportRig === rig ? mixer : new AnimationMixer(supportRig);
-  const supportAction = supportMixer.clipAction(clip(manifest.sleep[1].clip)).reset().play();
+  const supportAction = supportMixer.clipAction(clip(sleepVariants[0].clip)).reset().play();
   supportMixer.update(0);
   supportRig.updateMatrixWorld(true);
   const originY = supportRig.getWorldPosition(new Vector3()).y;
@@ -202,6 +199,8 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
   standingFrame.scale.setScalar(CM_PER_METRE);
   let current: DomesticPlan | null = null;
   let stage = 0;
+  let sleepSpec = enter;
+  let previousSleep: SleepStage | undefined;
   let time = 0;
   let wasOpen = false;
   let sleepUntilMinutes: number | null = null;
@@ -257,16 +256,27 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     }
   };
 
+  const playSleep = (spec: SleepStage, blend: number) => {
+    if (previousSleep) sleepActions.get(previousSleep)!.stop();
+    const previous = sleepActions.get(sleepSpec)!;
+    const next = sleepActions.get(spec)!;
+    previousSleep = blend > 0 ? sleepSpec : undefined;
+    if (!previousSleep) mixer.stopAllAction();
+    sleepSpec = spec;
+    time = 0;
+    next.reset().play();
+    if (previousSleep) previous.crossFadeTo(next, blend, false);
+    mixer.update(0);
+  };
+
   const setStage = (index: number) => {
     const previous = stage;
     stage = index;
     time = 0;
-    if (current?.kind === 'sleep' && index === 1) {
-      sleepUntilMinutes = simulationClock.minutes + sleepDurationMinutes(simulationClock.minutes);
-    }
-    if (current?.kind === 'sleep' && index > previous && manifest.sleep[index].blend > 0) {
-      const next = sleepActions[index].reset().play();
-      sleepActions[previous].crossFadeTo(next, manifest.sleep[index].blend, false);
+    if (current?.kind === 'sleep') {
+      if (index === 1) sleepUntilMinutes = simulationClock.minutes + sleepDurationMinutes(simulationClock.minutes);
+      const spec = index === 0 ? enter : index === 1 ? pickSimsVariant(sleepVariants) : exit;
+      playSleep(spec, index === 0 ? 0 : spec.blend);
       return;
     }
     const idle = mixer.clipAction(clip('idle_standing'));
@@ -278,8 +288,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       return;
     }
     mixer.stopAllAction();
-    const action = current?.kind === 'sleep' ? sleepActions[index] : cupActions[index];
-    action?.reset().play();
+    cupActions[index].reset().play();
     mixer.update(0);
   };
 
@@ -322,15 +331,19 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     cup.userData.held = held;
   };
 
-  const applySleepRoot = (state: SleepStage, time: number) => {
+  const applySleepRoot = () => {
     const targets = new Map<number, Target>();
-    for (const contact of state.rootContacts) {
-      const frame = contact.namespace === 'bed' ? bedFrame : standingFrame;
-      const target = sampleContactTarget({ ...contact, actor: 'x' }, frame, time / state.tickDuration, 1);
-      if (target) mergeContactTarget(targets, contact.chain, target);
+    for (const spec of previousSleep ? [previousSleep, sleepSpec] : [sleepSpec]) {
+      const action = sleepActions.get(spec)!;
+      for (const contact of spec.rootContacts) {
+        const frame = contact.namespace === 'bed' ? bedFrame : standingFrame;
+        const target = sampleContactTarget({ ...contact, actor: 'x' }, frame,
+          action.time / spec.tickDuration, action.getEffectiveWeight());
+        if (target) mergeContactTarget(targets, contact.chain, target);
+      }
     }
     const target = targets.get(4);
-    if (!target || !root.parent) throw new Error(`Racine de sommeil introuvable pour ${state.clip}`);
+    if (!target || !root.parent) throw new Error(`Racine de sommeil introuvable pour ${sleepSpec.clip}`);
     root.position.copy(root.parent.worldToLocal(target.position));
     root.quaternion.copy(root.parent.getWorldQuaternion(new Quaternion()).invert().multiply(target.rotation));
     root.updateWorldMatrix(false, true);
@@ -357,37 +370,29 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     if (!current) return null;
     time += delta;
     if (current.kind === 'sleep') {
-      const action = sleepActions[stage];
-      const spec = manifest.sleep[stage];
-      const duration = action.getClip().duration;
       if (stage === 1) {
         const reachedWakeTime = sleepUntilMinutes !== null && simulationClock.minutes >= sleepUntilMinutes;
         if (wakeEarly || reachedWakeTime) {
           if (wakeEarly && !reachedWakeTime) sleepWokenEarly = true;
           setStage(2);
-          mixer.update(0);
-          applySleepRoot(manifest.sleep[2], 0);
-          return { status: SLEEP_STATUSES[2], animation: manifest.sleep[2].clip };
+          applySleepRoot();
+          return { status: SLEEP_STATUSES[2], animation: sleepSpec.clip };
         }
-        mixer.update(delta);
-        applySleepRoot(spec, duration > 0 ? time % duration : 0);
-        return {
-          status: SLEEP_STATUSES[1],
-          animation: spec.clip,
-          reason: sleepUntilMinutes !== null ? `Jusqu’à ${lifeClock(sleepUntilMinutes).time}` : undefined,
-        };
       }
-      mixer.update(Math.max(0, delta - Math.max(0, time - duration)));
-      applySleepRoot(spec, Math.min(time, duration));
+      const duration = sleepActions.get(sleepSpec)!.getClip().duration;
+      mixer.update(Math.min(delta, Math.max(0, duration - (time - delta))));
       if (time >= duration) {
         if (stage === 2) { stop(false); return null; }
-        setStage(stage + 1);
-        mixer.update(0);
-        applySleepRoot(manifest.sleep[stage], 0);
+        if (stage === 0) setStage(1);
+        else {
+          const next = pickSimsVariant(sleepVariants, sleepSpec);
+          playSleep(next, next.blend);
+        }
       }
+      applySleepRoot();
       return {
         status: SLEEP_STATUSES[stage],
-        animation: manifest.sleep[stage].clip,
+        animation: sleepSpec.clip,
         reason: stage === 1 && sleepUntilMinutes !== null ? `Jusqu’à ${lifeClock(sleepUntilMinutes).time}` : undefined,
       };
     }

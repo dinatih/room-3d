@@ -8,6 +8,7 @@ import { CHAIR_SEAT_HEIGHT } from '../simsDining';
 import { GARDEN_SOFA_SEAT_Y } from '../furniturePositions';
 import { UTAKER_FOOT_TARGETS } from '../items/utakerBedRig';
 import { positionState } from '../positionState';
+import { roofHeightAt } from '../building/roofData';
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import { SIMS_SALON_SEAT } from './simsSalonSeat';
 
@@ -16,11 +17,28 @@ export const EAST_SOFA = 'sofa-garden-east';
 export { GARDEN_SOFA_SEAT_Y };
 export const SIMS_SEAT_IDLE = 'a2o_seated_posture_female_x';
 const BED_IDS = ['bed-west', 'bed-east', 'bed-double'];
+export const GARDEN_SOFAS = [WEST_SOFA, EAST_SOFA];
 const REST_SECONDS = 12;
 
 export const bedSeatObjects = () => positionState['bed-double']?.idx === 1 ? ['bed-double'] : ['bed-west', 'bed-east'];
 const isBench = (object: string) => object === WEST_SOFA || object === EAST_SOFA || object === SIMS_SALON_SEAT || BED_IDS.includes(object);
 export const isRestSeat = (step: AgentInstruction) => step.type === 'USE_OBJECT' && isBench(step.smartObjectId ?? '') && !!step.slotId?.startsWith('seat-');
+
+export function isShelteredSeat(objectId?: string, slotId?: string) {
+  const slot = objectId && getSmartObject(objectId)?.slots.find(slot => slot.slotId === slotId);
+  if (!slot || !slot.offset) return false;
+  const [x, y, z] = slot.offset;
+  return (slot.seatY ?? y) < roofHeightAt(x, z);
+}
+
+export function neighbouringSimsSeats(first: AgentInstruction, second: AgentInstruction) {
+  const object = first.smartObjectId;
+  if (!object || object !== second.smartObjectId || ![...GARDEN_SOFAS, ...BED_IDS].includes(object)) return false;
+  const slots = getSmartObject(object)?.slots.filter(slot => slot.slotId.startsWith('seat-')) ?? [];
+  const a = slots.findIndex(slot => slot.slotId === first.slotId);
+  const b = slots.findIndex(slot => slot.slotId === second.slotId);
+  return a >= 0 && b >= 0 && Math.abs(a - b) === 1;
+}
 
 function resolveSeatApproach(
   objectId: string,
@@ -64,13 +82,14 @@ export function applySeatOffset(rig: { position: { set: (x: number, y: number, z
   rig.position.set(offset.x * cos - offset.z * sin, 0, offset.x * sin + offset.z * cos);
 }
 
-export function restRoute(actor: StudioSimId, location?: 'beds' | 'westSofa' | 'indoors', from?: { x: number; z: number }): AgentInstruction[] {
+export function restRoute(actor: StudioSimId, location?: 'beds' | 'westSofa' | 'indoors', from?: { x: number; z: number },
+  sheltered = false): AgentInstruction[] {
   const beds = bedSeatObjects();
   const objects = location === 'beds' ? beds : location === 'westSofa' ? [WEST_SOFA] : location === 'indoors'
-    ? [...beds, SIMS_SALON_SEAT] : [WEST_SOFA, ...beds];
-  const seats = freeSimsSeats(actor, objects, from);
+    ? [...beds, SIMS_SALON_SEAT] : [...GARDEN_SOFAS, ...beds, ...(sheltered ? [SIMS_SALON_SEAT] : [])];
+  const seats = freeSimsSeats(actor, objects, from).filter(({ id, slot }) => !sheltered || isShelteredSeat(id, slot));
   const rank = ({ id, approach }: typeof seats[number]) => ({
-    preference: location === undefined && (id === WEST_SOFA) !== (SIM_PROFILES[actor].rest === 'sofa') ? 1 : 0,
+    preference: location === undefined && GARDEN_SOFAS.includes(id) !== (SIM_PROFILES[actor].rest === 'sofa') ? 1 : 0,
     distance: from ? Math.hypot(approach[0] - from.x, approach[2] - from.z) : 0,
   });
   const place = seats.sort((a, b) => {

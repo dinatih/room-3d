@@ -91,7 +91,7 @@ export function bindSimsCareRig(rig: Object3D, refresh?: () => void) {
 
 type CareRig = ReturnType<typeof bindSimsCareRig>;
 
-export function poseSimsCare(kind: SimsDuoKind, rigs: CareRig[], time: number) {
+export function poseSimsCare(kind: SimsDuoKind, rigs: CareRig[], time: number, reciprocal = false) {
   const weight = MathUtils.smoothstep(kind === 'danceTogether' ? time : Math.min(time, careDuration(kind) - time), 0, SECONDS.transition);
   if (kind === 'groupHug') {
     const touches = rigs.map((rig, index) => {
@@ -118,6 +118,17 @@ export function poseSimsCare(kind: SimsDuoKind, rigs: CareRig[], time: number) {
     const hands: (Vector3 | undefined)[] = [];
     hands[arm] = host.waist().lerp(guest.waist(), 0.65);
     host.reach(hands, weight);
+  } else if (kind === 'comfortHug') {
+    const touches = rigs.map((helper, index) => {
+      const receiver = rigs[1 - index];
+      const arm = helper.nearArm(receiver.waist());
+      const side = receiver.nearArm(helper.shoulder(arm));
+      const targets: (Vector3 | undefined)[] = [];
+      targets[arm] = receiver.shoulder(1 - side).lerp(receiver.shoulder(side), 0.3);
+      return targets;
+    });
+    if (reciprocal) rigs[0].reach(touches[0], weight);
+    rigs[1].reach(touches[1], weight);
   } else {
     const [receiver, helper] = rigs;
     const helperArm = helper.nearArm(receiver.shoulder(0));
@@ -127,7 +138,7 @@ export function poseSimsCare(kind: SimsDuoKind, rigs: CareRig[], time: number) {
     const stroke = (Math.sin(time * Math.PI) + 1) / 2;
     targets[helperArm] = kind === 'legMassage'
       ? receiver.leg(side, MathUtils.lerp(0.35, 0.85, stroke))
-      : receiver.shoulder(1 - side).lerp(receiver.shoulder(side), kind === 'comfortHug' ? 0.3 : 0.65 + stroke * 0.25);
+      : receiver.shoulder(1 - side).lerp(receiver.shoulder(side), 0.65 + stroke * 0.25);
     helper.reach(targets, weight);
   }
   rigs.forEach(rig => rig.refresh?.());

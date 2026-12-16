@@ -159,11 +159,16 @@ export function createSimsPostureDriver(params: {
     scenePose: { animation?: string; time: number | null; pose?: boolean; seated?: boolean; waitingAtSeat?: boolean } | undefined,
     interactionFrame: { action: AnimationAction; status: InteractionStatus; final: boolean } | undefined,
     sharedActions: ReadonlyMap<string, AnimationAction>,
+    seatedHug = false,
   ) => {
     const held = scenePose?.time === null;
     const entry = animation === clips.entryId;
     const exit = animation === clips.exitId;
     const rest = !scenePose && posture !== 'toilet' && animation === SIMS_SEAT_IDLE && agent.getStatus() === 'INTERACTING';
+    if (seatedHug && !entry && !exit) {
+      seatedIdle.suspend();
+      return { action: actions.seated, entry, exit, held };
+    }
     const ambientAction = seatedIdle.sample(rest ? agent.interactionSecondsRemaining : scenePose?.waitingAtSeat ? Infinity : undefined);
     const action = entry
       ? (posture === 'toilet' ? actions.toiletSit : posture === 'sofa' ? actions.loungeSit : actions.sit)
@@ -211,6 +216,7 @@ export function createSimsPostureDriver(params: {
       z: bathing ? bathPosition.z : state.z + (state.seatOffset?.z ?? 0),
       yaw,
       anim: clip,
+      animTime: action.time,
     };
     return { sitting, seatedWeight };
   };

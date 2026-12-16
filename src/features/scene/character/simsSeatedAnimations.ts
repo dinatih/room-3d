@@ -1,4 +1,5 @@
 import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer, type Object3D } from 'three';
+import { SIMS_SEATED_DRINKS } from './simsSeatedDrinks';
 
 export const SIMS_SEATED_IDLE_LABELS = {
   a2o_idle_seated_x: 'Attente assise — Rester tranquille',
@@ -20,10 +21,12 @@ export const SIMS_SEATED_PHONE_LABELS = {
   [PHONE_OFF]: 'Téléphone — Ranger le portable',
 };
 const PHONE_CHANCE = 0.25;
+const DRINK_CHANCE = 0.25;
 // The selected Sims 4 phone clips all attach the cellphone to this bone.
 export const SIMS_PHONE_GRIP = 'b__R_Stigmata';
 
-export const SIMS_SEATED_CLIPS = [...Object.keys(SIMS_SEATED_IDLE_LABELS), ...Object.keys(SIMS_SEATED_PHONE_LABELS)];
+export const SIMS_SEATED_CLIPS = [...Object.keys(SIMS_SEATED_IDLE_LABELS), ...Object.keys(SIMS_SEATED_PHONE_LABELS),
+  ...SIMS_SEATED_DRINKS.flatMap(drink => drink.clips)];
 
 export const SIMS_CHAT_CLIP_LABELS = {
   tableTalk: {
@@ -58,44 +61,59 @@ export function createSeatedIdlePlayback(
     return action;
   };
   const idles = Object.keys(SIMS_SEATED_IDLE_LABELS).map(makeAction);
-  const on = makeAction(PHONE_ON);
-  const off = makeAction(PHONE_OFF);
-  const uses = Object.keys(PHONE_USES).map(makeAction);
-  const transitionDuration = on.getClip().duration + off.getClip().duration;
+  const on = makeAction(PHONE_ON), off = makeAction(PHONE_OFF);
+  const phones = Object.keys(PHONE_USES).map(name => [on, makeAction(name), off]);
+  const drinks = SIMS_SEATED_DRINKS.map(drink => drink.clips.map(makeAction));
+  const fits = (options: AnimationAction[][], remaining: number) => options.filter(sequence =>
+    sequence.reduce((seconds, item) => seconds + item.getClip().duration, 0) <= remaining);
   let action: AnimationAction | undefined;
   let lastIdle: AnimationAction | undefined;
-  let lastUse: AnimationAction | undefined;
-  let phoneUse: AnimationAction | undefined;
-  let consideredPhone = false;
+  let lastPhone: AnimationAction[] | undefined;
+  let lastDrink: AnimationAction[] | undefined;
+  let sequence: AnimationAction[] | undefined;
+  let phase = 0;
+  let considered = false;
 
   const nextIdle = () => lastIdle = pickSimsVariant(idles, lastIdle);
-  const stop = () => {
+  const suspend = () => {
     if (phone.parent === grip) phone.removeFromParent();
     action = undefined;
-    phoneUse = undefined;
-    consideredPhone = false;
+    sequence = undefined;
+  };
+  const stop = () => {
+    suspend();
+    considered = false;
   };
 
   return {
     stop,
+    suspend,
     sample(secondsRemaining: number | undefined) {
       if (secondsRemaining === undefined) { stop(); return; }
       if (!action) return action = nextIdle();
       if (action.time < action.getClip().duration) return action;
-      if (action === on) return action = phoneUse!;
-      if (action === phoneUse) return action = off;
-      if (action === off) {
+      if (sequence) {
+        phase++;
+        if (phase < sequence.length) return action = sequence[phase];
         phone.removeFromParent();
-        phoneUse = undefined;
+        sequence = undefined;
       }
-
-      if (!consideredPhone) {
-        consideredPhone = true;
-        const eligible = uses.filter(use => transitionDuration + use.getClip().duration <= secondsRemaining);
-        if (eligible.length && Math.random() < PHONE_CHANCE) {
-          phoneUse = lastUse = pickSimsVariant(eligible, lastUse);
-          grip.add(phone);
-          return action = on;
+      if (!considered) {
+        considered = true;
+        const roll = Math.random();
+        if (roll < PHONE_CHANCE) {
+          const eligible = fits(phones, secondsRemaining);
+          if (eligible.length) {
+            sequence = lastPhone = pickSimsVariant(eligible, lastPhone);
+            grip.add(phone);
+          }
+        } else if (roll < PHONE_CHANCE + DRINK_CHANCE) {
+          const eligible = fits(drinks, secondsRemaining);
+          if (eligible.length) sequence = lastDrink = pickSimsVariant(eligible, lastDrink);
+        }
+        if (sequence) {
+          phase = 0;
+          return action = sequence[phase];
         }
       }
       return action = nextIdle();

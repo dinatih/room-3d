@@ -31,7 +31,7 @@ import { createInteractionPlayback, INTERACTION_CLIPS, interactionResource, inte
 import { SimsInteractionProps } from './SimsInteractionProps';
 import { GroundPoint } from './GroundPoint';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
-import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
+import { applySleepOutcome, createDomesticPlayer, domesticClipNames, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
 import { sleepRestRecovery } from '../simulationTime';
 import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
@@ -121,7 +121,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   const exerciseAssets = useGLTF(Object.values(SIMS_EXERCISE_CLIP).map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
-  const domesticAssets = useGLTF([...domesticData.cup.clips, ...domesticData.sleep.map(stage => stage.clip)].map(getSims4CacheAurigUrl));
+  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getSims4CacheAurigUrl));
   const controls = useRef(furnitureContacts);
   controls.current = furnitureContacts;
   const markers = useRef<Group>(null!);
@@ -291,6 +291,21 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     };
 
     let clearingKitchen = false;
+    const unregisterHugs = duoScenes.spontaneous.register(id, {
+      agent: controller,
+      available(seated) {
+        const request = commands.head(id);
+        const conversation = seated && request?.phase === 'running' && request.id === duo.scene?.request?.id;
+        return enabled && !checkpoint.reviewing && !checkpoint.isHeld(id)
+          && !(cameraState.animalTarget === id && controls.current.paused)
+          && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen
+          && needs.toilet < URGENT_TOILET_NEED && !duoScenes.hasIncomingRequest(id, seated ? duo.scene?.request?.id : undefined)
+          && (!duoScenes.current?.places.has(id) || seated)
+          && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
+      },
+      seat: () => controller.getStatus() === 'INTERACTING'
+        ? duoScenes.spontaneousSeat(id, controller.currentInstruction, controller.interactionSecondsRemaining) : undefined,
+    });
     let clearanceFailed = false;
     const clearKitchen = () => {
       if (clearanceFailed) return false;
@@ -473,7 +488,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       }
       if (!request && elapsed >= socialRetryAt && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
       if (!request && needs.rest >= SIM_PROFILES[id].restAt) {
-        const rest = restRoute(id, sheltered ? 'indoors' : undefined, controller.state);
+        const rest = restRoute(id, undefined, controller.state, sheltered);
         if (rest.length) { configure(rest); return; }
       }
       const urgentTask = urgentActivity();
@@ -551,7 +566,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         active = idle.reset().play();
         mixer.update(0);
       }
-      if (controller.hasResolvedSpawn && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
+      if (controller.hasResolvedSpawn && !controller.passingHug && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
         try { choose(); }
         catch (error) {
           if (error instanceof NavigationPending) { activity = { status: 'waiting', reason: error.job.description }; return; }
@@ -565,11 +580,13 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       if (!controller.hasResolvedSpawn) { activity = simsActivity('loading', controller); return; }
       const distance = Math.hypot(x - state.x, z - state.z);
       const sceneFrame = duo.frame(state.animation, controller.getStatus() === 'INTERACTING');
+      const standingHug = duoScenes.spontaneous.standingFrame(id);
+      const seatedHug = controller.getStatus() === 'INTERACTING' && duoScenes.spontaneous.seated?.pair.includes(id);
       const held = sceneFrame?.time === null;
       if (sceneFrame && !held) intermission.duringConversation();
       const frame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn);
       const { action, entry, exit } = postures.resolveAction(
-        state.animation, state.animation === WALK && distance > 0, sceneFrame, frame, sharedActions,
+        state.animation, state.animation === WALK && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHug,
       );
       if (active !== action) {
         active = transitionPostureAction(active, action, 0.15, postureActions, idle, walk);
@@ -579,15 +596,16 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         activeCycle = state.animationCycle ?? 0;
       }
       walk.setEffectiveTimeScale(walkTimeScale(distance, delta, speed));
-      const syncTime = sceneFrame?.pose ? undefined : sceneFrame?.time;
+      const syncTime = standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (sceneFrame && syncTime != null) action.time = sceneFrame.clipTime(action.getClip().duration);
+      if (syncTime != null) action.time = sceneFrame
+        ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (frame) interactions.updateAppliance(action);
       const clip = action.getClip().name;
       const duration = action.getClip().duration;
       const finished = (!frame || frame.final) && action.time >= duration;
-      if (sceneFrame && !held && finished) sceneFrame.played();
+      if (sceneFrame && !held && !seatedHug && finished) sceneFrame.played();
       if (frame || entry || exit || sceneFrame) {
         controller.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), sceneFrame?.complete ?? finished);
       }
@@ -617,7 +635,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         moods.set(id, 'relaxed');
       }
       rested = finishedRest;
-      const status = frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(duo.scene!.kind)
+      const status = seatedHug ? 'comfortHug' : standingHug?.time != null ? 'hugging'
+        : frame?.status ?? (entry ? 'sitting-down' : exit ? 'standing-up' : sceneFrame && !held ? careStatus(duo.scene!.kind)
         : sitting || held && sceneFrame?.seated ? 'seated'
         : distance > 0 ? 'walking' : controller.getStatus() === 'BLOCKED' ? 'blocked'
           : 'waiting');
@@ -666,6 +685,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       furnitureQueue.cancel(id);
       furnitureQueue.release(id);
       unregisterCare();
+      unregisterHugs();
       unregister();
       releaseSimsMeal(id, meal, household);
       resetToiletSchedule(id);

@@ -17,7 +17,7 @@ import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, tran
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
-import { createDomesticPlayer, DOMESTIC_MANIFEST, resolveBedSleepSurfaceName, type DomesticManifest } from '@features/scene/character/simsaDomestic';
+import { createDomesticPlayer, domesticClipNames, DOMESTIC_MANIFEST, resolveBedSleepSurfaceName, type DomesticManifest } from '@features/scene/character/simsaDomestic';
 import { applySeatOffset, resolveSeatBones } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
 import { findCharacter } from '@features/scene/characterConfig';
@@ -126,7 +126,7 @@ export function SmartObjectPreviewActor({
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
-  const domesticAssets = useGLTF([...domesticData.cup.clips, ...domesticData.sleep.map(stage => stage.clip)].map(getSims4CacheAurigUrl));
+  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getSims4CacheAurigUrl));
 
   const bodyRef = useRef<Group>(null!);
   const poseRef = useRef<InteractionPose | undefined>(undefined);

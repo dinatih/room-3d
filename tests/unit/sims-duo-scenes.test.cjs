@@ -10,7 +10,7 @@ const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4Ho
 const { CARE_POSE, careDuration, completeSimsScene, SIMS_EXERCISE_CLIP } = require('../../src/features/scene/character/simsCare.ts');
 const { createSimsMoods } = require('../../src/features/scene/character/simsMoods.ts');
 
-const ids = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'];
+const ids = ['simsa', 'dinatih', 'marissa-sim', 'sims-mannequin'];
 it('lit les rôles et les trois phases d’un apéro sur une horloge commune', () => {
   const { transition, loop } = APERITIF_SEQUENCE;
   assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, 0, 'host').animation, SIMS4_HOUSEHOLD.tableTalk[0]);
@@ -21,7 +21,7 @@ it('lit les rôles et les trois phases d’un apéro sur une horloge commune', (
   assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, transition.seconds + loop.seconds, 'guest').loop, false);
   assert.equal(studioSequenceDuration(APERITIF_SEQUENCE), transition.seconds + loop.seconds + APERITIF_SEQUENCE.exit.seconds);
 });
-function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter, onSocial) {
+function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter, onSocial, covered = () => true) {
   const seats = new Map();
   const house = createSimsHousehold(() => {});
   const relationships = createSimsRelationships(onRelations);
@@ -51,9 +51,13 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     },
     './simsSeating': {
       bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
+      GARDEN_SOFAS: ['sofa-garden-west', 'sofa-garden-east'],
+      isShelteredSeat: id => id.startsWith('bed') || id.startsWith('sofa') && covered(id),
+      isRestSeat: step => step.slotId?.startsWith('seat-'),
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
         Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))),
     },
+    './simsSpontaneousHugs': { createSimsSpontaneousHugs: () => ({ tick() {} }) },
     './simsStudioAsm': require('../../src/features/scene/character/simsStudioAsm.ts'),
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
     './simsCare': require('../../src/features/scene/character/simsCare.ts'),
@@ -61,7 +65,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     './simsSalonSeat': { SALON_SEAT_DIAMETER: 36, SALON_SEAT_POSITION: [150, 0, 270], SIMS_SALON_SEAT: 'sims-salon-seat' },
     './simsaLife': {
       preferredSimsTables: actor => [profiles.SIM_PROFILES[actor].table, ...dining.SIMS_TABLE_IDS.filter(table => table !== profiles.SIM_PROFILES[actor].table)],
-      preferredTableSeat: actor => actor === 'simsa' || actor === 'sims-native' ? 'south' : 'north',
+      preferredTableSeat: actor => actor === 'simsa' || actor === 'marissa-sim' ? 'south' : 'north',
       tableRoute: (_actor, activity, seat, table) => [{ animation: activity, slotId: seat, smartObjectId: table, type: 'USE_OBJECT' }],
       startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
@@ -168,7 +172,7 @@ it('réserve deux assises voisines et applique le réconfort seulement à la fin
     if (success) completeSimsScene(id === host, scene.kind, id, { company: 0.4 }, moods);
   }));
   actors.forEach(actor => assert(actor.boundary()));
-  assert.deepEqual([...seats.keys()], ['bed-west:seat-0', 'bed-west:seat-1']);
+  assert.deepEqual([...seats.keys()], ['sofa-garden-east:seat-0', 'sofa-garden-east:seat-1']);
   const frames = () => actors.map(actor => actor.frame(CARE_POSE, true));
   assert(frames().every(frame => frame.seated && frame.pose));
   scenes.tick(1);
@@ -247,7 +251,7 @@ it('joue l’exercice en solo et distingue détente des épaules et récupérati
 
 it('déplace une discussion du jardin aux assises intérieures quand il pleut', () => {
   let rain = false;
-  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, () => rain);
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, () => rain, undefined, () => false);
   const members = ids.slice(0, 3);
   const request = { id: 1, command: 'groupTable', guests: members.slice(1), phase: 'waiting' };
   const routes = new Map(), settled = [];
@@ -286,7 +290,7 @@ it('attend que la table soit libérée par un convive en route', () => {
   let reserved = true;
   const { scenes } = fixture(() => reserved);
   scenes.register('simsa', () => true, () => ({}), () => undefined);
-  scenes.register('lara-sim', () => true, () => ({}), () => undefined);
+  scenes.register('dinatih', () => true, () => ({}), () => undefined);
   assert.equal(scenes.invite('simsa', 'table', {}), false);
   reserved = false;
   assert.equal(scenes.invite('simsa', 'table', {}), true);
@@ -295,7 +299,7 @@ it('attend que la table soit libérée par un convive en route', () => {
 it('réserve quatre places, attend le dernier invité et crédite les six relations', () => {
   let observed;
   const { scenes, bindSimsDuoActor, seats } = fixture(undefined, state => { observed = state; });
-  const request = { id: 1, command: 'groupTable', phase: 'waiting' };
+  const request = { id: 1, command: 'groupTable', phase: 'waiting', guests: ids.slice(1) };
   for (const id of ids) scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined);
   assert(scenes.invite('simsa', 'groupTable', {}, request));
   assert.equal(seats.size, 4);
@@ -356,12 +360,12 @@ it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim',
   ids.forEach((id, index) => scenes.register(id, () => true, () => ({}), () => undefined, () => index === 3 ? 0.1 : 0.65));
   assert.equal(scenes.startMeal('simsa', 'betweenMeals'), undefined);
   const cold = scenes.startMeal('simsa', 'mealtime');
-  assert.deepEqual(cold.guests, ['sims-native', 'lara-sim']);
+  assert.deepEqual(cold.guests, ['dinatih', 'marissa-sim']);
   assert.equal(cold.menu, 'cold');
-  assert.equal(scenes.startMeal('lara-sim', 'mealtime'), undefined);
+  assert.equal(scenes.startMeal('dinatih', 'mealtime'), undefined);
   scenes.releaseCook('simsa');
-  assert.equal(scenes.startMeal('lara-sim', 'mealtime').menu, 'hot');
-  scenes.releaseCook('lara-sim');
+  assert.equal(scenes.startMeal('dinatih', 'mealtime').menu, 'hot');
+  scenes.releaseCook('dinatih');
   assert.equal(scenes.startMeal('simsa', 'breakfast').menu, 'breakfast');
   scenes.releaseCook('simsa');
   scenes.register('simsa', () => true, () => ({}), () => undefined, () => 0.9);
@@ -496,7 +500,7 @@ it('fait discuter les convives assis avant de commencer le repas ensemble', () =
 
 it('répartit trois participants entre les deux lits et forme une paire face à face', () => {
   const { scenes, seats } = fixture();
-  const request = { id: 1, command: 'groupTable', phase: 'waiting', guests: ['lara-sim', 'sims-mannequin'], venue: 'beds' };
+  const request = { id: 1, command: 'groupTable', phase: 'waiting', guests: ['dinatih', 'sims-mannequin'], venue: 'beds' };
   ids.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
   assert(scenes.invite('simsa', 'groupTable', {}, request));
   assert.deepEqual([...scenes.current.places.keys()], ['simsa', ...request.guests]);
@@ -506,17 +510,66 @@ it('répartit trois participants entre les deux lits et forme une paire face à 
 
 it('répartit quatre Sims sur les deux canapés du jardin', () => {
   const { scenes, seats } = fixture();
-  const request = { id: 1, command: 'groupTable', phase: 'waiting', venue: 'sofas' };
+  const request = { id: 1, command: 'groupTable', phase: 'waiting', venue: 'sofas', guests: ids.slice(1) };
   ids.forEach(id => scenes.register(id, () => true, () => ({}), () => id === 'simsa' ? request : undefined));
   assert(scenes.invite('simsa', 'groupTable', {}, request));
   assert.equal(seats.size, 4);
   assert.deepEqual(new Set([...seats.keys()].map(slot => slot.split(':')[0])), new Set(['sofa-garden-west', 'sofa-garden-east']));
 });
 
+it('garde une conversation abritée sur ses deux canapés quand le temps change', () => {
+  let weather = 'clear';
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined, () => weather !== 'clear');
+  const [host, ...guests] = ['simsa', 'dinatih', 'marissa-sim', 'sims-mannequin'];
+  const request = { id: 1, command: 'groupTable', phase: 'running', venue: 'sofas', guests };
+  [host, ...guests].forEach(id => scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined));
+  assert(scenes.invite(host, request.command, {}, request));
+  const actors = [host, ...guests].map(id => bindSimsDuoActor(id, scenes, () => {}, () => false, () => {}));
+  actors.forEach((actor, index) => {
+    assert(actor.boundary());
+    actor.frame(index === 0 ? 'tableTalk' : 'tableListen', true);
+  });
+  const original = [...seats.entries()];
+  for (const change of ['rain', 'snow']) {
+    weather = change;
+    scenes.tick(1);
+    assert.equal(scenes.current.group.venue, 'sofas');
+    assert.deepEqual([...seats.entries()], original);
+    assert([...scenes.current.places.values()].every(place => !place.replacement));
+  }
+});
+
+for (const weather of ['rain', 'snow']) it(`replie une conversation exposée par temps de ${weather}`, () => {
+  let currentWeather = 'clear';
+  for (const destination of ['sofas', 'beds']) {
+    const [host, guest] = ['simsa', 'dinatih'];
+    const { scenes, bindSimsDuoActor, seats } = fixture(undefined, undefined,
+      () => currentWeather !== 'clear', undefined, () => destination === 'sofas');
+    const request = { id: 1, command: 'table', phase: 'running', table: 'sims-table-west', partner: guest };
+    [host, guest].forEach(id => scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined));
+    currentWeather = 'clear';
+    assert(scenes.invite(host, 'table', {}, request));
+    const routes = new Map();
+    const actors = [host, guest].map(id => bindSimsDuoActor(id, scenes, route => routes.set(id, route), () => false, () => {}));
+    const frame = index => actors[index].frame(index === 0 ? 'tableTalk' : 'tableListen', true);
+    actors.forEach((actor, index) => { assert(actor.boundary()); frame(index); });
+    assert.equal(scenes.current.venue, 'tables');
+    currentWeather = weather;
+    scenes.tick(1);
+    assert.equal(scenes.current.venue, destination);
+    actors.forEach((actor, index) => { assert(frame(index).complete); assert(actor.boundary()); frame(index); });
+    assert.equal(seats.size, 2);
+    assert([...routes.values()].every(([step]) => step.smartObjectId.startsWith(destination === 'beds' ? 'bed-' : 'sofa-')));
+    scenes.tick(1);
+    assert.equal(scenes.current.time, 0);
+    assert(actors.every((_, index) => !frame(index).complete));
+  }
+});
+
 it('inscrit le désaccord et la réconciliation seulement après une discussion terminée', () => {
   const members = ids.slice(0, 2);
   let observed, request;
-  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, state => { observed = state; }, () => true);
+  const { scenes, bindSimsDuoActor, seats } = fixture(undefined, state => { observed = state; }, () => true, undefined, () => false);
   members.forEach(id => scenes.register(id, () => true, () => ({}), () => id === members[0] ? request : undefined));
   const routes = new Map();
   const actors = members.map(id => bindSimsDuoActor(id, scenes, route => routes.set(id, route), () => false, () => {}));
@@ -539,22 +592,22 @@ it('inscrit le désaccord et la réconciliation seulement après une discussion 
   play('disagreement', false);
   assert.equal(observed, undefined);
   play('disagreement', true);
-  assert.equal(observed['lara-sim:simsa'].disagreement, true);
+  assert.equal(observed['dinatih:simsa'].disagreement, true);
   play('reconciliation', false);
-  assert.equal(observed['lara-sim:simsa'].disagreement, true);
+  assert.equal(observed['dinatih:simsa'].disagreement, true);
   play('reconciliation', true);
-  assert.equal(observed['lara-sim:simsa'].disagreement, false);
-  assert.deepEqual(observed['lara-sim:simsa'].memories.map(memory => memory.kind), ['reconciliation', 'disagreement']);
+  assert.equal(observed['dinatih:simsa'].disagreement, false);
+  assert.deepEqual(observed['dinatih:simsa'].memories.map(memory => memory.kind), ['reconciliation', 'disagreement']);
 });
 
 it('privilégie une affinité durable et alterne après une rencontre récente', () => {
   const relations = createSimsRelationships(() => {});
-  const rank = () => relations.rank('simsa', ['lara-sim', 'sims-native'], 'lara-sim')[0];
-  assert.equal(rank(), 'lara-sim');
-  relations.met(['simsa', 'lara-sim'], 1);
-  assert.equal(rank(), 'sims-native');
-  relations.met(['simsa', 'lara-sim'], 2);
-  assert.equal(rank(), 'lara-sim');
+  const rank = () => relations.rank('simsa', ['dinatih', 'marissa-sim'], 'dinatih')[0];
+  assert.equal(rank(), 'dinatih');
+  relations.met(['simsa', 'dinatih'], 1);
+  assert.equal(rank(), 'marissa-sim');
+  relations.met(['simsa', 'dinatih'], 2);
+  assert.equal(rank(), 'dinatih');
 });
 
 it('assigne deux places et attend les deux acteurs pour les six paires dans les deux sens', () => {
@@ -596,16 +649,16 @@ it('assigne deux places et attend les deux acteurs pour les six paires dans les 
 
 it('donne la priorité au plus ancien duo quand deux demandes ont un participant commun', () => {
   const { scenes } = fixture();
-  const older = { id: 1, command: 'mealTogether', phase: 'waiting', partner: 'sims-native' };
+  const older = { id: 1, command: 'mealTogether', phase: 'waiting', partner: 'marissa-sim' };
   const newer = { id: 2, command: 'hug', phase: 'waiting', partner: 'simsa' };
   scenes.register('simsa', () => true, () => ({}), () => older);
-  scenes.register('sims-native', () => true, () => ({}), () => newer);
+  scenes.register('marissa-sim', () => true, () => ({}), () => newer);
   assert(scenes.hasPriority('simsa', older));
-  assert.equal(scenes.hasPriority('sims-native', newer), false);
-  assert(scenes.hasIncomingRequest('sims-native'));
+  assert.equal(scenes.hasPriority('marissa-sim', newer), false);
+  assert(scenes.hasIncomingRequest('marissa-sim'));
   older.phase = 'cancelled';
-  assert(scenes.hasPriority('sims-native', newer));
-  assert.equal(scenes.hasIncomingRequest('sims-native'), false);
+  assert(scenes.hasPriority('marissa-sim', newer));
+  assert.equal(scenes.hasIncomingRequest('marissa-sim'), false);
 });
 
 it('interrompt une conversation à la table choisie et reprend au même moment', () => {
@@ -646,7 +699,7 @@ it('attend un convive et une table libres avant le départ d’un dîner planifi
   scenes.register(host, () => true, () => ({}), () => undefined, () => 0.6, () => true);
   scenes.register(guest, () => true, () => ({}), () => undefined, () => 0.6, () => available);
   const wait = () => scenes.waitForDuo(host, 'mealTogether', [guest], undefined, true);
-  assert.match(wait(), /Lara Sim termine son activité/);
+  assert.match(wait(), /Dinatih termine son activité/);
   available = true;
   assert.match(wait(), /Attend des places libres à table/);
   tableReserved = false;
