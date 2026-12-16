@@ -1,8 +1,15 @@
 """Index the locally downloaded dance mods (hip-hop, pop/R&B, salsa, bachata, tango, club, etc.)."""
+from collections import deque
 import json
+import math
 import struct
 
-from import_romance import CACHE, RAW_CLIPS, ROOT, actor, scan
+from import_romance import (
+    CACHE, RAW_CLIPS, ROOT, actor, center_pose_pair, resolve_jig_slots,
+    roles_from_interaction, scan, scan_pack_resources, variants,
+)
+from sims4_formats import discover_sims4_dir
+from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup
 
 SOURCES = ROOT / "sources_backup/dance"
 
@@ -48,50 +55,132 @@ def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None):
         ))
 
 
-def add_duo_pack(scenes, filename, creator, default_style, suffixes=("_x", "_y")):
-    clips, _ = scan(filename, SOURCES)
-    by_base = {}
-    s0, s1 = suffixes
-    for name, raw in clips.items():
-        if name.startswith("c2o_") or name.startswith("c_") or clip_ticks(raw) <= 2:
-            continue
-        if name.endswith(s0):
-            by_base.setdefault(name[:-len(s0)], {})["a"] = (name, raw)
-        elif name.endswith(s1):
-            by_base.setdefault(name[:-len(s1)], {})["b"] = (name, raw)
+def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache):
+    clips, asms, anim_elements, interactions, social_groups, objds, rigs = scan_pack_resources(filename, SOURCES)
+    known = set(clips.keys())
 
-    for base in sorted(by_base):
-        pair = by_base[base]
-        if "a" not in pair or "b" not in pair:
+    def jig_resolver(jig_id):
+        return resolve_jig_slots(jig_id, objds, rigs, game_assets, game_handles, game, jig_cache)
+
+    anim_to_ints = {}
+    for root in interactions.values():
+        for tag in root.iter("T"):
+            if tag.attrib.get("n") == "factory" and tag.text:
+                try:
+                    anim_to_ints.setdefault(int(tag.text.strip()), []).append(root)
+                except ValueError:
+                    pass
+
+    key_to_bindings = {}
+    state_to_bindings = {}
+    for aid, root in anim_elements.items():
+        asm_el = root.find("./T[@n='asm_key']")
+        asm_iid = int(asm_el.text.strip().split(":")[-1], 16) if asm_el is not None and asm_el.text else None
+        actor_name = (root.find("./T[@n='actor_name']").text or "x").strip() if root.find("./T[@n='actor_name']") is not None else "x"
+        target_name = (root.find("./T[@n='target_name']").text or "y").strip() if root.find("./T[@n='target_name']") is not None else "y"
+        if actor_name not in ("x", "y") or target_name not in ("x", "y") or actor_name == target_name:
             continue
-        lower = base.lower()
-        if "bachata" in lower:
-            style = "Bachata"
-        elif "salsa" in lower:
-            style = "Salsa"
-        else:
-            style = default_style
-        clean_name = base.replace("a2a_mercuryfoam_", "").replace("a2a_", "").replace("_", " ").title()
-        scene_id = f"dance-{base.lower()}"
-        na, ra = pair["a"]
-        nb, rb = pair["b"]
-        ta = actor(na, ra, scene_id, 0)
-        tb = actor(nb, rb, scene_id, 1)
-        scenes.append(dict(
-            id=scene_id,
-            label=f"{creator} · {clean_name}",
-            sourcePackage=filename,
-            duration=max(ta["duration"], tb["duration"]),
-            actors=[ta, tb],
-            locations=[style],
-            objectClip=None,
-            props=[],
-        ))
+        for it in anim_to_ints.get(aid, ()):
+            pose_by_role, source = roles_from_interaction(it, actor_name, target_name, social_groups, jig_resolver)
+            if pose_by_role is None:
+                continue
+            for st in root.findall("./L[@n='begin_states']/T"):
+                if st.text:
+                    sn = st.text.strip()
+                    key_to_bindings.setdefault((asm_iid, sn), []).append((pose_by_role, source))
+                    state_to_bindings.setdefault(sn, []).append((pose_by_role, source))
+
+    state_resolved = {}
+    pair_resolved = {}
+    asm_resolved_sets = {}
+    for asm_iid, graph in asms:
+        adj = {}
+        for conn in graph.findall("Connection"):
+            src, dst = conn.get("from"), conn.get("to")
+            if src and dst and src not in ("entry", "exit") and dst not in ("entry", "exit"):
+                adj.setdefault(src, set()).add(dst)
+                adj.setdefault(dst, set()).add(src)
+
+        def resolve_via_graph(start_state):
+            queue = deque([start_state])
+            visited = {start_state}
+            while queue:
+                sn = queue.popleft()
+                hits = key_to_bindings.get((asm_iid, sn)) or state_to_bindings.get(sn)
+                if hits:
+                    return hits[0][0], hits[0][1]
+                for nb in sorted(adj.get(sn, ())):
+                    if nb not in visited:
+                        visited.add(nb)
+                        queue.append(nb)
+            return None, None
+
+        for state in graph.findall("State"):
+            sn = state.attrib["name"]
+            pairs = variants(state, known)
+            if not pairs:
+                continue
+            pose_by_role, _ = resolve_via_graph(sn)
+            if pose_by_role is not None:
+                state_resolved[(asm_iid, sn)] = pose_by_role
+                asm_resolved_sets.setdefault(asm_iid, []).append(pose_by_role)
+                for pair in pairs:
+                    pair_resolved.setdefault(pair, pose_by_role)
+                    pair_resolved.setdefault(pair[::-1], {"x": pose_by_role["y"], "y": pose_by_role["x"]})
+
+    default_jig_pose = {"x": ((0.0, 0.0, 0.45), math.pi), "y": ((0.0, 0.0, 0.0), 0.0)}
+    used = set()
+    for asm_iid, graph in asms:
+        asm_poses = asm_resolved_sets.get(asm_iid, ())
+        unique_asm_pose = asm_poses[0] if asm_poses and all(p == asm_poses[0] for p in asm_poses) else None
+        for state in graph.findall("State"):
+            sn = state.attrib["name"]
+            for pair in variants(state, known):
+                if pair in used:
+                    continue
+                nx, ny = pair
+                rx, ry = clips[nx], clips[ny]
+                if clip_ticks(rx) <= 2 and clip_ticks(ry) <= 2:
+                    continue
+                used.add(pair)
+                pose_by_role = (
+                    state_resolved.get((asm_iid, sn))
+                    or pair_resolved.get(pair)
+                    or unique_asm_pose
+                    or default_jig_pose
+                )
+                pose = center_pose_pair(pose_by_role)
+                lower = (sn + " " + nx).lower()
+                if "bachata" in lower:
+                    style = "Bachata"
+                elif "salsa" in lower:
+                    style = "Salsa"
+                elif "tango" in lower:
+                    style = "Tango"
+                else:
+                    style = default_style
+                scene_id = f"dance-{creator.lower()}-{sn.lower()}-{len(scenes) + 1}"
+                tx = actor(nx, rx, scene_id, 0, *pose["x"])
+                ty = actor(ny, ry, scene_id, 1, *pose["y"])
+                scenes.append(dict(
+                    id=scene_id,
+                    label=f"{creator} · {sn}",
+                    sourcePackage=filename,
+                    duration=max(tx["duration"], ty["duration"]),
+                    actors=[tx, ty],
+                    locations=[style],
+                    objectClip=None,
+                    props=[],
+                ))
 
 
 def main():
     RAW_CLIPS.mkdir(parents=True, exist_ok=True)
     CACHE.mkdir(parents=True, exist_ok=True)
+    game, _ = discover_sims4_dir()
+    game_handles = {}
+    game_assets = build_asset_lookup(game, (TYPE_OBJD, TYPE_RIG))
+    jig_cache = {}
     scenes = []
 
     solo_packs = (
@@ -114,9 +203,12 @@ def main():
     for filename, title, style, prefix_filter in solo_packs:
         add_solo_pack(scenes, filename, title, style, prefix_filter=prefix_filter)
 
-    add_duo_pack(scenes, "Mercuryfoam_ModRevivor_BallroomDanceMod_v2.6", "Mercuryfoam", "Ballroom", ("_x", "_y"))
-    add_duo_pack(scenes, "Mercuryfoam_Salsa_v1.5.3", "Mercuryfoam", "Salsa", ("_x", "_y"))
-    add_duo_pack(scenes, "[UTOPYA] Wave-n-Grind Mod a0.1", "Utopya", "Dancehall / Club", ("_F", "_M"))
+    for pkg, creator, default_style in (
+        ("Mercuryfoam_ModRevivor_BallroomDanceMod_v2.6", "Mercuryfoam", "Ballroom"),
+        ("Mercuryfoam_Salsa_v1.5.3", "Mercuryfoam", "Salsa"),
+        ("[UTOPYA] Wave-n-Grind Mod a0.1", "Utopya", "Dancehall / Club"),
+    ):
+        add_asm_duo_pack(scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache)
 
     target = CACHE / "dance.json"
     temporary = target.with_suffix(".tmp")
