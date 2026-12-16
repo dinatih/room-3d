@@ -1,3 +1,4 @@
+import { MOYO_YOGA_DEFINITIONS } from './moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from './sims4Manifest';
 
 export type AnimationCategory = 'combat' | 'dances' | 'emotes_gestures' | 'interactions' | 'locomotion' | 'poses_idles' | 'sports_fitness' | 'yoga';
@@ -46,4 +47,7 @@ export interface AnimationDefinition {
   cutFrom?: { id: string; segments: Array<[number, number]> };
 }
 
-export const ANIMATION_DEFINITIONS: AnimationDefinition[] = SIMS4_ANIMATION_DEFINITIONS;
+export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
+  ...SIMS4_ANIMATION_DEFINITIONS,
+  ...MOYO_YOGA_DEFINITIONS,
+];

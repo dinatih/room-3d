@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { resolveAnimationId } from '../animations/animationResolver';
+import { getAnimationDef, resolveAnimationId } from '../animations/animationResolver';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { isMakeHumanLaraId, type CharacterConfig } from '../characterConfig';
 import type { PreviewPlayback } from './characterTypes';
@@ -92,7 +92,8 @@ export async function loadSims4AurigClip(
     const embedded = (await loadSims4ReferenceClips(referenceGlbPath)).find((clip) => clip.name === clipName);
     if (embedded) return embedded;
   } catch { /* Fall through to on-demand .aurig.glb */ }
-  const url = resolveClipUrl(clipName);
+  const def = getAnimationDef(clipName);
+  const url = def?.path.endsWith('.aurig.glb') ? `/${def.path.replace(/^\//, '')}` : resolveClipUrl(clipName);
   const cached = onDemandClipCache.get(url);
   if (cached) return cached;
   const pending = loadAurigGlb(url).then((gltf) => {

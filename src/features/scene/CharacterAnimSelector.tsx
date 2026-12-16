@@ -22,6 +22,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   seating_sleep: 'bi-moon',
   social: 'bi-people',
   exercise: 'bi-music-note-beamed',
+  yoga: 'bi-flower1',
 };
 
 export const ANIM_CATEGORIES = APP_ANIMATION_CATEGORIES.map(cat => ({

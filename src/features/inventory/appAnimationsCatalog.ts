@@ -1,3 +1,4 @@
+import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
@@ -190,6 +191,7 @@ export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string
   { id: 'computer', label: 'Bureau & Ordinateur' },
   { id: 'social', label: 'Social & Duo' },
   { id: 'exercise', label: 'Exercice & Danse' },
+  { id: 'yoga', label: 'Yoga (MOYO Mocap)' },
 ];
 
 const CATEGORY_LABEL_MAP = Object.fromEntries(APP_ANIMATION_CATEGORIES.map(c => [c.id, c.label]));
@@ -228,6 +230,20 @@ function buildCatalog(): AppAnimationEntry[] {
       category,
       categoryLabel: CATEGORY_LABEL_MAP[category],
       usage: 'Foyer Sims 4 · Locomotion, attente, danse & salut',
+      duration: def.duration,
+    });
+  }
+
+  for (const def of MOYO_YOGA_DEFINITIONS) {
+    pushEntry({
+      id: def.id,
+      clipId: def.id,
+      aliases: def.aliases,
+      annotationId: `anim:${def.id}`,
+      label: (def.label ?? def.id).replace(/^Yoga · /, ''),
+      category: 'yoga',
+      categoryLabel: CATEGORY_LABEL_MAP.yoga,
+      usage: 'MOYO Mocap · Séance yoga',
       duration: def.duration,
     });
   }

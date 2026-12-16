@@ -1,0 +1,1538 @@
+[
+  {
+    "id": "yoga-front-back-walking",
+    "stem": "anim_yoga_front_back_walking",
+    "label": "Yoga · Front Back Walking",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Front_Back_Walking_stageii.npz",
+    "cutStartS": 0.0,
+    "cutEndS": 0.0,
+    "tags": [
+      "yoga",
+      "fitness",
+      "pose"
+    ]
+  },
+  {
+    "id": "yoga-circle-around",
+    "stem": "anim_yoga_circle_around",
+    "label": "Yoga · Circle Around",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Circle_Around_stageii.npz",
+    "cutStartS": 0.0,
+    "cutEndS": 0.0,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-random-movements-jumps",
+    "stem": "anim_yoga_random_movements_jumps",
+    "label": "Yoga · Random Movements Jumps",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Random_Movements_Jumps_stageii.npz",
+    "cutStartS": 0.0,
+    "cutEndS": 0.0,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-random-movements-squats",
+    "stem": "anim_yoga_random_movements_squats",
+    "label": "Yoga · Random Movements Squats",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/extra/221004/03596/221004_yogi_nexus_body_hands_03596_Random_Movements_Squats_stageii.npz",
+    "cutStartS": 0.0,
+    "cutEndS": 0.0,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-akarna-dhanurasana-a",
+    "stem": "anim_yoga_akarna_dhanurasana_a",
+    "label": "Yoga · Akarna Dhanurasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Akarna_Dhanurasana-a_stageii.npz",
+    "cutStartS": 0.17,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-akarna-dhanurasana-b",
+    "stem": "anim_yoga_akarna_dhanurasana_b",
+    "label": "Yoga · [YOGA] Akarna Dhanurasana — B (593f / 19.8s, 368KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Akarna_Dhanurasana-b_stageii.npz",
+    "cutStartS": 0.3,
+    "cutEndS": 0.03,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-akarna-dhanurasana-c",
+    "stem": "anim_yoga_akarna_dhanurasana_c",
+    "label": "Yoga · [YOGA] Akarna Dhanurasana — C (594f / 19.8s, 369KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Akarna_Dhanurasana-c_stageii.npz",
+    "cutStartS": 0.32,
+    "cutEndS": 1.35,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-a",
+    "stem": "anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_a",
+    "label": "Yoga · Bharadvajas Twist pose - Bharadvajasana I",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Bharadvajas_Twist_pose_or_Bharadvajasana_I_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.27,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-b",
+    "stem": "anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_b",
+    "label": "Yoga · [YOGA] Bharadvajas Twist pose (Bharadvajasana I) — B (742f / 24.7s, 422KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Bharadvajas_Twist_pose_or_Bharadvajasana_I_-b_stageii.npz",
+    "cutStartS": 0.28,
+    "cutEndS": 0.87,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-c",
+    "stem": "anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_c",
+    "label": "Yoga · [YOGA] Bharadvajas Twist pose (Bharadvajasana I) — C (730f / 24.3s, 418KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Bharadvajas_Twist_pose_or_Bharadvajasana_I_-c_stageii.npz",
+    "cutStartS": 0.32,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-boat-pose-or-paripurna-navasana-a",
+    "stem": "anim_yoga_boat_pose_or_paripurna_navasana_a",
+    "label": "Yoga · Boat Pose - Paripurna Navasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Boat_Pose_or_Paripurna_Navasana_-a_stageii.npz",
+    "cutStartS": 0.73,
+    "cutEndS": 1.28,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-boat-pose-or-paripurna-navasana-b",
+    "stem": "anim_yoga_boat_pose_or_paripurna_navasana_b",
+    "label": "Yoga · [YOGA] Boat Pose (Paripurna Navasana) — B (422f / 14.1s, 306KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Boat_Pose_or_Paripurna_Navasana_-b_stageii.npz",
+    "cutStartS": 0.6,
+    "cutEndS": 0.23,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-boat-pose-or-paripurna-navasana-c",
+    "stem": "anim_yoga_boat_pose_or_paripurna_navasana_c",
+    "label": "Yoga · [YOGA] Boat Pose (Paripurna Navasana) — C (420f / 14s, 306KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Boat_Pose_or_Paripurna_Navasana_-c_stageii.npz",
+    "cutStartS": 0.48,
+    "cutEndS": 1.58,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-boat-pose-or-paripurna-navasana-d",
+    "stem": "anim_yoga_boat_pose_or_paripurna_navasana_d",
+    "label": "Yoga · [YOGA] Boat Pose (Paripurna Navasana) — D (350f / 11.7s, 281KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Boat_Pose_or_Paripurna_Navasana_-d_stageii.npz",
+    "cutStartS": 0.52,
+    "cutEndS": 1.23,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-boat-pose-or-paripurna-navasana-e",
+    "stem": "anim_yoga_boat_pose_or_paripurna_navasana_e",
+    "label": "Yoga · [YOGA] Boat Pose (Paripurna Navasana) — E (477f / 15.9s, 327KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Boat_Pose_or_Paripurna_Navasana_-e_stageii.npz",
+    "cutStartS": 0.58,
+    "cutEndS": 0.88,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-boat-pose-or-paripurna-navasana-f",
+    "stem": "anim_yoga_boat_pose_or_paripurna_navasana_f",
+    "label": "Yoga · [YOGA] Boat Pose (Paripurna Navasana) — F (403f / 13.4s, 300KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Boat_Pose_or_Paripurna_Navasana_-f_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 0.82,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bound-angle-pose-or-baddha-konasana-a",
+    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_a",
+    "label": "Yoga · Bound Angle Pose - Baddha Konasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Bound_Angle_Pose_or_Baddha_Konasana_-a_stageii.npz",
+    "cutStartS": 0.28,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bound-angle-pose-or-baddha-konasana-b",
+    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_b",
+    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — B (764f / 25.5s, 430KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bound_Angle_Pose_or_Baddha_Konasana_-b_stageii.npz",
+    "cutStartS": 0.35,
+    "cutEndS": 0.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bound-angle-pose-or-baddha-konasana-c",
+    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_c",
+    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — C (606f / 20.2s, 373KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bound_Angle_Pose_or_Baddha_Konasana_-c_stageii.npz",
+    "cutStartS": 0.67,
+    "cutEndS": 0.5,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bound-angle-pose-or-baddha-konasana-d",
+    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_d",
+    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — D (770f / 25.7s, 432KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Bound_Angle_Pose_or_Baddha_Konasana_-d_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 0.93,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bound-angle-pose-or-baddha-konasana-e",
+    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_e",
+    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — E (678f / 22.6s, 399KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Bound_Angle_Pose_or_Baddha_Konasana_-e_stageii.npz",
+    "cutStartS": 0.4,
+    "cutEndS": 1.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bound-angle-pose-or-baddha-konasana-f",
+    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_f",
+    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — F (418f / 13.9s, 305KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bound_Angle_Pose_or_Baddha_Konasana_-f_stageii.npz",
+    "cutStartS": 0.73,
+    "cutEndS": 1.0,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bound-angle-pose-or-baddha-konasana-g",
+    "stem": "anim_yoga_bound_angle_pose_or_baddha_konasana_g",
+    "label": "Yoga · [YOGA] Bound Angle Pose (Baddha Konasana) — G (477f / 15.9s, 326KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bound_Angle_Pose_or_Baddha_Konasana_-g_stageii.npz",
+    "cutStartS": 0.4,
+    "cutEndS": 0.25,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bow-pose-or-dhanurasana-a",
+    "stem": "anim_yoga_bow_pose_or_dhanurasana_a",
+    "label": "Yoga · Bow Pose - Dhanurasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bow_Pose_or_Dhanurasana_-a_stageii.npz",
+    "cutStartS": 0.27,
+    "cutEndS": 0.33,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bow-pose-or-dhanurasana-b",
+    "stem": "anim_yoga_bow_pose_or_dhanurasana_b",
+    "label": "Yoga · [YOGA] Bow Pose (Dhanurasana) — B (605f / 20.2s, 373KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bow_Pose_or_Dhanurasana_-b_stageii.npz",
+    "cutStartS": 0.35,
+    "cutEndS": 1.42,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-a",
+    "stem": "anim_yoga_bridge_pose_or_setu_bandha_sarvangasana_a",
+    "label": "Yoga · Bridge Pose - Setu Bandha Sarvangasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bridge_Pose_or_Setu_Bandha_Sarvangasana_-a_stageii.npz",
+    "cutStartS": 0.4,
+    "cutEndS": 0.48,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-b",
+    "stem": "anim_yoga_bridge_pose_or_setu_bandha_sarvangasana_b",
+    "label": "Yoga · [YOGA] Bridge Pose (Setu Bandha Sarvangasana) — B (786f / 26.2s, 438KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bridge_Pose_or_Setu_Bandha_Sarvangasana_-b_stageii.npz",
+    "cutStartS": 0.52,
+    "cutEndS": 0.28,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-c",
+    "stem": "anim_yoga_bridge_pose_or_setu_bandha_sarvangasana_c",
+    "label": "Yoga · [YOGA] Bridge Pose (Setu Bandha Sarvangasana) — C (708f / 23.6s, 410KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bridge_Pose_or_Setu_Bandha_Sarvangasana_-c_stageii.npz",
+    "cutStartS": 0.37,
+    "cutEndS": 1.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-d",
+    "stem": "anim_yoga_bridge_pose_or_setu_bandha_sarvangasana_d",
+    "label": "Yoga · [YOGA] Bridge Pose (Setu Bandha Sarvangasana) — D (896f / 29.9s, 477KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bridge_Pose_or_Setu_Bandha_Sarvangasana_-d_stageii.npz",
+    "cutStartS": 0.45,
+    "cutEndS": 0.65,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-e",
+    "stem": "anim_yoga_bridge_pose_or_setu_bandha_sarvangasana_e",
+    "label": "Yoga · [YOGA] Bridge Pose (Setu Bandha Sarvangasana) — E (1012f / 33.7s, 519KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Bridge_Pose_or_Setu_Bandha_Sarvangasana_-e_stageii.npz",
+    "cutStartS": 0.37,
+    "cutEndS": 0.03,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-camel-pose-or-ustrasana-a",
+    "stem": "anim_yoga_camel_pose_or_ustrasana_a",
+    "label": "Yoga · Camel Pose - Ustrasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Camel_Pose_or_Ustrasana_-a_stageii.npz",
+    "cutStartS": 0.32,
+    "cutEndS": 0.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-camel-pose-or-ustrasana-b",
+    "stem": "anim_yoga_camel_pose_or_ustrasana_b",
+    "label": "Yoga · [YOGA] Camel Pose (Ustrasana) — B (680f / 22.7s, 400KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Camel_Pose_or_Ustrasana_-b_stageii.npz",
+    "cutStartS": 0.28,
+    "cutEndS": 1.77,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-camel-pose-or-ustrasana-c",
+    "stem": "anim_yoga_camel_pose_or_ustrasana_c",
+    "label": "Yoga · [YOGA] Camel Pose (Ustrasana) — C (682f / 22.7s, 400KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Camel_Pose_or_Ustrasana_-c_stageii.npz",
+    "cutStartS": 0.6,
+    "cutEndS": 0.57,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-camel-pose-or-ustrasana-d",
+    "stem": "anim_yoga_camel_pose_or_ustrasana_d",
+    "label": "Yoga · [YOGA] Camel Pose (Ustrasana) — D (816f / 27.2s, 448KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Camel_Pose_or_Ustrasana_-d_stageii.npz",
+    "cutStartS": 0.75,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cat-cow-pose-or-marjaryasana-a",
+    "stem": "anim_yoga_cat_cow_pose_or_marjaryasana_a",
+    "label": "Yoga · Cat Cow Pose - Marjaryasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cat_Cow_Pose_or_Marjaryasana_-a_stageii.npz",
+    "cutStartS": 0.83,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cat-cow-pose-or-marjaryasana-b",
+    "stem": "anim_yoga_cat_cow_pose_or_marjaryasana_b",
+    "label": "Yoga · [YOGA] Cat Cow Pose (Marjaryasana) — B (482f / 16.1s, 328KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cat_Cow_Pose_or_Marjaryasana_-b_stageii.npz",
+    "cutStartS": 0.73,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cat-cow-pose-or-marjaryasana-c",
+    "stem": "anim_yoga_cat_cow_pose_or_marjaryasana_c",
+    "label": "Yoga · [YOGA] Cat Cow Pose (Marjaryasana) — C (655f / 21.8s, 390KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cat_Cow_Pose_or_Marjaryasana_-c_stageii.npz",
+    "cutStartS": 0.77,
+    "cutEndS": 0.47,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-chair-pose-or-utkatasana-a",
+    "stem": "anim_yoga_chair_pose_or_utkatasana_a",
+    "label": "Yoga · Chair Pose - Utkatasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Chair_Pose_or_Utkatasana_-a_stageii.npz",
+    "cutStartS": 0.03,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-chair-pose-or-utkatasana-b",
+    "stem": "anim_yoga_chair_pose_or_utkatasana_b",
+    "label": "Yoga · [YOGA] Chair Pose (Utkatasana) — B (564f / 18.8s, 358KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Chair_Pose_or_Utkatasana_-b_stageii.npz",
+    "cutStartS": 0.68,
+    "cutEndS": 0.23,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-chair-pose-or-utkatasana-c",
+    "stem": "anim_yoga_chair_pose_or_utkatasana_c",
+    "label": "Yoga · [YOGA] Chair Pose (Utkatasana) — C (544f / 18.1s, 351KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Chair_Pose_or_Utkatasana_-c_stageii.npz",
+    "cutStartS": 0.0,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-child-pose-or-balasana-a",
+    "stem": "anim_yoga_child_pose_or_balasana_a",
+    "label": "Yoga · Child Pose - Balasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Child_Pose_or_Balasana_-a_stageii.npz",
+    "cutStartS": 0.67,
+    "cutEndS": 0.12,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-child-pose-or-balasana-b",
+    "stem": "anim_yoga_child_pose_or_balasana_b",
+    "label": "Yoga · [YOGA] Child Pose (Balasana) — B (499f / 16.6s, 334KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Child_Pose_or_Balasana_-b_stageii.npz",
+    "cutStartS": 0.35,
+    "cutEndS": 1.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cobra-pose-or-bhujangasana-a",
+    "stem": "anim_yoga_cobra_pose_or_bhujangasana_a",
+    "label": "Yoga · Cobra Pose - Bhujangasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cobra_Pose_or_Bhujangasana_-a_stageii.npz",
+    "cutStartS": 0.48,
+    "cutEndS": 0.73,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cobra-pose-or-bhujangasana-b",
+    "stem": "anim_yoga_cobra_pose_or_bhujangasana_b",
+    "label": "Yoga · [YOGA] Cobra Pose (Bhujangasana) — B (643f / 21.4s, 386KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cobra_Pose_or_Bhujangasana_-b_stageii.npz",
+    "cutStartS": 0.02,
+    "cutEndS": 0.25,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cobra-pose-or-bhujangasana-c",
+    "stem": "anim_yoga_cobra_pose_or_bhujangasana_c",
+    "label": "Yoga · [YOGA] Cobra Pose (Bhujangasana) — C (550f / 18.3s, 353KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cobra_Pose_or_Bhujangasana_-c_stageii.npz",
+    "cutStartS": 0.48,
+    "cutEndS": 0.28,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cobra-pose-or-bhujangasana-d",
+    "stem": "anim_yoga_cobra_pose_or_bhujangasana_d",
+    "label": "Yoga · [YOGA] Cobra Pose (Bhujangasana) — D (484f / 16.1s, 329KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cobra_Pose_or_Bhujangasana_-d_stageii.npz",
+    "cutStartS": 0.65,
+    "cutEndS": 1.17,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cockerel-pose-b",
+    "stem": "anim_yoga_cockerel_pose_b",
+    "label": "Yoga · [YOGA] Cockerel Pose — B (1822f / 60.7s, 810KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cockerel_Pose-b_stageii.npz",
+    "cutStartS": 0.77,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-corpse-pose-or-savasana-a",
+    "stem": "anim_yoga_corpse_pose_or_savasana_a",
+    "label": "Yoga · Corpse Pose - Savasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Corpse_Pose_or_Savasana_-a_stageii.npz",
+    "cutStartS": 0.42,
+    "cutEndS": 0.17,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cow-face-pose-or-gomukhasana-a",
+    "stem": "anim_yoga_cow_face_pose_or_gomukhasana_a",
+    "label": "Yoga · Cow Face Pose - Gomukhasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cow_Face_Pose_or_Gomukhasana_-a_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 0.47,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cow-face-pose-or-gomukhasana-b",
+    "stem": "anim_yoga_cow_face_pose_or_gomukhasana_b",
+    "label": "Yoga · [YOGA] Cow Face Pose (Gomukhasana) — B (602f / 20.1s, 371KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cow_Face_Pose_or_Gomukhasana_-b_stageii.npz",
+    "cutStartS": 0.63,
+    "cutEndS": 1.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cow-face-pose-or-gomukhasana-c",
+    "stem": "anim_yoga_cow_face_pose_or_gomukhasana_c",
+    "label": "Yoga · [YOGA] Cow Face Pose (Gomukhasana) — C (798f / 26.6s, 442KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cow_Face_Pose_or_Gomukhasana_-c_stageii.npz",
+    "cutStartS": 0.73,
+    "cutEndS": 0.6,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-cow-face-pose-or-gomukhasana-e",
+    "stem": "anim_yoga_cow_face_pose_or_gomukhasana_e",
+    "label": "Yoga · [YOGA] Cow Face Pose (Gomukhasana) — E (658f / 21.9s, 392KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Cow_Face_Pose_or_Gomukhasana_-e_stageii.npz",
+    "cutStartS": 0.45,
+    "cutEndS": 0.67,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-crane-crow-pose-or-bakasana-a",
+    "stem": "anim_yoga_crane_crow_pose_or_bakasana_a",
+    "label": "Yoga · Crane Crow Pose - Bakasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Crane_Crow_Pose_or_Bakasana_-a_stageii.npz",
+    "cutStartS": 0.5,
+    "cutEndS": 0.27,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-crane-crow-pose-or-bakasana-b",
+    "stem": "anim_yoga_crane_crow_pose_or_bakasana_b",
+    "label": "Yoga · [YOGA] Crane Crow Pose (Bakasana) — B (520f / 17.3s, 342KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Crane_Crow_Pose_or_Bakasana_-b_stageii.npz",
+    "cutStartS": 0.62,
+    "cutEndS": 0.27,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-dolphin-plank-pose-or-makara-adho-mukha-svanasana-a",
+    "stem": "anim_yoga_dolphin_plank_pose_or_makara_adho_mukha_svanasana_a",
+    "label": "Yoga · Dolphin Plank Pose - Makara Adho Mukha Svanasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Dolphin_Plank_Pose_or_Makara_Adho_Mukha_Svanasana_-a_stageii.npz",
+    "cutStartS": 0.62,
+    "cutEndS": 0.6,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-downward-facing-dog-pose-or-adho-mukha-svanasana-c",
+    "stem": "anim_yoga_downward_facing_dog_pose_or_adho_mukha_svanasana_c",
+    "label": "Yoga · [YOGA] Downward-Facing Dog pose (Adho Mukha Svanasana) — C (550f / 18.3s, 353KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Downward-Facing_Dog_pose_or_Adho_Mukha_Svanasana_-c_stageii.npz",
+    "cutStartS": 0.42,
+    "cutEndS": 0.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-eagle-pose-or-garudasana-a",
+    "stem": "anim_yoga_eagle_pose_or_garudasana_a",
+    "label": "Yoga · Eagle Pose - Garudasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Eagle_Pose_or_Garudasana_-a_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 0.57,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-eight-angle-pose-or-astavakrasana-a",
+    "stem": "anim_yoga_eight_angle_pose_or_astavakrasana_a",
+    "label": "Yoga · Eight-Angle Pose - Astavakrasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Eight-Angle_Pose_or_Astavakrasana_-a_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 1.63,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-puppy-pose-or-uttana-shishosana-a",
+    "stem": "anim_yoga_extended_puppy_pose_or_uttana_shishosana_a",
+    "label": "Yoga · Extended Puppy Pose - Uttana Shishosana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Puppy_Pose_or_Uttana_Shishosana_-a_stageii.npz",
+    "cutStartS": 0.43,
+    "cutEndS": 0.98,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-a",
+    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_a",
+    "label": "Yoga · Extended Revolved Side Angle Pose - Utthita Parsvakonasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Revolved_Side_Angle_Pose_or_Utthita_Parsvakonasana_-a_stageii.npz",
+    "cutStartS": 0.32,
+    "cutEndS": 0.43,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-b",
+    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_b",
+    "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — B (613f / 20.4s, 375KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Revolved_Side_Angle_Pose_or_Utthita_Parsvakonasana_-b_stageii.npz",
+    "cutStartS": 0.3,
+    "cutEndS": 0.15,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-c",
+    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_c",
+    "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — C (526f / 17.5s, 344KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Revolved_Side_Angle_Pose_or_Utthita_Parsvakonasana_-c_stageii.npz",
+    "cutStartS": 0.52,
+    "cutEndS": 1.35,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-d",
+    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_d",
+    "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — D (938f / 31.3s, 503KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Revolved_Side_Angle_Pose_or_Utthita_Parsvakonasana_-d_stageii.npz",
+    "cutStartS": 0.35,
+    "cutEndS": 0.75,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-e",
+    "stem": "anim_yoga_extended_revolved_side_angle_pose_or_utthita_parsvakonasana_e",
+    "label": "Yoga · [YOGA] Extended Revolved Side Angle Pose (Utthita Parsvakonasana) — E (709f / 23.6s, 418KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Revolved_Side_Angle_Pose_or_Utthita_Parsvakonasana_-e_stageii.npz",
+    "cutStartS": 0.57,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-revolved-triangle-pose-or-utthita-trikonasana-a",
+    "stem": "anim_yoga_extended_revolved_triangle_pose_or_utthita_trikonasana_a",
+    "label": "Yoga · Extended Revolved Triangle Pose - Utthita Trikonasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Revolved_Triangle_Pose_or_Utthita_Trikonasana_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-extended-revolved-triangle-pose-or-utthita-trikonasana-b",
+    "stem": "anim_yoga_extended_revolved_triangle_pose_or_utthita_trikonasana_b",
+    "label": "Yoga · [YOGA] Extended Revolved Triangle Pose (Utthita Trikonasana) — B (663f / 22.1s, 393KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Extended_Revolved_Triangle_Pose_or_Utthita_Trikonasana_-b_stageii.npz",
+    "cutStartS": 0.35,
+    "cutEndS": 0.43,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-feathered-peacock-pose-or-pincha-mayurasana-a",
+    "stem": "anim_yoga_feathered_peacock_pose_or_pincha_mayurasana_a",
+    "label": "Yoga · Feathered Peacock Pose - Pincha Mayurasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Feathered_Peacock_Pose_or_Pincha_Mayurasana_-a_stageii.npz",
+    "cutStartS": 0.5,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-feathered-peacock-pose-or-pincha-mayurasana-b",
+    "stem": "anim_yoga_feathered_peacock_pose_or_pincha_mayurasana_b",
+    "label": "Yoga · [YOGA] Feathered Peacock Pose (Pincha Mayurasana) — B (1035f / 34.5s, 539KB)",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Feathered_Peacock_Pose_or_Pincha_Mayurasana_-b_stageii.npz",
+    "cutStartS": 0.02,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-firefly-pose-or-tittibhasana-a",
+    "stem": "anim_yoga_firefly_pose_or_tittibhasana_a",
+    "label": "Yoga · Firefly Pose - Tittibhasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Firefly_Pose_or_Tittibhasana_-a_stageii.npz",
+    "cutStartS": 0.43,
+    "cutEndS": 0.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-fish-pose-or-matsyasana-a",
+    "stem": "anim_yoga_fish_pose_or_matsyasana_a",
+    "label": "Yoga · Fish Pose - Matsyasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Fish_Pose_or_Matsyasana_-a_stageii.npz",
+    "cutStartS": 0.3,
+    "cutEndS": 0.78,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-four-limbed-staff-pose-or-chaturanga-dandasana-a",
+    "stem": "anim_yoga_four_limbed_staff_pose_or_chaturanga_dandasana_a",
+    "label": "Yoga · Four-Limbed Staff Pose - Chaturanga Dandasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Four-Limbed_Staff_Pose_or_Chaturanga_Dandasana_-a_stageii.npz",
+    "cutStartS": 0.5,
+    "cutEndS": 0.2,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-frog-pose-or-bhekasana-a",
+    "stem": "anim_yoga_frog_pose_or_bhekasana_a",
+    "label": "Yoga · Frog Pose - Bhekasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Frog_Pose_or_Bhekasana-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.98,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-garland-pose-or-malasana-a",
+    "stem": "anim_yoga_garland_pose_or_malasana_a",
+    "label": "Yoga · Garland Pose - Malasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Garland_Pose_or_Malasana_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.8,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-gate-pose-or-parighasana-a",
+    "stem": "anim_yoga_gate_pose_or_parighasana_a",
+    "label": "Yoga · Gate Pose - Parighasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Gate_Pose_or_Parighasana_-a_stageii.npz",
+    "cutStartS": 0.4,
+    "cutEndS": 0.4,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-half-lord-of-the-fishes-pose-or-ardha-matsyendrasana-a",
+    "stem": "anim_yoga_half_lord_of_the_fishes_pose_or_ardha_matsyendrasana_a",
+    "label": "Yoga · Half Lord of the Fishes Pose - Ardha Matsyendrasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Half_Lord_of_the_Fishes_Pose_or_Ardha_Matsyendrasana_-a_stageii.npz",
+    "cutStartS": 0.67,
+    "cutEndS": 0.68,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-half-moon-pose-or-ardha-chandrasana-a",
+    "stem": "anim_yoga_half_moon_pose_or_ardha_chandrasana_a",
+    "label": "Yoga · Half Moon Pose - Ardha Chandrasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Half_Moon_Pose_or_Ardha_Chandrasana_-a_stageii.npz",
+    "cutStartS": 0.23,
+    "cutEndS": 1.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-handstand-pose-or-adho-mukha-vrksasana-a",
+    "stem": "anim_yoga_handstand_pose_or_adho_mukha_vrksasana_a",
+    "label": "Yoga · Handstand pose - Adho Mukha Vrksasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/220923/03596/220923_yogi_body_hands_03596_Handstand_pose_or_Adho_Mukha_Vrksasana_-a_stageii.npz",
+    "cutStartS": 0.73,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-happy-baby-pose-or-ananda-balasana-a",
+    "stem": "anim_yoga_happy_baby_pose_or_ananda_balasana_a",
+    "label": "Yoga · Happy Baby Pose - Ananda Balasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Happy_Baby_Pose_or_Ananda_Balasana_-a_stageii.npz",
+    "cutStartS": 0.58,
+    "cutEndS": 2.82,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-head-to-knee-forward-bend-pose-or-janu-sirsasana-a",
+    "stem": "anim_yoga_head_to_knee_forward_bend_pose_or_janu_sirsasana_a",
+    "label": "Yoga · Head-to-Knee Forward Bend pose - Janu Sirsasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Head-to-Knee_Forward_Bend_pose_or_Janu_Sirsasana_-a_stageii.npz",
+    "cutStartS": 0.68,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-heron-pose-or-krounchasana-a",
+    "stem": "anim_yoga_heron_pose_or_krounchasana_a",
+    "label": "Yoga · Heron Pose - Krounchasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Heron_Pose_or_Krounchasana_-a_stageii.npz",
+    "cutStartS": 0.32,
+    "cutEndS": 0.73,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-intense-side-stretch-pose-or-parsvottanasana-a",
+    "stem": "anim_yoga_intense_side_stretch_pose_or_parsvottanasana_a",
+    "label": "Yoga · Intense Side Stretch Pose - Parsvottanasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Intense_Side_Stretch_Pose_or_Parsvottanasana_-a_stageii.npz",
+    "cutStartS": 0.4,
+    "cutEndS": 0.77,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-legs-up-the-wall-pose-or-viparita-karani-a",
+    "stem": "anim_yoga_legs_up_the_wall_pose_or_viparita_karani_a",
+    "label": "Yoga · Legs-Up-the-Wall Pose - Viparita Karani",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Legs-Up-the-Wall_Pose_or_Viparita_Karani_-a_stageii.npz",
+    "cutStartS": 0.37,
+    "cutEndS": 0.68,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-locust-pose-or-salabhasana-a",
+    "stem": "anim_yoga_locust_pose_or_salabhasana_a",
+    "label": "Yoga · Locust Pose - Salabhasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Locust_Pose_or_Salabhasana_-a_stageii.npz",
+    "cutStartS": 0.62,
+    "cutEndS": 1.17,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-lord-of-the-dance-pose-or-natarajasana-a",
+    "stem": "anim_yoga_lord_of_the_dance_pose_or_natarajasana_a",
+    "label": "Yoga · Lord of the Dance Pose - Natarajasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Lord_of_the_Dance_Pose_or_Natarajasana_-a_stageii.npz",
+    "cutStartS": 0.8,
+    "cutEndS": 0.03,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-low-lunge-pose-or-anjaneyasana-a",
+    "stem": "anim_yoga_low_lunge_pose_or_anjaneyasana_a",
+    "label": "Yoga · Low Lunge pose - Anjaneyasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Low_Lunge_pose_or_Anjaneyasana_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-noose-pose-or-pasasana-a",
+    "stem": "anim_yoga_noose_pose_or_pasasana_a",
+    "label": "Yoga · Noose Pose - Pasasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Noose_Pose_or_Pasasana_-a_stageii.npz",
+    "cutStartS": 0.37,
+    "cutEndS": 0.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-peacock-pose-or-mayurasana-a",
+    "stem": "anim_yoga_peacock_pose_or_mayurasana_a",
+    "label": "Yoga · Peacock Pose - Mayurasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Peacock_Pose_or_Mayurasana_-a_stageii.npz",
+    "cutStartS": 0.7,
+    "cutEndS": 0.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-pigeon-pose-or-kapotasana-a",
+    "stem": "anim_yoga_pigeon_pose_or_kapotasana_a",
+    "label": "Yoga · Pigeon Pose - Kapotasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Pigeon_Pose_or_Kapotasana_-a_stageii.npz",
+    "cutStartS": 0.73,
+    "cutEndS": 0.57,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-plank-pose-or-kumbhakasana-a",
+    "stem": "anim_yoga_plank_pose_or_kumbhakasana_a",
+    "label": "Yoga · Plank Pose - Kumbhakasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Plank_Pose_or_Kumbhakasana_-a_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 0.45,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-plow-pose-or-halasana-a",
+    "stem": "anim_yoga_plow_pose_or_halasana_a",
+    "label": "Yoga · Plow Pose - Halasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Plow_Pose_or_Halasana_-a_stageii.npz",
+    "cutStartS": 0.45,
+    "cutEndS": 0.67,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-pose-dedicated-to-the-sage-koundinya-or-eka-pada-koundinyanasana-i-and-ii-a",
+    "stem": "anim_yoga_pose_dedicated_to_the_sage_koundinya_or_eka_pada_koundinyanasana_i_and_ii_a",
+    "label": "Yoga · Pose Dedicated to the Sage Koundinya - Eka Pada Koundinyanasana I and II",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Pose_Dedicated_to_the_Sage_Koundinya_or_Eka_Pada_Koundinyanasana_I_and_II-a_stageii.npz",
+    "cutStartS": 0.62,
+    "cutEndS": 0.63,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-rajakapotasana-a",
+    "stem": "anim_yoga_rajakapotasana_a",
+    "label": "Yoga · Rajakapotasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Rajakapotasana-a_stageii.npz",
+    "cutStartS": 0.45,
+    "cutEndS": 1.58,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-reclining-hand-to-big-toe-pose-or-supta-padangusthasana-a",
+    "stem": "anim_yoga_reclining_hand_to_big_toe_pose_or_supta_padangusthasana_a",
+    "label": "Yoga · Reclining Hand-to-Big-Toe Pose - Supta Padangusthasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Reclining_Hand-to-Big-Toe_Pose_or_Supta_Padangusthasana_-a_stageii.npz",
+    "cutStartS": 0.52,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-revolved-head-to-knee-pose-or-parivrtta-janu-sirsasana-a",
+    "stem": "anim_yoga_revolved_head_to_knee_pose_or_parivrtta_janu_sirsasana_a",
+    "label": "Yoga · Revolved Head-to-Knee Pose - Parivrtta Janu Sirsasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Revolved_Head-to-Knee_Pose_or_Parivrtta_Janu_Sirsasana_-a_stageii.npz",
+    "cutStartS": 0.32,
+    "cutEndS": 1.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-scale-pose-or-tolasana-a",
+    "stem": "anim_yoga_scale_pose_or_tolasana_a",
+    "label": "Yoga · Scale Pose - Tolasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Scale_Pose_or_Tolasana_-a_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 0.5,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-scorpion-pose-or-vrischikasana-a",
+    "stem": "anim_yoga_scorpion_pose_or_vrischikasana_a",
+    "label": "Yoga · Scorpion pose - vrischikasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Scorpion_pose_or_vrischikasana-a_stageii.npz",
+    "cutStartS": 0.25,
+    "cutEndS": 0.03,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-seated-forward-bend-pose-or-paschimottanasana-a",
+    "stem": "anim_yoga_seated_forward_bend_pose_or_paschimottanasana_a",
+    "label": "Yoga · Seated Forward Bend pose - Paschimottanasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Seated_Forward_Bend_pose_or_Paschimottanasana_-a_stageii.npz",
+    "cutStartS": 0.35,
+    "cutEndS": 0.82,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-shoulder-pressing-pose-or-bhujapidasana-a",
+    "stem": "anim_yoga_shoulder_pressing_pose_or_bhujapidasana_a",
+    "label": "Yoga · Shoulder-Pressing Pose - Bhujapidasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Shoulder-Pressing_Pose_or_Bhujapidasana_-a_stageii.npz",
+    "cutStartS": 0.2,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-side-crane-crow-pose-or-parsva-bakasana-a",
+    "stem": "anim_yoga_side_crane_crow_pose_or_parsva_bakasana_a",
+    "label": "Yoga · Side Crane Crow Pose - Parsva Bakasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Side_Crane_Crow_Pose_or_Parsva_Bakasana_-a_stageii.npz",
+    "cutStartS": 0.27,
+    "cutEndS": 0.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-side-plank-pose-or-vasisthasana-a",
+    "stem": "anim_yoga_side_plank_pose_or_vasisthasana_a",
+    "label": "Yoga · Side Plank Pose - Vasisthasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Side_Plank_Pose_or_Vasisthasana_-a_stageii.npz",
+    "cutStartS": 0.97,
+    "cutEndS": 0.13,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-side-reclining-leg-lift-pose-or-anantasana-a",
+    "stem": "anim_yoga_side_reclining_leg_lift_pose_or_anantasana_a",
+    "label": "Yoga · Side-Reclining Leg Lift pose - Anantasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Side-Reclining_Leg_Lift_pose_or_Anantasana_-a_stageii.npz",
+    "cutStartS": 0.43,
+    "cutEndS": 1.1,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-sitting-pose-1-normal-a",
+    "stem": "anim_yoga_sitting_pose_1_normal_a",
+    "label": "Yoga · Sitting pose 1 normal",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Sitting_pose_1_normal-a_stageii.npz",
+    "cutStartS": 0.3,
+    "cutEndS": 0.27,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-split-pose-a",
+    "stem": "anim_yoga_split_pose_a",
+    "label": "Yoga · Split pose",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Split_pose-a_stageii.npz",
+    "cutStartS": 0.47,
+    "cutEndS": 0.68,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-staff-pose-or-dandasana-a",
+    "stem": "anim_yoga_staff_pose_or_dandasana_a",
+    "label": "Yoga · Staff Pose - Dandasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Staff_Pose_or_Dandasana_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.03,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-standing-big-toe-hold-pose-or-utthita-padangusthasana-a",
+    "stem": "anim_yoga_standing_big_toe_hold_pose_or_utthita_padangusthasana_a",
+    "label": "Yoga · Standing big toe hold pose - Utthita Padangusthasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Standing_big_toe_hold_pose_or_Utthita_Padangusthasana-a_stageii.npz",
+    "cutStartS": 0.28,
+    "cutEndS": 0.03,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-standing-forward-bend-pose-or-uttanasana-a",
+    "stem": "anim_yoga_standing_forward_bend_pose_or_uttanasana_a",
+    "label": "Yoga · Standing Forward Bend pose - Uttanasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Standing_Forward_Bend_pose_or_Uttanasana_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.25,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-standing-split-pose-or-urdhva-prasarita-eka-padasana-a",
+    "stem": "anim_yoga_standing_split_pose_or_urdhva_prasarita_eka_padasana_a",
+    "label": "Yoga · Standing Split pose - Urdhva Prasarita Eka Padasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Standing_Split_pose_or_Urdhva_Prasarita_Eka_Padasana_-a_stageii.npz",
+    "cutStartS": 0.07,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-supported-headstand-pose-or-salamba-sirsasana-a",
+    "stem": "anim_yoga_supported_headstand_pose_or_salamba_sirsasana_a",
+    "label": "Yoga · Supported Headstand pose - Salamba Sirsasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Supported_Headstand_pose_or_Salamba_Sirsasana_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-supported-shoulderstand-pose-or-salamba-sarvangasana-a",
+    "stem": "anim_yoga_supported_shoulderstand_pose_or_salamba_sarvangasana_a",
+    "label": "Yoga · Supported Shoulderstand pose - Salamba Sarvangasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Supported_Shoulderstand_pose_or_Salamba_Sarvangasana_-a_stageii.npz",
+    "cutStartS": 0.52,
+    "cutEndS": 1.27,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-supta-baddha-konasana-a",
+    "stem": "anim_yoga_supta_baddha_konasana_a",
+    "label": "Yoga · Supta Baddha Konasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Supta_Baddha_Konasana_-a_stageii.npz",
+    "cutStartS": 0.33,
+    "cutEndS": 0.08,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-supta-virasana-vajrasana-a",
+    "stem": "anim_yoga_supta_virasana_vajrasana_a",
+    "label": "Yoga · Supta Virasana Vajrasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Supta_Virasana_Vajrasana-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-tortoise-pose-a",
+    "stem": "anim_yoga_tortoise_pose_a",
+    "label": "Yoga · Tortoise Pose",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/220926/03596/220926_yogi_body_hands_03596_Tortoise_Pose-a_stageii.npz",
+    "cutStartS": 0.82,
+    "cutEndS": 1.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-tree-pose-or-vrksasana-a",
+    "stem": "anim_yoga_tree_pose_or_vrksasana_a",
+    "label": "Yoga · Tree Pose - Vrksasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Tree_Pose_or_Vrksasana_-a_stageii.npz",
+    "cutStartS": 0.03,
+    "cutEndS": 0.4,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-upward-bow-wheel-pose-or-urdhva-dhanurasana-a",
+    "stem": "anim_yoga_upward_bow_wheel_pose_or_urdhva_dhanurasana_a",
+    "label": "Yoga · Upward Bow Wheel Pose - Urdhva Dhanurasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Upward_Bow_Wheel_Pose_or_Urdhva_Dhanurasana_-a_stageii.npz",
+    "cutStartS": 0.53,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-upward-facing-two-foot-staff-pose-or-dwi-pada-viparita-dandasana-a",
+    "stem": "anim_yoga_upward_facing_two_foot_staff_pose_or_dwi_pada_viparita_dandasana_a",
+    "label": "Yoga · Upward Facing Two-Foot Staff Pose - Dwi Pada Viparita Dandasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Upward_Facing_Two-Foot_Staff_Pose_or_Dwi_Pada_Viparita_Dandasana_-a_stageii.npz",
+    "cutStartS": 0.38,
+    "cutEndS": 0.88,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-upward-plank-pose-or-purvottanasana-a",
+    "stem": "anim_yoga_upward_plank_pose_or_purvottanasana_a",
+    "label": "Yoga · Upward Plank Pose - Purvottanasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Upward_Plank_Pose_or_Purvottanasana_-a_stageii.npz",
+    "cutStartS": 0.48,
+    "cutEndS": 0.47,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-viparita-virabhadrasana-or-reverse-warrior-pose-a",
+    "stem": "anim_yoga_viparita_virabhadrasana_or_reverse_warrior_pose_a",
+    "label": "Yoga · viparita virabhadrasana - reverse warrior pose",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_viparita_virabhadrasana_or_reverse_warrior_pose-a_stageii.npz",
+    "cutStartS": 0.07,
+    "cutEndS": 0.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-virasana-or-vajrasana-a",
+    "stem": "anim_yoga_virasana_or_vajrasana_a",
+    "label": "Yoga · Virasana - Vajrasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Virasana_or_Vajrasana-a_stageii.npz",
+    "cutStartS": 0.37,
+    "cutEndS": 0.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-warrior-i-pose-or-virabhadrasana-i-a",
+    "stem": "anim_yoga_warrior_i_pose_or_virabhadrasana_i_a",
+    "label": "Yoga · Warrior I Pose - Virabhadrasana I",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Warrior_I_Pose_or_Virabhadrasana_I_-a_stageii.npz",
+    "cutStartS": 0.22,
+    "cutEndS": 0.02,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-warrior-ii-pose-or-virabhadrasana-ii-a",
+    "stem": "anim_yoga_warrior_ii_pose_or_virabhadrasana_ii_a",
+    "label": "Yoga · Warrior II Pose - Virabhadrasana II",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Warrior_II_Pose_or_Virabhadrasana_II_-a_stageii.npz",
+    "cutStartS": 0.23,
+    "cutEndS": 0.05,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-warrior-iii-pose-or-virabhadrasana-iii-a",
+    "stem": "anim_yoga_warrior_iii_pose_or_virabhadrasana_iii_a",
+    "label": "Yoga · Warrior III Pose - Virabhadrasana III",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/val/221004/03596/221004_yogi_nexus_body_hands_03596_Warrior_III_Pose_or_Virabhadrasana_III_-a_stageii.npz",
+    "cutStartS": 0.17,
+    "cutEndS": 0.07,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-wide-angle-seated-forward-bend-pose-or-upavistha-konasana-a",
+    "stem": "anim_yoga_wide_angle_seated_forward_bend_pose_or_upavistha_konasana_a",
+    "label": "Yoga · Wide-Angle Seated Forward Bend pose - Upavistha Konasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Wide-Angle_Seated_Forward_Bend_pose_or_Upavistha_Konasana_-a_stageii.npz",
+    "cutStartS": 0.0,
+    "cutEndS": 0.1,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-wide-legged-forward-bend-pose-or-prasarita-padottanasana-a",
+    "stem": "anim_yoga_wide_legged_forward_bend_pose_or_prasarita_padottanasana_a",
+    "label": "Yoga · Wide-Legged Forward Bend pose - Prasarita Padottanasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Wide-Legged_Forward_Bend_pose_or_Prasarita_Padottanasana_-a_stageii.npz",
+    "cutStartS": 0.15,
+    "cutEndS": 0.23,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-wild-thing-pose-or-camatkarasana-a",
+    "stem": "anim_yoga_wild_thing_pose_or_camatkarasana_a",
+    "label": "Yoga · Wild Thing pose - Camatkarasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Wild_Thing_pose_or_Camatkarasana_-a_stageii.npz",
+    "cutStartS": 0.37,
+    "cutEndS": 0.45,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-wind-relieving-pose-or-pawanmuktasana-a",
+    "stem": "anim_yoga_wind_relieving_pose_or_pawanmuktasana_a",
+    "label": "Yoga · Wind Relieving pose - Pawanmuktasana",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/test/221004/03596/221004_yogi_nexus_body_hands_03596_Wind_Relieving_pose_or_Pawanmuktasana-a_stageii.npz",
+    "cutStartS": 0.62,
+    "cutEndS": 1.5,
+    "tags": [
+      "yoga",
+      "fitness"
+    ]
+  },
+  {
+    "id": "yoga-yogic-sleep-pose-a",
+    "stem": "anim_yoga_yogic_sleep_pose_a",
+    "label": "Yoga · Yogic sleep pose",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/220926/03596/220926_yogi_body_hands_03596_Yogic_sleep_pose-a_stageii.npz",
+    "cutStartS": 0.78,
+    "cutEndS": 1.25,
+    "tags": [
+      "yoga",
+      "fitness",
+      "laying-front"
+    ]
+  },
+  {
+    "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01",
+    "stem": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01",
+    "label": "Yoga · Dolphin — Extrait 1",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Dolphin_Pose_or_Ardha_Pincha_Mayurasana_-a_stageii.npz",
+    "startS": 4.667,
+    "endS": 8.2,
+    "tags": [
+      "npz-clean-extract"
+    ]
+  },
+  {
+    "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02",
+    "stem": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02",
+    "label": "Yoga · Dolphin — Extrait 2",
+    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Dolphin_Pose_or_Ardha_Pincha_Mayurasana_-a_stageii.npz",
+    "startS": 11.367,
+    "endS": 16.667,
+    "tags": [
+      "npz-clean-extract"
+    ]
+  }
+]
