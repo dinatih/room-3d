@@ -5,85 +5,121 @@ import { useSceneStore } from '../store/useSceneStore';
 import { actorRadius } from './agent/agentAvoidance';
 import { cameraState } from '../cameraState';
 import { architectureObstacles } from './navigation/architecture';
-import { furnitureObstacles, getObstacleRevision, navigationDebug, furnitureClearance, getAgentProfile, hasAgentProfile } from './navigation/obstacles';
+import { furnitureObstacles, getObstacleRevision, navigationDebug, getAgentProfile, hasAgentProfile, wallClearance } from './navigation/obstacles';
 import { doorKeys, getNavigationGraph } from './navigation/service';
 import { doorPolygon, doorCollisionState } from '../doorObstacles';
 import { inflate, type Point } from './navigation/geometry';
 import { NAVIGATION_COMFORT_COLOR } from './navigation/comfort';
-import { NavigationScope } from './navigation/navigationScope';
+import { NavigationPending } from './navigation/navigationScope';
 
-/** The debug view uses the exact same footprints and routes as the navigation engine. */
+const colors = {
+  obstacle: '#ff9100', door: '#e040fb', forbidden: '#ff3d00', comfort: NAVIGATION_COMFORT_COLOR,
+  body: '#ffffff', actor: '#00e5ff', route: '#00e676', error: '#ff1744',
+};
+type Color = keyof typeof colors;
+type Outline = [color: Color, points: Point[], loop?: boolean];
+
+function clearLines(group: THREE.Group): void {
+  for (const child of [...group.children]) {
+    const line = child as THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+    line.geometry.dispose();
+    line.material.dispose();
+    group.remove(line);
+  }
+}
+
+function drawLines(group: THREE.Group, outlines: Outline[]): void {
+  clearLines(group);
+  const byColor = new Map<Color, THREE.Vector3[]>();
+  for (const [color, points, loop = true] of outlines) {
+    const vertices = byColor.get(color) ?? [];
+    byColor.set(color, vertices);
+    for (let i = 0; i < points.length - (loop ? 0 : 1); i++) {
+      const a = points[i], b = points[(i + 1) % points.length];
+      vertices.push(new THREE.Vector3(a.x, 1, a.z), new THREE.Vector3(b.x, 1, b.z));
+    }
+  }
+  for (const [color, vertices] of byColor) {
+    const geometry = new THREE.BufferGeometry().setFromPoints(vertices);
+    const material = new THREE.LineBasicMaterial({ color: colors[color], depthTest: false, depthWrite: false, transparent: true, opacity: 0.8 });
+    const line = new THREE.LineSegments(geometry, material);
+    line.renderOrder = 99990;
+    group.add(line);
+  }
+}
+
+export function CollisionDebugLegend({ furniture, actors, npcCollisions }: { furniture: boolean; actors: boolean; npcCollisions: boolean }) {
+  const keys: [Color, string][] = [];
+  if (furniture) keys.push(['obstacle', 'Murs et objets'], ['door', 'Battants (pose actuelle)'], ['forbidden', 'Limites du trajet du Sim sélectionné'], ['comfort', 'Confort de trajet']);
+  if (actors) keys.push(['body', 'Gabarit contre les murs']);
+  if (actors && npcCollisions) keys.push(['actor', 'Empreinte inter-PNJ']);
+  if (furniture || actors) keys.push(['route', 'Trajet du Sim sélectionné'], ['error', 'Destination bloquée']);
+  return <ul className="list-unstyled small mb-0">
+    {keys.map(([color, label]) => <li key={color}><span aria-hidden="true" className="me-2" style={{ color: colors[color] }}>━</span>{label}</li>)}
+  </ul>;
+}
+
 export function CollisionDebugHelper() {
-  const npc = useSceneStore(s => s.layers.debugNpcCollisions);
-  const furniture = useSceneStore(s => s.layers.debugFurnitureCollisions);
-  const ref = useRef<THREE.Group>(null!);
-  const signature = useRef('');
-  const navigation = useRef(new NavigationScope());
-  const lastNativeGraph = useRef<ReturnType<typeof getNavigationGraph> | null>(null);
+  const fixed = useRef<THREE.Group>(null!);
+  const live = useRef<THREE.Group>(null!);
+  const last = useRef<{ fixedKey?: string; liveKey?: string; graph?: ReturnType<typeof getNavigationGraph> }>({});
+
   useEffect(() => {
-    const group = ref.current;
+    const groups = [fixed.current, live.current];
     return () => {
-      navigation.current.clear();
-      for (const child of group.children) {
-        const line = child as THREE.Line;
-        line.geometry.dispose();
-        (line.material as THREE.Material).dispose();
-      }
+      groups.forEach(clearLines);
+      last.current = {};
     };
   }, []);
+
   useFrame(() => {
-    navigation.current.poll(() => {
-    const routes = [...navigationDebug.entries()];
-    const nativeProfile = furniture && hasAgentProfile('native') ? getAgentProfile('native') : null;
-    const nativeGraph = nativeProfile ? getNavigationGraph(nativeProfile) : null;
-    const key = JSON.stringify([npc, furniture, nativeProfile, getObstacleRevision(), architectureObstacles.length, routes, doorKeys.map(k => doorCollisionState[k].angle), npc ? cameraState.positions : null]);
-    if (signature.current === key && lastNativeGraph.current === nativeGraph) return;
-    signature.current = key;
-    lastNativeGraph.current = nativeGraph;
-    for (const child of [...ref.current.children]) {
-      const line = child as THREE.Line;
-      line.geometry.dispose();
-      (line.material as THREE.Material).dispose();
-      ref.current.remove(line);
+    const { layers, activeSimId } = useSceneStore.getState();
+    const furniture = layers.debugFurnitureCollisions;
+    const actors = layers.debugNpcCollisions;
+    let graph: ReturnType<typeof getNavigationGraph> | undefined;
+    if (furniture && hasAgentProfile(activeSimId)) {
+      try { graph = getNavigationGraph(getAgentProfile(activeSimId), undefined, true); }
+      catch (error) { if (!(error instanceof NavigationPending)) throw error; }
     }
-    const segments = new Map<string, Map<string, [Point, Point]>>();
-    const addLine = (points: Point[], color: string, loop = false) => {
-      if (!segments.has(color)) segments.set(color, new Map());
-      const edges = segments.get(color)!;
-      for (let i = 0; i < points.length - (loop ? 0 : 1); i++) {
-        const a = points[i], b = points[(i + 1) % points.length];
-        const key = [`${a.x}:${a.z}`, `${b.x}:${b.z}`].sort().join('/');
-        edges.set(key, [a, b]);
+
+    const fixedKey = JSON.stringify([furniture, getObstacleRevision(), architectureObstacles.length]);
+    if (last.current.fixedKey !== fixedKey || last.current.graph !== graph) {
+      const outlines: Outline[] = [];
+      if (furniture) {
+        for (const obstacle of [...architectureObstacles, ...furnitureObstacles.values()]) outlines.push(['obstacle', obstacle.polygon]);
+        for (const ring of graph?.comfort?.obstacles.flat() ?? []) outlines.push(['comfort', ring]);
+        for (const ring of graph?.obstacles.flat() ?? []) outlines.push(['forbidden', ring]);
       }
-    };
-    if (furniture) {
-      if (nativeGraph) for (const cell of nativeGraph.cells) addLine(cell.points, '#00b8d4', true);
-      for (const obstacle of [...architectureObstacles, ...furnitureObstacles.values()]) addLine(obstacle.polygon, '#ff9100', true);
-      for (const key of doorKeys) addLine(doorPolygon(key, doorCollisionState[key].angle), '#e040fb', true);
-      // Keep the reference clearance fixed to Native, independently of active routes.
-      if (nativeProfile) for (const obstacle of furnitureObstacles.values()) addLine(inflate(obstacle.polygon, furnitureClearance(nativeProfile)), '#ff3d00', true);
-      if (nativeGraph?.comfort) for (const ring of nativeGraph.comfort.obstacles.flat()) addLine(ring, NAVIGATION_COMFORT_COLOR, true);
+      drawLines(fixed.current, outlines);
+      last.current.fixedKey = fixedKey;
+      last.current.graph = graph;
     }
-    if (npc) {
-      for (const [id, position] of Object.entries(cameraState.positions)) {
-        if (!position || !hasAgentProfile(id)) continue;
-        const radius = actorRadius(getAgentProfile(id));
-        addLine(inflate([{ x: position.x, z: position.z }], radius), '#00e5ff', true);
+
+    const positions = actors ? Object.entries(cameraState.positions).flatMap(([id, { x, z }]) => {
+      if (!hasAgentProfile(id)) return [];
+      const profile = getAgentProfile(id);
+      return [{ x, z, body: wallClearance(profile), avoidance: actorRadius(profile) }];
+    }) : [];
+    const angles = furniture ? doorKeys.map(key => doorCollisionState[key].angle) : [];
+    const route = navigationDebug.get(activeSimId);
+    const liveKey = JSON.stringify([positions, layers.npcCollisions, angles, route]);
+    if (last.current.liveKey !== liveKey) {
+      const outlines: Outline[] = [];
+      angles.forEach((angle, index) => outlines.push(['door', doorPolygon(doorKeys[index], angle)]));
+      for (const { body, avoidance, x, z } of positions) {
+        const center = [{ x, z }];
+        outlines.push(['body', inflate(center, body)]);
+        if (layers.npcCollisions) outlines.push(['actor', inflate(center, avoidance)]);
       }
+      if (route?.path.length) outlines.push(['route', route.path, false]);
+      if (route?.error) outlines.push(['error', inflate([route.target], 1)]);
+      drawLines(live.current, outlines);
+      last.current.liveKey = liveKey;
     }
-    if (furniture || npc) for (const [, route] of routes) {
-      if (route.path.length) addLine(route.path, '#00e676');
-      if (route.error) addLine(inflate([route.target], 1), '#ff1744', true);
-    }
-    for (const [color, edges] of segments) {
-      const vertices = [...edges.values()].flat().map(p => new THREE.Vector3(p.x, 1, p.z));
-      const geometry = new THREE.BufferGeometry().setFromPoints(vertices);
-      const material = new THREE.LineBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity: 0.8 });
-      const line = new THREE.LineSegments(geometry, material);
-      line.renderOrder = 99990;
-      ref.current.add(line);
-    }
-    });
   });
-  return <group ref={ref} />;
+
+  return <group name="navigation-debug">
+    <group ref={fixed} />
+    <group ref={live} />
+  </group>;
 }

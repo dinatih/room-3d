@@ -4,7 +4,8 @@ import { Sims4SocialControls } from './Sims4SocialControls';
 import type { SimsSocialDecision, SimsSocialInteraction } from '../scene/character/simsSocial';
 import type { SimsaStatus } from '../scene/character/Simsa';
 import { cameraState } from '../scene/cameraState';
-import { useSceneStore } from '../scene/store/useSceneStore';
+import { toggleNavigationDebug, useSceneStore } from '../scene/store/useSceneStore';
+import { CollisionDebugLegend } from '../scene/ai/CollisionDebugHelper';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/character/simsActivity';
 import type { HugControls } from './sims4Hug';
 import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
@@ -62,6 +63,9 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
 }) {
   const activities = useStore(activitiesStore);
   const needs = useStore(needsStore);
+  const debugActors = useSceneStore(state => state.layers.debugNpcCollisions);
+  const debugFurniture = useSceneStore(state => state.layers.debugFurnitureCollisions);
+  const npcCollisions = useSceneStore(state => state.layers.npcCollisions);
   const canRecover = useSimulationTime(() => activeSimsMood(moods[initiator], simulationClock.minutes)?.kind === 'exercised');
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
@@ -333,6 +337,10 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Journée et navigation</summary>
         <div className="d-grid gap-2 mt-2">
+          <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={debugActors && debugFurniture} onClick={toggleNavigationDebug}>
+            Contours de navigation (J)
+          </button>
+          {(debugActors || debugFurniture) && <CollisionDebugLegend furniture={debugFurniture} actors={debugActors} npcCollisions={npcCollisions} />}
           <SimsSavedDays sessions={sessions} disabled={!checkpoint.allReady || checkpoint.reviewing} />
           <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing || sessions.busy}
             onClick={() => { checkpoint.save(); setSavedDay(true); }}>

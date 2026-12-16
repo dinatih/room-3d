@@ -968,6 +968,12 @@ useSceneStore.subscribe((state, previous) => {
   if (state.layers.neighbors !== previous.layers.neighbors) setNeighborArchitectureVisible(state.layers.neighbors);
 });
 
+export function toggleNavigationDebug(): void {
+  const { layers, setLayers } = useSceneStore.getState();
+  const enabled = !(layers.debugNpcCollisions && layers.debugFurnitureCollisions);
+  setLayers({ debugNpcCollisions: enabled, debugFurnitureCollisions: enabled });
+}
+
 if (typeof window !== 'undefined') {
   (window as any).useSceneStore = useSceneStore;
 }

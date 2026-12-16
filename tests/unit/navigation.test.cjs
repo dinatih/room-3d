@@ -250,8 +250,9 @@ describe('Navigation et portes — géométrie isolée', () => {
     });
     it('traverse un PNJ qui bouche un couloir sans traverser les murs', () => {
         setup({}, 83);
+        const halfGap = obstacles.getAgentProfile('walker').radius + g.CLEARANCE_ERROR;
         architecture.architectureObstacles.splice(0, architecture.architectureObstacles.length,
-            ...[-155, 155].map(x => ({ id: `neck-${x}`, polygon: g.rectangle(x, 0, 290, 80), yMin: 0, yMax: 250 })));
+            ...[-1, 1].map(side => ({ id: `neck-${side}`, polygon: g.rectangle(side * (150 + halfGap / 2), 0, 300 - halfGap, 80), yMin: 0, yMax: 250 })));
         const avoidance = loadAvoidance(), { NavigationMesh } = require('../../src/features/scene/ai/navigation/mesh.ts');
         const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies,
             '../agent/agentAvoidance': avoidance, './pathfindingClient': { ...navigationDependencies['./pathfindingClient'],
@@ -345,16 +346,23 @@ describe('Navigation et portes — géométrie isolée', () => {
             obstacles.removeAgentProfile('encounter');
         }
     });
-    it('utilise le même rayon pour les PNJ, murs, meubles et portes malgré un modèle plus large', () => {
-        const gap = 4 * obstacles.NAVIGATION_RADIUS_CM;
+    it('dégage le corps des murs tout en franchissant une ouverture de largeur suffisante', () => {
+        const gap = 40;
         setup({ living: { ...leaf, length: gap, thickness: 1, pivot: { x: -gap / 2, z: 0 } } }, gap);
         const profile = obstacles.getAgentProfile('walker'), graph = nav.getNavigationGraph(profile);
         assert(profile.radius > obstacles.NAVIGATION_RADIUS_CM);
         assert.equal(loadAvoidance().actorRadius(profile), obstacles.NAVIGATION_RADIUS_CM);
         assert.equal(obstacles.furnitureClearance(profile), obstacles.NAVIGATION_RADIUS_CM);
-        assert(graph.definition.solids.every(solid => solid.radius === obstacles.NAVIGATION_RADIUS_CM));
+        const wallHugging = { x: gap / 2 - obstacles.NAVIGATION_RADIUS_CM - g.CLEARANCE_ERROR, z: 0 };
+        assert(!graph.canReach(wallHugging, wallHugging), 'Le gabarit dépasse sur le mur quand son centre passe à 7 cm');
+        const start = { x: 0, z: -50 }, target = { x: wallHugging.x, z: 100 }, path = graph.find(start, target);
+        assert(path, 'Le même trajet doit rester possible en s’écartant du mur');
+        const walls = architecture.architectureObstacles.map(o => [g.inflate(o.polygon, profile.radius)]);
+        assert(path.every((point, i) => g.segmentFree(i ? path[i - 1] : start, point, walls)));
         doors.doorCollisionState.living.angle = Math.PI / 2;
-        walk({ x: 0, z: -50 }, { x: 0, z: 100 }, ['living']);
+        walk(start, target, ['living']);
+        setup({}, profile.radius * 2 - g.CLEARANCE_ERROR);
+        assert(!nav.getNavigationGraph(obstacles.getAgentProfile('walker')).canReach(start, target), 'Une ouverture plus étroite que le corps est bloquée');
     });
     it('contourne une pièce de transit pleine puis reprend le chemin direct quand elle se libère', () => {
         setup({}, 83);

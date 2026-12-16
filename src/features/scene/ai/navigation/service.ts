@@ -1,7 +1,7 @@
 import { positionState } from '../../positionState';
 import { movingFurniture } from '../../furniturePositions';
 import { architectureObstacles, walkableSurfaces, studioRobotObstacle } from './architecture';
-import { furnitureObstacles, getObstacleRevision, furnitureClearance, furnitureFootprint, getAgentProfile, hasAgentProfile, navigationDebug, agentProfileLifecycle, NAVIGATION_RADIUS_CM, type AgentProfile } from './obstacles';
+import { furnitureObstacles, getObstacleRevision, furnitureClearance, wallClearance, furnitureFootprint, getAgentProfile, hasAgentProfile, navigationDebug, agentProfileLifecycle, NAVIGATION_RADIUS_CM, type AgentProfile } from './obstacles';
 import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
 import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutterState, glassDoorState, getDoorLimitDiagnostics, doorPolygon } from '../../doorObstacles';
 import { requestDoor, releaseDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
@@ -110,12 +110,14 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   const doorAngles = `${angles.join(':')}:${shutterBlocked}:${architectureObstacles.length}`;
   const old = profileCache.get(key);
   if (old && old.doorAngles === doorAngles && (movingFurniture.size || old.revision === revision)) return old;
-  const solid = [...architectureObstacles, ...furnitureObstacles.values()].filter(o => o.yMin < profile.height && o.yMax > 0 && (!excludeSet || !o.owner || !excludeSet.has(getInteractionOwner(o.owner))));
+  const walls = architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0);
+  const furniture = [...furnitureObstacles.values()].filter(o => o.yMin < profile.height && o.yMax > 0 && (!excludeSet || !o.owner || !excludeSet.has(getInteractionOwner(o.owner))));
   const definition: GraphDefinition = { solids: [], surfaces: walkableSurfaces, comfortDistance: excludeSet?.size ? undefined : NAVIGATION_COMFORT_CM };
-  const addObstacle = (polygon: Polygon) => {
-    definition.solids.push({ polygon, radius: NAVIGATION_RADIUS_CM, comfort: !excludeSet?.size });
+  const addObstacle = (polygon: Polygon, radius = NAVIGATION_RADIUS_CM) => {
+    definition.solids.push({ polygon, radius, comfort: !excludeSet?.size });
   };
-  solid.forEach(o => addObstacle(o.polygon));
+  walls.forEach(o => addObstacle(o.polygon, wallClearance(profile)));
+  furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
   if (profile.excludeStudio) addObstacle(studioRobotObstacle.polygon);
   doorKeys.forEach((k, i) => addObstacle(doorPolygon(k, angles[i])));
   if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0));
@@ -135,7 +137,7 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   if (old && old.preparation !== previous) old.preparation.cancel();
   if (NAV_TRACE_ENABLED) devLog({ tag: 'navigation', category: 'nav', action: 'nav_graph_geometry', data: {
     epoch: preparation.epoch, graphId: preparation.id, revision, cause: !old ? 'initial' : old.doorAngles !== doorAngles ? 'doors' : 'obstacles', excludeOwners: excludeSet, doorAngles: angles, shutterBlocked,
-    movingFurniture: [...movingFurniture], definition, sources: solid,
+    movingFurniture: [...movingFurniture], definition, sources: [...walls, ...furniture],
   } });
   const entry = { revision, doorAngles, signature, preparation, previous, graph: old?.graph };
   profileCache.set(key, entry);
@@ -217,8 +219,9 @@ let lastWorldDiagnosticAt = -Infinity;
 /** Called at stop transitions and once per second, never for every collision check. */
 export function navigationDiagnostics(route: RouteState, agentId: string, start: Point) {
   const next = route.path[route.index];
+  const profile = hasAgentProfile(agentId) ? getAgentProfile(agentId) : undefined;
   let limited: Point | undefined, blockers: ActorBlockers | undefined;
-  if (next && hasAgentProfile(agentId)) {
+  if (next && profile) {
     beginActorBlockCheck(agentId);
     try { limited = limitAgentMovement(agentId, start, next); }
     finally { blockers = endActorBlockCheck(agentId); }
@@ -234,11 +237,11 @@ export function navigationDiagnostics(route: RouteState, agentId: string, start:
       jobs: getNavigationJobDiagnostics(),
     } });
   }
-  return { navigationRadius: NAVIGATION_RADIUS_CM, path: route.path, index: route.index, next, limited, blockers, target: route.target, destination: route.destination,
+  return { navigationRadius: NAVIGATION_RADIUS_CM, wallClearance: profile && wallClearance(profile), path: route.path, index: route.index, next, limited, blockers, target: route.target, destination: route.destination,
     epoch: route.graph?.epoch, graphId: route.graph?.id, owner: route.owner, approach: route.approach, exit: route.exit && { ...route.exit, graph: route.exit.graph.id },
     doors: [...route.doors], protectedDoor: route.protectedDoor, waitReason: route.waitReason, error: route.error,
     glassDoor: { ...glassDoorState, leaves: (['glassRight', 'glassLeft'] as const).map(key => ({ key, actualAngle: doorCollisionState[key].angle,
-      limits: getDoorLimitDiagnostics(key), blockedNextSegment: !!next && !segmentFree(start, next, doorFootprint(getAgentProfile(agentId), key, doorCollisionState[key].angle)) })),
+      limits: getDoorLimitDiagnostics(key), blockedNextSegment: !!next && !!profile && !segmentFree(start, next, doorFootprint(profile, key, doorCollisionState[key].angle)) })),
       shutter: glassShutterState, requests: getDoorRequestDiagnostics() },
     failure: route.failure && { ...route.failure, graph: route.failure.graph.id },
     crowd: route.crowd && { baseId: route.crowd.base.id, graphId: route.crowd.graph?.id, planningId: route.crowd.planning?.id,
@@ -265,8 +268,10 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
     || insideObstacle(start, doorFootprint(profile, key, computeDoorAllowedAngle(DOOR_CONFIGS[key])))
     || route.waitReason === `Battant ${key} sur le trajet, attente d'ouverture` && distance(start, DOOR_CONFIGS[key].pivot) < doorSwingRadius(key) - BOOLEAN_PRECISION);
   if (!route.doorEscape && !blocking) return undefined;
-  const solids = [...architectureObstacles, ...furnitureObstacles.values()]
-    .filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [inflate(o.polygon, NAVIGATION_RADIUS_CM)]);
+  const solids = [
+    ...architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [inflate(o.polygon, wallClearance(profile))]),
+    ...[...furnitureObstacles.values()].filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [furnitureFootprint(o, profile)]),
+  ];
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     solids.push([inflate([ring[i], ring[(i + 1) % ring.length]], NAVIGATION_RADIUS_CM)]);
   }
@@ -693,7 +698,7 @@ function advanceRoute(route: RouteState, agentId: string, start: Point, target: 
 export function describeNavigationBlock(agentId: string, start: Point, target: Point, route: RouteState, actorBlockers?: ActorBlockers): string {
   const profile = getAgentProfile(agentId);
   const at = (point: Point) => `(${point.x.toFixed(1)}, ${point.z.toFixed(1)})`;
-  const details = [`position ${at(start)} → cible ${at(target)}`, `rayon de navigation ${NAVIGATION_RADIUS_CM} cm`];
+  const details = [`position ${at(start)} → cible ${at(target)}`, `marge aux murs ${wallClearance(profile)} cm`, `rayon de navigation ${NAVIGATION_RADIUS_CM} cm`];
   if (route.owner) details.push(`sortie de ${route.owner}`);
   const next = route.path[route.index];
   if (next) details.push(`prochain point ${at(next)}`);
@@ -701,9 +706,9 @@ export function describeNavigationBlock(agentId: string, start: Point, target: P
   if (doors.has('glassRight') || doors.has('glassLeft')) { doors.add('glassRight'); doors.add('glassLeft'); }
   if (doors.size) details.push(`portes : ${[...doors].map(key => `${key} (angle ${doorCollisionState[key].angle.toFixed(2)} rad, ouverture autorisée ${computeDoorAllowedAngle(DOOR_CONFIGS[key]).toFixed(2)} rad)`).join(', ')}`);
   for (const [label, point] of [['départ', start], ['cible', target]] as const) {
-    const obstacles = [...architectureObstacles, ...furnitureObstacles.values()]
-      .filter(o => o.yMin < profile.height && o.yMax > 0 && pointInRing(point, inflate(o.polygon, furnitureClearance(profile))))
-      .map(o => o.owner ?? o.id);
+    const walls = architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0 && pointInRing(point, inflate(o.polygon, wallClearance(profile))));
+    const furniture = [...furnitureObstacles.values()].filter(o => o.yMin < profile.height && o.yMax > 0 && pointInRing(point, furnitureFootprint(o, profile)));
+    const obstacles = [...walls, ...furniture].map(o => o.owner ?? o.id);
     if (obstacles.length) details.push(`${label} dans : ${[...new Set(obstacles)].join(', ')}`);
   }
   beginActorBlockCheck(agentId);

@@ -227,6 +227,8 @@ export const MONITORED_LAYERS: LayerUrlMapping[] = [
     canonicalParam: 'windowStepElevation',
     urlParams: ['windowstepelevation', 'windowstep', 'marchefenetre'],
   },
+  { layerKey: 'debugNpcCollisions', canonicalParam: 'debugNpcCollisions', urlParams: ['debugnpccollisions'] },
+  { layerKey: 'debugFurnitureCollisions', canonicalParam: 'debugFurnitureCollisions', urlParams: ['debugfurniturecollisions'] },
   {
     layerKey: 'laraSocks',
     canonicalParam: 'laraSocks',

@@ -1,7 +1,7 @@
 import { useSceneStore } from '../../store/useSceneStore';
 import type { ScreenVideoQuality } from '../../screenVideoConfig';
 import { dispatchKey, type LayerState, type LidarMode } from '../types';
-import { NAVIGATION_COMFORT_CM, NAVIGATION_COMFORT_COLOR } from '../../ai/navigation/comfort';
+import { CollisionDebugLegend } from '../../ai/CollisionDebugHelper';
 import { LAYER_SHORTCUT_BY_LAYER } from '../../layerShortcuts';
 import { DEBUG_PRESETS } from '../../store/debugPresets';
 import { LAYER_DEFAULTS } from '../../store/layerUrlParams';
@@ -225,12 +225,11 @@ export function LayersSection({
       </div>
       {layerBtn(iconLabel('bi-robot', 'Zones IA'), 'aiZones')}
       {layerBtn(iconLabel('bi-people', 'Collisions inter-PNJ'), 'npcCollisions')}
-      {layers.npcCollisions && layerBtn(iconLabel('bi-circle', 'Debug gabarits PNJ'), 'debugNpcCollisions')}
+      {layerBtn(iconLabel('bi-circle', 'Debug gabarits PNJ'), 'debugNpcCollisions')}
       {layerBtn(iconLabel('bi-rulers', 'Debug trajets et obstacles'), 'debugFurnitureCollisions')}
       {layerBtn(iconLabel('bi-arrow-bar-up', 'Marche fenêtre agents (Y)'), 'windowStepElevation')}
-      {layers.debugFurnitureCollisions && <div className="small px-3 py-1" title="Préférence de trajet, franchissable dans les passages étroits">
-        <svg width="24" height="8" className="me-1" aria-hidden="true"><path d="M0 4H24" stroke={NAVIGATION_COMFORT_COLOR} strokeWidth="2" /></svg>
-        Confort Native : +{NAVIGATION_COMFORT_CM} cm (préférence)
+      {(layers.debugFurnitureCollisions || layers.debugNpcCollisions) && <div className="px-3 py-1">
+        <CollisionDebugLegend furniture={layers.debugFurnitureCollisions} actors={layers.debugNpcCollisions} npcCollisions={layers.npcCollisions} />
       </div>}
       {layerBtn('Ombres',        'shadows')}
       {layerBtn(iconLabel('bi-moon', 'Ombres de la lune'), 'moonShadows')}

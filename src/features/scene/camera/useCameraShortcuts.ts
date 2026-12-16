@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { ArrowControl, CameraMode, CameraTarget, CameraMovement, OrbitMouseMode, FollowPosition } from './types';
 import { chooseNextHumanCharacter, chooseRandomCharacter } from '../store/randomCharacter';
-import { useSceneStore } from '../store/useSceneStore';
+import { toggleNavigationDebug, useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
 import { droneInput, useDroneControlStore } from '../droneControls';
 import { appLog } from '@features/ui/AppConsole';
@@ -262,11 +262,7 @@ export function useCameraShortcuts({
       if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'j') {
         e.preventDefault();
         if (e.repeat) return;
-        const store = useSceneStore.getState();
-        const enabled = !(store.layers.debugNpcCollisions && store.layers.debugFurnitureCollisions);
-        if (store.layers.debugNpcCollisions !== enabled) store.toggleLayer('debugNpcCollisions');
-        if (store.layers.debugFurnitureCollisions !== enabled) store.toggleLayer('debugFurnitureCollisions');
-        invalidate();
+        toggleNavigationDebug();
         return;
       }
 
