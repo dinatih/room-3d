@@ -116,6 +116,18 @@ it('utilise les deux os cibles du meuble pour caler les pieds pendant l’assise
   assert.deepEqual(calls.map(call => call.goal.toArray()), [[10, 5, 6], [-10, 5, 8]]);
 });
 
+it('garde le même appui au changement de clip et le relâche progressivement au lever', () => {
+  const { world, node, calls, action, contacts } = fixture();
+  const feet = [node(world, 'LeftTarget', 8, 0, 6), node(world, 'RightTarget', -8, 0, 6)];
+  const fading = { ...action('a2o_idle_seated_x'), getEffectiveWeight: () => 0.1 };
+  contacts.apply(fading, defaults, undefined, 1, feet);
+  assert.deepEqual(calls.map(call => call.weight), [1, 1]);
+  contacts.restore();
+  calls.length = 0;
+  contacts.apply(fading, defaults, undefined, 0.5, feet);
+  assert.deepEqual(calls.map(call => call.weight), [0.5, 0.5]);
+});
+
 it('garde le sol solide dès le début de la transition, même pendant le fondu', () => {
   const { body, bones, calls, action, contacts } = fixture();
   body.position.y = -4;

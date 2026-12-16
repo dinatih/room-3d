@@ -113,7 +113,9 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
             if (anchor) {
               anchor.getWorldPosition(goal);
               goal.y += minFootY;
-              reach(foot, goal, Math.min(seated, animationWeight));
+              // The mixer has already blended the pose. Keep the furniture
+              // contact tied to sitting/rising, even when the active clip changes.
+              reach(foot, goal, seated);
             }
           });
         }
