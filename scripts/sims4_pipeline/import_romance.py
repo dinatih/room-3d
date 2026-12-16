@@ -41,6 +41,12 @@ ROOT_BIND_HASH = fnv32("b__ROOT_bind__")
 SEATED_ROOT_MIN_M = 0.48
 SEATED_ROOT_MAX_M = 0.65
 LOVESEAT_HALF_SPAN_M = 0.30
+# These clips share an authored frame: both face the same way, and the
+# pelvis tracks carry the lateral spacing that the root-bind test misses.
+INTIMATE_HUG_CLIPS = frozenset((
+    "Error404Phillips:PosePack_202411052319230647_set_3",
+    "Error404Phillips:PosePack_202411052319230647_set_4",
+))
 
 
 def parse_xml(raw: bytes) -> ET.Element:
@@ -442,7 +448,12 @@ def main():
                             raw = read_dbpf_blob(game_handles, game, catalog["packages"][row[5]], *row[6:9])
                         raw_pair.append(raw)
 
-                    if (asm_iid, label) in state_resolved:
+                    if title == "Romantic Extensions" and frozenset(pair) == INTIMATE_HUG_CLIPS:
+                        pose_by_role, source = {
+                            "x": ((0.0, 0.0, 0.0), 0.0),
+                            "y": ((0.0, 0.0, 0.0), 0.0),
+                        }, "authored_pose_pair"
+                    elif (asm_iid, label) in state_resolved:
                         pose_by_role, source = state_resolved[(asm_iid, label)]
                     elif pair in pair_resolved:
                         pose_by_role, source = pair_resolved[pair], "shared_clip"
