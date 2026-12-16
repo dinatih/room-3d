@@ -764,7 +764,7 @@ INVENTORY.push({
   notes: `Drone de sécurité intérieur autonome (165 g, 17,18 × 13,69 × 3,32 cm) avec 4 rotors carénés, caméra 2K 148° à double projecteur LED et base de charge à obturateur physique de confidentialité (27 × 23,35 × 7,83 cm). Placé dans le DRONA sur la Kallax NE.`
 });
 
-import { SIMS_LABELS } from '@features/scene/character/simsProfiles';
+import { EXTRA_SIMS, SIMS_LABELS } from '@features/scene/character/simsProfiles';
 import { SIMS4_STANDARD, UNITREE_H2, findCharacter } from '@features/scene/characterConfig';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '@features/sims4-comparison/sims4Marissa';
@@ -772,8 +772,20 @@ import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters'
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 
 const simsMannequinChar = findCharacter('mannequin')!;
+const dinatihSim = EXTRA_SIMS.find(sim => sim.id === 'dinatih')!;
 
 const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
+  {
+    id: dinatihSim.id,
+    name: SIMS_LABELS.dinatih,
+    brand: 'The Sims 4',
+    category: 'characters',
+    qty: 1,
+    dims: { w: 50, d: 30, h: dinatihSim.height },
+    glbPath: dinatihSim.glbPath.replace(/^\//, ''),
+    links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html#dinatih` }],
+    notes: 'Dinatih (81 kg · chemise ouverte, bermuda et baskets rouges, rig auRig Sims 4, 181 cm).',
+  },
   {
     id: 'simsa',
     name: SIMS_LABELS.simsa,

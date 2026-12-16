@@ -712,15 +712,16 @@ function normalizeSearchStr(str: string): string {
     ? STORAGE_SPACES.filter(sp => isActionable(sp.id))
     : STORAGE_SPACES;
 
-  // Unified list: Lara Native auRig first in 'all', then spatial zones, storage spaces and items
+  // Unified list: Dinatih first in 'all', then spatial zones, storage spaces and remaining items
   const navList = useMemo<PreviewTarget[]>(() => {
     if (activeCat === 'spaces') {
       return spatialZones;
     }
     return [
+      ...(activeCat === 'all' ? items.filter(item => item.id === 'dinatih') : []),
       ...(activeCat === 'all' ? spatialZones : []),
       ...(showSpaces ? spaces : []),
-      ...items,
+      ...(activeCat === 'all' ? items.filter(item => item.id !== 'dinatih') : items),
     ];
   }, [activeCat, spatialZones, showSpaces, spaces, items]);
 
