@@ -42,8 +42,8 @@ PELVIS_HASH = fnv32("b__Pelvis__")
 SEATED_ROOT_MIN_M = 0.48
 SEATED_ROOT_MAX_M = 0.65
 LOVESEAT_HALF_SPAN_M = 0.30
-# These clips face the same way, but need their lateral starting slots
-# exchanged so the performers reach inward toward each other.
+# Place the authored seated poses in adjacent loveseat slots, with the
+# performers on the sides their arm movements are directed toward.
 INTIMATE_HUG_CLIPS = frozenset((
     "Error404Phillips:PosePack_202411052319230647_set_3",
     "Error404Phillips:PosePack_202411052319230647_set_4",
@@ -457,11 +457,11 @@ def main():
                         raw_pair.append(raw)
 
                     if title == "Romantic Extensions" and frozenset(pair) == INTIMATE_HUG_CLIPS:
-                        lateral_offset = initial_pelvis_x(raw_pair[1]) - initial_pelvis_x(raw_pair[0])
+                        lead_x = -LOVESEAT_HALF_SPAN_M if pair[0].endswith("_set_3") else LOVESEAT_HALF_SPAN_M
                         pose_by_role, source = {
-                            "x": ((lateral_offset, 0.0, 0.0), 0.0),
-                            "y": ((-lateral_offset, 0.0, 0.0), 0.0),
-                        }, "swapped_lateral_slots"
+                            "x": ((lead_x - initial_pelvis_x(raw_pair[0]), 0.0, 0.0), 0.0),
+                            "y": ((-lead_x - initial_pelvis_x(raw_pair[1]), 0.0, 0.0), 0.0),
+                        }, "seated_loveseat"
                     elif (asm_iid, label) in state_resolved:
                         pose_by_role, source = state_resolved[(asm_iid, label)]
                     elif pair in pair_resolved:
