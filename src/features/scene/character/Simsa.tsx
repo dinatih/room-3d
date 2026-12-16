@@ -14,10 +14,10 @@ import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
 import { glbLocalBBox } from '../glbUtils';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
-import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
+import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLES } from './walkCadence';
 import { getNavigationGraph } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
-import { SIMS4_HUG_MANIFEST, type HugControls, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
+import { SIMS4_HUG_MANIFEST, hugClipNames, SEATED_HUG_PAIRS, type HugControls, type Sims4HugManifest } from '../../sims4-comparison/sims4Hug';
 import { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
 import { sleepRestRecovery } from '../simulationTime';
 import { OccupancyManager } from '../ai/occupancyManager';
@@ -32,7 +32,7 @@ import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './simsSeating';
 import { createSeatedIdlePlayback } from './simsSeatedAnimations';
-import { bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver, transitionPostureAction } from './simsActorPostures';
+import { bindSeatedHugAction, bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver, transitionPostureAction } from './simsActorPostures';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -99,12 +99,20 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
 }) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
+  const walkAssets = useGLTF(SIMS_WALK_STYLES.map(getSims4CacheAurigUrl));
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
   const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
   const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
-  const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4Hug, [hugJson]);
-  const hugAssets = useGLTF([hugData.x.clip, hugData.y.clip].map(getSims4CacheAurigUrl));
+  const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4HugManifest, [hugJson]);
+  const seatedHugAssets = useGLTF(SEATED_HUG_PAIRS.flat().map(getSims4CacheAurigUrl));
+  const hugAssets = useGLTF(hugClipNames(hugData).map(getSims4CacheAurigUrl));
+  const friendlyClips = useMemo(() => ({
+    hug: hugData, duration: Math.max(...hugAssets.slice(0, 2).map(asset => asset.animations[0].duration)),
+    variants: hugData.variants.map((hug, index) => ({ hug,
+      duration: Math.max(...hugAssets.slice(2 + index * 2, 4 + index * 2).map(asset => asset.animations[0].duration)),
+    })),
+  }), [hugData, hugAssets]);
   const exerciseAssets = useGLTF(Object.values(SIMS_EXERCISE_CLIP).map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
@@ -132,13 +140,13 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
     const cycleSpeed = measureWalkCycleSpeed(walkClip, scene);
     setAgentProfile(ID, measureHumanProfile(scene, height));
     const mixer = new AnimationMixer(scene);
-    const [hugClip, partnerHugClip] = hugAssets.map(asset => asset.animations[0]);
-    if (!hugClip || !partnerHugClip) throw new Error('Pistes du duo de Simsa introuvables');
-    const sharedClips = [hugClip, partnerHugClip, ...exerciseAssets.map(asset => asset.animations[0])];
+    const sharedClips = [...hugAssets, ...exerciseAssets].map(asset => asset.animations[0]);
     const duoActions = new Map(sharedClips.map(clip => [clip.name, mixer.clipAction(clip)]));
     const objectContacts = bindObjectContacts(world, scene, body, ID);
     const simsaCamera = bindSimsCamera(ID, scene, body, height);
     const walk = mixer.clipAction(walkClip);
+    const walkingStyle = bindSimsWalkStyles(mixer, scene, walkAssets.flatMap(asset => asset.animations), walk);
+    let lastWalk = walk;
     const idle = mixer.clipAction(idleClip);
     const domestic = createDomesticPlayer(world, scene, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)]);
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
@@ -146,6 +154,9 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
     idle.play();
     const postureClips = createSimsPostureClips(interactions, chairAssets, scene);
     const postureActions = bindSimsPostureActions(mixer, scene, idleClip, postureClips);
+    for (const { animations: [clip] } of seatedHugAssets) {
+      duoActions.set(clip.name, bindSeatedHugAction(mixer, clip, postureClips.seatedClip));
+    }
     let active: AnimationAction = idle;
     let activeCycle = 0;
     let lastStatus: SimsaStatus = 'loading';
@@ -632,24 +643,28 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       const distance = state.animation === WALK ? Math.hypot(state.x - x, state.z - z) : 0;
       const sceneFrame = duos[ID].frame(state.animation, agent.getStatus() === 'INTERACTING');
       const standingHug = duoScenes.spontaneous.standingFrame(ID);
-      const seatedHug = agent.getStatus() === 'INTERACTING' && duoScenes.spontaneous.seated?.pair.includes(ID);
+      const embrace = agent.getStatus() === 'INTERACTING' ? duoScenes.spontaneous.seated : undefined;
+      const seatedHugClip = embrace?.clips[embrace.pair.indexOf(ID)];
+      const seatedHug = Boolean(seatedHugClip);
       const held = sceneFrame?.time === null;
       if (sceneFrame && !held) intermissions[ID].duringConversation();
       const interactionFrame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn);
-      const { action, entry: isEntry, exit: isExit } = postures.resolveAction(
-        state.animation, distance > 0, standingHug ?? sceneFrame, interactionFrame, duoActions, seatedHug,
+      let { action, entry: isEntry, exit: isExit } = postures.resolveAction(
+        state.animation, distance > 0, standingHug ?? sceneFrame, interactionFrame, duoActions, seatedHugClip,
       );
+      const stride = walkingStyle(agent.currentInstruction, state.animation === WALK ? distance : 0, delta);
+      if (action === walk) action = stride;
       if (action !== active) {
-        active = transitionPostureAction(active, action, BLEND_SECONDS, postureActions, idle, walk);
+        active = transitionPostureAction(active, action, BLEND_SECONDS, postureActions, idle, action === stride ? stride : lastWalk);
         activeCycle = state.animationCycle ?? 0;
       } else if (activeCycle !== (state.animationCycle ?? 0)) {
         action.reset().play();
         activeCycle = state.animationCycle ?? 0;
       }
-      walk.setEffectiveTimeScale(walkTimeScale(distance, delta, cycleSpeed));
-      const syncTime = standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time;
+      lastWalk = stride;
+      const syncTime = seatedHug ? embrace!.time : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) action.time = sceneFrame
+      if (syncTime != null) action.time = sceneFrame && !seatedHug
         ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (interactionFrame) interactions.updateAppliance(action);
@@ -764,16 +779,14 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
     };
-  }, [scene, animations, chairAssets, interactionAssets, phone, hugAssets, exerciseAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, commands, scheduledWait, world, invalidate, navigationEnabled, onStatus, onNeeds, onActivity]);
+  }, [scene, animations, chairAssets, walkAssets, interactionAssets, phone, hugAssets, seatedHugAssets, exerciseAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, commands, scheduledWait, world, invalidate, navigationEnabled, onStatus, onNeeds, onActivity]);
 
   useFrame(() => duoScenes.restoreCarePose(), -2);
   useFrame(() => { if (!checkpoint.restoring) duoScenes.applyCarePose(); }, -0.5);
   useFrame((_, delta) => {
     const elapsed = Math.min(delta, MAX_SIMS_FRAME_DELTA);
     if (checkpoint.restoring) { invalidate(); return; }
-    if (cameraState.isSceneLaunched) duoScenes.tick(elapsed, controls.current.paused, checkpoint.stabilizing, {
-      hug: hugData, duration: Math.max(...hugAssets.map(asset => asset.animations[0].duration)),
-    });
+    if (cameraState.isSceneLaunched) duoScenes.tick(elapsed, controls.current.paused, checkpoint.stabilizing, friendlyClips);
     tick.current?.(elapsed);
     if (tick.current) invalidate();
   }, -1);

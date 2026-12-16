@@ -51,6 +51,29 @@ export function measureWalkCycleSpeed(clip: THREE.AnimationClip, scene: THREE.Ob
   return speed;
 }
 
+export const SIMS_WALK_STYLES = [
+  'confident', 'energetic', 'feminine', 'goofy', 'masculine', 'perky', 'sleepy', 'snooty', 'swagger',
+].map(style => `a_CAS_loco_walk_${style}_medium_x`);
+
+export function bindSimsWalkStyles(
+  mixer: THREE.AnimationMixer, rig: THREE.Object3D, clips: THREE.AnimationClip[], defaultWalk: THREE.AnimationAction,
+) {
+  const actions = [defaultWalk, ...clips.map(clip => mixer.clipAction(clip))];
+  const root = rig.getObjectByName('b__ROOT_bind__');
+  if (!root) throw new Error('Repère de locomotion auRig introuvable');
+  let action = defaultWalk;
+  let previousStep: object | undefined;
+  return (step: object | undefined, distance: number, delta: number) => {
+    if (distance > 0 && step !== previousStep) {
+      previousStep = step;
+      const choices = actions.filter(candidate => candidate !== action);
+      action = choices[Math.floor(Math.random() * choices.length)];
+    }
+    action.setEffectiveTimeScale(walkTimeScale(distance, delta, measureWalkCycleSpeed(action.getClip(), rig)));
+    return action;
+  };
+}
+
 export function walkTimeScale(distance: number, delta: number, cycleSpeed: number): number {
   return delta > 0 ? distance / (delta * cycleSpeed) : 0;
 }

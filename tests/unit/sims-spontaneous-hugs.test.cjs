@@ -73,6 +73,8 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   f.seated(true);
   f.hugs.tick(0);
   assert.equal(f.hugs.seated.mutual, false);
+  const firstClips = f.hugs.seated.clips;
+  assert.equal(firstClips.length, 2);
   f.hugs.tick(duration);
   assert.equal(f.affinity(), 3);
   f.seated(false);
@@ -84,6 +86,7 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   f.advance(1);
   f.hugs.tick(0);
   assert.equal(f.hugs.seated.mutual, true);
+  assert.notDeepEqual(f.hugs.seated.clips, firstClips);
   f.members[1].available = false;
   f.hugs.tick(0);
   assert.equal(f.hugs.seated, undefined);

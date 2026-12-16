@@ -2,6 +2,12 @@ import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer
 import { SIMS_SEATED_DRINKS } from './simsSeatedDrinks';
 
 export const SIMS_SEATED_IDLE_LABELS = {
+  a2o_idle_male_leanRightKnee_seated_x: 'Attente assise — S’appuyer sur le genou',
+  a2o_idle_male_lookRightHand_seated_x: 'Attente assise — Regarder sa main',
+  a2o_rockingChair_idle_lookAround_seated_x: 'Attente assise — Regarder autour de soi',
+  a2o_chess_idle_thinkingScratchHead_seated_x: 'Attente assise — Se gratter la tête',
+  a2o_chess_idle_thinkingTapChin_seated_x: 'Attente assise — Réfléchir, la main au menton',
+  a2o_recTable_idle_lookAtSides_seated_x: 'Attente assise — Jeter des coups d’œil sur les côtés',
   a2o_idle_seated_x: 'Attente assise — Rester tranquille',
   a2o_idle_F_twistLeft_look_seated_x: 'Attente assise — Regarder à gauche',
   a2o_idle_F_twistLeft_rubThigh_seated_x: 'Attente assise — Se frotter la cuisse',

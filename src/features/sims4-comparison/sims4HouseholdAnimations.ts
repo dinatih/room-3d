@@ -35,6 +35,15 @@ export const SIMS4_COMPUTER_STAND_POOL = [
   'a2o_computerStand_type_sad_x',
 ] as const;
 
+export const SIMS4_LOUNGE_VARIATIONS = [
+  ['nap', ['a2o_loungeChair_nap_loop_x']],
+  ['sunbathe', ['a2o_loungeChair_sunbathe_loop01_x']],
+  ['sunbathe', ['a2o_loungeChair_sunbathe_loop02_x']],
+  ['sunbathe', ['a2o_loungeChair_sunbathe_legUp_loop01_x']],
+  ['sunbathe', ['a2o_loungeChair_sunbathe_legUp_loop02_x']],
+  ['lounge', ['a2o_loungeChair_transRelax2Sit_x', 'a2o_loungeChair_transSit2Relax_x']],
+] as const;
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],

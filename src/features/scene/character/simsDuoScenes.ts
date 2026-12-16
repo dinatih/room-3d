@@ -10,7 +10,7 @@ import { getNavigationGraph } from '../ai/navigation/service';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { SIMS_TABLE_IDS, type SimsTableId } from '../simsDining';
-import { hugPartnerTransform, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
+import { hugPartnerTransform, type Sims4Hug, type Sims4HugManifest } from '../../sims4-comparison/sims4Hug';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type SimsVenue } from './simsaCommands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './simsCare';
@@ -368,7 +368,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     }
     return places;
   };
-  const invite = (host: StudioSimId, kind: SimsDuoKind, hug: Sims4Hug, request?: SimsCommandRequest,
+  const invite = (host: StudioSimId, kind: SimsDuoKind, hug: Sims4Hug | Sims4HugManifest, request?: SimsCommandRequest,
     guests = request ? requestedGuests(host, request) : availableGuests(host).slice(0, 1), stored = false) => {
     if (cook && !request && kind !== 'mealTogether') return false;
     if (request?.aperitif && seekShelter()) return false;
@@ -382,9 +382,17 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     const visitMeal = kind === 'visit' && house.portions >= participants.length && participants.every(id => actors.get(id)!.hunger() >= READY_TO_SHARE_HUNGER);
     const hugRoutes = kind === 'groupHug' ? groupHugRoutes(host, leader.position()) : undefined;
     const guest = guests[0];
+    const standingHug = () => {
+      const options = 'variants' in hug ? [hug, ...hug.variants] : [hug];
+      const first = Math.floor(Math.random() * options.length);
+      for (const pair of [...options.slice(first), ...options.slice(0, first)]) {
+        const routes = gardenRoutes(host, guest, leader.position(), actors.get(guest)!.position(), pair);
+        if (routes) return routes.map(route => ({ route, seat: undefined, table: undefined }));
+      }
+    };
     if (kind === 'hairStyling' && !request?.hair) throw new Error('Une coiffure doit être sélectionnée.');
     const placement = kind === 'hug'
-      ? gardenRoutes(host, guests[0], leader.position(), actors.get(guests[0])!.position(), hug)?.map(route => ({ route, seat: undefined, table: undefined }))
+      ? standingHug()
       : kind === 'groupHug' ? hugRoutes?.slice(0, 2).map(route => ({ route }))
       : kind === 'danceTogether' ? danceRoutes(host, guest, leader.position())
       : kind === 'hairStyling' ? salonRoutes(host, guest)

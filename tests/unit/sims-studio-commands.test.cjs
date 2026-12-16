@@ -153,7 +153,7 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
     smartObject: { objectId: 'sofa-garden-east', slotId: 'lounge', label: 'Canapé Jardin Est · Se détendre au centre' },
   }), 'Canapé Jardin Est · Se détendre au centre');
 
-  const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+  const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
   const { LOUNGE_DRINK_SEQUENCES } = require('../../src/features/sims4-comparison/sims4LoungeDrinks.ts');
   const { interactionActivityForSlot, interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
     '../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
@@ -164,7 +164,7 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
       buildSmartObjectInstructionSequence: (id, slotId) => [{ type: 'USE_OBJECT', smartObjectId: id, slotId }],
       getSmartObject: () => undefined,
     },
-    '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
+    '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS },
     '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
     './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
     './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
@@ -177,9 +177,10 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
 
   assert.equal(interactionActivityForSlot('sofa-garden-east', 'lounge'), 'lounge');
   assert.equal(interactionActivityForSlot('cuisine-group', 'clean-counter'), 'cleanCounter');
-  const picks = Array.from({ length: 12 }, () => interactionRoute('lounge', host, true)[0].animation);
+  const count = 12 + SIMS4_LOUNGE_VARIATIONS.length;
+  const picks = Array.from({ length: count }, () => interactionRoute('lounge', host, true)[0].animation);
   assert.equal(picks[0], 'a2o_loungeChair_drinkBottle_start_x');
-  assert.equal(new Set(picks).size, 12);
+  assert.equal(new Set(picks).size, count);
   const next = interactionRoute('lounge', host, true)[0].animation;
   assert.notEqual(next, picks[picks.length - 1]);
 });

@@ -108,6 +108,16 @@ export function bindSimsPostureActions(
   };
 }
 
+/** The seat reservation supplies the root transform for these authored sectional-sofa poses. */
+export function bindSeatedHugAction(mixer: AnimationMixer, clip: AnimationClip, seat: AnimationClip) {
+  const localClip = clip.clone();
+  localClip.tracks = localClip.tracks.filter(track => !track.name.startsWith('b__ROOT_bind__.'));
+  for (const track of seat.tracks.filter(track => track.name.startsWith('b__ROOT_bind__.'))) {
+    localClip.tracks.push(track.clone());
+  }
+  return mixer.clipAction(localClip);
+}
+
 export type SimsPostureActions = ReturnType<typeof bindSimsPostureActions>;
 
 export function createSimsPostureDriver(params: {
@@ -160,15 +170,15 @@ export function createSimsPostureDriver(params: {
     scenePose: { animation?: string; time: number | null; pose?: boolean; seated?: boolean; waitingAtSeat?: boolean } | undefined,
     interactionFrame: { action: AnimationAction; status: InteractionStatus; final: boolean } | undefined,
     sharedActions: ReadonlyMap<string, AnimationAction>,
-    seatedHug = false,
+    seatedHugClip?: string,
   ) => {
     const held = scenePose?.time === null;
     const entry = animation === clips.entryId;
     const exit = animation === clips.exitId;
     const rest = !scenePose && posture !== 'toilet' && animation === SIMS_SEAT_IDLE && agent.getStatus() === 'INTERACTING';
-    if (seatedHug && !entry && !exit) {
+    if (seatedHugClip && !entry && !exit) {
       seatedIdle.suspend();
-      return { action: actions.seated, entry, exit, held };
+      return { action: sharedActions.get(seatedHugClip)!, entry, exit, held };
     }
     const ambientAction = seatedIdle.sample(rest ? agent.interactionSecondsRemaining : scenePose?.waitingAtSeat ? Infinity : undefined);
     const action = entry

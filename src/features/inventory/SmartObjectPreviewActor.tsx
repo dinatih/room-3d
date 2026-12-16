@@ -26,6 +26,7 @@ import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
 import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_LOUNGE_VARIATIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
 import { normalizeAngle, type PreviewSimPlan } from './smartObjectPreviewSim';
@@ -55,6 +56,7 @@ const LOUNGE_ACTIVITIES = [
   SIMS4_HOUSEHOLD.nap[0],
   SIMS4_HOUSEHOLD.sunbathe[0],
   SIMS4_HOUSEHOLD.sunbatheLegUp[0],
+  ...SIMS4_LOUNGE_VARIATIONS.map(([, clips]) => clips[0]),
   ...LOUNGE_DRINK_SEQUENCES.map(drink => drink.clips[0]),
 ];
 

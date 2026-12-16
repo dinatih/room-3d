@@ -206,7 +206,7 @@ it('permute les variantes sans répétition sur chaque repère de lit et garde l
       player.start(player.sleepTargetPlan(surface, objectId, 'lie-down-1'));
       const variants = new Set([player.update(2).animation]);
       for (let index = 1; index < manifest.sleep.idle.length; index++) {
-        draw = [0, 0, 0.5, 0.99][index];
+        draw = (index - 0.5) / (manifest.sleep.idle.length - 1);
         simulationClock.minutes++;
         const frame = player.update(2);
         assert.equal(frame.reason, 'Jusqu’à 06:00');

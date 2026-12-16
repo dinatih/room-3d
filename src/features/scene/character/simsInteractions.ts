@@ -9,6 +9,7 @@ import {
   SIMS4_COMPUTER_STAND_START,
   SIMS4_COMPUTER_STAND_STOP,
   SIMS4_HOUSEHOLD,
+  SIMS4_LOUNGE_VARIATIONS,
   SIMS4_TOILET_TRANSITIONS,
 } from '../../sims4-comparison/sims4HouseholdAnimations';
 
@@ -44,6 +45,7 @@ const LOCATIONS = {
 const SOFA_POSES = [
   SIMS4_HOUSEHOLD.lounge[0], SIMS4_HOUSEHOLD.relax[0], SIMS4_HOUSEHOLD.nap[0],
   SIMS4_HOUSEHOLD.sunbathe[0], SIMS4_HOUSEHOLD.sunbatheLegUp[0],
+  ...SIMS4_LOUNGE_VARIATIONS.map(([, clips]) => clips[0]),
 ];
 const sofaDecks = new Map<string, { queue: string[]; last?: string }>();
 
@@ -107,7 +109,7 @@ export function interactionTarget(activity: InteractionActivity) {
 }
 
 export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
-  ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
+  ...new Set(SIMS4_LOUNGE_VARIATIONS.flatMap(([, clips]) => [...clips])), ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
 export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
@@ -174,7 +176,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
     }
     return action;
   };
-  const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
+  const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...SIMS4_LOUNGE_VARIATIONS, ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as InteractionStatus,
     actions: name === 'computer' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet')) },

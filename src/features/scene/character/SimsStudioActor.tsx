@@ -27,7 +27,7 @@ import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navi
 import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
-import { measureWalkCycleSpeed, walkTimeScale } from './walkCadence';
+import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLES } from './walkCadence';
 import { createInteractionPlayback, INTERACTION_CLIPS, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
 import { SimsInteractionProps } from './SimsInteractionProps';
 import { GroundPoint } from './GroundPoint';
@@ -48,13 +48,13 @@ import { createSimsMorning, isMorningChore } from './simsMorning';
 import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
 import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose, SIMS_EXERCISE_CLIP } from './simsCare';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
-import { SIMS4_HUG_MANIFEST, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
+import { SIMS4_HUG_MANIFEST, hugClipNames, SEATED_HUG_PAIRS, type Sims4HugManifest } from '../../sims4-comparison/sims4Hug';
 
 import type { SimsMoodState } from './simsMoods';
 import { restoreSimsActor, type SimsDayCheckpoint } from './simsDayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './simsSeating';
 import { createSeatedIdlePlayback } from './simsSeatedAnimations';
-import { bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver, transitionPostureAction } from './simsActorPostures';
+import { bindSeatedHugAction, bindSimsPostureActions, createSimsPostureClips, createSimsPostureDriver, transitionPostureAction } from './simsActorPostures';
 import { bindSimsMealWork, type SimsMealService } from './simsMealService';
 import { createSimsGroupIntermission } from './simsGroupIntermission';
 import { bindObjectContacts } from './simsaObjectContacts';
@@ -115,10 +115,12 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
   const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
+  const walkAssets = useGLTF(SIMS_WALK_STYLES.map(getSims4CacheAurigUrl));
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
-  const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4Hug, [hugJson]);
-  const hugAssets = useGLTF([hugData.x.clip, hugData.y.clip].map(getSims4CacheAurigUrl));
+  const hugData = useMemo(() => JSON.parse(hugJson as string) as Sims4HugManifest, [hugJson]);
+  const seatedHugAssets = useGLTF(SEATED_HUG_PAIRS.flat().map(getSims4CacheAurigUrl));
+  const hugAssets = useGLTF(hugClipNames(hugData).map(getSims4CacheAurigUrl));
   const exerciseAssets = useGLTF(Object.values(SIMS_EXERCISE_CLIP).map(getSims4CacheAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
@@ -194,12 +196,17 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     cameraRef.current = camera;
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
+    const walkingStyle = bindSimsWalkStyles(mixer, supportRig, walkAssets.flatMap(asset => asset.animations), walk);
+    let lastWalk = walk;
     const sharedActions = new Map([...hugAssets, ...exerciseAssets].map(({ animations: [clip] }) => [clip.name, mixer.clipAction(clip)]));
     const idle = mixer.clipAction(idleClip).play();
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
     const seatedIdle = createSeatedIdlePlayback(mixer, interactions.getClip, driver, phone);
     const postureClips = createSimsPostureClips(interactions, chairAssets, driver);
     const postureActions = bindSimsPostureActions(mixer, driver, idleClip, postureClips);
+    for (const { animations: [clip] } of seatedHugAssets) {
+      sharedActions.set(clip.name, bindSeatedHugAction(mixer, clip, postureClips.seatedClip));
+    }
     const domestic = createDomesticPlayer(world, driver, mixer, domesticData, [idleClip, ...domesticAssets.flatMap(asset => asset.animations)], supportRig);
     // Measure the animated auRig feet before the display skin's joints can take precedence.
     const speed = measureWalkCycleSpeed(walkClip, supportRig);
@@ -586,24 +593,28 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       const distance = Math.hypot(x - state.x, z - state.z);
       const sceneFrame = duo.frame(state.animation, controller.getStatus() === 'INTERACTING');
       const standingHug = duoScenes.spontaneous.standingFrame(id);
-      const seatedHug = controller.getStatus() === 'INTERACTING' && duoScenes.spontaneous.seated?.pair.includes(id);
+      const embrace = controller.getStatus() === 'INTERACTING' ? duoScenes.spontaneous.seated : undefined;
+      const seatedHugClip = embrace?.clips[embrace.pair.indexOf(id)];
+      const seatedHug = Boolean(seatedHugClip);
       const held = sceneFrame?.time === null;
       if (sceneFrame && !held) intermission.duringConversation();
       const frame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn);
-      const { action, entry, exit } = postures.resolveAction(
-        state.animation, state.animation === WALK && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHug,
+      let { action, entry, exit } = postures.resolveAction(
+        state.animation, state.animation === WALK && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip,
       );
+      const stride = walkingStyle(controller.currentInstruction, state.animation === WALK ? distance : 0, delta);
+      if (action === walk) action = stride;
       if (active !== action) {
-        active = transitionPostureAction(active, action, 0.15, postureActions, idle, walk);
+        active = transitionPostureAction(active, action, 0.15, postureActions, idle, action === stride ? stride : lastWalk);
         activeCycle = state.animationCycle ?? 0;
       } else if (activeCycle !== (state.animationCycle ?? 0)) {
         action.reset().play();
         activeCycle = state.animationCycle ?? 0;
       }
-      walk.setEffectiveTimeScale(walkTimeScale(distance, delta, speed));
-      const syncTime = standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time;
+      lastWalk = stride;
+      const syncTime = seatedHug ? embrace!.time : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) action.time = sceneFrame
+      if (syncTime != null) action.time = sceneFrame && !seatedHug
         ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (frame) interactions.updateAppliance(action);
@@ -707,7 +718,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, actorHeight, nativeGlbPath, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
+  }, [animations, chairAssets, walkAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, seatedHugAssets, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, actorHeight, nativeGlbPath, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
 
   useFrame((_, delta) => { if (!checkpoint.restoring) tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta)); }, -1);
   return <>

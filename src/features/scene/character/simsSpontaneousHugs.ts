@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { hugPartnerTransform, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
+import { hugPartnerTransform, SEATED_HUG_PAIRS, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
 import { isAgentDestinationFree } from '../ai/agent/agentAvoidance';
 import type { createAgentController } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
@@ -19,8 +19,8 @@ type Walk = NonNullable<Agent['crossingWalk']>;
 type Pair = [StudioSimId, StudioSimId];
 type Seat = { step: AgentInstruction; seconds: number };
 type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
-type Standing = { kind: 'standing'; pair: Pair; time: number | null };
-export type SeatedHug = { kind: 'seated'; pair: Pair; time: number; mutual: boolean };
+type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number };
+export type SeatedHug = { kind: 'seated'; pair: Pair; time: number; mutual: boolean; clips: string[] };
 type Hug = Standing | SeatedHug;
 type FriendlyClips = { hug: Sims4Hug; duration: number };
 const COOLDOWN_MS = 60_000;
@@ -83,6 +83,8 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
   const cooldown = new Map<string, number>();
   let active: Hug | undefined;
   let mutualNext = false;
+  let previousSeated: string[] | undefined;
+  let previousHug: Sims4Hug | undefined;
   const finish = (completed: boolean) => {
     if (!active) return;
     if (active.kind === 'standing') for (const id of active.pair) actors.get(id)?.agent.resumeAfterHug();
@@ -105,7 +107,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
         return { time: active.time, seated: false };
       }
     },
-    tick(delta: number, paused: boolean, stabilizing: boolean, clips?: FriendlyClips) {
+    tick(delta: number, paused: boolean, stabilizing: boolean, clips?: FriendlyClips & { variants?: FriendlyClips[] }) {
       const seat = (id: StudioSimId) => actors.get(id)?.seat();
       const stillSeated = ([a, b]: Pair) => {
         const first = seat(a), second = seat(b);
@@ -124,7 +126,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
           if (!clips || progress.some(status => !status || status === 'blocked')) finish(false);
           else if (!paused && progress.every(status => status === 'arrived')) {
             current.time = current.time === null ? 0 : current.time + delta;
-            if (current.time >= clips.duration) finish(true);
+            if (current.time >= current.duration) finish(true);
           }
         }
       }
@@ -160,8 +162,18 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
       for (const candidate of candidates.sort((a, b) => b.affinity - a.affinity)) {
         const { pair, key, affinity, seated } = candidate;
         let placement: ReturnType<typeof standingPositions>;
+        let selectedClip: FriendlyClips | undefined;
         if (!seated) {
-          try { placement = standingPositions(pair, candidate.walks!, candidate.center!, clips!.hug); }
+          try {
+            const options = [clips!, ...(clips!.variants ?? [])];
+            const other = options.filter(option => option.hug !== previousHug);
+            const choices = other.length ? other : options;
+            const start = choices.length === 1 ? 0 : Math.floor(Math.random() * choices.length);
+            for (const option of [...choices.slice(start), ...choices.slice(0, start), ...options.filter(item => !choices.includes(item))]) {
+              placement = standingPositions(pair, candidate.walks!, candidate.center!, option.hug);
+              if (placement) { selectedClip = option; break; }
+            }
+          }
           catch (error) {
             if (error instanceof NavigationPending) continue;
             throw error;
@@ -171,10 +183,13 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
         seen.set(key, seated ? 'seated' : 'standing');
         if (Math.random() >= (affinity > 0 ? 0.5 : 0.1)) continue;
         if (seated) {
-          active = { kind: 'seated', pair, time: 0, mutual: mutualNext };
+          const poses = SEATED_HUG_PAIRS.filter(clips => clips !== previousSeated);
+          previousSeated = poses[Math.floor(Math.random() * poses.length)];
+          active = { kind: 'seated', pair, time: 0, mutual: mutualNext, clips: previousSeated };
           mutualNext = !mutualNext;
         } else {
-          active = { kind: 'standing', pair, time: null };
+          previousHug = selectedClip!.hug;
+          active = { kind: 'standing', pair, time: null, duration: selectedClip!.duration };
           pair.forEach((id, index) => {
             const { target, yaw, clip } = placement![index];
             actors.get(id)!.agent.startPassingHug(target, yaw, clip);

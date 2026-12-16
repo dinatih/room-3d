@@ -23,14 +23,14 @@ const {
   sampleDefecationDuration,
   tickToiletSchedule,
 } = simsToilet;
-const { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 
 const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.ts', {
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../simulationTime': simulationTime,
-  '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
+  '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS },
   './simsInteractions': {},
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsHousehold': require(root + 'simsHousehold.ts'),
@@ -70,7 +70,7 @@ const { interactionRoute } = load('src/features/scene/character/simsInteractions
     ],
     getSmartObject: () => undefined,
   },
-  '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS },
+  '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS },
   '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
   './simsProfiles': require(root + 'simsProfiles.ts'),
   './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },

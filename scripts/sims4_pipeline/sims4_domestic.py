@@ -16,6 +16,12 @@ SLEEP_IDLES = (
     "a2o_bed_sleep_idle_breathe_short_x",
     "a2o_bed_sleep_idle_breathe_happy_x",
     "a2o_bed_sleep_giggle_silly_x",
+    "a2o_bed_sleep_idle_breathe_bored_x",
+    "a2o_bed_sleep_idle_breathe_dazed_x",
+    "a2o_bed_sleep_idle_breathe_embarrassed_x",
+    "a2o_bed_sleep_idle_breathe_sad_x",
+    "a2o_bed_sleep_laugh_playful_x",
+    "a2o_bed_sleep_hmm_flirty_x",
 )
 
 

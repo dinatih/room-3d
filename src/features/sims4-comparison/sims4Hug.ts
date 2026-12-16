@@ -3,7 +3,7 @@ import type { Object3D } from 'three';
 import { SIM_ROLES, type Contact, type Quat, type SimRole, type Vec3 } from './sims4Asm';
 import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from './sims4CuddlePose';
 
-export const SIMS4_HUG_MANIFEST = '/animations/sims4/cache/friendly-hug-contacts-v1.json';
+export const SIMS4_HUG_MANIFEST = '/animations/sims4/cache/friendly-hug-contacts-v2.json';
 
 type HugRole = {
   clip: string;
@@ -14,6 +14,14 @@ type HugRole = {
 };
 
 export type Sims4Hug = Record<SimRole, HugRole>;
+export type Sims4HugManifest = Sims4Hug & { variants: Sims4Hug[] };
+export const hugClipNames = (hug: Sims4HugManifest) =>
+  [hug, ...hug.variants].flatMap(pair => SIM_ROLES.map(role => pair[role].clip));
+export const SEATED_HUG_PAIRS = [
+  'seated_intimate_idle_breathe', 'seated_intimate_idle_nudge', 'seated_intimate_idle_sigh',
+  'seated_intimate_idle_smile', 'sitIntimateWatch_idleLookAtEachother',
+  'sitIntimateWatch_idleWatch', 'sitIntimateWatch_react_laugh_low01',
+].map(name => SIM_ROLES.map(role => `a2a_sectionalSofas_${name}_${role}`));
 export type HugControls = { showContacts: boolean; paused: boolean; ik: boolean };
 
 const ARM_BONES = [

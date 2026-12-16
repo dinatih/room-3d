@@ -15,7 +15,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import type { Needs } from './simsaLife';
 import { pickSimsVariant } from './simsSeatedAnimations';
 
-export const DOMESTIC_MANIFEST = '/animations/sims4/cache/domestic-interactions-v3.json';
+export const DOMESTIC_MANIFEST = '/animations/sims4/cache/domestic-interactions-v4.json';
 export const DOMESTIC_WAIT = 'simsa-domestic';
 
 type SleepStage = {

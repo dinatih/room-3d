@@ -231,6 +231,25 @@ def extract_friendly_hug(read_sim_clip, sim_rig, out_path):
             "contacts": arm_contacts,
         }
 
+    variants = []
+    for prefix in (
+        "a2a_friendly_T_broHug_succeed",
+        "a2a_romantic_T_hug_succeed", "a2a_soc_celebrityInteractions_T_hug_succeed",
+        "a2a_soc_T_hugItOut_succeed", "a2a_soc_T_lovingHug_succeed",
+        "a2a_actingGig_hug_safeSuccess",
+    ):
+        pair = {}
+        for role in roles:
+            name = f"{prefix}_{role}"
+            clip = parse_clip(read_sim_clip(name), include_ik=True)
+            if clip.reference_namespace != 0:
+                raise ValueError(f"{name}: origine de scène inattendue")
+            pair[role] = {"clip": name, "tickDuration": clip.tick_duration,
+                          "offsetPosition": clip.initial_position, "offsetRotation": clip.initial_rotation,
+                          "contacts": []}
+        variants.append(pair)
+    manifest["variants"] = variants
+
     payload = json.dumps(manifest, separators=(",", ":"), allow_nan=False).encode()
     temporary = out_path.with_suffix(".json.tmp")
     temporary.write_bytes(payload)
