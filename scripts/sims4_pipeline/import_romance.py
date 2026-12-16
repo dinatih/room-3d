@@ -448,7 +448,8 @@ def main():
                             raw = read_dbpf_blob(game_handles, game, catalog["packages"][row[5]], *row[6:9])
                         raw_pair.append(raw)
 
-                    if title == "Romantic Extensions" and frozenset(pair) == INTIMATE_HUG_CLIPS:
+                    is_intimate_hug = title == "Romantic Extensions" and frozenset(pair) == INTIMATE_HUG_CLIPS
+                    if is_intimate_hug:
                         pose_by_role, source = {
                             "x": ((0.0, 0.0, 0.0), 0.0),
                             "y": ((0.0, 0.0, 0.0), 0.0),
@@ -479,6 +480,11 @@ def main():
                         actor(name, raw_pair[role], key, role, *centered["x" if role == 0 else "y"])
                         for role, name in enumerate(pair)
                     ]
+                    if is_intimate_hug:
+                        # The lead performer plays set_4. Keep each clip's cache key.
+                        tracks.sort(key=lambda track: track["clip"], reverse=True)
+                        for role, track in enumerate(tracks):
+                            track["id"] = role
                     variant = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", label.replace("_", " "))
                     if title == "More Kisses" and label == "Utopya6":
                         variant = "Soothing Snuggle"
