@@ -174,8 +174,9 @@ class Part:
 
 
 class StyleCatalog:
-    def __init__(self, install):
+    def __init__(self, install, mods_dir=None):
         self.install = install
+        self.mods_dir = Path(mods_dir) if mods_dir is not None else Path(__file__).resolve().parents[2] / 'sources_backup' / 'hair_cc'
         self.archives = {}
         self.parts = {}
         self.textures = {}
@@ -186,9 +187,12 @@ class StyleCatalog:
 
         packages = sorted(install.rglob('*.package'),
                           key=lambda pkg: package_priority(pkg.relative_to(install).as_posix()))
+        if self.mods_dir.is_dir():
+            packages.extend(sorted(self.mods_dir.rglob('*.package')))
         for pkg in packages:
-            relative = pkg.relative_to(install)
-            pack = next((name for name in relative.parts if PACK_DIRECTORY.fullmatch(name)), None)
+            is_base = pkg.is_relative_to(install)
+            relative = pkg.relative_to(install) if is_base else None
+            pack = next((name for name in relative.parts if PACK_DIRECTORY.fullmatch(name)), None) if relative else 'MODS'
             with DBPFArchive(pkg) as archive:
                 for entry in archive.entries:
                     if entry.type_id == TYPE_RLE2:
@@ -285,8 +289,11 @@ class StyleCatalog:
             {
                 'id': part.id, 'name': part.name, 'slot': SLOTS[part.body_type],
                 'male': part.matches_cut('male'), 'female': part.matches_cut('female'),
-                'package': part.entry.package_path.relative_to(self.install).as_posix(),
-                'pack': self.pack_codes.get(part.pack_id, str(part.pack_id) if part.pack_id else 'BASE'),
+                'package': part.entry.package_path.relative_to(self.install).as_posix()
+                if part.entry.package_path.is_relative_to(self.install)
+                else f'Mods/{part.entry.package_path.name}',
+                'pack': ('MODS' if not part.entry.package_path.is_relative_to(self.install)
+                         else self.pack_codes.get(part.pack_id, str(part.pack_id) if part.pack_id else 'BASE')),
                 'colors': part.colors, 'tags': part.tags,
                 'thumbnails': [frame for frame, group in PORTRAIT_GROUPS.items()
                                if (part.entry.instance_id, group) in self.thumbnails],

@@ -1,5 +1,6 @@
 // Package directory codes used by the EA archives in the animation catalogue.
 export const SIMS4_PACK_NAMES: Readonly<Record<string, string>> = {
+  MODS: 'Mods CC',
   EP01: 'Au travail', EP02: 'Vivre Ensemble', EP03: 'Vie citadine',
   EP04: 'Chiens et Chats', EP05: 'Saisons', EP06: 'Heure de gloire',
   EP07: 'Îles paradisiaques', EP08: 'À la fac', EP09: 'Écologie',
