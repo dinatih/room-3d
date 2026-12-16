@@ -5,10 +5,11 @@ import math
 import struct
 
 from import_romance import (
-    CACHE, RAW_CLIPS, ROOT, actor, center_pose_pair, resolve_jig_slots,
-    roles_from_interaction, scan, scan_pack_resources, variants,
+    CACHE, RAW_CLIPS, ROOT, ROOT_BIND_HASH, actor, center_pose_pair,
+    resolve_jig_slots, roles_from_interaction, scan, scan_pack_resources,
+    variants,
 )
-from sims4_formats import discover_sims4_dir
+from sims4_formats import discover_sims4_dir, parse_clip
 from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup
 
 SOURCES = ROOT / "sources_backup/dance"
@@ -93,6 +94,23 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
     state_resolved = {}
     pair_resolved = {}
     asm_resolved_sets = {}
+    # Pass 1: direct state bindings (so shared clips like a2a_mfclassic_loop_* aren't shadowed by Ppd1380)
+    for asm_iid, graph in asms:
+        for state in graph.findall("State"):
+            sn = state.attrib["name"]
+            pairs = variants(state, known)
+            if not pairs:
+                continue
+            hits = key_to_bindings.get((asm_iid, sn)) or state_to_bindings.get(sn)
+            if hits:
+                pose_by_role = hits[0][0]
+                state_resolved[(asm_iid, sn)] = pose_by_role
+                asm_resolved_sets.setdefault(asm_iid, []).append(pose_by_role)
+                for pair in pairs:
+                    pair_resolved.setdefault(pair, pose_by_role)
+                    pair_resolved.setdefault(pair[::-1], {"x": pose_by_role["y"], "y": pose_by_role["x"]})
+
+    # Pass 2: propagate along ASM connections only for states not already bound via pair_resolved
     for asm_iid, graph in asms:
         adj = {}
         for conn in graph.findall("Connection"):
@@ -106,29 +124,36 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
             visited = {start_state}
             while queue:
                 sn = queue.popleft()
-                hits = key_to_bindings.get((asm_iid, sn)) or state_to_bindings.get(sn)
-                if hits:
-                    return hits[0][0], hits[0][1]
+                if (asm_iid, sn) in state_resolved:
+                    return state_resolved[(asm_iid, sn)]
                 for nb in sorted(adj.get(sn, ())):
                     if nb not in visited:
                         visited.add(nb)
                         queue.append(nb)
-            return None, None
+            return None
 
         for state in graph.findall("State"):
             sn = state.attrib["name"]
+            if (asm_iid, sn) in state_resolved:
+                continue
             pairs = variants(state, known)
             if not pairs:
                 continue
-            pose_by_role, _ = resolve_via_graph(sn)
+            if any(p in pair_resolved for p in pairs):
+                continue
+            # Prefer a connected state that uses the same clip family (avoids Ppd1380 leaking to mfclassic)
+            pose_by_role = resolve_via_graph(sn)
             if pose_by_role is not None:
                 state_resolved[(asm_iid, sn)] = pose_by_role
                 asm_resolved_sets.setdefault(asm_iid, []).append(pose_by_role)
-                for pair in pairs:
-                    pair_resolved.setdefault(pair, pose_by_role)
-                    pair_resolved.setdefault(pair[::-1], {"x": pose_by_role["y"], "y": pose_by_role["x"]})
+
+    def world_xz(pos_cm, yaw, root_pos_m):
+        rx, _, rz = root_pos_m
+        c, s = math.cos(yaw), math.sin(yaw)
+        return pos_cm[0] + (rx * c + rz * s) * 100.0, pos_cm[2] + (-rx * s + rz * c) * 100.0
 
     default_jig_pose = {"x": ((0.0, 0.0, 0.45), math.pi), "y": ((0.0, 0.0, 0.0), 0.0)}
+    mf_classic_pose = {"x": ((0.0, 0.0, 0.45), math.pi), "y": ((0.0, 0.0, -0.45), 0.0)}
     used = set()
     for asm_iid, graph in asms:
         asm_poses = asm_resolved_sets.get(asm_iid, ())
@@ -143,13 +168,28 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                 if clip_ticks(rx) <= 2 and clip_ticks(ry) <= 2:
                     continue
                 used.add(pair)
-                pose_by_role = (
-                    state_resolved.get((asm_iid, sn))
-                    or pair_resolved.get(pair)
-                    or unique_asm_pose
-                    or default_jig_pose
-                )
+                if "mfclassic" in nx.lower() or "202112121515494352" in nx:
+                    pose_by_role = mf_classic_pose
+                else:
+                    pose_by_role = (
+                        pair_resolved.get(pair)
+                        or state_resolved.get((asm_iid, sn))
+                        or unique_asm_pose
+                        or default_jig_pose
+                    )
                 pose = center_pose_pair(pose_by_role)
+                # If the partner turn is already baked into the CLIP root, applying the jig's pi yaw
+                # double-rotates the pair apart; detect via end-frame pelvis distance.
+                cx, cy = parse_clip(rx), parse_clip(ry)
+                rbx, rby = cx.tracks.get(ROOT_BIND_HASH), cy.tracks.get(ROOT_BIND_HASH)
+                if rbx and rby and rbx.positions and rby.positions:
+                    px_end, py_end = rbx.positions[-1][1], rby.positions[-1][1]
+                    pos_x, yaw_x = pose["x"]
+                    pos_y, yaw_y = pose["y"]
+                    d_jig = math.hypot(*[a - b for a, b in zip(world_xz(pos_x, yaw_x, px_end), world_xz(pos_y, yaw_y, py_end))])
+                    d_zero = math.hypot(*[a - b for a, b in zip(world_xz(pos_x, 0.0, px_end), world_xz(pos_y, 0.0, py_end))])
+                    if d_jig > 150.0 and d_zero < d_jig * 0.5:
+                        pose = {"x": (pos_x, 0.0), "y": (pos_y, 0.0)}
                 lower = (sn + " " + nx).lower()
                 if "bachata" in lower:
                     style = "Bachata"
