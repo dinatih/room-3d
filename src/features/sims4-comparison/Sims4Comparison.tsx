@@ -5,7 +5,7 @@ import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
 import { Character } from '../scene/character/Character';
-import { getStudioCharacterProps } from '../scene/character/sims4AurigRuntime';
+import { getStudioCharacterProps, SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/character/sims4AurigRuntime';
 import type { PreviewOutfit, PreviewPlayback } from '../scene/character/characterTypes';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import {
@@ -107,6 +107,7 @@ const SIMS_PRESETS = {
     glbPath: '/models/dinatih.glb',
     dressedGlbPath: '/models/dinatih_dressed.glb',
     scale: 100,
+    defaultScale: 100 * SIMS4_AURIG_DEFAULT_ROOT_Y / 0.9799902483156456,
     details: '81 kg · caleçon rouge uni',
     dressedDetails: '81 kg · chemise ouverte, bermuda et baskets rouges',
     breastPhysics: false,
@@ -555,8 +556,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const presetScaleFor = useCallback(
-    (p: { scale: number; height: number; breastPhysics: boolean }) =>
-      uniformDefaultHeight ? (p.breastPhysics ? 100 : (100 * restHeightCm / p.height)) : p.scale,
+    (p: { scale: number; height: number; breastPhysics: boolean; defaultScale?: number }) =>
+      uniformDefaultHeight ? (p.defaultScale ?? (p.breastPhysics ? 100 : (100 * restHeightCm / p.height))) : p.scale,
     [uniformDefaultHeight, restHeightCm]
   );
   const selectedRole = simsAnim.endsWith('_y') ? 'y' : 'x';
