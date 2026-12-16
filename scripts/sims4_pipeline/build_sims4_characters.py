@@ -141,7 +141,7 @@ def export_sim_from_preset(
 
     head_geoms = load_geoms('yfHead')
     if 'faceStyle' in preset and head_geoms:
-        head_geoms[0] = shape_character_face(head_geoms[0], preset['faceStyle'])
+        head_geoms = [shape_character_face(g, preset['faceStyle']) for g in head_geoms]
     shoes_geoms = load_geoms(preset['shoes'])
     boot_top = max(float(g.positions[:, 1].max()) for g in shoes_geoms)
     hair_geoms = [max(load_geoms(preset['hair']), key=lambda g: len(g.positions))]

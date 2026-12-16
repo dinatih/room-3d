@@ -10,6 +10,8 @@
   "makeup": [
     "yfMakeupEyeColor_DarkBrown",
     "yfMakeupEyebrows_MedMedFullCurvedArched_DarkBrown",
-    "yfMakeupEyeliner_Thin"
+    "yfMakeupEyeliner_Thin",
+    "yfMakeupEyeshadow_Basic_BrownDark",
+    "yfMakeupLipstick_LipGloss_Coral"
   ]
 }

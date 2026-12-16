@@ -94,8 +94,15 @@ def shape_character_face(geom, style: str):
     def gauss(val, center, width):
         return np.exp(-((val - center) / width) ** 2)
 
+    def smoothstep(val, edge0, edge1):
+        t = np.clip((val - edge0) / (edge1 - edge0), 0.0, 1.0)
+        return t * t * (3.0 - 2.0 * t)
+
+    def falloff(dist, radius):
+        return 1.0 - smoothstep(np.abs(dist), 0.0, radius)
+
     if style == 'maghrebi':
-        # Sculpted cheekbones, slightly fuller lips, refined nose bridge
+        # Sculpted cheekbones, slightly fuller lips, refined nose bridge, almond eyes ("En amande")
         cheeks = gauss(y, 1.720, 0.018) * gauss(np.abs(x), 0.042, 0.018) * front
         pos[:, 2] += 0.0035 * cheeks
         lips = gauss(x, 0.0, 0.024) * gauss(y, 1.674, 0.014) * front
@@ -103,6 +110,18 @@ def shape_character_face(geom, style: str):
         pos[:, 2] += 0.0025 * lips
         jaw = gauss(y, 1.652, 0.022) * gauss(np.abs(x), 0.044, 0.018) * front
         pos[:, 0] -= 0.06 * x * jaw
+
+        # Almond eyes (eyeWidth: +42, eyeOpening: -12, eyeTilt: +18, eyeRoundness: -58)
+        cm = 0.01
+        eye_x = np.abs(x) - 0.036
+        eye_y = y - 1.745116
+        eye_front = smoothstep(z, 0.070985 - cm, 0.070985 + cm)
+        eye_area = falloff(eye_x, 3.35 * cm) * falloff(eye_y, 2.5 * cm) * eye_front
+        pos[:, 0] += np.sign(x) * (0.24 * 0.42 * eye_x * eye_area)
+        pos[:, 1] += (
+            (0.55 * (-0.12) + (-0.58) * (0.42 * falloff(eye_x, 1.9 * cm) - 0.16)) * eye_y
+            + 0.38 * 0.18 * eye_x
+        ) * eye_area
     elif style == 'spanish':
         # Defined cheekbones, slightly narrower jawline, fuller lips
         cheeks = gauss(y, 1.722, 0.017) * gauss(np.abs(x), 0.040, 0.017) * front
