@@ -42,8 +42,8 @@ PELVIS_HASH = fnv32("b__Pelvis__")
 SEATED_ROOT_MIN_M = 0.48
 SEATED_ROOT_MAX_M = 0.65
 LOVESEAT_HALF_SPAN_M = 0.30
-# Place the authored seated poses in adjacent loveseat slots, with the
-# performers on the sides their arm movements are directed toward.
+# The mod's sitIntimateBooth branch references this EA IK configuration.
+INTIMATE_HUG_BOOTH_REFERENCE = "a2a_restaurantBooth_seated_intimate_tickle_succeed"
 INTIMATE_HUG_CLIPS = frozenset((
     "Error404Phillips:PosePack_202411052319230647_set_3",
     "Error404Phillips:PosePack_202411052319230647_set_4",
@@ -319,6 +319,10 @@ def initial_pelvis_x(raw):
     return root.positions[0][1][0] + qrot(qnorm(root.rotations[0][1]), pelvis.positions[0][1])[0]
 
 
+def initial_root_x(raw):
+    return parse_clip(raw).tracks[ROOT_BIND_HASH].positions[0][1][0]
+
+
 def actor(name, raw, scene_id, role, position=None, yaw=0):
     header = raw.find(b"_pilC3S_")
     if header < 0:
@@ -457,11 +461,17 @@ def main():
                         raw_pair.append(raw)
 
                     if title == "Romantic Extensions" and frozenset(pair) == INTIMATE_HUG_CLIPS:
-                        lead_x = -LOVESEAT_HALF_SPAN_M if pair[0].endswith("_set_3") else LOVESEAT_HALF_SPAN_M
+                        booth_roots = []
+                        for role in ("x", "y"):
+                            row = base_clips[f"{INTIMATE_HUG_BOOTH_REFERENCE}_{role}"]
+                            raw = read_dbpf_blob(game_handles, game, catalog["packages"][row[5]], *row[6:9])
+                            booth_roots.append(initial_root_x(raw))
+                        half_span = abs(booth_roots[0] - booth_roots[1]) / 2
+                        lead_x = -half_span if pair[0].endswith("_set_3") else half_span
                         pose_by_role, source = {
                             "x": ((lead_x - initial_pelvis_x(raw_pair[0]), 0.0, 0.0), 0.0),
                             "y": ((-lead_x - initial_pelvis_x(raw_pair[1]), 0.0, 0.0), 0.0),
-                        }, "seated_loveseat"
+                        }, "intimate_booth_reference"
                     elif (asm_iid, label) in state_resolved:
                         pose_by_role, source = state_resolved[(asm_iid, label)]
                     elif pair in pair_resolved:
