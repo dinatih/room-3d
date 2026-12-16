@@ -732,7 +732,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       }
       const debug = furniture.current.show && !extraFollowed;
       if (active.getClip().name === cameraState.positions[ID]?.anim) objectContacts.apply(active, furniture.current,
-        debug ? showFurnitureContact : undefined, postures.seatedWeight, postures.upright?.feet);
+        debug ? showFurnitureContact : undefined, postures.seatedWeight, postures.upright?.feet, postures.seatFloorContact);
       simsaMealProps.current = getMealProps(ID, active);
       simsaCamera.update();
     };

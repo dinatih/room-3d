@@ -129,6 +129,7 @@ export function createSimsPostureDriver(params: {
   let usingTable = false;
   let upright: ReturnType<typeof uprightSupport>;
   let seatedWeight = 0;
+  let seatFloorContact = false;
 
   const configureRoute = (scenario: AgentInstruction[], forceToilet = false) => {
     seatedIdle.stop();
@@ -199,6 +200,7 @@ export function createSimsPostureDriver(params: {
     const tableTurn = usingTable ? loungeWeight(action, entry, exit, interactionActive || inScene)
       * tableTurnDelta(state.rotY, seat ?? preferredTableSeat(actorId)) : 0;
     const sitting = state.animation === SIMS_SEAT_IDLE && agent.getStatus() === 'INTERACTING';
+    seatFloorContact = posture !== 'toilet' && (entry || exit || sitting || Boolean(sceneSeated));
     seatedWeight = upright ? loungeWeight(action, entry, exit, sitting || interactionActive || Boolean(sceneSeated)) : 0;
     const uplift = (upright?.rise ?? 0) * seatedWeight;
     body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale), state.z);
@@ -228,6 +230,7 @@ export function createSimsPostureDriver(params: {
     get posture() { return posture; },
     get upright() { return upright; },
     get seatedWeight() { return seatedWeight; },
+    get seatFloorContact() { return seatFloorContact; },
     get isUsingToilet() { return posture === 'toilet'; },
     get isUsingSofa() { return posture === 'sofa'; },
   };

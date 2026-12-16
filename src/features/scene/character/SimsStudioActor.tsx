@@ -17,6 +17,7 @@ import { cameraState } from '../cameraState';
 import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
+import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { SpatialZoneManager } from '../ai/SpatialZone';
@@ -158,6 +159,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     }
     driver.scale.setScalar(100);
     driver.updateMatrixWorld(true);
+    // SkeletonUtils.clone copies the cached sphere, but drops the live bounds getter.
+    (visibleSkin ?? driver).traverse(node => {
+      if ((node as Mesh).isMesh) enableAnimatedFrustumCulling(node as Mesh);
+    });
     const supportRig = clone(supportTemplate) as Group;
     supportRig.scale.setScalar(100);
     return { driver, staticPose, bindPreviewRig, profile, supportRig, visibleSkin };
@@ -669,7 +674,8 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         : activity.reason ?? (meal?.pausedForToilet ? MEAL_TOILET_REASON : undefined);
       onActivity(id, { ...activity, next, reason, navigation: !frozen && activity.navigation });
       if (body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
-        objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined, postures.seatedWeight, postures.upright?.feet);
+        objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined,
+          postures.seatedWeight, postures.upright?.feet, postures.seatFloorContact);
       }
       staticPose?.update();
       characterPoseRef.current?.();

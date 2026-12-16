@@ -1,0 +1,33 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+const THREE = require('three');
+require('../support/load-ts.cjs');
+const { enableAnimatedFrustumCulling } = require('../../src/features/scene/utils/animatedFrustumCulling.ts');
+
+it('déplace les limites de visibilité d’une tête clonée avec son os', async () => {
+  const { clone } = await import('three/addons/utils/SkeletonUtils.js');
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const count = geometry.attributes.position.count;
+  const weights = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) weights[i * 4] = 1;
+  geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4));
+  geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
+  const mesh = new THREE.SkinnedMesh(geometry), bone = new THREE.Bone();
+  mesh.add(bone);
+  mesh.bind(new THREE.Skeleton([bone]));
+  bone.position.set(20, 0, -10);
+  mesh.updateMatrixWorld(true);
+  enableAnimatedFrustumCulling(mesh);
+  const animated = clone(mesh);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.updateMatrixWorld(true);
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
+  animated.skeleton.bones[0].position.set(0, 0, -10);
+  animated.updateMatrixWorld(true);
+  assert.equal(frustum.intersectsObject(animated), false);
+  enableAnimatedFrustumCulling(animated);
+  assert.equal(frustum.intersectsObject(animated), true);
+  animated.skeleton.bones[0].position.x = 20;
+  animated.updateMatrixWorld(true);
+  assert.equal(frustum.intersectsObject(animated), false);
+});

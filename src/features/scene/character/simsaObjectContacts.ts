@@ -60,7 +60,7 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
     return object;
   }
 
-  function reach(part: typeof right, goal: Vector3, weight: number) {
+  function reach(part: typeof right, goal: Vector3, weight: number, hardContact = false) {
     const [upper, lower, tip] = part.chain;
     sample(part);
     tip.getWorldPosition(end);
@@ -70,9 +70,9 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
     const forearm = middle.distanceTo(end);
     const span = base.distanceTo(middle) + forearm;
     // Fade back to the authored pose when this rig cannot reach the target.
-    const reachable = weight * (1 - MathUtils.smoothstep(base.distanceTo(target), span, span + forearm));
+    const reachable = hardContact ? weight : weight * (1 - MathUtils.smoothstep(base.distanceTo(target), span, span + forearm));
     if (reachable <= 0) return;
-    part.chain.forEach((joint, index) => part.rotations[index].copy(joint.quaternion));
+    if (!part.adjusted) part.chain.forEach((joint, index) => part.rotations[index].copy(joint.quaternion));
     solveLimb(part.chain, { position: target, rotation: tip.getWorldQuaternion(boneRotation), weight: reachable }, true);
     part.adjusted = true;
   }
@@ -87,7 +87,8 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
       body.position.sub(applied);
       applied.set(0, 0, 0);
     },
-    apply(action: AnimationAction, settings: FurnitureContacts, inspect?: Inspect, seated = 0, seatFeet?: readonly Object3D[]) {
+    apply(action: AnimationAction, settings: FurnitureContacts, inspect?: Inspect, seated = 0,
+      seatFeet?: readonly Object3D[], seatFloorContact = seated > 0) {
       const clip = action.getClip().name;
       const duration = action.getClip().duration;
       const progress = MathUtils.clamp(action.time / duration, 0, 1);
@@ -113,10 +114,15 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
               anchor.getWorldPosition(goal);
               goal.y += minFootY;
               reach(foot, goal, Math.min(seated, animationWeight));
-            } else if (point.y < minFootY) {
-              reach(foot, goal.copy(point).setY(minFootY), Math.min(seated, animationWeight));
             }
           });
+        }
+      }
+      if (settings.ik && seatFloorContact) {
+        // The fit to the seat fades in and out, but the floor is solid throughout the transition.
+        for (const foot of feet) {
+          sample(foot);
+          if (point.y < minFootY) reach(foot, goal.copy(point).setY(minFootY), 1, true);
         }
       }
       if (inspect && anchor(settings.target)) {

@@ -68,7 +68,7 @@ function fixture() {
   const calls = [];
   const { bindObjectContacts } = load('src/features/scene/character/simsaObjectContacts.ts', {
     three: THREE,
-    '../../sims4-comparison/sims4CuddlePose': { solveLimb(chain, goal) { calls.push({ chain, goal: goal.position.clone() }); chain[0].rotateZ(0.1); } },
+    '../../sims4-comparison/sims4CuddlePose': { solveLimb(chain, goal) { calls.push({ chain, goal: goal.position.clone(), weight: goal.weight }); chain[0].rotateZ(0.1); } },
     '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, isSims4ShowerAnimation },
     '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.8 },
     './simsFurnitureContacts': settingsModule,
@@ -114,4 +114,18 @@ it('utilise les deux os cibles du meuble pour caler les pieds pendant l’assise
   contacts.apply(action('a2o_seated_posture_female_x'), defaults, undefined, 1, feet);
   assert.deepEqual(calls.map(call => call.chain[0].name), ['b__L_Thigh__', 'b__R_Thigh__']);
   assert.deepEqual(calls.map(call => call.goal.toArray()), [[10, 5, 6], [-10, 5, 8]]);
+});
+
+it('garde le sol solide dès le début de la transition, même pendant le fondu', () => {
+  const { body, bones, calls, action, contacts } = fixture();
+  body.position.y = -4;
+  bones.get('b__R_Thigh__').position.y += 8;
+  const entry = { ...action('stand-to-sit'), time: 0, getEffectiveWeight: () => 0.1 };
+  contacts.apply(entry, defaults, undefined, 0, undefined, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].chain[0].name, 'b__L_Thigh__');
+  assert.equal(calls[0].goal.y, 5);
+  assert.equal(calls[0].weight, 1);
+  contacts.restore();
+  assert(calls[0].chain[0].quaternion.equals(new THREE.Quaternion()));
 });
