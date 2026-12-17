@@ -572,14 +572,23 @@ export function Sims4ObjectProp({
       nativeBone.getWorldQuaternion(wrapper.quaternion);
       if (objectKey === 'soccerball' && group.name === 'fallback_soccerball' && group.children[0]) {
         const ballMesh = group.children[0];
-        const sbClip = soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
+        const isPass = Boolean(simClipName && simClipName.includes('_pass'));
+        const sbClip = !isPass && soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
         if (sbClip && sbClip.duration > 0) {
+          // Apply 0xef97d496 vertical/local offset without b__R_Prop__'s arbitrary bone roll
+          wrapper.quaternion.identity();
+          if (bones.pelvis) {
+            bones.pelvis.getWorldQuaternion(wrapper.quaternion);
+          }
           const t = pb?.ready ? previewTime(pb, sbClip.duration) : 0;
           const [bx, by, bz] = sampleSoccerBallPos(sbClip, t);
           ballMesh.position.set(bx, by, bz);
           ballMesh.rotation.set(t * 4.5, t * 2.0, 0);
         } else {
+          // On pass clips, b__R_Prop__ itself carries the full flight between actors.
+          const t = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
           ballMesh.position.set(0, 0, 0);
+          ballMesh.rotation.set(t * 4.5, t * 2.0, 0);
         }
       }
       return;
