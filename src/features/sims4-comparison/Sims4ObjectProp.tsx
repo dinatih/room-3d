@@ -126,12 +126,17 @@ function findFingerBone(root: THREE.Object3D, side: 'Left' | 'Right', type: stri
   return resolved ? root.getObjectByName(resolved) ?? null : null;
 }
 
-function resolveCharacterBones(sceneRoot: THREE.Object3D): ResolvedRigBones | null {
+function resolveCharacterBones(sceneRoot: THREE.Object3D, targetActorIndex = 0): ResolvedRigBones | null {
+  let matched = 0;
   for (const child of sceneRoot.children) {
     const lHand = findBone(child, 'LeftHand', 'b__L_Hand__');
     const rHand = findBone(child, 'RightHand', 'b__R_Hand__');
     const pelvis = findBone(child, 'Hips', 'b__ROOT_bind__');
     if (lHand || rHand || pelvis) {
+      if (matched < targetActorIndex) {
+        matched += 1;
+        continue;
+      }
       return {
         root: child,
         head: findBone(child, 'Head', 'b__Head__'),
@@ -205,9 +210,65 @@ function previewTime(playback: PreviewPlayback, duration: number) {
   return playback.time % duration;
 }
 
+interface SoccerBallClipData {
+  duration: number;
+  pelvisRelative: boolean;
+  positions: Array<[number, [number, number, number]]>;
+}
+
+let soccerBallClipsPromise: Promise<Record<string, SoccerBallClipData>> | null = null;
+function loadSoccerBallClips(): Promise<Record<string, SoccerBallClipData>> {
+  if (!soccerBallClipsPromise) {
+    soccerBallClipsPromise = fetch('/animations/sims4/soccerball_clips.json')
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+  }
+  return soccerBallClipsPromise;
+}
+
+function resolveSoccerBallClip(
+  clips: Record<string, SoccerBallClipData>,
+  simClipName?: string
+): SoccerBallClipData | null {
+  if (!simClipName) return null;
+  if (clips[simClipName]) return clips[simClipName];
+  // e.g. a2a_soccerBall_y2x_loop_05_watch_x -> a2a_soccerBall_y2x_loop_05_y
+  const watchMatch = simClipName.match(/^(.*)_watch_([xy])$/);
+  if (watchMatch) {
+    const juggler = watchMatch[2] === 'x' ? 'y' : 'x';
+    const candidate = `${watchMatch[1]}_${juggler}`;
+    if (clips[candidate]) return clips[candidate];
+  }
+  const stripped = simClipName.replace(/_[xy]$/, '');
+  return clips[stripped] ?? null;
+}
+
+function sampleSoccerBallPos(clip: SoccerBallClipData, t: number): [number, number, number] {
+  const pts = clip.positions;
+  if (pts.length === 0) return [0, 0.11, 0.36];
+  if (pts.length === 1 || t <= pts[0][0]) return pts[0][1];
+  const last = pts[pts.length - 1];
+  if (t >= last[0]) return last[1];
+  for (let i = 1; i < pts.length; i++) {
+    const [t1, p1] = pts[i];
+    if (t <= t1) {
+      const [t0, p0] = pts[i - 1];
+      const u = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+      return [
+        p0[0] + (p1[0] - p0[0]) * u,
+        p0[1] + (p1[1] - p0[1]) * u,
+        p0[2] + (p1[2] - p0[2]) * u,
+      ];
+    }
+  }
+  return last[1];
+}
+
 export interface Sims4ObjectPropProps {
   objectKey: string | null;
   objectClip?: string | null;
+  simClipName?: string;
+  targetActorIndex?: number;
   propAttachment?: Sims4PropAttachment | null;
   previewPlayback?: PreviewPlayback;
   scale?: number;
@@ -221,6 +282,8 @@ export interface Sims4ObjectPropProps {
 export function Sims4ObjectProp({
   objectKey,
   objectClip = null,
+  simClipName,
+  targetActorIndex = 0,
   propAttachment = null,
   previewPlayback,
   scale = 100,
@@ -241,6 +304,14 @@ export function Sims4ObjectProp({
   previewPlaybackRef.current = previewPlayback;
   const propAttachmentRef = useRef(propAttachment);
   propAttachmentRef.current = propAttachment;
+  const soccerClipsRef = useRef<Record<string, SoccerBallClipData> | null>(null);
+  useEffect(() => {
+    if (objectKey !== 'soccerball') return;
+    loadSoccerBallClips().then(data => { soccerClipsRef.current = data; });
+  }, [objectKey]);
+  useEffect(() => {
+    bonesRef.current = null;
+  }, [objectKey, targetActorIndex]);
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
   const onLoadedRef = useRef(onLoaded);
@@ -447,7 +518,7 @@ export function Sims4ObjectProp({
     let bones = bonesRef.current;
     if (!bones || !bones.root.parent) {
       if (!wrapper.parent) return;
-      bones = resolveCharacterBones(wrapper.parent);
+      bones = resolveCharacterBones(wrapper.parent, targetActorIndex);
       bonesRef.current = bones;
       if (!bones) return;
     }
@@ -483,10 +554,21 @@ export function Sims4ObjectProp({
       wrapper.position.set(_pPelvis.x, 0, _pPelvis.z);
       wrapper.rotation.set(0, Math.atan2(_torsoFwd.x, _torsoFwd.z), 0);
       if (objectKey === 'soccerball' && group.name === 'fallback_soccerball' && group.children[0]) {
-        const t = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
-        const bounce = pb?.playing ? Math.abs(Math.sin(t * Math.PI * 2.4)) * 0.32 : 0;
-        group.children[0].position.y = 0.11 + bounce;
-        group.children[0].rotation.x = t * 4.5;
+        const ballMesh = group.children[0];
+        const sbClip = soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
+        if (sbClip && sbClip.duration > 0) {
+          const t = pb?.ready ? previewTime(pb, sbClip.duration) : 0;
+          const [bx, by, bz] = sampleSoccerBallPos(sbClip, t);
+          const pelvisY = _pPelvis.y / scale;
+          const worldY = Math.max(0.11, sbClip.pelvisRelative ? pelvisY + by : by);
+          ballMesh.position.set(bx, worldY, bz);
+          ballMesh.rotation.set(t * 4.5, t * 2.0, 0);
+        } else {
+          const t = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
+          const bounce = pb?.playing ? Math.abs(Math.sin(t * Math.PI * 2.4)) * 0.32 : 0;
+          ballMesh.position.set(0, 0.11 + bounce, 0.36);
+          ballMesh.rotation.set(t * 4.5, 0, 0);
+        }
       }
       return;
     }

@@ -1219,6 +1219,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               <Sims4ObjectProp
                 objectKey={visibleObjectKey}
                 objectClip={activeObjectClip}
+                simClipName={simsAnim}
+                targetActorIndex={simsAnim.includes('_watch_') && simsPartners.length > 0 ? 1 : 0}
                 propAttachment={activePropAttachment}
                 previewPlayback={projectPlayback}
                 worldPosition={solvedPlacement?.objectPosition}
@@ -1881,6 +1883,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     <Sims4ObjectProp
                       objectKey={visibleObjectKey}
                       objectClip={activeObjectClip}
+                      simClipName={simsAnim}
+                      targetActorIndex={simsAnim.includes('_watch_') && simsPartners.length > 0 ? 1 : 0}
                       propAttachment={activePropAttachment}
                       previewPlayback={projectPlayback}
                       worldPosition={solvedPlacement?.objectPosition}
