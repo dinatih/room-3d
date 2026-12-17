@@ -2,23 +2,23 @@
   "morph": "fit",
   "heightCm": 165.0,
   "faceSculpt": {
-    "templeWidth": 0.02,
+    "templeWidth": -0.10,
     "cheekWidth": -0.035,
-    "jawWidth": 0.07,
-    "chinWidth": 0.12,
-    "chinLength": 0.75,
+    "jawWidth": -0.11,
+    "chinWidth": -0.04,
+    "chinLength": -0.28,
     "browHeight": 0.14,
-    "eyeWidth": -0.04,
-    "eyeOpening": -0.26,
-    "eyeTilt": 0.09,
+    "eyeWidth": 0.06,
+    "eyeOpening": 0.02,
+    "eyeTilt": 0.12,
     "bridgeWidth": -0.06,
-    "noseWidth": 0.23,
-    "noseLength": 0.32,
-    "mouthWidth": 0.24,
+    "noseWidth": 0.10,
+    "noseLength": 0.12,
+    "mouthWidth": -0.08,
     "mouthHeight": -0.06,
-    "lipFullness": -0.11,
+    "lipFullness": 0.04,
     "lipBalance": -0.07,
-    "smile": -0.15
+    "smile": -0.06
   },
   "tattoos": "cha",
   "top": "yfTop_EF02ShirtTeeVSSValentine_black",
@@ -28,6 +28,6 @@
   "accessories": [],
   "makeup": [
     "yfMakeupEyeColor_HazelGreen",
-    "yfMakeupEyebrows_MedMedMedCurvedMessy_DarkBrown"
+    "yfMakeupEyebrows_MedLongMedCurvedSubtle_brown"
   ]
 }

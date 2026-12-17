@@ -2,22 +2,22 @@
   "morph": "fit",
   "skinSwatch": [200, 141, 118],
   "faceSculpt": {
-    "templeWidth": -0.025,
+    "templeWidth": -0.115,
     "cheekWidth": 0.045,
     "cheekDepth": 0.30,
-    "jawWidth": -0.065,
-    "chinWidth": 0.04,
-    "chinLength": 0.95,
+    "jawWidth": -0.18,
+    "chinWidth": -0.09,
+    "chinLength": 0.08,
     "browHeight": 0.07,
-    "eyeWidth": -0.06,
-    "eyeOpening": -0.37,
+    "eyeWidth": 0.04,
+    "eyeOpening": -0.06,
     "eyeTilt": 0.10,
-    "noseWidth": 0.17,
-    "noseLength": 0.31,
-    "mouthWidth": 0.34,
-    "mouthHeight": -0.66,
-    "lipFullness": -0.09,
-    "smile": 0.57
+    "noseWidth": 0.07,
+    "noseLength": 0.12,
+    "mouthWidth": -0.02,
+    "mouthHeight": -0.38,
+    "lipFullness": 0.03,
+    "smile": 0.40
   },
   "top": "yfTop_SDX037BodySuit_TankBlack",
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
@@ -28,7 +28,7 @@
   ],
   "makeup": [
     "yfMakeupEyeColor_Brown",
-    "yfMakeupEyebrows_ThickMedMedArchCurved_DarkBrown",
+    "yfMakeupEyebrows_MedMedMedCurvedThickToThin_DarkBrown",
     "yfMakeupEyeliner_Thin"
   ]
 }
