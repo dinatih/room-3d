@@ -106,7 +106,8 @@ function duoLoop(duo: DuoAnimationDef): Sims4MultiActorLoop {
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const duos = DUO_ANIMATIONS.map(duoLoop);
-  const miley = MILEY_HUG_DEFINITIONS.map(def => {
+  const pairedClips = new Set(DUO_ANIMATIONS.flatMap(duo => [duo.animA, duo.animB]));
+  const miley = MILEY_HUG_DEFINITIONS.filter(def => !pairedClips.has(def.id)).map(def => {
     const { category, source } = mileyMeta(def);
     return soloLoop(def, category, source);
   });

@@ -38,6 +38,7 @@ export interface Sims4PoseSample {
 }
 
 export interface Sims4ReferenceCharacterProps {
+  name?: string;
   glbPath?: string;
   studioSkin?: 'native' | 'mannequin';
   renderStudioSkin?: (register: (rig: THREE.Object3D | null) => void) => ReactNode;
@@ -50,6 +51,7 @@ export interface Sims4ReferenceCharacterProps {
   seekVersion?: number;
   /** Scale from glTF meters to scene units (100 = 1 unit/cm in room-3d). */
   scale?: number;
+  preserveHorizontalRootMotion?: boolean;
   position?: [number, number, number];
   rotationY?: number;
   wireframe?: boolean;
@@ -67,6 +69,7 @@ export interface Sims4ReferenceCharacterProps {
 }
 
 export function Sims4ReferenceCharacter({
+  name,
   glbPath = SIMS4_GLB_PATH,
   studioSkin,
   renderStudioSkin,
@@ -78,6 +81,7 @@ export function Sims4ReferenceCharacter({
   seekTime = null,
   seekVersion = 0,
   scale = 100,
+  preserveHorizontalRootMotion = false,
   position = [0, 0, 0],
   rotationY = 0,
   wireframe = false,
@@ -211,11 +215,17 @@ export function Sims4ReferenceCharacter({
     };
   }, [glbPath, hasStudioPreview, invalidate, redMannequin, studioHeightCm, studioSkin]);
 
+  // Paired clips share a floor-space trajectory even when the Sims have different heights.
+  const horizontalRootScale = preserveHorizontalRootMotion ? 100 / scale : undefined;
+  const prepareClip = useCallback(
+    (clip: THREE.AnimationClip) => adaptClipToRootScale(clip, rootPosScaleRef.current, horizontalRootScale),
+    [horizontalRootScale],
+  );
   const { stepPlayer } = useAurigClipPlayer({
     target: rootGroup,
     clipName: animationName,
     initialClips,
-    prepareClip: (clip) => adaptClipToRootScale(clip, rootPosScaleRef.current),
+    prepareClip,
     resolveClipUrl,
     resetOnStop: !previewRig,
     seekTime,
@@ -278,7 +288,7 @@ export function Sims4ReferenceCharacter({
   if (!rootGroup) return null;
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
+    <group name={name} position={position} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
       <primitive object={rootGroup}>
         {renderStudioSkin && <group scale={1 / scale}>
           <NavigationEnabledContext.Provider value={false}>

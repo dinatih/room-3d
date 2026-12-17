@@ -32,7 +32,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     isCombat: false,
     animA: 'miley-armature-cuddle-kiss-m',
     animB: 'miley-armature-cuddle-kiss-f',
-    offsetB: [0, 0, 15],
+    offsetB: [0, 0, -16],
     tags: ['social', 'romance', 'sitting', 'couple'],
   },
   {
@@ -82,7 +82,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     isCombat: false,
     animA: 'miley-armature-eye-to-eye-hug-kiss-f',
     animB: 'miley-armature-eye-to-eye-hug-kiss-m',
-    offsetB: [0, 0, 30],
+    offsetB: [0, 0, 17],
     tags: ['social', 'romance', 'hug', 'couple'],
   },
   {
@@ -104,7 +104,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     animA: 'kiss',
     animB: 'kiss-1',
     rotB: Math.PI,
-    offsetB: [0, 0, 50],
+    offsetB: [0, 0, 52.5],
     tags: ['social', 'romance', 'kiss', 'couple'],
   },
   {
@@ -114,7 +114,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     isCombat: false,
     animA: 'miley-armature-farewell-kiss-m',
     animB: 'miley-armature-farewell-kiss-f',
-    offsetB: [-70, 0, 0],
+    offsetB: [2, 0, 10],
     tags: ['social', 'romance', 'couple'],
   },
   {
@@ -124,7 +124,8 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     isCombat: false,
     animA: 'miley-armature-date-bearhug-m',
     animB: 'miley-armature-date-bearhug-f',
-    offsetB: [0, 0, 610],
+    // Both clips travel towards the embrace before walking off together.
+    offsetB: [-4, 0, 604],
     tags: ['social', 'hug', 'couple'],
   },
 ];

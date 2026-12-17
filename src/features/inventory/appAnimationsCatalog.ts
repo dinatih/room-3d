@@ -1,4 +1,5 @@
 import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
+import { getDuoAnimationForClip, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
@@ -14,9 +15,10 @@ import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABEL
 import type { AnnotationStatus, ItemAnnotation } from './useItemAnnotations';
 
 export interface AppAnimationEntry {
-  /** Identifiant unique du clip Sims 4 auRig. */
+  /** Identifiant de l’entrée du catalogue. */
   id: string;
   clipId: string;
+  duo?: DuoAnimationDef;
   aliases?: string[];
   annotationId: string;
   label: string;
@@ -250,20 +252,23 @@ function buildCatalog(): AppAnimationEntry[] {
   }
 
   for (const def of MILEY_HUG_DEFINITIONS) {
+    const duo = getDuoAnimationForClip(def.id);
+    if (duo && duo.animB === def.id) continue;
     const category = def.category === 'dances' || def.category === 'sports_fitness' ? 'exercise' : 'social';
-    const label = (def.label ?? def.id)
+    const label = duo?.label ?? (def.label ?? def.id)
       .replace(/^\[MILEY\]\s*/i, '')
       .replace(/\s*\(\d+f\s*\/[^)]+\)$/, '');
     pushEntry({
       id: def.id,
       clipId: def.id,
-      aliases: def.aliases,
+      duo,
+      aliases: duo ? [duo.id, duo.animB, ...(def.aliases ?? [])] : def.aliases,
       annotationId: `anim:${def.id}`,
       label,
       category,
       categoryLabel: CATEGORY_LABEL_MAP[category],
-      usage: category === 'exercise' ? 'Miley Mocap · Danse & cardio' : 'Miley & Mixamo · Câlin & baiser',
-      duration: def.duration,
+      usage: duo ? 'Miley & Mixamo · Duo' : category === 'exercise' ? 'Miley Mocap · Danse & cardio' : 'Miley & Mixamo · Câlin & baiser',
+      duration: duo?.duration ?? def.duration,
     });
   }
 

@@ -32,6 +32,7 @@ import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 import {
+  SIMS4_CAMERA_ACTORS,
   SIMS4_DEFAULT_DISTANCE,
   SIMS4_DEFAULT_OFFSET,
   SIMS4_DEFAULT_TARGET,
@@ -220,6 +221,7 @@ function ComparisonCard({
   cameraBus,
   projection,
   fpv = false,
+  followDuo = false,
   showSkeleton,
   selectedBone,
   onSelectBone,
@@ -236,6 +238,7 @@ function ComparisonCard({
   cameraBus: CameraSyncBus;
   projection: CameraProjection;
   fpv?: boolean;
+  followDuo?: boolean;
   showSkeleton: boolean;
   selectedBone: string | null;
   onSelectBone: (bone: string | null) => void;
@@ -256,7 +259,7 @@ function ComparisonCard({
           <ambientLight intensity={1.45} />
           <directionalLight position={[260, 420, 320]} intensity={2.3} castShadow />
           <directionalLight position={[-260, 180, -240]} intensity={1.25} />
-          <SyncedCardCamera bus={cameraBus} projection={projection} fpv={fpv} />
+          <SyncedCardCamera bus={cameraBus} projection={projection} fpv={fpv} followDuo={followDuo} />
           <Grid
             args={[260, 260]}
             cellSize={20}
@@ -266,6 +269,7 @@ function ComparisonCard({
             sectionThickness={1.2}
             sectionColor="#64748b"
             fadeDistance={4000}
+            infiniteGrid={followDuo}
           />
           {showRuler && (
             <HeightRuler targetHeightCm={rulerTargetHeightCm} simsHeightCm={rulerSimsHeightCm} />
@@ -454,6 +458,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
   const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
+  const localAurigDuo = Boolean(selectedLoop?.y && localAurigLoops.includes(selectedLoop) && (duoPage || showDuoPartner));
+  const followDuo = localAurigDuo && (importedScene?.id === 'duo-date_bearhug' || importedScene?.id === 'duo-farewell_kiss');
 
   const cameraBus = useMemo(() => {
     const bus = createCameraSyncBus();
@@ -1134,6 +1140,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         cameraBus={cameraBus}
         projection={projection}
         fpv={fpv}
+        followDuo={followDuo}
         showSkeleton={showSkeleton}
         selectedBone={selectedBone}
         onSelectBone={setSelectedBone}
@@ -1145,6 +1152,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           {register => <>
             <Sims4BedSupport surface={contactSurface}>
               <Sims4ReferenceCharacter
+                name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
                 glbPath={activeGlbPath}
                 studioSkin={studioSkin}
                 renderStudioSkin={usesStudioCharacter && studioModel ? reg => (
@@ -1158,6 +1166,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 ) : undefined}
                 studioHeightCm={studioModel ? (uniformDefaultHeight ? restHeightCm : studioModel.height) : undefined}
                 scale={preset ? presetScaleFor(preset) : undefined}
+                preserveHorizontalRootMotion={localAurigDuo}
                 onError={preset || studioModel ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
                 previewRig={register?.x}
@@ -1183,8 +1192,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               return (
                 <Sims4BedSupport key={actor.id} surface={contactSurface}>
                   <Sims4ReferenceCharacter
+                    name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                     glbPath={actorGlbPath}
                     scale={preset ? presetScaleFor(preset) : resolvedFirstPartner.scale}
+                    preserveHorizontalRootMotion={localAurigDuo}
                     animationName={register && index === 0 ? null : actor.asset}
                     previewRig={index === 0 ? register?.y : undefined}
                     playing={playing}
@@ -1804,6 +1815,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               cameraBus={cameraBus}
               projection={projection}
               fpv={fpv}
+              followDuo={followDuo}
               showSkeleton={showSkeleton}
               selectedBone={selectedBone}
               onSelectBone={setSelectedBone}
@@ -1815,6 +1827,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 {register => <>
                   <Sims4BedSupport surface={contactSurface}>
                     <Sims4ReferenceCharacter
+                      name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
                       glbPath={SIMS4_GLB_PATH}
                       animationName={register ? null : simsAnim}
                       previewRig={register?.x}
@@ -1828,6 +1841,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       showSkeleton={showSkeleton}
                       breastPhysics={false}
                       previewPlayback={projectPlayback}
+                      preserveHorizontalRootMotion={localAurigDuo}
                       onClipDuration={(name, duration) => {
                         if (name !== simsAnim || importedScene) return;
                         projectPlayback.duration = duration;
@@ -1845,6 +1859,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   {simsPartners.map((actor, index) => (
                     <Sims4BedSupport key={actor.id} surface={contactSurface}>
                       <Sims4ReferenceCharacter
+                        name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                         glbPath={SIMS4_GLB_PATH}
                         redMannequin
                         animationName={register && index === 0 ? null : actor.asset}
@@ -1859,6 +1874,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         showSkeleton={showSkeleton}
                         breastPhysics={false}
                         previewPlayback={projectPlayback}
+                        preserveHorizontalRootMotion={localAurigDuo}
                         onPoseSample={index === 0 ? setPartnerPoseSample : undefined}
                         onError={setLoadError}
                       />

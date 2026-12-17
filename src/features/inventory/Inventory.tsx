@@ -17,7 +17,7 @@ import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
 import { AnimationStudioView } from './AnimationStudioView';
-import { APP_ANIMATIONS_CATALOG } from './appAnimationsCatalog';
+import { APP_ANIMATIONS_CATALOG, findAppAnimation } from './appAnimationsCatalog';
 import { DevAnnotationPanel } from './DevAnnotationPanel';
 import { useItemAnnotations, ANNOTATION_STATUSES } from './useItemAnnotations';
 import { InventoryLinkButton } from './InventoryLinkButton';
@@ -852,7 +852,9 @@ function normalizeSearchStr(str: string): string {
             {activeCat === 'animations' && !missingTarget && (
               <InventoryLinkButton
                 key={`anim-${selectedAnimId ?? 'list'}`}
-                state={{ open: true, category: 'animations', target: selectedAnimId ? { type: 'animation', id: selectedAnimId, mode: 'solo' } : undefined }}
+                state={{ open: true, category: 'animations', target: selectedAnimId ? {
+                  type: 'animation', id: selectedAnimId, mode: findAppAnimation(selectedAnimId)?.duo ? 'duo' : 'solo',
+                } : undefined }}
               />
             )}
             {selected && activeCat !== 'animations' && !missingTarget && <InventoryLinkButton key={selected.id} state={{ open: true, category: activeCat, target: { type: 'item', id: selected.id } }} />}

@@ -24,6 +24,7 @@ export interface CameraSyncBus {
 export const SIMS4_DEFAULT_TARGET: [number, number, number] = [0, 92, 0];
 export const SIMS4_DEFAULT_DISTANCE = 440;
 export const SIMS4_DEFAULT_YAW = Math.PI / 4;
+export const SIMS4_CAMERA_ACTORS = ['sims4-camera-lead', 'sims4-camera-partner'] as const;
 export const SIMS4_DEFAULT_OFFSET: [number, number, number] = [
   Math.sin(SIMS4_DEFAULT_YAW) * SIMS4_DEFAULT_DISTANCE,
   0,
@@ -58,10 +59,12 @@ export function SyncedCardCamera({
   bus,
   projection,
   fpv = false,
+  followDuo = false,
 }: {
   bus: CameraSyncBus;
   projection: CameraProjection;
   fpv?: boolean;
+  followDuo?: boolean;
 }) {
   const { camera, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
@@ -69,6 +72,13 @@ export function SyncedCardCamera({
   const peerRef = useRef<SyncedCameraPeer | null>(null);
   const heightRef = useRef(size.height);
   heightRef.current = size.height;
+  const duoFrame = useRef({
+    center: new THREE.Vector3(),
+    lead: new THREE.Vector3(),
+    partner: new THREE.Vector3(),
+    separation: new THREE.Vector3(),
+    zoomPadding: 0,
+  });
   const fpvScratch = useRef({
     quat: new THREE.Quaternion(),
     lPos: new THREE.Vector3(),
@@ -81,6 +91,27 @@ export function SyncedCardCamera({
   useEffect(() => {
     camera.layers.enableAll();
   }, [camera]);
+
+  useFrame(({ scene }) => {
+    if (!followDuo || fpv) return;
+    const lead = scene.getObjectByName(SIMS4_CAMERA_ACTORS[0])?.getObjectByName('b__ROOT_bind__');
+    const partner = scene.getObjectByName(SIMS4_CAMERA_ACTORS[1])?.getObjectByName('b__ROOT_bind__');
+    if (!lead || !partner) return;
+
+    const frame = duoFrame.current;
+    lead.getWorldPosition(frame.lead);
+    partner.getWorldPosition(frame.partner);
+    frame.center.copy(frame.lead).lerp(frame.partner, 0.5).setY(0);
+    const halfSpan = frame.separation.subVectors(frame.partner, frame.lead).setY(0).multiplyScalar(0.5);
+    const [x, , z] = bus.pose.offset;
+    const yaw = Math.atan2(x, z);
+    const halfDepth = Math.abs(halfSpan.x * Math.sin(yaw) + halfSpan.z * Math.cos(yaw));
+    const halfWidth = Math.abs(halfSpan.x * Math.cos(yaw) - halfSpan.z * Math.sin(yaw));
+    // The usual portrait framing already has room for a nearby partner.
+    const widthInDepth = halfWidth / (TAN_HALF_MODEL_FOV * size.width / size.height);
+    frame.zoomPadding = Math.max(0, halfDepth + widthInDepth - SIMS4_DEFAULT_DISTANCE / 2);
+    peerRef.current?.apply(bus.pose);
+  });
 
   useFrame(({ scene }) => {
     if (!fpv) return;
@@ -113,26 +144,20 @@ export function SyncedCardCamera({
         const orbit = controls.current;
         if (!orbit) return;
         applying.current = true;
-        orbit.target.set(pose.target[0], pose.target[1], pose.target[2]);
-        const dist = Math.max(10, Math.hypot(pose.offset[0], pose.offset[1], pose.offset[2]));
+        const frame = duoFrame.current;
+        orbit.target.fromArray(pose.target);
+        if (followDuo) orbit.target.add(frame.center);
+        const baseDist = Math.max(10, Math.hypot(...pose.offset));
+        const dist = baseDist + (followDuo ? frame.zoomPadding : 0);
         if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
           const ortho = camera as THREE.OrthographicCamera;
           const placeDist = Math.max(dist, ORTHO_MIN_DISTANCE);
-          const scale = placeDist / dist;
-          ortho.position.set(
-            pose.target[0] + pose.offset[0] * scale,
-            pose.target[1] + pose.offset[1] * scale,
-            pose.target[2] + pose.offset[2] * scale,
-          );
+          ortho.position.fromArray(pose.offset).multiplyScalar(placeDist / baseDist).add(orbit.target);
           const visibleHeight = 2 * dist * TAN_HALF_MODEL_FOV;
           ortho.zoom = Math.max(0.05, heightRef.current / visibleHeight);
           ortho.updateProjectionMatrix();
         } else {
-          camera.position.set(
-            pose.target[0] + pose.offset[0],
-            pose.target[1] + pose.offset[1],
-            pose.target[2] + pose.offset[2],
-          );
+          camera.position.fromArray(pose.offset).multiplyScalar(dist / baseDist).add(orbit.target);
         }
         orbit.update();
         applying.current = false;
@@ -145,7 +170,7 @@ export function SyncedCardCamera({
       bus.peers.delete(peer);
       if (peerRef.current === peer) peerRef.current = null;
     };
-  }, [bus, camera, projection, fpv, size.height]);
+  }, [bus, camera, projection, fpv, followDuo, size.height]);
 
   return (
     <>
@@ -161,15 +186,16 @@ export function SyncedCardCamera({
         enableDamping={false}
         onChange={() => {
           if (applying.current || !controls.current) return;
-          const target = controls.current.target;
+          const target = controls.current.target.clone();
           const offset = camera.position.clone().sub(target);
+          let distance = offset.length();
           if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
             const ortho = camera as THREE.OrthographicCamera;
             const visibleHeight = heightRef.current / Math.max(0.05, ortho.zoom);
-            const equivDist = Math.max(10, visibleHeight / (2 * TAN_HALF_MODEL_FOV));
-            const len = offset.length();
-            if (len > 1e-4) offset.multiplyScalar(equivDist / len);
+            distance = visibleHeight / (2 * TAN_HALF_MODEL_FOV);
           }
+          if (followDuo) target.sub(duoFrame.current.center);
+          offset.setLength(Math.max(10, distance - (followDuo ? duoFrame.current.zoomPadding : 0)));
           bus.broadcast(
             {
               target: [target.x, target.y, target.z],

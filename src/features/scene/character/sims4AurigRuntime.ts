@@ -40,12 +40,16 @@ export function previewPlaybackTime(playback: PreviewPlayback, duration: number)
   return playback.time % duration;
 }
 
-export function adaptClipToRootScale(clip: THREE.AnimationClip, rootScale: number): THREE.AnimationClip {
-  if (Math.abs(rootScale - 1) <= 0.005) return clip;
+export function adaptClipToRootScale(clip: THREE.AnimationClip, rootScale: number, horizontalScale = rootScale): THREE.AnimationClip {
+  if (Math.abs(rootScale - 1) <= 0.005 && Math.abs(horizontalScale - 1) <= 0.005) return clip;
   const scaled = clip.clone();
   for (const track of scaled.tracks) {
     if (track.name === 'b__ROOT_bind__.position') {
-      for (let i = 0; i < track.values.length; i++) track.values[i] *= rootScale;
+      for (let i = 0; i < track.values.length; i += 3) {
+        track.values[i] *= horizontalScale;
+        track.values[i + 1] *= rootScale;
+        track.values[i + 2] *= horizontalScale;
+      }
     }
   }
   return scaled;
@@ -183,8 +187,8 @@ export function useAurigClipPlayer({
   const activeNameRef = useRef<string | null>(null);
   const breastStateRef = useRef<BreastPhysicsState | null>(null);
 
-  const refs = useRef({ prepareClip, resolveClipUrl, onClipLoading, onClipActivated, onStopped, onError });
-  refs.current = { prepareClip, resolveClipUrl, onClipLoading, onClipActivated, onStopped, onError };
+  const refs = useRef({ resolveClipUrl, onClipLoading, onClipActivated, onStopped, onError });
+  refs.current = { resolveClipUrl, onClipLoading, onClipActivated, onStopped, onError };
 
   useLayoutEffect(() => {
     if (!target) {
@@ -195,7 +199,7 @@ export function useAurigClipPlayer({
     const mixer = new THREE.AnimationMixer(target);
     const actions = new Map<string, THREE.AnimationAction>();
     for (const clip of initialClips ?? []) {
-      const action = mixer.clipAction(refs.current.prepareClip(clip));
+      const action = mixer.clipAction(prepareClip(clip));
       if (loopRepeat) action.setLoop(THREE.LoopRepeat, Infinity);
       else { action.setLoop(THREE.LoopOnce, 0); action.clampWhenFinished = true; }
       actions.set(clip.name, action);
@@ -211,7 +215,7 @@ export function useAurigClipPlayer({
       mixerRef.current = null; actionsRef.current = new Map(); activeActionRef.current = null;
       activeNameRef.current = null; breastStateRef.current = null;
     };
-  }, [target, initialClips, loopRepeat]);
+  }, [target, initialClips, loopRepeat, prepareClip]);
 
   useEffect(() => {
     const mixer = mixerRef.current;
@@ -245,7 +249,7 @@ export function useAurigClipPlayer({
       (rawClip) => {
         if (cancelled || mixerRef.current !== mixer) return;
         refs.current.onClipLoading?.(false);
-        const action = mixer.clipAction(refs.current.prepareClip(rawClip));
+        const action = mixer.clipAction(prepareClip(rawClip));
         if (loopRepeat) action.setLoop(THREE.LoopRepeat, Infinity);
         else { action.setLoop(THREE.LoopOnce, 0); action.clampWhenFinished = true; }
         actionsRef.current.set(clipName, action);
@@ -258,7 +262,7 @@ export function useAurigClipPlayer({
       },
     );
     return () => { cancelled = true; };
-  }, [target, clipName, loopRepeat, resetOnStop, invalidate]);
+  }, [target, initialClips, clipName, loopRepeat, prepareClip, resetOnStop, invalidate]);
 
   useEffect(() => {
     if (seekTime === null || !mixerRef.current || !activeActionRef.current) return;

@@ -233,13 +233,15 @@ export function Character({
     return () => { poseUpdaterRef.current = null; };
   }, [selfDriven, aurigDriver, isRobot, scene, rigVersion, targetHeight, variant, id]);
 
+  const prepareClip = useCallback((rawClip: THREE.AnimationClip) => isRobot
+    ? retargetH2FromAurig(rawClip, robotRestTemplateRef.current ?? scene, aurigDriver!)
+    : adaptClipToRootScale(rawClip, aurigRootPosScaleRef.current),
+  [aurigDriver, isRobot, scene]);
   const { stepPlayer } = useAurigClipPlayer({
     target: selfDriven && aurigDriver ? (isRobot ? scene : aurigDriver) : null,
     clipName: targetClipName,
     loopRepeat: false,
-    prepareClip: (rawClip) => isRobot
-      ? retargetH2FromAurig(rawClip, robotRestTemplateRef.current ?? scene, aurigDriver!)
-      : adaptClipToRootScale(rawClip, aurigRootPosScaleRef.current),
+    prepareClip,
     resolveClipUrl,
     invalidate,
     onStopped: () => {

@@ -48,12 +48,15 @@ export function resolveClipParam(
 ): ResolvedClipParam | null {
   const trimmed = query.trim();
   if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
 
   const catalogMatch = findCatalogClip(sources.catalogClips, trimmed)
-    ?? findCatalogClip(sources.importedClips, trimmed);
+    ?? findCatalogClip(sources.importedClips, trimmed)
+    ?? sources.importedClips.find(
+      clip => clip.actorClipNames?.some(name => name.toLowerCase() === lower)
+    );
   if (catalogMatch) return { kind: 'catalog', clip: catalogMatch };
 
-  const lower = trimmed.toLowerCase();
   const presetMatch =
     sources.presetClips.find(
       (clip) => clip.name === trimmed || clip.sourceClip === trimmed || clip.id === trimmed

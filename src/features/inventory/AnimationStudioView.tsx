@@ -95,11 +95,11 @@ export function AnimationStudioView({
       updateUrlInventory(
         true,
         'animations',
-        active ? { type: 'animation', id: active.id, mode: 'solo' } : undefined,
+        active ? { type: 'animation', id: active.id, mode: active.duo ? 'duo' : 'solo' } : undefined,
         'replace'
       );
     }
-  }, [active?.id, missingTarget]);
+  }, [active, missingTarget]);
 
   // Apply external selection coming from AppConsole
   useEffect(() => {
@@ -139,7 +139,7 @@ export function AnimationStudioView({
     if (!entry) return;
     setMissingTarget(false);
     setSelectedId(entry.id);
-    updateUrlInventory(true, 'animations', { type: 'animation', id: entry.id, mode: 'solo' });
+    updateUrlInventory(true, 'animations', { type: 'animation', id: entry.id, mode: entry.duo ? 'duo' : 'solo' });
     const transport = useAnimPreviewStore.getState();
     transport.seekToTime(0);
     transport.play();
@@ -391,6 +391,7 @@ export function AnimationStudioView({
               hideAnimFrameController
               preserveStateOnItemChange
               initialAnim={active.clipId}
+              initialDuoAnim={active.duo}
               onSelectItemId={setHumanActorId}
               toolbarPrefix={
                 <select

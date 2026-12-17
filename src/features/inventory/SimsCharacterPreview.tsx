@@ -165,6 +165,7 @@ export function SimsCharacterPreview({
       ) : undefined}
       studioHeightCm={studioHeightCm}
       scale={scale}
+      preserveHorizontalRootMotion={Boolean(duoDef)}
       animationName={animName}
       resolveClipUrl={getSims4CacheAurigUrl}
       playing={false}
@@ -187,6 +188,7 @@ export function SimsCharacterPreview({
           glbPath={SIMS4_REAL_VARIANTS[0].glbPath}
           studioSkin={partnerSkin}
           studioHeightCm={partnerChar?.height}
+          preserveHorizontalRootMotion
           animationName={partnerAnimName}
           resolveClipUrl={getSims4CacheAurigUrl}
           playing={false}

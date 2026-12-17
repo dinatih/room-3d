@@ -905,8 +905,8 @@
     {
       "id": "cuddle_kiss",
       "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.427,
-      "headDistM": 0.484,
+      "pelvisDistM": 0.324,
+      "headDistM": 0.306,
       "pelvisA_Y_m": 0.532,
       "pelvisB_Y_m": 0.755
     },
@@ -945,8 +945,8 @@
     {
       "id": "eye_to_eye",
       "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.413,
-      "headDistM": 0.436,
+      "pelvisDistM": 0.337,
+      "headDistM": 0.316,
       "pelvisA_Y_m": 1.003,
       "pelvisB_Y_m": 1.003
     },
@@ -961,24 +961,24 @@
     {
       "id": "kiss",
       "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.254,
-      "headDistM": 0.143,
+      "pelvisDistM": 0.277,
+      "headDistM": 0.158,
       "pelvisA_Y_m": 1.002,
       "pelvisB_Y_m": 1.082
     },
     {
       "id": "farewell_kiss",
       "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.976,
-      "headDistM": 0.891,
+      "pelvisDistM": 0.303,
+      "headDistM": 0.248,
       "pelvisA_Y_m": 0.985,
       "pelvisB_Y_m": 0.985
     },
     {
       "id": "date_bearhug",
       "sampleFrameRatio": 0.6,
-      "pelvisDistM": 0.375,
-      "headDistM": 0.316,
+      "pelvisDistM": 0.405,
+      "headDistM": 0.327,
       "pelvisA_Y_m": 0.988,
       "pelvisB_Y_m": 0.967
     }
