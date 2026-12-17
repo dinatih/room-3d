@@ -93,7 +93,7 @@ const SIMS_PRESETS = {
     height: SIMS4_MARISSA_HEIGHT_CM,
     glbPath: SIMS4_MARISSA_GLB_PATH,
     scale: SIMS4_MARISSA_SCALE,
-    details: 'cheveux châtain clair · piercings · tatouages',
+    details: 'cheveux châtains bouclés · piercings · tatouages',
     breastPhysics: true,
   },
   rosanna: { ...SIMS4_EXTRA_PRESETS.rosanna, breastPhysics: true },

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+from PIL import Image
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -57,6 +58,23 @@ def tint_rgba(rgba: np.ndarray, rgb: List[int]) -> np.ndarray:
     factor = np.array(rgb, dtype=np.float32) / 255.0
     out[:, :, :3] = np.clip(out[:, :, :3].astype(np.float32) * factor[None, None, :], 0, 255).astype(np.uint8)
     return out
+
+
+def customize_top(texture, preset):
+    if 'topTint' in preset:
+        texture = tint_rgba(texture, preset['topTint'])
+    if 'topPrint' in preset:
+        height, width = texture.shape[:2]
+        with Image.open(SCRIPT_DIR / preset['topPrint']) as print_atlas:
+            ink = np.asarray(print_atlas.convert('RGBA').resize((width, height), Image.Resampling.LANCZOS))
+        texture = composite_rgba(texture, ink)
+    return texture
+
+
+def hair_variants(preset, out_path):
+    yield preset, out_path
+    if 'alternateHair' in preset:
+        yield {**preset, 'hair': preset['alternateHair']}, out_path.with_stem(out_path.stem + '_hair2')
 
 
 def export_sim_from_preset(
@@ -131,9 +149,7 @@ def export_sim_from_preset(
         bottom_tex = load_rle(preset['bottom'])
         if 'bottomTint' in preset:
             bottom_tex = tint_rgba(bottom_tex, preset['bottomTint'])
-        top_tex = load_rle(preset['top'])
-        if 'topTint' in preset:
-            top_tex = tint_rgba(top_tex, preset['topTint'])
+        top_tex = customize_top(load_rle(preset['top']), preset)
         body_overlays.extend((bottom_tex, top_tex))
     for overlay in body_overlays:
         body_tex = composite_rgba(body_tex, overlay)
@@ -233,8 +249,12 @@ def main() -> int:
         cid: json.loads((PRESETS_DIR / CHARACTER_PRESETS[cid][0]).read_text(encoding='utf-8'))
         for cid in targets
     }
+    exports = [
+        variant for cid, preset in presets.items()
+        for variant in hair_variants(preset, OUT_DIR / CHARACTER_PRESETS[cid][1])
+    ]
     all_parts = ['yfHead', TEETH_CAS_PART]
-    for p in presets.values():
+    for p, _ in exports:
         garments = [p['fullBody']] if 'fullBody' in p else [p['top'], p['bottom']]
         all_parts.extend([*garments, p['shoes'], p['hair'], *p.get('accessories', []), *p.get('makeup', [])])
     all_parts = list(dict.fromkeys(all_parts))
@@ -242,10 +262,9 @@ def main() -> int:
     casps, by_tgi, by_ti, rig = collect_cas_resources(install, all_parts)
     pkg_cache: Dict[Path, DBPFArchive] = {}
     try:
-        for cid in targets:
-            out_path = OUT_DIR / CHARACTER_PRESETS[cid][1]
-            size, max_y = export_sim_from_preset(presets[cid], out_path, install, casps, by_tgi, by_ti, rig, pkg_cache)
-            print(f'{cid}: {out_path} ({size / 1024:.1f} KiB, max_y={max_y * 100:.2f} cm)')
+        for preset, out_path in exports:
+            size, max_y = export_sim_from_preset(preset, out_path, install, casps, by_tgi, by_ti, rig, pkg_cache)
+            print(f'{out_path} ({size / 1024:.1f} KiB, max_y={max_y * 100:.2f} cm)')
     finally:
         for arc in pkg_cache.values():
             arc.__exit__(None, None, None)

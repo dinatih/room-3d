@@ -31,6 +31,7 @@ from extract_sims4_real_sim import (
 )
 from marissa_tattoos import apply_marissa_tattoos, make_cupid_piercing_geom
 from sims4_face_sculpt import sculpt_face
+from build_sims4_characters import hair_variants
 from sims4_formats import DBPFArchive, discover_sims4_dir
 from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, TEETH_CAS_PART, TEETH_MATERIAL, skin_atlas
 import numpy as np
@@ -186,8 +187,9 @@ def main() -> int:
     if install is None:
         raise RuntimeError('Installation des Sims 4 introuvable')
     preset = json.loads(PRESET.read_text(encoding='utf-8'))
-    size, max_y = export_marissa_sim(preset, OUT_PATH, install)
-    print(f'{OUT_PATH} ({size / 1024:.1f} KiB, max_y={max_y * 100:.2f} cm)')
+    for variant, out_path in hair_variants(preset, OUT_PATH):
+        size, max_y = export_marissa_sim(variant, out_path, install)
+        print(f'{out_path} ({size / 1024:.1f} KiB, max_y={max_y * 100:.2f} cm)')
     return 0
 
 

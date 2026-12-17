@@ -24,10 +24,11 @@
   "top": "yfTop_EF02ShirtTeeVSSValentine_black",
   "bottom": "yfBottom_PantsBootcut_JeansBlack",
   "shoes": "yfShoes_SDX037Sneaker_SolidBlack",
-  "hair": "yfHair_SP06LongSoftWavy_WarmBrown",
+  "hair": "yfHair_EP05OmbreLongWavy_NeutralBlonde",
   "accessories": [],
   "makeup": [
     "yfMakeupEyeColor_HazelGreen",
     "yfMakeupEyebrows_MedLongMedCurvedSubtle_brown"
-  ]
+  ],
+  "alternateHair": "yfHair_SP06LongSoftWavy_WarmBrown"
 }

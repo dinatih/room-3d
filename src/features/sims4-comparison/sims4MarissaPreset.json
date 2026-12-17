@@ -22,7 +22,7 @@
   "top": "yfTop_SDX037BodySuit_TankBlack",
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
   "shoes": "yfShoes_EV0641HikingBoots_SolidWhite",
-  "hair": "yfHair_LongStraight_WarmBrown",
+  "hair": "yfHair_EP04MidCurly_WarmBrown",
   "accessories": [
     "yuAcc_NoseLeftEP09WWRing_Silver"
   ],
@@ -30,5 +30,6 @@
     "yfMakeupEyeColor_Brown",
     "yfMakeupEyebrows_MedMedMedCurvedThickToThin_DarkBrown",
     "yfMakeupEyeliner_Thin"
-  ]
+  ],
+  "alternateHair": "yfHair_LongStraight_WarmBrown"
 }

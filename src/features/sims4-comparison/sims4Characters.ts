@@ -8,8 +8,8 @@ export const SIMS4_EXTRA_PRESETS = {
     label: 'Rosanna Sim',
     glbPath: '/models/sims4_rosanna.glb',
     height: 169.0,
-    scale: 100 * 169.0 / 189.79,
-    details: 'cheveux bruns bouclés · anneau au nez · haut rouge · short en jean',
+    scale: 100 * 169.0 / 188.40,
+    details: 'tresses châtain clair · haut rouge BULLS 66 · short en jean',
     spawnZone: 'living',
   },
   delphina: {
@@ -26,8 +26,8 @@ export const SIMS4_EXTRA_PRESETS = {
     label: 'Cha Sim',
     glbPath: '/models/sims4_cha.glb',
     height: 165.0,
-    scale: 100 * 165.0 / 189.09,
-    details: 'cheveux châtains · yeux vert noisette · tee noir · jean bootcut · tatouage dos',
+    scale: 100 * 165.0 / 188.54,
+    details: 'ombré blond · yeux vert noisette · tee noir · jean bootcut · tatouage dos',
     spawnZone: 'corridor',
   },
   sabira: {
@@ -35,8 +35,8 @@ export const SIMS4_EXTRA_PRESETS = {
     label: 'Sabira Sim',
     glbPath: '/models/sims4_sabira.glb',
     height: 165.0,
-    scale: 100 * 165.0 / 187.51,
-    details: 'cheveux longs et foncés · tatouage fleur avant-bras · tenue sport jaune/noir',
+    scale: 100 * 165.0 / 188.34,
+    details: 'cheveux noirs ondulés · tatouage fleur avant-bras · tenue sport jaune/noir',
     spawnZone: 'living',
   },
   sara: {

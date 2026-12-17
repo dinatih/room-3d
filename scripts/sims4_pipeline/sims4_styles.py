@@ -287,7 +287,8 @@ class StyleCatalog:
     def write_catalog(self, out):
         presets = {}
         ignored = {'head', 'morph', 'heightCm', 'accessories', 'makeup', 'tattoos', 'skinSwatch',
-                   'faceStyle', 'faceSculpt', 'bodyStyle', 'topTint', 'bottomTint', 'accessoryTints'}
+                   'faceStyle', 'faceSculpt', 'bodyStyle', 'topTint', 'topPrint', 'bottomTint',
+                   'accessoryTints', 'alternateHair'}
         for actor, preset in self.presets.items():
             names = [name for slot, name in preset.items() if slot not in ignored]
             names += preset.get('accessories', []) + preset.get('makeup', [])
@@ -381,9 +382,9 @@ class StyleCatalog:
             slot = part.body_type
             texture = self.part_texture(part)
             if texture is not None:
-                from build_sims4_characters import tint_rgba
-                if slot == TOP and 'topTint' in preset and part.name.lower() == preset.get('top', '').lower():
-                    texture = tint_rgba(texture, preset['topTint'])
+                from build_sims4_characters import customize_top, tint_rgba
+                if slot == TOP and part.name.lower() == preset.get('top', '').lower():
+                    texture = customize_top(texture, preset)
                 elif slot == BOTTOM and 'bottomTint' in preset and part.name.lower() == preset.get('bottom', '').lower():
                     texture = tint_rgba(texture, preset['bottomTint'])
                 elif part.name in preset.get('accessoryTints', {}):

@@ -24,12 +24,13 @@
   "tattoos": "sabira",
   "fullBody": "yfBody_EF62DressCaliente_SolidYellow",
   "shoes": "yfShoes_CalfSlouch_Black",
-  "hair": "yfHair_EF60LongStraightMiddlePart_NeutralBlack",
+  "hair": "yfHair_LongWavySubtlePart_NeutralBlack",
   "accessories": [],
   "makeup": [
     "yfMakeupEyeColor_DarkBrown",
     "yfMakeupEyebrows_ArchedMedium_DarkBrown",
     "yfMakeupEyeliner_Thin",
     "yfMakeupLipstick_LowSheen_CoralLt"
-  ]
+  ],
+  "alternateHair": "yfHair_EF60LongStraightMiddlePart_NeutralBlack"
 }
