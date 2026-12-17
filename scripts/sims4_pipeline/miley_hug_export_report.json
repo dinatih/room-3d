@@ -1,0 +1,986 @@
+{
+  "clips": [
+    {
+      "id": "miley-armature-aerobic-dance",
+      "stem": "miley_armature_aerobic_dance",
+      "category": "dances",
+      "label": "Aerobic Dance",
+      "path": "animations/aurig/miley/miley_armature_aerobic_dance.aurig.glb",
+      "tags": [
+        "dance",
+        "fitness",
+        "workout"
+      ],
+      "aliases": [
+        "fitness-dance",
+        "dance-aerobic"
+      ],
+      "frames": 456,
+      "duration": 15.167,
+      "sizeBytes": 466732,
+      "remainingJumpsGt25": 38,
+      "maxStepDeg": 46.46,
+      "startPelvisPos": [
+        0.002,
+        1.002,
+        -0.001
+      ],
+      "minPelvisY": 0.836,
+      "minToeY": -0.003,
+      "minHandY": 0.774,
+      "maxHeadY": 1.737
+    },
+    {
+      "id": "miley-armature-air-dance",
+      "stem": "miley_armature_air_dance",
+      "category": "sports_fitness",
+      "label": "[MILEY] Air Dance (562f / 9.4s, 1405KB)",
+      "path": "animations/aurig/miley/miley_armature_air_dance.aurig.glb",
+      "tags": [
+        "fitness",
+        "sports",
+        "dance"
+      ],
+      "frames": 282,
+      "duration": 9.367,
+      "sizeBytes": 302460,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 18.99,
+      "startPelvisPos": [
+        0.014,
+        1.008,
+        0.005
+      ],
+      "minPelvisY": 0.856,
+      "minToeY": -0.007,
+      "minHandY": 0.68,
+      "maxHeadY": 1.73
+    },
+    {
+      "id": "miley-armature-couple-pop-dance-f",
+      "stem": "miley_armature_couple_pop_dance_f",
+      "category": "dances",
+      "label": "[MILEY] Couple Pop Dance F (679f / 11.3s, 1374KB)",
+      "path": "animations/aurig/miley/miley_armature_couple_pop_dance_f.aurig.glb",
+      "tags": [
+        "dance",
+        "dance-tight",
+        "couple"
+      ],
+      "frames": 341,
+      "duration": 11.333,
+      "sizeBytes": 358172,
+      "remainingJumpsGt25": 26,
+      "maxStepDeg": 49.73,
+      "startPelvisPos": [
+        0.006,
+        0.999,
+        -0.005
+      ],
+      "minPelvisY": 0.893,
+      "minToeY": -0.007,
+      "minHandY": 0.795,
+      "maxHeadY": 1.663
+    },
+    {
+      "id": "miley-armature-couple-pop-dance-m",
+      "stem": "miley_armature_couple_pop_dance_m",
+      "category": "dances",
+      "label": "[MILEY] Couple Pop Dance M (679f / 11.3s, 1406KB)",
+      "path": "animations/aurig/miley/miley_armature_couple_pop_dance_m.aurig.glb",
+      "tags": [
+        "dance",
+        "dance-tight",
+        "couple"
+      ],
+      "frames": 341,
+      "duration": 11.333,
+      "sizeBytes": 358172,
+      "remainingJumpsGt25": 7,
+      "maxStepDeg": 44.62,
+      "startPelvisPos": [
+        -0.015,
+        1.003,
+        0.009
+      ],
+      "minPelvisY": 0.883,
+      "minToeY": 0.004,
+      "minHandY": 0.798,
+      "maxHeadY": 1.667
+    },
+    {
+      "id": "miley-armature-cuddle-kiss-f",
+      "stem": "miley_armature_cuddle_kiss_f",
+      "category": "emotes_gestures",
+      "label": "[MILEY] Cuddle Kiss F (1142f / 19.0s, 1294KB)",
+      "path": "animations/aurig/miley/miley_armature_cuddle_kiss_f.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "defaultRotYOffset": 1.5707963267948966,
+      "frames": 572,
+      "duration": 19.033,
+      "sizeBytes": 576236,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 3.19,
+      "startPelvisPos": [
+        -0.226,
+        0.758,
+        0.154
+      ],
+      "minPelvisY": 0.743,
+      "minToeY": 0.134,
+      "minHandY": 1.019,
+      "maxHeadY": 1.383
+    },
+    {
+      "id": "miley-armature-cuddle-kiss-m",
+      "stem": "miley_armature_cuddle_kiss_m",
+      "category": "emotes_gestures",
+      "label": "[MILEY] Cuddle Kiss M (1142f / 19.0s, 1508KB)",
+      "path": "animations/aurig/miley/miley_armature_cuddle_kiss_m.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture",
+        "sitting",
+        "seated-front"
+      ],
+      "defaultRotYOffset": 1.5707963267948966,
+      "frames": 572,
+      "duration": 19.033,
+      "sizeBytes": 576236,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 11.84,
+      "startPelvisPos": [
+        0.031,
+        0.535,
+        -0.006
+      ],
+      "minPelvisY": 0.53,
+      "minToeY": 0.06,
+      "minHandY": 0.684,
+      "maxHeadY": 1.188
+    },
+    {
+      "id": "miley-armature-dance-graceful",
+      "stem": "miley_armature_dance_graceful",
+      "category": "dances",
+      "label": "[MILEY] Dance Graceful (1394f / 23.2s, 2797KB)",
+      "path": "animations/aurig/miley/miley_armature_dance_graceful.aurig.glb",
+      "tags": [
+        "dance",
+        "dance-wide"
+      ],
+      "frames": 699,
+      "duration": 23.267,
+      "sizeBytes": 696188,
+      "remainingJumpsGt25": 1,
+      "maxStepDeg": 25.35,
+      "startPelvisPos": [
+        0.014,
+        1.008,
+        0.005
+      ],
+      "minPelvisY": 0.911,
+      "minToeY": -0.019,
+      "minHandY": 0.649,
+      "maxHeadY": 1.711
+    },
+    {
+      "id": "miley-armature-dancetomusic-f",
+      "stem": "miley_armature_dancetomusic_f",
+      "category": "dances",
+      "label": "[MILEY] Dancetomusic F (620f / 10.3s, 1249KB)",
+      "path": "animations/aurig/miley/miley_armature_dancetomusic_f.aurig.glb",
+      "tags": [
+        "dance",
+        "dance-tight"
+      ],
+      "frames": 311,
+      "duration": 10.333,
+      "sizeBytes": 329844,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 15.12,
+      "startPelvisPos": [
+        0.003,
+        0.988,
+        0.017
+      ],
+      "minPelvisY": 0.973,
+      "minToeY": -0.011,
+      "minHandY": 0.827,
+      "maxHeadY": 1.652
+    },
+    {
+      "id": "miley-armature-date-bearhug-f",
+      "stem": "miley_armature_date_bearhug_f",
+      "category": "interactions",
+      "label": "[MILEY] Date Bearhug F (466f / 7.8s, 1193KB)",
+      "path": "animations/aurig/miley/miley_armature_date_bearhug_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 233,
+      "duration": 7.733,
+      "sizeBytes": 256204,
+      "remainingJumpsGt25": 2,
+      "maxStepDeg": 45.19,
+      "startPelvisPos": [
+        0.005,
+        1.005,
+        -0.004
+      ],
+      "minPelvisY": 0.872,
+      "minToeY": -0.003,
+      "minHandY": 0.793,
+      "maxHeadY": 1.7
+    },
+    {
+      "id": "miley-armature-date-bearhug-m",
+      "stem": "miley_armature_date_bearhug_m",
+      "category": "interactions",
+      "label": "[MILEY] Date Bearhug M (466f / 7.8s, 1193KB)",
+      "path": "animations/aurig/miley/miley_armature_date_bearhug_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 233,
+      "duration": 7.733,
+      "sizeBytes": 256204,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 17.28,
+      "startPelvisPos": [
+        0.001,
+        1.008,
+        0.013
+      ],
+      "minPelvisY": 0.951,
+      "minToeY": 0.0,
+      "minHandY": 0.859,
+      "maxHeadY": 1.669
+    },
+    {
+      "id": "miley-armature-down-01",
+      "stem": "miley_armature_down_01",
+      "category": "dances",
+      "label": "[MILEY] Down 01 (689f / 11.5s, 1562KB)",
+      "path": "animations/aurig/miley/miley_armature_down_01.aurig.glb",
+      "tags": [
+        "dance",
+        "dance-wide"
+      ],
+      "frames": 346,
+      "duration": 11.5,
+      "sizeBytes": 362868,
+      "remainingJumpsGt25": 33,
+      "maxStepDeg": 38.01,
+      "startPelvisPos": [
+        0.03,
+        1.004,
+        0.172
+      ],
+      "minPelvisY": 0.819,
+      "minToeY": -0.0,
+      "minHandY": 0.8,
+      "maxHeadY": 1.7
+    },
+    {
+      "id": "miley-armature-energetic-dance-f",
+      "stem": "miley_armature_energetic_dance_f",
+      "category": "dances",
+      "label": "[MILEY] Energetic Dance F (572f / 9.5s, 1180KB)",
+      "path": "animations/aurig/miley/miley_armature_energetic_dance_f.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 287,
+      "duration": 9.533,
+      "sizeBytes": 307188,
+      "remainingJumpsGt25": 43,
+      "maxStepDeg": 36.7,
+      "startPelvisPos": [
+        0.004,
+        1.009,
+        -0.002
+      ],
+      "minPelvisY": 0.871,
+      "minToeY": -0.0,
+      "minHandY": 0.673,
+      "maxHeadY": 1.71
+    },
+    {
+      "id": "miley-armature-energetic-dance-m",
+      "stem": "miley_armature_energetic_dance_m",
+      "category": "dances",
+      "label": "[MILEY] Energetic Dance M (572f / 9.5s, 1214KB)",
+      "path": "animations/aurig/miley/miley_armature_energetic_dance_m.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 287,
+      "duration": 9.533,
+      "sizeBytes": 307188,
+      "remainingJumpsGt25": 18,
+      "maxStepDeg": 35.25,
+      "startPelvisPos": [
+        0.051,
+        1.007,
+        0.079
+      ],
+      "minPelvisY": 0.871,
+      "minToeY": 0.004,
+      "minHandY": 0.824,
+      "maxHeadY": 1.768
+    },
+    {
+      "id": "miley-armature-eye-to-eye-hug-kiss-f",
+      "stem": "miley_armature_eye_to_eye_hug_kiss_f",
+      "category": "emotes_gestures",
+      "label": "[MILEY] Eye To Eye Hug Kiss F (1124f / 18.7s, 1696KB)",
+      "path": "animations/aurig/miley/miley_armature_eye_to_eye_hug_kiss_f.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "defaultRotYOffset": 1.5707963267948966,
+      "frames": 563,
+      "duration": 18.733,
+      "sizeBytes": 567748,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 4.24,
+      "startPelvisPos": [
+        0.304,
+        0.989,
+        0.016
+      ],
+      "minPelvisY": 0.977,
+      "minToeY": -0.004,
+      "minHandY": 1.453,
+      "maxHeadY": 1.666
+    },
+    {
+      "id": "miley-armature-eye-to-eye-hug-kiss-m",
+      "stem": "miley_armature_eye_to_eye_hug_kiss_m",
+      "category": "emotes_gestures",
+      "label": "[MILEY] Eye To Eye Hug Kiss M (1124f / 18.7s, 1828KB)",
+      "path": "animations/aurig/miley/miley_armature_eye_to_eye_hug_kiss_m.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "defaultRotYOffset": 1.5707963267948966,
+      "frames": 563,
+      "duration": 18.733,
+      "sizeBytes": 567748,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 8.17,
+      "startPelvisPos": [
+        0.011,
+        0.999,
+        0.002
+      ],
+      "minPelvisY": 0.988,
+      "minToeY": 0.004,
+      "minHandY": 0.865,
+      "maxHeadY": 1.653
+    },
+    {
+      "id": "miley-armature-f-h-magespellcast-05",
+      "stem": "miley_armature_f_h_magespellcast_05",
+      "category": "dances",
+      "label": "[MILEY] F H Magespellcast 05 (583f / 9.7s, 908KB)",
+      "path": "animations/aurig/miley/miley_armature_f_h_magespellcast_05.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 292,
+      "duration": 9.7,
+      "sizeBytes": 311900,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 18.86,
+      "startPelvisPos": [
+        -0.022,
+        0.998,
+        0.052
+      ],
+      "minPelvisY": 0.778,
+      "minToeY": 0.006,
+      "minHandY": 0.645,
+      "maxHeadY": 1.657
+    },
+    {
+      "id": "miley-armature-farewell-kiss-f",
+      "stem": "miley_armature_farewell_kiss_f",
+      "category": "emotes_gestures",
+      "label": "[MILEY] Farewell Kiss F (1156f / 19.3s, 2337KB)",
+      "path": "animations/aurig/miley/miley_armature_farewell_kiss_f.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 579,
+      "duration": 19.267,
+      "sizeBytes": 582848,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 24.08,
+      "startPelvisPos": [
+        -0.773,
+        1.005,
+        0.071
+      ],
+      "minPelvisY": 0.979,
+      "minToeY": -0.004,
+      "minHandY": 0.907,
+      "maxHeadY": 1.667
+    },
+    {
+      "id": "miley-armature-farewell-kiss-m",
+      "stem": "miley_armature_farewell_kiss_m",
+      "category": "emotes_gestures",
+      "label": "[MILEY] Farewell Kiss M (1156f / 19.3s, 2743KB)",
+      "path": "animations/aurig/miley/miley_armature_farewell_kiss_m.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 579,
+      "duration": 19.267,
+      "sizeBytes": 582848,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 19.09,
+      "startPelvisPos": [
+        -0.011,
+        1.003,
+        -0.007
+      ],
+      "minPelvisY": 0.966,
+      "minToeY": -0.002,
+      "minHandY": 0.935,
+      "maxHeadY": 1.657
+    },
+    {
+      "id": "miley-armature-groove-jump-up",
+      "stem": "miley_armature_groove_jump_up",
+      "category": "dances",
+      "label": "[MILEY] Groove Jump Up (981f / 16.4s, 2125KB)",
+      "path": "animations/aurig/miley/miley_armature_groove_jump_up.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 491,
+      "duration": 16.333,
+      "sizeBytes": 499772,
+      "remainingJumpsGt25": 15,
+      "maxStepDeg": 41.59,
+      "startPelvisPos": [
+        -0.013,
+        1.002,
+        0.006
+      ],
+      "minPelvisY": 0.823,
+      "minToeY": -0.006,
+      "minHandY": 0.731,
+      "maxHeadY": 1.897
+    },
+    {
+      "id": "miley-armature-livingroom-swing-m",
+      "stem": "miley_armature_livingroom_swing_m",
+      "category": "dances",
+      "label": "[MILEY] Livingroom Swing M (1171f / 19.5s, 2777KB)",
+      "path": "animations/aurig/miley/miley_armature_livingroom_swing_m.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 586,
+      "duration": 19.5,
+      "sizeBytes": 589444,
+      "remainingJumpsGt25": 49,
+      "maxStepDeg": 40.07,
+      "startPelvisPos": [
+        -0.013,
+        0.961,
+        0.023
+      ],
+      "minPelvisY": 0.807,
+      "minToeY": -0.004,
+      "minHandY": 0.714,
+      "maxHeadY": 1.779
+    },
+    {
+      "id": "miley-armature-musicalplaytime-f",
+      "stem": "miley_armature_musicalplaytime_f",
+      "category": "dances",
+      "label": "[MILEY] Musicalplaytime F (562f / 9.4s, 1155KB)",
+      "path": "animations/aurig/miley/miley_armature_musicalplaytime_f.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 282,
+      "duration": 9.367,
+      "sizeBytes": 302468,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 23.01,
+      "startPelvisPos": [
+        -0.008,
+        0.979,
+        0.01
+      ],
+      "minPelvisY": 0.883,
+      "minToeY": -0.0,
+      "minHandY": 0.829,
+      "maxHeadY": 1.654
+    },
+    {
+      "id": "miley-armature-routine-05",
+      "stem": "miley_armature_routine_05",
+      "category": "dances",
+      "label": "[MILEY] Routine 05 (659f / 11.0s, 1352KB)",
+      "path": "animations/aurig/miley/miley_armature_routine_05.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 331,
+      "duration": 11.0,
+      "sizeBytes": 348708,
+      "remainingJumpsGt25": 28,
+      "maxStepDeg": 49.61,
+      "startPelvisPos": [
+        0.003,
+        0.956,
+        -0.005
+      ],
+      "minPelvisY": 0.721,
+      "minToeY": 0.0,
+      "minHandY": 0.652,
+      "maxHeadY": 1.743
+    },
+    {
+      "id": "miley-armature-sensual-dance-01",
+      "stem": "miley_armature_sensual_dance_01",
+      "category": "dances",
+      "label": "[MILEY] Sensual Dance 01 (669f / 11.1s, 1176KB)",
+      "path": "animations/aurig/miley/miley_armature_sensual_dance_01.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 336,
+      "duration": 11.167,
+      "sizeBytes": 353448,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 13.48,
+      "startPelvisPos": [
+        0.004,
+        1.006,
+        -0.006
+      ],
+      "minPelvisY": 0.887,
+      "minToeY": 0.006,
+      "minHandY": 0.772,
+      "maxHeadY": 1.676
+    },
+    {
+      "id": "miley-armature-sensual-dance-02",
+      "stem": "miley_armature_sensual_dance_02",
+      "category": "dances",
+      "label": "[MILEY] Sensual Dance 02 (822f / 13.7s, 2002KB)",
+      "path": "animations/aurig/miley/miley_armature_sensual_dance_02.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 412,
+      "duration": 13.7,
+      "sizeBytes": 425184,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 23.13,
+      "startPelvisPos": [
+        0.0,
+        1.01,
+        0.011
+      ],
+      "minPelvisY": 0.719,
+      "minToeY": 0.0,
+      "minHandY": 0.688,
+      "maxHeadY": 1.679
+    },
+    {
+      "id": "miley-armature-sensual-dance-03",
+      "stem": "miley_armature_sensual_dance_03",
+      "category": "dances",
+      "label": "[MILEY] Sensual Dance 03 (552f / 9.2s, 1003KB)",
+      "path": "animations/aurig/miley/miley_armature_sensual_dance_03.aurig.glb",
+      "tags": [
+        "dance"
+      ],
+      "frames": 277,
+      "duration": 9.2,
+      "sizeBytes": 297732,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.71,
+      "startPelvisPos": [
+        0.004,
+        1.01,
+        -0.006
+      ],
+      "minPelvisY": 0.359,
+      "minToeY": 0.01,
+      "minHandY": 0.385,
+      "maxHeadY": 1.681
+    },
+    {
+      "id": "miley-armature-sit-cuddle-hug-f",
+      "stem": "miley_armature_sit_cuddle_hug_f",
+      "category": "poses_idles",
+      "label": "[MILEY] Sit Cuddle Hug F (722f / 12.0s, 1084KB)",
+      "path": "animations/aurig/miley/miley_armature_sit_cuddle_hug_f.aurig.glb",
+      "tags": [
+        "poses-idles",
+        "sitting"
+      ],
+      "frames": 362,
+      "duration": 12.033,
+      "sizeBytes": 377996,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 22.24,
+      "startPelvisPos": [
+        0.013,
+        0.732,
+        -0.004
+      ],
+      "minPelvisY": 0.726,
+      "minToeY": 0.106,
+      "minHandY": 0.752,
+      "maxHeadY": 1.364
+    },
+    {
+      "id": "miley-armature-sit-cuddle-hug-m",
+      "stem": "miley_armature_sit_cuddle_hug_m",
+      "category": "poses_idles",
+      "label": "[MILEY] Sit Cuddle Hug M (722f / 12.0s, 965KB)",
+      "path": "animations/aurig/miley/miley_armature_sit_cuddle_hug_m.aurig.glb",
+      "tags": [
+        "poses-idles",
+        "sitting",
+        "seated-front"
+      ],
+      "frames": 362,
+      "duration": 12.033,
+      "sizeBytes": 377996,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 9.31,
+      "startPelvisPos": [
+        -0.004,
+        0.601,
+        -0.018
+      ],
+      "minPelvisY": 0.598,
+      "minToeY": 0.078,
+      "minHandY": 0.47,
+      "maxHeadY": 1.245
+    },
+    {
+      "id": "miley-armature-slow-dance-f",
+      "stem": "miley_armature_slow_dance_f",
+      "category": "dances",
+      "label": "[MILEY] Slow Dance F (1232f / 20.5s, 2513KB)",
+      "path": "animations/aurig/miley/miley_armature_slow_dance_f.aurig.glb",
+      "tags": [
+        "duo-dance"
+      ],
+      "frames": 617,
+      "duration": 20.533,
+      "sizeBytes": 618716,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 10.46,
+      "startPelvisPos": [
+        0.009,
+        0.994,
+        -0.006
+      ],
+      "minPelvisY": 0.956,
+      "minToeY": -0.005,
+      "minHandY": 1.558,
+      "maxHeadY": 1.659
+    },
+    {
+      "id": "miley-armature-slow-dance-m",
+      "stem": "miley_armature_slow_dance_m",
+      "category": "dances",
+      "label": "[MILEY] Slow Dance M (1232f / 20.5s, 2022KB)",
+      "path": "animations/aurig/miley/miley_armature_slow_dance_m.aurig.glb",
+      "tags": [
+        "duo-dance"
+      ],
+      "frames": 617,
+      "duration": 20.533,
+      "sizeBytes": 618716,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 9.89,
+      "startPelvisPos": [
+        0.0,
+        0.995,
+        0.01
+      ],
+      "minPelvisY": 0.969,
+      "minToeY": -0.0,
+      "minHandY": 1.008,
+      "maxHeadY": 1.651
+    },
+    {
+      "id": "miley-armature-taunt-dance-loop",
+      "stem": "miley_armature_taunt_dance_loop",
+      "category": "dances",
+      "label": "[MILEY] Taunt Dance Loop (176f / 2.9s, 329KB)",
+      "path": "animations/aurig/miley/miley_armature_taunt_dance_loop.aurig.glb",
+      "tags": [
+        "dance",
+        "dance-tight"
+      ],
+      "frames": 89,
+      "duration": 2.933,
+      "sizeBytes": 120172,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 22.38,
+      "startPelvisPos": [
+        -0.215,
+        0.828,
+        0.037
+      ],
+      "minPelvisY": 0.81,
+      "minToeY": 0.015,
+      "minHandY": 0.796,
+      "maxHeadY": 1.485
+    },
+    {
+      "id": "miley-armature-tight-hug-m",
+      "stem": "miley_armature_tight_hug_m",
+      "category": "interactions",
+      "label": "[MILEY] Tight Hug M (512f / 8.5s, 1300KB)",
+      "path": "animations/aurig/miley/miley_armature_tight_hug_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 257,
+      "duration": 8.533,
+      "sizeBytes": 278860,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 20.32,
+      "startPelvisPos": [
+        -0.004,
+        1.013,
+        0.013
+      ],
+      "minPelvisY": 0.926,
+      "minToeY": 0.001,
+      "minHandY": 0.829,
+      "maxHeadY": 1.69
+    },
+    {
+      "id": "blow-a-kiss",
+      "stem": "anim_blow_a_kiss",
+      "category": "emotes_gestures",
+      "label": "Blow A Kiss (138f / 4.6s, 166KB)",
+      "path": "animations/aurig/miley/anim_blow_a_kiss.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 138,
+      "duration": 4.567,
+      "sizeBytes": 166484,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 8.34,
+      "startPelvisPos": [
+        -0.002,
+        0.997,
+        0.023
+      ],
+      "minPelvisY": 0.99,
+      "minToeY": -0.0,
+      "minHandY": 0.893,
+      "maxHeadY": 1.652
+    },
+    {
+      "id": "kiss",
+      "stem": "anim_kiss",
+      "category": "emotes_gestures",
+      "label": "Kiss (113f / 3.8s, 158KB)",
+      "path": "animations/aurig/miley/anim_kiss.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 113,
+      "duration": 3.733,
+      "sizeBytes": 142868,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 9.48,
+      "startPelvisPos": [
+        0.005,
+        1.003,
+        0.013
+      ],
+      "minPelvisY": 0.997,
+      "minToeY": -0.0,
+      "minHandY": 0.872,
+      "maxHeadY": 1.664
+    },
+    {
+      "id": "kiss-1",
+      "stem": "anim_kiss_1",
+      "category": "emotes_gestures",
+      "label": "Kiss (113f / 3.8s, 158KB)",
+      "path": "animations/aurig/miley/anim_kiss_1.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 113,
+      "duration": 3.733,
+      "sizeBytes": 142868,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 17.11,
+      "startPelvisPos": [
+        0.001,
+        1.01,
+        0.015
+      ],
+      "minPelvisY": 1.002,
+      "minToeY": -0.003,
+      "minHandY": 0.891,
+      "maxHeadY": 1.741
+    },
+    {
+      "id": "kiss-from-man",
+      "stem": "anim_kiss_from_man",
+      "category": "emotes_gestures",
+      "label": "Kiss from man (213f / 7.1s, 241KB)",
+      "path": "animations/aurig/miley/anim_kiss_from_man.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 213,
+      "duration": 7.067,
+      "sizeBytes": 237304,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 8.45,
+      "startPelvisPos": [
+        0.005,
+        1.003,
+        0.013
+      ],
+      "minPelvisY": 0.989,
+      "minToeY": 0.0,
+      "minHandY": 0.875,
+      "maxHeadY": 1.664
+    },
+    {
+      "id": "kiss-from-woman",
+      "stem": "anim_kiss_from_woman",
+      "category": "emotes_gestures",
+      "label": "Kiss from woman (213f / 7.1s, 241KB)",
+      "path": "animations/aurig/miley/anim_kiss_from_woman.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 213,
+      "duration": 7.067,
+      "sizeBytes": 237308,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 14.14,
+      "startPelvisPos": [
+        0.001,
+        1.01,
+        0.015
+      ],
+      "minPelvisY": 1.001,
+      "minToeY": -0.001,
+      "minHandY": 0.892,
+      "maxHeadY": 1.728
+    }
+  ],
+  "duos": [
+    {
+      "id": "cuddle_kiss",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.427,
+      "headDistM": 0.484,
+      "pelvisA_Y_m": 0.532,
+      "pelvisB_Y_m": 0.755
+    },
+    {
+      "id": "sit-cuddle",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.26,
+      "headDistM": 0.32,
+      "pelvisA_Y_m": 0.601,
+      "pelvisB_Y_m": 0.73
+    },
+    {
+      "id": "pop_dance",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.433,
+      "headDistM": 0.448,
+      "pelvisA_Y_m": 0.942,
+      "pelvisB_Y_m": 0.939
+    },
+    {
+      "id": "energetic_dance",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 1.296,
+      "headDistM": 1.277,
+      "pelvisA_Y_m": 0.935,
+      "pelvisB_Y_m": 0.963
+    },
+    {
+      "id": "slow_dance",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.275,
+      "headDistM": 0.306,
+      "pelvisA_Y_m": 0.988,
+      "pelvisB_Y_m": 0.975
+    },
+    {
+      "id": "eye_to_eye",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.413,
+      "headDistM": 0.436,
+      "pelvisA_Y_m": 1.003,
+      "pelvisB_Y_m": 1.003
+    },
+    {
+      "id": "kiss_man_woman",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.335,
+      "headDistM": 0.209,
+      "pelvisA_Y_m": 1.066,
+      "pelvisB_Y_m": 0.99
+    },
+    {
+      "id": "kiss",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.254,
+      "headDistM": 0.143,
+      "pelvisA_Y_m": 1.002,
+      "pelvisB_Y_m": 1.082
+    },
+    {
+      "id": "farewell_kiss",
+      "sampleFrameRatio": 0.5,
+      "pelvisDistM": 0.976,
+      "headDistM": 0.891,
+      "pelvisA_Y_m": 0.985,
+      "pelvisB_Y_m": 0.985
+    },
+    {
+      "id": "date_bearhug",
+      "sampleFrameRatio": 0.6,
+      "pelvisDistM": 0.375,
+      "headDistM": 0.316,
+      "pelvisA_Y_m": 0.988,
+      "pelvisB_Y_m": 0.967
+    }
+  ]
+}

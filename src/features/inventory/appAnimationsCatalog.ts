@@ -1,3 +1,4 @@
+import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
@@ -244,6 +245,24 @@ function buildCatalog(): AppAnimationEntry[] {
       category: 'yoga',
       categoryLabel: CATEGORY_LABEL_MAP.yoga,
       usage: 'MOYO Mocap · Séance yoga',
+      duration: def.duration,
+    });
+  }
+
+  for (const def of MILEY_HUG_DEFINITIONS) {
+    const category = def.category === 'dances' || def.category === 'sports_fitness' ? 'exercise' : 'social';
+    const label = (def.label ?? def.id)
+      .replace(/^\[MILEY\]\s*/i, '')
+      .replace(/\s*\(\d+f\s*\/[^)]+\)$/, '');
+    pushEntry({
+      id: def.id,
+      clipId: def.id,
+      aliases: def.aliases,
+      annotationId: `anim:${def.id}`,
+      label,
+      category,
+      categoryLabel: CATEGORY_LABEL_MAP[category],
+      usage: category === 'exercise' ? 'Miley Mocap · Danse & cardio' : 'Miley & Mixamo · Câlin & baiser',
       duration: def.duration,
     });
   }

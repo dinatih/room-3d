@@ -1,0 +1,534 @@
+{
+  "clips": [
+    {
+      "id": "miley-armature-aerobic-dance",
+      "stem": "miley_armature_aerobic_dance",
+      "label": "Aerobic Dance",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_aerobic_dance.glb",
+      "tags": [
+        "dance",
+        "fitness",
+        "workout"
+      ],
+      "aliases": [
+        "fitness-dance",
+        "dance-aerobic"
+      ]
+    },
+    {
+      "id": "miley-armature-air-dance",
+      "stem": "miley_armature_air_dance",
+      "label": "[MILEY] Air Dance (562f / 9.4s, 1405KB)",
+      "category": "sports_fitness",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_air_dance.glb",
+      "tags": [
+        "fitness",
+        "sports",
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-couple-pop-dance-f",
+      "stem": "miley_armature_couple_pop_dance_f",
+      "label": "[MILEY] Couple Pop Dance F (679f / 11.3s, 1374KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_couple_pop_dance_f.glb",
+      "tags": [
+        "dance",
+        "dance-tight",
+        "couple"
+      ]
+    },
+    {
+      "id": "miley-armature-couple-pop-dance-m",
+      "stem": "miley_armature_couple_pop_dance_m",
+      "label": "[MILEY] Couple Pop Dance M (679f / 11.3s, 1406KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_couple_pop_dance_m.glb",
+      "tags": [
+        "dance",
+        "dance-tight",
+        "couple"
+      ]
+    },
+    {
+      "id": "miley-armature-cuddle-kiss-f",
+      "stem": "miley_armature_cuddle_kiss_f",
+      "label": "[MILEY] Cuddle Kiss F (1142f / 19.0s, 1294KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_cuddle_kiss_f.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "defaultRotYOffset": 1.5707963267948966
+    },
+    {
+      "id": "miley-armature-cuddle-kiss-m",
+      "stem": "miley_armature_cuddle_kiss_m",
+      "label": "[MILEY] Cuddle Kiss M (1142f / 19.0s, 1508KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_cuddle_kiss_m.glb",
+      "tags": [
+        "emotes",
+        "gesture",
+        "sitting",
+        "seated-front"
+      ],
+      "defaultRotYOffset": 1.5707963267948966
+    },
+    {
+      "id": "miley-armature-dance-graceful",
+      "stem": "miley_armature_dance_graceful",
+      "label": "[MILEY] Dance Graceful (1394f / 23.2s, 2797KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_dance_graceful.glb",
+      "tags": [
+        "dance",
+        "dance-wide"
+      ]
+    },
+    {
+      "id": "miley-armature-dancetomusic-f",
+      "stem": "miley_armature_dancetomusic_f",
+      "label": "[MILEY] Dancetomusic F (620f / 10.3s, 1249KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_dancetomusic_f.glb",
+      "tags": [
+        "dance",
+        "dance-tight"
+      ]
+    },
+    {
+      "id": "miley-armature-date-bearhug-f",
+      "stem": "miley_armature_date_bearhug_f",
+      "label": "[MILEY] Date Bearhug F (466f / 7.8s, 1193KB)",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_date_bearhug_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-date-bearhug-m",
+      "stem": "miley_armature_date_bearhug_m",
+      "label": "[MILEY] Date Bearhug M (466f / 7.8s, 1193KB)",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_date_bearhug_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-down-01",
+      "stem": "miley_armature_down_01",
+      "label": "[MILEY] Down 01 (689f / 11.5s, 1562KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_down_01.glb",
+      "tags": [
+        "dance",
+        "dance-wide"
+      ]
+    },
+    {
+      "id": "miley-armature-energetic-dance-f",
+      "stem": "miley_armature_energetic_dance_f",
+      "label": "[MILEY] Energetic Dance F (572f / 9.5s, 1180KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_energetic_dance_f.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-energetic-dance-m",
+      "stem": "miley_armature_energetic_dance_m",
+      "label": "[MILEY] Energetic Dance M (572f / 9.5s, 1214KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_energetic_dance_m.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-eye-to-eye-hug-kiss-f",
+      "stem": "miley_armature_eye_to_eye_hug_kiss_f",
+      "label": "[MILEY] Eye To Eye Hug Kiss F (1124f / 18.7s, 1696KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_eye_to_eye_hug_kiss_f.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "defaultRotYOffset": 1.5707963267948966
+    },
+    {
+      "id": "miley-armature-eye-to-eye-hug-kiss-m",
+      "stem": "miley_armature_eye_to_eye_hug_kiss_m",
+      "label": "[MILEY] Eye To Eye Hug Kiss M (1124f / 18.7s, 1828KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_eye_to_eye_hug_kiss_m.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "defaultRotYOffset": 1.5707963267948966
+    },
+    {
+      "id": "miley-armature-f-h-magespellcast-05",
+      "stem": "miley_armature_f_h_magespellcast_05",
+      "label": "[MILEY] F H Magespellcast 05 (583f / 9.7s, 908KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_f_h_magespellcast_05.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-farewell-kiss-f",
+      "stem": "miley_armature_farewell_kiss_f",
+      "label": "[MILEY] Farewell Kiss F (1156f / 19.3s, 2337KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_farewell_kiss_f.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "miley-armature-farewell-kiss-m",
+      "stem": "miley_armature_farewell_kiss_m",
+      "label": "[MILEY] Farewell Kiss M (1156f / 19.3s, 2743KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_farewell_kiss_m.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "miley-armature-groove-jump-up",
+      "stem": "miley_armature_groove_jump_up",
+      "label": "[MILEY] Groove Jump Up (981f / 16.4s, 2125KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_groove_jump_up.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-livingroom-swing-m",
+      "stem": "miley_armature_livingroom_swing_m",
+      "label": "[MILEY] Livingroom Swing M (1171f / 19.5s, 2777KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_livingroom_swing_m.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-musicalplaytime-f",
+      "stem": "miley_armature_musicalplaytime_f",
+      "label": "[MILEY] Musicalplaytime F (562f / 9.4s, 1155KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_musicalplaytime_f.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-routine-05",
+      "stem": "miley_armature_routine_05",
+      "label": "[MILEY] Routine 05 (659f / 11.0s, 1352KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_routine_05.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-sensual-dance-01",
+      "stem": "miley_armature_sensual_dance_01",
+      "label": "[MILEY] Sensual Dance 01 (669f / 11.1s, 1176KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sensual_dance_01.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-sensual-dance-02",
+      "stem": "miley_armature_sensual_dance_02",
+      "label": "[MILEY] Sensual Dance 02 (822f / 13.7s, 2002KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sensual_dance_02.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-sensual-dance-03",
+      "stem": "miley_armature_sensual_dance_03",
+      "label": "[MILEY] Sensual Dance 03 (552f / 9.2s, 1003KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sensual_dance_03.glb",
+      "tags": [
+        "dance"
+      ]
+    },
+    {
+      "id": "miley-armature-sit-cuddle-hug-f",
+      "stem": "miley_armature_sit_cuddle_hug_f",
+      "label": "[MILEY] Sit Cuddle Hug F (722f / 12.0s, 1084KB)",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sit_cuddle_hug_f.glb",
+      "tags": [
+        "poses-idles",
+        "sitting"
+      ]
+    },
+    {
+      "id": "miley-armature-sit-cuddle-hug-m",
+      "stem": "miley_armature_sit_cuddle_hug_m",
+      "label": "[MILEY] Sit Cuddle Hug M (722f / 12.0s, 965KB)",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sit_cuddle_hug_m.glb",
+      "tags": [
+        "poses-idles",
+        "sitting",
+        "seated-front"
+      ]
+    },
+    {
+      "id": "miley-armature-slow-dance-f",
+      "stem": "miley_armature_slow_dance_f",
+      "label": "[MILEY] Slow Dance F (1232f / 20.5s, 2513KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_slow_dance_f.glb",
+      "tags": [
+        "duo-dance"
+      ]
+    },
+    {
+      "id": "miley-armature-slow-dance-m",
+      "stem": "miley_armature_slow_dance_m",
+      "label": "[MILEY] Slow Dance M (1232f / 20.5s, 2022KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_slow_dance_m.glb",
+      "tags": [
+        "duo-dance"
+      ]
+    },
+    {
+      "id": "miley-armature-taunt-dance-loop",
+      "stem": "miley_armature_taunt_dance_loop",
+      "label": "[MILEY] Taunt Dance Loop (176f / 2.9s, 329KB)",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_taunt_dance_loop.glb",
+      "tags": [
+        "dance",
+        "dance-tight"
+      ]
+    },
+    {
+      "id": "miley-armature-tight-hug-m",
+      "stem": "miley_armature_tight_hug_m",
+      "label": "[MILEY] Tight Hug M (512f / 8.5s, 1300KB)",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_tight_hug_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "blow-a-kiss",
+      "stem": "anim_blow_a_kiss",
+      "label": "Blow A Kiss (138f / 4.6s, 166KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/animations/Blow A Kiss.fbx",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "kiss",
+      "stem": "anim_kiss",
+      "label": "Kiss (113f / 3.8s, 158KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/animations/Kiss.fbx",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "kiss-1",
+      "stem": "anim_kiss_1",
+      "label": "Kiss (113f / 3.8s, 158KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/animations/Kiss (1).fbx",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "kiss-from-man",
+      "stem": "anim_kiss_from_man",
+      "label": "Kiss from man (213f / 7.1s, 241KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/animations/Kiss from man.fbx",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "kiss-from-woman",
+      "stem": "anim_kiss_from_woman",
+      "label": "Kiss from woman (213f / 7.1s, 241KB)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/animations/Kiss from woman.fbx",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    }
+  ],
+  "duos": [
+    {
+      "id": "cuddle_kiss",
+      "label": "Sit Cuddle Kiss",
+      "icon": "😘",
+      "isCombat": false,
+      "animA": "miley-armature-cuddle-kiss-m",
+      "animB": "miley-armature-cuddle-kiss-f",
+      "offsetB": [
+        10,
+        0,
+        20
+      ]
+    },
+    {
+      "id": "sit-cuddle",
+      "label": "Sit Cuddle Hug",
+      "icon": "🛋️",
+      "isCombat": false,
+      "animA": "miley-armature-sit-cuddle-hug-m",
+      "animB": "miley-armature-sit-cuddle-hug-f",
+      "offsetB": [
+        0,
+        0,
+        20
+      ]
+    },
+    {
+      "id": "pop_dance",
+      "label": "Pop Dance",
+      "icon": "🕺",
+      "isCombat": false,
+      "animA": "miley-armature-couple-pop-dance-m",
+      "animB": "miley-armature-couple-pop-dance-f",
+      "offsetB": [
+        -30,
+        0,
+        -5
+      ]
+    },
+    {
+      "id": "energetic_dance",
+      "label": "Energetic Dance",
+      "icon": "🕺",
+      "isCombat": false,
+      "animA": "miley-armature-energetic-dance-m",
+      "animB": "miley-armature-energetic-dance-f",
+      "offsetB": [
+        -100,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "slow_dance",
+      "label": "Slow Dance",
+      "icon": "💃",
+      "isCombat": false,
+      "animA": "miley-armature-slow-dance-m",
+      "animB": "miley-armature-slow-dance-f",
+      "offsetB": [
+        0,
+        0,
+        30
+      ]
+    },
+    {
+      "id": "eye_to_eye",
+      "label": "Eye to Eye Kiss",
+      "icon": "🤗",
+      "isCombat": false,
+      "animA": "miley-armature-eye-to-eye-hug-kiss-f",
+      "animB": "miley-armature-eye-to-eye-hug-kiss-m",
+      "offsetB": [
+        0,
+        0,
+        30
+      ]
+    },
+    {
+      "id": "kiss_man_woman",
+      "label": "Baiser Homme / Femme",
+      "icon": "💋",
+      "isCombat": false,
+      "animA": "kiss-from-woman",
+      "animB": "kiss-from-man",
+      "rotB": 3.141592653589793,
+      "offsetB": [
+        0,
+        0,
+        60
+      ]
+    },
+    {
+      "id": "kiss",
+      "label": "Baiser",
+      "icon": "💏",
+      "isCombat": false,
+      "animA": "kiss",
+      "animB": "kiss-1",
+      "rotB": 3.141592653589793,
+      "offsetB": [
+        0,
+        0,
+        50
+      ]
+    },
+    {
+      "id": "farewell_kiss",
+      "label": "Farewell Kiss",
+      "icon": "👋",
+      "isCombat": false,
+      "animA": "miley-armature-farewell-kiss-m",
+      "animB": "miley-armature-farewell-kiss-f",
+      "offsetB": [
+        -70,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "date_bearhug",
+      "label": "Date Bearhug",
+      "icon": "🐻",
+      "isCombat": false,
+      "animA": "miley-armature-date-bearhug-m",
+      "animB": "miley-armature-date-bearhug-f",
+      "offsetB": [
+        0,
+        0,
+        610
+      ]
+    }
+  ]
+}

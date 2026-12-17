@@ -1,3 +1,4 @@
+import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 import { MOYO_YOGA_DEFINITIONS } from './moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from './sims4Manifest';
 
@@ -50,4 +51,5 @@ export interface AnimationDefinition {
 export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...SIMS4_ANIMATION_DEFINITIONS,
   ...MOYO_YOGA_DEFINITIONS,
+  ...MILEY_HUG_DEFINITIONS,
 ];
