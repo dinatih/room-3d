@@ -412,6 +412,7 @@ export function resolveSims4ObjectCategory(
   objectsIndex: Sims4ObjectsIndexJson | null
 ): string | null {
   if (!objectsIndex) return null;
+  if (clipName.toLowerCase().includes('soccerball') && !objectsIndex.categories['soccerball']) return 'soccerball';
   const isA2o = catalogClip?.prefix === 'a2o' || clipName.startsWith('a2o_');
   const isA2a = catalogClip?.prefix === 'a2a' || clipName.startsWith('a2a_');
   if (!isA2o && !isA2a) return null;

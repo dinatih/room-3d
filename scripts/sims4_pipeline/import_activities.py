@@ -8,6 +8,7 @@ from sims4_formats import discover_sims4_dir
 from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup
 
 SOURCES = ROOT / "sources_backup/activities"
+EXTRA_SOURCES = ROOT / "sources_backup/extra_mods"
 
 
 def add_consecutive_duo_pack(scenes, filename, title, style, *, separation_cm=45.0):
@@ -64,6 +65,30 @@ def main():
         ("[UTOPYA] Volleyball Mod a0.2.4", "Utopya", "Sport / Volleyball"),
     ):
         add_asm_duo_pack(scenes, pkg, creator, default_style, game, game_assets, game_handles, jig_cache, sources_dir=SOURCES)
+
+    if (EXTRA_SOURCES / "Zulf_SoccerFootballGoal.package").is_file():
+        add_solo_pack(
+            scenes, "Zulf_SoccerFootballGoal", "Cepzid · Foot", "Sport / Foot",
+            prefix_filter=("Cepzid_a2o_SoccerBall_Loop1_x", "Cepzid_a2o_SoccerBall_Loop2_x"),
+            sources_dir=EXTRA_SOURCES,
+        )
+    if (EXTRA_SOURCES / "[Akuiyumi] Feet Massage poses.package").is_file():
+        clips, _ = scan("[Akuiyumi] Feet Massage poses", EXTRA_SOURCES)
+        s2, s3 = "Akuiyumi:PosePack_202112292108268596_set_2", "Akuiyumi:PosePack_202112292108268596_set_3"
+        if s2 in clips and s3 in clips:
+            sid = "act-akuiyumi-feet-massage-1"
+            tx = actor(s2, clips[s2], sid, 0, [0.0, 0.0, 45.0], math.pi)
+            ty = actor(s3, clips[s3], sid, 1, [0.0, 0.0, -45.0], 0.0)
+            scenes.append(dict(
+                id=sid,
+                label="Akuiyumi · Massage des pieds",
+                sourcePackage="[Akuiyumi] Feet Massage poses",
+                duration=max(tx["duration"], ty["duration"]),
+                actors=[tx, ty],
+                locations=["Massage / Affection"],
+                objectClip=None,
+                props=[],
+            ))
 
     target = CACHE / "activities.json"
     temporary = target.with_suffix(".tmp")
