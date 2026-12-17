@@ -9,8 +9,8 @@ import {
   type Sims4CatalogClip,
 } from './sims4Types';
 import { useSims4Catalog } from './useSims4Catalog';
-import { Sims4FavoriteButton } from './Sims4FavoriteButton';
-import { useSims4Favorites } from './sims4Favorites';
+import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
+import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 
 const PAGE_SIZE = 60;
 const NO_IMPORTED_CLIPS: Sims4CatalogClip[] = [];
@@ -53,7 +53,9 @@ export function Sims4CatalogPanel({
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
   const [onlyWithObject, setOnlyWithObject] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyToDelete, setOnlyToDelete] = useState(false);
   const { favorites, toggleFavorite } = useSims4Favorites();
+  const { toDelete, toggleToDelete } = useSims4ToDelete();
   const [page, setPage] = useState<number>(0);
   const listRef = useRef<HTMLDivElement>(null);
   const activeRowRef = useRef<HTMLDivElement>(null);
@@ -62,25 +64,32 @@ export function Sims4CatalogPanel({
     () => clips.reduce((count, clip) => count + (favorites.has(sims4CatalogClipKey(clip)) ? 1 : 0), 0),
     [clips, favorites]
   );
+  const toDeleteCount = useMemo(
+    () => clips.reduce((count, clip) => count + (toDelete.has(sims4CatalogClipKey(clip)) ? 1 : 0), 0),
+    [clips, toDelete]
+  );
 
   const availableCategories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of clips) {
+      const clipKey = sims4CatalogClipKey(c);
       if (prefix !== 'all' && c.prefix !== prefix) continue;
       if (source !== 'all' && c.source !== source) continue;
       if (hideShortPoses && c.ticks <= 5) continue;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
-      if (onlyFavorites && !favorites.has(sims4CatalogClipKey(c))) continue;
+      if (onlyFavorites && !favorites.has(clipKey)) continue;
+      if (onlyToDelete && !toDelete.has(clipKey)) continue;
       counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites]);
+  }, [clips, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete]);
 
   const filtered = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return clips.filter((c) => {
+      const clipKey = sims4CatalogClipKey(c);
       if (prefix !== 'all' && c.prefix !== prefix) return false;
       if (source !== 'all' && c.source !== source) return false;
       if (category !== 'all' && c.category !== category) return false;
@@ -88,14 +97,15 @@ export function Sims4CatalogPanel({
           !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
       if (hideShortPoses && c.ticks <= 5) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
-      if (onlyFavorites && !favorites.has(sims4CatalogClipKey(c))) return false;
+      if (onlyFavorites && !favorites.has(clipKey)) return false;
+      if (onlyToDelete && !toDelete.has(clipKey)) return false;
       if (tokens.length > 0) {
         const hay = sims4CatalogSearchText(c);
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       return true;
     });
-  }, [clips, clipNames, multiActorPairs, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, search]);
+  }, [clips, clipNames, multiActorPairs, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, search]);
 
   useEffect(() => {
     if (!revealClipKey) return;
@@ -253,6 +263,25 @@ export function Sims4CatalogPanel({
             />
             Favoris ({favoriteCount})
           </label>
+          <label
+            className="form-check-label small d-inline-flex align-items-center gap-1"
+            title="Afficher uniquement les animations marquées « To delete »"
+          >
+            <input
+              type="checkbox"
+              className="form-check-input mt-0"
+              checked={onlyToDelete}
+              onChange={(e) => {
+                setOnlyToDelete(e.target.checked);
+                setPage(0);
+              }}
+            />
+            <i
+              className={`bi ${onlyToDelete ? 'bi-trash-fill' : 'bi-trash'} text-danger`}
+              aria-hidden="true"
+            />
+            To delete ({toDeleteCount})
+          </label>
         </div>
       </div>
 
@@ -324,6 +353,7 @@ export function Sims4CatalogPanel({
             const active = activeClipKey === key;
             const hasObj = hasObjectForClip ? hasObjectForClip(clip) : false;
             const isFavorite = favorites.has(key);
+            const isToDelete = toDelete.has(key);
             const clipLabel = clip.displayName ?? clip.name;
             return (
               <div
@@ -341,6 +371,14 @@ export function Sims4CatalogPanel({
                     isFavorite ? 'text-warning' : active ? 'text-white-50' : 'text-secondary'
                   }`}
                   onToggle={() => toggleFavorite(key)}
+                />
+                <Sims4ToDeleteButton
+                  active={isToDelete}
+                  label={clipLabel}
+                  className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
+                    isToDelete ? (active ? 'bg-danger text-white' : 'text-danger') : active ? 'text-white-50' : 'text-secondary'
+                  }`}
+                  onToggle={() => toggleToDelete(key)}
                 />
                 <button
                   type="button"

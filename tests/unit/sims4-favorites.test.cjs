@@ -3,9 +3,13 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const {
   SIMS4_FAVORITES_STORAGE_KEY,
+  SIMS4_TO_DELETE_STORAGE_KEY,
   loadSims4Favorites,
   saveSims4Favorites,
   toggleSims4FavoriteKey,
+  loadSims4ToDelete,
+  saveSims4ToDelete,
+  toggleSims4ToDeleteKey,
 } = require('../../src/features/sims4-comparison/sims4Favorites.ts');
 
 function createMockStorage(initial = {}) {
@@ -54,4 +58,23 @@ test('saveSims4Favorites déduplique et ignore les clés vides', () => {
   const storage = createMockStorage();
   saveSims4Favorites(['clip_a', '', 'clip_b', 'clip_a'], storage);
   assert.deepEqual(JSON.parse(storage.getItem(SIMS4_FAVORITES_STORAGE_KEY)), ['clip_a', 'clip_b']);
+});
+
+test('toDelete lit, bascule et persiste indépendamment des favoris', () => {
+  const storage = createMockStorage({
+    [SIMS4_FAVORITES_STORAGE_KEY]: JSON.stringify(['a_dance_01']),
+    [SIMS4_TO_DELETE_STORAGE_KEY]: JSON.stringify(['a_bad_clip', '', 12, 'a_bad_clip']),
+  });
+
+  assert.deepEqual([...loadSims4ToDelete(storage)], ['a_bad_clip']);
+
+  const afterAdd = toggleSims4ToDeleteKey('a2a_glitch_x', storage);
+  assert.deepEqual([...afterAdd], ['a_bad_clip', 'a2a_glitch_x']);
+  assert.deepEqual([...loadSims4Favorites(storage)], ['a_dance_01']);
+
+  const afterRemove = toggleSims4ToDeleteKey('a_bad_clip', storage);
+  assert.deepEqual([...afterRemove], ['a2a_glitch_x']);
+
+  saveSims4ToDelete(['clip_x', '', 'clip_y', 'clip_x'], storage);
+  assert.deepEqual(JSON.parse(storage.getItem(SIMS4_TO_DELETE_STORAGE_KEY)), ['clip_x', 'clip_y']);
 });

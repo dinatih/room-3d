@@ -7,32 +7,80 @@ export interface Sims4FavoriteButtonProps {
   disabled?: boolean;
 }
 
-/** Simple star toggle button for Sims 4 animation favorites. */
-export function Sims4FavoriteButton({
+interface Sims4MarkButtonProps extends Sims4FavoriteButtonProps {
+  activeIcon: string;
+  inactiveIcon: string;
+  activeClass: string;
+  activeTitle: string;
+  inactiveTitle: string;
+  activeAriaWithLabel: (label: string) => string;
+  inactiveAriaWithLabel: (label: string) => string;
+}
+
+function Sims4MarkButton({
   active,
   onToggle,
   label,
   shortcut,
   className,
   disabled = false,
-}: Sims4FavoriteButtonProps) {
+  activeIcon,
+  inactiveIcon,
+  activeClass,
+  activeTitle,
+  inactiveTitle,
+  activeAriaWithLabel,
+  inactiveAriaWithLabel,
+}: Sims4MarkButtonProps) {
   const actionLabel = active
-    ? (label ? `Retirer ${label} des favoris` : 'Retirer des favoris')
-    : (label ? `Ajouter ${label} aux favoris` : 'Ajouter aux favoris');
-  const titleBase = active ? 'Retirer des favoris' : 'Ajouter aux favoris';
+    ? (label ? activeAriaWithLabel(label) : activeTitle)
+    : (label ? inactiveAriaWithLabel(label) : inactiveTitle);
+  const titleBase = active ? activeTitle : inactiveTitle;
   const title = shortcut ? `${titleBase} (${shortcut})` : titleBase;
 
   return (
     <button
       type="button"
-      className={className ?? `btn ${active ? 'btn-warning text-dark' : 'btn-outline-secondary'}`}
+      className={className ?? `btn ${active ? activeClass : 'btn-outline-secondary'}`}
       aria-pressed={active}
       aria-label={actionLabel}
       title={title}
       disabled={disabled}
       onClick={onToggle}
     >
-      <i className={`bi ${active ? 'bi-star-fill' : 'bi-star'}`} aria-hidden="true" />
+      <i className={`bi ${active ? activeIcon : inactiveIcon}`} aria-hidden="true" />
     </button>
+  );
+}
+
+/** Simple star toggle button for Sims 4 animation favorites. */
+export function Sims4FavoriteButton(props: Sims4FavoriteButtonProps) {
+  return (
+    <Sims4MarkButton
+      {...props}
+      activeIcon="bi-star-fill"
+      inactiveIcon="bi-star"
+      activeClass="btn-warning text-dark"
+      activeTitle="Retirer des favoris"
+      inactiveTitle="Ajouter aux favoris"
+      activeAriaWithLabel={(label) => `Retirer ${label} des favoris`}
+      inactiveAriaWithLabel={(label) => `Ajouter ${label} aux favoris`}
+    />
+  );
+}
+
+/** Simple trash toggle button to mark Sims 4 animations as "To delete". */
+export function Sims4ToDeleteButton(props: Sims4FavoriteButtonProps) {
+  return (
+    <Sims4MarkButton
+      {...props}
+      activeIcon="bi-trash-fill"
+      inactiveIcon="bi-trash"
+      activeClass="btn-danger"
+      activeTitle="Retirer de « To delete »"
+      inactiveTitle="Marquer « To delete »"
+      activeAriaWithLabel={(label) => `Retirer ${label} de « To delete »`}
+      inactiveAriaWithLabel={(label) => `Marquer ${label} « To delete »`}
+    />
   );
 }

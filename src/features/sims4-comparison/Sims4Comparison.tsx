@@ -29,8 +29,8 @@ import { listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4Multi
 import { Sims4DuoPicker } from './Sims4DuoPicker';
 import { makeSims4BedSurface, Sims4BedSupport, type Sims4BedSurface } from './Sims4BedSupport';
 import { useSims4Catalog } from './useSims4Catalog';
-import { Sims4FavoriteButton } from './Sims4FavoriteButton';
-import { useSims4Favorites } from './sims4Favorites';
+import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
+import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 import {
   SIMS4_DEFAULT_DISTANCE,
   SIMS4_DEFAULT_OFFSET,
@@ -403,7 +403,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
   const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
   const [presetFavoritesOnly, setPresetFavoritesOnly] = useState(false);
+  const [presetToDeleteOnly, setPresetToDeleteOnly] = useState(false);
   const { favorites, toggleFavorite } = useSims4Favorites();
+  const { toDelete, toggleToDelete } = useSims4ToDelete();
   const [simsAnim, setSimsAnim] = useState(duoPage && !initialUrlClip ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
   const [catalogClip, setCatalogClip] = useState<Sims4CatalogClip | null>(null);
   const [filteredCatalogClips, setFilteredCatalogClips] = useState<Sims4CatalogClip[]>([]);
@@ -440,6 +442,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const importedClips = useMemo(() => combinedImportedLoops.map(loop => loop.x), [combinedImportedLoops]);
   const activeClipKey = catalogClip ? sims4CatalogClipKey(catalogClip) : simsAnim;
   const isCurrentFavorite = favorites.has(activeClipKey);
+  const isCurrentToDelete = toDelete.has(activeClipKey);
   const selectedLoop = (duoPage ? allDuoLoops : combinedImportedLoops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
@@ -518,14 +521,19 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       allClips.filter(
         (c) =>
           (categoryFilter === 'all' || c.category === categoryFilter) &&
-          (!presetFavoritesOnly || favorites.has(c.name))
+          (!presetFavoritesOnly || favorites.has(c.name)) &&
+          (!presetToDeleteOnly || toDelete.has(c.name))
       ),
-    [allClips, categoryFilter, presetFavoritesOnly, favorites]
+    [allClips, categoryFilter, presetFavoritesOnly, favorites, presetToDeleteOnly, toDelete]
   );
 
   const presetFavoriteCount = useMemo(
     () => allClips.reduce((count, clip) => count + (favorites.has(clip.name) ? 1 : 0), 0),
     [allClips, favorites]
+  );
+  const presetToDeleteCount = useMemo(
+    () => allClips.reduce((count, clip) => count + (toDelete.has(clip.name) ? 1 : 0), 0),
+    [allClips, toDelete]
   );
 
   const activeClipMeta = useMemo(
@@ -782,6 +790,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         setSourceMode('preset');
         setCategoryFilter('all');
         setPresetFavoritesOnly(false);
+        setPresetToDeleteOnly(false);
         handleSelectSimsAnim(match.clip.name);
       }
       return;
@@ -1024,6 +1033,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         toggleFavorite(activeClipKey);
         return;
       }
+      if (event.key === 'Delete') {
+        event.preventDefault();
+        toggleToDelete(activeClipKey);
+        return;
+      }
       if (k === 'r') {
         event.preventDefault();
         randomizeSims4Outfit();
@@ -1075,7 +1089,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleFavorite, activeClipKey, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
+  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleFavorite, toggleToDelete, activeClipKey, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
   const renderRealVariant = (
     selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'mannequin' | CharacterConfig
@@ -1322,7 +1336,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         onClick={() => {
                           setCategoryFilter(cat);
                           if (cat !== 'all') {
-                            const firstInCat = allClips.find((c) => c.category === cat && (!presetFavoritesOnly || favorites.has(c.name)));
+                            const firstInCat = allClips.find(
+                              (c) =>
+                                c.category === cat &&
+                                (!presetFavoritesOnly || favorites.has(c.name)) &&
+                                (!presetToDeleteOnly || toDelete.has(c.name))
+                            );
                             if (firstInCat) handleSelectSimsAnim(firstInCat.name);
                           }
                         }}
@@ -1339,7 +1358,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         setPresetFavoritesOnly(next);
                         if (next) {
                           const firstFav = allClips.find(
-                            (c) => (categoryFilter === 'all' || c.category === categoryFilter) && favorites.has(c.name)
+                            (c) =>
+                              (categoryFilter === 'all' || c.category === categoryFilter) &&
+                              favorites.has(c.name) &&
+                              (!presetToDeleteOnly || toDelete.has(c.name))
                           );
                           if (firstFav) handleSelectSimsAnim(firstFav.name);
                         }
@@ -1351,6 +1373,31 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         aria-hidden="true"
                       />
                       Favoris ({presetFavoriteCount})
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${presetToDeleteOnly ? 'btn-danger' : 'btn-outline-secondary'}`}
+                      aria-pressed={presetToDeleteOnly}
+                      onClick={() => {
+                        const next = !presetToDeleteOnly;
+                        setPresetToDeleteOnly(next);
+                        if (next) {
+                          const firstMatch = allClips.find(
+                            (c) =>
+                              (categoryFilter === 'all' || c.category === categoryFilter) &&
+                              (!presetFavoritesOnly || favorites.has(c.name)) &&
+                              toDelete.has(c.name)
+                          );
+                          if (firstMatch) handleSelectSimsAnim(firstMatch.name);
+                        }
+                      }}
+                      title="Afficher uniquement les animations marquées « To delete »"
+                    >
+                      <i
+                        className={`bi ${presetToDeleteOnly ? 'bi-trash-fill' : 'bi-trash text-danger'} me-1`}
+                        aria-hidden="true"
+                      />
+                      To delete ({presetToDeleteCount})
                     </button>
                   </div>
                   <div className="input-group input-group-sm">
@@ -1371,12 +1418,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     >
                       {filteredClips.length === 0 && (
                         <option value="" disabled>
-                          Aucune animation favorite
+                          {presetToDeleteOnly && !presetFavoritesOnly
+                            ? 'Aucune animation « To delete »'
+                            : presetFavoritesOnly && !presetToDeleteOnly
+                              ? 'Aucune animation favorite'
+                              : 'Aucune animation correspondante'}
                         </option>
                       )}
                       {filteredClips.map((c) => (
                         <option key={c.name} value={c.name}>
-                          {favorites.has(c.name) ? `★ ${c.label}` : c.label} ({c.duration.toFixed(2)} s)
+                          {`${favorites.has(c.name) ? '★ ' : ''}${toDelete.has(c.name) ? '🗑️ ' : ''}${c.label}`} ({c.duration.toFixed(2)} s)
                         </option>
                       ))}
                     </select>
@@ -1418,6 +1469,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     active={isCurrentFavorite}
                     shortcut="F"
                     onToggle={() => toggleFavorite(activeClipKey)}
+                  />
+                  <Sims4ToDeleteButton
+                    active={isCurrentToDelete}
+                    shortcut="Suppr"
+                    onToggle={() => toggleToDelete(activeClipKey)}
                   />
                   <button type="button" className="btn btn-outline-secondary" onClick={copyCurrentClip}>
                     {copyStatus?.clip === currentClipName && copyStatus.success ? 'Copié' : 'Copier'}
@@ -1725,7 +1781,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>A</kbd> FPV · <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>A</kbd> FPV · <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>Suppr</kbd> to delete · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
@@ -1905,6 +1961,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               >
                 <i className={`bi ${isCurrentFavorite ? 'bi-star-fill' : 'bi-star text-warning'} me-1`} aria-hidden="true" />
                 Favori <kbd className="small">F</kbd>
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${isCurrentToDelete ? 'btn-danger fw-semibold' : 'btn-outline-secondary'}`}
+                aria-pressed={isCurrentToDelete}
+                title={isCurrentToDelete ? 'Retirer de « To delete » (Suppr)' : 'Marquer « To delete » (Suppr)'}
+                onClick={() => toggleToDelete(activeClipKey)}
+              >
+                <i className={`bi ${isCurrentToDelete ? 'bi-trash-fill' : 'bi-trash text-danger'} me-1`} aria-hidden="true" />
+                To delete <kbd className="small">Suppr</kbd>
               </button>
               <button type="button" className="btn btn-sm btn-success" title="Tenue aléatoire (R / Alt+R)" disabled={!clothingIndex} onClick={randomizeSims4Outfit}>
                 <i className="bi bi-shuffle me-1" aria-hidden="true" />

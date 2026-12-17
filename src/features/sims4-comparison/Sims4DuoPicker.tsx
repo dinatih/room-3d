@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Sims4MultiActorLoop } from './sims4MultiActors';
-import { Sims4FavoriteButton } from './Sims4FavoriteButton';
-import { useSims4Favorites } from './sims4Favorites';
+import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
+import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 import { sims4CatalogClipKey, sims4CatalogSearchText } from './sims4Types';
 
 const PAGE_SIZE = 60;
@@ -20,19 +20,26 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
 }) {
   const [query, setQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyToDelete, setOnlyToDelete] = useState(false);
   const [hideShortPoses, setHideShortPoses] = useState(false);
   const [actorCountFilter, setActorCountFilter] = useState<'all' | number>('all');
   const [page, setPage] = useState(0);
   const { favorites, toggleFavorite } = useSims4Favorites();
+  const { toDelete, toggleToDelete } = useSims4ToDelete();
   const search = query.trim().toLowerCase();
   const actorCounts = Array.from(new Set(loops.map(getLoopActorCount))).sort((a, b) => a - b);
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
-  const matching = loops.filter(loop =>
-    (!onlyFavorites || favorites.has(sims4CatalogClipKey(loop.x))) &&
-    (!hideShortPoses || loop.x.ticks > 5) &&
-    (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
-    (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
-  );
+  const toDeleteCount = loops.reduce((count, loop) => count + (toDelete.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
+  const matching = loops.filter(loop => {
+    const key = sims4CatalogClipKey(loop.x);
+    return (
+      (!onlyFavorites || favorites.has(key)) &&
+      (!onlyToDelete || toDelete.has(key)) &&
+      (!hideShortPoses || loop.x.ticks > 5) &&
+      (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
+      (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
+    );
+  });
   const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageItems = matching.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
@@ -88,6 +95,19 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
           <i className={`bi ${onlyFavorites ? 'bi-star-fill' : 'bi-star'} text-warning`} aria-hidden="true" />
           Favoris ({favoriteCount})
         </label>
+        <label className="form-check-label small d-inline-flex align-items-center gap-1" title="Afficher uniquement les animations marquées « To delete »">
+          <input
+            type="checkbox"
+            className="form-check-input mt-0"
+            checked={onlyToDelete}
+            onChange={event => {
+              setOnlyToDelete(event.target.checked);
+              setPage(0);
+            }}
+          />
+          <i className={`bi ${onlyToDelete ? 'bi-trash-fill' : 'bi-trash'} text-danger`} aria-hidden="true" />
+          To delete ({toDeleteCount})
+        </label>
         <label className="form-check-label small d-inline-flex align-items-center gap-1">
           <input
             type="checkbox"
@@ -140,6 +160,7 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
             const key = sims4CatalogClipKey(loop.x);
             const active = activeClipKey === key;
             const isFavorite = favorites.has(key);
+            const isToDelete = toDelete.has(key);
             return (
               <div
                 key={key}
@@ -155,6 +176,14 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
                     isFavorite ? 'text-warning' : active ? 'text-white-50' : 'text-secondary'
                   }`}
                   onToggle={() => toggleFavorite(key)}
+                />
+                <Sims4ToDeleteButton
+                  active={isToDelete}
+                  label={loop.label}
+                  className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
+                    isToDelete ? (active ? 'bg-danger text-white' : 'text-danger') : active ? 'text-white-50' : 'text-secondary'
+                  }`}
+                  onToggle={() => toggleToDelete(key)}
                 />
                 <button
                   type="button"

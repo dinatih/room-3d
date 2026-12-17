@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export const SIMS4_FAVORITES_STORAGE_KEY = 'sims4_comparison_favorites';
+export const SIMS4_TO_DELETE_STORAGE_KEY = 'sims4_comparison_to_delete';
 
-const listeners = new Set<(next: Set<string>) => void>();
+type SetListener = (next: Set<string>) => void;
+
+const favoriteListeners = new Set<SetListener>();
+const toDeleteListeners = new Set<SetListener>();
 
 function getDefaultStorage(): Storage | null {
   return typeof window !== 'undefined' ? window.localStorage : null;
 }
 
-export function loadSims4Favorites(storage: Storage | null = getDefaultStorage()): Set<string> {
+function loadStoredKeySet(storageKey: string, storage: Storage | null = getDefaultStorage()): Set<string> {
   if (!storage) return new Set();
   try {
-    const raw = storage.getItem(SIMS4_FAVORITES_STORAGE_KEY);
+    const raw = storage.getItem(storageKey);
     if (!raw) return new Set();
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
@@ -22,49 +26,100 @@ export function loadSims4Favorites(storage: Storage | null = getDefaultStorage()
   }
 }
 
-export function saveSims4Favorites(favorites: Iterable<string>, storage: Storage | null = getDefaultStorage()): void {
+function saveStoredKeySet(
+  storageKey: string,
+  items: Iterable<string>,
+  storage: Storage | null = getDefaultStorage()
+): void {
   if (!storage) return;
-  const list = Array.from(new Set(favorites)).filter((item) => item.length > 0);
+  const list = Array.from(new Set(items)).filter((item) => item.length > 0);
   try {
-    storage.setItem(SIMS4_FAVORITES_STORAGE_KEY, JSON.stringify(list));
+    storage.setItem(storageKey, JSON.stringify(list));
   } catch (error) {
     if (!(error instanceof DOMException)) throw error;
   }
+}
+
+function toggleStoredKey(
+  storageKey: string,
+  key: string,
+  storage: Storage | null = getDefaultStorage()
+): Set<string> {
+  const next = loadStoredKeySet(storageKey, storage);
+  if (next.has(key)) next.delete(key);
+  else if (key) next.add(key);
+  saveStoredKeySet(storageKey, next, storage);
+  return next;
+}
+
+function useStoredKeySet(storageKey: string, listeners: Set<SetListener>) {
+  const [items, setItems] = useState<Set<string>>(() => loadStoredKeySet(storageKey));
+
+  useEffect(() => {
+    listeners.add(setItems);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === storageKey) {
+        setItems(loadStoredKeySet(storageKey));
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      listeners.delete(setItems);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [storageKey, listeners]);
+
+  const toggle = useCallback((key: string) => {
+    if (!key) return;
+    const next = toggleStoredKey(storageKey, key);
+    for (const listener of listeners) listener(next);
+  }, [storageKey, listeners]);
+
+  return { items, toggle };
+}
+
+export function loadSims4Favorites(storage: Storage | null = getDefaultStorage()): Set<string> {
+  return loadStoredKeySet(SIMS4_FAVORITES_STORAGE_KEY, storage);
+}
+
+export function saveSims4Favorites(favorites: Iterable<string>, storage: Storage | null = getDefaultStorage()): void {
+  saveStoredKeySet(SIMS4_FAVORITES_STORAGE_KEY, favorites, storage);
 }
 
 export function toggleSims4FavoriteKey(
   key: string,
   storage: Storage | null = getDefaultStorage()
 ): Set<string> {
-  const next = loadSims4Favorites(storage);
-  if (next.has(key)) next.delete(key);
-  else if (key) next.add(key);
-  saveSims4Favorites(next, storage);
-  return next;
+  return toggleStoredKey(SIMS4_FAVORITES_STORAGE_KEY, key, storage);
 }
 
 export function useSims4Favorites() {
-  const [favorites, setFavorites] = useState<Set<string>>(() => loadSims4Favorites());
-
-  useEffect(() => {
-    listeners.add(setFavorites);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === SIMS4_FAVORITES_STORAGE_KEY) {
-        setFavorites(loadSims4Favorites());
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => {
-      listeners.delete(setFavorites);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
-
-  const toggleFavorite = useCallback((key: string) => {
-    if (!key) return;
-    const next = toggleSims4FavoriteKey(key);
-    for (const listener of listeners) listener(next);
-  }, []);
-
+  const { items: favorites, toggle: toggleFavorite } = useStoredKeySet(
+    SIMS4_FAVORITES_STORAGE_KEY,
+    favoriteListeners
+  );
   return { favorites, toggleFavorite };
+}
+
+export function loadSims4ToDelete(storage: Storage | null = getDefaultStorage()): Set<string> {
+  return loadStoredKeySet(SIMS4_TO_DELETE_STORAGE_KEY, storage);
+}
+
+export function saveSims4ToDelete(toDelete: Iterable<string>, storage: Storage | null = getDefaultStorage()): void {
+  saveStoredKeySet(SIMS4_TO_DELETE_STORAGE_KEY, toDelete, storage);
+}
+
+export function toggleSims4ToDeleteKey(
+  key: string,
+  storage: Storage | null = getDefaultStorage()
+): Set<string> {
+  return toggleStoredKey(SIMS4_TO_DELETE_STORAGE_KEY, key, storage);
+}
+
+export function useSims4ToDelete() {
+  const { items: toDelete, toggle: toggleToDelete } = useStoredKeySet(
+    SIMS4_TO_DELETE_STORAGE_KEY,
+    toDeleteListeners
+  );
+  return { toDelete, toggleToDelete };
 }
