@@ -561,7 +561,7 @@ export function Sims4ObjectProp({
           const [bx, by, bz] = sampleSoccerBallPos(sbClip, t);
           const pelvisY = _pPelvis.y / scale;
           const worldY = Math.max(0.11, sbClip.pelvisRelative ? pelvisY + by : by);
-          ballMesh.position.set(bx, worldY, bz);
+          ballMesh.position.set(bx, worldY, -bz);
           ballMesh.rotation.set(t * 4.5, t * 2.0, 0);
         } else {
           const t = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
