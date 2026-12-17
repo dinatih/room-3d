@@ -15,6 +15,9 @@ function cleanLabel(def: AnimationDefinition): string {
 }
 
 function mileyMeta(def: AnimationDefinition): { category: string; source: string } {
+  if (def.category === 'combat') {
+    return { category: 'Combat', source: def.id.startsWith('miley-armature-') ? 'Miley · Combat' : 'Mixamo · Combat' };
+  }
   if (def.category === 'dances' || def.category === 'sports_fitness') {
     return { category: 'Dance', source: 'Miley · Danse mocap' };
   }
@@ -59,7 +62,7 @@ function soloLoop(def: AnimationDefinition, category: string, source: string): S
 }
 
 function duoLoop(duo: DuoAnimationDef): Sims4MultiActorLoop {
-  const category = duo.tags?.includes('dance') ? 'Dance' : 'Romance';
+  const category = duo.isCombat ? 'Combat' : duo.tags?.includes('dance') ? 'Dance' : 'Romance';
   const source = 'Miley & Mixamo · Duos';
   const ticks = Math.max(1, Math.round(duo.duration * TARGET_FPS));
   const offsetB = duo.offsetB ?? [0, 0, 0];
@@ -101,7 +104,7 @@ function duoLoop(duo: DuoAnimationDef): Sims4MultiActorLoop {
 }
 
 /**
- * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs, Mixamo kisses, and non-combat duos)
+ * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs, Mixamo kisses, and Miley/Mixamo duos)
  * in the Sims 4 comparison catalog and Astra Duo page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {

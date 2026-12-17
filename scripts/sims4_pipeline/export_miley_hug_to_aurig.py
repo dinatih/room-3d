@@ -346,6 +346,7 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=6)
     parser.add_argument("--all", action="store_true")
+    parser.add_argument("--only-missing", action="store_true")
     parser.add_argument("--render", action="store_true")
     parser.add_argument("--render-only", action="store_true")
     parser.add_argument("--write-manifest", action="store_true")
@@ -372,6 +373,9 @@ def main() -> None:
                 report_map[item["id"]] = item
 
         for idx, entry in enumerate(batch_clips, start=1):
+            out_path = OUT_DIR / f"{entry['stem']}.aurig.glb"
+            if args.only_missing and entry["id"] in report_map and out_path.exists():
+                continue
             res = export_clip_entry(entry, tpl)
             report_map[res["id"]] = res
             flag = " [WARN]" if res["remainingJumpsGt25"] > 0 or res["minToeY"] < -0.05 else ""

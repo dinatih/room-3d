@@ -899,88 +899,1422 @@
       "minToeY": -0.001,
       "minHandY": 0.892,
       "maxHeadY": 1.728
+    },
+    {
+      "id": "miley-armature-b1-fall-kicked-knockout",
+      "stem": "miley_armature_b1_fall_kicked_knockout",
+      "category": "combat",
+      "label": "[MILEY] B1 Fall Kicked Knockout (523f / 8.7s, 1308KB)",
+      "path": "animations/aurig/miley/miley_armature_b1_fall_kicked_knockout.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 262,
+      "duration": 8.7,
+      "sizeBytes": 283580,
+      "remainingJumpsGt25": 58,
+      "maxStepDeg": 60.17,
+      "startPelvisPos": [
+        0.523,
+        0.899,
+        0.053
+      ],
+      "minPelvisY": 0.098,
+      "minToeY": 0.02,
+      "minHandY": 0.006,
+      "maxHeadY": 1.666
+    },
+    {
+      "id": "miley-armature-b1-attack-back-somersault-flip",
+      "stem": "miley_armature_b1_attack_back_somersault_flip",
+      "category": "locomotion",
+      "label": "[MILEY] B1 Attack Back Somersault Flip (523f / 8.7s, 1118KB)",
+      "path": "animations/aurig/miley/miley_armature_b1_attack_back_somersault_flip.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 262,
+      "duration": 8.7,
+      "sizeBytes": 283588,
+      "remainingJumpsGt25": 61,
+      "maxStepDeg": 63.19,
+      "startPelvisPos": [
+        -0.563,
+        0.902,
+        -0.036
+      ],
+      "minPelvisY": 0.614,
+      "minToeY": 0.013,
+      "minHandY": 0.391,
+      "maxHeadY": 1.624
+    },
+    {
+      "id": "miley-armature-d1-attack-arms-block",
+      "stem": "miley_armature_d1_attack_arms_block",
+      "category": "combat",
+      "label": "[MILEY] D1 Attack Arms Block (342f / 5.7s, 635KB)",
+      "path": "animations/aurig/miley/miley_armature_d1_attack_arms_block.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 172,
+      "duration": 5.7,
+      "sizeBytes": 198600,
+      "remainingJumpsGt25": 66,
+      "maxStepDeg": 73.14,
+      "startPelvisPos": [
+        0.774,
+        0.9,
+        0.054
+      ],
+      "minPelvisY": 0.645,
+      "minToeY": 0.014,
+      "minHandY": 0.114,
+      "maxHeadY": 1.668
+    },
+    {
+      "id": "miley-armature-d1-dodge-sideways",
+      "stem": "miley_armature_d1_dodge_sideways",
+      "category": "combat",
+      "label": "[MILEY] D1 Dodge Sideways (342f / 5.7s, 687KB)",
+      "path": "animations/aurig/miley/miley_armature_d1_dodge_sideways.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 172,
+      "duration": 5.7,
+      "sizeBytes": 198596,
+      "remainingJumpsGt25": 50,
+      "maxStepDeg": 90.2,
+      "startPelvisPos": [
+        -0.636,
+        0.918,
+        -0.064
+      ],
+      "minPelvisY": 0.794,
+      "minToeY": 0.005,
+      "minHandY": 0.681,
+      "maxHeadY": 1.614
+    },
+    {
+      "id": "miley-armature-d4-attack-reverse-front-snap-kick",
+      "stem": "miley_armature_d4_attack_reverse_front_snap_kick",
+      "category": "combat",
+      "label": "[MILEY] D4 Attack Reverse Front Snap Kick (515f / 8.6s, 1301KB)",
+      "path": "animations/aurig/miley/miley_armature_d4_attack_reverse_front_snap_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 259,
+      "duration": 8.6,
+      "sizeBytes": 280756,
+      "remainingJumpsGt25": 104,
+      "maxStepDeg": 92.92,
+      "startPelvisPos": [
+        0.665,
+        0.897,
+        0.046
+      ],
+      "minPelvisY": 0.416,
+      "minToeY": -0.01,
+      "minHandY": -0.072,
+      "maxHeadY": 1.65
+    },
+    {
+      "id": "miley-armature-d4-dodge-roll-back",
+      "stem": "miley_armature_d4_dodge_roll_back",
+      "category": "combat",
+      "label": "[MILEY] D4 Dodge Roll Back (515f / 8.6s, 1307KB)",
+      "path": "animations/aurig/miley/miley_armature_d4_dodge_roll_back.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 259,
+      "duration": 8.6,
+      "sizeBytes": 280740,
+      "remainingJumpsGt25": 64,
+      "maxStepDeg": 50.6,
+      "startPelvisPos": [
+        -0.667,
+        0.902,
+        -0.056
+      ],
+      "minPelvisY": 0.123,
+      "minToeY": 0.004,
+      "minHandY": -0.028,
+      "maxHeadY": 1.614
+    },
+    {
+      "id": "miley-armature-f2-attack-straight-punch02",
+      "stem": "miley_armature_f2_attack_straight_punch02",
+      "category": "combat",
+      "label": "[MILEY] F2 Attack Straight Punch02 (235f / 3.9s, 386KB)",
+      "path": "animations/aurig/miley/miley_armature_f2_attack_straight_punch02.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 119,
+      "duration": 3.933,
+      "sizeBytes": 148572,
+      "remainingJumpsGt25": 4,
+      "maxStepDeg": 75.27,
+      "startPelvisPos": [
+        0.534,
+        0.893,
+        0.048
+      ],
+      "minPelvisY": 0.87,
+      "minToeY": 0.022,
+      "minHandY": 0.77,
+      "maxHeadY": 1.566
+    },
+    {
+      "id": "miley-armature-f2-fall-to-ground-face-up01",
+      "stem": "miley_armature_f2_fall_to_ground_face_up01",
+      "category": "locomotion",
+      "label": "[MILEY] F2 Fall To Ground Face Up01 (235f / 3.9s, 580KB)",
+      "path": "animations/aurig/miley/miley_armature_f2_fall_to_ground_face_up01.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 119,
+      "duration": 3.933,
+      "sizeBytes": 148572,
+      "remainingJumpsGt25": 10,
+      "maxStepDeg": 38.84,
+      "startPelvisPos": [
+        -0.564,
+        0.902,
+        -0.066
+      ],
+      "minPelvisY": 0.116,
+      "minToeY": 0.029,
+      "minHandY": -0.0,
+      "maxHeadY": 1.554
+    },
+    {
+      "id": "miley-armature-h1-hit-punches",
+      "stem": "miley_armature_h1_hit_punches",
+      "category": "combat",
+      "label": "[MILEY] H1 Hit Punches (306f / 5.1s, 589KB)",
+      "path": "animations/aurig/miley/miley_armature_h1_hit_punches.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 153,
+      "duration": 5.067,
+      "sizeBytes": 180668,
+      "remainingJumpsGt25": 21,
+      "maxStepDeg": 58.43,
+      "startPelvisPos": [
+        0.498,
+        0.901,
+        0.034
+      ],
+      "minPelvisY": 0.869,
+      "minToeY": 0.015,
+      "minHandY": 0.858,
+      "maxHeadY": 1.577
+    },
+    {
+      "id": "miley-armature-h1-attack-punches",
+      "stem": "miley_armature_h1_attack_punches",
+      "category": "combat",
+      "label": "[MILEY] H1 Attack Punches (306f / 5.1s, 564KB)",
+      "path": "animations/aurig/miley/miley_armature_h1_attack_punches.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 153,
+      "duration": 5.067,
+      "sizeBytes": 180672,
+      "remainingJumpsGt25": 22,
+      "maxStepDeg": 54.99,
+      "startPelvisPos": [
+        -0.552,
+        0.902,
+        -0.037
+      ],
+      "minPelvisY": 0.818,
+      "minToeY": 0.025,
+      "minHandY": 1.005,
+      "maxHeadY": 1.61
+    },
+    {
+      "id": "miley-armature-h2-attack-side-kicks",
+      "stem": "miley_armature_h2_attack_side_kicks",
+      "category": "combat",
+      "label": "[MILEY] H2 Attack Side Kicks (334f / 5.6s, 603KB)",
+      "path": "animations/aurig/miley/miley_armature_h2_attack_side_kicks.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 169,
+      "duration": 5.6,
+      "sizeBytes": 195768,
+      "remainingJumpsGt25": 38,
+      "maxStepDeg": 95.88,
+      "startPelvisPos": [
+        0.591,
+        0.897,
+        0.037
+      ],
+      "minPelvisY": 0.736,
+      "minToeY": 0.015,
+      "minHandY": 0.664,
+      "maxHeadY": 1.591
+    },
+    {
+      "id": "miley-armature-h2-hit-dodge",
+      "stem": "miley_armature_h2_hit_dodge",
+      "category": "combat",
+      "label": "[MILEY] H2 Hit Dodge (334f / 5.6s, 844KB)",
+      "path": "animations/aurig/miley/miley_armature_h2_hit_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 169,
+      "duration": 5.6,
+      "sizeBytes": 195760,
+      "remainingJumpsGt25": 27,
+      "maxStepDeg": 82.63,
+      "startPelvisPos": [
+        -0.447,
+        0.902,
+        0.032
+      ],
+      "minPelvisY": 0.649,
+      "minToeY": 0.025,
+      "minHandY": 0.667,
+      "maxHeadY": 1.596
+    },
+    {
+      "id": "miley-armature-h4-attack-rising-kick",
+      "stem": "miley_armature_h4_attack_rising_kick",
+      "category": "combat",
+      "label": "[MILEY] H4 Attack Rising Kick (465f / 7.8s, 935KB)",
+      "path": "animations/aurig/miley/miley_armature_h4_attack_rising_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 233,
+      "duration": 7.733,
+      "sizeBytes": 256212,
+      "remainingJumpsGt25": 70,
+      "maxStepDeg": 73.33,
+      "startPelvisPos": [
+        0.679,
+        0.901,
+        0.046
+      ],
+      "minPelvisY": 0.812,
+      "minToeY": 0.018,
+      "minHandY": 0.798,
+      "maxHeadY": 1.685
+    },
+    {
+      "id": "miley-armature-h4-hit-staggering",
+      "stem": "miley_armature_h4_hit_staggering",
+      "category": "combat",
+      "label": "[MILEY] H4 Hit Staggering (465f / 7.8s, 1163KB)",
+      "path": "animations/aurig/miley/miley_armature_h4_hit_staggering.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 233,
+      "duration": 7.733,
+      "sizeBytes": 256208,
+      "remainingJumpsGt25": 64,
+      "maxStepDeg": 76.12,
+      "startPelvisPos": [
+        -0.648,
+        0.902,
+        -0.079
+      ],
+      "minPelvisY": 0.793,
+      "minToeY": 0.005,
+      "minHandY": 0.614,
+      "maxHeadY": 1.626
+    },
+    {
+      "id": "miley-armature-ko1-fall-to-ground-sprawl",
+      "stem": "miley_armature_ko1_fall_to_ground_sprawl",
+      "category": "locomotion",
+      "label": "[MILEY] Ko1 Fall To Ground Sprawl (300f / 5.0s, 741KB)",
+      "path": "animations/aurig/miley/miley_armature_ko1_fall_to_ground_sprawl.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 151,
+      "duration": 5.0,
+      "sizeBytes": 178776,
+      "remainingJumpsGt25": 28,
+      "maxStepDeg": 56.95,
+      "startPelvisPos": [
+        0.472,
+        0.902,
+        0.063
+      ],
+      "minPelvisY": 0.117,
+      "minToeY": 0.024,
+      "minHandY": 0.029,
+      "maxHeadY": 1.663
+    },
+    {
+      "id": "miley-armature-ko1-attack-uppercut",
+      "stem": "miley_armature_ko1_attack_uppercut",
+      "category": "combat",
+      "label": "[MILEY] Ko1 Attack Uppercut (300f / 5.0s, 470KB)",
+      "path": "animations/aurig/miley/miley_armature_ko1_attack_uppercut.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 151,
+      "duration": 5.0,
+      "sizeBytes": 178768,
+      "remainingJumpsGt25": 18,
+      "maxStepDeg": 50.89,
+      "startPelvisPos": [
+        -0.456,
+        0.892,
+        -0.05
+      ],
+      "minPelvisY": 0.796,
+      "minToeY": 0.01,
+      "minHandY": 0.65,
+      "maxHeadY": 1.572
+    },
+    {
+      "id": "miley-armature-ko2-attack-hood-kicks",
+      "stem": "miley_armature_ko2_attack_hood_kicks",
+      "category": "combat",
+      "label": "[MILEY] Ko2 Attack Hood Kicks (422f / 7.0s, 725KB)",
+      "path": "animations/aurig/miley/miley_armature_ko2_attack_hood_kicks.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 212,
+      "duration": 7.033,
+      "sizeBytes": 236384,
+      "remainingJumpsGt25": 48,
+      "maxStepDeg": 78.48,
+      "startPelvisPos": [
+        0.398,
+        0.898,
+        0.03
+      ],
+      "minPelvisY": 0.872,
+      "minToeY": 0.002,
+      "minHandY": 0.67,
+      "maxHeadY": 1.619
+    },
+    {
+      "id": "miley-armature-ko2-fall-to-ground-axel-down",
+      "stem": "miley_armature_ko2_fall_to_ground_axel_down",
+      "category": "locomotion",
+      "label": "[MILEY] Ko2 Fall To Ground Axel Down (422f / 7.0s, 1065KB)",
+      "path": "animations/aurig/miley/miley_armature_ko2_fall_to_ground_axel_down.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 212,
+      "duration": 7.033,
+      "sizeBytes": 236392,
+      "remainingJumpsGt25": 41,
+      "maxStepDeg": 57.4,
+      "startPelvisPos": [
+        -1.058,
+        0.902,
+        -0.061
+      ],
+      "minPelvisY": 0.114,
+      "minToeY": 0.027,
+      "minHandY": 0.084,
+      "maxHeadY": 1.576
+    },
+    {
+      "id": "miley-armature-ko3-attack-hammer-fist",
+      "stem": "miley_armature_ko3_attack_hammer_fist",
+      "category": "interactions",
+      "label": "[MILEY] Ko3 Attack Hammer Fist (398f / 6.6s, 1307KB)",
+      "path": "animations/aurig/miley/miley_armature_ko3_attack_hammer_fist.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 372,
+      "duration": 12.367,
+      "sizeBytes": 387440,
+      "remainingJumpsGt25": 49,
+      "maxStepDeg": 91.97,
+      "startPelvisPos": [
+        0.599,
+        0.899,
+        0.069
+      ],
+      "minPelvisY": 0.823,
+      "minToeY": 0.004,
+      "minHandY": 0.641,
+      "maxHeadY": 1.793
+    },
+    {
+      "id": "miley-armature-ko3-fall-to-ground-side-up02",
+      "stem": "miley_armature_ko3_fall_to_ground_side_up02",
+      "category": "locomotion",
+      "label": "[MILEY] Ko3 Fall To Ground Side Up02 (398f / 6.6s, 973KB)",
+      "path": "animations/aurig/miley/miley_armature_ko3_fall_to_ground_side_up02.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 200,
+      "duration": 6.633,
+      "sizeBytes": 225060,
+      "remainingJumpsGt25": 31,
+      "maxStepDeg": 131.78,
+      "startPelvisPos": [
+        -0.71,
+        0.902,
+        -0.069
+      ],
+      "minPelvisY": 0.161,
+      "minToeY": 0.026,
+      "minHandY": -0.066,
+      "maxHeadY": 1.56
+    },
+    {
+      "id": "miley-armature-p1-standoff-push-knockout",
+      "stem": "miley_armature_p1_standoff_push_knockout",
+      "category": "combat",
+      "label": "[MILEY] P1 Standoff Push Knockout (742f / 12.4s, 1371KB)",
+      "path": "animations/aurig/miley/miley_armature_p1_standoff_push_knockout.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 372,
+      "duration": 12.367,
+      "sizeBytes": 387444,
+      "remainingJumpsGt25": 8,
+      "maxStepDeg": 29.87,
+      "startPelvisPos": [
+        0.972,
+        1.01,
+        0.095
+      ],
+      "minPelvisY": 0.161,
+      "minToeY": 0.002,
+      "minHandY": 0.012,
+      "maxHeadY": 1.675
+    },
+    {
+      "id": "miley-armature-p1-standoff-block-straight-punch",
+      "stem": "miley_armature_p1_standoff_block_straight_punch",
+      "category": "combat",
+      "label": "[MILEY] P1 Standoff Block Straight Punch (742f / 12.4s, 1779KB)",
+      "path": "animations/aurig/miley/miley_armature_p1_standoff_block_straight_punch.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 372,
+      "duration": 12.367,
+      "sizeBytes": 387452,
+      "remainingJumpsGt25": 12,
+      "maxStepDeg": 90.4,
+      "startPelvisPos": [
+        -0.975,
+        1.002,
+        -0.025
+      ],
+      "minPelvisY": 0.962,
+      "minToeY": 0.008,
+      "minHandY": 0.855,
+      "maxHeadY": 1.665
+    },
+    {
+      "id": "miley-armature-p2-standoff-provokes-m1",
+      "stem": "miley_armature_p2_standoff_provokes_m1",
+      "category": "poses_idles",
+      "label": "[MILEY] P2 Standoff Provokes M1 (655f / 10.9s, 1559KB)",
+      "path": "animations/aurig/miley/miley_armature_p2_standoff_provokes_m1.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 329,
+      "duration": 10.933,
+      "sizeBytes": 346848,
+      "remainingJumpsGt25": 1,
+      "maxStepDeg": 27.36,
+      "startPelvisPos": [
+        1.607,
+        0.998,
+        0.052
+      ],
+      "minPelvisY": 0.972,
+      "minToeY": 0.004,
+      "minHandY": 0.829,
+      "maxHeadY": 1.661
+    },
+    {
+      "id": "miley-armature-p2-standoff-provokes-m2",
+      "stem": "miley_armature_p2_standoff_provokes_m2",
+      "category": "poses_idles",
+      "label": "[MILEY] P2 Standoff Provokes M2 (655f / 10.9s, 1352KB)",
+      "path": "animations/aurig/miley/miley_armature_p2_standoff_provokes_m2.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 329,
+      "duration": 10.933,
+      "sizeBytes": 346848,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 10.98,
+      "startPelvisPos": [
+        -1.193,
+        1.005,
+        0.042
+      ],
+      "minPelvisY": 0.986,
+      "minToeY": 0.003,
+      "minHandY": 0.879,
+      "maxHeadY": 1.674
+    },
+    {
+      "id": "miley-armature-s1-sparring-punch-m1",
+      "stem": "miley_armature_s1_sparring_punch_m1",
+      "category": "combat",
+      "label": "[MILEY] S1 Sparring Punch M1 (227f / 3.8s, 429KB)",
+      "path": "animations/aurig/miley/miley_armature_s1_sparring_punch_m1.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 115,
+      "duration": 3.8,
+      "sizeBytes": 144772,
+      "remainingJumpsGt25": 15,
+      "maxStepDeg": 94.92,
+      "startPelvisPos": [
+        0.565,
+        0.897,
+        0.038
+      ],
+      "minPelvisY": 0.634,
+      "minToeY": 0.015,
+      "minHandY": 0.741,
+      "maxHeadY": 1.559
+    },
+    {
+      "id": "miley-armature-s1-sparring-punch-m2",
+      "stem": "miley_armature_s1_sparring_punch_m2",
+      "category": "combat",
+      "label": "[MILEY] S1 Sparring Punch M2 (227f / 3.8s, 469KB)",
+      "path": "animations/aurig/miley/miley_armature_s1_sparring_punch_m2.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 115,
+      "duration": 3.8,
+      "sizeBytes": 144772,
+      "remainingJumpsGt25": 16,
+      "maxStepDeg": 72.88,
+      "startPelvisPos": [
+        -0.452,
+        0.902,
+        -0.013
+      ],
+      "minPelvisY": 0.799,
+      "minToeY": 0.021,
+      "minHandY": 0.909,
+      "maxHeadY": 1.573
+    },
+    {
+      "id": "miley-armature-s2-sparring-dodges01",
+      "stem": "miley_armature_s2_sparring_dodges01",
+      "category": "combat",
+      "label": "[MILEY] S2 Sparring Dodges01 (267f / 4.4s, 558KB)",
+      "path": "animations/aurig/miley/miley_armature_s2_sparring_dodges01.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 135,
+      "duration": 4.467,
+      "sizeBytes": 163676,
+      "remainingJumpsGt25": 40,
+      "maxStepDeg": 73.72,
+      "startPelvisPos": [
+        0.626,
+        0.901,
+        -0.607
+      ],
+      "minPelvisY": 0.691,
+      "minToeY": 0.026,
+      "minHandY": 0.596,
+      "maxHeadY": 1.561
+    },
+    {
+      "id": "miley-armature-s2-sparring-kicks",
+      "stem": "miley_armature_s2_sparring_kicks",
+      "category": "combat",
+      "label": "[MILEY] S2 Sparring Kicks (267f / 4.4s, 642KB)",
+      "path": "animations/aurig/miley/miley_armature_s2_sparring_kicks.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 135,
+      "duration": 4.467,
+      "sizeBytes": 163672,
+      "remainingJumpsGt25": 33,
+      "maxStepDeg": 100.63,
+      "startPelvisPos": [
+        -0.484,
+        0.902,
+        -0.735
+      ],
+      "minPelvisY": 0.635,
+      "minToeY": 0.003,
+      "minHandY": 0.69,
+      "maxHeadY": 1.605
+    },
+    {
+      "id": "miley-armature-s3-sparring-dodges02",
+      "stem": "miley_armature_s3_sparring_dodges02",
+      "category": "combat",
+      "label": "[MILEY] S3 Sparring Dodges02 (229f / 3.8s, 421KB)",
+      "path": "animations/aurig/miley/miley_armature_s3_sparring_dodges02.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 116,
+      "duration": 3.833,
+      "sizeBytes": 145732,
+      "remainingJumpsGt25": 7,
+      "maxStepDeg": 51.13,
+      "startPelvisPos": [
+        0.67,
+        0.902,
+        0.096
+      ],
+      "minPelvisY": 0.678,
+      "minToeY": 0.022,
+      "minHandY": 0.482,
+      "maxHeadY": 1.558
+    },
+    {
+      "id": "miley-armature-s3-sparring-reverse-kicks",
+      "stem": "miley_armature_s3_sparring_reverse_kicks",
+      "category": "combat",
+      "label": "[MILEY] S3 Sparring Reverse Kicks (229f / 3.8s, 421KB)",
+      "path": "animations/aurig/miley/miley_armature_s3_sparring_reverse_kicks.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 116,
+      "duration": 3.833,
+      "sizeBytes": 145736,
+      "remainingJumpsGt25": 32,
+      "maxStepDeg": 53.02,
+      "startPelvisPos": [
+        -0.479,
+        0.902,
+        -0.037
+      ],
+      "minPelvisY": 0.712,
+      "minToeY": 0.011,
+      "minHandY": 0.808,
+      "maxHeadY": 1.586
+    },
+    {
+      "id": "miley-armature-s4-sparring-double-kicks-m1",
+      "stem": "miley_armature_s4_sparring_double_kicks_m1",
+      "category": "combat",
+      "label": "[MILEY] S4 Sparring Double Kicks M1 (253f / 4.2s, 629KB)",
+      "path": "animations/aurig/miley/miley_armature_s4_sparring_double_kicks_m1.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 127,
+      "duration": 4.2,
+      "sizeBytes": 156112,
+      "remainingJumpsGt25": 66,
+      "maxStepDeg": 94.28,
+      "startPelvisPos": [
+        0.845,
+        0.896,
+        0.097
+      ],
+      "minPelvisY": 0.779,
+      "minToeY": 0.004,
+      "minHandY": 0.724,
+      "maxHeadY": 1.577
+    },
+    {
+      "id": "miley-armature-s4-sparring-double-kicks-m2",
+      "stem": "miley_armature_s4_sparring_double_kicks_m2",
+      "category": "combat",
+      "label": "[MILEY] S4 Sparring Double Kicks M2 (253f / 4.2s, 514KB)",
+      "path": "animations/aurig/miley/miley_armature_s4_sparring_double_kicks_m2.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 127,
+      "duration": 4.2,
+      "sizeBytes": 156112,
+      "remainingJumpsGt25": 55,
+      "maxStepDeg": 71.82,
+      "startPelvisPos": [
+        -0.618,
+        0.902,
+        -0.1
+      ],
+      "minPelvisY": 0.762,
+      "minToeY": 0.01,
+      "minHandY": 0.788,
+      "maxHeadY": 1.643
+    },
+    {
+      "id": "miley-armature-s5-sparring-block-kick",
+      "stem": "miley_armature_s5_sparring_block_kick",
+      "category": "combat",
+      "label": "[MILEY] S5 Sparring Block Kick (204f / 3.4s, 403KB)",
+      "path": "animations/aurig/miley/miley_armature_s5_sparring_block_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 103,
+      "duration": 3.4,
+      "sizeBytes": 133440,
+      "remainingJumpsGt25": 31,
+      "maxStepDeg": 95.59,
+      "startPelvisPos": [
+        0.696,
+        0.899,
+        0.055
+      ],
+      "minPelvisY": 0.809,
+      "minToeY": 0.009,
+      "minHandY": 0.757,
+      "maxHeadY": 1.535
+    },
+    {
+      "id": "miley-armature-s5-sparring-block-hit",
+      "stem": "miley_armature_s5_sparring_block_hit",
+      "category": "combat",
+      "label": "[MILEY] S5 Sparring Block Hit (204f / 3.4s, 429KB)",
+      "path": "animations/aurig/miley/miley_armature_s5_sparring_block_hit.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 103,
+      "duration": 3.4,
+      "sizeBytes": 133440,
+      "remainingJumpsGt25": 10,
+      "maxStepDeg": 46.27,
+      "startPelvisPos": [
+        -0.447,
+        0.902,
+        -0.017
+      ],
+      "minPelvisY": 0.763,
+      "minToeY": 0.017,
+      "minHandY": 0.77,
+      "maxHeadY": 1.551
+    },
+    {
+      "id": "miley-armature-t1-attack-thrown",
+      "stem": "miley_armature_t1_attack_thrown",
+      "category": "interactions",
+      "label": "[MILEY] T1 Attack Thrown (372f / 6.2s, 972KB)",
+      "path": "animations/aurig/miley/miley_armature_t1_attack_thrown.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 187,
+      "duration": 6.2,
+      "sizeBytes": 212760,
+      "remainingJumpsGt25": 34,
+      "maxStepDeg": 96.07,
+      "startPelvisPos": [
+        0.673,
+        0.902,
+        0.096
+      ],
+      "minPelvisY": 0.124,
+      "minToeY": 0.015,
+      "minHandY": 0.04,
+      "maxHeadY": 1.573
+    },
+    {
+      "id": "miley-armature-t1-hit-suplex",
+      "stem": "miley_armature_t1_hit_suplex",
+      "category": "combat",
+      "label": "[MILEY] T1 Hit Suplex (372f / 6.2s, 924KB)",
+      "path": "animations/aurig/miley/miley_armature_t1_hit_suplex.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 187,
+      "duration": 6.2,
+      "sizeBytes": 212756,
+      "remainingJumpsGt25": 37,
+      "maxStepDeg": 63.12,
+      "startPelvisPos": [
+        -0.656,
+        0.895,
+        -0.013
+      ],
+      "minPelvisY": 0.073,
+      "minToeY": 0.021,
+      "minHandY": 0.032,
+      "maxHeadY": 1.602
+    },
+    {
+      "id": "miley-armature-t3-fall-shoulder-throw",
+      "stem": "miley_armature_t3_fall_shoulder_throw",
+      "category": "locomotion",
+      "label": "[MILEY] T3 Fall Shoulder Throw (313f / 5.2s, 728KB)",
+      "path": "animations/aurig/miley/miley_armature_t3_fall_shoulder_throw.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 157,
+      "duration": 5.2,
+      "sizeBytes": 184440,
+      "remainingJumpsGt25": 12,
+      "maxStepDeg": 54.11,
+      "startPelvisPos": [
+        0.402,
+        0.942,
+        0.055
+      ],
+      "minPelvisY": 0.125,
+      "minToeY": 0.014,
+      "minHandY": 0.07,
+      "maxHeadY": 1.589
+    },
+    {
+      "id": "miley-armature-t3-attack-shoulder-throw",
+      "stem": "miley_armature_t3_attack_shoulder_throw",
+      "category": "interactions",
+      "label": "[MILEY] T3 Attack Shoulder Throw (313f / 5.2s, 582KB)",
+      "path": "animations/aurig/miley/miley_armature_t3_attack_shoulder_throw.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 157,
+      "duration": 5.2,
+      "sizeBytes": 184440,
+      "remainingJumpsGt25": 14,
+      "maxStepDeg": 50.72,
+      "startPelvisPos": [
+        -0.462,
+        0.896,
+        -0.026
+      ],
+      "minPelvisY": 0.689,
+      "minToeY": -0.011,
+      "minHandY": 0.57,
+      "maxHeadY": 1.591
+    },
+    {
+      "id": "miley-armature-t4-fall-belly-to-back-slam",
+      "stem": "miley_armature_t4_fall_belly_to_back_slam",
+      "category": "combat",
+      "label": "[MILEY] T4 Fall Belly To Back Slam (418f / 7.0s, 1065KB)",
+      "path": "animations/aurig/miley/miley_armature_t4_fall_belly_to_back_slam.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 210,
+      "duration": 6.967,
+      "sizeBytes": 234500,
+      "remainingJumpsGt25": 32,
+      "maxStepDeg": 71.03,
+      "startPelvisPos": [
+        0.543,
+        0.902,
+        0.054
+      ],
+      "minPelvisY": 0.111,
+      "minToeY": -0.002,
+      "minHandY": 0.166,
+      "maxHeadY": 1.546
+    },
+    {
+      "id": "miley-armature-t4-attack-knee-strike",
+      "stem": "miley_armature_t4_attack_knee_strike",
+      "category": "combat",
+      "label": "[MILEY] T4 Attack Knee Strike (418f / 7.0s, 875KB)",
+      "path": "animations/aurig/miley/miley_armature_t4_attack_knee_strike.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 210,
+      "duration": 6.967,
+      "sizeBytes": 234496,
+      "remainingJumpsGt25": 61,
+      "maxStepDeg": 46.82,
+      "startPelvisPos": [
+        -0.517,
+        0.897,
+        -0.011
+      ],
+      "minPelvisY": 0.76,
+      "minToeY": 0.016,
+      "minHandY": 0.737,
+      "maxHeadY": 1.611
+    },
+    {
+      "id": "miley-armature-t5-attack-headlock-takeover",
+      "stem": "miley_armature_t5_attack_headlock_takeover",
+      "category": "emotes_gestures",
+      "label": "[MILEY] T5 Attack Headlock Takeover (320f / 5.3s, 835KB)",
+      "path": "animations/aurig/miley/miley_armature_t5_attack_headlock_takeover.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 161,
+      "duration": 5.333,
+      "sizeBytes": 188236,
+      "remainingJumpsGt25": 37,
+      "maxStepDeg": 51.75,
+      "startPelvisPos": [
+        2.115,
+        0.946,
+        0.111
+      ],
+      "minPelvisY": 0.112,
+      "minToeY": 0.009,
+      "minHandY": 0.015,
+      "maxHeadY": 1.579
+    },
+    {
+      "id": "miley-armature-t5-fall-headlock-takeover",
+      "stem": "miley_armature_t5_fall_headlock_takeover",
+      "category": "locomotion",
+      "label": "[MILEY] T5 Fall Headlock Takeover (320f / 5.3s, 806KB)",
+      "path": "animations/aurig/miley/miley_armature_t5_fall_headlock_takeover.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 161,
+      "duration": 5.333,
+      "sizeBytes": 188232,
+      "remainingJumpsGt25": 20,
+      "maxStepDeg": 73.78,
+      "startPelvisPos": [
+        -1.781,
+        0.894,
+        0.045
+      ],
+      "minPelvisY": 0.103,
+      "minToeY": -0.023,
+      "minHandY": -0.092,
+      "maxHeadY": 1.602
+    },
+    {
+      "id": "best-double-leg-takedown-attacker",
+      "stem": "anim_best_double_leg_takedown_attacker",
+      "category": "combat",
+      "label": "Best Double Leg Takedown - Attacker (218f / 7.3s, 393KB)",
+      "path": "animations/aurig/miley/anim_best_double_leg_takedown_attacker.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 217,
+      "duration": 7.2,
+      "sizeBytes": 241088,
+      "remainingJumpsGt25": 17,
+      "maxStepDeg": 50.68,
+      "startPelvisPos": [
+        -0.01,
+        0.907,
+        0.018
+      ],
+      "minPelvisY": 0.389,
+      "minToeY": -0.017,
+      "minHandY": -0.075,
+      "maxHeadY": 1.554
+    },
+    {
+      "id": "best-double-leg-takedown-victim",
+      "stem": "anim_best_double_leg_takedown_victim",
+      "category": "combat",
+      "label": "Best Double Leg Takedown - Victim (218f / 7.3s, 248KB)",
+      "path": "animations/aurig/miley/anim_best_double_leg_takedown_victim.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 217,
+      "duration": 7.2,
+      "sizeBytes": 241084,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 25.0,
+      "startPelvisPos": [
+        -0.005,
+        0.907,
+        0.02
+      ],
+      "minPelvisY": 0.132,
+      "minToeY": 0.01,
+      "minHandY": 0.08,
+      "maxHeadY": 1.562
+    },
+    {
+      "id": "double-leg-takedown-attacker",
+      "stem": "anim_double_leg_takedown_attacker",
+      "category": "combat",
+      "label": "Double Leg Takedown - Attacker (106f / 3.5s, 155KB)",
+      "path": "animations/aurig/miley/anim_double_leg_takedown_attacker.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 106,
+      "duration": 3.5,
+      "sizeBytes": 136264,
+      "remainingJumpsGt25": 18,
+      "maxStepDeg": 48.62,
+      "startPelvisPos": [
+        -0.01,
+        0.907,
+        0.018
+      ],
+      "minPelvisY": 0.449,
+      "minToeY": 0.003,
+      "minHandY": -0.084,
+      "maxHeadY": 1.563
+    },
+    {
+      "id": "double-leg-takedown-victim",
+      "stem": "anim_double_leg_takedown_victim",
+      "category": "combat",
+      "label": "Double Leg Takedown - Victim (218f / 7.3s, 248KB)",
+      "path": "animations/aurig/miley/anim_double_leg_takedown_victim.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 217,
+      "duration": 7.2,
+      "sizeBytes": 241080,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 25.0,
+      "startPelvisPos": [
+        -0.005,
+        0.907,
+        0.02
+      ],
+      "minPelvisY": 0.132,
+      "minToeY": 0.01,
+      "minHandY": 0.08,
+      "maxHeadY": 1.562
+    },
+    {
+      "id": "release-hostage-villain",
+      "stem": "anim_release_hostage_villain",
+      "category": "interactions",
+      "label": "Release Hostage - Villain (93f / 3.1s, 121KB)",
+      "path": "animations/aurig/miley/anim_release_hostage_villain.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 92,
+      "duration": 3.033,
+      "sizeBytes": 122996,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 20.63,
+      "startPelvisPos": [
+        -0.006,
+        0.98,
+        0.016
+      ],
+      "minPelvisY": 0.952,
+      "minToeY": 0.002,
+      "minHandY": 0.912,
+      "maxHeadY": 1.659
+    },
+    {
+      "id": "release-hostage-hostage",
+      "stem": "anim_release_hostage_hostage",
+      "category": "interactions",
+      "label": "Release Hostage - Hostage (93f / 3.1s, 142KB)",
+      "path": "animations/aurig/miley/anim_release_hostage_hostage.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 92,
+      "duration": 3.033,
+      "sizeBytes": 122996,
+      "remainingJumpsGt25": 2,
+      "maxStepDeg": 26.9,
+      "startPelvisPos": [
+        0.002,
+        0.956,
+        0.007
+      ],
+      "minPelvisY": 0.873,
+      "minToeY": 0.001,
+      "minHandY": 0.749,
+      "maxHeadY": 1.66
+    },
+    {
+      "id": "fist-fight-b",
+      "stem": "anim_fist_fight_b",
+      "category": "combat",
+      "label": "Fist Fight B (141f / 4.7s, 182KB)",
+      "path": "animations/aurig/miley/anim_fist_fight_b.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 141,
+      "duration": 4.667,
+      "sizeBytes": 169320,
+      "remainingJumpsGt25": 15,
+      "maxStepDeg": 33.27,
+      "startPelvisPos": [
+        -0.008,
+        0.922,
+        0.011
+      ],
+      "minPelvisY": 0.676,
+      "minToeY": 0.007,
+      "minHandY": 0.658,
+      "maxHeadY": 1.601
+    },
+    {
+      "id": "fist-fight-a",
+      "stem": "anim_fist_fight_a",
+      "category": "combat",
+      "label": "Fist Fight A (141f / 4.7s, 182KB)",
+      "path": "animations/aurig/miley/anim_fist_fight_a.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 141,
+      "duration": 4.667,
+      "sizeBytes": 169320,
+      "remainingJumpsGt25": 17,
+      "maxStepDeg": 45.79,
+      "startPelvisPos": [
+        -0.014,
+        0.87,
+        0.01
+      ],
+      "minPelvisY": 0.792,
+      "minToeY": 0.0,
+      "minHandY": 0.838,
+      "maxHeadY": 1.608
+    },
+    {
+      "id": "taken-hostage-victim",
+      "stem": "anim_taken_hostage_victim",
+      "category": "interactions",
+      "label": "Taken Hostage - Victim (66f / 2.2s, 116KB)",
+      "path": "animations/aurig/miley/anim_taken_hostage_victim.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 66,
+      "duration": 2.167,
+      "sizeBytes": 98448,
+      "remainingJumpsGt25": 1,
+      "maxStepDeg": 26.89,
+      "startPelvisPos": [
+        0.001,
+        1.004,
+        0.014
+      ],
+      "minPelvisY": 0.947,
+      "minToeY": 0.001,
+      "minHandY": 0.863,
+      "maxHeadY": 1.661
+    },
+    {
+      "id": "taken-hostage-villain",
+      "stem": "anim_taken_hostage_villain",
+      "category": "interactions",
+      "label": "Taken Hostage - Villain (66f / 2.2s, 104KB)",
+      "path": "animations/aurig/miley/anim_taken_hostage_villain.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 66,
+      "duration": 2.167,
+      "sizeBytes": 98448,
+      "remainingJumpsGt25": 2,
+      "maxStepDeg": 29.8,
+      "startPelvisPos": [
+        -0.008,
+        0.999,
+        0.011
+      ],
+      "minPelvisY": 0.901,
+      "minToeY": 0.004,
+      "minHandY": 0.951,
+      "maxHeadY": 1.677
+    },
+    {
+      "id": "shoulder-throw-victim",
+      "stem": "anim_shoulder_throw_victim",
+      "category": "interactions",
+      "label": "Shoulder Throw, Victim (201f / 6.7s, 241KB)",
+      "path": "animations/aurig/miley/anim_shoulder_throw_victim.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 201,
+      "duration": 6.667,
+      "sizeBytes": 225980,
+      "remainingJumpsGt25": 15,
+      "maxStepDeg": 80.88,
+      "startPelvisPos": [
+        -2.056,
+        0.922,
+        -0.031
+      ],
+      "minPelvisY": 0.103,
+      "minToeY": -0.007,
+      "minHandY": 0.092,
+      "maxHeadY": 1.57
+    },
+    {
+      "id": "shoulder-throw-aggressor",
+      "stem": "anim_shoulder_throw_aggressor",
+      "category": "interactions",
+      "label": "Shoulder Throw, Aggressor (201f / 6.7s, 243KB)",
+      "path": "animations/aurig/miley/anim_shoulder_throw_aggressor.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 201,
+      "duration": 6.667,
+      "sizeBytes": 225984,
+      "remainingJumpsGt25": 46,
+      "maxStepDeg": 67.33,
+      "startPelvisPos": [
+        2.229,
+        0.9,
+        0.049
+      ],
+      "minPelvisY": 0.57,
+      "minToeY": -0.029,
+      "minHandY": 0.347,
+      "maxHeadY": 1.68
+    },
+    {
+      "id": "hell-slammer-a",
+      "stem": "anim_hell_slammer_a",
+      "category": "combat",
+      "label": "Hell Slammer A (228f / 7.6s, 260KB)",
+      "path": "animations/aurig/miley/anim_hell_slammer_a.aurig.glb",
+      "tags": [
+        "combat",
+        "slam",
+        "wrestling",
+        "takedown",
+        "throw"
+      ],
+      "aliases": [
+        "hell-slammer-attacker"
+      ],
+      "frames": 227,
+      "duration": 7.533,
+      "sizeBytes": 250524,
+      "remainingJumpsGt25": 21,
+      "maxStepDeg": 43.04,
+      "startPelvisPos": [
+        1.075,
+        0.942,
+        0.224
+      ],
+      "minPelvisY": 0.799,
+      "minToeY": -0.011,
+      "minHandY": 0.706,
+      "maxHeadY": 1.616
+    },
+    {
+      "id": "hell-slammer-b",
+      "stem": "anim_hell_slammer_b",
+      "category": "combat",
+      "label": "Hell Slammer B (228f / 7.6s, 260KB)",
+      "path": "animations/aurig/miley/anim_hell_slammer_b.aurig.glb",
+      "tags": [
+        "combat",
+        "slam",
+        "wrestling",
+        "victim",
+        "fall",
+        "ground"
+      ],
+      "aliases": [
+        "hell-slammer-victim"
+      ],
+      "frames": 227,
+      "duration": 7.533,
+      "sizeBytes": 250524,
+      "remainingJumpsGt25": 9,
+      "maxStepDeg": 43.78,
+      "startPelvisPos": [
+        -0.649,
+        0.938,
+        -0.333
+      ],
+      "minPelvisY": 0.107,
+      "minToeY": -0.084,
+      "minHandY": 0.055,
+      "maxHeadY": 1.597
+    },
+    {
+      "id": "brutal-assassination",
+      "stem": "anim_brutal_assassination",
+      "category": "combat",
+      "label": "Brutal Assassination (149f / 5.0s, 182KB)",
+      "path": "animations/aurig/miley/anim_brutal_assassination.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 149,
+      "duration": 4.933,
+      "sizeBytes": 176880,
+      "remainingJumpsGt25": 4,
+      "maxStepDeg": 40.07,
+      "startPelvisPos": [
+        -0.003,
+        0.97,
+        0.016
+      ],
+      "minPelvisY": 0.127,
+      "minToeY": -0.017,
+      "minHandY": 0.117,
+      "maxHeadY": 1.638
+    },
+    {
+      "id": "brutal-assassination-1",
+      "stem": "anim_brutal_assassination_1",
+      "category": "combat",
+      "label": "Brutal Assassination (149f / 5.0s, 156KB)",
+      "path": "animations/aurig/miley/anim_brutal_assassination_1.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 149,
+      "duration": 4.933,
+      "sizeBytes": 176884,
+      "remainingJumpsGt25": 8,
+      "maxStepDeg": 35.92,
+      "startPelvisPos": [
+        -0.007,
+        0.937,
+        0.011
+      ],
+      "minPelvisY": 0.838,
+      "minToeY": -0.014,
+      "minHandY": 0.772,
+      "maxHeadY": 1.6
     }
   ],
-  "duos": [
-    {
-      "id": "cuddle_kiss",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.324,
-      "headDistM": 0.306,
-      "pelvisA_Y_m": 0.532,
-      "pelvisB_Y_m": 0.755
-    },
-    {
-      "id": "sit-cuddle",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.26,
-      "headDistM": 0.32,
-      "pelvisA_Y_m": 0.601,
-      "pelvisB_Y_m": 0.73
-    },
-    {
-      "id": "pop_dance",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.433,
-      "headDistM": 0.448,
-      "pelvisA_Y_m": 0.942,
-      "pelvisB_Y_m": 0.939
-    },
-    {
-      "id": "energetic_dance",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 1.296,
-      "headDistM": 1.277,
-      "pelvisA_Y_m": 0.935,
-      "pelvisB_Y_m": 0.963
-    },
-    {
-      "id": "slow_dance",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.275,
-      "headDistM": 0.306,
-      "pelvisA_Y_m": 0.988,
-      "pelvisB_Y_m": 0.975
-    },
-    {
-      "id": "eye_to_eye",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.305,
-      "headDistM": 0.23,
-      "pelvisA_Y_m": 1.003,
-      "pelvisB_Y_m": 1.003
-    },
-    {
-      "id": "kiss_man_woman",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.335,
-      "headDistM": 0.209,
-      "pelvisA_Y_m": 1.066,
-      "pelvisB_Y_m": 0.99
-    },
-    {
-      "id": "kiss",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.277,
-      "headDistM": 0.158,
-      "pelvisA_Y_m": 1.002,
-      "pelvisB_Y_m": 1.082
-    },
-    {
-      "id": "farewell_kiss",
-      "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.303,
-      "headDistM": 0.248,
-      "pelvisA_Y_m": 0.985,
-      "pelvisB_Y_m": 0.985
-    },
-    {
-      "id": "date_bearhug",
-      "sampleFrameRatio": 0.6,
-      "pelvisDistM": 0.405,
-      "headDistM": 0.327,
-      "pelvisA_Y_m": 0.988,
-      "pelvisB_Y_m": 0.967
-    }
-  ]
+  "duos": []
 }
