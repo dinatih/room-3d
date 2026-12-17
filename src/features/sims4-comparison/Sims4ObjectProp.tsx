@@ -48,7 +48,43 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   clayblob: 'attached',
   broom: 'attached',
   scythe: 'attached',
+  soccerball: 'follow_root',
 };
+
+function createFallbackSoccerBallGroup(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'fallback_soccerball';
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#f3f4f6';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#18181b';
+    const cols = 8;
+    const rows = 4;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if ((r + c) % 2 === 0) {
+          ctx.beginPath();
+          ctx.arc((c + 0.5) * (canvas.width / cols), (r + 0.5) * (canvas.height / rows), 11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const geom = new THREE.SphereGeometry(0.11, 24, 16);
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05 });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.position.set(0, 0.11, 0.36);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return group;
+}
 
 const LEFT_DEFAULT_CATEGORIES = new Set(['guitar', 'violin', 'archery', 'dirtydishes']);
 
@@ -280,6 +316,16 @@ export function Sims4ObjectProp({
       undefined,
       (err) => {
         if (cancelled) return;
+        if (objectKey === 'soccerball') {
+          const fallback = createFallbackSoccerBallGroup();
+          loaded = fallback;
+          restBonesRef.current = [];
+          setGroup(fallback);
+          onLoadedRef.current?.(fallback);
+          onStatusRef.current?.({ loading: false, error: null });
+          invalidate();
+          return;
+        }
         setGroup(null);
         const msg = err instanceof Error ? err.message : String(err);
         onStatusRef.current?.({ loading: false, error: msg });
@@ -436,6 +482,12 @@ export function Sims4ObjectProp({
 
       wrapper.position.set(_pPelvis.x, 0, _pPelvis.z);
       wrapper.rotation.set(0, Math.atan2(_torsoFwd.x, _torsoFwd.z), 0);
+      if (objectKey === 'soccerball' && group.name === 'fallback_soccerball' && group.children[0]) {
+        const t = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
+        const bounce = pb?.playing ? Math.abs(Math.sin(t * Math.PI * 2.4)) * 0.32 : 0;
+        group.children[0].position.y = 0.11 + bounce;
+        group.children[0].rotation.x = t * 4.5;
+      }
       return;
     }
 

@@ -421,6 +421,7 @@ export function resolveSims4ObjectCategory(
   if (isA2a && A2A_NON_OBJECT_CATEGORIES.has(rawCat)) return null;
 
   const mapped = OBJECT_CATEGORY_ALIASES[rawCat] ?? rawCat;
+  if (mapped === 'soccerball' && !objectsIndex.categories[mapped]) return 'soccerball';
   return objectsIndex.categories[mapped] ? mapped : null;
 }
 
