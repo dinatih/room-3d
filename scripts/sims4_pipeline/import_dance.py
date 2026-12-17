@@ -1,5 +1,6 @@
 """Index the locally downloaded dance mods (hip-hop, pop/R&B, salsa, bachata, tango, club, etc.)."""
 from collections import deque
+import hashlib
 import json
 import math
 import struct
@@ -36,8 +37,8 @@ def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None, sources
         if clip_ticks(raw) <= 2:
             continue
         idx += 1
-        slug = filename.lower().replace(" ", "-").replace("(", "").replace(")", "")[:20]
-        scene_id = f"dance-{slug}-{idx}"
+        digest = hashlib.sha1(f"{filename}\0{name}".encode()).hexdigest()[:10]
+        scene_id = f"dance-{digest}"
         if prefix_filter:
             suffix = name.split("_", 2)[-1].replace("_x", "").replace("_", " ").title()
             label = f"{title} · {suffix}"
