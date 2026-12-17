@@ -1,4 +1,5 @@
 import { Sims4SourceFilter } from './Sims4SourceFilter';
+import { listLocalAurigLoops } from './localAurigScenes';
 import { useWickedWhimsLoops } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
@@ -424,7 +425,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [linkCopyStatus, setLinkCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
   const imported = useWickedWhimsLoops(true);
-  const allDuoLoops = useMemo(() => duoPage ? [...listSims4MultiActorLoops(catalogState.clips, catalogState.multiActorPairs), ...imported.loops] : [], [duoPage, catalogState.clips, catalogState.multiActorPairs, imported.loops]);
+  const localAurigLoops = useMemo(() => listLocalAurigLoops(), []);
+  const combinedImportedLoops = useMemo(() => [...localAurigLoops, ...imported.loops], [localAurigLoops, imported.loops]);
+  const allDuoLoops = useMemo(() => duoPage ? [...combinedImportedLoops, ...listSims4MultiActorLoops(catalogState.clips, catalogState.multiActorPairs)] : [], [duoPage, catalogState.clips, catalogState.multiActorPairs, combinedImportedLoops]);
   const [duoSource, setDuoSource] = useState('all');
   const duoSources = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.source))].sort(), [allDuoLoops]);
   const sourceDuoLoops = useMemo(() => allDuoLoops.filter(loop => duoSource === 'all' || loop.x.source === duoSource), [allDuoLoops, duoSource]);
@@ -434,10 +437,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     () => sourceDuoLoops.filter(loop => duoCategory === 'all' || loop.x.category === duoCategory),
     [sourceDuoLoops, duoCategory]
   );
-  const importedClips = useMemo(() => imported.loops.map(loop => loop.x), [imported.loops]);
+  const importedClips = useMemo(() => combinedImportedLoops.map(loop => loop.x), [combinedImportedLoops]);
   const activeClipKey = catalogClip ? sims4CatalogClipKey(catalogClip) : simsAnim;
   const isCurrentFavorite = favorites.has(activeClipKey);
-  const selectedLoop = (duoPage ? allDuoLoops : imported.loops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
+  const selectedLoop = (duoPage ? allDuoLoops : combinedImportedLoops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
   const [showRuler, setShowRuler] = useState(false);
   const [uniformDefaultHeight, setUniformDefaultHeight] = useState(true);
@@ -1273,7 +1276,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               {imported.error && <span role="alert">{imported.error}</span>}
               {importedScene && <div className="small">
                 {importedScene.actors.map(actor => <div key={actor.id}>Acteur {actor.id} · {actor.clip}</div>)}
-                {importedScene.duration.toFixed(2)} s · {importedScene.locations.join(', ')}
+                {[ `${importedScene.duration.toFixed(2)} s`, importedScene.locations.join(', ') ].filter(Boolean).join(' · ')}
                 {(importedScene.objectClip || importedScene.props.length > 0) && ' · Pistes d’objet et accessoires à résoudre'}
               </div>}
               {duoPage ? (
