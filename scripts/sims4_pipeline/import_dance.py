@@ -23,8 +23,8 @@ def clip_ticks(raw: bytes) -> int:
     return ticks
 
 
-def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None):
-    clips, _ = scan(filename, SOURCES)
+def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None, sources_dir=SOURCES):
+    clips, _ = scan(filename, sources_dir)
     ordered = sorted(clips)
     idx = 0
     for name in ordered:
@@ -56,8 +56,8 @@ def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None):
         ))
 
 
-def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache):
-    clips, asms, anim_elements, interactions, social_groups, objds, rigs = scan_pack_resources(filename, SOURCES)
+def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache, *, sources_dir=SOURCES):
+    clips, asms, anim_elements, interactions, social_groups, objds, rigs = scan_pack_resources(filename, sources_dir)
     known = set(clips.keys())
 
     def jig_resolver(jig_id):

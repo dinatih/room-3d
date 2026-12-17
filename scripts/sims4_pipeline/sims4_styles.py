@@ -176,7 +176,11 @@ class Part:
 class StyleCatalog:
     def __init__(self, install, mods_dir=None):
         self.install = install
-        self.mods_dir = Path(mods_dir) if mods_dir is not None else Path(__file__).resolve().parents[2] / 'sources_backup' / 'hair_cc'
+        root = Path(__file__).resolve().parents[2]
+        self.mods_dirs = (
+            [Path(mods_dir)] if mods_dir is not None
+            else [root / 'sources_backup' / 'hair_cc', root / 'sources_backup' / 'mods_cc']
+        )
         self.archives = {}
         self.parts = {}
         self.textures = {}
@@ -187,8 +191,9 @@ class StyleCatalog:
 
         packages = sorted(install.rglob('*.package'),
                           key=lambda pkg: package_priority(pkg.relative_to(install).as_posix()))
-        if self.mods_dir.is_dir():
-            packages.extend(sorted(self.mods_dir.rglob('*.package')))
+        for mdir in self.mods_dirs:
+            if mdir.is_dir():
+                packages.extend(sorted(mdir.rglob('*.package')))
         for pkg in packages:
             is_base = pkg.is_relative_to(install)
             relative = pkg.relative_to(install) if is_base else None

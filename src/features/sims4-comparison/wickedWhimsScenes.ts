@@ -41,7 +41,7 @@ function modSource(scene: LocalDuoScene, category: string): string {
 }
 
 export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string): Sims4MultiActorLoop[] {
-  return scenes.filter(scene => (category === 'Yoga' || category === 'Dance') ? scene.actors.length >= 1 : scene.actors.length >= 2).map(scene => {
+  return scenes.filter(scene => (category === 'Yoga' || category === 'Dance' || category === 'Activities') ? scene.actors.length >= 1 : scene.actors.length >= 2).map(scene => {
     const label = [scene.label, scene.locations.join(', ')].filter(Boolean).join(' · ');
     const mod = modSource(scene, category);
     const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({
@@ -80,7 +80,8 @@ export function useWickedWhimsLoops(enabled: boolean) {
       return listImportedSims4Loops(scenes, category);
     }
     Promise.allSettled([loadCatalog('scenes', 'WickedWhims'), loadCatalog('romance', 'Romance'),
-      loadCatalog('yoga', 'Yoga'), loadCatalog('massage', 'Massage'), loadCatalog('dance', 'Dance')])
+      loadCatalog('yoga', 'Yoga'), loadCatalog('massage', 'Massage'), loadCatalog('dance', 'Dance'),
+      loadCatalog('activities', 'Activities')])
       .then(results => {
         if (controller.signal.aborted) return;
         setLoops(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
