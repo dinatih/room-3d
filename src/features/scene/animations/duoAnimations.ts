@@ -82,7 +82,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     isCombat: false,
     animA: 'miley-armature-eye-to-eye-hug-kiss-f',
     animB: 'miley-armature-eye-to-eye-hug-kiss-m',
-    offsetB: [0, 0, 17],
+    offsetB: [0, 0, 7],
     tags: ['social', 'romance', 'hug', 'couple'],
   },
   {

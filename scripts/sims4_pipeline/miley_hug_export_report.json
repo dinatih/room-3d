@@ -945,8 +945,8 @@
     {
       "id": "eye_to_eye",
       "sampleFrameRatio": 0.5,
-      "pelvisDistM": 0.337,
-      "headDistM": 0.316,
+      "pelvisDistM": 0.305,
+      "headDistM": 0.23,
       "pelvisA_Y_m": 1.003,
       "pelvisB_Y_m": 1.003
     },

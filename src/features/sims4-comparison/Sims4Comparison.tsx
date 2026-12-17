@@ -263,12 +263,14 @@ function ComparisonCard({
           <Grid
             args={[260, 260]}
             cellSize={20}
-            cellThickness={0.6}
+            cellThickness={1}
             cellColor="#334155"
             sectionSize={100}
-            sectionThickness={1.2}
+            sectionThickness={1}
             sectionColor="#64748b"
-            fadeDistance={4000}
+            fadeDistance={followDuo ? 2 * SIMS4_DEFAULT_DISTANCE : 260}
+            fadeFrom={followDuo ? 1 : 0}
+            fadeStrength={2}
             infiniteGrid={followDuo}
           />
           {showRuler && (
