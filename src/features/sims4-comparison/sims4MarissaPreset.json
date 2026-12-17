@@ -1,15 +1,34 @@
 {
   "morph": "fit",
-  "faceStyle": "spanish",
+  "skinSwatch": [200, 141, 118],
+  "faceSculpt": {
+    "templeWidth": -0.025,
+    "cheekWidth": 0.045,
+    "cheekDepth": 0.30,
+    "jawWidth": -0.065,
+    "chinWidth": 0.04,
+    "chinLength": 0.95,
+    "browHeight": 0.07,
+    "eyeWidth": -0.06,
+    "eyeOpening": -0.37,
+    "eyeTilt": 0.10,
+    "noseWidth": 0.17,
+    "noseLength": 0.31,
+    "mouthWidth": 0.34,
+    "mouthHeight": -0.66,
+    "lipFullness": -0.09,
+    "smile": 0.57
+  },
   "top": "yfTop_SDX037BodySuit_TankBlack",
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
   "shoes": "yfShoes_EV0641HikingBoots_SolidWhite",
-  "hair": "yfHair_EP04MidCurly_WarmBrown",
+  "hair": "yfHair_LongStraight_WarmBrown",
   "accessories": [
     "yuAcc_NoseLeftEP09WWRing_Silver"
   ],
   "makeup": [
     "yfMakeupEyeColor_Brown",
-    "yfMakeupEyebrows_MedMedFullCurvedArched_brown"
+    "yfMakeupEyebrows_ThickMedMedArchCurved_DarkBrown",
+    "yfMakeupEyeliner_Thin"
   ]
 }

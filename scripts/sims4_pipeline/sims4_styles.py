@@ -16,6 +16,7 @@ from extract_sims4_real_sim import (
     parse_geom_skinned, weld_body_normals, write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, DBPFEntry
+from sims4_face_sculpt import sculpt_face
 from sims4_textures import (
     FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, FIT_DETAIL, NEUTRAL_DETAIL,
     TEETH_CAS_PART, TEETH_MATERIAL, WARM_SKIN,
@@ -285,7 +286,8 @@ class StyleCatalog:
 
     def write_catalog(self, out):
         presets = {}
-        ignored = {'head', 'morph', 'heightCm', 'accessories', 'makeup', 'tattoos', 'skinSwatch', 'faceStyle', 'bodyStyle', 'topTint', 'bottomTint', 'accessoryTints'}
+        ignored = {'head', 'morph', 'heightCm', 'accessories', 'makeup', 'tattoos', 'skinSwatch',
+                   'faceStyle', 'faceSculpt', 'bodyStyle', 'topTint', 'bottomTint', 'accessoryTints'}
         for actor, preset in self.presets.items():
             names = [name for slot, name in preset.items() if slot not in ignored]
             names += preset.get('accessories', []) + preset.get('makeup', [])
@@ -436,6 +438,8 @@ class StyleCatalog:
             teeth_mat = len(materials)
             materials.append(TEETH_MATERIAL)
             primitives.extend(('Teeth', mesh, teeth_mat) for mesh in self.meshes(teeth, rig))
+        if 'faceSculpt' in preset:
+            primitives = sculpt_face(primitives, rig, preset['faceSculpt'])
         images[0] = rgba_to_png_bytes(
             body, max_dim=4096 if (actor == 'marissa' or preset.get('tattoos')) else 1024,
             optimize=False,

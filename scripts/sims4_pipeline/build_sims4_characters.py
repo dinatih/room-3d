@@ -33,6 +33,7 @@ from extract_sims4_real_sim import (
     write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, discover_sims4_dir
+from sims4_face_sculpt import sculpt_face
 from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, TEETH_CAS_PART, TEETH_MATERIAL, skin_atlas
 
 ROOT = SCRIPT_DIR.parent.parent
@@ -205,6 +206,9 @@ def export_sim_from_preset(
     teeth_mat_idx = len(materials) - 1
     for geom in load_geoms(TEETH_CAS_PART):
         primitives.append(('Teeth', geom, teeth_mat_idx))
+
+    if 'faceSculpt' in preset:
+        primitives = sculpt_face(primitives, rig, preset['faceSculpt'])
 
     max_y = max(float(geom.positions[:, 1].max()) for _, geom, _ in primitives) * rig_scale
     body_max_dim = 4096 if tattoo_style else 2048

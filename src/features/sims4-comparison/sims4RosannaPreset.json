@@ -1,18 +1,37 @@
 {
   "morph": "fit",
   "heightCm": 169.0,
+  "faceSculpt": {
+    "templeWidth": 0.03,
+    "cheekWidth": 0.055,
+    "cheekDepth": 0.15,
+    "jawWidth": -0.045,
+    "chinWidth": -0.10,
+    "chinLength": 1.08,
+    "browHeight": -0.17,
+    "eyeWidth": 0.04,
+    "eyeOpening": -0.32,
+    "eyeTilt": -0.04,
+    "bridgeWidth": 0.20,
+    "noseWidth": 0.32,
+    "noseDepth": 0.08,
+    "mouthWidth": 0.40,
+    "lipFullness": -0.17,
+    "lipBalance": -0.07,
+    "smile": 0.46
+  },
   "top": "yfTop_TankTightTucked_SolidWhite",
   "topTint": [255, 34, 34],
   "bottom": "yfBottom_ShortsFrayStuds_AcidWashLtBlue",
   "shoes": "yfShoes_SDX037Sneaker_SolidBlack",
-  "hair": "yfHair_EP20DoubleDutchBraid_LightBrown",
+  "hair": "yfHair_EP04MidCurly_NeutralBlack",
   "accessories": [
-    "yfAcc_NoseLeftENG34Stud_Gold",
+    "yuAcc_NoseLeftEP09WWRing_Silver",
     "yfAcc_WristLeftBangleJeweled_SolidGoldRed",
     "yfAcc_EarHoopMid_gold"
   ],
   "makeup": [
     "yfMakeupEyeColor_Brown",
-    "yfMakeupEyebrows_MedMedFullCurvedArched_DarkBrown"
+    "yfMakeupEyebrows_MedLongMedCurvedSubtle_DarkBrown"
   ]
 }

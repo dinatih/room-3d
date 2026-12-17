@@ -30,7 +30,7 @@ from extract_sims4_real_sim import (
     write_real_sim_glb,
 )
 from marissa_tattoos import apply_marissa_tattoos, make_cupid_piercing_geom
-from character_tattoos import shape_character_face
+from sims4_face_sculpt import sculpt_face
 from sims4_formats import DBPFArchive, discover_sims4_dir
 from sims4_textures import FEMALE_FIT_DETAIL, FEMALE_NEUTRAL_DETAIL, FEMALE_SKIN, TEETH_CAS_PART, TEETH_MATERIAL, skin_atlas
 import numpy as np
@@ -116,8 +116,6 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
         hair_tex = load_rle(preset['hair'])
 
         head_geoms = load_geoms('yfHead')
-        if 'faceStyle' in preset and head_geoms:
-            head_geoms[0] = shape_character_face(head_geoms[0], preset['faceStyle'])
         top_geoms = [enhance_breast_rig_weights(g, rig) for g in load_geoms(preset['top'])]
         shoes_geoms = load_geoms(preset['shoes'])
         boot_top = max(float(g.positions[:, 1].max()) for g in shoes_geoms)
@@ -164,6 +162,9 @@ def export_marissa_sim(preset: Dict, out_path: Path, install: Path) -> Tuple[int
         teeth_mat_idx = len(materials) - 1
         for geom in load_geoms(TEETH_CAS_PART):
             primitives.append(('Teeth', geom, teeth_mat_idx))
+
+        if 'faceSculpt' in preset:
+            primitives = sculpt_face(primitives, rig, preset['faceSculpt'])
 
         max_y = max(float(geom.positions[:, 1].max()) for _, geom, _ in primitives) * rig_scale
         size = write_real_sim_glb(

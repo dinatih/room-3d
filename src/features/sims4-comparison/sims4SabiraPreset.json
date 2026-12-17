@@ -1,17 +1,35 @@
 {
   "morph": "fit",
   "heightCm": 165.0,
-  "faceStyle": "maghrebi",
+  "skinSwatch": [174, 121, 96],
+  "faceSculpt": {
+    "templeWidth": -0.055,
+    "cheekWidth": -0.075,
+    "cheekDepth": 0.27,
+    "jawWidth": -0.045,
+    "chinWidth": 0.08,
+    "chinLength": 0.56,
+    "browHeight": 0.13,
+    "eyeWidth": -0.04,
+    "eyeOpening": -0.20,
+    "eyeTilt": 0.10,
+    "noseWidth": 0.32,
+    "noseLength": 0.25,
+    "mouthWidth": 0.18,
+    "mouthHeight": 0.03,
+    "lipFullness": 0.13,
+    "lipBalance": -0.07,
+    "smile": 0.15
+  },
   "tattoos": "sabira",
   "fullBody": "yfBody_EF62DressCaliente_SolidYellow",
   "shoes": "yfShoes_CalfSlouch_Black",
-  "hair": "yfHair_LongWavySubtlePart_NeutralBlack",
+  "hair": "yfHair_EF60LongStraightMiddlePart_NeutralBlack",
   "accessories": [],
   "makeup": [
     "yfMakeupEyeColor_DarkBrown",
-    "yfMakeupEyebrows_MedMedFullCurvedArched_DarkBrown",
+    "yfMakeupEyebrows_ArchedMedium_DarkBrown",
     "yfMakeupEyeliner_Thin",
-    "yfMakeupEyeshadow_Basic_BrownDark",
-    "yfMakeupLipstick_LipGloss_Coral"
+    "yfMakeupLipstick_LowSheen_CoralLt"
   ]
 }

@@ -83,9 +83,12 @@ def _sara_nape_stamp() -> np.ndarray:
 
 
 def shape_character_face(geom, style: str):
-    """Apply subtle facial sculpting for 'maghrebi' or 'spanish' presets."""
+    """Apply the sculpt used by the Inyeong preset."""
     from dataclasses import replace
     from extract_sims4_real_sim import recompute_smooth_normals
+
+    if style != 'korean':
+        raise ValueError(f'Sculpture du visage inconnue : {style}')
 
     x, y, z = geom.positions.T
     pos = geom.positions.copy()
@@ -94,52 +97,13 @@ def shape_character_face(geom, style: str):
     def gauss(val, center, width):
         return np.exp(-((val - center) / width) ** 2)
 
-    def smoothstep(val, edge0, edge1):
-        t = np.clip((val - edge0) / (edge1 - edge0), 0.0, 1.0)
-        return t * t * (3.0 - 2.0 * t)
-
-    def falloff(dist, radius):
-        return 1.0 - smoothstep(np.abs(dist), 0.0, radius)
-
-    if style == 'maghrebi':
-        # Sculpted cheekbones, slightly fuller lips, refined nose bridge, almond eyes ("En amande")
-        cheeks = gauss(y, 1.720, 0.018) * gauss(np.abs(x), 0.042, 0.018) * front
-        pos[:, 2] += 0.0035 * cheeks
-        lips = gauss(x, 0.0, 0.024) * gauss(y, 1.674, 0.014) * front
-        pos[:, 1] += 0.22 * (y - 1.674) * lips
-        pos[:, 2] += 0.0025 * lips
-        jaw = gauss(y, 1.652, 0.022) * gauss(np.abs(x), 0.044, 0.018) * front
-        pos[:, 0] -= 0.06 * x * jaw
-
-        # Almond eyes (eyeWidth: +42, eyeOpening: -12, eyeTilt: +18, eyeRoundness: -58)
-        cm = 0.01
-        eye_x = np.abs(x) - 0.036
-        eye_y = y - 1.745116
-        eye_front = smoothstep(z, 0.070985 - cm, 0.070985 + cm)
-        eye_area = falloff(eye_x, 3.35 * cm) * falloff(eye_y, 2.5 * cm) * eye_front
-        pos[:, 0] += np.sign(x) * (0.24 * 0.42 * eye_x * eye_area)
-        pos[:, 1] += (
-            (0.55 * (-0.12) + (-0.58) * (0.42 * falloff(eye_x, 1.9 * cm) - 0.16)) * eye_y
-            + 0.38 * 0.18 * eye_x
-        ) * eye_area
-    elif style == 'spanish':
-        # Defined cheekbones, slightly narrower jawline, fuller lips
-        cheeks = gauss(y, 1.722, 0.017) * gauss(np.abs(x), 0.040, 0.017) * front
-        pos[:, 2] += 0.0030 * cheeks
-        jaw = gauss(y, 1.650, 0.022) * gauss(np.abs(x), 0.042, 0.018) * front
-        pos[:, 0] -= 0.07 * x * jaw
-        lips = gauss(x, 0.0, 0.024) * gauss(y, 1.674, 0.014) * front
-        pos[:, 1] += 0.18 * (y - 1.674) * lips
-        pos[:, 2] += 0.0020 * lips
-    elif style == 'korean':
-        # Slender V-line jawline, delicate cheekbones, soft refined chin (28yo Korean look)
-        jaw = gauss(y, 1.652, 0.024) * gauss(np.abs(x), 0.038, 0.020) * front
-        pos[:, 0] -= 0.12 * x * jaw
-        cheeks = gauss(y, 1.724, 0.016) * gauss(np.abs(x), 0.042, 0.016) * front
-        pos[:, 2] += 0.0022 * cheeks
-        pos[:, 0] -= 0.04 * x * cheeks
-        chin = gauss(y, 1.638, 0.012) * gauss(x, 0.0, 0.018) * front
-        pos[:, 0] -= 0.10 * x * chin
+    jaw = gauss(y, 1.652, 0.024) * gauss(np.abs(x), 0.038, 0.020) * front
+    pos[:, 0] -= 0.12 * x * jaw
+    cheeks = gauss(y, 1.724, 0.016) * gauss(np.abs(x), 0.042, 0.016) * front
+    pos[:, 2] += 0.0022 * cheeks
+    pos[:, 0] -= 0.04 * x * cheeks
+    chin = gauss(y, 1.638, 0.012) * gauss(x, 0.0, 0.018) * front
+    pos[:, 0] -= 0.10 * x * chin
 
     return replace(geom, positions=pos, normals=recompute_smooth_normals(pos, geom.indices, geom.normals))
 
