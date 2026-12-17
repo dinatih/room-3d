@@ -575,11 +575,8 @@ export function Sims4ObjectProp({
         const isPass = Boolean(simClipName && simClipName.includes('_pass'));
         const sbClip = !isPass && soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
         if (sbClip && sbClip.duration > 0) {
-          // Apply 0xef97d496 vertical/local offset without b__R_Prop__'s arbitrary bone roll
-          wrapper.quaternion.identity();
-          if (bones.pelvis) {
-            bones.pelvis.getWorldQuaternion(wrapper.quaternion);
-          }
+          // Apply 0xef97d496 in character Y-up space (bones.root), NOT bones.pelvis which has Sims4's (0.5,0.5,0.5,0.5) bone roll
+          bones.root.getWorldQuaternion(wrapper.quaternion);
           const t = pb?.ready ? previewTime(pb, sbClip.duration) : 0;
           const [bx, by, bz] = sampleSoccerBallPos(sbClip, t);
           ballMesh.position.set(bx, by, bz);
