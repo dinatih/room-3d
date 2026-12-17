@@ -3,25 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 require('../support/load-ts.cjs');
 const THREE = require('three');
-const { bindSimsStairs, getWalkCycleSpeed, SIMS_WALK_STYLES, walkTimeScale } = require('../../src/features/scene/character/walkCadence.ts');
+const { getWalkCycleSpeed, SIMS_WALK_STYLES, walkTimeScale } = require('../../src/features/scene/character/walkCadence.ts');
 
-it('sélectionne la montée ou la descente du seuil et termine à la hauteur du sol', () => {
-  const clip = name => new THREE.AnimationClip(name, 1, [
-    new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1], [0, 1, 0, 0, 1.25, 0.2]),
-  ]);
-  const stairs = bindSimsStairs(new THREE.AnimationMixer(new THREE.Group()), [clip('up'), clip('down')]);
-  assert.equal(stairs.sample(true, 0), undefined);
-  const up = stairs.sample(true, 25);
-  assert.equal(up.getClip().name, 'up');
-  assert.equal(stairs.heightOffset(up), -25);
-  up.time = 0.5;
-  assert.equal(stairs.sample(true, 0), up);
-  assert.equal(stairs.heightOffset(up), -12.5);
-  up.time = 1;
-  assert.equal(stairs.sample(true, 0), undefined);
-  const down = stairs.sample(true, -25);
-  assert.equal(down.getClip().name, 'down');
-  assert.equal(stairs.heightOffset(down), 25);
+it('garde la marche sportive et écarte les marches loufoque et endormie', () => {
   assert(SIMS_WALK_STYLES.includes('walk-cycle-power'));
   assert(!SIMS_WALK_STYLES.some(name => /goofy|sleepy/.test(name)));
 });

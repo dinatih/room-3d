@@ -55,46 +55,6 @@ export function measureWalkCycleSpeed(clip: THREE.AnimationClip, scene: THREE.Ob
 export const SIMS_WALK_STYLE_LABELS = Object.fromEntries(Object.entries(walkStyles)
   .map(([clip, { label }]) => [clip, `Marche — ${label}`]));
 export const SIMS_WALK_STYLES = Object.keys(SIMS_WALK_STYLE_LABELS);
-export const SIMS_STAIR_CLIPS = {
-  a_loco_stairs_startUp_walk_x: 'Marche — Monter le seuil',
-  a_loco_stairs_startDown_walk_x: 'Marche — Descendre du seuil',
-};
-
-export function bindSimsStairs(mixer: THREE.AnimationMixer, clips: THREE.AnimationClip[]) {
-  const [up, down] = clips.map(source => {
-    const clip = source.clone();
-    const root = clip.tracks.find(track => track.name === 'b__ROOT_bind__.position');
-    if (!root || root.times.length < 2) throw new Error(`Trajectoire d’escalier introuvable : ${clip.name}`);
-    const first = root.values.slice(0, 3), last = root.values.slice(-3);
-    const start = root.times[0], end = root.times[root.times.length - 1];
-    // The controller drives travel and the 25 cm rise. Keep only the pose's motion around that trajectory.
-    for (let i = 0; i < root.times.length; i++) {
-      const t = (root.times[i] - start) / (end - start);
-      for (let axis = 0; axis < 3; axis++) {
-        const baseline = axis === 1 ? first[axis] : 0;
-        root.values[i * 3 + axis] += baseline - THREE.MathUtils.lerp(first[axis], last[axis], t);
-      }
-    }
-    const action = mixer.clipAction(clip).setLoop(THREE.LoopOnce, 1);
-    action.clampWhenFinished = true;
-    return action;
-  });
-  let active: THREE.AnimationAction | undefined;
-  let heightDelta = 0;
-  return {
-    sample(moving: boolean, elevationChange: number) {
-      if (!moving) active = undefined;
-      else if (elevationChange) {
-        heightDelta = elevationChange;
-        active = (elevationChange > 0 ? up : down).reset();
-      } else if (active && active.time >= active.getClip().duration) active = undefined;
-      return active;
-    },
-    heightOffset(action: THREE.AnimationAction) {
-      return action === active ? -heightDelta * (1 - action.time / action.getClip().duration) : 0;
-    },
-  };
-}
 
 export function bindSimsWalkStyles(
   mixer: THREE.AnimationMixer, rig: THREE.Object3D, clips: THREE.AnimationClip[], defaultWalk: THREE.AnimationAction,

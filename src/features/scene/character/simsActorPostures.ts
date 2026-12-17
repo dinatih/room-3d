@@ -200,12 +200,11 @@ export function createSimsPostureDriver(params: {
     entry: boolean;
     exit: boolean;
     interactionActive: boolean;
-    elevationOffset?: number;
     inScene: boolean;
     sceneSeated?: boolean;
     seat?: TableSeat;
   }) => {
-    const { body, state, action, entry, exit, interactionActive, inScene, sceneSeated, seat, elevationOffset = 0 } = params;
+    const { body, state, action, entry, exit, interactionActive, inScene, sceneSeated, seat } = params;
     const sofaActive = posture === 'sofa' && (entry || exit || interactionActive);
     const sofaWeight = posture === 'sofa' ? loungeCushionWeight(action, entry, exit, interactionActive) : 0;
     const tableTurn = usingTable ? loungeWeight(action, entry, exit, interactionActive || inScene)
@@ -214,7 +213,7 @@ export function createSimsPostureDriver(params: {
     seatFloorContact = posture !== 'toilet' && (entry || exit || sitting || Boolean(sceneSeated));
     seatedWeight = upright ? loungeWeight(action, entry, exit, sitting || interactionActive || Boolean(sceneSeated)) : 0;
     const uplift = (upright?.rise ?? 0) * seatedWeight;
-    body.position.set(state.x, state.y + elevationOffset + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale), state.z);
+    body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale), state.z);
     const yaw = state.rotY + (sofaActive ? LOUNGE_YAW_OFFSET : 0) + tableTurn;
     body.rotation.set(0, yaw, 0);
     applySeatOffset(rig, state.seatOffset, yaw);
@@ -225,7 +224,7 @@ export function createSimsPostureDriver(params: {
     if (bathing) root.getWorldPosition(bathPosition);
     cameraState.positions[actorId] = {
       x: bathing ? bathPosition.x : state.x + (state.seatOffset?.x ?? 0),
-      y: state.y + elevationOffset,
+      y: state.y,
       z: bathing ? bathPosition.z : state.z + (state.seatOffset?.z ?? 0),
       yaw,
       anim: clip,

@@ -7,7 +7,7 @@ import domesticClips from '@features/sims4-comparison/sims4DomesticClips.json';
 import { SIMS_SEATED_DRINKS } from '@features/scene/character/simsSeatedDrinks';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
 import { INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
-import { SIMS_STAIR_CLIPS, SIMS_WALK_STYLE_LABELS } from '@features/scene/character/walkCadence';
+import { SIMS_WALK_STYLE_LABELS } from '@features/scene/character/walkCadence';
 import { SEATED_HUG_PAIRS, STANDING_HUG_PAIRS } from '@features/sims4-comparison/sims4Hug';
 import { SIMS_EXERCISE_CLIP } from '@features/scene/character/simsCare';
 import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
@@ -172,7 +172,7 @@ const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: strin
     clip: clips[index], label: `${name} — ${phase}`, category: 'seating_sleep', usage: 'Simsa / Foyer · Attente assise',
   }))),
   { clip: domesticClips.sleep.exit, label: 'Lit — Se lever', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
-  ...Object.entries({ ...SIMS_WALK_STYLE_LABELS, ...SIMS_STAIR_CLIPS }).map(([clip, label]) => ({
+  ...Object.entries(SIMS_WALK_STYLE_LABELS).map(([clip, label]) => ({
     clip, label, category: 'base', usage: 'Simsa / Foyer · Marche',
   })),
   ...[SEATED_HUG_PAIRS, STANDING_HUG_PAIRS].flatMap((pool, index) => pool.flatMap((pair, number) =>
