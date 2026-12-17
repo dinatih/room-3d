@@ -24,6 +24,7 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
   const [hideShortPoses, setHideShortPoses] = useState(false);
   const [actorCountFilter, setActorCountFilter] = useState<'all' | number>('all');
   const [page, setPage] = useState(0);
+  const [durationOrder, setDurationOrder] = useState(0);
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
   const search = query.trim().toLowerCase();
@@ -40,6 +41,9 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
       (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
     );
   });
+  if (durationOrder !== 0) {
+    matching.sort((a, b) => durationOrder * (a.x.duration - b.x.duration));
+  }
   const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageItems = matching.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
@@ -125,6 +129,19 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
         <span className="form-label small mb-0 fw-semibold">
           Animation <span className="fw-normal text-secondary">({matching.length})</span>
         </span>
+        <select
+          className="form-select form-select-sm w-auto"
+          aria-label="Tri des animations"
+          value={durationOrder}
+          onChange={event => {
+            setDurationOrder(Number(event.target.value));
+            setPage(0);
+          }}
+        >
+          <option value={0}>Ordre du catalogue</option>
+          <option value={1}>Durée croissante</option>
+          <option value={-1}>Durée décroissante</option>
+        </select>
         <div className="btn-group btn-group-sm">
           <button
             type="button"
