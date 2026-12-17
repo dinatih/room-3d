@@ -1299,11 +1299,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               {imported.error && <span role="alert">{imported.error}</span>}
-              {importedScene && <div className="small">
-                {importedScene.actors.map(actor => <div key={actor.id}>Acteur {actor.id} · {actor.clip}</div>)}
-                {[ `${importedScene.duration.toFixed(2)} s`, importedScene.locations.join(', ') ].filter(Boolean).join(' · ')}
-                {(importedScene.objectClip || importedScene.props.length > 0) && ' · Pistes d’objet et accessoires à résoudre'}
-              </div>}
               {duoPage ? (
                 catalogState.error || catalogState.loading
                   ? <span role="status">{catalogState.error ?? 'Chargement des boucles…'}</span>
