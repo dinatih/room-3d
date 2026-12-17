@@ -575,8 +575,7 @@ export function Sims4ObjectProp({
         const isPass = Boolean(simClipName && simClipName.includes('_pass'));
         const sbClip = !isPass && soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
         if (sbClip && sbClip.duration > 0) {
-          // Apply 0xef97d496 in character Y-up space (bones.root), NOT bones.pelvis which has Sims4's (0.5,0.5,0.5,0.5) bone roll
-          bones.root.getWorldQuaternion(wrapper.quaternion);
+          // Keep b__R_Prop__'s world quaternion (~-90° Y yaw) so local bx/bz align with character forward.
           const t = pb?.ready ? previewTime(pb, sbClip.duration) : 0;
           const [bx, by, bz] = sampleSoccerBallPos(sbClip, t);
           ballMesh.position.set(bx, by, bz);
