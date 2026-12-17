@@ -48,7 +48,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   clayblob: 'attached',
   broom: 'attached',
   scythe: 'attached',
-  soccerball: 'follow_root',
+  soccerball: 'attached',
 };
 
 function createFallbackSoccerBallGroup(): THREE.Group {
@@ -553,29 +553,12 @@ export function Sims4ObjectProp({
 
       wrapper.position.set(_pPelvis.x, 0, _pPelvis.z);
       wrapper.rotation.set(0, Math.atan2(_torsoFwd.x, _torsoFwd.z), 0);
-      if (objectKey === 'soccerball' && group.name === 'fallback_soccerball' && group.children[0]) {
-        const ballMesh = group.children[0];
-        const sbClip = soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
-        if (sbClip && sbClip.duration > 0) {
-          const t = pb?.ready ? previewTime(pb, sbClip.duration) : 0;
-          const [bx, by, bz] = sampleSoccerBallPos(sbClip, t);
-          const pelvisY = _pPelvis.y / scale;
-          const worldY = Math.max(0.11, sbClip.pelvisRelative ? pelvisY + by : by);
-          ballMesh.position.set(bx, worldY, -bz);
-          ballMesh.rotation.set(t * 4.5, t * 2.0, 0);
-        } else {
-          const t = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
-          const bounce = pb?.playing ? Math.abs(Math.sin(t * Math.PI * 2.4)) * 0.32 : 0;
-          ballMesh.position.set(0, 0.11 + bounce, 0.36);
-          ballMesh.rotation.set(t * 4.5, 0, 0);
-        }
-      }
       return;
     }
 
     const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
     const attachment = propAttachmentRef.current;
-    const targetName = resolveTargetAttachBone(objectKey, attachment, curTime);
+    const targetName = objectKey === 'soccerball' ? 'b__R_Prop__' : resolveTargetAttachBone(objectKey, attachment, curTime);
     const nativeBone = targetName === 'b__R_Stigmata'
       ? bones.rStigmata
       : targetName === 'b__L_Stigmata'
@@ -587,6 +570,18 @@ export function Sims4ObjectProp({
     if (nativeBone) {
       nativeBone.getWorldPosition(wrapper.position);
       nativeBone.getWorldQuaternion(wrapper.quaternion);
+      if (objectKey === 'soccerball' && group.name === 'fallback_soccerball' && group.children[0]) {
+        const ballMesh = group.children[0];
+        const sbClip = soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
+        if (sbClip && sbClip.duration > 0) {
+          const t = pb?.ready ? previewTime(pb, sbClip.duration) : 0;
+          const [bx, by, bz] = sampleSoccerBallPos(sbClip, t);
+          ballMesh.position.set(bx, by, bz);
+          ballMesh.rotation.set(t * 4.5, t * 2.0, 0);
+        } else {
+          ballMesh.position.set(0, 0, 0);
+        }
+      }
       return;
     }
 
