@@ -30,7 +30,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, fnv32, parse_clip, parse_rig
+from sims4_formats import COMP_NONE, COMP_ZLIB, Sims4Clip, Sims4Rig, discover_sims4_dir, fnv32, parse_clip, parse_rig, stitch_locomotion_pair
 from extract_sims4_real_sim import export_custom_outfit_glb
 from build_sims4_lara import export_lara_sim, read_accessories
 from sims4_styles import StyleCatalog
@@ -744,14 +744,19 @@ def main() -> int:
                     )
             else:
                 clip_name = req["clip"]
-                if re.fullmatch(r"ww-[a-f0-9]{24}", clip_name):
-                    root = Path(__file__).resolve().parents[2]
-                    raw_path = root / "sources_backup/wickedwhims/clips" / f"{clip_name}.clip"
-                    raw_clip = raw_path.read_bytes()
-                else:
-                    raw_clip = read_sim_clip(clip_name)
                 comparison = req.get("comparison", False)
-                clip_obj = parse_clip(raw_clip, include_ik=(mode == "placement"), include_events=comparison or mode == "placement")
+                if clip_name.startswith("walk-cycle-") and mode == "aurig":
+                    source = SCRIPT_DIR.parents[1] / "src/features/sims4-comparison/sims4WalkStyles.json"
+                    left, right = json.loads(source.read_text())[clip_name]["steps"]
+                    clip_obj = stitch_locomotion_pair(parse_clip(read_sim_clip(left)), parse_clip(read_sim_clip(right)), clip_name)
+                else:
+                    if re.fullmatch(r"ww-[a-f0-9]{24}", clip_name):
+                        root = Path(__file__).resolve().parents[2]
+                        raw_path = root / "sources_backup/wickedwhims/clips" / f"{clip_name}.clip"
+                        raw_clip = raw_path.read_bytes()
+                    else:
+                        raw_clip = read_sim_clip(clip_name)
+                    clip_obj = parse_clip(raw_clip, include_ik=(mode == "placement"), include_events=comparison or mode == "placement")
                 target_rig = dog_rigs["alRig"] if mode == "alrig" else rig
                 if comparison:
                     keep_initial_reference_frame(clip_obj, target_rig)

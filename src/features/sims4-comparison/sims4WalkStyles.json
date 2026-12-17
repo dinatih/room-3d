@@ -1,0 +1,71 @@
+{
+  "a_CAS_loco_walk_confident_medium_x": {
+    "label": "Assurée"
+  },
+  "a_CAS_loco_walk_energetic_medium_x": {
+    "label": "Énergique"
+  },
+  "a_CAS_loco_walk_feminine_medium_x": {
+    "label": "Féminine"
+  },
+  "a_CAS_loco_walk_masculine_medium_x": {
+    "label": "Masculine"
+  },
+  "a_CAS_loco_walk_perky_medium_x": {
+    "label": "Enjouée"
+  },
+  "a_CAS_loco_walk_snooty_medium_x": {
+    "label": "Hautaine"
+  },
+  "a_CAS_loco_walk_swagger_medium_x": {
+    "label": "Frimeuse"
+  },
+  "a_CAS_loco_female_walk_x": {
+    "label": "Féminine classique"
+  },
+  "a_loco_default_walk_fullCycle_short_x": {
+    "label": "Pas courts"
+  },
+  "walk-cycle-pee": {
+    "label": "Pressée",
+    "steps": [
+      "a_loco_pee_walk_LFoot_medium_x",
+      "a_loco_pee_walk_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-power": {
+    "label": "Marche sportive",
+    "steps": [
+      "a_loco_walk_powerWalk_cycle01_LFoot_medium_x",
+      "a_loco_walk_powerWalk_cycle01_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-sad": {
+    "label": "Mélancolique",
+    "steps": [
+      "a_loco_walk_sad_LFoot_medium_x",
+      "a_loco_walk_sad_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-march": {
+    "label": "Cadencée",
+    "steps": [
+      "a_loco_walk_march_Lfoot_medium_x",
+      "a_loco_walk_march_Rfoot_medium_x"
+    ]
+  },
+  "walk-cycle-focused": {
+    "label": "Concentrée",
+    "steps": [
+      "a_loco_walk_focused_LFoot_medium_x",
+      "a_loco_walk_focused_RFoot_medium_x"
+    ]
+  },
+  "walk-cycle-celebrity": {
+    "label": "Démarche de vedette",
+    "steps": [
+      "a_loco_walk_celebrity_female_LFoot_medium_x",
+      "a_loco_walk_celebrity_female_RFoot_medium_x"
+    ]
+  }
+}

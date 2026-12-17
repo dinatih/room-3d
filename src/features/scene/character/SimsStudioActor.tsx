@@ -22,12 +22,13 @@ import { createAgentController, resetAgentDeployment } from '../ai/agentControll
 import type { AgentInstruction } from '../ai/aiTypes';
 import { SpatialZoneManager } from '../ai/SpatialZone';
 import { NavigationEnabledContext, useNavigationEnabled } from '../ai/navigation/NavigationContext';
+import { getWalkableGroundY } from '../ai/navigation/groundElevation';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navigation/obstacles';
 import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
-import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLES } from './walkCadence';
+import { bindSimsStairs, bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_STAIR_CLIPS, SIMS_WALK_STYLES } from './walkCadence';
 import { createInteractionPlayback, INTERACTION_CLIPS, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
 import { SimsInteractionProps } from './SimsInteractionProps';
 import { GroundPoint } from './GroundPoint';
@@ -115,6 +116,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
   const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
+  const stairAssets = useGLTF(Object.keys(SIMS_STAIR_CLIPS).map(getSims4CacheAurigUrl));
   const walkAssets = useGLTF(SIMS_WALK_STYLES.map(getSims4CacheAurigUrl));
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
   const hugJson = useLoader(FileLoader, SIMS4_HUG_MANIFEST);
@@ -197,6 +199,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
     const walkingStyle = bindSimsWalkStyles(mixer, supportRig, walkAssets.flatMap(asset => asset.animations), walk);
+    const stairs = bindSimsStairs(mixer, stairAssets.flatMap(asset => asset.animations));
     let lastWalk = walk;
     const sharedActions = new Map([...hugAssets, ...exerciseAssets].map(({ animations: [clip] }) => [clip.name, mixer.clipAction(clip)]));
     const idle = mixer.clipAction(idleClip).play();
@@ -603,15 +606,16 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         state.animation, state.animation === WALK && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip,
       );
       const stride = walkingStyle(controller.currentInstruction, state.animation === WALK ? distance : 0, delta);
-      if (action === walk) action = stride;
+      const stair = stairs.sample(action === walk, getWalkableGroundY(state.x, state.z) - getWalkableGroundY(x, z));
+      if (action === walk) action = stair ?? stride;
       if (active !== action) {
-        active = transitionPostureAction(active, action, 0.15, postureActions, idle, action === stride ? stride : lastWalk);
+        active = transitionPostureAction(active, action, 0.15, postureActions, idle, action === (stair ?? stride) ? action : lastWalk);
         activeCycle = state.animationCycle ?? 0;
       } else if (activeCycle !== (state.animationCycle ?? 0)) {
         action.reset().play();
         activeCycle = state.animationCycle ?? 0;
       }
-      lastWalk = stride;
+      lastWalk = stair ?? stride;
       const syncTime = seatedHug ? embrace!.time : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time;
       action.paused = syncTime != null || Boolean(state.animationPaused);
       if (syncTime != null) action.time = sceneFrame && !seatedHug
@@ -637,7 +641,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         satisfyNeeds(needs, clip, id);
       }
       const { sitting } = postures.applyTransform({
-        body, state, action, entry, exit,
+        body, state, action, entry, exit, elevationOffset: stairs.heightOffset(action),
         interactionActive: Boolean(frame),
         inScene: Boolean(sceneFrame),
         sceneSeated: sceneFrame?.seated,
@@ -718,7 +722,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, walkAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, seatedHugAssets, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, actorHeight, nativeGlbPath, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
+  }, [animations, chairAssets, walkAssets, stairAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, hugAssets, seatedHugAssets, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, actorHeight, nativeGlbPath, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
 
   useFrame((_, delta) => { if (!checkpoint.restoring) tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta)); }, -1);
   return <>
