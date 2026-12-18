@@ -2,26 +2,70 @@
 import json
 import math
 
+from export_sims4_mixamo_clips import compute_s4_fk, qrot, vadd, vsub
 from import_dance import add_asm_duo_pack, add_solo_pack, clip_ticks
-from import_romance import CACHE, LOVESEAT_HALF_SPAN_M, RAW_CLIPS, ROOT, actor, scan
-from sims4_formats import discover_sims4_dir
-from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup
+from import_romance import (
+    CACHE, RAW_CLIPS, ROOT, ROOT_BIND_HASH, SIMS4, actor, controllers, scan, single_pair, variants, yaw_from_quat,
+)
+from sims4_formats import discover_sims4_dir, parse_clip, parse_rig
+from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup, read_blob
 
 SOURCES = ROOT / "sources_backup/activities"
 EXTRA_SOURCES = ROOT / "sources_backup/extra_mods"
 
 
-def add_consecutive_duo_pack(scenes, filename, title, style, *, seated_side_by_side=False):
-    clips, _ = scan(filename, SOURCES)
-    if seated_side_by_side:
-        # The partner leans toward negative X in the authored clips.
-        half_span_cm = LOVESEAT_HALF_SPAN_M * 100
-        lead_position, lead_yaw = [-half_span_cm, 0.0, 0.0], 0.0
-        partner_position = [half_span_cm, 0.0, 0.0]
+def get_intimate_seating_frames(graph, clips, game, game_handles):
+    """Register the mod's seated entry pose to the native posture on actual sofa anchors."""
+    catalog = json.loads((SIMS4 / "catalog.json").read_text())
+    base_clips = {row[0]: row for row in catalog["clips"]}
+    sofa = json.loads((SIMS4 / "objects_index.json").read_text())["categories"]["sofa"]["rig"]
+    rig = parse_rig(read_blob(game_handles, game, (sofa["pkg"], sofa["offset"], sofa["fileSize"], sofa["compression"])))
+    positions, rotations = compute_s4_fk(rig, {}, {})
+    seats = sorted(
+        (b.index for b in rig.bones if b.name.startswith("_IKtarget_butt_")
+         and b.name.removeprefix("_IKtarget_butt_").isdigit()),
+        key=lambda index: positions[index][0],
+    )
+    left, right = min(zip(seats, seats[1:]), key=lambda pair: abs(positions[pair[0]][0] + positions[pair[1]][0]))
+
+    def posture_pair(state_name, known):
+        branches = graph.findall(f"./State[@name='{state_name}']/PostureSelector/Choice[@value='sitIntimate--FullBody']")
+        pair = single_pair(
+            controllers(node, known)
+            for branch in branches
+            for node in [branch, *branch.findall("./ParameterSelector/Choice[@value='false']")]
+        )
+        if pair is None:
+            raise ValueError(f"{graph.attrib['name']}: no unique sitIntimate pair in {state_name}")
+        return pair
+
+    reference = posture_pair("Fail", base_clips)
+    entry = posture_pair("GetIn", clips)
+    frames = []
+    for seat, native_name, entry_name in zip((left, right), reference, entry, strict=True):
+        row = base_clips[native_name]
+        native = parse_clip(read_blob(game_handles, game, (catalog["packages"][row[5]], *row[6:9])), include_ik=True)
+        entry_clip = parse_clip(clips[entry_name])
+        target, = (ik for ik in native.ik_assignments if ik.chain == 4 and ik.bone == "_IKtarget_butt_"
+                   and ik.positions and ik.weights and ik.weights[0][1] == 1)
+        # Use the same actor frame through entry and the loops. Their pelvis motion stays in the clips.
+        seat_rot = rotations[seat]
+        root_delta = vsub(target.positions[0][1], entry_clip.tracks[ROOT_BIND_HASH].positions[0][1])
+        origin = vadd(positions[seat], qrot(seat_rot, root_delta))
+        frames.append(([round(100 * component, 2) for component in origin], yaw_from_quat(seat_rot)))
+    return frames
+
+
+def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles):
+    clips, graphs = scan(filename, SOURCES)
+    if graphs:
+        graph, = graphs
+        if graph.find(".//Support[@name='sitIntimate']") is None:
+            raise ValueError(f"{filename}: unsupported pose pack ASM")
+        frames = get_intimate_seating_frames(graph, clips, game, game_handles)
         locations = [style, "sofa"]
+        bound_pairs = {pair for state in graph.findall("State") for pair in variants(state, clips)}
     else:
-        lead_position, lead_yaw = [0.0, 0.0, 45.0], math.pi
-        partner_position = [0.0, 0.0, -45.0]
         locations = [style]
     ordered = sorted(
         (n for n in clips if clip_ticks(clips[n]) > 2 and not n.startswith("c_") and not n.startswith("c2")),
@@ -32,8 +76,16 @@ def add_consecutive_duo_pack(scenes, filename, title, style, *, seated_side_by_s
         pair_num = idx // 2 + 1
         slug = filename.lower().replace(" ", "-").replace("[", "").replace("]", "")[:18]
         scene_id = f"act-{slug}-{pair_num}"
-        tx = actor(nx, clips[nx], scene_id, 0, lead_position, lead_yaw)
-        ty = actor(ny, clips[ny], scene_id, 1, partner_position)
+        if not graphs:
+            # Pose Player starts both actors in one frame. Their spacing and facing are in the CLIPs.
+            frames = []
+            for name in (nx, ny):
+                clip = parse_clip(clips[name], include_events=True)
+                if clip.reference_namespace:
+                    raise ValueError(f"{name}: pose requires a reference frame")
+                frames.append(([100 * value for value in clip.initial_position], yaw_from_quat(clip.initial_rotation)))
+        tx = actor(nx, clips[nx], scene_id, 0, *frames[0])
+        ty = actor(ny, clips[ny], scene_id, 1, *frames[1])
         scenes.append(dict(
             id=scene_id,
             label=f"{title} {pair_num}",
@@ -41,6 +93,7 @@ def add_consecutive_duo_pack(scenes, filename, title, style, *, seated_side_by_s
             duration=max(tx["duration"], ty["duration"]),
             actors=[tx, ty],
             locations=locations,
+            placementEstimated=bool(graphs) and (nx, ny) not in bound_pairs,
             objectClip=None,
             props=[],
         ))
@@ -65,10 +118,12 @@ def main():
     for filename, title, style, prefix_filter in solo_packs:
         add_solo_pack(scenes, filename, title, style, prefix_filter=prefix_filter, sources_dir=SOURCES)
 
-    add_consecutive_duo_pack(scenes, "Mercuryfoam_LieOnLap_v2", "Mercuryfoam · Allongé sur les genoux", "Affection",
-                             seated_side_by_side=True)
-    add_consecutive_duo_pack(scenes, "[Utopya] More Kiss Animation Pack", "Utopya · More Kiss", "Affection / Bisous")
-    add_consecutive_duo_pack(scenes, "[Utopya]Romantic Kiss_Animation", "Utopya · Romantic Kiss", "Affection / Bisous")
+    for filename, title, style in (
+        ("Mercuryfoam_LieOnLap_v2", "Mercuryfoam · Allongé sur les genoux", "Affection"),
+        ("[Utopya] More Kiss Animation Pack", "Utopya · More Kiss", "Affection / Bisous"),
+        ("[Utopya]Romantic Kiss_Animation", "Utopya · Romantic Kiss", "Affection / Bisous"),
+    ):
+        add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles)
 
     for pkg, creator, default_style in (
         ("Mercuryfoam_RomanticSurpriseProposalMod_(Beta)", "Mercuryfoam", "Romance / Demande"),

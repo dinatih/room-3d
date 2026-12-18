@@ -169,15 +169,19 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                 if clip_ticks(rx) <= 2 and clip_ticks(ry) <= 2:
                     continue
                 used.add(pair)
+                placement_estimated = False
                 if "mfclassic" in nx.lower() or "202112121515494352" in nx:
                     pose_by_role = mf_classic_pose
+                    placement_estimated = True
                 else:
                     pose_by_role = (
                         pair_resolved.get(pair)
                         or state_resolved.get((asm_iid, sn))
                         or unique_asm_pose
-                        or default_jig_pose
                     )
+                    if pose_by_role is None:
+                        pose_by_role = default_jig_pose
+                        placement_estimated = True
                 pose = center_pose_pair(pose_by_role)
                 # If the partner turn is already baked into the CLIP root, applying the jig's pi yaw
                 # double-rotates the pair apart; detect via end-frame pelvis distance.
@@ -191,6 +195,7 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                     d_zero = math.hypot(*[a - b for a, b in zip(world_xz(pos_x, 0.0, px_end), world_xz(pos_y, 0.0, py_end))])
                     if d_jig > 150.0 and d_zero < d_jig * 0.5:
                         pose = {"x": (pos_x, 0.0), "y": (pos_y, 0.0)}
+                        placement_estimated = True
                 lower = (sn + " " + nx).lower()
                 if "bachata" in lower:
                     style = "Bachata"
@@ -210,6 +215,7 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                     duration=max(tx["duration"], ty["duration"]),
                     actors=[tx, ty],
                     locations=[style],
+                    placementEstimated=placement_estimated,
                     objectClip=None,
                     props=[],
                 ))

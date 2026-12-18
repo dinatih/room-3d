@@ -19,6 +19,7 @@ export interface LocalDuoScene {
   duration: number;
   actors: SceneActor[];
   locations: string[];
+  placementEstimated?: boolean;
   objectClip: string | null;
   props: Record<string, string>[];
 }

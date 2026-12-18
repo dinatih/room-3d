@@ -2041,6 +2041,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   {importedScene ? `${simsPartners.length + 1} personnages` : `Multi · ↔ ${partnerSimsAnim}`}
                 </span>
               )}
+              {simsPartners.length > 0 && importedScene?.placementEstimated && (
+                <span className="badge text-bg-warning text-wrap" title="Le placement issu du jeu n’a pas pu être reproduit pour cette scène.">
+                  Placement estimé
+                </span>
+              )}
               <span className="badge text-bg-success font-monospace text-wrap">
                 Sims 4 : {restHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
               </span>
