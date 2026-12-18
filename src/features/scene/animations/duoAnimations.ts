@@ -11,6 +11,9 @@ export interface DuoAnimationDef {
   offsetB?: [number, number, number];
   duration: number;
   tags?: string[];
+  spontaneousHug?:
+    | { posture: 'seated'; start?: number; positiveAffinity?: true }
+    | { posture: 'standing'; frames?: [number, number]; positiveAffinity?: true };
 }
 
 const MILEY_DURATIONS = new Map(MILEY_HUG_DEFINITIONS.map(d => [d.id, d.duration]));
@@ -33,6 +36,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     animA: 'miley-armature-cuddle-kiss-m',
     animB: 'miley-armature-cuddle-kiss-f',
     offsetB: [0, 0, -16],
+    spontaneousHug: { posture: 'seated', start: 13.25, positiveAffinity: true },
     tags: ['social', 'romance', 'sitting', 'couple'],
   },
   {
@@ -43,6 +47,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     animA: 'miley-armature-sit-cuddle-hug-m',
     animB: 'miley-armature-sit-cuddle-hug-f',
     offsetB: [0, 0, 20],
+    spontaneousHug: { posture: 'seated' },
     tags: ['social', 'hug', 'sitting', 'couple'],
   },
   {
@@ -83,6 +88,7 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     animA: 'miley-armature-eye-to-eye-hug-kiss-f',
     animB: 'miley-armature-eye-to-eye-hug-kiss-m',
     offsetB: [0, 0, 7],
+    spontaneousHug: { posture: 'standing', positiveAffinity: true },
     tags: ['social', 'romance', 'hug', 'couple'],
   },
   {
@@ -126,6 +132,8 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
     animB: 'miley-armature-date-bearhug-f',
     // Both clips travel towards the embrace before walking off together.
     offsetB: [-4, 0, 604],
+    // At 30 Hz these frames cover the final approach and embrace before the walk away.
+    spontaneousHug: { posture: 'standing', frames: [80, 115] },
     tags: ['social', 'hug', 'couple'],
   },
   { id: 'b1', isCombat: true, label: 'B1', icon: '💥', animA: 'miley-armature-b1-fall-kicked-knockout', animB: 'miley-armature-b1-attack-back-somersault-flip', tags: ['combat', 'miley'] },

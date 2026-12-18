@@ -54,11 +54,11 @@ export function reserveAgentDestination(id: string, target: Point | null): void 
 }
 
 /** Stopping places use the same actor footprint as movement and detours. */
-export function isAgentDestinationFree(id: string, target: Point): boolean {
+export function isAgentDestinationFree(id: string, target: Point, partner?: string): boolean {
   if (!useSceneStore.getState().layers.npcCollisions) return true;
   const profile = getAgentProfile(id);
   for (const otherId in cameraState.positions) {
-    if (otherId === id || !hasAgentProfile(otherId)) continue;
+    if (otherId === id || otherId === partner || !hasAgentProfile(otherId)) continue;
     const other = cameraState.positions[otherId];
     const body = getAgentProfile(otherId);
     const separation = actorClearance(profile, body);

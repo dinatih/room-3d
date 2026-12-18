@@ -1193,6 +1193,11 @@ export function createAgentController(
       if (agentStatus === 'BLOCKED' || navigationStop && !navigationStop.pending) return 'blocked';
       return agentStatus === 'INTERACTING' && dynamicNavQueue[dynamicNavIndex]?.type === 'WAIT' ? 'arrived' : 'approaching';
     },
+    positionPassingHug(position: { x: number; z: number }) {
+      state.x = position.x;
+      state.z = position.z;
+      state.y = getWalkableGroundY(position.x, position.z);
+    },
     resumeAfterHug() {
       if (!hugApproach || dynamicNavQueue !== hugApproach.steps) return;
       hugApproach.restoreTarget();

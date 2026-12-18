@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { hugPartnerTransform, SEATED_HUG_PAIRS, type Sims4Hug } from '../../sims4-comparison/sims4Hug';
+import type { SeatedHugClip, SpontaneousHugClips, StandingHugClip } from './simsHugClips';
 import { isAgentDestinationFree } from '../ai/agent/agentAvoidance';
 import type { createAgentController } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
@@ -19,10 +19,10 @@ type Walk = NonNullable<Agent['crossingWalk']>;
 type Pair = [StudioSimId, StudioSimId];
 type Seat = { step: AgentInstruction; seconds: number };
 type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
-type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number };
-export type SeatedHug = { kind: 'seated'; pair: Pair; time: number; mutual: boolean; clips: string[] };
+type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
+  placements: NonNullable<ReturnType<typeof standingPositions>> };
+export type SeatedHug = { kind: 'seated'; pair: Pair; time: number; mutual: boolean; clips: readonly string[]; start: number };
 type Hug = Standing | SeatedHug;
-type FriendlyClips = { hug: Sims4Hug; duration: number };
 const COOLDOWN_MS = 60_000;
 const ENCOUNTER_DISTANCE = HUMAN_BODY_RADIUS * 4;
 const SEATED_SECONDS = careDuration('comfortHug');
@@ -45,34 +45,42 @@ function encounterPoint(first: Walk, second: Walk): Point | undefined {
     z: (first.from.z + second.from.z + (az + bz) * time) / 2 };
 }
 
-function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: Sims4Hug) {
+function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: StandingHugClip) {
   const [first, second] = walks;
   const graphs = pair.map(id => getNavigationGraph(getAgentProfile(id)));
-  const relative = hugPartnerTransform(hug);
   const approach = Math.atan2(second.from.x - first.from.x, second.from.z - first.from.z);
+  const bearing = Math.atan2(hug.offset.x, hug.offset.z);
   const spacing = HUMAN_BODY_RADIUS * 2;
   const centers = [center, ...[1, -1].map(side => ({
     x: center.x + side * spacing * Math.cos(approach),
     z: center.z - side * spacing * Math.sin(approach),
   }))];
   for (const point of centers) for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
-    const yaw = approach + turn;
-    const offset = relative.offset.clone().applyAxisAngle(UP, yaw);
+    const yaw = approach + turn - bearing;
+    const offset = hug.offset.clone().applyAxisAngle(UP, yaw);
     const x = point.x - offset.x / 2, z = point.z - offset.z / 2;
     const spots = [{ x, z }, { x: x + offset.x, z: z + offset.z }];
     const [a, b] = spots;
     const heights = spots.map(spot => getWalkableGroundY(spot.x, spot.z));
     if (Math.abs(heights[0] - heights[1]) > BOOLEAN_PRECISION) continue;
-    if (spots.every((spot, index) => {
+    const placements = spots.map((spot, index) => {
+      const direction = index ? yaw + hug.yaw : yaw;
+      const motion = hug.motion?.[index];
+      const cos = Math.cos(direction), sin = Math.sin(direction);
+      const world = ({ x, z }: Point) => ({ x: spot.x + x * cos + z * sin, z: spot.z - x * sin + z * cos });
+      return { target: [spot.x, heights[index] + (index ? offset.y : 0), spot.z] as [number, number, number],
+        yaw: direction, clip: hug.clips[index], path: motion?.path.map(world),
+        positionAt: motion && ((time: number) => world(motion.at(time))) };
+    });
+    if (placements.every(({ path }, index) => {
+      const spot = spots[index];
       const { from, destination } = walks[index], graph = graphs[index];
       return segmentFree(a, b, graph.obstacles) && segmentFree(from, spot, graph.obstacles) && isAgentDestinationFree(pair[index], spot)
-        && graph.canReach(from, spot) && graph.canReach(spot, destination);
-    })) {
-      return [
-        { target: [a.x, heights[0], a.z] as [number, number, number], yaw, clip: hug.x.clip },
-        { target: [b.x, heights[1] + offset.y, b.z] as [number, number, number], yaw: yaw + relative.yaw, clip: hug.y.clip },
-      ];
-    }
+        && graph.canReach(from, spot) && graph.canReach(path?.[path.length - 1] ?? spot, destination)
+        && (!path || path.every((point, i) =>
+          Math.abs(getWalkableGroundY(point.x, point.z) - heights[index]) <= BOOLEAN_PRECISION
+          && (i === 0 || segmentFree(path[i - 1], point, graph.obstacles))));
+    })) return placements;
   }
 }
 
@@ -83,8 +91,8 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
   const cooldown = new Map<string, number>();
   let active: Hug | undefined;
   let mutualNext = false;
-  let previousSeated: string[] | undefined;
-  let previousHug: Sims4Hug | undefined;
+  let previousSeated: SeatedHugClip | undefined;
+  let previousHug: StandingHugClip | undefined;
   const finish = (completed: boolean) => {
     if (!active) return;
     if (active.kind === 'standing') for (const id of active.pair) actors.get(id)?.agent.resumeAfterHug();
@@ -107,7 +115,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
         return { time: active.time, seated: false };
       }
     },
-    tick(delta: number, paused: boolean, stabilizing: boolean, clips?: FriendlyClips & { variants?: FriendlyClips[] }) {
+    tick(delta: number, paused: boolean, stabilizing: boolean, clips?: SpontaneousHugClips) {
       const seat = (id: StudioSimId) => actors.get(id)?.seat();
       const stillSeated = ([a, b]: Pair) => {
         const first = seat(a), second = seat(b);
@@ -126,7 +134,13 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
           if (!clips || progress.some(status => !status || status === 'blocked')) finish(false);
           else if (!paused && progress.every(status => status === 'arrived')) {
             current.time = current.time === null ? 0 : current.time + delta;
-            if (current.time >= current.duration) finish(true);
+            const time = Math.min(current.time, current.duration);
+            const positions = current.placements.map(place => place.positionAt?.(time));
+            if (positions.some((point, i) => point && !isAgentDestinationFree(pair[i], point, pair[1 - i]))) finish(false);
+            else {
+              positions.forEach((point, i) => { if (point) actors.get(pair[i])!.agent.positionPassingHug(point); });
+              if (current.time >= current.duration) finish(true);
+            }
           }
         }
       }
@@ -151,7 +165,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
           || pair.some(id => !actors.get(id)!.available(seated))) continue;
         const relation = relationship(snapshot, a, b);
         if (relation.disagreement || relation.affinity < 0) continue;
-        if (seated && Math.min(left!.seconds, right!.seconds) >= SEATED_SECONDS) {
+        if (seated && clips?.seated.length && Math.min(left!.seconds, right!.seconds) >= SEATED_SECONDS) {
           candidates.push({ pair, key, affinity: relation.affinity, seated });
         } else if (near && clips) {
           const center = encounterPoint(first, second);
@@ -162,15 +176,15 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
       for (const candidate of candidates.sort((a, b) => b.affinity - a.affinity)) {
         const { pair, key, affinity, seated } = candidate;
         let placement: ReturnType<typeof standingPositions>;
-        let selectedClip: FriendlyClips | undefined;
+        let selectedClip: StandingHugClip | undefined;
         if (!seated) {
           try {
-            const options = [clips!, ...(clips!.variants ?? [])];
-            const other = options.filter(option => option.hug !== previousHug);
+            const options = clips!.standing.filter(option => affinity > 0 || !option.positiveAffinity);
+            const other = options.filter(option => option !== previousHug);
             const choices = other.length ? other : options;
             const start = choices.length === 1 ? 0 : Math.floor(Math.random() * choices.length);
             for (const option of [...choices.slice(start), ...choices.slice(0, start), ...options.filter(item => !choices.includes(item))]) {
-              placement = standingPositions(pair, candidate.walks!, candidate.center!, option.hug);
+              placement = standingPositions(pair, candidate.walks!, candidate.center!, option);
               if (placement) { selectedClip = option; break; }
             }
           }
@@ -183,13 +197,22 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
         seen.set(key, seated ? 'seated' : 'standing');
         if (Math.random() >= (affinity > 0 ? 0.5 : 0.1)) continue;
         if (seated) {
-          const poses = SEATED_HUG_PAIRS.filter(clips => clips !== previousSeated);
+          const eligible = clips!.seated.filter(clip => affinity > 0 || !clip.positiveAffinity);
+          const alternatives = eligible.filter(clip => clip !== previousSeated);
+          const poses = alternatives.length ? alternatives : eligible;
+          if (!poses.length) continue;
           previousSeated = poses[Math.floor(Math.random() * poses.length)];
-          active = { kind: 'seated', pair, time: 0, mutual: mutualNext, clips: previousSeated };
+          const [first, second] = pair.map(id => actors.get(id)!.agent.state);
+          const dx = second.x + (second.seatOffset?.x ?? 0) - first.x - (first.seatOffset?.x ?? 0);
+          const dz = second.z + (second.seatOffset?.z ?? 0) - first.z - (first.seatOffset?.z ?? 0);
+          const left = dx * Math.cos(first.rotY) - dz * Math.sin(first.rotY);
+          const roles: Pair = previousSeated.partnerOnLeft && left < 0 ? [pair[1], pair[0]] : pair;
+          active = { kind: 'seated', pair: roles, time: 0, mutual: mutualNext,
+            clips: previousSeated.clips, start: previousSeated.start ?? 0 };
           mutualNext = !mutualNext;
         } else {
-          previousHug = selectedClip!.hug;
-          active = { kind: 'standing', pair, time: null, duration: selectedClip!.duration };
+          previousHug = selectedClip!;
+          active = { kind: 'standing', pair, time: null, duration: selectedClip!.duration, placements: placement! };
           pair.forEach((id, index) => {
             const { target, yaw, clip } = placement![index];
             actors.get(id)!.agent.startPassingHug(target, yaw, clip);
