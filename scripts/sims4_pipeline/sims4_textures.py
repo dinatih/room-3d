@@ -223,7 +223,7 @@ def composite_rgba(base: np.ndarray, overlay: np.ndarray) -> np.ndarray:
 
 # Base-game warm TONE 0x2F6A, plus male young-adult neutral and muscular overlays.
 WARM_SKIN = 0x9DAE380C85D28E27
-WARM_SKIN_SWATCH = np.array([154, 108, 90], dtype=np.float32) / 255
+WARM_SKIN_SWATCH = np.array([132, 90, 72], dtype=np.float32) / 255
 NEUTRAL_DETAIL = 0x58F8275474E1AE00
 FIT_DETAIL = 0xF5A23C00099ADF1C
 # Base-game light-warm TONE 0x2F5A and female young-adult neutral/muscular overlays.
