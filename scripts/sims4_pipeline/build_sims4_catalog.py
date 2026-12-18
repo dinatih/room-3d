@@ -42,7 +42,7 @@ from sims4_formats import (
 ADULT_PREFIXES = ("a", "a2a", "a2o")
 MIN_AURIG_BONE_MATCHES = 2
 EXCLUDED_NONHUMAN_RE = re.compile(
-    r"werewolf|mermaid|gnome|vampire|baby|bassinet|scarecrow|fairy|ghost|reaper|alien|plantsim|_animal[a-z]*$",
+    r"werewolf|mermaid|gnome|vampire|baby|bassinet|toddler|child|children|scarecrow|fairy|ghost|reaper|alien|plantsim|_animal[a-z]*$",
     re.IGNORECASE,
 )
 ASM_CLIP_RE = re.compile(r"@ClipController\(clip=([^,\)]+)")

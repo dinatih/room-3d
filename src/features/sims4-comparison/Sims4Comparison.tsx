@@ -1334,6 +1334,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   Catalogue complet ({(catalogState.clips.length + importedClips.length).toLocaleString('fr-FR')} adultes)
                 </button>
               </div>
+              {sourceMode === 'catalog' && (
+                <div className="small text-muted">
+                  {catalogState.clips.length.toLocaleString('fr-FR')} du jeu + {importedClips.length.toLocaleString('fr-FR')} importées
+                </div>
+              )}
 
               {sourceMode === 'preset' ? (
                 <>
