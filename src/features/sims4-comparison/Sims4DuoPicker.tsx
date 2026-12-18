@@ -21,7 +21,6 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
   const [query, setQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyToDelete, setOnlyToDelete] = useState(false);
-  const [hideShortPoses, setHideShortPoses] = useState(false);
   const [actorCountFilter, setActorCountFilter] = useState<'all' | number>('all');
   const [page, setPage] = useState(0);
   const [durationOrder, setDurationOrder] = useState(0);
@@ -36,7 +35,6 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
     return (
       (!onlyFavorites || favorites.has(key)) &&
       (!onlyToDelete || toDelete.has(key)) &&
-      (!hideShortPoses || (loop.x.ticks > 5 && !loop.x.isStatic)) &&
       (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
       (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
     );
@@ -111,18 +109,6 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
           />
           <i className={`bi ${onlyToDelete ? 'bi-trash-fill' : 'bi-trash'} text-danger`} aria-hidden="true" />
           To delete ({toDeleteCount})
-        </label>
-        <label className="form-check-label small d-inline-flex align-items-center gap-1">
-          <input
-            type="checkbox"
-            className="form-check-input mt-0"
-            checked={hideShortPoses}
-            onChange={event => {
-              setHideShortPoses(event.target.checked);
-              setPage(0);
-            }}
-          />
-          Masquer poses (≤ 5 ticks / statiques)
         </label>
       </div>
       <div className="d-flex justify-content-between align-items-center gap-2">

@@ -21,6 +21,7 @@ import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
+import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
@@ -343,7 +344,7 @@ function Sims4Timeline({
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, aurig = false, fitBed = false, children,
+  cuddleActive, cuddle, wireframe, showBed, aurig = false, fitBed = false, contacts, sceneId, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
@@ -351,9 +352,15 @@ function ComparisonActors({
   showBed: boolean;
   aurig?: boolean | 'y';
   fitBed?: boolean;
+  contacts?: Sims4SceneContact[];
+  sceneId?: string;
   children: (register?: RegisterRigs) => ReactNode;
 }) {
-  if (!cuddleActive) return children();
+  if (!cuddleActive) {
+    return contacts?.length
+      ? <Sims4SceneContacts key={sceneId} contacts={contacts}>{children()}</Sims4SceneContacts>
+      : children();
+  }
   if (!cuddle) return null;
   return (
     <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} aurig={aurig} fitBed={fitBed}>
@@ -403,7 +410,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const initialUrlClip = useMemo(() => parseClipParam(window.location.search), []);
   const [pendingUrlClip, setPendingUrlClip] = useState<string | null>(initialUrlClip);
   const [missingUrlClip, setMissingUrlClip] = useState<string | null>(null);
-  const [revealCatalogKey, setRevealCatalogKey] = useState<string | null>(null);
   const didExplicitClipSelectRef = useRef<boolean>(Boolean(initialUrlClip));
 
   const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
@@ -797,7 +803,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       setMissingUrlClip(null);
       if (match.kind === 'catalog') {
         setSourceMode('catalog');
-        setRevealCatalogKey(sims4CatalogClipKey(match.clip));
         if (duoPage) {
           setDuoSource((prev) => (prev !== 'all' && match.clip.source !== prev ? 'all' : prev));
         }
@@ -1158,7 +1163,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         rulerTargetHeightCm={uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm)}
         rulerSimsHeightCm={restHeightCm}
       >
-        <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
+        <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
           {register => <>
             <Sims4BedSupport surface={contactSurface}>
               <Sims4ReferenceCharacter
@@ -1179,6 +1184,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 preserveHorizontalRootMotion={localAurigDuo}
                 onError={preset || studioModel ? setLoadError : undefined}
                 animationName={register ? null : simsAnim}
+                sceneActor={0}
                 previewRig={register?.x}
                 playing={playing}
                 speed={speed}
@@ -1207,6 +1213,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     scale={preset ? presetScaleFor(preset) : resolvedFirstPartner.scale}
                     preserveHorizontalRootMotion={localAurigDuo}
                     animationName={register && index === 0 ? null : actor.asset}
+                    sceneActor={index + 1}
                     previewRig={index === 0 ? register?.y : undefined}
                     playing={playing}
                     speed={speed}
@@ -1471,7 +1478,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   importedClips={importedClips}
                   listMaxHeight="32vh"
                   activeClipKey={activeClipKey}
-                  revealClipKey={revealCatalogKey}
                   hasObjectForClip={hasObjectForCatalogClip}
                   onSelectClip={handleSelectCatalogClip}
                   onFilteredClipsChange={setFilteredCatalogClips}
@@ -1835,13 +1841,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors aurig fitBed cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects}>
+              <ComparisonActors aurig fitBed cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
                 {register => <>
                   <Sims4BedSupport surface={contactSurface}>
                     <Sims4ReferenceCharacter
                       name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
                       glbPath={SIMS4_GLB_PATH}
                       animationName={register ? null : simsAnim}
+                      sceneActor={0}
                       previewRig={register?.x}
                       playing={playing}
                       speed={speed}
@@ -1875,6 +1882,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         glbPath={SIMS4_GLB_PATH}
                         redMannequin
                         animationName={register && index === 0 ? null : actor.asset}
+                        sceneActor={index + 1}
                         previewRig={index === 0 ? register?.y : undefined}
                         playing={playing}
                         speed={speed}

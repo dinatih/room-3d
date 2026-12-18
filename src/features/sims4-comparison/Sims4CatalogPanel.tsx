@@ -20,7 +20,6 @@ export interface Sims4CatalogPanelProps {
   onSelectClip: (clip: Sims4CatalogClip) => void;
   onFilteredClipsChange?: (clips: Sims4CatalogClip[]) => void;
   hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
-  revealClipKey?: string | null;
   compact?: boolean;
   initialPrefix?: Sims4ActorPrefix | 'all';
   importedClips?: Sims4CatalogClip[];
@@ -32,7 +31,6 @@ export function Sims4CatalogPanel({
   onSelectClip,
   onFilteredClipsChange,
   hasObjectForClip,
-  revealClipKey = null,
   compact = false,
   initialPrefix = 'a',
   importedClips = NO_IMPORTED_CLIPS,
@@ -59,7 +57,6 @@ export function Sims4CatalogPanel({
   }, [clips, prefix]);
   const [category, setCategory] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
-  const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
   const [onlyWithObject, setOnlyWithObject] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyToDelete, setOnlyToDelete] = useState(false);
@@ -84,7 +81,6 @@ export function Sims4CatalogPanel({
       const clipKey = sims4CatalogClipKey(c);
       if (prefix !== 'all' && c.prefix !== prefix) continue;
       if (source !== 'all' && c.source !== source) continue;
-      if (hideShortPoses && (c.ticks <= 5 || c.isStatic)) continue;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
       if (onlyFavorites && !favorites.has(clipKey)) continue;
       if (onlyToDelete && !toDelete.has(clipKey)) continue;
@@ -93,7 +89,7 @@ export function Sims4CatalogPanel({
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, prefix, source, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete]);
+  }, [clips, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete]);
 
   const filtered = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -104,7 +100,6 @@ export function Sims4CatalogPanel({
       if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
           !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
-      if (hideShortPoses && (c.ticks <= 5 || c.isStatic)) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (onlyFavorites && !favorites.has(clipKey)) return false;
       if (onlyToDelete && !toDelete.has(clipKey)) return false;
@@ -114,15 +109,7 @@ export function Sims4CatalogPanel({
       }
       return true;
     });
-  }, [clips, clipNames, multiActorPairs, prefix, source, category, hideShortPoses, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, search]);
-
-  useEffect(() => {
-    if (!revealClipKey) return;
-    const match = clips.find((clip) => sims4CatalogClipKey(clip) === revealClipKey);
-    if (match && (match.ticks <= 5 || match.isStatic)) {
-      setHideShortPoses(false);
-    }
-  }, [revealClipKey, clips]);
+  }, [clips, clipNames, multiActorPairs, prefix, source, category, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, search]);
 
   useEffect(() => {
     onFilteredClipsChange?.(filtered);
@@ -224,18 +211,6 @@ export function Sims4CatalogPanel({
           </select>
         </div>
         <div className={compact ? 'col-12 d-flex flex-wrap gap-3' : 'col-12 col-md-3 d-flex flex-wrap gap-3'}>
-          <label className="form-check-label small d-inline-flex align-items-center gap-1">
-            <input
-              type="checkbox"
-              className="form-check-input mt-0"
-              checked={hideShortPoses}
-              onChange={(e) => {
-                setHideShortPoses(e.target.checked);
-                setPage(0);
-              }}
-            />
-            Masquer poses (≤ 5 ticks / statiques)
-          </label>
           {hasObjectForClip && (
             <label
               className="form-check-label small d-inline-flex align-items-center gap-1"
