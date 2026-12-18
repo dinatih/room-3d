@@ -437,7 +437,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const combinedImportedLoops = useMemo(() => [...localAurigLoops, ...imported.loops], [localAurigLoops, imported.loops]);
   const allDuoLoops = useMemo(() => duoPage ? [...combinedImportedLoops, ...listSims4MultiActorLoops(catalogState.clips, catalogState.multiActorPairs)] : [], [duoPage, catalogState.clips, catalogState.multiActorPairs, combinedImportedLoops]);
   const [duoSource, setDuoSource] = useState('all');
-  const duoSources = useMemo(() => [...new Set(allDuoLoops.map(loop => loop.x.source))].sort(), [allDuoLoops]);
+  const duoSources = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const loop of allDuoLoops) {
+      counts.set(loop.x.source, (counts.get(loop.x.source) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([name, count]) => ({ name, count }));
+  }, [allDuoLoops]);
   const sourceDuoLoops = useMemo(() => allDuoLoops.filter(loop => duoSource === 'all' || loop.x.source === duoSource), [allDuoLoops, duoSource]);
   const [duoCategory, setDuoCategory] = useState('all');
   const duoCategories = useMemo(() => [...new Set(sourceDuoLoops.map(loop => loop.x.category))].sort(), [sourceDuoLoops]);

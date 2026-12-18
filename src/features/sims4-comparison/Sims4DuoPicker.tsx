@@ -36,7 +36,7 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
     return (
       (!onlyFavorites || favorites.has(key)) &&
       (!onlyToDelete || toDelete.has(key)) &&
-      (!hideShortPoses || loop.x.ticks > 5) &&
+      (!hideShortPoses || (loop.x.ticks > 5 && !loop.x.isStatic)) &&
       (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
       (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
     );
@@ -122,7 +122,7 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
               setPage(0);
             }}
           />
-          Masquer poses ≤ 5 ticks
+          Masquer poses (≤ 5 ticks / statiques)
         </label>
       </div>
       <div className="d-flex justify-content-between align-items-center gap-2">

@@ -338,21 +338,29 @@ def peek_s3clip_header(data: bytes) -> Optional[ClipHeaderInfo]:
     )
 
 
-def peek_s3clip_bone_hashes(data: bytes) -> set[int]:
-    """Quickly extract target bone FNV32 hashes from S3Clip transform channels (stype 1..3)."""
+def peek_s3clip_bone_stats(data: bytes) -> Tuple[set[int], bool]:
+    """Quickly extract target bone FNV32 hashes and whether the clip is a static pose."""
     idx = data.find(b"_pilC3S_")
     if idx == -1 or idx + 48 > len(data):
-        return set()
+        return set(), True
     s3 = memoryview(data)[idx:]
     _, _, _, _, chan_cnt, _, off_chan, _, _, _ = struct.unpack_from("<IIfIIIIIII", s3, 8)
     if off_chan + chan_cnt * 20 > len(s3):
-        return set()
+        return set(), True
     bones: set[int] = set()
+    is_moving = False
     for i in range(chan_cnt):
-        _, target_hash, _, _, _, _, stype = struct.unpack_from("<IIffHBB", s3, off_chan + i * 20)
+        _, target_hash, _, f_scale, f_cnt, _, stype = struct.unpack_from("<IIffHBB", s3, off_chan + i * 20)
         if stype in (1, 2, 3):
             bones.add(target_hash)
-    return bones
+            if f_cnt > 2 and abs(f_scale) > 1e-5:
+                is_moving = True
+    return bones, not is_moving
+
+
+def peek_s3clip_bone_hashes(data: bytes) -> set[int]:
+    """Quickly extract target bone FNV32 hashes from S3Clip transform channels (stype 1..3)."""
+    return peek_s3clip_bone_stats(data)[0]
 
 
 @dataclass

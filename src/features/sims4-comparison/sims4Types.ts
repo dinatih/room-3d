@@ -167,6 +167,7 @@ export interface Sims4CatalogClip {
   category: string;
   ticks: number;
   duration: number;
+  isStatic?: boolean;
 }
 
 export function sims4CatalogClipKey(clip: Sims4CatalogClip): string {
@@ -188,7 +189,7 @@ export interface Sims4CatalogJson {
   categoryCounts: number[];
   packages: string[];
   multiActorPairs?: Record<string, string>;
-  clips: Array<[string, number, number, number, number, number, number, number, number]>;
+  clips: Array<[string, number, number, number, number, number, number, number, number, number?]>;
 }
 
 export const SIMS4_PREFIX_LABELS: Record<Sims4ActorPrefix | 'all', string> = {

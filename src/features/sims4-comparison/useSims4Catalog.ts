@@ -56,6 +56,7 @@ function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'
           category,
           ticks: row[3],
           duration: row[4],
+          isStatic: Boolean(row[9]),
         };
       });
       const categories = raw.categories.map((name, idx) => ({

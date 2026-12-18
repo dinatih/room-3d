@@ -35,14 +35,14 @@ from sims4_formats import (
     TYPE_RIG,
     discover_sims4_dir,
     parse_rig,
-    peek_s3clip_bone_hashes,
+    peek_s3clip_bone_stats,
     peek_s3clip_header,
 )
 
 ADULT_PREFIXES = ("a", "a2a", "a2o")
 MIN_AURIG_BONE_MATCHES = 2
 EXCLUDED_NONHUMAN_RE = re.compile(
-    r"werewolf|mermaid|gnome|vampire|baby|bassinet|toddler|child|children|scarecrow|fairy|ghost|reaper|alien|plantsim|_animal[a-z]*$",
+    r"werewolf|mermaid|gnome|vampire|baby|bassinet|toddler|child|children|scarecrow|fairy|ghost|reaper|alien|plantsim|spellsystem|magic|_animal[a-z]*$",
     re.IGNORECASE,
 )
 ASM_CLIP_RE = re.compile(r"@ClipController\(clip=([^,\)]+)")
@@ -202,7 +202,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     for ce, row in candidates:
         by_clip_pkg[ce.package_path].append((ce, row))
 
-    raw_items: List[Tuple[str, str, str, int, float, str, int, int, int]] = []
+    raw_items: List[Tuple[str, str, str, int, float, str, int, int, int, int]] = []
     skipped_non_aurig = 0
     for pkg_path, pkg_items in by_clip_pkg.items():
         with DBPFArchive(pkg_path) as arc:
@@ -211,11 +211,11 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 if not clip_bytes:
                     skipped_non_aurig += 1
                     continue
-                bone_hashes = peek_s3clip_bone_hashes(clip_bytes)
+                bone_hashes, is_static = peek_s3clip_bone_stats(clip_bytes)
                 if sum(1 for bh in bone_hashes if bh in rig_hashes) < MIN_AURIG_BONE_MATCHES:
                     skipped_non_aurig += 1
                     continue
-                raw_items.append(row)
+                raw_items.append((*row, 1 if is_static else 0))
 
     raw_items.sort(key=lambda r: r[0].lower())
     clip_set = {r[0] for r in raw_items}
@@ -232,7 +232,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     pkg_idx = {p: i for i, p in enumerate(packages)}
 
     # Compact tuple layout per clip:
-    # [name, prefixIdx, catIdx, ticks, durationSec, pkgIdx, offset, fileSize, compression]
+    # [name, prefixIdx, catIdx, ticks, durationSec, pkgIdx, offset, fileSize, compression, isStatic]
     compact_clips = [
         [
             name,
@@ -244,8 +244,9 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
             off,
             fsize,
             comp,
+            is_static,
         ]
-        for (name, pref, cat, ticks, dur, rel_pkg, off, fsize, comp) in raw_items
+        for (name, pref, cat, ticks, dur, rel_pkg, off, fsize, comp, is_static) in raw_items
     ]
 
     catalog = {

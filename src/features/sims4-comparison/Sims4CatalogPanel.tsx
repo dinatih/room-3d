@@ -47,7 +47,16 @@ export function Sims4CatalogPanel({
   }, [eaCounts, importedClips]);
   const [prefix, setPrefix] = useState(initialPrefix);
   const [source, setSource] = useState('all');
-  const sources = useMemo(() => [...new Set(clips.map(clip => clip.source))].sort(), [clips]);
+  const sources = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const clip of clips) {
+      if (prefix !== 'all' && clip.prefix !== prefix) continue;
+      counts.set(clip.source, (counts.get(clip.source) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([name, count]) => ({ name, count }));
+  }, [clips, prefix]);
   const [category, setCategory] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
   const [hideShortPoses, setHideShortPoses] = useState<boolean>(true);
@@ -75,7 +84,7 @@ export function Sims4CatalogPanel({
       const clipKey = sims4CatalogClipKey(c);
       if (prefix !== 'all' && c.prefix !== prefix) continue;
       if (source !== 'all' && c.source !== source) continue;
-      if (hideShortPoses && c.ticks <= 5) continue;
+      if (hideShortPoses && (c.ticks <= 5 || c.isStatic)) continue;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
       if (onlyFavorites && !favorites.has(clipKey)) continue;
       if (onlyToDelete && !toDelete.has(clipKey)) continue;
@@ -95,7 +104,7 @@ export function Sims4CatalogPanel({
       if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
           !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
-      if (hideShortPoses && c.ticks <= 5) return false;
+      if (hideShortPoses && (c.ticks <= 5 || c.isStatic)) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
       if (onlyFavorites && !favorites.has(clipKey)) return false;
       if (onlyToDelete && !toDelete.has(clipKey)) return false;
@@ -110,7 +119,7 @@ export function Sims4CatalogPanel({
   useEffect(() => {
     if (!revealClipKey) return;
     const match = clips.find((clip) => sims4CatalogClipKey(clip) === revealClipKey);
-    if (match && match.ticks <= 5) {
+    if (match && (match.ticks <= 5 || match.isStatic)) {
       setHideShortPoses(false);
     }
   }, [revealClipKey, clips]);
@@ -225,7 +234,7 @@ export function Sims4CatalogPanel({
                 setPage(0);
               }}
             />
-            Masquer poses ≤ 5 ticks
+            Masquer poses (≤ 5 ticks / statiques)
           </label>
           {hasObjectForClip && (
             <label
