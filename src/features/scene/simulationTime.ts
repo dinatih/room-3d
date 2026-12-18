@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export const LIFE_SPEEDS = [1, 3, 10] as const;
-export const LIFE_MINUTES_PER_SECOND = 2;
+export const LIFE_MINUTES_PER_SECOND = 1 / 1.5;
 export const SLEEP_BLOCK_MINUTES = 2 * 60;
 const MINUTES_PER_DAY = 24 * 60;
 const START_MINUTE = 8 * 60;
@@ -36,18 +36,18 @@ export function sleepDurationMinutes(simulatedMinutes: number) {
   return Math.max(1, Math.round(minutesUntilWake / SLEEP_BLOCK_MINUTES)) * SLEEP_BLOCK_MINUTES;
 }
 
-export function simulationSeconds(seconds: number) {
-  return seconds * useSimulationTime.getState().speed;
+export function simulationMinutes(seconds: number) {
+  return seconds * useSimulationTime.getState().speed * LIFE_MINUTES_PER_SECOND;
 }
 
 export function sleepRestRecovery(seconds: number) {
-  return simulationSeconds(seconds) * LIFE_MINUTES_PER_SECOND / SLEEP_BLOCK_MINUTES;
+  return simulationMinutes(seconds) / SLEEP_BLOCK_MINUTES;
 }
 
 /** Called once per scene frame before character and environment simulation. */
 export function advanceSimulationClock(seconds: number, limit = Infinity) {
   if (!Number.isFinite(seconds) || seconds < 0) throw new Error('Invalid simulation duration');
-  if (seconds) updateSimulationClock(Math.min(limit, simulationClock.minutes + simulationSeconds(seconds) * LIFE_MINUTES_PER_SECOND));
+  if (seconds) updateSimulationClock(Math.min(limit, simulationClock.minutes + simulationMinutes(seconds)));
 }
 
 export function advanceToTime(minute: number) {

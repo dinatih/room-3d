@@ -10,8 +10,8 @@ import type { MealProps } from './SimsaMealProps';
 import { HOUSEHOLD_SIZE, type SimsHousehold } from './simsHousehold';
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { SimsCommandRequest } from './simsaCommands';
-import { TOILET_NEED_PERIOD, TOILET_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from './simsToilet';
-import { simulationSeconds } from '../simulationTime';
+import { MINUTES_PER_NEED_UNIT, TOILET_NEED_PERIOD, TOILET_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from './simsToilet';
+import { simulationMinutes } from '../simulationTime';
 
 export { TOILET_NEED_THRESHOLD };
 
@@ -202,7 +202,7 @@ const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
 export const createNeeds = (actor: StudioSimId = 'simsa'): Needs => ({ ...INITIAL_NEEDS[actor] });
 
 export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecovery?: number, actor?: string) {
-  const elapsed = simulationSeconds(delta);
+  const elapsed = simulationMinutes(delta) / MINUTES_PER_NEED_UNIT;
   const sleeping = restRecovery !== undefined;
   for (const key of Object.keys(NEEDS) as Need[]) {
     if (key === 'rest' && sleeping) {

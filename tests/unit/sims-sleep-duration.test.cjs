@@ -4,7 +4,8 @@ const { load } = require('../support/load-ts.cjs');
 const three = require('three');
 const { AnimationClip, AnimationMixer, BoxGeometry, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Object3D } = three;
 const simulationTime = require('../../src/features/scene/simulationTime.ts');
-const { SLEEP_BLOCK_MINUTES, restoreSimulationClock, simulationClock, sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
+const { SLEEP_BLOCK_MINUTES, advanceSimulationClock, lifeClock, restoreSimulationClock, simulationClock,
+  sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
 const cuddlePose = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
 const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames } = load('src/features/scene/character/simsaDomestic.ts', {
   three,
@@ -77,6 +78,35 @@ function makeClip(name, duration) {
     new NumberKeyframeTrack('b__ROOT_bind__.position[1]', [0, duration], [1, 1]),
   ]);
 }
+
+it('avance à la cadence des Sims 4 à ×1, ×3 et ×10 et reprend à l’heure sauvegardée', () => {
+  const savedMinutes = simulationClock.minutes;
+  const savedSpeed = useSimulationTime.getState().speed;
+  try {
+    for (const speed of [1, 3, 10]) {
+      useSimulationTime.setState({ speed });
+      restoreSimulationClock(0);
+      advanceSimulationClock(1.5);
+      assert.equal(simulationClock.minutes, speed);
+    }
+
+    useSimulationTime.setState({ speed: 1 });
+    restoreSimulationClock(0);
+    advanceSimulationClock(36 * 60);
+    assert.equal(lifeClock(simulationClock.minutes).day, 2);
+    assert.equal(lifeClock(simulationClock.minutes).time, '08:00');
+    assert.equal(sleepRestRecovery(3 * 60), 1);
+
+    restoreSimulationClock(959.5);
+    assert.equal(lifeClock(simulationClock.minutes).time, '23:59');
+    advanceSimulationClock(0.75);
+    assert.equal(lifeClock(simulationClock.minutes).day, 2);
+    assert.equal(lifeClock(simulationClock.minutes).time, '00:00');
+  } finally {
+    useSimulationTime.setState({ speed: savedSpeed });
+    restoreSimulationClock(savedMinutes);
+  }
+});
 
 it('calcule les durées de sommeil par tranches de 2 heures virtuelles (minimum 2 h)', () => {
   assert.equal(SLEEP_BLOCK_MINUTES, 120);

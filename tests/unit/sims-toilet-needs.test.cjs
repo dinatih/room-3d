@@ -14,11 +14,11 @@ const {
   TOILET_NEED_PERIOD,
   TOILET_NEED_THRESHOLD,
   TOILET_URINATION_DURATION,
-  VIRTUAL_DAY_SECONDS,
   completeToiletVisit,
   isBowelDue,
   nextToiletDuration,
   resetToiletSchedule,
+  restoreToiletSchedule,
   sampleBowelInterval,
   sampleDefecationDuration,
   tickToiletSchedule,
@@ -50,6 +50,11 @@ it('fait évoluer les besoins et le délai des toilettes de la même façon à �
   };
   try {
     assert.deepEqual(after(10, 3), after(1, 30));
+    const needs = createNeeds(actor);
+    restoreToiletSchedule(actor, 100);
+    tickNeeds(needs, 30, false, undefined, actor);
+    assert.equal(simsToilet.bowelTimeRemaining(actor), 90);
+    assert.equal(needs.hunger, createNeeds(actor).hunger + 10 / NEEDS.hunger.period);
   } finally {
     useSimulationTime.setState({ speed: savedSpeed });
     resetToiletSchedule(actor);
@@ -86,14 +91,14 @@ it('ralentit l’évolution du besoin Toilette pour rester entre 4 et 8 passages
   assert.equal(NEEDS.toilet.period, TOILET_NEED_PERIOD);
   assert.equal(TOILET_NEED_PERIOD, 180);
 
-  const needs = createNeeds('sims-native');
+  const needs = createNeeds('simsa');
   needs.toilet = 0;
 
-  // Simuler 1 journée virtuelle (720 s : 16 h éveillé + 8 h endormi à 0,5x)
+  // Simuler 36 minutes réelles à ×1, dont 12 minutes de sommeil.
   let visits = 0;
-  for (let s = 0; s < VIRTUAL_DAY_SECONDS; s++) {
-    const sleeping = s >= 480;
-    tickNeeds(needs, 1, sleeping, sleeping ? 0.01 : undefined);
+  for (let s = 0; s < 36 * 60; s += 3) {
+    const sleeping = s >= 24 * 60;
+    tickNeeds(needs, 3, sleeping, sleeping ? 0.01 : undefined);
     if (needs.toilet >= TOILET_NEED_THRESHOLD) {
       visits++;
       satisfyNeeds(needs, SIMS4_HOUSEHOLD.flush[0]);
@@ -129,25 +134,25 @@ it('borne l’intervalle des selles entre 3 fois/jour et 3 fois/semaine autour d
 
 it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à l’échelle virtuelle', () => {
   resetToiletSchedule();
-  assert.equal(TOILET_ACTION_SCALE, 1 / 120);
-  assert.equal(TOILET_URINATION_DURATION, 0.175);
-  assert.equal(TOILET_BOWEL_MIN_DURATION, 0.5);
-  assert.equal(TOILET_BOWEL_MAX_DURATION, 2.5);
+  assert.equal(TOILET_ACTION_SCALE, 1 / 40);
+  assert.equal(TOILET_URINATION_DURATION, 0.525);
+  assert.equal(TOILET_BOWEL_MIN_DURATION, 1.5);
+  assert.equal(TOILET_BOWEL_MAX_DURATION, 7.5);
   assert.equal(sampleDefecationDuration(() => 0), TOILET_BOWEL_MIN_DURATION);
   assert.equal(sampleDefecationDuration(() => 0.5), (TOILET_BOWEL_MIN_DURATION + TOILET_BOWEL_MAX_DURATION) / 2);
   assert.equal(sampleDefecationDuration(() => 1), TOILET_BOWEL_MAX_DURATION);
 
-  // Uriner : bowelDueIn pas encore écoulé -> 0,175 s et ne réinitialise pas le compteur de selle
+  // Le délai des selles reste actif pendant la miction.
   const actor = 'simsa';
   const urineRoute = interactionRoute('toilet', actor, true);
   const urineUse = urineRoute.find(step => step.type === 'USE_OBJECT' && step.slotId === 'use');
   assert.equal(urineUse.duration, TOILET_URINATION_DURATION);
   assert.equal(isBowelDue(actor), false);
 
-  // Déclencher une selle (360 s initiaux pour simsa)
+  // Déclencher une selle après 18 minutes réelles (12 heures virtuelles).
   const needs = createNeeds(actor);
   needs.toilet = 0;
-  tickNeeds(needs, 360, false, undefined, actor);
+  tickNeeds(needs, 18 * 60, false, undefined, actor);
   assert.equal(isBowelDue(actor), true);
   assert.ok(needs.toilet >= TOILET_NEED_THRESHOLD);
 
