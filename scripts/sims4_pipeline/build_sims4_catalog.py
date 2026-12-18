@@ -41,6 +41,7 @@ from sims4_formats import (
 
 ADULT_PREFIXES = ("a", "a2a", "a2o")
 MIN_AURIG_BONE_MATCHES = 2
+EXCLUDED_NONHUMAN_RE = re.compile(r"werewolf|mermaid|gnome|vampire", re.IGNORECASE)
 ASM_CLIP_RE = re.compile(r"@ClipController\(clip=([^,\)]+)")
 TRIVIAL_ROLE_SWAPS = (
     (re.compile(r"_x$"), "_y"),
@@ -166,6 +167,8 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                     continue
                 info = peek_s3clip_header(payload)
                 if not info or not info.name:
+                    continue
+                if EXCLUDED_NONHUMAN_RE.search(info.name):
                     continue
                 parts = info.name.split("_")
                 pref = parts[0]
