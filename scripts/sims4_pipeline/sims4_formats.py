@@ -358,6 +358,66 @@ def peek_s3clip_bone_stats(data: bytes) -> Tuple[set[int], bool]:
     return bones, not is_moving
 
 
+def peek_s3clip_object_namespaces(data: bytes) -> List[str]:
+    """Read referenced object namespaces from the CLIP wrapper header without decoding tracks."""
+    if len(data) < 60:
+        return []
+    version, = struct.unpack_from("<I", data, 0)
+    if not 11 <= version <= 18:
+        return []
+    pos = 56
+    end = len(data)
+
+    def uint() -> Optional[int]:
+        nonlocal pos
+        if pos + 4 > end:
+            return None
+        val, = struct.unpack_from("<I", data, pos)
+        pos += 4
+        return val
+
+    def string() -> Optional[str]:
+        nonlocal pos
+        length = uint()
+        if length is None or pos + length > end:
+            return None
+        val = data[pos : pos + length].decode("utf-8", errors="ignore")
+        pos += length
+        return val
+
+    if string() is None or string() is None:
+        return []
+    ns_count = uint()
+    if ns_count is None or ns_count > 64:
+        return []
+    namespaces: List[str] = []
+    seen: set[str] = set()
+    for _ in range(ns_count):
+        ns = string()
+        if ns is None:
+            return namespaces
+        low = ns.lower()
+        if low and low not in ("x", "y", "a", "b", "0", "1", "carryobject") and low not in seen:
+            seen.add(low)
+            namespaces.append(ns)
+    ik_count = uint()
+    if ik_count is None or ik_count > 256:
+        return namespaces
+    for _ in range(ik_count):
+        if pos + 4 > end:
+            break
+        pos += 4
+        ns = string()
+        bone = string()
+        if ns is None or bone is None:
+            break
+        low = ns.lower()
+        if low and low not in ("x", "y", "a", "b", "0", "1", "carryobject") and low not in seen:
+            seen.add(low)
+            namespaces.append(ns)
+    return namespaces
+
+
 def peek_s3clip_bone_hashes(data: bytes) -> set[int]:
     """Quickly extract target bone FNV32 hashes from S3Clip transform channels (stype 1..3)."""
     return peek_s3clip_bone_stats(data)[0]

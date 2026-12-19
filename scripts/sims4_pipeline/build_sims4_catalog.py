@@ -37,11 +37,22 @@ from sims4_formats import (
     parse_rig,
     peek_s3clip_bone_stats,
     peek_s3clip_header,
+    peek_s3clip_object_namespaces,
 )
 
 ADULT_PREFIXES = ("a", "a2a", "a2o")
 MIN_AURIG_BONE_MATCHES = 2
 MIN_ANIMATED_TICKS = 6
+TEMPLATE_OBJECT_ALIASES: Dict[str, str] = {
+    "sittemplate": "sit",
+    "surface": "table",
+    "couch": "sofa",
+    "chair": "sit",
+    "loveseat": "sofa",
+    "laptop": "computer",
+    "television": "tv",
+    "bedsleep": "bed",
+}
 EXCLUDED_NONHUMAN_RE = re.compile(
     r"werewolf|mermaid|gnome|vampire|baby|bassinet|toddler|child|children|scarecrow|fairy|ghost|reaper|alien|plantsim|spellsystem|magic|_animal[a-z]*$",
     re.IGNORECASE,
@@ -127,8 +138,25 @@ def package_priority_key(rel_path: str) -> Tuple[int, str]:
     return (3, low)
 
 
+def resolve_clip_objects(namespaces: List[str], available_categories: set[str]) -> List[str]:
+    """Map native Sims 4 CLIP object namespaces to indexed objects_index.json category keys."""
+    resolved: List[str] = []
+    for ns in namespaces:
+        base = re.sub(r"\d+$", "", ns.lower())
+        cat = TEMPLATE_OBJECT_ALIASES.get(base, base)
+        if cat in available_categories and cat not in resolved:
+            resolved.append(cat)
+    return resolved
+
+
 def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     t0 = time.monotonic()
+    objs_idx_path = out_path.parent / "objects_index.json"
+    available_object_categories: set[str] = set()
+    if objs_idx_path.is_file():
+        available_object_categories = set(
+            json.loads(objs_idx_path.read_text(encoding="utf-8")).get("categories", {}).keys()
+        )
     pkgs = sorted(sims4_dir.rglob("*.package"), key=lambda p: package_priority_key(p.relative_to(sims4_dir).as_posix()))
 
     clip_by_inst: Dict[int, DBPFEntry] = {}
@@ -212,6 +240,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
         by_clip_pkg[ce.package_path].append((ce, row))
 
     raw_items: List[Tuple[str, str, str, int, float, str, int, int, int]] = []
+    clip_objects: Dict[str, List[str]] = {}
     skipped_non_aurig = 0
     skipped_static = 0
     for pkg_path, pkg_items in by_clip_pkg.items():
@@ -228,6 +257,10 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 if is_static:
                     skipped_static += 1
                     continue
+                if available_object_categories:
+                    objs = resolve_clip_objects(peek_s3clip_object_namespaces(clip_bytes), available_object_categories)
+                    if objs:
+                        clip_objects[row[0]] = objs
                 raw_items.append(row)
 
     raw_items.sort(key=lambda r: r[0].lower())
@@ -276,6 +309,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
         "categoryCounts": [cat_counts[c] for c in categories],
         "packages": packages,
         "multiActorPairs": multi_actor_pairs,
+        "clipObjects": dict(sorted(clip_objects.items())),
         "clips": compact_clips,
     }
 
@@ -283,7 +317,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     out_path.write_text(json.dumps(catalog, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     elapsed = time.monotonic() - t0
     size_kb = out_path.stat().st_size / 1024.0
-    print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(multi_actor_pairs)} paires ASM asymétriques, {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
+    print(f"[sims4-catalog] {len(compact_clips)} animations adultes ({skipped_non_aurig} clips objets/non-auRig exclus), {len(clip_objects)} clips avec objet(s) natif(s), {len(multi_actor_pairs)} paires ASM asymétriques, {len(categories)} catégories, {len(packages)} archives -> {out_path} ({size_kb:.1f} Ko en {elapsed:.2f}s)")
     return catalog
 
 

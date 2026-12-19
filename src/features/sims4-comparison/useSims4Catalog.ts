@@ -11,6 +11,7 @@ export interface Sims4CatalogState {
   clips: Sims4CatalogClip[];
   clipNames: Set<string>;
   multiActorPairs: Record<string, string>;
+  clipObjects: Record<string, string[]>;
   categories: Array<{ name: string; count: number }>;
   prefixCounts: Record<Sims4ActorPrefix | 'all', number>;
   loading: boolean;
@@ -63,7 +64,14 @@ function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'
         count: raw.categoryCounts[idx] ?? 0,
       }));
       const clipNames = new Set(clips.map((c) => c.name));
-      return { clips, clipNames, multiActorPairs: raw.multiActorPairs ?? {}, categories, prefixCounts };
+      return {
+        clips,
+        clipNames,
+        multiActorPairs: raw.multiActorPairs ?? {},
+        clipObjects: raw.clipObjects ?? {},
+        categories,
+        prefixCounts,
+      };
     })
     .catch((err) => {
       cachedCatalogPromise = null;
@@ -77,6 +85,7 @@ export function useSims4Catalog(enabled = true): Sims4CatalogState {
     clips: [],
     clipNames: new Set(),
     multiActorPairs: {},
+    clipObjects: {},
     categories: [],
     prefixCounts: { all: 0, a: 0, a2a: 0, a2o: 0 },
     loading: enabled,

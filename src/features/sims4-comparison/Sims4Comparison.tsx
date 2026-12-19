@@ -54,7 +54,7 @@ import {
   getSims4CacheOutfitUrl,
   getSims4ClipPlacementUrl,
   resolveSims4PartnerClip,
-  resolveSims4ObjectCategory,
+  resolveSims4ObjectCategories,
   sims4CatalogClipKey,
   type Sims4CatalogClip,
   type Sims4Category,
@@ -338,19 +338,6 @@ function Sims4Timeline({
   );
 }
 
-function hasSitTemplateAnchor(rigAnchors: Sims4ObjectMeta['rigAnchors'], boneName: string): boolean {
-  if (!rigAnchors) return false;
-  if (rigAnchors[boneName]) return true;
-  if (boneName === '_IKtarget_adult_butt_' && rigAnchors['_IKtarget_butt_']) return true;
-  if (boneName.endsWith('_')) {
-    const stripped = boneName.slice(0, -1);
-    return Object.keys(rigAnchors).some(
-      (name) => name === stripped || (name.startsWith(boneName) && /^\d+$/.test(name.slice(boneName.length)))
-    );
-  }
-  return false;
-}
-
 function ComparisonActors({
   cuddleActive, cuddle, wireframe, showBed, aurig = false, contacts, sceneId, children,
 }: {
@@ -412,11 +399,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     partnerClip: string | null;
     message: string;
   } | null>(null);
-  const [objectMetaState, setObjectMetaState] = useState<{
-    key: string;
-    meta: Sims4ObjectMeta;
-  } | null>(null);
-  const [seatObjectMeta, setSeatObjectMeta] = useState<Sims4ObjectMeta | null>(null);
+  const [objectMetas, setObjectMetas] = useState<Record<string, Sims4ObjectMeta>>({});
 
   const initialUrlClip = useMemo(() => parseClipParam(window.location.search), []);
   const initialUrlFilters = useMemo(() => parseCatalogFilterParams(window.location.search), []);
@@ -591,55 +574,20 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return resolveSims4PartnerClip(simsAnim, (name) => catalogState.clipNames.has(name), catalogState.multiActorPairs);
   }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
 
-  // Match active a2o_ or object-based a2a_ (e.g. a2a_bed_*) category strictly inside Sims4Comparison
-  const baseObjectCategory = useMemo(
+  // Resolve all indexed Sims 4 3D objects actually referenced by the clip (from catalog clipObjects metadata)
+  const activeObjectCategories = useMemo(
     () => importedScene
-      ? importedScene.locations.map(location => location === 'DOUBLE_BED' ? 'bed' : location.toLowerCase())
-          .find(name => objectsIndex?.categories[name]) ?? null
-      : resolveSims4ObjectCategory(simsAnim, catalogClip, objectsIndex),
-    [objectsIndex, catalogClip, simsAnim, importedScene]
+      ? importedScene.locations
+          .map(location => location === 'DOUBLE_BED' ? 'bed' : location.toLowerCase())
+          .filter(name => Boolean(objectsIndex?.categories[name]))
+      : resolveSims4ObjectCategories(simsAnim, catalogClip, objectsIndex, catalogState.clipObjects),
+    [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects]
   );
-
-  // Remember non-seat objects whose RIG lacks sitTemplate's butt anchor so we don't oscillate.
-  const [nonSeatCategories, setNonSeatCategories] = useState<Set<string>>(() => new Set());
-  const useSitFallback = Boolean(
-    !importedScene &&
-    baseObjectCategory &&
-    baseObjectCategory !== 'sit' &&
-    objectsIndex?.categories['sit'] &&
-    clipPlacementState?.leadClip === simsAnim &&
-    clipPlacementState.lead.referenceName === 'sitTemplate' &&
-    clipPlacementState.lead.rootIk?.namespace === 'sitTemplate' &&
-    !clipPlacementState.lead.handIks.some(
-      (h) => h.namespace.toLowerCase() === baseObjectCategory.toLowerCase()
-    ) &&
-    nonSeatCategories.has(baseObjectCategory)
+  const activeObjectCategory = activeObjectCategories[0] ?? null;
+  const secondaryObjectCategories = useMemo(
+    () => activeObjectCategories.slice(1).filter((cat) => isSims4WorldObject(cat)),
+    [activeObjectCategories]
   );
-  const activeObjectCategory = useSitFallback ? 'sit' : baseObjectCategory;
-
-  useEffect(() => {
-    if (
-      !baseObjectCategory ||
-      baseObjectCategory === 'sit' ||
-      objectMetaState?.key !== baseObjectCategory ||
-      clipPlacementState?.leadClip !== simsAnim
-    ) {
-      return;
-    }
-    const rootIk = clipPlacementState.lead.rootIk;
-    if (
-      clipPlacementState.lead.referenceName === 'sitTemplate' &&
-      rootIk?.namespace === 'sitTemplate' &&
-      !hasSitTemplateAnchor(objectMetaState.meta.rigAnchors, rootIk.bone)
-    ) {
-      setNonSeatCategories((prev) => {
-        if (prev.has(baseObjectCategory)) return prev;
-        const next = new Set(prev);
-        next.add(baseObjectCategory);
-        return next;
-      });
-    }
-  }, [baseObjectCategory, objectMetaState, clipPlacementState, simsAnim]);
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const presetScaleFor = useCallback(
@@ -675,7 +623,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   };
 
   const usesClipPlacement = Boolean(
-    !cuddle.active && !importedScene && (baseObjectCategory || partnerSimsAnim)
+    !cuddle.active && !importedScene && (activeObjectCategory || partnerSimsAnim)
   );
   const usesWorldPlacement = Boolean(
     usesClipPlacement && ((activeObjectCategory && isSims4WorldObject(activeObjectCategory)) || partnerSimsAnim)
@@ -720,42 +668,31 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const solvedPlacement = useMemo(() => {
     if (!usesWorldPlacement || !clipPlacementState) return null;
     if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return null;
-    const objMeta = objectMetaState?.key === activeObjectCategory ? objectMetaState.meta : null;
+    const objMeta = activeObjectCategory ? (objectMetas[activeObjectCategory] ?? null) : null;
     return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners);
-  }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetaState, activeObjectCategory]);
+  }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetas, activeObjectCategory]);
 
-  const showSecondarySeat = Boolean(
-    showObjects &&
-    !cuddle.active &&
-    !importedScene &&
-    activeObjectCategory &&
-    activeObjectCategory !== 'sit' &&
-    objectsIndex?.categories['sit'] &&
-    clipPlacementState?.leadClip === simsAnim &&
-    clipPlacementState.lead.referenceName === 'sitTemplate' &&
-    clipPlacementState.lead.rootIk?.namespace === 'sitTemplate' &&
-    clipPlacementState.lead.handIks.some(
-      (h) => h.namespace.toLowerCase() === activeObjectCategory.toLowerCase()
-    )
-  );
-  const secondarySeatPlacement = useMemo(() => {
-    if (!showSecondarySeat || !clipPlacementState || !solvedPlacement) return null;
-    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return null;
-    const seatSolved = computeSims4ObjectPlacement(
-      clipPlacementState.lead,
-      seatObjectMeta,
-      'sit',
-      clipPlacementState.partners
-    );
-    return {
-      objectPosition: [
-        seatSolved.objectPosition[0] + (solvedPlacement.leadPosition[0] - seatSolved.leadPosition[0]),
-        seatSolved.objectPosition[1] + (solvedPlacement.leadPosition[1] - seatSolved.leadPosition[1]),
-        seatSolved.objectPosition[2] + (solvedPlacement.leadPosition[2] - seatSolved.leadPosition[2]),
-      ] as [number, number, number],
-      objectQuaternion: seatSolved.objectQuaternion,
-    };
-  }, [showSecondarySeat, clipPlacementState, solvedPlacement, simsAnim, partnerSimsAnim, seatObjectMeta]);
+  const secondaryObjectPlacements = useMemo(() => {
+    if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
+    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return [];
+    return secondaryObjectCategories.map((category) => {
+      const solved = computeSims4ObjectPlacement(
+        clipPlacementState.lead,
+        objectMetas[category] ?? null,
+        category,
+        clipPlacementState.partners
+      );
+      return {
+        category,
+        objectPosition: [
+          solved.objectPosition[0] + (solvedPlacement.leadPosition[0] - solved.leadPosition[0]),
+          solved.objectPosition[1] + (solvedPlacement.leadPosition[1] - solved.leadPosition[1]),
+          solved.objectPosition[2] + (solvedPlacement.leadPosition[2] - solved.leadPosition[2]),
+        ] as [number, number, number],
+        objectQuaternion: solved.objectQuaternion,
+      };
+    });
+  }, [clipPlacementState, solvedPlacement, secondaryObjectCategories, simsAnim, partnerSimsAnim, objectMetas]);
   const solvedDuoPartner = solvedPlacement?.partners[0];
   const hasSolvedDuoOffset = Boolean(
     solvedPlacement &&
@@ -773,7 +710,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     if (!clipPlacementState || clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) {
       return null;
     }
-    if (activeObjectCategory && objectMetaState?.key !== activeObjectCategory) {
+    if (activeObjectCategory && !objectMetas[activeObjectCategory]) {
       return null;
     }
     if (hasSolvedDuoOffset) return null;
@@ -808,7 +745,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     clipPlacementState,
     simsAnim,
     activeObjectCategory,
-    objectMetaState,
+    objectMetas,
     hasSolvedDuoOffset,
     catalogClip,
   ]);
@@ -828,8 +765,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }];
 
   const hasObjectForCatalogClip = useCallback(
-    (clip: Sims4CatalogClip) => Boolean(resolveSims4ObjectCategory(clip.name, clip, objectsIndex)),
-    [objectsIndex]
+    (clip: Sims4CatalogClip) =>
+      resolveSims4ObjectCategories(clip.name, clip, objectsIndex, catalogState.clipObjects).length > 0,
+    [objectsIndex, catalogState.clipObjects]
   );
 
   const activeObjectEntry = activeObjectCategory ? objectsIndex?.categories[activeObjectCategory] ?? null : null;
@@ -1366,16 +1304,17 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 wireframe={wireframe}
               />
             )}
-            {showSecondarySeat && (
+            {showObjects && !cuddle.active && secondaryObjectPlacements.map((sec) => (
               <Sims4ObjectProp
-                objectKey="sit"
+                key={sec.category}
+                objectKey={sec.category}
                 simClipName={simsAnim}
                 previewPlayback={projectPlayback}
-                worldPosition={secondarySeatPlacement?.objectPosition}
-                worldQuaternion={secondarySeatPlacement?.objectQuaternion}
+                worldPosition={sec.objectPosition}
+                worldQuaternion={sec.objectQuaternion}
                 wireframe={wireframe}
               />
-            )}
+            ))}
             {activeFightCloudStyle && (
               <Sims4FightCloud
                 style={activeFightCloudStyle}
@@ -2048,23 +1987,26 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       wireframe={wireframe}
                       onStatus={setObjectStatus}
                       onLoaded={(group) => {
-                        setObjectMetaState({ key: visibleObjectKey, meta: (group.userData ?? {}) as Sims4ObjectMeta });
+                        const meta = (group.userData ?? {}) as Sims4ObjectMeta;
+                        setObjectMetas((prev) => ({ ...prev, [visibleObjectKey]: meta }));
                       }}
                     />
                   )}
-                  {showSecondarySeat && (
+                  {showObjects && !cuddle.active && secondaryObjectPlacements.map((sec) => (
                     <Sims4ObjectProp
-                      objectKey="sit"
+                      key={sec.category}
+                      objectKey={sec.category}
                       simClipName={simsAnim}
                       previewPlayback={projectPlayback}
-                      worldPosition={secondarySeatPlacement?.objectPosition}
-                      worldQuaternion={secondarySeatPlacement?.objectQuaternion}
+                      worldPosition={sec.objectPosition}
+                      worldQuaternion={sec.objectQuaternion}
                       wireframe={wireframe}
                       onLoaded={(group) => {
-                        setSeatObjectMeta((group.userData ?? {}) as Sims4ObjectMeta);
+                        const meta = (group.userData ?? {}) as Sims4ObjectMeta;
+                        setObjectMetas((prev) => ({ ...prev, [sec.category]: meta }));
                       }}
                     />
-                  )}
+                  ))}
                   {activeFightCloudStyle && (
                     <Sims4FightCloud
                       style={activeFightCloudStyle}
@@ -2199,11 +2141,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   Objet : {activeObjectEntry.name}
                 </span>
               )}
-              {showSecondarySeat && objectsIndex?.categories['sit'] && (
-                <span className="badge text-bg-primary font-monospace text-wrap" title="Siège référencé par sitTemplate">
-                  Siège : {objectsIndex.categories['sit'].name}
-                </span>
-              )}
+              {showObjects && !cuddle.active && secondaryObjectCategories.map((cat) => {
+                const entry = objectsIndex?.categories[cat];
+                return entry ? (
+                  <span key={cat} className="badge text-bg-primary font-monospace text-wrap" title="Objet Sims 4 supplémentaire référencé par le clip">
+                    Objet : {entry.name}
+                  </span>
+                ) : null;
+              })}
               {simsPartners.length > 0 && (
                 <span className="badge text-bg-danger font-monospace text-wrap">
                   {importedScene ? `${simsPartners.length + 1} personnages` : `Multi · ↔ ${partnerSimsAnim}`}

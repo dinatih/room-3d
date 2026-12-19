@@ -201,6 +201,7 @@ export interface Sims4CatalogJson {
   categoryCounts: number[];
   packages: string[];
   multiActorPairs?: Record<string, string>;
+  clipObjects?: Record<string, string[]>;
   clips: Array<[string, number, number, number, number, number, number, number, number]>;
 }
 
@@ -417,6 +418,22 @@ const A2A_NON_OBJECT_CATEGORIES = new Set([
   'retail',
   'butler',
 ]);
+
+/** Resolve all indexed Sims 4 3D object categories referenced by a clip (preferring catalog clipObjects metadata over filename heuristics). */
+export function resolveSims4ObjectCategories(
+  clipName: string,
+  catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category'> | null,
+  objectsIndex: Sims4ObjectsIndexJson | null,
+  clipObjects?: Record<string, string[]>
+): string[] {
+  if (!objectsIndex) return [];
+  const indexed = clipObjects?.[clipName];
+  if (indexed && indexed.length > 0) {
+    return indexed.filter((cat) => Boolean(objectsIndex.categories[cat]));
+  }
+  const single = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
+  return single ? [single] : [];
+}
 
 /** Resolve an indexed Sims 4 3D object category for `a2o_` and object-based `a2a_` (e.g. `a2a_bed_*`) clips. */
 export function resolveSims4ObjectCategory(
