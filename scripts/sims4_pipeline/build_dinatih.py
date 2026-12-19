@@ -18,9 +18,9 @@ from extract_sims4_real_sim import (
     parse_geom_skinned,
     read_casp_tgis,
     read_from,
-    recompute_smooth_normals,
     write_real_sim_glb,
 )
+from sims4_face_sculpt import sculpt_face
 from sims4_formats import discover_sims4_dir
 from sims4_textures import (
     FIT_DETAIL,
@@ -43,27 +43,6 @@ DRESSED_OUT = ROOT / 'public/models/dinatih_dressed.glb'
 
 def gauss(value, center, width):
     return np.exp(-((value - center) / width)**2)
-
-
-def morphed(geom, positions):
-    return replace(geom, positions=positions,
-                   normals=recompute_smooth_normals(positions, geom.indices, geom.normals))
-
-
-def shape_face(geom):
-    x, y, z = geom.positions.T
-    positions = geom.positions.copy()
-    front = np.clip((z - .065) / .028, 0, 1)
-    wings = gauss(y, 1.704, .015) * gauss(np.abs(x), .015, .020) * front
-    positions[:, 0] += .37*x*wings
-    positions[:, 2] -= .004 * gauss(x, 0, .020) * gauss(y, 1.709, .014) * front
-
-    # Grow both lips around the closed mouth line, leaving the corners in place.
-    lip_center = 1.674
-    lips = gauss(x, 0, .026) * gauss(y, lip_center, .018) * front
-    positions[:, 1] += .40*(y - lip_center)*lips
-    positions[:, 2] += .004*lips
-    return morphed(geom, positions)
 
 
 def shape_body(geom, rig):
@@ -157,10 +136,7 @@ def build(install, preset, out):
                     materials.append({**DEFAULT_MATERIALS_SPEC[0], 'name': 'Sims4_Hat_Mat', 'pbrMetallicRoughness': {**DEFAULT_MATERIALS_SPEC[0]['pbrMetallicRoughness'], 'baseColorTexture': {'index': len(images)}}})
                     images.append(rgba_to_png_bytes(hat_tex, max_dim=1024))
             for geom in geoms:
-                if part == 'head':
-                    # The second mesh is the teeth and interior of the mouth.
-                    geom = shape_face(geom) if geom is geoms[0] else geom
-                elif part != 'hat':
+                if part not in ('head', 'hat'):
                     geom = shape_body(geom, rig)
                 primitives.append((part, geom, mat_index))
 
@@ -170,7 +146,7 @@ def build(install, preset, out):
         # Keep dinatih's preset stature irrespective of the selected hat.
         height = max(geom.positions[:, 1].max() for part, geom, _ in primitives if part == 'head')
         size = write_real_sim_glb(
-            out, rig, primitives, materials, images,
+            out, rig, sculpt_face(primitives, rig, preset['faceSculpt']), materials, images,
             rig_scale=preset['heightCm'] / (100 * float(height)),
         )
         print(f'{out} ({size / 1024:.0f} Kio, {preset["heightCm"]} cm)')
@@ -183,5 +159,7 @@ if __name__ == '__main__':
     install, _ = discover_sims4_dir()
     if install is None:
         raise RuntimeError('Installation des Sims 4 introuvable')
-    build(install, json.loads(PRESET.read_text(encoding='utf-8')), OUT)
-    build(install, json.loads(DRESSED_PRESET.read_text(encoding='utf-8')), DRESSED_OUT)
+    preset = json.loads(PRESET.read_text(encoding='utf-8'))
+    dressed = json.loads(DRESSED_PRESET.read_text(encoding='utf-8'))
+    build(install, preset, OUT)
+    build(install, {**dressed, 'faceSculpt': preset['faceSculpt']}, DRESSED_OUT)

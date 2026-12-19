@@ -9,7 +9,7 @@ import re
 import struct
 from PIL import Image
 
-from build_dinatih import shape_body, shape_face
+from build_dinatih import shape_body
 from build_sims4_clothing_index import package_priority, read_casp_tgis
 from extract_sims4_real_sim import (
     DEFAULT_MATERIALS_SPEC, MORPH_VARIANTS, STANDARD_CAS_PARTS, TYPE_CASP, TYPE_GEOM, TYPE_RLE2,
@@ -369,8 +369,7 @@ class StyleCatalog:
         if not male and 'faceStyle' in preset and head_meshes:
             from character_tattoos import shape_character_face
             head_meshes[0] = shape_character_face(head_meshes[0], preset['faceStyle'])
-        primitives = [(head.name, shape_face(mesh) if male and i == 0 else mesh, 0)
-                      for i, mesh in enumerate(head_meshes)]
+        primitives = [(head.name, mesh, 0) for mesh in head_meshes]
         materials = [DEFAULT_MATERIALS_SPEC[0]]
         images = [None]
         # CAS sort layer determines composition order for parts sharing the body atlas.
