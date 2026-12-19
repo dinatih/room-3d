@@ -11,8 +11,8 @@ const {
   parseCatalogFilterParams,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 
-it('isSims4TagId reconnaît uniquement les 22 tags valides', () => {
-  assert.equal(SIMS4_TAG_ORDER.length, 22);
+it('isSims4TagId reconnaît uniquement les 24 tags valides', () => {
+  assert.equal(SIMS4_TAG_ORDER.length, 24);
   for (const tag of SIMS4_TAG_ORDER) {
     assert.equal(isSims4TagId(tag), true);
   }
@@ -54,7 +54,16 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
       prefix: 'a2a',
       category: 'actinggig',
     }),
-    ['hug']
+    ['hug', 'succeed']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_hairAndMakeupChair_hairFail_x',
+      prefix: 'a2a',
+      category: 'hairandmakeupchair',
+    }),
+    ['seated', 'hair', 'fail']
   );
 
   assert.deepEqual(
@@ -163,7 +172,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
       prefix: 'a2a',
       category: 'entertainer',
     }),
-    ['seated', 'reaction_positive', 'smile']
+    ['seated', 'reaction_positive', 'smile', 'succeed']
   );
 
   assert.deepEqual(
@@ -289,7 +298,7 @@ it('getSims4ClipTags évite les faux positifs connus', () => {
   );
   assert.deepEqual(
     getSims4ClipTags({ name: 'a2a_romantic_NT_flirt_pickUpLine_succeed_x', prefix: 'a2a', category: 'romantic' }),
-    ['discussion']
+    ['discussion', 'succeed']
   );
   assert.deepEqual(
     getSims4ClipTags({ name: 'a2a_waitStaff_placeOrder_x', prefix: 'a2a', category: 'waitstaff' }),

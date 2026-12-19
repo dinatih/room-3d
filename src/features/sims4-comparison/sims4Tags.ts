@@ -22,7 +22,9 @@ export type Sims4TagId =
   | 'reaction_positive'
   | 'reaction_negative'
   | 'smile'
-  | 'daily_life';
+  | 'daily_life'
+  | 'succeed'
+  | 'fail';
 
 export interface Sims4TagMeta {
   id: Sims4TagId;
@@ -58,6 +60,8 @@ export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = [
   'reaction_negative',
   'smile',
   'daily_life',
+  'succeed',
+  'fail',
 ];
 
 export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
@@ -280,6 +284,26 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     activeButtonClass: 'btn-secondary',
     inactiveButtonClass: 'btn-outline-secondary',
     description: 'Vie de tous les jours (hygiène, cuisine, repas, ménage, sommeil, lecture, TV, PC, téléphone, jardinage)',
+  },
+  succeed: {
+    id: 'succeed',
+    label: 'Succès',
+    shortLabel: 'Succès',
+    icon: 'bi-check-circle',
+    badgeClass: 'text-bg-success',
+    activeButtonClass: 'btn-success',
+    inactiveButtonClass: 'btn-outline-success',
+    description: 'Variantes réussies (succeed, success, win, riskySuccess, safeSuccess…)',
+  },
+  fail: {
+    id: 'fail',
+    label: 'Échec',
+    shortLabel: 'Échec',
+    icon: 'bi-x-circle',
+    badgeClass: 'text-bg-danger',
+    activeButtonClass: 'btn-danger',
+    inactiveButtonClass: 'btn-outline-danger',
+    description: 'Variantes échouées (fail, failed, failure, criticalFail, epicFail, hairFail…)',
   },
 };
 
@@ -552,7 +576,7 @@ const MASSAGE_CATEGORIES = new Set(['massage', 'massagechair', 'massagetable', '
 const MASSAGE_NAME_RE = /(?:^|[_\s-])(?:massage|backrub|footrub|givemassage|askmassage)(?:[_\s-\d]|$)/i;
 
 const HAIR_NAME_RE = /(?:^|[_\s-])(?:hair|haircut|blowdryer|scissors|comb|brushhair|fusshair|changehair|coiffure|coiffer)(?:[_\s-\d]|$)/i;
-const HAIR_CAMEL_RE = /(?:^|[_\s-])(?:changeHair|fussHair|brushHair|blowDryer)/;
+const HAIR_CAMEL_RE = /(?:^|[_\s-])(?:changeHair|fussHair|brushHair|blowDryer|hairFail)/;
 
 const DRESSING_CATEGORIES = new Set([
   'clotheschange',
@@ -572,6 +596,12 @@ const REACTION_POS_RE = /(?:^|[_\s-])(?:happy|joy|cheer|excited|love|smile|smili
 const REACTION_NEG_RE = /(?:^|[_\s-])(?:angry|mad|sad|cry|crying|fear|scare|scared|shock|disgust|gross|yuck|ew|boo|fail|failure|lose|loss|bad|horrif|terrif|panic|cringe|embarrass|ashamed|hurt|pain|annoy|frustrat|upset|disappoint|reject|negative|tense|uncomfort|bored|tired|exhaust|sick|nausea|vomit|faint|startle|suspicious|jealous|envious|rage|furious|gasp|groan|sigh|facepalm|tantrum|chewout|yellat|noway|dud|confused|wipetear)(?:[_\s-\d]|$)/i;
 
 const SMILE_NAME_RE = /(?:^|[_\s-])(?:smile|smiling|grin|smirk|chuckle|giggle|laugh|laughing|laughpoint|laughwaveoff|happy|joy|cheerup|beam|sourire|sourires)(?:[_\s-\d]|$)/i;
+
+const SUCCEED_NAME_RE = /(?:^|[_\s-])(?:succeed|succeeds|succeeded|success|successful|win|wins)(?:[_\s-\d]|$)/i;
+const SUCCEED_CAMEL_RE = /(?:Success|Succeed)(?:[A-Z_\d]|$)/;
+
+const FAIL_NAME_RE = /(?:^|[_\s-])(?:fail|fails|failed|failure|epicfail|criticalfail|riskyfail|safefail|lose|loss)(?:[_\s-\d]|$)/i;
+const FAIL_CAMEL_RE = /Fail(?:ed|ure)?(?:[A-Z_\d]|$)/;
 
 const DAILY_LIFE_CATEGORIES = new Set([
   'bed',
@@ -777,6 +807,14 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
     DAILY_LIFE_CATEGORIES.has(category)
   ) {
     tags.push('daily_life');
+  }
+
+  if (!isWickedWhims && (SUCCEED_NAME_RE.test(rawNames) || SUCCEED_CAMEL_RE.test(rawNames))) {
+    tags.push('succeed');
+  }
+
+  if (!isWickedWhims && (FAIL_NAME_RE.test(rawNames) || FAIL_CAMEL_RE.test(rawNames))) {
+    tags.push('fail');
   }
 
   return tags;
