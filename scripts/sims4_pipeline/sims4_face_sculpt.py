@@ -1,4 +1,4 @@
-"""Sculpt the CAS head with per-character proportions in bind pose."""
+"""Sculpt the female CAS head with per-character proportions in bind pose."""
 
 from dataclasses import dataclass, replace
 
@@ -16,7 +16,6 @@ class FaceSculpt:
     jawWidth: float = 0
     chinWidth: float = 0
     chinLength: float = 0
-    browWidth: float = 0
     browHeight: float = 0
     eyeWidth: float = 0
     eyeOpening: float = 0
@@ -26,7 +25,6 @@ class FaceSculpt:
     noseLength: float = 0
     noseDepth: float = 0
     mouthWidth: float = 0
-    lipDepth: float = 0
     mouthHeight: float = 0
     lipFullness: float = 0
     lipBalance: float = 0
@@ -83,12 +81,11 @@ def sculpt_face(primitives, rig, settings):
         return positions + np.stack((
             x * (shape.templeWidth * temple + shape.cheekWidth * cheek + shape.jawWidth * jaw
                  + shape.chinWidth * chin + shape.bridgeWidth * bridge + shape.noseWidth * nose + shape.mouthWidth * mouth)
-            + side * shape.eyeWidth * eye_dx * eye + x * shape.browWidth * brow,
+            + side * shape.eyeWidth * eye_dx * eye,
             (shape.eyeOpening * eye_dy + shape.eyeTilt * eye_dx) * eye + shape.browHeight * brow
             - shape.chinLength * chin - shape.noseLength * nose + shape.mouthHeight * mouth
             + (shape.lipFullness * mouth_dy + shape.lipBalance * np.abs(mouth_dy)) * mouth + shape.smile * corners,
-            shape.cheekDepth * cheekbone + shape.noseDepth * nose
-            + shape.lipDepth * mouth * _falloff(ax, 1, corner_x),
+            shape.cheekDepth * cheekbone + shape.noseDepth * nose,
         ), axis=1)
 
     result = []
