@@ -67,7 +67,7 @@ import {
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
 } from './sims4Types';
-import { buildClipUrl, parseClipParam, resolveClipParam } from './sims4UrlClip';
+import { buildClipUrl, parseCatalogFilterParams, parseClipParam, resolveClipParam } from './sims4UrlClip';
 import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../scene/character/modelClothing';
 import './sims4Comparison.css';
 
@@ -408,6 +408,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   } | null>(null);
 
   const initialUrlClip = useMemo(() => parseClipParam(window.location.search), []);
+  const initialUrlFilters = useMemo(() => parseCatalogFilterParams(window.location.search), []);
+  const [catalogSource, setCatalogSource] = useState<string>(initialUrlFilters.source);
+  const [catalogCategory, setCatalogCategory] = useState<string>(initialUrlFilters.category);
   const [pendingUrlClip, setPendingUrlClip] = useState<string | null>(initialUrlClip);
   const [missingUrlClip, setMissingUrlClip] = useState<string | null>(null);
   const didExplicitClipSelectRef = useRef<boolean>(Boolean(initialUrlClip));
@@ -602,7 +605,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }
   };
   const copyCurrentLink = async () => {
-    const shareUrl = new URL(buildClipUrl(window.location.href, activeClipKey), window.location.origin).toString();
+    const shareUrl = new URL(
+      buildClipUrl(window.location.href, activeClipKey, { source: catalogSource, category: catalogCategory }),
+      window.location.origin
+    ).toString();
     try {
       await navigator.clipboard.writeText(shareUrl);
       setLinkCopyStatus({ clip: activeClipKey, success: true });
@@ -877,16 +883,21 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   ]);
 
   useEffect(() => {
-    if (pendingUrlClip || missingUrlClip || !didExplicitClipSelectRef.current) return;
-    const nextUrl = buildClipUrl(window.location.href, activeClipKey);
+    const clipForUrl = !pendingUrlClip && !missingUrlClip && didExplicitClipSelectRef.current
+      ? activeClipKey
+      : parseClipParam(window.location.search);
+    const nextUrl = buildClipUrl(window.location.href, clipForUrl, { source: catalogSource, category: catalogCategory });
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [pendingUrlClip, missingUrlClip, activeClipKey]);
+  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory]);
 
   useEffect(() => {
     const onPopState = () => {
+      const filters = parseCatalogFilterParams(window.location.search);
+      setCatalogSource(filters.source);
+      setCatalogCategory(filters.category);
       const next = parseClipParam(window.location.search);
       if (next) {
         didExplicitClipSelectRef.current = true;
@@ -1513,6 +1524,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 <Sims4CatalogPanel
                   compact
                   initialPrefix="all"
+                  source={catalogSource}
+                  onSourceChange={setCatalogSource}
+                  category={catalogCategory}
+                  onCategoryChange={setCatalogCategory}
                   importedClips={importedClips}
                   listMaxHeight="32vh"
                   activeClipKey={activeClipKey}

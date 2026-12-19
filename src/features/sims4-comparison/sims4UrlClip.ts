@@ -14,13 +14,38 @@ export function parseClipParam(search: string): string | null {
   return raw ? raw : null;
 }
 
-/** Build a relative URL with the `clip` query parameter updated or removed while keeping all other params. */
-export function buildClipUrl(href: string, clipKey: string | null): string {
+/** Extract catalog filter params (`source` and `category`) from URL search params. */
+export function parseCatalogFilterParams(search: string): { source: string; category: string } {
+  const params = new URLSearchParams(search);
+  return {
+    source: params.get('source')?.trim() || 'all',
+    category: params.get('category')?.trim() || 'all',
+  };
+}
+
+/** Build a relative URL with `clip`, `source`, and `category` query params updated while keeping all other params. */
+export function buildClipUrl(
+  href: string,
+  clipKey: string | null,
+  filters?: { source?: string; category?: string }
+): string {
   const url = new URL(href);
   if (clipKey && clipKey.trim()) {
     url.searchParams.set('clip', clipKey.trim());
   } else {
     url.searchParams.delete('clip');
+  }
+  if (filters) {
+    if (filters.source && filters.source !== 'all') {
+      url.searchParams.set('source', filters.source);
+    } else {
+      url.searchParams.delete('source');
+    }
+    if (filters.category && filters.category !== 'all') {
+      url.searchParams.set('category', filters.category);
+    } else {
+      url.searchParams.delete('category');
+    }
   }
   return `${url.pathname}${url.search}${url.hash}`;
 }

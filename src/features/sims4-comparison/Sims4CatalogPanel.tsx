@@ -22,6 +22,10 @@ export interface Sims4CatalogPanelProps {
   hasObjectForClip?: (clip: Sims4CatalogClip) => boolean;
   compact?: boolean;
   initialPrefix?: Sims4ActorPrefix | 'all';
+  source?: string;
+  onSourceChange?: (source: string) => void;
+  category?: string;
+  onCategoryChange?: (category: string) => void;
   importedClips?: Sims4CatalogClip[];
   listMaxHeight?: string;
 }
@@ -33,6 +37,10 @@ export function Sims4CatalogPanel({
   hasObjectForClip,
   compact = false,
   initialPrefix = 'a',
+  source: controlledSource,
+  onSourceChange,
+  category: controlledCategory,
+  onCategoryChange,
   importedClips = NO_IMPORTED_CLIPS,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
@@ -44,7 +52,9 @@ export function Sims4CatalogPanel({
     return counts;
   }, [eaCounts, importedClips]);
   const [prefix, setPrefix] = useState(initialPrefix);
-  const [source, setSource] = useState('all');
+  const [localSource, setLocalSource] = useState('all');
+  const source = controlledSource ?? localSource;
+  const setSource = onSourceChange ?? setLocalSource;
   const sources = useMemo(() => {
     const counts = new Map<string, number>();
     for (const clip of clips) {
@@ -55,7 +65,9 @@ export function Sims4CatalogPanel({
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([name, count]) => ({ name, count }));
   }, [clips, prefix]);
-  const [category, setCategory] = useState<string>('all');
+  const [localCategory, setLocalCategory] = useState<string>('all');
+  const category = controlledCategory ?? localCategory;
+  const setCategory = onCategoryChange ?? setLocalCategory;
   const [search, setSearch] = useState<string>('');
   const [onlyWithObject, setOnlyWithObject] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
