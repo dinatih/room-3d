@@ -399,6 +399,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     lead: Sims4ClipPlacement;
     partners: Sims4ClipPlacement[];
   } | null>(null);
+  const [clipPlacementError, setClipPlacementError] = useState<{
+    leadClip: string;
+    partnerClip: string | null;
+    message: string;
+  } | null>(null);
   const [objectMetaState, setObjectMetaState] = useState<{
     key: string;
     meta: Sims4ObjectMeta;
@@ -470,7 +475,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
-  const [duoDistanceCm, setDuoDistanceCm] = useState<number>(55);
   const localAurigDuo = Boolean(selectedLoop?.y && localAurigLoops.includes(selectedLoop) && (duoPage || showDuoPartner));
   const followDuo = localAurigDuo && (importedScene?.id === 'duo-date_bearhug' || importedScene?.id === 'duo-farewell_kiss');
 
@@ -610,7 +614,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }
   };
 
-  const duoUsesSharedObject = Boolean(importedScene) || cuddle.active || Boolean(activeObjectCategory);
   const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
   const usesClipPlacement = Boolean(
     !cuddle.active && !isBedDuo && !importedScene && (activeObjectCategory || partnerSimsAnim)
@@ -622,9 +625,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   useEffect(() => {
     if (!usesClipPlacement) {
       setClipPlacementState(null);
+      setClipPlacementError(null);
       return;
     }
     const controller = new AbortController();
+    setClipPlacementError(null);
     const clipsToLoad = partnerSimsAnim ? [simsAnim, partnerSimsAnim] : [simsAnim];
     Promise.all(
       clipsToLoad.map((name) =>
@@ -637,10 +642,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       .then(([lead, ...partners]) => {
         if (!controller.signal.aborted) {
           setClipPlacementState({ leadClip: simsAnim, partnerClip: partnerSimsAnim, lead, partners });
+          setClipPlacementError(null);
         }
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setClipPlacementState(null);
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setClipPlacementState(null);
+          setClipPlacementError({
+            leadClip: simsAnim,
+            partnerClip: partnerSimsAnim,
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
       });
     return () => controller.abort();
   }, [usesClipPlacement, simsAnim, partnerSimsAnim]);
@@ -683,17 +696,52 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       solvedDuoPartner.position[2] - solvedPlacement.leadPosition[2]
     ) > 1 || Math.abs(solvedDuoPartner.yaw - solvedPlacement.leadYaw) > 0.01)
   );
-  const separateDuo = Boolean(partnerSimsAnim) && !duoUsesSharedObject && !hasSolvedDuoOffset;
-  const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (separateDuo
-    ? [0, 0, -duoDistanceCm / 2]
-    : solvedPlacement
+  const placementWarning = useMemo(() => {
+    if (!partnerSimsAnim || importedScene || cuddle.active || isBedDuo) return null;
+    if (clipPlacementError && clipPlacementError.leadClip === simsAnim && clipPlacementError.partnerClip === partnerSimsAnim) {
+      return `Placement multi-acteurs impossible : ${clipPlacementError.message}`;
+    }
+    if (!clipPlacementState || clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) {
+      return null;
+    }
+    if (activeObjectCategory && objectMetaState?.key !== activeObjectCategory) {
+      return null;
+    }
+    if (hasSolvedDuoOffset) return null;
+
+    const leadRef = clipPlacementState.lead.referenceName ?? `ns:${clipPlacementState.lead.referenceNamespace}`;
+    const partnerClip = clipPlacementState.partners[0];
+    const partnerRef = partnerClip ? (partnerClip.referenceName ?? `ns:${partnerClip.referenceNamespace}`) : null;
+    const rawCat = (catalogClip?.category || simsAnim.split('_')[1] || '').toLowerCase();
+
+    if (!activeObjectCategory) {
+      if (partnerRef && leadRef !== partnerRef) {
+        return `Placement multi-acteurs non résolu : repères distincts (${leadRef} / ${partnerRef}) et aucun objet 3D indexé pour la catégorie « ${rawCat || '?'} ».`;
+      }
+      return `Placement multi-acteurs non résolu : aucun objet 3D indexé et aucun décalage relatif entre ${simsAnim} et ${partnerSimsAnim} dans les métadonnées CLIP.`;
+    }
+    return `Placement multi-acteurs non résolu : l'objet « ${activeObjectCategory} » ne fournit pas d'ancres distinctes pour ${leadRef}${partnerRef ? ` et ${partnerRef}` : ''}.`;
+  }, [
+    partnerSimsAnim,
+    importedScene,
+    cuddle.active,
+    isBedDuo,
+    clipPlacementError,
+    clipPlacementState,
+    simsAnim,
+    activeObjectCategory,
+    objectMetaState,
+    hasSolvedDuoOffset,
+    catalogClip,
+  ]);
+  const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (
+    solvedPlacement
       ? solvedPlacement.leadPosition
-      : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]);
-  const simsPartnerPos: [number, number, number] = separateDuo
-    ? [0, 0, duoDistanceCm / 2]
-    : solvedPlacement?.partners[0]
-      ? solvedPlacement.partners[0].position
-      : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
+      : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]
+  );
+  const simsPartnerPos: [number, number, number] = solvedPlacement?.partners[0]
+    ? solvedPlacement.partners[0].position
+    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
   const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
     ? importedScene.actors.slice(1)
@@ -701,7 +749,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       id: 'y',
       asset: partnerSimsAnim,
       position: simsPartnerPos,
-      yaw: separateDuo ? Math.PI : (solvedPlacement?.partners[0]?.yaw ?? 0),
+      yaw: solvedPlacement?.partners[0]?.yaw ?? 0,
     }];
 
   const hasObjectForCatalogClip = useCallback(
@@ -1785,24 +1833,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 )}
               </div>
 
-              {partnerSimsAnim && !importedScene && !(duoPage && duoUsesSharedObject) && (
-                <div className="pt-2 border-top">
-                  <label className="form-label small mb-1 fw-semibold d-flex justify-content-between">
-                    <span>Écart duo</span>
-                    <span className="font-monospace">{duoDistanceCm} cm</span>
-                  </label>
-                  <input
-                    aria-label="Distance entre partenaires"
-                    type="range"
-                    className="form-range mb-0"
-                    min={25}
-                    max={150}
-                    step={5}
-                    value={duoDistanceCm}
-                    onChange={(e) => setDuoDistanceCm(Number(e.target.value))}
-                  />
-                </div>
-              )}
             </div>
           </section>
 
@@ -1817,6 +1847,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           {objectStatus.error && (
             <div className="alert alert-secondary py-1 px-2 small mb-0">
               Objet Sims 4 indisponible : {objectStatus.error}
+            </div>
+          )}
+          {placementWarning && (
+            <div className="alert alert-warning py-1 px-2 small mb-0">
+              {placementWarning}
             </div>
           )}
 
@@ -2052,6 +2087,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               {simsPartners.length > 0 && (
                 <span className="badge text-bg-danger font-monospace text-wrap">
                   {importedScene ? `${simsPartners.length + 1} personnages` : `Multi · ↔ ${partnerSimsAnim}`}
+                </span>
+              )}
+              {placementWarning && (
+                <span className="badge text-bg-warning text-wrap" title={placementWarning}>
+                  Placement non résolu
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (
