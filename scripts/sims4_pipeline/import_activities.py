@@ -99,7 +99,7 @@ def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles,
         if lap_contact and not any(contact["actor"] == 1 and contact["chain"] == 4 for contact in contacts):
             weights = recline_weights(clips[ny], rig) if (nx, ny) == entry else [(0, 1)]
             contacts.append(dict(
-                kind="axis", actor=1, bone="b__Head__", targetActor=0,
+                kind="axis", actor=1, sourceAnchors=("b__L_Eye__", "b__R_Eye__"), targetActor=0,
                 anchors=("b__L_Thigh__", "b__R_Thigh__"), axis=(1, 0, 0), weights=weights,
             ))
         scenes.append(dict(

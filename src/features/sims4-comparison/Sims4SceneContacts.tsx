@@ -11,7 +11,7 @@ interface ContactBinding {
 }
 
 export type Sims4SceneContact = ContactBinding & (
-  { kind: 'axis'; bone: string; anchors: [string, string]; axis: Vec3 }
+  { kind: 'axis'; sourceAnchors: [string, string]; anchors: [string, string]; axis: Vec3 }
   | { kind: 'ik'; bone: string; chain: number; tickDuration: number; positions: Keys<Vec3>; rotations: Keys<Quat> }
 );
 
@@ -29,6 +29,11 @@ function bone(rig: THREE.Object3D, name: string) {
   const match = rig.getObjectByName(name);
   if (!match) throw new Error(`Repère de contact Sims 4 introuvable : ${name}`);
   return match;
+}
+
+function midpoint(rig: THREE.Object3D, [left, right]: [string, string]) {
+  return bone(rig, left).getWorldPosition(new THREE.Vector3())
+    .lerp(bone(rig, right).getWorldPosition(new THREE.Vector3()), 0.5);
 }
 
 export function Sims4SceneContacts({ contacts, children }: { contacts: Sims4SceneContact[]; children: ReactNode }) {
@@ -101,10 +106,9 @@ export function Sims4SceneContacts({ contacts, children }: { contacts: Sims4Scen
       if (!source || !target) continue;
       const weight = sample(contact.weights, source.time, THREE.MathUtils.lerp);
       if (weight <= 0) continue;
-      const [left, right] = contact.anchors.map(name => bone(target.rig, name).getWorldPosition(new THREE.Vector3()));
       const axis = new THREE.Vector3(...contact.axis).applyQuaternion(target.rig.getWorldQuaternion(new THREE.Quaternion()));
-      const point = bone(source.rig, contact.bone).getWorldPosition(new THREE.Vector3());
-      const distance = left.lerp(right, 0.5).sub(point).dot(axis) * weight;
+      const gap = midpoint(target.rig, contact.anchors).sub(midpoint(source.rig, contact.sourceAnchors));
+      const distance = gap.dot(axis) * weight;
       const origin = source.rig.getWorldPosition(new THREE.Vector3()).addScaledVector(axis, distance);
       save(contact.actor, source.rig);
       source.rig.position.copy(source.rig.parent!.worldToLocal(origin));
