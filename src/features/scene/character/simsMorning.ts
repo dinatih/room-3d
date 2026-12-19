@@ -5,7 +5,6 @@ import { DINATIH_WAKE_TIME } from './simsRoutines';
 // Each resident has a different start time on the household's simulated clock.
 const STARTS: Record<StudioSimId, string> = {
   simsa: '08:00',
-  'sims-mannequin': '09:00',
   dinatih: DINATIH_WAKE_TIME,
   'marissa-sim': '09:40',
   'rosanna-sim': '09:50',

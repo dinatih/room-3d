@@ -123,8 +123,6 @@ interface SceneStore {
   extraStates: Record<string, boolean>;
   activeCharacterId: string;
   activeSimId: StudioSimId;
-  showMannequin: boolean;
-  toggleMannequin: () => void;
   activeExtraIds: string[];
   activeMainIds: string[];
   currentHdri: string;
@@ -422,8 +420,6 @@ export const useSceneStore = create<SceneStore>((set) => ({
   extraStates: initialExtraStates,
   activeCharacterId: initialActiveCharacterId,
   activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'simsa',
-  showMannequin: false,
-  toggleMannequin: () => set((state) => ({ showMannequin: !state.showMannequin })),
   activeExtraIds: initialActiveExtraIds,
   activeMainIds: initialActiveMainIds,
   currentHdri: DEFAULT_HDRI_ID,

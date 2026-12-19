@@ -4,7 +4,6 @@ import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '../../sims4-compari
 export const MAX_SIMS_FRAME_DELTA = 0.1;
 
 export const EXTRA_SIMS = [
-  { id: 'sims-mannequin', model: 'mannequin', label: 'Mannequin auRig', spawnZone: 'corridor' },
   { id: 'dinatih', glbPath: '/models/dinatih_dressed.glb', height: 181, label: 'Dinatih', spawnZone: 'living' },
   { id: 'marissa-sim', glbPath: '/models/sims4_marissa.glb', height: 173.4, label: 'Marissa Sim', spawnZone: 'living' },
   { id: 'rosanna-sim', glbPath: SIMS4_EXTRA_PRESETS.rosanna.glbPath, height: SIMS4_EXTRA_PRESETS.rosanna.height, label: SIMS4_EXTRA_PRESETS.rosanna.label, spawnZone: SIMS4_EXTRA_PRESETS.rosanna.spawnZone },
@@ -20,22 +19,20 @@ export type ExtraSim = typeof EXTRA_SIMS[number];
 export type StudioSimId = 'simsa' | ExtraSim['id'];
 export const SIMS_LABELS: Record<StudioSimId, string> = {
   simsa: 'Simsa',
-  'sims-mannequin': EXTRA_SIMS[0].label,
-  dinatih: EXTRA_SIMS[1].label,
-  'marissa-sim': EXTRA_SIMS[2].label,
-  'rosanna-sim': EXTRA_SIMS[3].label,
-  'delphina-sim': EXTRA_SIMS[4].label,
-  'cha-sim': EXTRA_SIMS[5].label,
-  'sabira-sim': EXTRA_SIMS[6].label,
-  'sara-sim': EXTRA_SIMS[7].label,
-  'helena-sim': EXTRA_SIMS[8].label,
-  'lucia-sim': EXTRA_SIMS[9].label,
-  'inyeong-sim': EXTRA_SIMS[10].label,
+  dinatih: EXTRA_SIMS[0].label,
+  'marissa-sim': EXTRA_SIMS[1].label,
+  'rosanna-sim': EXTRA_SIMS[2].label,
+  'delphina-sim': EXTRA_SIMS[3].label,
+  'cha-sim': EXTRA_SIMS[4].label,
+  'sabira-sim': EXTRA_SIMS[5].label,
+  'sara-sim': EXTRA_SIMS[6].label,
+  'helena-sim': EXTRA_SIMS[7].label,
+  'lucia-sim': EXTRA_SIMS[8].label,
+  'inyeong-sim': EXTRA_SIMS[9].label,
 };
 
 export const SIMS_APPEARANCE: Record<StudioSimId, { emoji: string; color: string }> = {
   simsa: { emoji: '💎', color: '#22c55e' },
-  'sims-mannequin': { emoji: '🧍', color: '#888888' },
   dinatih: { emoji: '🍫', color: '#357abd' },
   'marissa-sim': { emoji: '💇‍♀️', color: '#ff6b9d' },
   'rosanna-sim': { emoji: '🏀', color: '#ff8844' },
@@ -54,7 +51,6 @@ export function isStudioSimId(id: string): id is StudioSimId {
 
 export const SIM_PROFILES = {
   simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.48, socialAt: 0.76 },
-  'sims-mannequin': { leisure: 'garden', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.46, socialAt: 0.84 },
   dinatih: { leisure: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', restAt: 0.52, socialAt: 0.72 },
   'marissa-sim': { leisure: 'mirror', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.50, socialAt: 0.70 },
   'rosanna-sim': { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', restAt: 0.54, socialAt: 0.66 },

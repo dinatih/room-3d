@@ -62,7 +62,6 @@ const CHAT_TURN_SECONDS = 5;
 
 export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
   simsa: 'dinatih',
-  'sims-mannequin': 'dinatih',
   dinatih: 'simsa',
   'marissa-sim': 'dinatih',
   'rosanna-sim': 'delphina-sim',

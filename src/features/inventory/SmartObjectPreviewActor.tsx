@@ -10,7 +10,7 @@ import { CharacterRuntimeProvider } from '@features/scene/character/CharacterRun
 import { GroundPoint } from '@features/scene/character/GroundPoint';
 import { SimsInteractionProps, type InteractionPose } from '@features/scene/character/SimsInteractionProps';
 import type { MealProps } from '@features/scene/character/SimsaMealProps';
-import { bindStudioSkinToAurig, createAurigPoseBinder } from '@features/scene/character/bindStudioSkinToAurig';
+import { createAurigPoseBinder } from '@features/scene/character/bindStudioSkinToAurig';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
 import { getStudioCharacterProps } from '@features/scene/character/sims4AurigRuntime';
 import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, transitionPostureAction } from '@features/scene/character/simsActorPostures';
@@ -21,7 +21,6 @@ import { createDomesticPlayer, domesticClipNames, DOMESTIC_MANIFEST, resolveBedS
 import { applySeatOffset, resolveSeatBones } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
 import { findCharacter } from '@features/scene/characterConfig';
-import { normalizeNonLaraCharacterMaterials } from '@features/scene/characterParts';
 import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
@@ -31,11 +30,10 @@ import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDr
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
 import { normalizeAngle, type PreviewSimPlan } from './smartObjectPreviewSim';
 
-export type PreviewSimActorId = 'simsa' | 'sims-mannequin';
+export type PreviewSimActorId = 'simsa';
 
 export const PREVIEW_SIM_ACTORS: ReadonlyArray<{ id: PreviewSimActorId; label: string }> = [
   { id: 'simsa', label: 'Simsa (auRig)' },
-  { id: 'sims-mannequin', label: 'Mannequin' },
 ];
 
 export type PreviewSimPhase = 'walking' | 'turning' | 'entering' | 'using' | 'exiting' | 'done';
@@ -69,33 +67,6 @@ function ringPoints(poly: readonly { x: number; z: number }[], y: number): [numb
   return [...poly, poly[0]].map(p => [p.x, y, p.z]);
 }
 
-function MannequinPreviewSkin({
-  driver,
-  modelPath,
-  heightMetres,
-  onReady,
-}: {
-  driver: Group;
-  modelPath: string;
-  heightMetres: number;
-  onReady: (update: (() => void) | null) => void;
-}) {
-  const { scene: mannequinTemplate } = useGLTFClone(modelPath);
-  useLayoutEffect(() => {
-    const visibleSkin = clone(mannequinTemplate) as Group;
-    normalizeNonLaraCharacterMaterials(visibleSkin, 'mannequin');
-    const bound = bindStudioSkinToAurig(visibleSkin, driver, false, heightMetres, false);
-    bound.update();
-    onReady(bound.update);
-    return () => {
-      onReady(null);
-      const studioSkin = driver.getObjectByName('StudioSkin');
-      studioSkin?.removeFromParent();
-    };
-  }, [mannequinTemplate, driver, heightMetres, onReady]);
-  return null;
-}
-
 export function SmartObjectPreviewActor({
   actorId,
   plan,
@@ -116,11 +87,10 @@ export function SmartObjectPreviewActor({
   onLoopReplay?: () => void;
 }) {
   const usesNativeSkin = false;
-  const usesMannequinSkin = actorId === 'sims-mannequin';
-  const usesExternalSkin = usesNativeSkin || usesMannequinSkin;
-  const sourceModel = useMemo(() => findCharacter(usesMannequinSkin ? 'mannequin' : 'native')!, [usesMannequinSkin]);
+  const usesExternalSkin = false;
+  const sourceModel = useMemo(() => findCharacter('simsa')!, []);
   const scale = 100;
-  const walkClipName = actorId === 'simsa' ? 'walk_female' : 'walk_default';
+  const walkClipName = 'walk_female';
 
   const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
@@ -162,12 +132,6 @@ export function SmartObjectPreviewActor({
     invalidate();
   }, [bindPreviewRig, invalidate]);
 
-  const registerStaticSkin = useCallback((update: (() => void) | null) => {
-    skinPoseRef.current = update;
-    if (bodyRef.current) bodyRef.current.visible = Boolean(update);
-    invalidate();
-  }, [invalidate]);
-
   const tickRef = useRef<((delta: number) => void) | null>(null);
 
   useLayoutEffect(() => {
@@ -207,7 +171,7 @@ export function SmartObjectPreviewActor({
     const restRootQuat = rootBone?.quaternion.clone() ?? new Quaternion();
     let sleepActive = false;
     let lastSleepClip = idleClip.name;
-    const resolvedModelId = usesMannequinSkin ? 'mannequin' : usesNativeSkin ? 'native' : actorId;
+    const resolvedModelId = actorId;
     const actorHeight = usesExternalSkin ? sourceModel.height : 165;
     const minFootY = Math.max(0, (actorHeight - 165) * 0.52) + (usesNativeSkin ? 3 : 0);
     const objectContacts = bindObjectContacts(world, driver, body, resolvedModelId, minFootY);
@@ -474,7 +438,7 @@ export function SmartObjectPreviewActor({
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, interactionAssets, domesticAssets, domesticData, driver, supportRig, usesExternalSkin, usesMannequinSkin, usesNativeSkin, actorId, sourceModel.height, walkClipName, scale, plan, runKey, loop, world, onStatus, onLoopReplay]);
+  }, [animations, chairAssets, interactionAssets, domesticAssets, domesticData, driver, supportRig, usesExternalSkin, usesNativeSkin, actorId, sourceModel.height, walkClipName, scale, plan, runKey, loop, world, onStatus, onLoopReplay]);
 
   useFrame((_, delta) => {
     if (paused) return;
@@ -525,16 +489,6 @@ export function SmartObjectPreviewActor({
                 </NavigationEnabledContext.Provider>
               </Suspense>
             </group>
-          )}
-          {usesMannequinSkin && (
-            <Suspense fallback={null}>
-              <MannequinPreviewSkin
-                driver={driver}
-                modelPath={`/${sourceModel.path}`}
-                heightMetres={sourceModel.height / 100}
-                onReady={registerStaticSkin}
-              />
-            </Suspense>
           )}
         </primitive>
         <GroundPoint color="#0058a3" hipsBone={driver.getObjectByName('b__Pelvis__') ?? null} />

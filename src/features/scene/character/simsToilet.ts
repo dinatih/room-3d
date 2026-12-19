@@ -27,7 +27,6 @@ export const BOWEL_MODE_INTERVAL = NEED_UNITS_PER_DAY;
 export const BOWEL_MAX_INTERVAL = (NEED_UNITS_PER_DAY * 7) / 3;
 
 const INITIAL_BOWEL_FACTORS: Record<StudioSimId, number> = {
-  'sims-mannequin': 0.25,
   simsa: 0.5,
   dinatih: 0.6,
   'marissa-sim': 0.85,

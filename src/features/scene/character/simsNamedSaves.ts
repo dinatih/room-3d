@@ -35,7 +35,7 @@ export function readSimsNamedSaves(storage: Storage): SimsNamedSave[] {
   if (!Array.isArray(saves) || saves.some(({ name, day }) => !name || !day || !Number.isFinite(day.minutes) || day.minutes < 0
     || !day.home?.furniture || !day.home.extraStates || !day.home.positions || !day.stock || !day.service
     || !Array.isArray(day.agenda) || !day.moods || !day.relations || !day.commands
-    || Object.keys(SIMS_LABELS).some(id => id !== 'sims-mannequin' && !day.actors?.[id as keyof StableSimsActors]?.position))) {
+    || Object.keys(SIMS_LABELS).some(id => !day.actors?.[id as keyof StableSimsActors]?.position))) {
     throw new Error('Une sauvegarde nommée est illisible.');
   }
   return saves;

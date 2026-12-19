@@ -74,12 +74,10 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
   const [venue, setVenue] = useState<SimsVenue>('beds');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
-  const showMannequin = useSceneStore(state => state.showMannequin);
-  const toggleMannequin = useSceneStore(state => state.toggleMannequin);
-  const visibleSims = SIMS.filter(id => id !== 'sims-mannequin' || showMannequin);
+  const visibleSims = SIMS;
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const [excludedGuests, setExcludedGuests] = useState<StudioSimId[]>([]);
-  const guests = otherSims(initiator).filter(id => (id !== 'sims-mannequin' || showMannequin) && !excludedGuests.includes(id));
+  const guests = otherSims(initiator).filter(id => !excludedGuests.includes(id));
   const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
   const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
   const [hugJoinError, setHugJoinError] = useState<StudioSimId>();
@@ -91,7 +89,7 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
-  const contactModel = modelContact ? initiator === 'sims-mannequin' ? 'mannequin' : initiator : undefined;
+  const contactModel = modelContact ? initiator : undefined;
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip, contactModel);
   const currentActivity = activities[initiator] ?? SIM_LOADING;
   const simLabel = (id: StudioSimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
@@ -368,7 +366,7 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
           <div>Plan de travail · {household.counter ? 'À nettoyer' : 'Propre'}</div>
           <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(initiator)}`}>
-            {otherSims(initiator).filter(id => id !== 'sims-mannequin' || showMannequin).map(id => {
+            {otherSims(initiator).map(id => {
               const { affinity, encounters, memories, disagreement } = relationship(relations, initiator, id);
               return <li key={id} className="mb-1">
                 <details>
@@ -414,9 +412,6 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
               onClick={() => onHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
             <div className="w-100"><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></div>
           </>}
-          <button type="button" className={`btn btn-sm ${showMannequin ? 'btn-info' : 'btn-outline-info'}`}
-            aria-pressed={showMannequin}
-            onClick={toggleMannequin}>Mannequin</button>
           <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
             Comparateur
           </a>

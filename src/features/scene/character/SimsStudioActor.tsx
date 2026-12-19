@@ -81,10 +81,10 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   const { id, label, spawnZone } = actor;
   const nativeGlbPath = 'glbPath' in actor ? actor.glbPath : undefined;
   const nativeHeight = 'height' in actor ? actor.height : undefined;
-  const resolvedModelId = modelId ?? ('model' in actor ? actor.model : id);
+  const resolvedModelId = modelId ?? id;
   const source = nativeGlbPath ? undefined : (findCharacter(resolvedModelId) ?? CHARACTERS.find(item => item.id === resolvedModelId)!);
   const actorHeight = nativeHeight ?? source!.height;
-  const usesCharacterSkin = !nativeGlbPath && resolvedModelId !== 'mannequin';
+  const usesCharacterSkin = !nativeGlbPath;
   const { scene: template } = useGLTFClone(nativeGlbPath ?? SIMS4_REAL_SIM_GLB_PATH);
   const { scene: supportTemplate } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { scene: skin } = useGLTFClone(nativeGlbPath || usesCharacterSkin ? SIMS4_REAL_SIM_GLB_PATH : `/${source!.path}`, !nativeGlbPath && !usesCharacterSkin);
