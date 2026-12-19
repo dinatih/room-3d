@@ -10,6 +10,7 @@ import { fetchStyle } from './stylesCatalog';
 import { FacePresetFrames } from './FacePresetFrames';
 import type { FaceRegion, FaceShape } from './faceShape';
 import { prepareStyleFace } from './styleFaceGeometry';
+import { STUDIO_PREVIEW_GL, StudioPreviewEnvironment } from '../scene/StudioPreviewEnvironment';
 
 const VIEWS = {
   front: { label: 'Face', position: [0, 100, 355], target: [0, 94, 0] },
@@ -277,11 +278,9 @@ export function StylePreview({ name, path, scale, faceEditing, faceShape, preset
             frameloop="demand"
             camera={INITIAL_CAMERA}
             dpr={[1, 1.5]}
+            gl={STUDIO_PREVIEW_GL}
           >
-            <hemisphereLight args={['#fff2fd', '#77658f', 2]} />
-            <directionalLight position={[250, 300, 240]} intensity={2.2} />
-            <directionalLight position={[-180, 95, 55]} intensity={0.85} color="#c6d3ff" />
-            <directionalLight position={[0, 290, -200]} intensity={1.6} color="#eec9ff" />
+            <StudioPreviewEnvironment />
             <group scale={model.scale} dispose={null}><primitive key={model.path} object={model.scene} /></group>
             <StyleFace editor={model.face} shape={model.name === name ? faceShape : undefined} />
             <StyleMotion model={model.scene} clip={faceEditing ? undefined : clip} playing={playing && !contextLost} />

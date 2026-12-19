@@ -345,7 +345,10 @@ export function Sims4Styles() {
       <div className="container-xl px-3 px-lg-4">
         <header className="style-navigation d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
           <a href="/" className="style-nav-brand"><Icon name="arrow-left" /> Studio 3D</a>
-          <a href="/sims4-comparison.html" className="style-nav-link">Comparateur Sims 4 <Icon name="arrow-up-right" /></a>
+          <div className="d-flex flex-wrap gap-3">
+            <a href="/sims4-celebrities.html" className="style-nav-link">Célébrités <Icon name="arrow-up-right" /></a>
+            <a href="/sims4-comparison.html" className="style-nav-link">Comparateur Sims 4 <Icon name="arrow-up-right" /></a>
+          </div>
         </header>
         <div className="style-page-title py-3 py-md-4">
           <h1 className="mb-2">Create Sims’ <em>Styles</em></h1>

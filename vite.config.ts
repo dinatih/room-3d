@@ -81,6 +81,7 @@ export default defineConfig({
         dogComparison: path.resolve(import.meta.dirname, 'dog-comparison.html'),
         sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
         createSimsStyles: path.resolve(import.meta.dirname, 'create-sims-styles.html'),
+        sims4Celebrities: path.resolve(import.meta.dirname, 'sims4-celebrities.html'),
         sims4DuoAstra: path.resolve(import.meta.dirname, 'sims4-duo-astra.html'),
       },
     },

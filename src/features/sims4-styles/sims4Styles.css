@@ -103,9 +103,7 @@
   overflow: hidden;
   border-radius: 1rem;
   color: #fff;
-  background:
-    radial-gradient(ellipse 42% 3% at 50% 87%, #18102695 12%, #30234000 100%),
-    radial-gradient(ellipse at 50% 47%, #77658b 1%, #493a61 51%, #29213e 100%);
+  background: linear-gradient(180deg, #7aa4cf 0%, #c8d8e8 58%, #5e6a78 100%);
 }
 
 .style-stage-canvas { position: absolute; inset: 0 0 2.25rem; }
@@ -118,10 +116,26 @@
   pointer-events: none;
   transform: scaleY(-1); /* WebGL rows start at the bottom of the frame. */
 }
-.style-stage-header { position: absolute; top: 1rem; left: 1rem; pointer-events: none; }
+.style-stage-header {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: .35rem .7rem;
+  border-radius: .6rem;
+  background: rgba(15, 23, 42, .52);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
 .style-stage-header .small,
-.style-stage-hint { color: #f0e4ff; }
-.style-stage-footer { position: absolute; inset: auto .85rem .85rem; }
+.style-stage-hint { color: rgba(255, 255, 255, .92); }
+.style-stage-footer {
+  position: absolute;
+  inset: auto .85rem .85rem;
+  padding: .35rem .5rem;
+  border-radius: .6rem;
+  background: rgba(15, 23, 42, .45);
+  backdrop-filter: blur(6px);
+}
 .style-stage-hint { font-size: .7rem; }
 .style-stage-status {
   position: absolute;
