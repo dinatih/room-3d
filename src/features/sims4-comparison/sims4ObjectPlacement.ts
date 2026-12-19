@@ -140,12 +140,15 @@ function computeSimInObject(
 function solveObjectFromHandIks(
   clip: Sims4ClipPlacement,
   objectMeta: Sims4ObjectMeta,
+  objectCategory: string | null,
 ): RigidTransform | null {
   const rigAnchors = objectMeta.rigAnchors;
-  if (!rigAnchors || clip.handIks.length === 0) return null;
+  const catLow = (objectCategory ?? '').toLowerCase();
+  if (!rigAnchors || !catLow || clip.handIks.length === 0) return null;
 
   const pairs: Array<{ objPt: THREE.Vector3; simPt: THREE.Vector3 }> = [];
   for (const hik of clip.handIks) {
+    if (hik.namespace.toLowerCase() !== catLow) continue;
     const anchor = rigAnchors[hik.bone];
     if (!anchor) continue;
     const objPt = new THREE.Vector3(...hik.pos)
@@ -262,13 +265,15 @@ export function computeSims4ObjectPlacement(
   const shiftX = -leadClip.rootBindStartPos[0];
   const shiftZ = -leadClip.rootBindStartPos[2];
 
-  // Tabletop/desk objects during sitTemplate clips (e.g. computer on desk while Sim sits)
+  // Tabletop/desk objects targeted by handIks during sitTemplate clips (e.g. computer on desk while Sim sits)
+  const catLow = (objectCategory ?? '').toLowerCase();
   if (
     objectMeta &&
+    catLow &&
     leadClip.referenceName === 'sitTemplate' &&
-    leadClip.handIks.some(h => h.namespace.toLowerCase() === (objectCategory ?? '').toLowerCase() || objectMeta.rigAnchors?.[h.bone])
+    leadClip.handIks.some(h => h.namespace.toLowerCase() === catLow)
   ) {
-    const handSolved = solveObjectFromHandIks(leadClip, objectMeta);
+    const handSolved = solveObjectFromHandIks(leadClip, objectMeta, objectCategory);
     if (handSolved) {
       return {
         objectPosition: [
