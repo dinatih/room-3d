@@ -144,6 +144,16 @@ export interface Sims4ClipPlacement {
     simHandPos: Vec3Tuple;
     simHandRot: QuatTuple;
   }>;
+  actorIks?: Array<{
+    chain: number;
+    namespace: string;
+    bone: string;
+    weight: number;
+    pos: Vec3Tuple;
+    rot: QuatTuple;
+    simHandPos: Vec3Tuple;
+  }>;
+  actorBonePose?: Record<string, Sims4RigAnchor> | null;
   propAttachment?: Sims4PropAttachment | null;
 }
 

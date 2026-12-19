@@ -455,16 +455,32 @@ def write_clip_placement_json(
     best_root_ik = None
     best_root_w = 0.5
     hand_iks = []
+    actor_iks = []
     hand_bone_names = {0: "b__L_Hand__", 1: "b__R_Hand__"}
     for ik in clip.ik_assignments:
-        if ik.namespace in ("x", "y") or not ik.weights or not ik.positions or not ik.rotations:
+        if not ik.weights or not ik.positions or not ik.rotations:
             continue
         w0 = _sample_scalar_at_tick0(ik.weights)
-        if w0 <= 0.5:
+        if w0 <= 0.0:
             continue
         p0 = sample_vec_track(sorted(ik.positions), 0)
         r0 = sample_quat_track(sorted(ik.rotations), 0)
         if p0 is None or r0 is None:
+            continue
+        if ik.namespace in ("x", "y"):
+            if ik.chain in hand_bone_names:
+                hb_idx = rig.index_by_name[hand_bone_names[ik.chain]]
+                actor_iks.append({
+                    "chain": ik.chain,
+                    "namespace": ik.namespace,
+                    "bone": ik.bone,
+                    "weight": round(w0, 4),
+                    "pos": [round(float(v), 5) for v in p0],
+                    "rot": [round(float(v), 5) for v in r0],
+                    "simHandPos": [round(float(v), 5) for v in wp[hb_idx]],
+                })
+            continue
+        if w0 <= 0.5:
             continue
         if ik.chain == 4 and w0 >= best_root_w:
             best_root_w = w0
@@ -488,6 +504,17 @@ def write_clip_placement_json(
                 "simHandRot": [round(float(v), 5) for v in wr[hb_idx]],
             })
 
+    actor_bone_pose = None
+    if clip.name.startswith("a2a_"):
+        actor_bone_pose = {
+            bone.name: {
+                "pos": [round(float(v), 5) for v in wp[i]],
+                "rot": [round(float(v), 5) for v in wr[i]],
+            }
+            for i, bone in enumerate(rig.bones)
+            if "target_slot" in bone.name.lower()
+        }
+
     subroot_bone = None
     if actor_subroots and ref_name and (not best_root_ik or best_root_ik["bone"] == "b__ROOT__"):
         sub_idx = actor_subroots.get(ref_name.lower())
@@ -507,6 +534,8 @@ def write_clip_placement_json(
         "hasReferenceFrameChanges": bool(clip.reference_frame_changes),
         "rootIk": best_root_ik,
         "handIks": hand_iks,
+        "actorIks": actor_iks,
+        "actorBonePose": actor_bone_pose,
         "propAttachment": _resolve_prop_attachment(rig, clip, wp, wr),
     }
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")

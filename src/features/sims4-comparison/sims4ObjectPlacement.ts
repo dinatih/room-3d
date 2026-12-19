@@ -183,6 +183,67 @@ function yawFromQuat(q: THREE.Quaternion): number {
   return Math.atan2(fwd.x, fwd.z);
 }
 
+function solvePartnerOffsetFromActorIks(
+  leadClip: Sims4ClipPlacement,
+  partnerClip: Sims4ClipPlacement,
+): THREE.Vector3 | null {
+  const leadRole = leadClip.clip.endsWith('_y') ? 'y' : 'x';
+  const partnerRole = leadRole === 'x' ? 'y' : 'x';
+  const sum = new THREE.Vector3();
+  let totalWeight = 0;
+
+  if (leadClip.actorIks && partnerClip.actorBonePose) {
+    for (const ik of leadClip.actorIks) {
+      if (ik.namespace !== partnerRole || ik.weight <= 0) continue;
+      const targetBone = partnerClip.actorBonePose[ik.bone];
+      if (!targetBone) continue;
+      const targetRot = new THREE.Quaternion(...targetBone.rot).normalize();
+      const targetInPartner = new THREE.Vector3(...ik.pos).applyQuaternion(targetRot).add(new THREE.Vector3(...targetBone.pos));
+      const impliedPartnerOrigin = new THREE.Vector3(...ik.simHandPos).sub(targetInPartner);
+      sum.addScaledVector(impliedPartnerOrigin, ik.weight);
+      totalWeight += ik.weight;
+    }
+  }
+
+  if (partnerClip.actorIks && leadClip.actorBonePose) {
+    for (const ik of partnerClip.actorIks) {
+      if (ik.namespace !== leadRole || ik.weight <= 0) continue;
+      const targetBone = leadClip.actorBonePose[ik.bone];
+      if (!targetBone) continue;
+      const targetRot = new THREE.Quaternion(...targetBone.rot).normalize();
+      const targetInLead = new THREE.Vector3(...ik.pos).applyQuaternion(targetRot).add(new THREE.Vector3(...targetBone.pos));
+      const impliedPartnerOrigin = targetInLead.sub(new THREE.Vector3(...ik.simHandPos));
+      sum.addScaledVector(impliedPartnerOrigin, ik.weight);
+      totalWeight += ik.weight;
+    }
+  }
+
+  if (totalWeight <= 0) return null;
+  return sum.divideScalar(totalWeight);
+}
+
+function matchSubrootPair(
+  rigAnchors: Record<string, Sims4RigAnchor> | undefined,
+  partnerOffsetInLead: THREE.Vector3,
+): { leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null {
+  if (!rigAnchors) return null;
+  const subroots = Object.entries(rigAnchors)
+    .filter(([name]) => /^b__subroot__\d+$/.test(name))
+    .map(([, anchor]) => new THREE.Vector3(...anchor.pos));
+  let best: { dist: number; leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null = null;
+  for (let i = 0; i < subroots.length; i++) {
+    for (let j = 0; j < subroots.length; j++) {
+      if (i === j) continue;
+      const diff = subroots[j].clone().sub(subroots[i]);
+      const dist = diff.distanceTo(partnerOffsetInLead);
+      if (!best || dist < best.dist) {
+        best = { dist, leadAnchor: subroots[i], partnerAnchor: subroots[j] };
+      }
+    }
+  }
+  return best && best.dist < 0.05 ? { leadAnchor: best.leadAnchor, partnerAnchor: best.partnerAnchor } : null;
+}
+
 /**
  * Compute world placements (in cm) for the Sims 4 object and character(s)
  * keeping the lead Sim centered at (0, 0) in X/Z facing +Z.
@@ -246,15 +307,40 @@ export function computeSims4ObjectPlacement(
     objY = 0;
   }
 
-  const objectPosMeters = new THREE.Vector3(objInSim.pos.x + shiftX, objY, objInSim.pos.z + shiftZ);
+  let leadPosMeters = new THREE.Vector3(shiftX, leadY, shiftZ);
+  let objPosMeters = new THREE.Vector3(objInSim.pos.x + shiftX, objY, objInSim.pos.z + shiftZ);
   const objWorldTransform: RigidTransform = {
-    pos: objectPosMeters,
+    pos: objPosMeters,
     rot: objInSim.rot,
   };
 
-  const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip) => {
+  const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
     const { simInObj: pSimInObj } = computeSimInObject(pClip, objectMeta);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
+
+    if (index === 0 && pWorld.pos.distanceTo(leadPosMeters) < 0.01) {
+      const ikOffset = solvePartnerOffsetFromActorIks(leadClip, pClip);
+      if (ikOffset && ikOffset.lengthSq() > 1e-4) {
+        const subrootPair = matchSubrootPair(objectMeta?.rigAnchors, ikOffset);
+        if (subrootPair) {
+          // Align the object on the matched RIG subroots so both actors sit on their real slots.
+          const leadSlotWorld = subrootPair.leadAnchor.clone().applyQuaternion(objInSim.rot);
+          const partnerSlotWorld = subrootPair.partnerAnchor.clone().applyQuaternion(objInSim.rot);
+          objPosMeters = objPosMeters.clone().sub(leadSlotWorld);
+          const pPos = objPosMeters.clone().add(partnerSlotWorld);
+          return {
+            position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
+            yaw: yawFromQuat(pWorld.rot),
+          };
+        }
+        const pPos = leadPosMeters.clone().add(ikOffset.clone().applyQuaternion(objInSim.rot));
+        return {
+          position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
+          yaw: yawFromQuat(pWorld.rot),
+        };
+      }
+    }
+
     return {
       position: [pWorld.pos.x * CM_PER_METER, pWorld.pos.y * CM_PER_METER, pWorld.pos.z * CM_PER_METER],
       yaw: yawFromQuat(pWorld.rot),
@@ -263,12 +349,12 @@ export function computeSims4ObjectPlacement(
 
   return {
     objectPosition: [
-      objectPosMeters.x * CM_PER_METER,
-      objectPosMeters.y * CM_PER_METER,
-      objectPosMeters.z * CM_PER_METER,
+      objPosMeters.x * CM_PER_METER,
+      objPosMeters.y * CM_PER_METER,
+      objPosMeters.z * CM_PER_METER,
     ],
     objectQuaternion: [objInSim.rot.x, objInSim.rot.y, objInSim.rot.z, objInSim.rot.w],
-    leadPosition: [shiftX * CM_PER_METER, leadY * CM_PER_METER, shiftZ * CM_PER_METER],
+    leadPosition: [leadPosMeters.x * CM_PER_METER, leadPosMeters.y * CM_PER_METER, leadPosMeters.z * CM_PER_METER],
     leadYaw: 0,
     partners,
   };
