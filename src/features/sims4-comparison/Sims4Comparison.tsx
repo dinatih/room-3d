@@ -18,7 +18,7 @@ import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from '
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } from './sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from './sims4Characters';
 import dinatihPreset from './sims4DinatihPreset.json';
-import { Sims4ReferenceCharacter, type Sims4PoseSample } from './Sims4ReferenceCharacter';
+import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
@@ -76,8 +76,6 @@ const DEFAULT_BED_DUO = 'a2a_bed_cuddle_asleep_loop1_x';
 const DEFAULT_SOLO_CLIP = 'idle_standing';
 const BED_CAMERA_POSE: SyncedCameraPose = { target: [0, 60, 0], offset: [390, 285, 390] };
 // bedDoubleC_01_set1 RIG: b__subroot__0/1 and _bind_DB_Pillow_trans_.
-const DOUBLE_BED_SIDE_CM = 38.6;
-const DOUBLE_BED_PILLOW_Z_CM = -96.3;
 
 const SIMS_PRESETS = {
   lucia: {
@@ -382,8 +380,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [partnerChoice, setPartnerChoice] = useState<string>('cha');
   const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
   const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING, duoPage));
-  const [leadPoseSample, setLeadPoseSample] = useState<Sims4PoseSample | null>(null);
-  const [partnerPoseSample, setPartnerPoseSample] = useState<Sims4PoseSample | null>(null);
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clipLoading, setClipLoading] = useState<boolean>(false);
@@ -617,9 +613,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }
   };
 
-  const isBedDuo = cuddle.active || (activeObjectCategory === 'bed' && simsAnim.startsWith('a2a_bed_'));
   const usesClipPlacement = Boolean(
-    !cuddle.active && !isBedDuo && !importedScene && (activeObjectCategory || partnerSimsAnim)
+    !cuddle.active && !importedScene && (activeObjectCategory || partnerSimsAnim)
   );
   const usesWorldPlacement = Boolean(
     usesClipPlacement && ((activeObjectCategory && isSims4WorldObject(activeObjectCategory)) || partnerSimsAnim)
@@ -668,27 +663,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners);
   }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetaState, activeObjectCategory]);
 
-  const bedPlacement = { centerX: 0, leadX: 0, z: 0 };
-  if (isBedDuo && !cuddle.active && leadPoseSample) {
-    const poses = partnerSimsAnim && partnerPoseSample ? [leadPoseSample, partnerPoseSample] : [leadPoseSample];
-    if (poses.every(pose => pose.lying && pose.headZ < 0)) {
-      // Move the pair together, preserving the clip's spacing and motion.
-      bedPlacement.centerX = -100 * poses.reduce((sum, pose) => sum + pose.pelvisX, 0) / poses.length;
-      bedPlacement.z = DOUBLE_BED_PILLOW_Z_CM - 100 * poses.reduce((sum, pose) => sum + pose.headZ, 0) / poses.length;
-    }
-    if (partnerSimsAnim && partnerPoseSample) {
-      const leadX = leadPoseSample.pelvisX * 100;
-      const partnerX = partnerPoseSample.pelvisX * 100;
-      if (Math.round(leadX) === Math.round(partnerX)) {
-        const faceToFace = Math.abs(leadPoseSample.forwardX) > 0.2 && Math.abs(partnerPoseSample.forwardX) > 0.2
-          && leadPoseSample.forwardX * partnerPoseSample.forwardX < 0;
-        const leadOnRight = faceToFace ? leadPoseSample.forwardX < 0 : simsAnim.endsWith('_y');
-        bedPlacement.leadX = leadOnRight ? DOUBLE_BED_SIDE_CM : -DOUBLE_BED_SIDE_CM;
-      } else if (simsAnim.startsWith('a2a_bed_cuddle_')) {
-        bedPlacement.leadX = partnerX - leadX;
-      }
-    }
-  }
   const solvedDuoPartner = solvedPlacement?.partners[0];
   const hasSolvedDuoOffset = Boolean(
     solvedPlacement &&
@@ -699,7 +673,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     ) > 1 || Math.abs(solvedDuoPartner.yaw - solvedPlacement.leadYaw) > 0.01)
   );
   const placementWarning = useMemo(() => {
-    if (!partnerSimsAnim || importedScene || cuddle.active || isBedDuo) return null;
+    if (!partnerSimsAnim || importedScene || cuddle.active) return null;
     if (clipPlacementError && clipPlacementError.leadClip === simsAnim && clipPlacementError.partnerClip === partnerSimsAnim) {
       return `Placement multi-acteurs impossible : ${clipPlacementError.message}`;
     }
@@ -727,7 +701,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     partnerSimsAnim,
     importedScene,
     cuddle.active,
-    isBedDuo,
     clipPlacementError,
     clipPlacementState,
     simsAnim,
@@ -736,14 +709,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     hasSolvedDuoOffset,
     catalogClip,
   ]);
-  const simsLeadPos: [number, number, number] = importedScene?.actors[0].position ?? (
-    solvedPlacement
-      ? solvedPlacement.leadPosition
-      : [bedPlacement.centerX + bedPlacement.leadX, 0, bedPlacement.z]
-  );
-  const simsPartnerPos: [number, number, number] = solvedPlacement?.partners[0]
-    ? solvedPlacement.partners[0].position
-    : [bedPlacement.centerX - bedPlacement.leadX, 0, bedPlacement.z];
+  const simsLeadPos: [number, number, number] = importedScene?.actors[0].position
+    ?? solvedPlacement?.leadPosition
+    ?? [0, 0, 0];
+  const simsPartnerPos: [number, number, number] = solvedPlacement?.partners[0]?.position
+    ?? [0, 0, 0];
   const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
     ? importedScene.actors.slice(1)
@@ -793,7 +763,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
 
   const resetSyncedCamera = useCallback(() => {
-    if (isBedDuo || importedScene?.locations.includes('DOUBLE_BED')) {
+    if (cuddle.active || activeObjectCategory === 'bed' || importedScene?.locations.includes('DOUBLE_BED')) {
       setActiveAngle(Math.PI / 4);
       cameraBus.broadcast(BED_CAMERA_POSE);
       return;
@@ -805,7 +775,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       target: [...SIMS4_DEFAULT_TARGET],
       offset: [...SIMS4_DEFAULT_OFFSET],
     });
-  }, [cameraBus, isBedDuo, importedScene]);
+  }, [cameraBus, cuddle.active, activeObjectCategory, importedScene]);
 
   useEffect(() => {
     if (duoPage) resetSyncedCamera();
@@ -816,8 +786,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setPendingUrlClip(null);
     setMissingUrlClip(null);
     setCatalogClip(null);
-    setLeadPoseSample(null);
-    setPartnerPoseSample(null);
     setSimsAnim(name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
@@ -828,8 +796,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setPendingUrlClip(null);
     setMissingUrlClip(null);
     setCatalogClip(clip);
-    setLeadPoseSample(null);
-    setPartnerPoseSample(null);
     setSimsAnim(clip.name);
     setSeekState((prev) => ({ time: 0, version: prev.version + 1 }));
     projectTimeRef.current = 0;
@@ -1910,7 +1876,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         setLoadError(null);
                       }}
                       onClipLoading={setClipLoading}
-                      onPoseSample={setLeadPoseSample}
                       onError={setLoadError}
                     />
                   {simsPartners.map((actor, index) => (
@@ -1933,7 +1898,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         breastPhysics={false}
                         previewPlayback={projectPlayback}
                         preserveHorizontalRootMotion={localAurigDuo}
-                        onPoseSample={index === 0 ? setPartnerPoseSample : undefined}
                         onError={setLoadError}
                       />
                   ))}
