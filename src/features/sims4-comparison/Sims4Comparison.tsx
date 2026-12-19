@@ -685,8 +685,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }
     if (hasSolvedDuoOffset) return null;
 
-    const leadRef = clipPlacementState.lead.referenceName ?? `ns:${clipPlacementState.lead.referenceNamespace}`;
+    const leadClip = clipPlacementState.lead;
     const partnerClip = clipPlacementState.partners[0];
+    const sameRef = Boolean(partnerClip && leadClip.referenceNamespace === partnerClip.referenceNamespace);
+    const bakedRootSeparation = partnerClip
+      ? Math.hypot(
+          partnerClip.rootBindStartPos[0] - leadClip.rootBindStartPos[0],
+          partnerClip.rootBindStartPos[2] - leadClip.rootBindStartPos[2]
+        )
+      : 0;
+    if (sameRef && bakedRootSeparation > 0.01) return null;
+
+    const leadRef = leadClip.referenceName ?? `ns:${leadClip.referenceNamespace}`;
     const partnerRef = partnerClip ? (partnerClip.referenceName ?? `ns:${partnerClip.referenceNamespace}`) : null;
     const rawCat = (catalogClip?.category || simsAnim.split('_')[1] || '').toLowerCase();
 
