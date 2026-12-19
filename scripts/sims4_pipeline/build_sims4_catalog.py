@@ -46,6 +46,8 @@ EXCLUDED_NONHUMAN_RE = re.compile(
     r"werewolf|mermaid|gnome|vampire|baby|bassinet|toddler|child|children|scarecrow|fairy|ghost|reaper|alien|plantsim|spellsystem|magic|_animal[a-z]*$",
     re.IGNORECASE,
 )
+EXCLUDED_CATEGORIES = frozenset({"restaurantbooth"})
+EXCLUDED_PACK_RE = re.compile(r"(?:^|/)(?:EP15|SP04)(?:/|$)", re.IGNORECASE)
 ASM_CLIP_RE = re.compile(r"@ClipController\(clip=([^,\)]+)")
 TRIVIAL_ROLE_SWAPS = (
     (re.compile(r"_x$"), "_y"),
@@ -181,8 +183,12 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 if pref not in ADULT_PREFIXES:
                     continue
                 cat = parts[1].lower() if len(parts) >= 2 and parts[1] else "other"
+                if cat in EXCLUDED_CATEGORIES:
+                    continue
                 ce = clip_by_inst[h.instance_id]
                 rel_pkg = ce.package_path.relative_to(sims4_dir).as_posix()
+                if EXCLUDED_PACK_RE.search(rel_pkg):
+                    continue
                 row = (
                     info.name,
                     pref,
