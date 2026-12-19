@@ -8,9 +8,21 @@ export type Sims4TagId =
   | 'woohoo'
   | 'lying'
   | 'meal'
+  | 'drink'
   | 'cleaning'
   | 'object'
-  | 'dance';
+  | 'dance'
+  | 'sport'
+  | 'fitness'
+  | 'football'
+  | 'massage'
+  | 'hair'
+  | 'dressing'
+  | 'beauty'
+  | 'reaction_positive'
+  | 'reaction_negative'
+  | 'smile'
+  | 'daily_life';
 
 export interface Sims4TagMeta {
   id: Sims4TagId;
@@ -31,9 +43,21 @@ export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = [
   'woohoo',
   'lying',
   'meal',
+  'drink',
   'cleaning',
   'object',
   'dance',
+  'sport',
+  'fitness',
+  'football',
+  'massage',
+  'hair',
+  'dressing',
+  'beauty',
+  'reaction_positive',
+  'reaction_negative',
+  'smile',
+  'daily_life',
 ];
 
 export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
@@ -105,7 +129,17 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     badgeClass: 'bg-success-subtle text-success-emphasis border border-success-subtle',
     activeButtonClass: 'btn-success',
     inactiveButtonClass: 'btn-outline-success',
-    description: 'Manger, boire, assiettes, bols, boissons, cuisine, service',
+    description: 'Manger, assiettes, bols, cuisine, service',
+  },
+  drink: {
+    id: 'drink',
+    label: 'Boisson',
+    shortLabel: 'Boisson',
+    icon: 'bi-cup-straw',
+    badgeClass: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+    activeButtonClass: 'btn-info text-dark',
+    inactiveButtonClass: 'btn-outline-info',
+    description: 'Boire, verres, café, thé, bar, nectar, cocktails, jus',
   },
   cleaning: {
     id: 'cleaning',
@@ -136,6 +170,116 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     activeButtonClass: 'btn-secondary',
     inactiveButtonClass: 'btn-outline-secondary',
     description: 'Danses solo, duo, salon, hip-hop, salsa, ballet, club…',
+  },
+  sport: {
+    id: 'sport',
+    label: 'Sport',
+    shortLabel: 'Sport',
+    icon: 'bi-trophy',
+    badgeClass: 'bg-primary-subtle text-primary-emphasis border border-primary-subtle',
+    activeButtonClass: 'btn-primary',
+    inactiveButtonClass: 'btn-outline-primary',
+    description: 'Sports collectifs, glisse, escalade, natation, ping-pong, bowling, tir à l’arc…',
+  },
+  fitness: {
+    id: 'fitness',
+    label: 'Fitness',
+    shortLabel: 'Fitness',
+    icon: 'bi-heart-pulse',
+    badgeClass: 'bg-success-subtle text-success-emphasis border border-success-subtle',
+    activeButtonClass: 'btn-success',
+    inactiveButtonClass: 'btn-outline-success',
+    description: 'Musculation, tapis de course, yoga, boxe, pompes, abdos, étirements',
+  },
+  football: {
+    id: 'football',
+    label: 'Football',
+    shortLabel: 'Foot',
+    icon: 'bi-dribbble',
+    badgeClass: 'text-bg-primary',
+    activeButtonClass: 'btn-primary',
+    inactiveButtonClass: 'btn-outline-primary',
+    description: 'Ballon de football et soccer (passes, jongles, tirs)',
+  },
+  massage: {
+    id: 'massage',
+    label: 'Massage',
+    shortLabel: 'Massage',
+    icon: 'bi-hand-index-thumb',
+    badgeClass: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+    activeButtonClass: 'btn-info text-dark',
+    inactiveButtonClass: 'btn-outline-info',
+    description: 'Massages sur table, fauteuil massant, lit, bien-être',
+  },
+  hair: {
+    id: 'hair',
+    label: 'Coiffure',
+    shortLabel: 'Coiff.',
+    icon: 'bi-scissors',
+    badgeClass: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
+    activeButtonClass: 'btn-secondary',
+    inactiveButtonClass: 'btn-outline-secondary',
+    description: 'Coiffure, sèche-cheveux, coupe, brosse, retouche cheveux',
+  },
+  dressing: {
+    id: 'dressing',
+    label: 'Habillage',
+    shortLabel: 'Habit',
+    icon: 'bi-bag',
+    badgeClass: 'bg-dark-subtle text-dark-emphasis border border-dark-subtle',
+    activeButtonClass: 'btn-dark',
+    inactiveButtonClass: 'btn-outline-dark',
+    description: 'Changer de tenue, essayage, placard, mode, défilé',
+  },
+  beauty: {
+    id: 'beauty',
+    label: 'Beauté',
+    shortLabel: 'Beauté',
+    icon: 'bi-magic',
+    badgeClass: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle',
+    activeButtonClass: 'btn-danger',
+    inactiveButtonClass: 'btn-outline-danger',
+    description: 'Maquillage, coiffeuse, manucure, masque visage, miroir beauté',
+  },
+  reaction_positive: {
+    id: 'reaction_positive',
+    label: 'Émotion / Réaction positive',
+    shortLabel: 'Réact. +',
+    icon: 'bi-hand-thumbs-up',
+    badgeClass: 'text-bg-success',
+    activeButtonClass: 'btn-success',
+    inactiveButtonClass: 'btn-outline-success',
+    description: 'Réactions positives (joie, rire, applaudissements, succès, admiration…)',
+  },
+  reaction_negative: {
+    id: 'reaction_negative',
+    label: 'Émotion / Réaction négative',
+    shortLabel: 'Réact. −',
+    icon: 'bi-hand-thumbs-down',
+    badgeClass: 'text-bg-danger',
+    activeButtonClass: 'btn-danger',
+    inactiveButtonClass: 'btn-outline-danger',
+    description: 'Réactions négatives (colère, tristesse, peur, choc, dégoût, échec…)',
+  },
+  smile: {
+    id: 'smile',
+    label: 'Sourire',
+    shortLabel: 'Sourire',
+    icon: 'bi-emoji-smile',
+    badgeClass: 'text-bg-warning text-dark',
+    activeButtonClass: 'btn-warning text-dark',
+    inactiveButtonClass: 'btn-outline-warning',
+    description: 'Sourires, rires, gloussements, bonne humeur',
+  },
+  daily_life: {
+    id: 'daily_life',
+    label: 'Vie quotidienne',
+    shortLabel: 'Quot.',
+    icon: 'bi-house',
+    badgeClass: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
+    activeButtonClass: 'btn-secondary',
+    inactiveButtonClass: 'btn-outline-secondary',
+    description: 'Vie de tous les jours (hygiène, cuisine, repas, ménage, sommeil, lecture, TV, PC, téléphone, jardinage)',
   },
 };
 
@@ -246,30 +390,18 @@ const MEAL_CATEGORIES = new Set([
   'cook',
   'cottoncandy',
   'swirllollies',
-  'drinktumbler',
-  'drinktumblershort',
-  'drinkstemmed',
-  'drinkstemmedlarge',
-  'drinkbottle',
-  'drinknectarbottle',
-  'drinkcuptea',
-  'drinkcupteahandle',
-  'espressocup',
   'foodhandwhole',
-  'juicekeg',
-  'givedrink',
   'pizzabox',
   'weddingcake',
   'birthdaycake',
   'eat',
   'cupcakefactory',
-  'drinksippycup',
   'dining',
   'eating',
   'buffet',
 ]);
 
-const MEAL_NAME_RE = /(?:^|[_\s-])(?:eat|eating|meal|drink|drinking|sip|sipping|chew|bite|swallow|feast|snack|breakfast|lunch|dinner|supper|banquet|toast|dine|dining|tasting|taste|pourbottle|givedrink|repas|manger|boire)(?:[_\s-\d]|$)/i;
+const MEAL_NAME_RE = /(?:^|[_\s-])(?:eat|eating|meal|chew|bite|feast|snack|breakfast|lunch|dinner|supper|banquet|dine|dining|tasting|taste|repas|manger)(?:[_\s-\d]|$)/i;
 
 const LYING_CATEGORIES = new Set([
   'bedsleep',
@@ -357,6 +489,137 @@ const DANCE_CATEGORIES = new Set([
 const DANCE_NAME_RE = /(?:dance|dancing|dancer|boogie|groove|salsa|tango|waltz|ballet|breakdance|hiphop|hip_hop|zumba|capoeira|rumba|chacha|cha_cha|slowdance|slow_dance|macarena|moonwalk|robot_dance|twerk|voguing|disco|linedance|line_dance|hula|flamenco|bboy|ballroom|twostep|two_step|danse)/i;
 const DANCE_EXCLUDE_RE = /chordanddance/i;
 
+const DRINK_CATEGORIES = new Set([
+  'bar',
+  'drinktumbler',
+  'drinktumblershort',
+  'drinkstemmed',
+  'drinkstemmedlarge',
+  'drinkbottle',
+  'drinknectarbottle',
+  'espressomachine',
+  'drinkcuptea',
+  'drinkcupteahandle',
+  'espressocup',
+  'juicekeg',
+  'givedrink',
+  'bottle',
+  'drinksippycup',
+  'espressoportafilter',
+  'juicepong',
+  'juicefizzer',
+  'coffeemaker',
+  'thriftstorebubbletea',
+  'shaker',
+]);
+const DRINK_NAME_RE = /(?:^|[_\s-])(?:drink|drinking|sip|sipping|pourbottle|givedrink|espresso|coffee|tea|juice|cocktail|nectar|soda|boisson|boire|toast)(?:[_\s-\d]|$)/i;
+
+const SPORT_CATEGORIES = new Set([
+  'football',
+  'soccerball',
+  'basketball',
+  'pingpong',
+  'bowlinglane',
+  'archery',
+  'iceskate',
+  'rollerskate',
+  'dartboard',
+  'climbingroute',
+  'cheerleading',
+  'swim',
+  'juicepong',
+]);
+const SPORT_NAME_RE = /(?:^|[_\s-])(?:sport|sports|soccer|football|soccerball|basketball|volleyball|tennis|golf|bowling|pingpong|archery|iceskate|rollerskate|skateboard|snowboard|surfing|surf|swim|swimming|cheerleading|boxing|martial|arts martiaux|darts|foot)(?:[_\s-\d]|$)/i;
+
+const FITNESS_CATEGORIES = new Set([
+  'workoutmachine',
+  'workoutvideos',
+  'treadmill',
+  'treadmillrockclimbingwall',
+  'hospitaltreadmill',
+  'freeweights',
+  'punchingbag',
+  'yoga',
+  'situps',
+  'meditationstool',
+]);
+const FITNESS_NAME_RE = /(?:^|[_\s-])(?:fitness|workout|exercise|jog|jogging|pushup|pushups|situp|situps|stretch|stretching|squat|squats|yoga|pilates|gym|aerobics|treadmill|weights|freeweights|punchingbag|meditate|meditation)(?:[_\s-\d]|$)/i;
+
+const FOOTBALL_CATEGORIES = new Set(['football', 'soccerball']);
+const FOOTBALL_NAME_RE = /(?:^|[_\s-])(?:soccer|football|soccerball|kickball|goalie|dribble|foot)(?:[_\s-\d]|$)/i;
+
+const MASSAGE_CATEGORIES = new Set(['massage', 'massagechair', 'massagetable', 'steamroom']);
+const MASSAGE_NAME_RE = /(?:^|[_\s-])(?:massage|backrub|footrub|givemassage|askmassage)(?:[_\s-\d]|$)/i;
+
+const HAIR_NAME_RE = /(?:^|[_\s-])(?:hair|haircut|blowdryer|scissors|comb|brushhair|fusshair|changehair|coiffure|coiffer)(?:[_\s-\d]|$)/i;
+const HAIR_CAMEL_RE = /(?:^|[_\s-])(?:changeHair|fussHair|brushHair|blowDryer)/;
+
+const DRESSING_CATEGORIES = new Set([
+  'clotheschange',
+  'wardrobefittingpedestal',
+  'styleinfluencer',
+  'clothingpile',
+  'suitcaseadult',
+  'closet',
+]);
+const DRESSING_NAME_RE = /(?:^|[_\s-])(?:clotheschange|getdressed|undress|outfit|wardrobe|smoothclothes|tryon|fashion|catwalk|runway|fitting|défilé|defile|habillage|habiller)(?:[_\s-\d]|$)/i;
+
+const BEAUTY_CATEGORIES = new Set(['vanitytable', 'facemaskspa', 'facialoverlay', 'styleboard']);
+const BEAUTY_NAME_RE = /(?:^|[_\s-])(?:makeup|applymakeup|checkmakeup|lipstick|lipbalm|eyeliner|mascara|blush|filenails|manicure|pedicure|skincare|perfume|cologne|lotion|sunscreen|checkouttwist|maquillage|beauté|beaute)(?:[_\s-\d]|$)/i;
+
+const REACTION_SCOPE_RE = /(?:^|[_\s-])(?:react|reaction|reactionlet)(?:[_\s-\d]|$)/i;
+const REACTION_POS_RE = /(?:^|[_\s-])(?:happy|joy|cheer|excited|love|smile|smiling|laugh|laughing|laughpoint|clap|applaud|yay|succeed|success|win|admire|awe|amazed|delight|impressed|flirt|proud|confident|inspired|playful|elated|giggle|kneeslap|leapintoarms|positive|good|great|woo|meaningfullook)(?:[_\s-\d]|$)/i;
+const REACTION_NEG_RE = /(?:^|[_\s-])(?:angry|mad|sad|cry|crying|fear|scare|scared|shock|disgust|gross|yuck|ew|boo|fail|failure|lose|loss|bad|horrif|terrif|panic|cringe|embarrass|ashamed|hurt|pain|annoy|frustrat|upset|disappoint|reject|negative|tense|uncomfort|bored|tired|exhaust|sick|nausea|vomit|faint|startle|suspicious|jealous|envious|rage|furious|gasp|groan|sigh|facepalm|tantrum|chewout|yellat|noway|dud|confused|wipetear)(?:[_\s-\d]|$)/i;
+
+const SMILE_NAME_RE = /(?:^|[_\s-])(?:smile|smiling|grin|smirk|chuckle|giggle|laugh|laughing|laughpoint|laughwaveoff|happy|joy|cheerup|beam|sourire|sourires)(?:[_\s-\d]|$)/i;
+
+const DAILY_LIFE_CATEGORIES = new Set([
+  'bed',
+  'bedsleep',
+  'bunkbed',
+  'bathtub',
+  'shower',
+  'showertub',
+  'sink',
+  'toilet',
+  'talkingtoilet',
+  'book',
+  'bookthin',
+  'phone',
+  'computer',
+  'computerstand',
+  'tv',
+  'television',
+  'gardening',
+  'pottedplants',
+  'verticalgarden',
+  'cook',
+  'cleanup',
+  'cleaning',
+  'vacuumcleaner',
+  'dustbunny',
+  'trash',
+  'trashupdate',
+  'laundry',
+  'laundrybag',
+  'washingmachine',
+  'dryer',
+  'washtub',
+  'hamper',
+  'plate',
+  'bowl',
+  'mixingbowl',
+  'coffeemaker',
+  'espressomachine',
+  'espressocup',
+  'drinkcuptea',
+  'drinkcupteahandle',
+  'repair',
+  'mirror',
+  'vanitytable',
+  'clotheschange',
+]);
+
 export type Sims4TaggableClip = Pick<
   Sims4CatalogClip,
   'name' | 'displayName' | 'prefix' | 'category' | 'locations' | 'actorClipNames'
@@ -414,6 +677,13 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   }
 
   if (
+    !isWickedWhims &&
+    (DRINK_CATEGORIES.has(category) || DRINK_NAME_RE.test(rawNames))
+  ) {
+    tags.push('drink');
+  }
+
+  if (
     CLEANING_CATEGORIES.has(category) ||
     CLEANING_NAME_RE.test(rawNames)
   ) {
@@ -438,6 +708,77 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
     tags.push('dance');
   }
 
+  if (
+    !isWickedWhims &&
+    (SPORT_CATEGORIES.has(category) || SPORT_NAME_RE.test(labelText))
+  ) {
+    tags.push('sport');
+  }
+
+  if (
+    !isWickedWhims &&
+    (FITNESS_CATEGORIES.has(category) || FITNESS_NAME_RE.test(labelText))
+  ) {
+    tags.push('fitness');
+  }
+
+  if (
+    !isWickedWhims &&
+    (FOOTBALL_CATEGORIES.has(category) || FOOTBALL_NAME_RE.test(labelText))
+  ) {
+    tags.push('football');
+  }
+
+  if (
+    !isWickedWhims &&
+    ((MASSAGE_CATEGORIES.has(category) && !LYING_CATEGORY_EXCLUDE_RE.test(rawNames)) || MASSAGE_NAME_RE.test(labelText))
+  ) {
+    tags.push('massage');
+  }
+
+  if (
+    !isWickedWhims &&
+    (HAIR_NAME_RE.test(labelText) || HAIR_CAMEL_RE.test(labelText))
+  ) {
+    tags.push('hair');
+  }
+
+  if (
+    !isWickedWhims &&
+    ((DRESSING_CATEGORIES.has(category) && !WOOHOO_NAME_RE.test(rawNames)) || DRESSING_NAME_RE.test(labelText))
+  ) {
+    tags.push('dressing');
+  }
+
+  if (
+    !isWickedWhims &&
+    (BEAUTY_CATEGORIES.has(category) || BEAUTY_NAME_RE.test(labelText))
+  ) {
+    tags.push('beauty');
+  }
+
+  const isReaction =
+    !isWickedWhims &&
+    (category === 'react' || category === 'reaction' || category === 'reactionlet' || REACTION_SCOPE_RE.test(rawNames));
+  if (isReaction && REACTION_POS_RE.test(rawNames)) {
+    tags.push('reaction_positive');
+  }
+  if (isReaction && REACTION_NEG_RE.test(rawNames)) {
+    tags.push('reaction_negative');
+  }
+
+  if (!isWickedWhims && SMILE_NAME_RE.test(rawNames)) {
+    tags.push('smile');
+  }
+
+  if (
+    !isWickedWhims &&
+    !WOOHOO_NAME_RE.test(rawNames) &&
+    DAILY_LIFE_CATEGORIES.has(category)
+  ) {
+    tags.push('daily_life');
+  }
+
   return tags;
 }
 
@@ -454,18 +795,7 @@ export function countSims4Tags(
   tagMap: Map<Sims4CatalogClip, Sims4TagId[]>,
   selectedTags: readonly Sims4TagId[],
 ): Record<Sims4TagId, number> {
-  const counts: Record<Sims4TagId, number> = {
-    seated: 0,
-    discussion: 0,
-    hug: 0,
-    kiss: 0,
-    woohoo: 0,
-    lying: 0,
-    meal: 0,
-    cleaning: 0,
-    object: 0,
-    dance: 0,
-  };
+  const counts = Object.fromEntries(SIMS4_TAG_ORDER.map((tag) => [tag, 0])) as Record<Sims4TagId, number>;
   for (const clip of clips) {
     const tags = tagMap.get(clip) ?? [];
     if (selectedTags.length > 0 && !selectedTags.every((t) => tags.includes(t))) continue;

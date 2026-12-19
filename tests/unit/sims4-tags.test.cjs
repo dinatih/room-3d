@@ -11,8 +11,8 @@ const {
   parseCatalogFilterParams,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 
-it('isSims4TagId reconnaît uniquement les 10 tags valides', () => {
-  assert.equal(SIMS4_TAG_ORDER.length, 10);
+it('isSims4TagId reconnaît uniquement les 22 tags valides', () => {
+  assert.equal(SIMS4_TAG_ORDER.length, 22);
   for (const tag of SIMS4_TAG_ORDER) {
     assert.equal(isSims4TagId(tag), true);
   }
@@ -45,7 +45,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
       prefix: 'a2o',
       category: 'plate',
     }),
-    ['seated', 'meal', 'object']
+    ['seated', 'meal', 'object', 'daily_life']
   );
 
   assert.deepEqual(
@@ -100,7 +100,79 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
       prefix: 'a2a',
       category: 'bed',
     }),
-    ['hug', 'lying']
+    ['hug', 'lying', 'daily_life']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_soccerBall_x2y_loop_01_x',
+      prefix: 'a2a',
+      category: 'soccerball',
+    }),
+    ['sport', 'football']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_freeWeights_bicepCurl_x',
+      prefix: 'a2o',
+      category: 'freeweights',
+    }),
+    ['fitness']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_hairAndMakeupChair_hair_blowDryer_x',
+      prefix: 'a2a',
+      category: 'hairandmakeupchair',
+    }),
+    ['seated', 'hair']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_vanityTable_applyMakeUp_lipstick_seated_x',
+      prefix: 'a2o',
+      category: 'vanitytable',
+    }),
+    ['seated', 'beauty', 'daily_life']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_wardrobeFittingPedestal_clothesChange_x',
+      prefix: 'a2a',
+      category: 'wardrobefittingpedestal',
+    }),
+    ['dressing']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_bar_giveDrink_drinkStemmed_seated_y',
+      prefix: 'a2a',
+      category: 'bar',
+    }),
+    ['seated', 'drink']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_entertainer_T3_react_succeed_laughPoint_seated_x',
+      prefix: 'a2a',
+      category: 'entertainer',
+    }),
+    ['seated', 'reaction_positive', 'smile']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a_react_angry_exhaleShakeHead_seated_x',
+      prefix: 'a',
+      category: 'react',
+    }),
+    ['seated', 'reaction_negative']
   );
 });
 
@@ -162,6 +234,17 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
 
   assert.deepEqual(
     getSims4ClipTags({
+      name: 'ww-actor-x',
+      displayName: 'Spanking Joy · Happy Facial · CHAIR_LIVING',
+      prefix: 'a2a',
+      category: 'WickedWhims',
+      locations: ['CHAIR_LIVING'],
+    }),
+    ['seated', 'woohoo']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
       name: 'dance-hip-hop',
       displayName: 'Steven Studios · Hip Hop Swag · Hip-Hop',
       prefix: 'a',
@@ -179,14 +262,14 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
       category: 'Massage',
       locations: ['MASSAGETABLE'],
     }),
-    ['lying']
+    ['lying', 'massage']
   );
 });
 
 it('getSims4ClipTags évite les faux positifs connus', () => {
   assert.deepEqual(
     getSims4ClipTags({ name: 'a_fitness_situps_loop_x', prefix: 'a', category: 'situps' }),
-    []
+    ['fitness']
   );
   assert.deepEqual(
     getSims4ClipTags({ name: 'a2a_dumpster_diveForThrills_loop1_x', prefix: 'a2a', category: 'dumpster' }),

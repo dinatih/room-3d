@@ -26,14 +26,14 @@ export function Sims4TagFilter({
             aria-pressed={isSelected}
             title={`${meta.label} — ${meta.description}`}
             disabled={!isSelected && count === 0}
-            className={`btn btn-sm py-0 px-2 d-inline-flex align-items-center gap-1 ${
+            className={`btn btn-sm py-0 px-1 d-inline-flex align-items-center gap-1 ${
               isSelected ? meta.activeButtonClass : meta.inactiveButtonClass
             }`}
             onClick={() => onToggleTag(tagId)}
           >
             <i className={`bi ${meta.icon}`} aria-hidden="true" />
             <span>{meta.shortLabel}</span>
-            <span className={`badge rounded-pill ${isSelected ? 'text-bg-light text-dark' : 'bg-secondary-subtle text-dark'}`}>
+            <span className={`badge rounded-pill px-1 ${isSelected ? 'text-bg-light text-dark' : 'bg-secondary-subtle text-dark'}`}>
               {count}
             </span>
           </button>
