@@ -149,11 +149,13 @@ export interface Sims4ClipPlacement {
     namespace: string;
     bone: string;
     weight: number;
+    frame?: 'start' | 'end';
     pos: Vec3Tuple;
     rot: QuatTuple;
     simHandPos: Vec3Tuple;
   }>;
   actorBonePose?: Record<string, Sims4RigAnchor> | null;
+  actorBonePoseEnd?: Record<string, Sims4RigAnchor> | null;
   propAttachment?: Sims4PropAttachment | null;
 }
 

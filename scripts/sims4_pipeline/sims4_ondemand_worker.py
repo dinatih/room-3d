@@ -422,6 +422,41 @@ def _resolve_prop_attachment(
     }
 
 
+def _sample_scalar_at_tick(samples: Sequence[Tuple[int, float]], tick: int) -> float:
+    if not samples:
+        return 0.0
+    ordered = sorted(samples)
+    if tick <= ordered[0][0]:
+        return float(ordered[0][1])
+    if tick >= ordered[-1][0]:
+        return float(ordered[-1][1])
+    for i in range(1, len(ordered)):
+        t1, v1 = ordered[i]
+        if t1 >= tick:
+            t0, v0 = ordered[i - 1]
+            u = (tick - t0) / max(1, t1 - t0)
+            return float(v0 + (v1 - v0) * u)
+    return float(ordered[-1][1])
+
+
+def _sample_clip_fk(rig: Sims4Rig, clip: Sims4Clip, tick: int):
+    po: Dict[int, Tuple[float, float, float]] = {}
+    ro: Dict[int, Tuple[float, float, float, float]] = {}
+    for bh, tr in clip.tracks.items():
+        bi = rig.index_by_hash.get(bh)
+        if bi is None:
+            continue
+        if tr.positions:
+            p0 = sample_vec_track(sorted(tr.positions), tick)
+            if p0 is not None:
+                po[bi] = p0
+        if tr.rotations:
+            r0 = sample_quat_track(sorted(tr.rotations), tick)
+            if r0 is not None:
+                ro[bi] = r0
+    return compute_s4_fk(rig, po, ro)
+
+
 def write_clip_placement_json(
     out_path: Path,
     rig: Sims4Rig,
@@ -430,21 +465,7 @@ def write_clip_placement_json(
     actor_subroots: Optional[Dict[str, int]] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
-    po: Dict[int, Tuple[float, float, float]] = {}
-    ro: Dict[int, Tuple[float, float, float, float]] = {}
-    for bh, tr in clip.tracks.items():
-        bi = rig.index_by_hash.get(bh)
-        if bi is None:
-            continue
-        if tr.positions:
-            p0 = sample_vec_track(sorted(tr.positions), 0)
-            if p0 is not None:
-                po[bi] = p0
-        if tr.rotations:
-            r0 = sample_quat_track(sorted(tr.rotations), 0)
-            if r0 is not None:
-                ro[bi] = r0
-    wp, wr = compute_s4_fk(rig, po, ro)
+    wp, wr = _sample_clip_fk(rig, clip, 0)
 
     rb_idx = rig.index_by_name["b__ROOT_bind__"]
     ref_name = next(
@@ -475,6 +496,7 @@ def write_clip_placement_json(
                     "namespace": ik.namespace,
                     "bone": ik.bone,
                     "weight": round(w0, 4),
+                    "frame": "start",
                     "pos": [round(float(v), 5) for v in p0],
                     "rot": [round(float(v), 5) for v in r0],
                     "simHandPos": [round(float(v), 5) for v in wp[hb_idx]],
@@ -505,6 +527,7 @@ def write_clip_placement_json(
             })
 
     actor_bone_pose = None
+    actor_bone_pose_end = None
     if clip.name.startswith("a2a_"):
         actor_bone_pose = {
             bone.name: {
@@ -514,6 +537,41 @@ def write_clip_placement_json(
             for i, bone in enumerate(rig.bones)
             if "target_slot" in bone.name.lower()
         }
+        end_tick = max(0, clip.tick_count - 1)
+        if end_tick > 0:
+            wp_end, wr_end = _sample_clip_fk(rig, clip, end_tick)
+            actor_bone_pose_end = {
+                bone.name: {
+                    "pos": [round(float(v), 5) for v in wp_end[i]],
+                    "rot": [round(float(v), 5) for v in wr_end[i]],
+                }
+                for i, bone in enumerate(rig.bones)
+                if "target_slot" in bone.name.lower()
+            }
+            if not actor_iks:
+                for ik in clip.ik_assignments:
+                    if ik.namespace not in ("x", "y") or ik.chain not in hand_bone_names:
+                        continue
+                    if not ik.weights or not ik.positions or not ik.rotations:
+                        continue
+                    w_end = _sample_scalar_at_tick(ik.weights, end_tick)
+                    if w_end <= 0.0:
+                        continue
+                    p_end = sample_vec_track(sorted(ik.positions), end_tick)
+                    r_end = sample_quat_track(sorted(ik.rotations), end_tick)
+                    if p_end is None or r_end is None:
+                        continue
+                    hb_idx = rig.index_by_name[hand_bone_names[ik.chain]]
+                    actor_iks.append({
+                        "chain": ik.chain,
+                        "namespace": ik.namespace,
+                        "bone": ik.bone,
+                        "weight": round(w_end, 4),
+                        "frame": "end",
+                        "pos": [round(float(v), 5) for v in p_end],
+                        "rot": [round(float(v), 5) for v in r_end],
+                        "simHandPos": [round(float(v), 5) for v in wp_end[hb_idx]],
+                    })
 
     subroot_bone = None
     if actor_subroots and ref_name and (not best_root_ik or best_root_ik["bone"] == "b__ROOT__"):
@@ -536,6 +594,7 @@ def write_clip_placement_json(
         "handIks": hand_iks,
         "actorIks": actor_iks,
         "actorBonePose": actor_bone_pose,
+        "actorBonePoseEnd": actor_bone_pose_end,
         "propAttachment": _resolve_prop_attachment(rig, clip, wp, wr),
     }
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")

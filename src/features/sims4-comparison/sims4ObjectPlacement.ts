@@ -192,10 +192,11 @@ function solvePartnerOffsetFromActorIks(
   const sum = new THREE.Vector3();
   let totalWeight = 0;
 
-  if (leadClip.actorIks && partnerClip.actorBonePose) {
+  if (leadClip.actorIks) {
     for (const ik of leadClip.actorIks) {
       if (ik.namespace !== partnerRole || ik.weight <= 0) continue;
-      const targetBone = partnerClip.actorBonePose[ik.bone];
+      const poseMap = ik.frame === 'end' ? partnerClip.actorBonePoseEnd : partnerClip.actorBonePose;
+      const targetBone = poseMap?.[ik.bone];
       if (!targetBone) continue;
       const targetRot = new THREE.Quaternion(...targetBone.rot).normalize();
       const targetInPartner = new THREE.Vector3(...ik.pos).applyQuaternion(targetRot).add(new THREE.Vector3(...targetBone.pos));
@@ -205,10 +206,11 @@ function solvePartnerOffsetFromActorIks(
     }
   }
 
-  if (partnerClip.actorIks && leadClip.actorBonePose) {
+  if (partnerClip.actorIks) {
     for (const ik of partnerClip.actorIks) {
       if (ik.namespace !== leadRole || ik.weight <= 0) continue;
-      const targetBone = leadClip.actorBonePose[ik.bone];
+      const poseMap = ik.frame === 'end' ? leadClip.actorBonePoseEnd : leadClip.actorBonePose;
+      const targetBone = poseMap?.[ik.bone];
       if (!targetBone) continue;
       const targetRot = new THREE.Quaternion(...targetBone.rot).normalize();
       const targetInLead = new THREE.Vector3(...ik.pos).applyQuaternion(targetRot).add(new THREE.Vector3(...targetBone.pos));
@@ -229,19 +231,22 @@ function matchSubrootPair(
   if (!rigAnchors) return null;
   const subroots = Object.entries(rigAnchors)
     .filter(([name]) => /^b__subroot__\d+$/.test(name))
+    .sort(([a], [b]) => Number(a.slice('b__subroot__'.length)) - Number(b.slice('b__subroot__'.length)))
     .map(([, anchor]) => new THREE.Vector3(...anchor.pos));
-  let best: { dist: number; leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null = null;
+  let best: { dist: number; originScore: number; leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null = null;
   for (let i = 0; i < subroots.length; i++) {
     for (let j = 0; j < subroots.length; j++) {
       if (i === j) continue;
       const diff = subroots[j].clone().sub(subroots[i]);
       const dist = diff.distanceTo(partnerOffsetInLead);
-      if (!best || dist < best.dist) {
-        best = { dist, leadAnchor: subroots[i], partnerAnchor: subroots[j] };
+      if (dist >= 0.05) continue;
+      const originScore = subroots[i].lengthSq() + subroots[j].lengthSq();
+      if (!best || dist < best.dist - 0.01 || (Math.abs(dist - best.dist) <= 0.01 && originScore < best.originScore)) {
+        best = { dist, originScore, leadAnchor: subroots[i], partnerAnchor: subroots[j] };
       }
     }
   }
-  return best && best.dist < 0.05 ? { leadAnchor: best.leadAnchor, partnerAnchor: best.partnerAnchor } : null;
+  return best ? { leadAnchor: best.leadAnchor, partnerAnchor: best.partnerAnchor } : null;
 }
 
 /**
