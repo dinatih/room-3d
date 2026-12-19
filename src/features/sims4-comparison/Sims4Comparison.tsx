@@ -19,7 +19,7 @@ import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } 
 import { SIMS4_EXTRA_PRESETS } from './sims4Characters';
 import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
-import { Sims4CatalogPanel } from './Sims4CatalogPanel';
+import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
@@ -439,6 +439,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const localAurigLoops = useMemo(() => listLocalAurigLoops(), []);
   const combinedImportedLoops = useMemo(() => [...localAurigLoops, ...imported.loops], [localAurigLoops, imported.loops]);
   const allDuoLoops = useMemo(() => duoPage ? [...combinedImportedLoops, ...listSims4MultiActorLoops(catalogState.clips, catalogState.multiActorPairs)] : [], [duoPage, catalogState.clips, catalogState.multiActorPairs, combinedImportedLoops]);
+  const groupedEaClipCount = useMemo(
+    () => groupSims4CatalogClips(catalogState.clips, catalogState.clipNames, catalogState.multiActorPairs).clips.length,
+    [catalogState.clips, catalogState.clipNames, catalogState.multiActorPairs]
+  );
   const [duoSource, setDuoSource] = useState('all');
   const duoSources = useMemo(() => {
     const counts = new Map<string, number>();
@@ -1419,12 +1423,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   className={`btn ${sourceMode === 'catalog' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setSourceMode('catalog')}
                 >
-                  Catalogue complet ({(catalogState.clips.length + importedClips.length).toLocaleString('fr-FR')} adultes)
+                  Catalogue complet ({(groupedEaClipCount + importedClips.length).toLocaleString('fr-FR')} clips adultes)
                 </button>
               </div>
               {sourceMode === 'catalog' && (
                 <div className="small text-muted">
-                  {catalogState.clips.length.toLocaleString('fr-FR')} du jeu + {importedClips.length.toLocaleString('fr-FR')} importées
+                  {groupedEaClipCount.toLocaleString('fr-FR')} clips du jeu + {importedClips.length.toLocaleString('fr-FR')} importés
                 </div>
               )}
 
@@ -1469,7 +1473,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                           if (firstFav) handleSelectSimsAnim(firstFav.name);
                         }
                       }}
-                      title="Afficher uniquement les animations favorites"
+                      title="Afficher uniquement les clips favoris"
                     >
                       <i
                         className={`bi ${presetFavoritesOnly ? 'bi-star-fill' : 'bi-star text-warning'} me-1`}
@@ -1494,7 +1498,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                           if (firstMatch) handleSelectSimsAnim(firstMatch.name);
                         }
                       }}
-                      title="Afficher uniquement les animations marquées « To delete »"
+                      title="Afficher uniquement les clips marqués « To delete »"
                     >
                       <i
                         className={`bi ${presetToDeleteOnly ? 'bi-trash-fill' : 'bi-trash text-danger'} me-1`}
@@ -1522,10 +1526,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       {filteredClips.length === 0 && (
                         <option value="" disabled>
                           {presetToDeleteOnly && !presetFavoritesOnly
-                            ? 'Aucune animation « To delete »'
+                            ? 'Aucun clip « To delete »'
                             : presetFavoritesOnly && !presetToDeleteOnly
-                              ? 'Aucune animation favorite'
-                              : 'Aucune animation correspondante'}
+                              ? 'Aucun clip favori'
+                              : 'Aucun clip correspondant'}
                         </option>
                       )}
                       {filteredClips.map((c) => (
@@ -1590,7 +1594,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     type="button"
                     className="btn btn-outline-secondary"
                     onClick={copyCurrentLink}
-                    title="Copier le lien direct vers cette animation (?clip=…)"
+                    title="Copier le lien direct vers ce clip (?clip=…)"
                   >
                     <i className="bi bi-link-45deg me-1" aria-hidden="true" />
                     {linkCopyStatus?.clip === activeClipKey && linkCopyStatus.success ? 'Lien copié' : 'Lien'}

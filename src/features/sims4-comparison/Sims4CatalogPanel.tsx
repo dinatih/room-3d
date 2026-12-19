@@ -38,6 +38,35 @@ export interface Sims4CatalogPanelProps {
   listMaxHeight?: string;
 }
 
+export function groupSims4CatalogClips(
+  allClips: readonly Sims4CatalogClip[],
+  clipNames: ReadonlySet<string>,
+  multiActorPairs: Record<string, string>,
+): { clips: Sims4CatalogClip[]; partnerByLead: Map<string, string> } {
+  const seenNames = new Set<string>();
+  const grouped: Sims4CatalogClip[] = [];
+  const partners = new Map<string, string>();
+  for (const clip of allClips) {
+    if (clip.source.startsWith('WickedWhims') || (clip.actorClipNames && clip.actorClipNames.length >= 2)) {
+      grouped.push(clip);
+      continue;
+    }
+    if (seenNames.has(clip.name)) continue;
+    const partnerName = resolveSims4PartnerClip(clip.name, (n) => clipNames.has(n), multiActorPairs);
+    if (partnerName && partnerName !== clip.name) {
+      const isSecondarySuffix = /_(y|b|1)$/i.test(clip.name) && /_(x|a|0)$/i.test(partnerName);
+      if (isSecondarySuffix) continue;
+      const isPrimarySuffix = /_(x|a|0)$/i.test(clip.name) && /_(y|b|1)$/i.test(partnerName);
+      if (!isPrimarySuffix && clip.name.localeCompare(partnerName) > 0) continue;
+      seenNames.add(partnerName);
+      partners.set(clip.name, partnerName);
+    }
+    seenNames.add(clip.name);
+    grouped.push(clip);
+  }
+  return { clips: grouped, partnerByLead: partners };
+}
+
 export function Sims4CatalogPanel({
   activeClipKey,
   onSelectClip,
@@ -54,13 +83,21 @@ export function Sims4CatalogPanel({
   importedClips = NO_IMPORTED_CLIPS,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
-  const { clips: eaClips, clipNames, multiActorPairs, prefixCounts: eaCounts, loading, error } = useSims4Catalog(true);
-  const clips = useMemo(() => [...eaClips, ...importedClips], [eaClips, importedClips]);
+  const { clips: eaClips, clipNames, multiActorPairs, clipObjects, loading, error } = useSims4Catalog(true);
+  const { clips, partnerByLead } = useMemo(
+    () => groupSims4CatalogClips([...eaClips, ...importedClips], clipNames, multiActorPairs),
+    [eaClips, importedClips, clipNames, multiActorPairs]
+  );
   const prefixCounts = useMemo(() => {
-    const counts = { ...eaCounts, all: eaCounts.all + importedClips.length };
-    for (const clip of importedClips) counts[clip.prefix]++;
+    const counts: Record<Sims4ActorPrefix | 'all', number> = {
+      all: clips.length,
+      a: 0,
+      a2a: 0,
+      a2o: 0,
+    };
+    for (const clip of clips) counts[clip.prefix]++;
     return counts;
-  }, [eaCounts, importedClips]);
+  }, [clips]);
   const [prefix, setPrefix] = useState(initialPrefix);
   const [localSource, setLocalSource] = useState('all');
   const source = controlledSource ?? localSource;
@@ -91,7 +128,17 @@ export function Sims4CatalogPanel({
   const listRef = useRef<HTMLDivElement>(null);
   const activeRowRef = useRef<HTMLDivElement>(null);
 
-  const clipTagsMap = useMemo(() => buildSims4ClipTagMap(clips), [clips]);
+  const clipTagsMap = useMemo(
+    () =>
+      buildSims4ClipTagMap(clips, (clip) => {
+        const hasPartner =
+          partnerByLead.has(clip.name) ||
+          Boolean(clip.actorClipNames && clip.actorClipNames.length >= 2);
+        const objectCount = clipObjects[clip.name]?.length ?? (hasObjectForClip?.(clip) ? 1 : 0);
+        return { hasPartner, objectCount };
+      }),
+    [clips, partnerByLead, clipObjects, hasObjectForClip]
+  );
 
   const toggleTag = (tag: Sims4TagId) => {
     const next = selectedTags.includes(tag)
@@ -177,11 +224,21 @@ export function Sims4CatalogPanel({
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageItems = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
-  const activeClip = useMemo(
-    () => (activeClipKey ? clips.find((clip) => sims4CatalogClipKey(clip) === activeClipKey) ?? null : null),
-    [clips, activeClipKey]
+  const activeClip = useMemo(() => {
+    if (!activeClipKey) return null;
+    return (
+      clips.find(
+        (clip) =>
+          sims4CatalogClipKey(clip) === activeClipKey ||
+          partnerByLead.get(clip.name) === activeClipKey
+      ) ?? null
+    );
+  }, [clips, activeClipKey, partnerByLead]);
+  const activeIndex = filtered.findIndex(
+    (clip) =>
+      sims4CatalogClipKey(clip) === activeClipKey ||
+      partnerByLead.get(clip.name) === activeClipKey
   );
-  const activeIndex = filtered.findIndex(clip => sims4CatalogClipKey(clip) === activeClipKey);
 
   useLayoutEffect(() => {
     if (activeIndex >= 0) setPage(Math.floor(activeIndex / PAGE_SIZE));
@@ -200,7 +257,7 @@ export function Sims4CatalogPanel({
   if (loading) {
     return (
       <div className="p-3 text-center small text-secondary">
-        Chargement du catalogue Les Sims 4 (23 080 animations)…
+        Chargement du catalogue Les Sims 4 (clips adultes)…
       </div>
     );
   }
@@ -284,7 +341,7 @@ export function Sims4CatalogPanel({
           {hasObjectForClip && (
             <label
               className="form-check-label small d-inline-flex align-items-center gap-1"
-              title="Filtrer uniquement les animations ayant un objet 3D extrait (lit, guitare, douche, piano…)"
+              title="Filtrer uniquement les clips ayant un objet 3D extrait (lit, guitare, douche, piano…)"
             >
               <input
                 type="checkbox"
@@ -300,7 +357,7 @@ export function Sims4CatalogPanel({
           )}
           <label
             className="form-check-label small d-inline-flex align-items-center gap-1"
-            title="Afficher uniquement les animations mises en favoris"
+            title="Afficher uniquement les clips mis en favoris"
           >
             <input
               type="checkbox"
@@ -319,7 +376,7 @@ export function Sims4CatalogPanel({
           </label>
           <label
             className="form-check-label small d-inline-flex align-items-center gap-1"
-            title="Afficher uniquement les animations marquées « To delete »"
+            title="Afficher uniquement les clips marqués « To delete »"
           >
             <input
               type="checkbox"
@@ -342,7 +399,7 @@ export function Sims4CatalogPanel({
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-secondary">
         <div className="d-flex flex-column overflow-hidden">
           <span>
-            <strong>{filtered.length.toLocaleString('fr-FR')}</strong> animation{filtered.length > 1 ? 's' : ''} affichée{filtered.length > 1 ? 's' : ''}
+            <strong>{filtered.length.toLocaleString('fr-FR')}</strong> clip{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''}
           </span>
           {activeClip && (
             <span
@@ -363,7 +420,7 @@ export function Sims4CatalogPanel({
               const pick = filtered[Math.floor(Math.random() * filtered.length)];
               onSelectClip(pick);
             }}
-            title="Choisir une animation aléatoire parmi la sélection"
+            title="Choisir un clip aléatoire parmi la sélection"
           >
             <i className="bi bi-shuffle me-1" aria-hidden="true" />
             Aléatoire
@@ -399,12 +456,12 @@ export function Sims4CatalogPanel({
       >
         {pageItems.length === 0 ? (
           <div className="p-3 text-center small text-secondary">
-            Aucune animation ne correspond à ces filtres.
+            Aucune entrée ne correspond à ces filtres.
           </div>
         ) : (
           pageItems.map((clip) => {
             const key = sims4CatalogClipKey(clip);
-            const active = activeClipKey === key;
+            const active = activeClipKey === key || partnerByLead.get(clip.name) === activeClipKey;
             const hasObj = hasObjectForClip ? hasObjectForClip(clip) : false;
             const isFavorite = favorites.has(key);
             const isToDelete = toDelete.has(key);

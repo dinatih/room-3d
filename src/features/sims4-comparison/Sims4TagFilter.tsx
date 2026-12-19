@@ -14,7 +14,7 @@ export function Sims4TagFilter({
   onClear,
 }: Sims4TagFilterProps) {
   return (
-    <div className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label="Tags d’animations">
+    <div className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label="Tags de clips">
       {SIMS4_TAG_ORDER.map((tagId) => {
         const meta = SIMS4_TAG_META[tagId];
         const isSelected = selectedTags.includes(tagId);

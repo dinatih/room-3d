@@ -35,7 +35,10 @@ export type Sims4TagId =
   | 'cooking'
   | 'diy'
   | 'laptop'
-  | 'phone';
+  | 'phone'
+  | 'sim1_obj1'
+  | 'sim1_obj2'
+  | 'sim2_obj1';
 
 export interface Sims4TagMeta {
   id: Sims4TagId;
@@ -84,6 +87,9 @@ export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = [
   'diy',
   'laptop',
   'phone',
+  'sim1_obj1',
+  'sim1_obj2',
+  'sim2_obj1',
 ];
 
 export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
@@ -436,6 +442,36 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     activeButtonClass: 'btn-success',
     inactiveButtonClass: 'btn-outline-success',
     description: 'Appels, SMS, selfies, navigation sur téléphone portable',
+  },
+  sim1_obj1: {
+    id: 'sim1_obj1',
+    label: '1 Sim + 1 objet',
+    shortLabel: '1S+1O',
+    icon: 'bi-person-bounding-box',
+    badgeClass: 'text-bg-primary',
+    activeButtonClass: 'btn-primary',
+    inactiveButtonClass: 'btn-outline-primary',
+    description: 'Clips solo référençant exactement 1 objet 3D natif',
+  },
+  sim1_obj2: {
+    id: 'sim1_obj2',
+    label: '1 Sim + 2 objets',
+    shortLabel: '1S+2O',
+    icon: 'bi-boxes',
+    badgeClass: 'text-bg-warning text-dark',
+    activeButtonClass: 'btn-warning text-dark',
+    inactiveButtonClass: 'btn-outline-warning',
+    description: 'Clips solo référençant 2 objets 3D natifs ou plus (ex. siège + ordinateur)',
+  },
+  sim2_obj1: {
+    id: 'sim2_obj1',
+    label: '2 Sims + 1 objet',
+    shortLabel: '2S+1O',
+    icon: 'bi-people-fill',
+    badgeClass: 'text-bg-danger',
+    activeButtonClass: 'btn-danger',
+    inactiveButtonClass: 'btn-outline-danger',
+    description: 'Clips multi-acteurs (2 Sims) référençant 1 objet 3D natif ou plus',
   },
 };
 
@@ -1102,10 +1138,25 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   return tags;
 }
 
-export function buildSims4ClipTagMap(clips: readonly Sims4CatalogClip[]): Map<Sims4CatalogClip, Sims4TagId[]> {
+export interface Sims4ClipSceneInfo {
+  hasPartner: boolean;
+  objectCount: number;
+}
+
+export function buildSims4ClipTagMap(
+  clips: readonly Sims4CatalogClip[],
+  getSceneInfo?: (clip: Sims4CatalogClip) => Sims4ClipSceneInfo,
+): Map<Sims4CatalogClip, Sims4TagId[]> {
   const map = new Map<Sims4CatalogClip, Sims4TagId[]>();
   for (const clip of clips) {
-    map.set(clip, getSims4ClipTags(clip));
+    const tags = getSims4ClipTags(clip);
+    if (getSceneInfo) {
+      const { hasPartner, objectCount } = getSceneInfo(clip);
+      if (!hasPartner && objectCount === 1) tags.push('sim1_obj1');
+      else if (!hasPartner && objectCount >= 2) tags.push('sim1_obj2');
+      else if (hasPartner && objectCount >= 1) tags.push('sim2_obj1');
+    }
+    map.set(clip, tags);
   }
   return map;
 }
