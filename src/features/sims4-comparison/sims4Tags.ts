@@ -38,6 +38,7 @@ export type Sims4TagId =
   | 'phone'
   | 'sim1_obj1'
   | 'sim1_obj2'
+  | 'sim2'
   | 'sim2_obj1';
 
 export interface Sims4TagMeta {
@@ -89,6 +90,7 @@ export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = [
   'phone',
   'sim1_obj1',
   'sim1_obj2',
+  'sim2',
   'sim2_obj1',
 ];
 
@@ -462,6 +464,16 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     activeButtonClass: 'btn-warning text-dark',
     inactiveButtonClass: 'btn-outline-warning',
     description: 'Clips solo référençant 2 objets 3D natifs ou plus (ex. siège + ordinateur)',
+  },
+  sim2: {
+    id: 'sim2',
+    label: '2 Sims (duo)',
+    shortLabel: '2S',
+    icon: 'bi-people',
+    badgeClass: 'text-bg-info text-dark',
+    activeButtonClass: 'btn-info text-dark',
+    inactiveButtonClass: 'btn-outline-info',
+    description: 'Clips multi-acteurs (2 Sims) sans objet 3D natif',
   },
   sim2_obj1: {
     id: 'sim2_obj1',
@@ -1154,6 +1166,7 @@ export function buildSims4ClipTagMap(
       const { hasPartner, objectCount } = getSceneInfo(clip);
       if (!hasPartner && objectCount === 1) tags.push('sim1_obj1');
       else if (!hasPartner && objectCount >= 2) tags.push('sim1_obj2');
+      else if (hasPartner && objectCount === 0) tags.push('sim2');
       else if (hasPartner && objectCount >= 1) tags.push('sim2_obj1');
     }
     map.set(clip, tags);
