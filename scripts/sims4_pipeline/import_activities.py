@@ -9,6 +9,7 @@ from import_romance import (
 )
 from sims4_formats import discover_sims4_dir, parse_clip, parse_rig
 from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup, read_blob
+from sims4_scene_contacts import compile_asm_actor_contacts, load_adult_rig, recline_weights
 
 SOURCES = ROOT / "sources_backup/activities"
 EXTRA_SOURCES = ROOT / "sources_backup/extra_mods"
@@ -53,19 +54,20 @@ def get_intimate_seating_frames(graph, clips, game, game_handles):
         root_delta = vsub(target.positions[0][1], entry_clip.tracks[ROOT_BIND_HASH].positions[0][1])
         origin = vadd(positions[seat], qrot(seat_rot, root_delta))
         frames.append(([round(100 * component, 2) for component in origin], yaw_from_quat(seat_rot)))
-    return frames
+    return frames, entry, load_adult_rig(catalog, game, game_handles)
 
 
-def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles):
+def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles, *, lap_contact=False):
     clips, graphs = scan(filename, SOURCES)
     if graphs:
         graph, = graphs
         if graph.find(".//Support[@name='sitIntimate']") is None:
             raise ValueError(f"{filename}: unsupported pose pack ASM")
-        frames = get_intimate_seating_frames(graph, clips, game, game_handles)
+        frames, entry, rig = get_intimate_seating_frames(graph, clips, game, game_handles)
         locations = [style, "sofa"]
-        bound_pairs = {pair for state in graph.findall("State") for pair in variants(state, clips)}
+        bound_pairs = {pair: state for state in graph.findall("State") for pair in variants(state, clips)}
     else:
+        bound_pairs = {}
         locations = [style]
     ordered = sorted(
         (n for n in clips if clip_ticks(clips[n]) > 2 and not n.startswith("c_") and not n.startswith("c2")),
@@ -73,6 +75,8 @@ def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles)
     )
     for idx in range(0, len(ordered) - 1, 2):
         nx, ny = ordered[idx], ordered[idx + 1]
+        if (ny, nx) in bound_pairs and (nx, ny) not in bound_pairs:
+            nx, ny = ny, nx
         pair_num = idx // 2 + 1
         slug = filename.lower().replace(" ", "-").replace("[", "").replace("]", "")[:18]
         scene_id = f"act-{slug}-{pair_num}"
@@ -86,6 +90,18 @@ def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles)
                 frames.append(([100 * value for value in clip.initial_position], yaw_from_quat(clip.initial_rotation)))
         tx = actor(nx, clips[nx], scene_id, 0, *frames[0])
         ty = actor(ny, clips[ny], scene_id, 1, *frames[1])
+        contacts = []
+        unresolved = bool(graphs) and (nx, ny) not in bound_pairs
+        state = bound_pairs.get((nx, ny))
+        if state is not None:
+            parsed = {name: parse_clip(clips[name], include_ik=True) for name in (nx, ny)}
+            contacts, unresolved = compile_asm_actor_contacts(graph, state, (nx, ny), parsed, rig)
+        if lap_contact and not any(contact["actor"] == 1 and contact["chain"] == 4 for contact in contacts):
+            weights = recline_weights(clips[ny], rig) if (nx, ny) == entry else [(0, 1)]
+            contacts.append(dict(
+                kind="axis", actor=1, bone="b__Head__", targetActor=0,
+                anchors=("b__L_Thigh__", "b__R_Thigh__"), axis=(1, 0, 0), weights=weights,
+            ))
         scenes.append(dict(
             id=scene_id,
             label=f"{title} {pair_num}",
@@ -93,7 +109,8 @@ def add_consecutive_duo_pack(scenes, filename, title, style, game, game_handles)
             duration=max(tx["duration"], ty["duration"]),
             actors=[tx, ty],
             locations=locations,
-            placementEstimated=bool(graphs) and (nx, ny) not in bound_pairs,
+            contacts=contacts,
+            placementEstimated=unresolved,
             objectClip=None,
             props=[],
         ))
@@ -118,8 +135,9 @@ def main():
     for filename, title, style, prefix_filter in solo_packs:
         add_solo_pack(scenes, filename, title, style, prefix_filter=prefix_filter, sources_dir=SOURCES)
 
+    add_consecutive_duo_pack(scenes, "Mercuryfoam_LieOnLap_v2", "Mercuryfoam · Allongé sur les genoux",
+                             "Affection", game, game_handles, lap_contact=True)
     for filename, title, style in (
-        ("Mercuryfoam_LieOnLap_v2", "Mercuryfoam · Allongé sur les genoux", "Affection"),
         ("[Utopya] More Kiss Animation Pack", "Utopya · More Kiss", "Affection / Bisous"),
         ("[Utopya]Romantic Kiss_Animation", "Utopya · Romantic Kiss", "Affection / Bisous"),
     ):

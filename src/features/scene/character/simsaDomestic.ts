@@ -337,7 +337,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       const action = sleepActions.get(spec)!;
       for (const contact of spec.rootContacts) {
         const frame = contact.namespace === 'bed' ? bedFrame : standingFrame;
-        const target = sampleContactTarget({ ...contact, actor: 'x' }, frame,
+        const target = sampleContactTarget(contact, frame,
           action.time / spec.tickDuration, action.getEffectiveWeight());
         if (target) mergeContactTarget(targets, contact.chain, target);
       }

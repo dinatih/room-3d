@@ -6,12 +6,13 @@ import math
 import struct
 
 from import_romance import (
-    CACHE, RAW_CLIPS, ROOT, ROOT_BIND_HASH, actor, center_pose_pair,
+    CACHE, RAW_CLIPS, ROOT, ROOT_BIND_HASH, SIMS4, actor, center_pose_pair,
     resolve_jig_slots, roles_from_interaction, scan, scan_pack_resources,
-    variants,
+    variants, yaw_from_quat,
 )
 from sims4_formats import discover_sims4_dir, parse_clip
 from sims4_objects import TYPE_OBJD, TYPE_RIG, build_asset_lookup
+from sims4_scene_contacts import compile_asm_actor_contacts, load_adult_rig
 
 SOURCES = ROOT / "sources_backup/dance"
 
@@ -60,6 +61,7 @@ def add_solo_pack(scenes, filename, title, style, *, prefix_filter=None, sources
 def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets, game_handles, jig_cache, *, sources_dir=SOURCES):
     clips, asms, anim_elements, interactions, social_groups, objds, rigs = scan_pack_resources(filename, sources_dir)
     known = set(clips.keys())
+    rig = load_adult_rig(json.loads((SIMS4 / "catalog.json").read_text()), game, game_handles)
 
     def jig_resolver(jig_id):
         return resolve_jig_slots(jig_id, objds, rigs, game_assets, game_handles, game, jig_cache)
@@ -169,6 +171,7 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                 if clip_ticks(rx) <= 2 and clip_ticks(ry) <= 2:
                     continue
                 used.add(pair)
+                cx, cy = parse_clip(rx, include_ik=True), parse_clip(ry, include_ik=True)
                 placement_estimated = False
                 if "mfclassic" in nx.lower() or "202112121515494352" in nx:
                     pose_by_role = mf_classic_pose
@@ -179,15 +182,23 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                         or state_resolved.get((asm_iid, sn))
                         or unique_asm_pose
                     )
+                    # The CLIP headers can supply a shared origin without a routing jig.
+                    # Identity offsets alone give no evidence that the actors were staged together.
+                    if pose_by_role is None and all(
+                        clip.reference_namespace == 0 and clip.initial_rotation[:3:2] == (0, 0)
+                        for clip in (cx, cy)
+                    ):
+                        frames = [(clip.initial_position, yaw_from_quat(clip.initial_rotation)) for clip in (cx, cy)]
+                        if frames[0] != frames[1]:
+                            pose_by_role = dict(zip(("x", "y"), frames, strict=True))
                     if pose_by_role is None:
                         pose_by_role = default_jig_pose
                         placement_estimated = True
                 pose = center_pose_pair(pose_by_role)
                 # If the partner turn is already baked into the CLIP root, applying the jig's pi yaw
                 # double-rotates the pair apart; detect via end-frame pelvis distance.
-                cx, cy = parse_clip(rx), parse_clip(ry)
                 rbx, rby = cx.tracks.get(ROOT_BIND_HASH), cy.tracks.get(ROOT_BIND_HASH)
-                if rbx and rby and rbx.positions and rby.positions:
+                if placement_estimated and rbx and rby and rbx.positions and rby.positions:
                     px_end, py_end = rbx.positions[-1][1], rby.positions[-1][1]
                     pos_x, yaw_x = pose["x"]
                     pos_y, yaw_y = pose["y"]
@@ -195,7 +206,9 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                     d_zero = math.hypot(*[a - b for a, b in zip(world_xz(pos_x, 0.0, px_end), world_xz(pos_y, 0.0, py_end))])
                     if d_jig > 150.0 and d_zero < d_jig * 0.5:
                         pose = {"x": (pos_x, 0.0), "y": (pos_y, 0.0)}
-                        placement_estimated = True
+                contacts, unresolved = ([], True) if placement_estimated else compile_asm_actor_contacts(
+                    graph, state, pair, {nx: cx, ny: cy}, rig,
+                )
                 lower = (sn + " " + nx).lower()
                 if "bachata" in lower:
                     style = "Bachata"
@@ -215,7 +228,8 @@ def add_asm_duo_pack(scenes, filename, creator, default_style, game, game_assets
                     duration=max(tx["duration"], ty["duration"]),
                     actors=[tx, ty],
                     locations=[style],
-                    placementEstimated=placement_estimated,
+                    placementEstimated=placement_estimated or unresolved,
+                    contacts=contacts,
                     objectClip=None,
                     props=[],
                 ))

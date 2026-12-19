@@ -1,7 +1,8 @@
+import { Sims4SceneContactContext } from './Sims4SceneContacts';
 import { bindStudioSkinToAurig, createAurigPoseBinder } from '../scene/character/bindStudioSkinToAurig';
 import { CharacterRuntimeProvider } from '../scene/character/CharacterRuntimeProvider';
 import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationContext';
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
@@ -59,6 +60,7 @@ export interface Sims4ReferenceCharacterProps {
   breastPhysics?: boolean;
   breastIntensity?: number;
   previewPlayback?: PreviewPlayback;
+  sceneActor?: number;
   previewRig?: (rig: THREE.Object3D | null) => void;
   onLoaded?: (info: Sims4LoadedInfo) => void;
   onClipDuration?: (name: string, duration: number) => void;
@@ -89,6 +91,7 @@ export function Sims4ReferenceCharacter({
   breastPhysics = true,
   breastIntensity = 1,
   previewPlayback,
+  sceneActor,
   previewRig,
   onLoaded,
   onClipDuration,
@@ -97,6 +100,7 @@ export function Sims4ReferenceCharacter({
   onError,
   resolveClipUrl = getSims4ComparisonAurigUrl,
 }: Sims4ReferenceCharacterProps) {
+  const sceneContacts = useContext(Sims4SceneContactContext);
   const { invalidate } = useThree();
   const [rootGroup, setRootGroup] = useState<THREE.Group | null>(null);
   useEffect(() => {
@@ -277,7 +281,12 @@ export function Sims4ReferenceCharacter({
   }, [rootGroup, wireframe, invalidate]);
 
   useFrame((_, delta) => {
-    stepPlayer(delta, playing, speed, previewPlaybackRef.current, breastPhysics, breastIntensity);
+    if (sceneActor !== undefined) sceneContacts?.restore(sceneActor);
+    const playback = previewPlaybackRef.current;
+    const duration = stepPlayer(delta, playing, speed, playback, breastPhysics, breastIntensity);
+    if (sceneContacts && sceneActor !== undefined && rootGroup && playback?.ready && duration) {
+      sceneContacts.sampled(sceneActor, rootGroup, previewPlaybackTime(playback, duration));
+    }
   }, -1);
 
   useFrame(() => {

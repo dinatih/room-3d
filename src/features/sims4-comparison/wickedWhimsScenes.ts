@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Sims4MultiActorLoop } from './sims4MultiActors';
+import type { Sims4SceneContact } from './Sims4SceneContacts';
 import type { Sims4CatalogClip } from './sims4Types';
 
 interface SceneActor {
@@ -20,6 +21,7 @@ export interface LocalDuoScene {
   actors: SceneActor[];
   locations: string[];
   placementEstimated?: boolean;
+  contacts?: Sims4SceneContact[];
   objectClip: string | null;
   props: Record<string, string>[];
 }

@@ -2062,6 +2062,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   Placement estimé
                 </span>
               )}
+              {simsPartners.length > 0 && importedScene?.contacts?.some(contact => contact.kind === 'axis') && (
+                <span className="badge text-bg-warning text-wrap" title="Le comparateur aligne des repères anatomiques à partir de la pose animée.">
+                  Contact déduit
+                </span>
+              )}
               <span className="badge text-bg-success font-monospace text-wrap">
                 Sims 4 : {restHeightCm.toFixed(1)} cm · {loadedInfo?.boneCount ?? meta?.boneCount ?? 165} os
               </span>

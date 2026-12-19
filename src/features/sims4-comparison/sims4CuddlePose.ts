@@ -4,7 +4,7 @@ import { SIMS4_BONE_NAMES } from '../scene/retargeting/sims4BoneNames';
 import { clipTime, SIM_ROLES, type AsmFrame, type Contact, type CuddlePlayer, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
 
 const CM_PER_METRE = 100;
-const CHAINS = [
+export const SIMS4_LIMB_CHAINS = [
   [['b__L_UpperArm__', 'b__L_Forearm__', 'b__L_Hand__'], ['LeftArm', 'LeftForeArm', 'LeftHand']],
   [['b__R_UpperArm__', 'b__R_Forearm__', 'b__R_Hand__'], ['RightArm', 'RightForeArm', 'RightHand']],
   [['b__L_Thigh__', 'b__L_Calf__', 'b__L_Foot__'], ['LeftUpLeg', 'LeftLeg', 'LeftFoot']],
@@ -40,7 +40,7 @@ export function sample<T, U>(keys: Keys<T>, tick: number, mix: (a: T, b: T, frac
 const linear = (a: Vec3, b: Vec3, t: number) => new THREE.Vector3(...a).lerp(new THREE.Vector3(...b), t);
 const slerp = (a: Quat, b: Quat, t: number) => new THREE.Quaternion(...a).slerp(new THREE.Quaternion(...b), t);
 
-export function sampleContactTarget(contact: Contact, parent: THREE.Object3D, tick: number, layerWeight: number): Target | undefined {
+export function sampleContactTarget(contact: Pick<Contact, 'weights' | 'positions' | 'rotations'>, parent: THREE.Object3D, tick: number, layerWeight: number): Target | undefined {
   if (!contact.weights.length) return;
   const weight = sample(contact.weights, tick, THREE.MathUtils.lerp) * layerWeight;
   if (weight <= 0) return;
@@ -160,7 +160,7 @@ export class CuddleActorPose {
   constructor(readonly rig: THREE.Object3D, private readonly clips: Record<string, THREE.AnimationClip>, readonly isAurig: boolean) {
     const bone = (name: string) => isAurig ? name : resolveTargetBoneName(rig, name) ?? name;
     this.pelvis = getBone(rig, bone(isAurig ? 'b__Pelvis__' : 'Hips'));
-    this.limbs = CHAINS.map(([sims, mixamo]) => (isAurig ? sims : mixamo).map(name => getBone(rig, bone(name))) as Limb);
+    this.limbs = SIMS4_LIMB_CHAINS.map(([sims, mixamo]) => (isAurig ? sims : mixamo).map(name => getBone(rig, bone(name))) as Limb);
     const inverseRoot = rig.getWorldQuaternion(new THREE.Quaternion()).invert();
     for (const [sims, mixamo] of CONTACT_ANCHORS) {
       const joint = rig.getObjectByName(isAurig ? sims : bone(mixamo));
@@ -517,7 +517,7 @@ export class CuddlePose {
       const sourceTargets = readTargets(role, false);
       return {
         torso: source.torso(),
-        limbs: CHAINS.map((_, chain) => source.solvedLimb(chain, sourceTargets.get(chain))),
+        limbs: SIMS4_LIMB_CHAINS.map((_, chain) => source.solvedLimb(chain, sourceTargets.get(chain))),
         pelvis: source.pelvis.getWorldPosition(new THREE.Vector3()),
         rootBind: getBone(source.rig, 'b__ROOT_bind__').getWorldPosition(new THREE.Vector3()),
         rotation: source.pelvis.getWorldQuaternion(new THREE.Quaternion()).multiply(rawPelvis[role].invert()),
