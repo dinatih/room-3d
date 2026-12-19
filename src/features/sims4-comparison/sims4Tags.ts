@@ -28,7 +28,14 @@ export type Sims4TagId =
   | 'pet'
   | 'bird'
   | 'shower'
-  | 'bathtub';
+  | 'bathtub'
+  | 'toilet'
+  | 'bathroom_sink'
+  | 'kitchen_sink'
+  | 'cooking'
+  | 'diy'
+  | 'laptop'
+  | 'phone';
 
 export interface Sims4TagMeta {
   id: Sims4TagId;
@@ -70,6 +77,13 @@ export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = [
   'bird',
   'shower',
   'bathtub',
+  'toilet',
+  'bathroom_sink',
+  'kitchen_sink',
+  'cooking',
+  'diy',
+  'laptop',
+  'phone',
 ];
 
 export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
@@ -352,6 +366,76 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     activeButtonClass: 'btn-primary',
     inactiveButtonClass: 'btn-outline-primary',
     description: 'Baignoire, bain moussant, jacuzzi / spa, douche-baignoire',
+  },
+  toilet: {
+    id: 'toilet',
+    label: 'Toilettes / WC',
+    shortLabel: 'WC',
+    icon: 'bi-droplet-half',
+    badgeClass: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
+    activeButtonClass: 'btn-secondary',
+    inactiveButtonClass: 'btn-outline-secondary',
+    description: 'Toilettes, cabine WC, toilettes parlantes, réparation WC',
+  },
+  bathroom_sink: {
+    id: 'bathroom_sink',
+    label: 'Lavabo',
+    shortLabel: 'Lavabo',
+    icon: 'bi-droplet-fill',
+    badgeClass: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+    activeButtonClass: 'btn-info text-dark',
+    inactiveButtonClass: 'btn-outline-info',
+    description: 'Lavage de mains, brossage de dents, nettoyage ou réparation du lavabo',
+  },
+  kitchen_sink: {
+    id: 'kitchen_sink',
+    label: 'Évier',
+    shortLabel: 'Évier',
+    icon: 'bi-moisture',
+    badgeClass: 'bg-primary-subtle text-primary-emphasis border border-primary-subtle',
+    activeButtonClass: 'btn-primary',
+    inactiveButtonClass: 'btn-outline-primary',
+    description: 'Vaisselle à l’évier, nettoyage ou réparation de l’évier',
+  },
+  cooking: {
+    id: 'cooking',
+    label: 'Cuisine',
+    shortLabel: 'Cuisine',
+    icon: 'bi-egg-fried',
+    badgeClass: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+    activeButtonClass: 'btn-warning text-dark',
+    inactiveButtonClass: 'btn-outline-warning',
+    description: 'Préparation, planche à découper, four, micro-ondes, barbecue, pâtisserie, frigo',
+  },
+  diy: {
+    id: 'diy',
+    label: 'Bricolage',
+    shortLabel: 'Brico',
+    icon: 'bi-tools',
+    badgeClass: 'text-bg-secondary',
+    activeButtonClass: 'btn-secondary',
+    inactiveButtonClass: 'btn-outline-secondary',
+    description: 'Réparations, améliorations, menuiserie, établi, robotique, récupération',
+  },
+  laptop: {
+    id: 'laptop',
+    label: 'Ordinateur portable',
+    shortLabel: 'PC',
+    icon: 'bi-laptop',
+    badgeClass: 'text-bg-dark',
+    activeButtonClass: 'btn-dark',
+    inactiveButtonClass: 'btn-outline-dark',
+    description: 'Ordinateurs et PC portables (clavier, travail, navigation, jeu)',
+  },
+  phone: {
+    id: 'phone',
+    label: 'Téléphone portable',
+    shortLabel: 'Tél.',
+    icon: 'bi-phone',
+    badgeClass: 'bg-success-subtle text-success-emphasis border border-success-subtle',
+    activeButtonClass: 'btn-success',
+    inactiveButtonClass: 'btn-outline-success',
+    description: 'Appels, SMS, selfies, navigation sur téléphone portable',
   },
 };
 
@@ -677,6 +761,56 @@ const BATHTUB_CATEGORIES = new Set(['bathtub', 'showertub', 'hottub', 'hottubing
 const BATHTUB_LOCATIONS = new Set(['bathtub', 'corner_bathtub', 'shower_tub', 'hottub']);
 const BATHTUB_NAME_RE = /(?:^|[_\s-])(?:bathtub|takebath|bubblebath|hottub|showertub|baignoire|bain)(?:[_\s-\d]|$)/i;
 
+const TOILET_CATEGORIES = new Set(['toilet', 'talkingtoilet', 'toiletstall']);
+const TOILET_LOCATIONS = new Set(['toilet', 'toilet_stall']);
+const TOILET_NAME_RE = /(?:^|[_\s-])(?:toilet|talkingtoilet|toiletstall|urinal|wc)(?:[_\s-\d]|$)/i;
+
+const SINK_SHARED_RE = /(?:^|[_\s-])sink_(?:clean|repair)|repair_plumbing_sink/i;
+const BATHROOM_SINK_RE = /(?:^|[_\s-])(?:washhands|brushteeth|lavabo)(?:[_\s-\d]|$)/i;
+const KITCHEN_SINK_RE = /(?:^|[_\s-])(?:washdishes|washdish|breakdish|evier|évier)(?:[_\s-\d]|$)/i;
+
+const COOKING_CATEGORIES = new Set([
+  'cook',
+  'bake',
+  'cuttingboard',
+  'mixingbowl',
+  'grill',
+  'oven',
+  'ovencountertop',
+  'microwave',
+  'fryingpan',
+  'pot',
+  'fridge',
+  'minifridge',
+  'counter',
+  'cupcakefactory',
+  'icecreammaker',
+]);
+const COOKING_NAME_RE = /(?:^|[_\s-])(?:cook|cooking|bake|baking|stove|oven|microwave|grill|fridge|cuttingboard|mixingbowl|fryingpan|recipe|kitchen|cuisine|cuisiner)(?:[_\s-\d]|$)/i;
+
+const DIY_CATEGORIES = new Set([
+  'repair',
+  'upgrade',
+  'woodworking',
+  'crafttable',
+  'roboticstable',
+  'inventionconstructor',
+  'fabricator',
+  'salvageelectronic',
+  'salvagejunk',
+  'salvagekitchen',
+  'salvageplumbing',
+  'buildladder',
+  'papercraft',
+]);
+const DIY_NAME_RE = /(?:^|[_\s-])(?:repair|upgrade|salvage|woodwork|woodworking|workbench|handiness|wrench|drill|screwdriver|tinker|fabricator|bricolage)(?:[_\s-\d]|$)/i;
+
+const LAPTOP_CATEGORIES = new Set(['laptop', 'portablecomputer', 'computer', 'computerstand']);
+const LAPTOP_NAME_RE = /(?:^|[_\s-])(?:laptop|portablecomputer|computer|computerstand|ordinateur)(?:[_\s-\d]|$)/i;
+
+const PHONE_CATEGORIES = new Set(['phone', 'frontdeskphone', 'matchmakingapp']);
+const PHONE_NAME_RE = /(?:^|[_\s-])(?:phone|cellphone|selfie|texting|takeselfiewith|telephone|téléphone)(?:[_\s-\d]|$)/i;
+
 const DAILY_LIFE_CATEGORIES = new Set([
   'bed',
   'bedsleep',
@@ -913,6 +1047,56 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
     BATHTUB_NAME_RE.test(rawNames)
   ) {
     tags.push('bathtub');
+  }
+
+  if (
+    TOILET_CATEGORIES.has(category) ||
+    locations.some(loc => TOILET_LOCATIONS.has(loc)) ||
+    TOILET_NAME_RE.test(rawNames)
+  ) {
+    tags.push('toilet');
+  }
+
+  if (
+    !isWickedWhims &&
+    (BATHROOM_SINK_RE.test(rawNames) || SINK_SHARED_RE.test(rawNames))
+  ) {
+    tags.push('bathroom_sink');
+  }
+
+  if (
+    !isWickedWhims &&
+    (KITCHEN_SINK_RE.test(rawNames) || SINK_SHARED_RE.test(rawNames))
+  ) {
+    tags.push('kitchen_sink');
+  }
+
+  if (
+    !isWickedWhims &&
+    (COOKING_CATEGORIES.has(category) || COOKING_NAME_RE.test(rawNames))
+  ) {
+    tags.push('cooking');
+  }
+
+  if (
+    !isWickedWhims &&
+    (DIY_CATEGORIES.has(category) || DIY_NAME_RE.test(rawNames))
+  ) {
+    tags.push('diy');
+  }
+
+  if (
+    !isWickedWhims &&
+    (LAPTOP_CATEGORIES.has(category) || LAPTOP_NAME_RE.test(rawNames))
+  ) {
+    tags.push('laptop');
+  }
+
+  if (
+    !isWickedWhims &&
+    (PHONE_CATEGORIES.has(category) || PHONE_NAME_RE.test(rawNames))
+  ) {
+    tags.push('phone');
   }
 
   return tags;

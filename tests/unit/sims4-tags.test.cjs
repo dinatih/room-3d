@@ -11,8 +11,8 @@ const {
   parseCatalogFilterParams,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 
-it('isSims4TagId reconnaît uniquement les 28 tags valides', () => {
-  assert.equal(SIMS4_TAG_ORDER.length, 28);
+it('isSims4TagId reconnaît uniquement les 35 tags valides', () => {
+  assert.equal(SIMS4_TAG_ORDER.length, 35);
   for (const tag of SIMS4_TAG_ORDER) {
     assert.equal(isSims4TagId(tag), true);
   }
@@ -219,6 +219,69 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
     }),
     ['meal', 'daily_life']
   );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_repair_plumbing_toilet_loop_x',
+      prefix: 'a2o',
+      category: 'repair',
+    }),
+    ['daily_life', 'toilet', 'diy']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_sink_brushTeeth_loop_mild_x',
+      prefix: 'a2o',
+      category: 'sink',
+    }),
+    ['daily_life', 'bathroom_sink']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_sink_plate_washDishes_start_x',
+      prefix: 'a2o',
+      category: 'sink',
+    }),
+    ['cleaning', 'daily_life', 'kitchen_sink']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_sink_clean_scrubLoop01_x',
+      prefix: 'a2o',
+      category: 'sink',
+    }),
+    ['cleaning', 'daily_life', 'bathroom_sink', 'kitchen_sink']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_cuttingBoard_chop_x',
+      prefix: 'a2o',
+      category: 'cuttingboard',
+    }),
+    ['cooking']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_computer_idle_breathLoop_x',
+      prefix: 'a2o',
+      category: 'computer',
+    }),
+    ['daily_life', 'laptop']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_phone_SwipeFinger_seated_x',
+      prefix: 'a2o',
+      category: 'phone',
+    }),
+    ['seated', 'discussion', 'daily_life', 'phone']
+  );
 });
 
 it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims et mods', () => {
@@ -293,6 +356,15 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
       name: 'a2o_fabricator_make_x',
       prefix: 'a2o',
       category: 'fabricator',
+    }),
+    ['diy']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_cellDoor_lockSuspect_x',
+      prefix: 'a2a',
+      category: 'celldoor',
     }),
     []
   );
