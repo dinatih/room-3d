@@ -3,8 +3,8 @@ import { LARA_TOP_SPECS, LARA_BOTTOM_SPECS, LARA_HOODIE_ZIP_OPTIONS } from './la
 import type { PreviewOutfit } from './characterTypes';
 
 export const NUDE_MODEL_CLOTHING: PreviewOutfit = {
-  laraTop: 'none', laraBottom: 'none', laraHoodieZip: 'closed', laraShoes: false, laraSocks: false,
-  laraSneakers: false, laraGlasses: false, laraPistols: false, laraNeckBandana: false, laraWristBandana: false, accessories: false,
+  laraTop: 'none', laraBottom: 'none', laraHoodieZip: 'closed', laraSocks: false,
+  laraSneakers: false, laraNeckBandana: false, laraWristBandana: false, accessories: false,
 };
 export const MODEL_GLB_TOP_SPECS = LARA_TOP_SPECS.filter(spec => Boolean(spec.glbBasePath));
 export const MODEL_GLB_BOTTOM_SPECS = LARA_BOTTOM_SPECS.filter(spec => Boolean(spec.glbBasePath));

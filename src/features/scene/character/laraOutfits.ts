@@ -261,11 +261,8 @@ export function formatLaraOutfitSummary(layers: {
   laraTop: LaraClothing;
   laraBottom: LaraClothing;
   laraHoodieZip?: LaraHoodieZip;
-  laraShoes?: boolean;
   laraSocks?: boolean;
   laraSneakers?: boolean;
-  laraPistols?: boolean;
-  laraGlasses?: boolean;
   accessories?: boolean;
   laraNeckBandana?: boolean;
   laraWristBandana?: boolean;
@@ -280,11 +277,8 @@ export function formatLaraOutfitSummary(layers: {
   const title = bottomLabel ? `${topLabel} + ${bottomLabel}` : topLabel;
 
   const extras: string[] = [];
-  if (layers.laraShoes) extras.push('Bottes');
   if (layers.laraSneakers) extras.push('Baskets rouges');
   if (layers.laraSocks) extras.push('Chaussettes rouges');
-  if (layers.laraGlasses) extras.push('Lunettes');
-  if (layers.laraPistols) extras.push('Pistolets');
   if (layers.accessories) extras.push('Accessoires');
   if (layers.laraNeckBandana) extras.push('Bandana cou');
   if (layers.laraWristBandana) extras.push('Bandana poignet');

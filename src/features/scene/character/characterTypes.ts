@@ -14,8 +14,8 @@ export interface PreviewPlayback {
 }
 
 export type PreviewOutfit = Partial<Pick<import('../sidepanel/types').LayerState,
-  'laraTop' | 'laraBottom' | 'laraHoodieZip' | 'laraShoes' | 'laraSocks' | 'laraSneakers' |
-  'laraNeckBandana' | 'laraWristBandana' | 'laraGlasses' | 'laraPistols' | 'accessories' | 'characterWireframe'>>;
+  'laraTop' | 'laraBottom' | 'laraHoodieZip' | 'laraSocks' | 'laraSneakers' |
+  'laraNeckBandana' | 'laraWristBandana' | 'accessories' | 'characterWireframe'>>;
 
 export interface CharacterGroupProps {
   previewOutfit?: PreviewOutfit;

@@ -566,7 +566,6 @@ export const useSceneStore = create<SceneStore>((set) => ({
         character: count > 0,
         laraCount: count,
         extraCharacters: activeExtraIds.length > 0,
-        showAllLaraStyles: true,
       },
     }));
     cameraState.invalidate?.();
@@ -641,13 +640,10 @@ export const useSceneStore = create<SceneStore>((set) => ({
       const nextBottom = isOnePieceTop(nextTop) ? 'none' : pick(bottomCandidates);
       const nextZip = isHoodieTop(nextTop) ? pick(LARA_HOODIE_ZIP_IDS) : (state.layers.laraHoodieZip ?? 'closed');
 
-      const footwear = pick(['barefoot', 'boots', 'socks', 'sneakers'] as const);
+      const footwear = pick(['barefoot', 'socks', 'sneakers'] as const);
       const nextBoolLayers = {
-        laraShoes: footwear === 'boots',
         laraSocks: footwear === 'socks' || (footwear === 'sneakers' && coin()),
         laraSneakers: footwear === 'sneakers',
-        laraPistols: coin(),
-        laraGlasses: coin(),
         accessories: coin(),
         laraNeckBandana: coin(),
         laraWristBandana: coin(),

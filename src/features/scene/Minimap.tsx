@@ -154,7 +154,6 @@ function drawMinimap(
 
   // ── Other characters (NPCs) icons (y compris à l'extérieur) ─────────────────
   const activeCharacterId = useSceneStore.getState().activeCharacterId;
-  const showAllLaraStyles = useSceneStore.getState().layers.showAllLaraStyles;
   const laraCount = useSceneStore.getState().layers.laraCount;
   const extraCharacters = useSceneStore.getState().layers.extraCharacters ?? false;
   const showAnimals = useSceneStore.getState().layers.animals ?? true;
@@ -163,7 +162,6 @@ function drawMinimap(
   
   CHARACTERS.forEach(char => {
     if (char.id !== activeCharacterId) {
-      if (!showAllLaraStyles) return;
       if (!isCharacterVisibleInMode(char.id, laraCount, activeCharacterId, extraCharacters, activeExtraIds, activeMainIds)) return;
       const currentPos = cameraState.headPositions[char.id];
       if (!currentPos) return;

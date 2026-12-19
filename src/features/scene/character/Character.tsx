@@ -3,20 +3,17 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGLTFClone } from '../useGLTFClone';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
-import { mergeLaraPairs } from './mergeLaraPairs';
-import { useLaraShadowBatching } from './useLaraShadowBatching';
 import { useSceneStore } from '../store/useSceneStore';
 import { Wig, HAIR_COLORS } from '../items/Wig';
 import { CharacterPendant, type CharacterPendantHandle } from './CharacterPendant';
-import { CharacterBaseballCap } from './CharacterBaseballCap';
 import { CharacterClothing } from './CharacterClothing';
 import { CharacterNativeHeadSwap, getNativeHeadWigOffset } from './CharacterNativeHeadSwap';
 import { resolveLaraGarmentGlbPath } from './laraOutfits';
-import { applyLaraVariantStyles, disposeLaraVariantMaterials, applyLaraRealisticTextures } from '../LaraVariants';
+import { applyLaraVariantStyles, disposeLaraVariantMaterials } from '../LaraVariants';
 import { LARA_ASTRA, findCharacter } from '../characterConfig';
 import { buildHairChain } from '../retargeting';
 import { retargetH2FromAurig } from '../retargeting/unitreeH2Retarget';
-import { extractCharacterParts, applyClothingAndAccessoriesVisibility, applyRenderProperties, normalizeNonLaraCharacterMaterials } from '../characterParts';
+import { extractCharacterParts, applyRenderProperties, normalizeNonLaraCharacterMaterials } from '../characterParts';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import type { CharacterProps } from './characterTypes';
 import { CharacterShadow } from './CharacterShadow';
@@ -54,17 +51,13 @@ export function Character({
   const rainbowHair = useRef<THREE.MeshStandardMaterial[]>([]);
   const showWallhack = useSceneStore(state => state.layers.wallhack);
   const showAccessories = useSceneStore(state => outfit?.accessories ?? state.layers.accessories ?? true);
-  const laraPistols = useSceneStore(state => outfit?.laraPistols ?? state.layers.laraPistols ?? true);
   const laraTop = useSceneStore(state => outfit?.laraTop ?? state.layers.laraTop);
   const laraBottom = useSceneStore(state => outfit?.laraBottom ?? state.layers.laraBottom);
   const laraHoodieZip = useSceneStore(state => outfit?.laraHoodieZip ?? state.layers.laraHoodieZip);
-  const laraShoes = useSceneStore(state => outfit?.laraShoes ?? state.layers.laraShoes ?? true);
   const laraSocks = useSceneStore(state => outfit?.laraSocks ?? state.layers.laraSocks ?? false);
   const laraSneakers = useSceneStore(state => outfit?.laraSneakers ?? state.layers.laraSneakers ?? false);
   const laraNeckBandana = useSceneStore(state => outfit?.laraNeckBandana ?? state.layers.laraNeckBandana ?? false);
   const laraWristBandana = useSceneStore(state => outfit?.laraWristBandana ?? state.layers.laraWristBandana ?? false);
-  const laraGlasses = useSceneStore(state => outfit?.laraGlasses ?? state.layers.laraGlasses ?? true);
-  const laraRealisticTextures = useSceneStore(state => state.layers.laraRealisticTextures ?? false);
   const characterShadows = useSceneStore(state => state.layers.characterShadows ?? true);
   const characterWireframe = useSceneStore(state => outfit?.characterWireframe ?? state.layers.characterWireframe ?? false);
   const storeBreastPhysics = useSceneStore(state => state.layers.breastPhysics ?? true);
@@ -107,10 +100,7 @@ export function Character({
   }, [scene]);
 
   // Extraction structurée des maillages et des os
-  const parts = useMemo(() => {
-    if (isLara) mergeLaraPairs(scene);
-    return extractCharacterParts(scene);
-  }, [scene, isLara]);
+  const parts = useMemo(() => extractCharacterParts(scene), [scene]);
   const astraBody = useMemo(() => {
     if (id !== LARA_ASTRA.id) return;
     const body = parts.allRenderMeshes.find(({ mesh }) => mesh.morphTargetDictionary?.['Galbe Classic 2'] !== undefined)?.mesh;
@@ -121,7 +111,6 @@ export function Character({
     () => [...parts.torsoClothed, ...parts.torsoNude].map(part => part.mesh),
     [parts],
   );
-  useLaraShadowBatching(scene, isLara);
   const pendantRef = useRef<CharacterPendantHandle>(null);
   const headBone = parts.bones.head;
   // Os de référence pour la position réelle de la tête (minimap) : Lara expose head_neck_upper
@@ -176,15 +165,12 @@ export function Character({
       if (variant) {
         applyLaraVariantStyles(scene, variant, false);
       }
-      if (laraRealisticTextures) {
-        applyLaraRealisticTextures(scene, true);
-      }
     } else {
       normalizeNonLaraCharacterMaterials(scene, id);
     }
 
     hairChainRef.current = isLara ? buildHairChain(parts.bones.nativeHairBones) : [];
-  }, [scene, parts, isLara, targetHeight, variant, id, laraRealisticTextures, initPhysicsBones, hairChainRef]);
+  }, [scene, parts, isLara, targetHeight, variant, id, initPhysicsBones, hairChainRef]);
 
   // Sims 4 auRig self-playback driver (used when not externally posed by a duo controller or Sims4ReferenceCharacter)
   const selfDriven = !externallyPosed && !previewRig;
@@ -270,29 +256,6 @@ export function Character({
     invalidate();
   }, [id, invalidate, parts, previewMorph]);
 
-  // Textures réalistes (peau et tissus mats) pour les Lara
-  useEffect(() => {
-    if (!scene || !isLara) return;
-    applyLaraRealisticTextures(scene, laraRealisticTextures);
-    invalidate();
-  }, [scene, isLara, laraRealisticTextures, invalidate]);
-
-  // Synchroniser les vêtements avant le premier rendu, même après chargement différé du GLB.
-  useLayoutEffect(() => {
-    if (!scene || !isLara) return;
-    applyClothingAndAccessoriesVisibility(parts, {
-      laraTop,
-      laraBottom,
-      laraShoes,
-      laraSneakers,
-      laraGlasses,
-      showAccessories,
-      laraPistols,
-      equipment: { holster: true, pistols: true, backpack: true },
-    });
-    invalidate();
-  }, [parts, scene, laraTop, laraBottom, laraShoes, laraSneakers, laraGlasses, showAccessories, laraPistols, invalidate, isLara]);
-
   // Propriétés de rendu : ombres, wallhack, fil de fer
   useEffect(() => {
     if (!scene) return;
@@ -338,7 +301,7 @@ export function Character({
       for (const reset of restore) reset();
       rainbowHair.current = [];
     };
-  }, [parts, haircut, hairColor, variant, laraRealisticTextures, invalidate]);
+  }, [parts, haircut, hairColor, variant, invalidate]);
 
   // Release the pose binding in the same commit that detaches the skin.
   useLayoutEffect(() => {
@@ -457,10 +420,6 @@ export function Character({
             onRigChanged={handleRigChanged}
           />
         </Suspense>
-      )}
-
-      {headBone && (variant === 'vivida' || id === 'vivida') && (
-        <CharacterBaseballCap attachTo={headBone} />
       )}
 
       {headRefBone && haircut !== 'original' && (

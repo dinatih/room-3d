@@ -94,14 +94,11 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       laraTop: layers.laraTop,
       laraBottom: layers.laraBottom,
       laraHoodieZip: layers.laraHoodieZip,
-      laraShoes: layers.laraShoes ?? true,
       laraSocks: layers.laraSocks ?? false,
       laraSneakers: layers.laraSneakers ?? false,
-      laraGlasses: layers.laraGlasses ?? true,
       laraNeckBandana: layers.laraNeckBandana ?? false,
       laraWristBandana: layers.laraWristBandana ?? false,
       accessories: layers.accessories ?? true,
-      laraPistols: layers.laraPistols,
       characterWireframe: layers.characterWireframe ?? false,
     };
     if (!source || !isMakeHumanLaraId(source.id)) return base;
@@ -111,7 +108,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       laraBottom: layers.laraBottom === 'native' ? (isOnePieceTop(layers.laraTop) ? 'none' : 'legging')
         : layers.laraBottom === 'bikini' ? 'bikini-slip-sol-high' : layers.laraBottom,
     };
-  }, [layers.accessories, layers.characterWireframe, layers.laraBottom, layers.laraGlasses, layers.laraHoodieZip, layers.laraNeckBandana, layers.laraPistols, layers.laraShoes, layers.laraSneakers, layers.laraSocks, layers.laraTop, layers.laraWristBandana, source]);
+  }, [layers.accessories, layers.characterWireframe, layers.laraBottom, layers.laraHoodieZip, layers.laraNeckBandana, layers.laraSneakers, layers.laraSocks, layers.laraTop, layers.laraWristBandana, source]);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
   const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));

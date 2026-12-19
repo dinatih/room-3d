@@ -1,6 +1,4 @@
-import type { LaraClothing } from './sidepanel/types';
 import * as THREE from 'three';
-import { ACCESSORIES_MESH_NAMES } from './characterConfig';
 import { resolveTargetBoneName, getDepth } from './retargeting/index';
 
 /** Garments and head grafts bind to the body rig, even after a rigged wig is attached. */
@@ -57,14 +55,6 @@ export interface CharacterParts {
   legsBarefoot: CharacterMeshPart[];
   legsNude: CharacterMeshPart[];
   bodyFull: CharacterMeshPart[];
-
-  // Accessories
-  glasses: CharacterMeshPart[];
-  handPistols: CharacterMeshPart[];
-  holsterPistols: CharacterMeshPart[];
-  holsters: CharacterMeshPart[];
-  backpacks: CharacterMeshPart[];
-  otherAccessories: CharacterMeshPart[];
 
   // Native hair & materials
   nativeHairMeshes: CharacterMeshPart[];
@@ -157,13 +147,6 @@ export function extractCharacterParts(scene: THREE.Object3D): CharacterParts {
   const legsNude: CharacterMeshPart[] = [];
   const bodyFull: CharacterMeshPart[] = [];
 
-  const handPistols: CharacterMeshPart[] = [];
-  const holsterPistols: CharacterMeshPart[] = [];
-  const holsters: CharacterMeshPart[] = [];
-  const backpacks: CharacterMeshPart[] = [];
-  const glasses: CharacterMeshPart[] = [];
-  const otherAccessories: CharacterMeshPart[] = [];
-
   const nativeHairMeshes: CharacterMeshPart[] = [];
   const lgbtaHairMaterials: THREE.Material[] = [];
   const allRenderMeshes: CharacterRenderMesh[] = [];
@@ -227,36 +210,6 @@ export function extractCharacterParts(scene: THREE.Object3D): CharacterParts {
       const isHairMesh = name.includes('hair') || name.includes('braid') || name.includes('pony') || matStr.includes('hair') || matStr.includes('braid') || matStr.includes('pony');
       if (isHairMesh) {
         nativeHairMeshes.push({ mesh });
-      }
-
-      // Check accessories
-      let isAccessory = false;
-      for (const accName of ACCESSORIES_MESH_NAMES) {
-        const accNameSpace = accName.replace(/_/g, ' ');
-        if (name.includes(accName) || name.includes(accNameSpace) || matStr.includes(accName) || matStr.includes(accNameSpace)) {
-          isAccessory = true;
-          break;
-        }
-      }
-
-      const isHandPistol = name.includes('handgun') && !name.includes('holster');
-      const isHolsterPistol = (name.includes('handgun') && name.includes('holster')) || name === 'holster' || name.includes('mp5_holster') || name.endsWith('_holster');
-      const isHolster = name.includes('holster') || name.includes('gear') || name.includes('buckle') || matStr.includes('holster') || matStr.includes('gear') || matStr.includes('buckle');
-      const isBackpack = name.includes('backpack') || name.includes('bag') || name.includes('pack') || matStr.includes('backpack') || matStr.includes('bag') || matStr.includes('pack');
-      const isGlasses = name === 'glasses' || name.includes('glasses');
-
-      if (isHandPistol) {
-        handPistols.push({ mesh });
-      } else if (isHolsterPistol) {
-        holsterPistols.push({ mesh });
-      } else if (isHolster) {
-        holsters.push({ mesh });
-      } else if (isBackpack) {
-        backpacks.push({ mesh });
-      } else if (isGlasses) {
-        glasses.push({ mesh });
-      } else if (isAccessory) {
-        otherAccessories.push({ mesh });
       }
 
       // Clothing / Body classification
@@ -332,13 +285,6 @@ export function extractCharacterParts(scene: THREE.Object3D): CharacterParts {
     legsNude,
     bodyFull,
 
-    handPistols,
-    holsterPistols,
-    holsters,
-    backpacks,
-    glasses,
-    otherAccessories,
-
     nativeHairMeshes,
     lgbtaHairMaterials,
     allRenderMeshes
@@ -360,67 +306,6 @@ export function setPartVisibility(partList: CharacterMeshPart[], visible: boolea
       }
     }
   }
-}
-
-export interface ClothingAndAccessoriesOptions {
-  laraTop: LaraClothing;
-  laraBottom: LaraClothing;
-  laraShoes: boolean;
-  laraSneakers?: boolean;
-  laraGlasses?: boolean;
-  showAccessories: boolean;
-  laraPistols: boolean;
-  equipment: { holster: boolean; pistols: boolean; backpack: boolean };
-  animationEquipment?: 'dual-pistols' | 'holstered' | 'shower';
-}
-
-export function applyPistolVisibility(parts: CharacterParts, opts: Pick<ClothingAndAccessoriesOptions, 'showAccessories' | 'laraPistols' | 'equipment' | 'animationEquipment'>) {
-  const dualPistols = opts.animationEquipment === 'dual-pistols';
-  const equipped = opts.animationEquipment !== 'shower' && opts.showAccessories && opts.equipment.pistols;
-  setPartVisibility(parts.handPistols, dualPistols || (opts.animationEquipment !== 'holstered' && equipped && opts.laraPistols));
-  setPartVisibility(parts.holsterPistols, !dualPistols && equipped && (opts.animationEquipment === 'holstered' || !opts.laraPistols));
-}
-
-export function applyClothingAndAccessoriesVisibility(parts: CharacterParts, opts: ClothingAndAccessoriesOptions) {
-  const shower = opts.animationEquipment === 'shower';
-  const showNativeBoots = opts.laraShoes && !opts.laraSneakers && !shower;
-  const showSneakers = Boolean(opts.laraSneakers) && !shower;
-  opts = { ...opts, laraShoes: showNativeBoots, laraGlasses: (opts.laraGlasses ?? true) && !shower, showAccessories: opts.showAccessories && !shower };
-  const isTopNude = opts.laraTop !== 'native';
-  const isBottomNude = opts.laraBottom !== 'native';
-
-  // Boots / Feet / Gloves
-  setPartVisibility(parts.boots, showNativeBoots);
-  setPartVisibility(parts.feet, (!showNativeBoots && isBottomNude) || showSneakers);
-  setPartVisibility(parts.feetClothed, !showNativeBoots && !showSneakers && !isBottomNude);
-  setPartVisibility(parts.gloves, true);
-
-  setPartVisibility(parts.bikiniTop,opts.laraTop === 'bikini');
-  setPartVisibility(parts.bikiniBottom,opts.laraBottom === 'bikini');
-
-  // Torso / Legs
-  const nativeBody = opts.laraTop === 'body-native-red';
-  setPartVisibility(parts.torsoClothed, !isTopNude || nativeBody);
-  if (nativeBody) {
-    setPartVisibility(parts.torsoClothed.filter(({ mesh }) => mesh.name.startsWith('shirt')), false);
-  }
-  setPartVisibility(parts.torsoNude, isTopNude && !nativeBody);
-  setPartVisibility(parts.legsClothed, !isBottomNude);
-  setPartVisibility(parts.legsClothed.filter(({ mesh }) => mesh.name === 'body_legs'), !isBottomNude && showNativeBoots);
-  setPartVisibility(parts.legsBarefoot, !isBottomNude && !showNativeBoots);
-  setPartVisibility(parts.legsNude, isBottomNude);
-  setPartVisibility(parts.bodyFull, !isTopNude && !isBottomNude);
-
-  // Weapons & Accessories
-  const showHolsters = opts.showAccessories && opts.equipment.holster;
-  const showBackpacks = opts.showAccessories && opts.equipment.backpack;
-  const showOtherAcc = opts.showAccessories;
-
-  applyPistolVisibility(parts, opts);
-  setPartVisibility(parts.glasses, opts.laraGlasses ?? true);
-  setPartVisibility(parts.holsters, showHolsters);
-  setPartVisibility(parts.backpacks, showBackpacks);
-  setPartVisibility(parts.otherAccessories, showOtherAcc);
 }
 
 export interface RenderPropertiesOptions {

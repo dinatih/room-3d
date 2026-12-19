@@ -152,15 +152,6 @@ export function updateUrlActiveCharacter(charIdOrName: string) {
   } catch {}
 }
 
-export const ACCESSORIES_MESH_NAMES = new Set([
-  'backpack', 'oxygen',
-  'binoculars', 'buckle', 'camera', 'goggles', 'grapple',
-  'handgun_left', 'handgun_right', 'mp5', 'mp5_ammo',
-  'handgun_left_holster', 'handgun_right_holster', 'mp5_holster', 'holster',
-  'headset', 'pda', 'personal_light', 'ribbon', 'purse',
-  'grenades', 'accessories', 'handgun_part'
-]);
-
 /** Personnages supplémentaires : hors Laras et robots. */
 export function isExtraCharacter(c: CharacterConfig | string): boolean {
   const char = typeof c === 'string' ? findCharacter(c) : c;

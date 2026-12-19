@@ -21,12 +21,9 @@ export interface LayerShortcutEntry {
 export const LAYER_SHORTCUTS: readonly LayerShortcutEntry[] = [
   { layerKey: 'extraCharacters',    shortcut: 'Alt+E',       key: 'e', alt: true,              modalLabel: 'Personnages Extra',                modalIcon: 'bi-masks-theater' },
   { layerKey: 'aiZones',            shortcut: 'Shift+A',     key: 'a',            shift: true, modalLabel: 'Zones IA' },
-  { layerKey: 'laraPistols',        shortcut: '7',           key: '7', codes: ['Digit7', 'Numpad7'], modalLabel: 'Pistolets Lara',            modalIcon: 'bi-crosshair' },
   { layerKey: 'accessories',        shortcut: '8',           key: '8', codes: ['Digit8', 'Numpad8'], modalLabel: 'Accessoires Lara',          modalIcon: 'bi-handbag' },
   { layerKey: 'grid',               shortcut: 'Alt+B',       key: 'b', alt: true,              modalLabel: 'Afficher / masquer la grille' },
   { layerKey: 'wireframe',          shortcut: 'W',           key: 'w',                         modalLabel: 'Wireframe coloré',                 modalIcon: 'bi-grid-3x3' },
-  { layerKey: 'laraShoes',          shortcut: 'Shift+V',     key: 'v',            shift: true, modalLabel: 'Chaussures Lara' },
-  { layerKey: 'laraGlasses',        shortcut: 'Shift+B',     key: 'b',            shift: true, modalLabel: 'Lunettes Lara' },
   { layerKey: 'skeleton',           shortcut: 'K',           key: 'k',                         modalLabel: 'Squelettes / Bones' },
   { layerKey: 'wallStructure',      shortcut: 'Alt+W',       key: 'w', alt: true,              modalLabel: 'Structure murale' },
   { layerKey: 'cutWalls',           shortcut: 'Alt+S',       key: 's', alt: true,              modalLabel: 'Murs coupés à 1,35 m' },

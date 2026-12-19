@@ -64,7 +64,6 @@ export function useCharacterPhysics() {
   const hipsBoneRef = useRef<THREE.Bone | null>(null);
   const lShoulderRef = useRef<THREE.Bone | null>(null);
   const rShoulderRef = useRef<THREE.Bone | null>(null);
-  const backpacksRef = useRef<CharacterParts['backpacks']>([]);
 
   const hairAccumulator = useRef(0);
 
@@ -74,7 +73,6 @@ export function useCharacterPhysics() {
     headBoneRef.current = parts.bones.head;
     lShoulderRef.current = parts.bones.lShoulder;
     rShoulderRef.current = parts.bones.rShoulder;
-    backpacksRef.current = parts.backpacks;
 
     const breastChain: any[] = [];
     for (const bone of parts.bones.breastBones) {
@@ -170,7 +168,6 @@ export function useCharacterPhysics() {
 
       const stiffness = THREE.MathUtils.clamp(0.038 * userWigStiffness, 0, 1);
       const wigMaxAngle = THREE.MathUtils.degToRad(layers.wigMaxAngle ?? 15);
-      const backpackSpine = backpacksRef.current.some(({ mesh }) => mesh.visible) ? spine2BoneRef.current : null;
 
       // Fixed steps keep gravity, damping and contacts consistent when the render rate varies.
       while (hairAccumulator.current >= HAIR_STEP) {
@@ -236,24 +233,6 @@ export function useCharacterPhysics() {
                 else normal.copy(restDirWorld);
                 next.addScaledVector(normal, radius - dCenter);
                 motion.addScaledVector(normal, -Math.min(0, motion.dot(normal)));
-              }
-            }
-
-            // Sac à dos (Collider OBB)
-            if (backpackSpine) {
-              const backpackCenter = _colliderCenter.setFromMatrixPosition(backpackSpine.matrixWorld).addScaledVector(_backDir, 11);
-              const localPos = _colliderOffset.subVectors(next, backpackCenter);
-              const px = localPos.dot(_rightDir);
-              const py = localPos.dot(_upDir);
-              const pz = localPos.dot(_backDir);
-
-              const halfW = 14.0;
-              const halfH = 18.0;
-              const thickness = 7.0;
-
-              if (Math.abs(px) < halfW && Math.abs(py) < halfH && pz < thickness && pz > -5.0) {
-                next.addScaledVector(_backDir, thickness - pz);
-                motion.addScaledVector(_backDir, -Math.min(0, motion.dot(_backDir)));
               }
             }
           }

@@ -128,11 +128,8 @@ const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
   laraTop: 'native',
   laraBottom: 'native',
   laraHoodieZip: 'closed',
-  laraShoes: true,
   laraSocks: false,
   laraSneakers: false,
-  laraGlasses: true,
-  laraPistols: false,
   laraNeckBandana: false,
   laraWristBandana: false,
   accessories: true,
@@ -1141,9 +1138,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       ? (nudeMode
           ? { ...NUDE_MODEL_CLOTHING, characterWireframe: wireframe }
           : laraOutfitCustomized
-            ? { ...activeLaraClothing, characterWireframe: wireframe, laraPistols: false, accessories: false }
+            ? { ...activeLaraClothing, characterWireframe: wireframe, accessories: false }
             : { ...STYLIZED_SIGNATURE_OUTFIT, characterWireframe: wireframe })
-      : { ...activeLaraClothing, characterWireframe: wireframe, laraPistols: false, accessories: false };
+      : { ...activeLaraClothing, characterWireframe: wireframe, accessories: false };
     return (
       <ComparisonCard
         key={dynamicChar ? `aurig-${dynamicChar.id}` : typeof selection === 'string' ? selection : variant.id}
