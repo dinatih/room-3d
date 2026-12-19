@@ -11,8 +11,8 @@ const {
   parseCatalogFilterParams,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 
-it('isSims4TagId reconnaît uniquement les 24 tags valides', () => {
-  assert.equal(SIMS4_TAG_ORDER.length, 24);
+it('isSims4TagId reconnaît uniquement les 28 tags valides', () => {
+  assert.equal(SIMS4_TAG_ORDER.length, 28);
   for (const tag of SIMS4_TAG_ORDER) {
     assert.equal(isSims4TagId(tag), true);
   }
@@ -183,6 +183,42 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
     }),
     ['seated', 'reaction_negative']
   );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_catWand_carry_pickUp_low_x',
+      prefix: 'a2o',
+      category: 'catwand',
+    }),
+    ['object', 'pet']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_bird_soc_NT_singToBirds_success_x',
+      prefix: 'a2o',
+      category: 'bird',
+    }),
+    ['succeed', 'bird']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_showerTub_woohoo_getIn_x',
+      prefix: 'a2a',
+      category: 'showertub',
+    }),
+    ['woohoo', 'shower', 'bathtub']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_bowl_eat_x',
+      prefix: 'a2o',
+      category: 'bowl',
+    }),
+    ['meal', 'daily_life']
+  );
 });
 
 it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims et mods', () => {
@@ -239,6 +275,26 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
       locations: ['SOFA'],
     }),
     ['seated', 'woohoo']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'ww-actor-x',
+      displayName: 'Shower Together · SHOWER',
+      prefix: 'a2a',
+      category: 'WickedWhims',
+      locations: ['SHOWER'],
+    }),
+    ['woohoo', 'shower']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_fabricator_make_x',
+      prefix: 'a2o',
+      category: 'fabricator',
+    }),
+    []
   );
 
   assert.deepEqual(

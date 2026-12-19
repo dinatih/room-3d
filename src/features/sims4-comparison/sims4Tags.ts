@@ -24,7 +24,11 @@ export type Sims4TagId =
   | 'smile'
   | 'daily_life'
   | 'succeed'
-  | 'fail';
+  | 'fail'
+  | 'pet'
+  | 'bird'
+  | 'shower'
+  | 'bathtub';
 
 export interface Sims4TagMeta {
   id: Sims4TagId;
@@ -62,6 +66,10 @@ export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = [
   'daily_life',
   'succeed',
   'fail',
+  'pet',
+  'bird',
+  'shower',
+  'bathtub',
 ];
 
 export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
@@ -304,6 +312,46 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     activeButtonClass: 'btn-danger',
     inactiveButtonClass: 'btn-outline-danger',
     description: 'Variantes échouées (fail, failed, failure, criticalFail, epicFail, hairFail…)',
+  },
+  pet: {
+    id: 'pet',
+    label: 'Chien / Chat',
+    shortLabel: 'Animaux',
+    icon: 'bi-hearts',
+    badgeClass: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+    activeButtonClass: 'btn-warning text-dark',
+    inactiveButtonClass: 'btn-outline-warning',
+    description: 'Interactions avec chiens, chats et petits animaux (laisse, jouet, friandise, examen…)',
+  },
+  bird: {
+    id: 'bird',
+    label: 'Oiseaux',
+    shortLabel: 'Oiseau',
+    icon: 'bi-feather',
+    badgeClass: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+    activeButtonClass: 'btn-info text-dark',
+    inactiveButtonClass: 'btn-outline-info',
+    description: 'Oiseaux, corbeaux, poules, poussins, mangeoires',
+  },
+  shower: {
+    id: 'shower',
+    label: 'Douche',
+    shortLabel: 'Douche',
+    icon: 'bi-droplet',
+    badgeClass: 'text-bg-info text-dark',
+    activeButtonClass: 'btn-info text-dark',
+    inactiveButtonClass: 'btn-outline-info',
+    description: 'Douche, douche-baignoire, pommeau, scènes sous la douche',
+  },
+  bathtub: {
+    id: 'bathtub',
+    label: 'Baignoire',
+    shortLabel: 'Bain',
+    icon: 'bi-water',
+    badgeClass: 'bg-primary-subtle text-primary-emphasis border border-primary-subtle',
+    activeButtonClass: 'btn-primary',
+    inactiveButtonClass: 'btn-outline-primary',
+    description: 'Baignoire, bain moussant, jacuzzi / spa, douche-baignoire',
   },
 };
 
@@ -603,6 +651,32 @@ const SUCCEED_CAMEL_RE = /(?:Success|Succeed)(?:[A-Z_\d]|$)/;
 const FAIL_NAME_RE = /(?:^|[_\s-])(?:fail|fails|failed|failure|epicfail|criticalfail|riskyfail|safefail|lose|loss)(?:[_\s-\d]|$)/i;
 const FAIL_CAMEL_RE = /Fail(?:ed|ure)?(?:[A-Z_\d]|$)/;
 
+const PET_CATEGORIES = new Set([
+  'catwand',
+  'catwandfuzz',
+  'pettreat',
+  'petfoodbowl',
+  'petleash',
+  'petexam',
+  'petscan',
+  'minorpet',
+  'minorpetcage',
+  'encouragepet',
+  'litterbox',
+]);
+const PET_NAME_RE = /(?:^|[_\s-])(?:dog|dogs|cat|cats|pet|pets|puppy|kitten|smalldog|largedog|catwand|petbowl|petbed|petleash|petfoodbowl|litterbox|scratchpost|chien)(?:[_\s-\d]|$)/i;
+
+const BIRD_CATEGORIES = new Set(['bird', 'birdfeeder', 'chicken', 'chick', 'chickencoop', 'crow']);
+const BIRD_NAME_RE = /(?:^|[_\s-])(?:bird|birds|crow|parrot|chicken|rooster|chick|owl|duck|swan|pigeon|raven|eagle|flamingo|birdhouse|birdfeeder|singtobirds|oiseau|oiseaux)(?:[_\s-\d]|$)/i;
+
+const SHOWER_CATEGORIES = new Set(['shower', 'showertub', 'showerhead']);
+const SHOWER_LOCATIONS = new Set(['shower', 'shower_tub', 'open_shower']);
+const SHOWER_NAME_RE = /(?:^|[_\s-])(?:shower|showering|showerhead|showertub|openshower|showerstall|douche)(?:[_\s-\d]|$)/i;
+
+const BATHTUB_CATEGORIES = new Set(['bathtub', 'showertub', 'hottub', 'hottubinground', 'whirlpool']);
+const BATHTUB_LOCATIONS = new Set(['bathtub', 'corner_bathtub', 'shower_tub', 'hottub']);
+const BATHTUB_NAME_RE = /(?:^|[_\s-])(?:bathtub|takebath|bubblebath|hottub|showertub|baignoire|bain)(?:[_\s-\d]|$)/i;
+
 const DAILY_LIFE_CATEGORIES = new Set([
   'bed',
   'bedsleep',
@@ -815,6 +889,30 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
 
   if (!isWickedWhims && (FAIL_NAME_RE.test(rawNames) || FAIL_CAMEL_RE.test(rawNames))) {
     tags.push('fail');
+  }
+
+  if (PET_CATEGORIES.has(category) || PET_NAME_RE.test(rawNames)) {
+    tags.push('pet');
+  }
+
+  if (BIRD_CATEGORIES.has(category) || BIRD_NAME_RE.test(rawNames)) {
+    tags.push('bird');
+  }
+
+  if (
+    SHOWER_CATEGORIES.has(category) ||
+    locations.some(loc => SHOWER_LOCATIONS.has(loc)) ||
+    SHOWER_NAME_RE.test(rawNames)
+  ) {
+    tags.push('shower');
+  }
+
+  if (
+    BATHTUB_CATEGORIES.has(category) ||
+    locations.some(loc => BATHTUB_LOCATIONS.has(loc)) ||
+    BATHTUB_NAME_RE.test(rawNames)
+  ) {
+    tags.push('bathtub');
   }
 
   return tags;
