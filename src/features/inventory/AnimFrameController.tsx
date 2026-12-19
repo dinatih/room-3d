@@ -21,8 +21,7 @@ import { findAppAnimation } from './appAnimationsCatalog';
 import { DuoAnimSelector } from '@features/scene/DuoAnimSelector';
 import { DuoPartnerSelector } from '@features/scene/DuoPartnerSelector';
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
-import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
-import { useSceneStore } from '@features/scene/store/useSceneStore';
+import { CHARACTERS } from '@features/scene/characterConfig';
 
 const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2];
 
@@ -148,10 +147,9 @@ export function AnimFrameController({
   const catKey = def?.path ? getAnimCategory(def.path) : undefined;
   const catObj = catKey ? ANIM_CATEGORIES.find(c => c.key === catKey) : undefined;
 
-  const extraCharacters = useSceneStore(state => state.layers.extraCharacters ?? false);
   const availablePartners = useMemo(() => {
-    return CHARACTERS.filter(c => (allowSamePartner || c.id !== characterId) && (extraCharacters || !isExtraCharacter(c.id)));
-  }, [characterId, extraCharacters, allowSamePartner]);
+    return CHARACTERS.filter(c => allowSamePartner || c.id !== characterId);
+  }, [characterId, allowSamePartner]);
 
   const defA = useMemo(() => {
     if (!duoAnimDef) return undefined;
@@ -316,7 +314,6 @@ export function AnimFrameController({
       onSelectAnim(val);
     } else {
       document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'character-anim-lara', value: val } }));
-      document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'character-anim-xbot', value: val } }));
       useAnimPreviewStore.getState().play();
     }
     if (!keepOpen) setShowAnimSelector(false);
@@ -360,7 +357,7 @@ export function AnimFrameController({
     if (partner) onSelectDuoPartner?.(partner.id);
     useAnimPreviewStore.getState().seekToTime(0);
     useAnimPreviewStore.getState().play();
-  }, [onSelectDuoAnim, availablePartners, duoAnimDef, characterId, duoPartnerId, allowSamePartner, extraCharacters, onSelectDuoPartner]);
+  }, [onSelectDuoAnim, availablePartners, duoAnimDef, onSelectDuoPartner]);
 
   // Animations filtrées selon la recherche et catégories de CharacterAnimSelector
   const filteredAnims = useMemo(() => {

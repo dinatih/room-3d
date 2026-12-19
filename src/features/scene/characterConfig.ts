@@ -1,4 +1,7 @@
 import { type LaraVariant } from './LaraVariants';
+import { SIMS4_EXTRA_PRESETS } from '../sims4-comparison/sims4Characters';
+import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '../sims4-comparison/sims4Lucia';
+import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '../sims4-comparison/sims4Marissa';
 
 export interface CharacterConfig {
   id: string;
@@ -22,24 +25,22 @@ const astraName = 'lara-GPT-6.2-Astra xhigh';
 export const LARA_ASTRA: CharacterConfig = { id: astraName, name: astraName, emoji: '🧍‍♀️', color: '#be8c70', path: `characters/lara/${astraName}.glb`, pos: [0, 0, 0], rot: 0, height: 173.4, isLara: false };
 
 export const SIMS4_STANDARD: CharacterConfig = {
-  id: 'sims4-standard', name: 'Sims 4 Standard', emoji: '💎', color: '#22c55e',
-  path: 'models/sims4_real_sim.glb', pos: [0, 0, 0], rot: 0, height: 184.3, isLara: false,
+  id: 'simsa', name: 'Simsa', emoji: '💎', color: '#22c55e',
+  path: 'models/sims4_real_sim.glb', pos: [0, 0, 0], rot: 0, height: 184.3, isLara: true,
 };
 
 export const CHARACTERS: CharacterConfig[] = [
-  { id: 'xbot',     name: 'Xbot',     emoji: '🤖', color: '#aaaaaa',  path: 'characters/xbot/Xbot_official.glb', pos: [288, 0, 603], rot: 0, height: 173.4, isLara: false },
-  { id: 'ybot', name: 'Y Bot', emoji: '🤖', color: '#f1c40f', path: 'characters/ybot/ybot.glb', pos: [0, 0, 0], rot: 0, height: 180.5, isLara: false },
-  { id: 'curious_skeleton',  name: 'Skeleton bis',      emoji: '🦴', color: '#dcdde1', path: 'characters/curious_skeleton/curious_skeleton.glb',   pos: [0, 0, 0], rot: 0, height: 175.0, isLara: false },
-  { id: 'skeleton',          name: 'Skeleton',              emoji: '💀', color: '#e0e0e0', path: 'characters/skeleton/skeleton.glb',                   pos: [0, 0, 0], rot: 0, height: 175.0, isLara: false },
-  { id: 'mannequin', name: 'Mannequin',             emoji: '🧍', color: '#888888', path: 'characters/mannequin/mannequin.glb', pos: [0, 0, 0], rot: 0, height: 181.0, isLara: false },
   SIMS4_STANDARD,
-  { id: 'alex',      name: 'Alex',                  emoji: '🧢', color: '#4a90e2', path: 'characters/alex/alex.glb',           pos: [0, 0, 0], rot: 0, height: 177.7, isLara: false },
-  { id: 'david',     name: 'David',                 emoji: '👔', color: '#357abd', path: 'characters/david/david.glb',         pos: [0, 0, 0], rot: 0, height: 176.7, isLara: false },
-  { id: 'james',             name: 'James',                 emoji: '🧑', color: '#e74c3c', path: 'characters/james/james.glb',                         pos: [0, 0, 0], rot: 0, height: 182.0, isLara: false },
-  { id: 'lewis',             name: 'Lewis',                 emoji: '🧑🏾‍🦲', color: '#d63031', path: 'characters/lewis/lewis.glb',                         pos: [0, 0, 0], rot: 0, height: 175.6, isLara: false },
-  { id: 'ivy',               name: 'Ivy',                   emoji: '🌿', color: '#2ecc71', path: 'characters/ivy/ivy.glb',                             pos: [0, 0, 0], rot: 0, height: 170.5, isLara: false },
-  { id: 'valby',             name: 'Valby',     emoji: '🫧', color: '#00d2ff', path: 'characters/valby/valby.glb',                         pos: [0, 0, 0], rot: 0, height: 168.0, isLara: false },
-  { id: 'lucia',             name: 'Lucia',     emoji: '🌴', color: '#ff7675', path: 'characters/lucia/lucia.glb',                         pos: [0, 0, 0], rot: 0, height: 170.0, isLara: false },
+  { id: 'dinatih',      name: 'Dinatih',      emoji: '🍫', color: '#357abd', path: 'models/dinatih_dressed.glb',                                       pos: [0, 0, 0], rot: 0, height: 181.0,                   isLara: true },
+  { id: 'marissa-sim',  name: 'Marissa Sim',  emoji: '💇‍♀️', color: '#ff6b9d', path: SIMS4_MARISSA_GLB_PATH.replace(/^\//, ''),                       pos: [0, 0, 0], rot: 0, height: SIMS4_MARISSA_HEIGHT_CM, isLara: true },
+  { id: 'rosanna-sim',  name: SIMS4_EXTRA_PRESETS.rosanna.label,  emoji: '🏀', color: '#ff8844', path: SIMS4_EXTRA_PRESETS.rosanna.glbPath.replace(/^\//, ''),  pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.rosanna.height,  isLara: true },
+  { id: 'delphina-sim', name: SIMS4_EXTRA_PRESETS.delphina.label, emoji: '🐕️', color: '#00ff88', path: SIMS4_EXTRA_PRESETS.delphina.glbPath.replace(/^\//, ''), pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.delphina.height, isLara: true },
+  { id: 'cha-sim',      name: SIMS4_EXTRA_PRESETS.cha.label,      emoji: '🦸', color: '#00ccff', path: SIMS4_EXTRA_PRESETS.cha.glbPath.replace(/^\//, ''),      pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.cha.height,      isLara: true },
+  { id: 'sabira-sim',   name: SIMS4_EXTRA_PRESETS.sabira.label,   emoji: '🌸', color: '#ffff44', path: SIMS4_EXTRA_PRESETS.sabira.glbPath.replace(/^\//, ''),   pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.sabira.height,   isLara: true },
+  { id: 'sara-sim',     name: SIMS4_EXTRA_PRESETS.sara.label,     emoji: '🧗‍♀️', color: '#ff4444', path: SIMS4_EXTRA_PRESETS.sara.glbPath.replace(/^\//, ''),     pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.sara.height,     isLara: true },
+  { id: 'helena-sim',   name: SIMS4_EXTRA_PRESETS.helena.label,   emoji: '🐆', color: '#f39c12', path: SIMS4_EXTRA_PRESETS.helena.glbPath.replace(/^\//, ''),   pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.helena.height,   isLara: true },
+  { id: 'lucia-sim',    name: 'Lucia Sim',    emoji: '🌴', color: '#ff7675', path: SIMS4_LUCIA_GLB_PATH.replace(/^\//, ''),                          pos: [0, 0, 0], rot: 0, height: SIMS4_LUCIA_HEIGHT_CM,   isLara: true },
+  { id: 'inyeong-sim',  name: SIMS4_EXTRA_PRESETS.inyeong.label,  emoji: '🇰🇷', color: '#e11d48', path: SIMS4_EXTRA_PRESETS.inyeong.glbPath.replace(/^\//, ''),  pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.inyeong.height,  isLara: true },
 ];
 
 export const STYLIZED_LARA_CHARACTERS: readonly CharacterConfig[] = [];
@@ -176,10 +177,10 @@ export const DEFAULT_LARA_COUNT: LaraCountMode = 4;
 /** Nombres de personnages proposés dans le sélecteur d'options. */
 export const LARA_COUNT_MODES: LaraCountMode[] = [1, 2, 4, 9, 10, ALL_LARA_COUNT];
 
-/** Sélection par défaut (9 ou 10 personnages). */
+/** Sélection par défaut (tous les modèles Sims 4 auRig). */
 export const TEN_PLAYERS_LARA_IDS = new Set([
-  'native', 'lucia', 'rosanna', 'marissa', 'delphina',
-  'sara', 'sabira', 'cha', 'helena', 'safa',
+  'simsa', 'dinatih', 'marissa-sim', 'rosanna-sim', 'delphina-sim',
+  'cha-sim', 'sabira-sim', 'sara-sim', 'helena-sim', 'lucia-sim',
 ]);
 
 /** Sélection numérique exacte, avec le personnage actif inclus dans le total. */
@@ -205,45 +206,5 @@ export function getDefaultNonExtraIds(mode: LaraCountMode = ALL_LARA_COUNT, acti
   return getDefaultSceneCharacterIds(mode, activeCharacterId).filter(id => !isExtraCharacter(id));
 }
 
-/** Groupe des 4 personnages Redmans */
-export const REDMAN_EXTRA_IDS = ['alex', 'david', 'james', 'lewis'] as const;
-
-/** Groupe des personnages Anatomiques (modèles anatomiques, mannequins et squelettes) */
-export const ANATOMICAL_EXTRA_IDS = [
-  'mannequin',
-  'skeleton',
-  'curious_skeleton'
-] as const;
-
-export function isCharacterVisibleInMode(
-  id: string,
-  mode: LaraCountMode = ALL_LARA_COUNT,
-  activeCharacterId?: string,
-  extraCharacters: boolean = false,
-  activeExtraIds?: string[] | Set<string>,
-  activeMainIds?: string[] | Set<string>
-): boolean {
-  if (isExtraCharacter(id)) {
-    if (activeCharacterId === id) return true;
-    if (!extraCharacters) return false;
-    if (activeExtraIds) {
-      return activeExtraIds instanceof Set ? activeExtraIds.has(id) : activeExtraIds.includes(id);
-    }
-    return true;
-  }
-
-  // Personnages réguliers (Laras)
-  if (activeCharacterId === id) return true;
-
-  if (activeMainIds) {
-    return activeMainIds instanceof Set ? activeMainIds.has(id) : activeMainIds.includes(id);
-  }
-
-  return getDefaultNonExtraIds(mode, activeCharacterId).includes(id);
-}
-
 /** PNJ en mode exploration autonome (scénarios et vie quotidienne) */
-export const AUTONOMOUS_NPC_IDS = new Set([
-  'ybot', 'xbot', 'native', 'rosanna', 'marissa', 'delphina', 'sara', 'sabira', 'cha', 'vivida', 'vivida_bisa', 'safa', 'romana', 'angelina', 'lgbta', 'helena', 'sandra', 'rajaa', 'valby', 'lucia',
-  'alex', 'david', 'mannequin', 'skeleton', 'curious_skeleton', 'james', 'ivy', 'lewis'
-]);
+export const AUTONOMOUS_NPC_IDS = new Set(CHARACTERS.map(c => c.id));

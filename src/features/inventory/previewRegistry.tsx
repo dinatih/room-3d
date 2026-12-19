@@ -106,7 +106,7 @@ import { ElectricRacket }                             from '@features/scene/item
 import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
 import { USHIRO_ALRIG_GLB_PATH } from '@features/sims4-comparison/sims4DogTypes';
-import { ALL_LARA_CHARACTERS, findCharacter } from '@features/scene/characterConfig';
+import { ALL_LARA_CHARACTERS } from '@features/scene/characterConfig';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_SCALE } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_SCALE } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
@@ -260,8 +260,6 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'cuisine-stack':          CuisineGroup,
 };
 
-const simsMannequinModel = findCharacter('mannequin')!;
-
 SCENE_REGISTRY['dinatih'] = function DinatihPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsCharacterPreview glbPath="/models/dinatih_dressed.glb" scale={100} breastIntensity={0} actionState={actionState} onSize={onSize} />;
 };
@@ -284,9 +282,6 @@ for (const char of ALL_LARA_CHARACTERS) {
     return <SimsCharacterPreview glbPath={SIMS4_REAL_VARIANTS[0].glbPath} studioModel={char} studioHeightCm={char.height} actionState={actionState} onSize={onSize} />;
   };
 }
-SCENE_REGISTRY['sims-mannequin'] = function SimsMannequinPreview({ actionState, onSize }: SceneItemProps) {
-  return <SimsCharacterPreview glbPath={`/${simsMannequinModel.path}`} studioSkin="mannequin" studioHeightCm={simsMannequinModel.height} actionState={actionState} onSize={onSize} />;
-};
 for (const variant of SIMS4_REAL_VARIANTS.slice(1)) {
   SCENE_REGISTRY[`sims4-${variant.id}`] = function SimsVariantPreview({ actionState, onSize }: SceneItemProps) {
     return <SimsCharacterPreview glbPath={variant.glbPath} breastIntensity={variant.breastIntensity} actionState={actionState} onSize={onSize} />;

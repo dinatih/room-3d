@@ -142,8 +142,8 @@ export function SimsCharacterPreview({
   const partnerOverride = duoDef ? getDuoAnimationTransformOverride(duoDef.id) : undefined;
   const partnerOffset = partnerOverride?.offsetB ?? duoDef?.offsetB ?? [0, 0, 0];
   const partnerRotY = partnerOverride?.rotB ?? duoDef?.rotB ?? 0;
-  const partnerChar = duoPartnerId ? findCharacter(duoPartnerId.replace(/^sims-/, '')) : undefined;
-  const partnerSkin = duoPartnerId === 'mannequin' ? 'mannequin' : undefined;
+  const partnerChar = duoPartnerId ? findCharacter(duoPartnerId) : undefined;
+  const partnerGlbPath = partnerChar ? `/${partnerChar.path.replace(/^\//, '')}` : SIMS4_REAL_VARIANTS[0].glbPath;
 
   return <>
     <Sims4ReferenceCharacter
@@ -185,8 +185,7 @@ export function SimsCharacterPreview({
     {duoDef && partnerAnimName && (
       <group position={partnerOffset} rotation={[0, partnerRotY, 0]}>
         <Sims4ReferenceCharacter
-          glbPath={SIMS4_REAL_VARIANTS[0].glbPath}
-          studioSkin={partnerSkin}
+          glbPath={partnerGlbPath}
           studioHeightCm={partnerChar?.height}
           preserveHorizontalRootMotion
           animationName={partnerAnimName}
@@ -195,7 +194,7 @@ export function SimsCharacterPreview({
           wireframe={wireframe}
           showSkeleton={false}
           breastPhysics={breastPhysics}
-          breastIntensity={SIMS4_REAL_VARIANTS[0].breastIntensity * breastIntensityLayer}
+          breastIntensity={(partnerChar?.id === 'dinatih' ? 0 : SIMS4_REAL_VARIANTS[0].breastIntensity) * breastIntensityLayer}
           previewPlayback={playbackB}
           onClipDuration={(name, duration) => {
             if (name !== partnerAnimName) return;

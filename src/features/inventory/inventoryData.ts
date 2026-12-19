@@ -765,13 +765,12 @@ INVENTORY.push({
 });
 
 import { EXTRA_SIMS, SIMS_LABELS } from '@features/scene/character/simsProfiles';
-import { SIMS4_STANDARD, UNITREE_H2, findCharacter } from '@features/scene/characterConfig';
+import { SIMS4_STANDARD, UNITREE_H2 } from '@features/scene/characterConfig';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '@features/sims4-comparison/sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM } from '@features/sims4-comparison/sims4Marissa';
 import { SIMS4_EXTRA_PRESETS } from '@features/sims4-comparison/sims4Characters';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 
-const simsMannequinChar = findCharacter('mannequin')!;
 const dinatihSim = EXTRA_SIMS.find(sim => sim.id === 'dinatih')!;
 
 const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
@@ -796,17 +795,6 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     glbPath: SIMS4_REAL_VARIANTS[0].glbPath.replace(/^\//, ''),
     links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
     notes: 'Sim principal du foyer du Studio (modèle Sims 4 standard sur rig auRig, 184,3 cm).',
-  },
-  {
-    id: 'sims-mannequin',
-    name: SIMS_LABELS['sims-mannequin'],
-    brand: 'The Sims 4',
-    category: 'characters',
-    qty: 1,
-    dims: { w: 50, d: 30, h: simsMannequinChar.height },
-    glbPath: simsMannequinChar.path,
-    photos: ['characters/mannequin/mannequin_3d_preview.png'],
-    notes: 'Mannequin du Studio lié au rig auRig (Sims 4) dans le foyer du Studio (181 cm).',
   },
   {
     id: 'lucia-sim',

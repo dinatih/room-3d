@@ -26,7 +26,7 @@ import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { findAppAnimation } from './appAnimationsCatalog';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
-import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
+import { CHARACTERS } from '@features/scene/characterConfig';
 import { SkySphere } from '@features/scene/SkySphere';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import { WigFitPanel } from './WigFitPanel';
@@ -536,7 +536,6 @@ export function InventoryPreview({
     document.dispatchEvent(new CustomEvent('camera-view', { detail: { key: 'free', projection: 'persp' } }));
   }, []);
   const cameraProjection = useSceneStore(state => state.cameraProjection);
-  const extraCharacters = useSceneStore(state => state.layers.extraCharacters ?? false);
   const layers = useSceneStore(state => state.layers);
   const toggleLayer = useSceneStore(state => state.toggleLayer);
   const wireframe = !!layers.wireframe;
@@ -1066,7 +1065,7 @@ export function InventoryPreview({
             }}
             onSelectDuoAnim={(def) => {
               if (!actionStates.duoAnimDef) lastSoloAnimRef.current = actionStates.characterAnim || 'idle';
-              const otherChars = CHARACTERS.filter(c => c.id !== item.id && (extraCharacters || !isExtraCharacter(c.id)));
+              const otherChars = CHARACTERS.filter(c => c.id !== item.id);
               const defaultPartner = otherChars.find(c => c.id === actionStates.duoPartnerId)?.id || otherChars[0]?.id;
               setActionStates(s => ({
                 ...s,

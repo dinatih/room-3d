@@ -15,7 +15,7 @@ import {
   PLAN_X_MIN, PLAN_X_MAX, PLAN_Z_MIN, PLAN_Z_MAX,
 } from './floorDraw';
 import { LANDING_STRIPS } from './LandingStrips';
-import { CHARACTERS, isCharacterVisibleInMode } from './characterConfig';
+import { CHARACTERS } from './characterConfig';
 import { useSceneStore } from './store/useSceneStore';
 import { isAppIdle } from './idleState';
 import { Group } from './sidepanel/Group';
@@ -154,15 +154,12 @@ function drawMinimap(
 
   // ── Other characters (NPCs) icons (y compris à l'extérieur) ─────────────────
   const activeCharacterId = useSceneStore.getState().activeCharacterId;
-  const laraCount = useSceneStore.getState().layers.laraCount;
-  const extraCharacters = useSceneStore.getState().layers.extraCharacters ?? false;
   const showAnimals = useSceneStore.getState().layers.animals ?? true;
-  const activeExtraIds = useSceneStore.getState().activeExtraIds;
   const activeMainIds = useSceneStore.getState().activeMainIds;
   
   CHARACTERS.forEach(char => {
     if (char.id !== activeCharacterId) {
-      if (!isCharacterVisibleInMode(char.id, laraCount, activeCharacterId, extraCharacters, activeExtraIds, activeMainIds)) return;
+      if (!activeMainIds.includes(char.id)) return;
       const currentPos = cameraState.headPositions[char.id];
       if (!currentPos) return;
       const rawX = tx(currentPos.x);
