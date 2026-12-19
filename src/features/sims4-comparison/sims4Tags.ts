@@ -3,8 +3,11 @@ import type { Sims4CatalogClip } from './sims4Types';
 export type Sims4TagId =
   | 'seated'
   | 'discussion'
+  | 'hug'
+  | 'kiss'
   | 'woohoo'
   | 'lying'
+  | 'meal'
   | 'cleaning'
   | 'object'
   | 'dance';
@@ -23,8 +26,11 @@ export interface Sims4TagMeta {
 export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = [
   'seated',
   'discussion',
+  'hug',
+  'kiss',
   'woohoo',
   'lying',
+  'meal',
   'cleaning',
   'object',
   'dance',
@@ -44,12 +50,32 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
   discussion: {
     id: 'discussion',
     label: 'Discussion',
-    shortLabel: 'Discussion',
+    shortLabel: 'Disc.',
     icon: 'bi-chat-dots',
     badgeClass: 'text-bg-info text-dark',
     activeButtonClass: 'btn-info text-dark',
     inactiveButtonClass: 'btn-outline-info',
     description: 'Conversations, écoute, interactions sociales, discours, téléphone',
+  },
+  hug: {
+    id: 'hug',
+    label: 'Câlin',
+    shortLabel: 'Câlin',
+    icon: 'bi-person-heart',
+    badgeClass: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle',
+    activeButtonClass: 'btn-danger',
+    inactiveButtonClass: 'btn-outline-danger',
+    description: 'Câlins, étreintes, embraces, cuddles',
+  },
+  kiss: {
+    id: 'kiss',
+    label: 'Bisou',
+    shortLabel: 'Bisou',
+    icon: 'bi-emoji-kiss',
+    badgeClass: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+    activeButtonClass: 'btn-warning text-dark',
+    inactiveButtonClass: 'btn-outline-warning',
+    description: 'Bisous, baisers, smooch, make out',
   },
   woohoo: {
     id: 'woohoo',
@@ -70,6 +96,16 @@ export const SIMS4_TAG_META: Record<Sims4TagId, Sims4TagMeta> = {
     activeButtonClass: 'btn-dark',
     inactiveButtonClass: 'btn-outline-dark',
     description: 'Sommeil, sieste, détente sur lit / transat / serviette / table de massage',
+  },
+  meal: {
+    id: 'meal',
+    label: 'Repas',
+    shortLabel: 'Repas',
+    icon: 'bi-fork-knife',
+    badgeClass: 'bg-success-subtle text-success-emphasis border border-success-subtle',
+    activeButtonClass: 'btn-success',
+    inactiveButtonClass: 'btn-outline-success',
+    description: 'Manger, boire, assiettes, bols, boissons, cuisine, service',
   },
   cleaning: {
     id: 'cleaning',
@@ -164,7 +200,7 @@ const SEATED_LOCATIONS = new Set([
   'desk',
 ]);
 
-const SEATED_NAME_RE = /(?:^|[_\s-])(?:seated|sit|sitting|sitdown|stool|sofa|couch|loveseat|chair|bench)(?:[_\s-\d]|$)/i;
+const SEATED_NAME_RE = /(?:^|[_\s-])(?:seated|sit|sitting|sitdown|stool|sofa|couch|loveseat|chair|bench|assis|assise|assises)(?:[_\s-\d]|$)/i;
 const SEATED_EXCLUDE_RE = /(?:^|[_\s-])(?:situps|sit_up|situp)(?:[_\s-\d]|$)/i;
 
 const DISCUSSION_CATEGORIES = new Set([
@@ -193,7 +229,47 @@ const DISCUSSION_CATEGORIES = new Set([
 
 const DISCUSSION_NAME_RE = /(?:^|[_\s-])(?:chat|talk|talking|listen|listening|speak|speaking|gossip|discuss|discussion|converse|conversation|debate|argue|arguing|argument|ask|tell|joke|compliment|flirt|rant|confess|yell|shout|whisper|lecture|speech|interview|social|greet|greeting|goodbye|farewell|apologize|brag|boast|congratulate|encourage|explain|inquire|invite|mock|insult|scold|soothe|sympathize|thank|warn|introduce|callover|talkto)(?:[_\s-\d]|$)/i;
 
+const HUG_NAME_RE = /(?:^|[_\s-:])(?:hug|hugs|hugging|hugged|embrace|embracing|cuddle|cuddles|cuddling|snuggle|snuggling|calin|câlin|câlins)(?:[_\s-\d:]|$)/i;
+const HUG_CAMEL_RE = /(?:^|[_\s-:])(?:hug|embrace|cuddle|snuggle)[A-Z]/;
+
+const KISS_NAME_RE = /(?:^|[_\s-:])(?:kiss|kisses|kissing|kissed|smooch|peck|makeout|make_out|frenchkiss|baiser|baisers|bisou|bisous)(?:[_\s-\d:]|$)/i;
+const KISS_CAMEL_RE = /(?:^|[_\s-:])(?:kiss|smooch|makeOut|frenchKiss)[A-Z]/;
+
 const WOOHOO_NAME_RE = /(?:woohoo|tryforbaby|messaround|makeout|make_out|skinnydip|bed_intimate|foreplay|climax|blowjob|handjob|cowgirl|doggy|missionary)/i;
+
+const MEAL_CATEGORIES = new Set([
+  'plate',
+  'bowl',
+  'foodball',
+  'mixingbowl',
+  'foodconeeat',
+  'cook',
+  'cottoncandy',
+  'swirllollies',
+  'drinktumbler',
+  'drinktumblershort',
+  'drinkstemmed',
+  'drinkstemmedlarge',
+  'drinkbottle',
+  'drinknectarbottle',
+  'drinkcuptea',
+  'drinkcupteahandle',
+  'espressocup',
+  'foodhandwhole',
+  'juicekeg',
+  'givedrink',
+  'pizzabox',
+  'weddingcake',
+  'birthdaycake',
+  'eat',
+  'cupcakefactory',
+  'drinksippycup',
+  'dining',
+  'eating',
+  'buffet',
+]);
+
+const MEAL_NAME_RE = /(?:^|[_\s-])(?:eat|eating|meal|drink|drinking|sip|sipping|chew|bite|swallow|feast|snack|breakfast|lunch|dinner|supper|banquet|toast|dine|dining|tasting|taste|pourbottle|givedrink|repas|manger|boire)(?:[_\s-\d]|$)/i;
 
 const LYING_CATEGORIES = new Set([
   'bedsleep',
@@ -290,14 +366,15 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   const category = clip.category.toLowerCase();
   const isWickedWhims = category === 'wickedwhims';
   const rawNames = [clip.name, ...(clip.actorClipNames ?? [])].join(' ');
-  const labelText = isWickedWhims ? rawNames : `${rawNames} ${clip.displayName ?? ''}`;
+  const fullText = `${rawNames} ${clip.displayName ?? ''}`;
+  const labelText = isWickedWhims ? rawNames : fullText;
   const locations = clip.locations?.map(loc => loc.toLowerCase()) ?? [];
   const tags: Sims4TagId[] = [];
 
   if (
     SEATED_CATEGORIES.has(category) ||
     locations.some(loc => SEATED_LOCATIONS.has(loc)) ||
-    (!SEATED_EXCLUDE_RE.test(rawNames) && SEATED_NAME_RE.test(rawNames))
+    (!SEATED_EXCLUDE_RE.test(labelText) && SEATED_NAME_RE.test(labelText))
   ) {
     tags.push('seated');
   }
@@ -307,6 +384,14 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
     (DISCUSSION_CATEGORIES.has(category) || DISCUSSION_NAME_RE.test(rawNames))
   ) {
     tags.push('discussion');
+  }
+
+  if (HUG_NAME_RE.test(fullText) || HUG_CAMEL_RE.test(fullText)) {
+    tags.push('hug');
+  }
+
+  if (KISS_NAME_RE.test(fullText) || KISS_CAMEL_RE.test(fullText)) {
+    tags.push('kiss');
   }
 
   if (isWickedWhims || WOOHOO_NAME_RE.test(rawNames)) {
@@ -319,6 +404,13 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
     LYING_NAME_RE.test(isWickedWhims ? rawNames : labelText)
   ) {
     tags.push('lying');
+  }
+
+  if (
+    !isWickedWhims &&
+    (MEAL_CATEGORIES.has(category) || MEAL_NAME_RE.test(rawNames))
+  ) {
+    tags.push('meal');
   }
 
   if (
@@ -355,4 +447,29 @@ export function buildSims4ClipTagMap(clips: readonly Sims4CatalogClip[]): Map<Si
     map.set(clip, getSims4ClipTags(clip));
   }
   return map;
+}
+
+export function countSims4Tags(
+  clips: readonly Sims4CatalogClip[],
+  tagMap: Map<Sims4CatalogClip, Sims4TagId[]>,
+  selectedTags: readonly Sims4TagId[],
+): Record<Sims4TagId, number> {
+  const counts: Record<Sims4TagId, number> = {
+    seated: 0,
+    discussion: 0,
+    hug: 0,
+    kiss: 0,
+    woohoo: 0,
+    lying: 0,
+    meal: 0,
+    cleaning: 0,
+    object: 0,
+    dance: 0,
+  };
+  for (const clip of clips) {
+    const tags = tagMap.get(clip) ?? [];
+    if (selectedTags.length > 0 && !selectedTags.every((t) => tags.includes(t))) continue;
+    for (const tag of tags) counts[tag]++;
+  }
+  return counts;
 }

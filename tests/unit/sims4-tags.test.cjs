@@ -11,7 +11,8 @@ const {
   parseCatalogFilterParams,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 
-it('isSims4TagId reconnaît uniquement les 7 tags valides', () => {
+it('isSims4TagId reconnaît uniquement les 10 tags valides', () => {
+  assert.equal(SIMS4_TAG_ORDER.length, 10);
   for (const tag of SIMS4_TAG_ORDER) {
     assert.equal(isSims4TagId(tag), true);
   }
@@ -44,7 +45,35 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
       prefix: 'a2o',
       category: 'plate',
     }),
-    ['seated', 'object']
+    ['seated', 'meal', 'object']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_actingGig_hug_riskySuccess_x',
+      prefix: 'a2a',
+      category: 'actinggig',
+    }),
+    ['hug']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_romantic_T_kiss_seated_x',
+      prefix: 'a2a',
+      category: 'romantic',
+    }),
+    ['seated', 'discussion', 'kiss']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'duo-seated-kiss',
+      displayName: '💋 Câlin & Baiser Assis',
+      prefix: 'a2a',
+      category: 'Romance',
+    }),
+    ['seated', 'hug', 'kiss']
   );
 
   assert.deepEqual(
@@ -71,7 +100,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
       prefix: 'a2a',
       category: 'bed',
     }),
-    ['lying']
+    ['hug', 'lying']
   );
 });
 
@@ -85,6 +114,39 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
       locations: ['DOUBLE_BED'],
     }),
     ['woohoo', 'lying']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'ww-actor-x',
+      displayName: 'Bed-Side Hugging & Kissing (Huge) · DOUBLE_BED',
+      prefix: 'a2a',
+      category: 'WickedWhims',
+      locations: ['DOUBLE_BED'],
+    }),
+    ['hug', 'kiss', 'woohoo', 'lying']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'ww-actor-x',
+      displayName: 'Delicious Boobs (For Huge Butts) · FLOOR',
+      prefix: 'a2a',
+      category: 'WickedWhims',
+      locations: ['FLOOR'],
+    }),
+    ['woohoo']
+  );
+
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'ww-actor-x',
+      displayName: 'Pussy Eating · WALL',
+      prefix: 'a2a',
+      category: 'WickedWhims',
+      locations: ['WALL'],
+    }),
+    ['woohoo']
   );
 
   assert.deepEqual(

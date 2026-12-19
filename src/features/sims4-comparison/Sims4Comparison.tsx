@@ -1363,7 +1363,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       setDuoCategory('all');
                     }} />
                     <Sims4DuoPicker loops={duoLoops} categories={duoCategories} category={duoCategory}
-                      activeClipKey={activeClipKey} onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
+                      activeClipKey={activeClipKey} tags={catalogTags} onTagsChange={setCatalogTags}
+                      onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
                   </>
               ) : <>
               <div className="btn-group btn-group-sm w-100" role="group" aria-label="Source Sims 4">

@@ -9,11 +9,11 @@ import {
   type Sims4CatalogClip,
 } from './sims4Types';
 import {
-  SIMS4_TAG_META,
-  SIMS4_TAG_ORDER,
   buildSims4ClipTagMap,
+  countSims4Tags,
   type Sims4TagId,
 } from './sims4Tags';
+import { Sims4ClipRowContent, Sims4TagFilter } from './Sims4TagFilter';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
@@ -161,24 +161,13 @@ export function Sims4CatalogPanel({
   }, [baseFiltered, clipTagsMap, clipNames, multiActorPairs, prefix, category, selectedTags]);
 
   const tagCounts = useMemo(() => {
-    const counts: Record<Sims4TagId, number> = {
-      seated: 0,
-      discussion: 0,
-      woohoo: 0,
-      lying: 0,
-      cleaning: 0,
-      object: 0,
-      dance: 0,
-    };
-    for (const c of baseFiltered) {
-      if (category !== 'all' && c.category !== category) continue;
+    const pool = baseFiltered.filter((c) => {
+      if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
-          !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) continue;
-      const tags = clipTagsMap.get(c) ?? [];
-      if (selectedTags.length > 0 && !selectedTags.every((t) => tags.includes(t))) continue;
-      for (const tag of tags) counts[tag]++;
-    }
-    return counts;
+          !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
+      return true;
+    });
+    return countSims4Tags(pool, clipTagsMap, selectedTags);
   }, [baseFiltered, clipTagsMap, clipNames, multiActorPairs, prefix, category, selectedTags]);
 
   useEffect(() => {
@@ -250,44 +239,15 @@ export function Sims4CatalogPanel({
         setPage(0);
       }} />
 
-      <div className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label="Tags d’animations">
-        {SIMS4_TAG_ORDER.map((tagId) => {
-          const meta = SIMS4_TAG_META[tagId];
-          const isSelected = selectedTags.includes(tagId);
-          const count = tagCounts[tagId];
-          return (
-            <button
-              key={tagId}
-              type="button"
-              aria-pressed={isSelected}
-              title={meta.description}
-              disabled={!isSelected && count === 0}
-              className={`btn btn-sm py-0 px-2 d-inline-flex align-items-center gap-1 ${
-                isSelected ? meta.activeButtonClass : meta.inactiveButtonClass
-              }`}
-              onClick={() => toggleTag(tagId)}
-            >
-              <i className={`bi ${meta.icon}`} aria-hidden="true" />
-              <span>{meta.shortLabel}</span>
-              <span className={`badge rounded-pill ${isSelected ? 'text-bg-light text-dark' : 'bg-secondary-subtle text-dark'}`}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
-        {selectedTags.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-sm btn-link text-decoration-none py-0 px-1 small"
-            onClick={() => {
-              setSelectedTags([]);
-              setPage(0);
-            }}
-          >
-            Réinitialiser
-          </button>
-        )}
-      </div>
+      <Sims4TagFilter
+        selectedTags={selectedTags}
+        counts={tagCounts}
+        onToggleTag={toggleTag}
+        onClear={() => {
+          setSelectedTags([]);
+          setPage(0);
+        }}
+      />
 
       <div className="row g-2 align-items-center">
         <div className={compact ? 'col-12 col-sm-6' : 'col-12 col-md-5'}>
@@ -476,41 +436,18 @@ export function Sims4CatalogPanel({
                 />
                 <button
                   type="button"
-                  className="btn btn-sm border-0 rounded-0 py-1 pe-2 ps-1 d-flex justify-content-between align-items-center gap-2 flex-grow-1 overflow-hidden text-start text-reset"
+                  className="btn btn-sm border-0 rounded-0 py-1 pe-2 ps-1 d-flex flex-column align-items-stretch gap-1 flex-grow-1 overflow-hidden text-start text-reset"
                   onClick={() => onSelectClip(clip)}
                 >
-                  <span className="font-monospace text-truncate" title={clipLabel}>
-                    {clipLabel}
-                  </span>
-                  <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
-                    {(clipTagsMap.get(clip) ?? []).map((tagId) => {
-                      const meta = SIMS4_TAG_META[tagId];
-                      return (
-                        <span
-                          key={tagId}
-                          className={`badge ${active ? 'text-bg-light text-dark' : meta.badgeClass}`}
-                          title={meta.description}
-                        >
-                          <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
-                          {meta.shortLabel}
-                        </span>
-                      );
-                    })}
-                    {hasObj && (
-                      <span
-                        className={`badge ${active ? 'text-bg-success' : 'text-bg-info text-dark'}`}
-                        title="Objet 3D Sims 4 disponible"
-                      >
-                        3D
-                      </span>
-                    )}
-                    <span className={`badge ${active ? 'border border-light text-light' : 'text-bg-light text-secondary border'}`}>
-                      {clip.category}
-                    </span>
-                    <span className={`badge font-monospace ${active ? 'text-bg-warning text-dark' : 'text-bg-dark'}`}>
-                      {clip.duration.toFixed(2)} s
-                    </span>
-                  </span>
+                  <Sims4ClipRowContent
+                    label={clipLabel}
+                    duration={clip.duration}
+                    tags={clipTagsMap.get(clip) ?? []}
+                    category={clip.category}
+                    hasObject={hasObj}
+                    active={active}
+                    monospace
+                  />
                 </button>
               </div>
             );

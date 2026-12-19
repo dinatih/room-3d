@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Sims4MultiActorLoop } from './sims4MultiActors';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
 import { sims4CatalogClipKey, sims4CatalogSearchText } from './sims4Types';
+import { buildSims4ClipTagMap, countSims4Tags, type Sims4TagId } from './sims4Tags';
+import { Sims4ClipRowContent, Sims4TagFilter } from './Sims4TagFilter';
 
 const PAGE_SIZE = 60;
 
@@ -10,15 +12,29 @@ function getLoopActorCount(loop: Sims4MultiActorLoop): number {
   return loop.scene ? loop.scene.actors.length : (loop.y ? 2 : 1);
 }
 
-export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onCategory, onSelect }: {
+export function Sims4DuoPicker({
+  loops,
+  categories,
+  category,
+  activeClipKey,
+  tags: controlledTags,
+  onTagsChange,
+  onCategory,
+  onSelect,
+}: {
   loops: Sims4MultiActorLoop[];
   categories: string[];
   category: string;
   activeClipKey: string;
+  tags?: Sims4TagId[];
+  onTagsChange?: (tags: Sims4TagId[]) => void;
   onCategory: (category: string) => void;
   onSelect: (loop: Sims4MultiActorLoop) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [localTags, setLocalTags] = useState<Sims4TagId[]>([]);
+  const selectedTags = controlledTags ?? localTags;
+  const setSelectedTags = onTagsChange ?? setLocalTags;
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyToDelete, setOnlyToDelete] = useState(false);
   const [actorCountFilter, setActorCountFilter] = useState<'all' | number>('all');
@@ -27,10 +43,11 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
   const search = query.trim().toLowerCase();
+  const clipTagsMap = useMemo(() => buildSims4ClipTagMap(loops.map(loop => loop.x)), [loops]);
   const actorCounts = Array.from(new Set(loops.map(getLoopActorCount))).sort((a, b) => a - b);
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
   const toDeleteCount = loops.reduce((count, loop) => count + (toDelete.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
-  const matching = loops.filter(loop => {
+  const baseMatching = useMemo(() => loops.filter(loop => {
     const key = sims4CatalogClipKey(loop.x);
     return (
       (!onlyFavorites || favorites.has(key)) &&
@@ -38,15 +55,40 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
       (actorCountFilter === 'all' || getLoopActorCount(loop) === actorCountFilter) &&
       (loop.label.toLowerCase().includes(search) || sims4CatalogSearchText(loop.x).includes(search))
     );
+  }), [loops, onlyFavorites, favorites, onlyToDelete, toDelete, actorCountFilter, search]);
+  const tagCounts = useMemo(
+    () => countSims4Tags(baseMatching.map(loop => loop.x), clipTagsMap, selectedTags),
+    [baseMatching, clipTagsMap, selectedTags]
+  );
+  const matching = baseMatching.filter(loop => {
+    if (selectedTags.length === 0) return true;
+    const tags = clipTagsMap.get(loop.x) ?? [];
+    return selectedTags.every(tag => tags.includes(tag));
   });
   if (durationOrder !== 0) {
     matching.sort((a, b) => durationOrder * (a.x.duration - b.x.duration));
   }
+  const toggleTag = (tag: Sims4TagId) => {
+    const next = selectedTags.includes(tag)
+      ? selectedTags.filter(item => item !== tag)
+      : [...selectedTags, tag];
+    setSelectedTags(next);
+    setPage(0);
+  };
   const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageItems = matching.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   return (
     <>
+      <Sims4TagFilter
+        selectedTags={selectedTags}
+        counts={tagCounts}
+        onToggleTag={toggleTag}
+        onClear={() => {
+          setSelectedTags([]);
+          setPage(0);
+        }}
+      />
       <label className="form-label small mb-0 fw-semibold" htmlFor="sims4-duo-category">Catégorie</label>
       <select id="sims4-duo-category" className="form-select form-select-sm" value={category}
         onChange={event => {
@@ -190,15 +232,16 @@ export function Sims4DuoPicker({ loops, categories, category, activeClipKey, onC
                 />
                 <button
                   type="button"
-                  className="btn btn-sm border-0 rounded-0 py-1 pe-2 ps-1 d-flex justify-content-between align-items-center gap-2 flex-grow-1 overflow-hidden text-start text-reset"
+                  className="btn btn-sm border-0 rounded-0 py-1 pe-2 ps-1 d-flex flex-column align-items-stretch gap-1 flex-grow-1 overflow-hidden text-start text-reset"
                   onClick={() => onSelect(loop)}
                 >
-                  <span className="text-truncate" title={loop.label}>
-                    {loop.label}
-                  </span>
-                  <span className={`badge font-monospace flex-shrink-0 ${active ? 'text-bg-warning text-dark' : 'text-bg-dark'}`}>
-                    {loop.x.duration.toFixed(2)} s
-                  </span>
+                  <Sims4ClipRowContent
+                    label={loop.label}
+                    duration={loop.x.duration}
+                    tags={clipTagsMap.get(loop.x) ?? []}
+                    category={loop.x.category}
+                    active={active}
+                  />
                 </button>
               </div>
             );
