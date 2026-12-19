@@ -338,6 +338,19 @@ function Sims4Timeline({
   );
 }
 
+function hasSitTemplateAnchor(rigAnchors: Sims4ObjectMeta['rigAnchors'], boneName: string): boolean {
+  if (!rigAnchors) return false;
+  if (rigAnchors[boneName]) return true;
+  if (boneName === '_IKtarget_adult_butt_' && rigAnchors['_IKtarget_butt_']) return true;
+  if (boneName.endsWith('_')) {
+    const stripped = boneName.slice(0, -1);
+    return Object.keys(rigAnchors).some(
+      (name) => name === stripped || (name.startsWith(boneName) && /^\d+$/.test(name.slice(boneName.length)))
+    );
+  }
+  return false;
+}
+
 function ComparisonActors({
   cuddleActive, cuddle, wireframe, showBed, aurig = false, contacts, sceneId, children,
 }: {
@@ -578,13 +591,54 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
 
   // Match active a2o_ or object-based a2a_ (e.g. a2a_bed_*) category strictly inside Sims4Comparison
-  const activeObjectCategory = useMemo(
+  const baseObjectCategory = useMemo(
     () => importedScene
       ? importedScene.locations.map(location => location === 'DOUBLE_BED' ? 'bed' : location.toLowerCase())
           .find(name => objectsIndex?.categories[name]) ?? null
       : resolveSims4ObjectCategory(simsAnim, catalogClip, objectsIndex),
     [objectsIndex, catalogClip, simsAnim, importedScene]
   );
+
+  // Remember non-seat objects whose RIG lacks sitTemplate's butt anchor so we don't oscillate.
+  const [nonSeatCategories, setNonSeatCategories] = useState<Set<string>>(() => new Set());
+  const useSitFallback = Boolean(
+    !importedScene &&
+    baseObjectCategory &&
+    baseObjectCategory !== 'sit' &&
+    objectsIndex?.categories['sit'] &&
+    clipPlacementState?.leadClip === simsAnim &&
+    clipPlacementState.lead.referenceName === 'sitTemplate' &&
+    clipPlacementState.lead.rootIk?.namespace === 'sitTemplate' &&
+    !clipPlacementState.lead.handIks.some(
+      (h) => h.namespace.toLowerCase() === baseObjectCategory.toLowerCase()
+    ) &&
+    nonSeatCategories.has(baseObjectCategory)
+  );
+  const activeObjectCategory = useSitFallback ? 'sit' : baseObjectCategory;
+
+  useEffect(() => {
+    if (
+      !baseObjectCategory ||
+      baseObjectCategory === 'sit' ||
+      objectMetaState?.key !== baseObjectCategory ||
+      clipPlacementState?.leadClip !== simsAnim
+    ) {
+      return;
+    }
+    const rootIk = clipPlacementState.lead.rootIk;
+    if (
+      clipPlacementState.lead.referenceName === 'sitTemplate' &&
+      rootIk?.namespace === 'sitTemplate' &&
+      !hasSitTemplateAnchor(objectMetaState.meta.rigAnchors, rootIk.bone)
+    ) {
+      setNonSeatCategories((prev) => {
+        if (prev.has(baseObjectCategory)) return prev;
+        const next = new Set(prev);
+        next.add(baseObjectCategory);
+        return next;
+      });
+    }
+  }, [baseObjectCategory, objectMetaState, clipPlacementState, simsAnim]);
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const presetScaleFor = useCallback(
@@ -620,7 +674,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   };
 
   const usesClipPlacement = Boolean(
-    !cuddle.active && !importedScene && (activeObjectCategory || partnerSimsAnim)
+    !cuddle.active && !importedScene && (baseObjectCategory || partnerSimsAnim)
   );
   const usesWorldPlacement = Boolean(
     usesClipPlacement && ((activeObjectCategory && isSims4WorldObject(activeObjectCategory)) || partnerSimsAnim)
