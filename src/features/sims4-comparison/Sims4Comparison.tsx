@@ -498,6 +498,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
+  const [roleOrder, setRoleOrder] = useState<number[]>([]);
   const localAurigDuo = Boolean(selectedLoop?.y && localAurigLoops.includes(selectedLoop) && (duoPage || showDuoPartner));
   const followDuo = localAurigDuo && (importedScene?.id === 'duo-date_bearhug' || importedScene?.id === 'duo-farewell_kiss');
 
@@ -791,6 +792,42 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       position: simsPartnerPos,
       yaw: solvedPlacement?.partners[0]?.yaw ?? 0,
     }];
+  const totalActors = simsPartners.length + 1;
+
+  useEffect(() => {
+    setRoleOrder(Array.from({ length: totalActors }, (_, i) => i));
+  }, [activeClipKey, totalActors]);
+
+  const activeRoleOrder = useMemo(
+    () => (roleOrder.length === totalActors ? roleOrder : Array.from({ length: totalActors }, (_, i) => i)),
+    [roleOrder, totalActors]
+  );
+  const allRoleSlots = useMemo<ComparisonPartner[]>(
+    () => [{ id: 'lead', asset: simsAnim, position: simsLeadPos, yaw: simsLeadYaw }, ...simsPartners],
+    [simsAnim, simsLeadPos, simsLeadYaw, simsPartners]
+  );
+  const orderedLeadRole = allRoleSlots[activeRoleOrder[0]] ?? allRoleSlots[0];
+  const orderedPartnerRoles = useMemo(
+    () => activeRoleOrder.slice(1).map((idx) => allRoleSlots[idx]),
+    [activeRoleOrder, allRoleSlots]
+  );
+  const swapOrShuffleRoles = useCallback(() => {
+    if (totalActors < 2) return;
+    setRoleOrder((prev) => {
+      const current = prev.length === totalActors ? prev : Array.from({ length: totalActors }, (_, i) => i);
+      if (totalActors === 2) return [current[1], current[0]];
+      let next = [...current];
+      for (let attempt = 0; attempt < 8; attempt++) {
+        next = [...current];
+        for (let i = next.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [next[i], next[j]] = [next[j], next[i]];
+        }
+        if (next.some((val, idx) => val !== current[idx])) break;
+      }
+      return next;
+    });
+  }, [totalActors]);
 
   const hasObjectForCatalogClip = useCallback(
     (clip: Sims4CatalogClip) =>
@@ -1274,22 +1311,22 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 scale={preset ? presetScaleFor(preset) : undefined}
                 preserveHorizontalRootMotion={localAurigDuo}
                 onError={preset || studioModel ? setLoadError : undefined}
-                animationName={register ? null : simsAnim}
-                sceneActor={0}
+                animationName={register ? null : orderedLeadRole.asset}
+                sceneActor={activeRoleOrder[0] ?? 0}
                 previewRig={register?.x}
                 playing={playing}
                 speed={speed}
                 seekTime={seekState.time}
                 seekVersion={seekState.version}
-                rotationY={simsLeadYaw}
-                position={simsLeadPos}
+                rotationY={orderedLeadRole.yaw}
+                position={orderedLeadRole.position}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
                 breastPhysics={breastPhysics && (preset?.breastPhysics ?? true)}
                 breastIntensity={variant.breastIntensity}
                 previewPlayback={projectPlayback}
               />
-            {simsPartners.map((actor, index) => {
+            {orderedPartnerRoles.map((actor, index) => {
               const partnerPool = SIMS_PRESET_ORDER.filter(id => id !== selection && id !== partnerChoice);
               const preset = index >= 1 ? SIMS_PRESETS[partnerPool[(index - 1) % partnerPool.length]] : undefined;
               const actorGlbPath = preset
@@ -1297,13 +1334,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 : resolvedFirstPartner.glbPath;
               return (
                   <Sims4ReferenceCharacter
-                    key={actor.id}
+                    key={`slot-${index + 1}-${actor.id}`}
                     name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                     glbPath={actorGlbPath}
                     scale={preset ? presetScaleFor(preset) : resolvedFirstPartner.scale}
                     preserveHorizontalRootMotion={localAurigDuo}
                     animationName={register && index === 0 ? null : actor.asset}
-                    sceneActor={index + 1}
+                    sceneActor={activeRoleOrder[index + 1] ?? index + 1}
                     previewRig={index === 0 ? register?.y : undefined}
                     playing={playing}
                     speed={speed}
@@ -1953,22 +1990,22 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     <Sims4ReferenceCharacter
                       name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
                       glbPath={SIMS4_GLB_PATH}
-                      animationName={register ? null : simsAnim}
-                      sceneActor={0}
+                      animationName={register ? null : orderedLeadRole.asset}
+                      sceneActor={activeRoleOrder[0] ?? 0}
                       previewRig={register?.x}
                       playing={playing}
                       speed={speed}
                       seekTime={seekState.time}
                       seekVersion={seekState.version}
-                      rotationY={simsLeadYaw}
-                      position={simsLeadPos}
+                      rotationY={orderedLeadRole.yaw}
+                      position={orderedLeadRole.position}
                       wireframe={wireframe}
                       showSkeleton={showSkeleton}
                       breastPhysics={false}
                       previewPlayback={projectPlayback}
                       preserveHorizontalRootMotion={localAurigDuo}
                       onClipDuration={(name, duration) => {
-                        if (name !== simsAnim || importedScene) return;
+                        if (name !== orderedLeadRole.asset || importedScene) return;
                         projectPlayback.duration = duration;
                         projectPlayback.ready = duration > 0;
                       }}
@@ -1979,14 +2016,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       onClipLoading={setClipLoading}
                       onError={setLoadError}
                     />
-                  {simsPartners.map((actor, index) => (
+                  {orderedPartnerRoles.map((actor, index) => (
                       <Sims4ReferenceCharacter
-                        key={actor.id}
+                        key={`slot-${index + 1}-${actor.id}`}
                         name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                         glbPath={SIMS4_GLB_PATH}
                         redMannequin
                         animationName={register && index === 0 ? null : actor.asset}
-                        sceneActor={index + 1}
+                        sceneActor={activeRoleOrder[index + 1] ?? index + 1}
                         previewRig={index === 0 ? register?.y : undefined}
                         playing={playing}
                         speed={speed}
@@ -2103,10 +2140,21 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               </button>
             </div>
             <div className="d-grid gap-1 border-top pt-2">
-              <button type="button" className="btn btn-sm btn-warning text-dark fw-semibold" title="Animation aléatoire (D)" onClick={pickRandomSimsAnim}>
+              <button type="button" className="btn btn-sm btn-warning text-dark fw-semibold" title="Clip aléatoire (D)" onClick={pickRandomSimsAnim}>
                 <i className="bi bi-shuffle me-1" aria-hidden="true" />
-                Anim <kbd className="small">D</kbd>
+                Clip <kbd className="small">D</kbd>
               </button>
+              {totalActors >= 2 && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-primary"
+                  title={totalActors === 2 ? 'Intervertir les rôles du duo' : 'Mélanger aléatoirement les rôles des acteurs'}
+                  onClick={swapOrShuffleRoles}
+                >
+                  <i className={`bi ${totalActors === 2 ? 'bi-arrow-left-right' : 'bi-shuffle'} me-1`} aria-hidden="true" />
+                  {totalActors === 2 ? 'Intervertir' : 'Mélanger rôles'}
+                </button>
+              )}
               <button
                 type="button"
                 className={`btn btn-sm ${isCurrentFavorite ? 'btn-warning text-dark fw-semibold' : 'btn-outline-secondary'}`}
