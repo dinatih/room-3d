@@ -20,7 +20,7 @@
     "minToeY": 0.008,
     "minHandY": 0.881,
     "maxHeadY": 1.709,
-    "note": null
+    "note": "clavMax=21.2° handErr=0.97cm"
   },
   {
     "id": "yoga-circle-around",
@@ -36,13 +36,13 @@
     "sizeBytes": 444996,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.94,
+    "maxStepDeg": 16.35,
     "startPelvisY": 0.998,
     "minPelvisY": 0.962,
     "minToeY": -0.002,
-    "minHandY": 0.866,
+    "minHandY": 0.869,
     "maxHeadY": 1.717,
-    "note": null
+    "note": "clavMax=19.3° handErr=0.58cm"
   },
   {
     "id": "yoga-random-movements-jumps",
@@ -57,14 +57,14 @@
     "duration": 13.6,
     "sizeBytes": 422348,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 20.45,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 28.25,
     "startPelvisY": 1.02,
     "minPelvisY": 0.856,
     "minToeY": -0.013,
     "minHandY": 0.714,
     "maxHeadY": 1.909,
-    "note": null
+    "note": "clavMax=24.7° handErr=3.45cm"
   },
   {
     "id": "yoga-random-movements-squats",
@@ -86,7 +86,7 @@
     "minToeY": -0.013,
     "minHandY": 0.048,
     "maxHeadY": 1.674,
-    "note": null
+    "note": "clavMax=24.6° handErr=2.37cm"
   },
   {
     "id": "yoga-akarna-dhanurasana-a",
@@ -102,13 +102,13 @@
     "sizeBytes": 623420,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.57,
+    "maxStepDeg": 18.08,
     "startPelvisY": 1.012,
     "minPelvisY": 0.134,
     "minToeY": 0.003,
     "minHandY": 0.054,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.69cm"
   },
   {
     "id": "yoga-akarna-dhanurasana-b",
@@ -124,13 +124,13 @@
     "sizeBytes": 596060,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.09,
+    "maxStepDeg": 18.62,
     "startPelvisY": 1.015,
     "minPelvisY": 0.123,
     "minToeY": -0.008,
     "minHandY": 0.057,
     "maxHeadY": 1.666,
-    "note": null
+    "note": "clavMax=24.8° handErr=5.81cm"
   },
   {
     "id": "yoga-akarna-dhanurasana-c",
@@ -145,14 +145,14 @@
     "duration": 19.767,
     "sizeBytes": 597004,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.57,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 28.58,
     "startPelvisY": 1.007,
     "minPelvisY": 0.123,
     "minToeY": -0.008,
     "minHandY": 0.064,
     "maxHeadY": 1.666,
-    "note": null
+    "note": "clavMax=24.9° handErr=6.68cm"
   },
   {
     "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-a",
@@ -168,13 +168,13 @@
     "sizeBytes": 1071988,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 22.31,
+    "maxStepDeg": 20.16,
     "startPelvisY": 1.013,
     "minPelvisY": 0.129,
     "minToeY": -0.008,
     "minHandY": 0.058,
     "maxHeadY": 1.671,
-    "note": "bharadvaja_rtoe_drift=0.000cm"
+    "note": "clavMax=24.6° handErr=4.08cm bharadvaja_rtoe_drift=0.000cm"
   },
   {
     "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-b",
@@ -190,13 +190,13 @@
     "sizeBytes": 737744,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.84,
+    "maxStepDeg": 19.59,
     "startPelvisY": 1.011,
     "minPelvisY": 0.117,
     "minToeY": -0.017,
     "minHandY": -0.01,
     "maxHeadY": 1.686,
-    "note": null
+    "note": "clavMax=24.7° handErr=5.94cm"
   },
   {
     "id": "yoga-bharadvajas-twist-pose-or-bharadvajasana-i-c",
@@ -212,13 +212,13 @@
     "sizeBytes": 725460,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.01,
+    "maxStepDeg": 16.65,
     "startPelvisY": 1.015,
     "minPelvisY": 0.162,
     "minToeY": -0.027,
     "minHandY": 0.051,
     "maxHeadY": 1.669,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.92cm"
   },
   {
     "id": "yoga-boat-pose-or-paripurna-navasana-a",
@@ -238,9 +238,9 @@
     "startPelvisY": 1.008,
     "minPelvisY": 0.124,
     "minToeY": 0.001,
-    "minHandY": 0.266,
+    "minHandY": 0.289,
     "maxHeadY": 1.688,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.01cm"
   },
   {
     "id": "yoga-boat-pose-or-paripurna-navasana-b",
@@ -256,13 +256,13 @@
     "sizeBytes": 435588,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.16,
+    "maxStepDeg": 24.52,
     "startPelvisY": 1.018,
     "minPelvisY": 0.125,
     "minToeY": -0.006,
-    "minHandY": 0.315,
+    "minHandY": 0.338,
     "maxHeadY": 1.696,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.63cm"
   },
   {
     "id": "yoga-boat-pose-or-paripurna-navasana-c",
@@ -277,14 +277,14 @@
     "duration": 13.967,
     "sizeBytes": 432756,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 20.43,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 32.65,
     "startPelvisY": 1.01,
     "minPelvisY": 0.123,
     "minToeY": -0.006,
     "minHandY": -0.055,
     "maxHeadY": 1.692,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.90cm"
   },
   {
     "id": "yoga-boat-pose-or-paripurna-navasana-d",
@@ -300,13 +300,13 @@
     "sizeBytes": 366672,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.88,
+    "maxStepDeg": 24.48,
     "startPelvisY": 1.022,
     "minPelvisY": 0.127,
     "minToeY": 0.002,
-    "minHandY": 0.377,
+    "minHandY": 0.396,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.42cm"
   },
   {
     "id": "yoga-boat-pose-or-paripurna-navasana-e",
@@ -322,13 +322,13 @@
     "sizeBytes": 486564,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 21.02,
+    "maxStepDeg": 20.38,
     "startPelvisY": 1.028,
     "minPelvisY": 0.135,
     "minToeY": -0.0,
     "minHandY": 0.171,
     "maxHeadY": 1.691,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.16cm"
   },
   {
     "id": "yoga-boat-pose-or-paripurna-navasana-f",
@@ -344,13 +344,13 @@
     "sizeBytes": 416692,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 8.98,
+    "maxStepDeg": 14.25,
     "startPelvisY": 1.017,
     "minPelvisY": 0.129,
     "minToeY": -0.007,
     "minHandY": 0.207,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.59cm"
   },
   {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-a",
@@ -372,7 +372,7 @@
     "minToeY": -0.002,
     "minHandY": 0.0,
     "maxHeadY": 1.678,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.68cm"
   },
   {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-b",
@@ -388,13 +388,13 @@
     "sizeBytes": 757560,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.49,
+    "maxStepDeg": 17.02,
     "startPelvisY": 1.018,
     "minPelvisY": 0.133,
     "minToeY": -0.001,
-    "minHandY": -0.015,
+    "minHandY": 0.017,
     "maxHeadY": 1.681,
-    "note": null
+    "note": "clavMax=24.9° handErr=10.08cm"
   },
   {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-c",
@@ -410,13 +410,13 @@
     "sizeBytes": 608348,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.64,
+    "maxStepDeg": 19.98,
     "startPelvisY": 1.014,
     "minPelvisY": 0.138,
     "minToeY": -0.003,
-    "minHandY": -0.035,
+    "minHandY": -0.02,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.40cm"
   },
   {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-d",
@@ -438,7 +438,7 @@
     "minToeY": 0.002,
     "minHandY": -0.013,
     "maxHeadY": 1.684,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.35cm"
   },
   {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-e",
@@ -460,7 +460,7 @@
     "minToeY": -0.001,
     "minHandY": -0.025,
     "maxHeadY": 1.681,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.91cm"
   },
   {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-f",
@@ -476,13 +476,13 @@
     "sizeBytes": 430860,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.52,
+    "maxStepDeg": 11.54,
     "startPelvisY": 1.013,
     "minPelvisY": 0.129,
     "minToeY": -0.005,
     "minHandY": 0.09,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.75cm"
   },
   {
     "id": "yoga-bound-angle-pose-or-baddha-konasana-g",
@@ -498,13 +498,13 @@
     "sizeBytes": 486568,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.02,
+    "maxStepDeg": 16.73,
     "startPelvisY": 1.011,
     "minPelvisY": 0.128,
     "minToeY": -0.001,
     "minHandY": 0.043,
     "maxHeadY": 1.663,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.50cm"
   },
   {
     "id": "yoga-bow-pose-or-dhanurasana-a",
@@ -520,13 +520,13 @@
     "sizeBytes": 620596,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 12.25,
+    "maxStepDeg": 18.39,
     "startPelvisY": 1.011,
     "minPelvisY": 0.059,
     "minToeY": -0.067,
-    "minHandY": -0.062,
+    "minHandY": -0.051,
     "maxHeadY": 1.675,
-    "note": null
+    "note": "clavMax=25.0° handErr=8.95cm"
   },
   {
     "id": "yoga-bow-pose-or-dhanurasana-b",
@@ -542,13 +542,13 @@
     "sizeBytes": 607392,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.52,
+    "maxStepDeg": 18.42,
     "startPelvisY": 1.011,
     "minPelvisY": 0.053,
     "minToeY": -0.049,
-    "minHandY": -0.064,
+    "minHandY": -0.059,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.48cm"
   },
   {
     "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-a",
@@ -564,13 +564,13 @@
     "sizeBytes": 807584,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.52,
+    "maxStepDeg": 22.94,
     "startPelvisY": 0.998,
     "minPelvisY": 0.088,
     "minToeY": -0.032,
     "minHandY": 0.044,
     "maxHeadY": 1.674,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.42cm"
   },
   {
     "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-b",
@@ -585,14 +585,14 @@
     "duration": 26.167,
     "sizeBytes": 778336,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.58,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 29.52,
     "startPelvisY": 1.017,
     "minPelvisY": 0.093,
     "minToeY": -0.035,
     "minHandY": 0.049,
     "maxHeadY": 1.673,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.36cm"
   },
   {
     "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-c",
@@ -608,13 +608,13 @@
     "sizeBytes": 705632,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.65,
+    "maxStepDeg": 19.53,
     "startPelvisY": 1.009,
     "minPelvisY": 0.089,
     "minToeY": -0.017,
     "minHandY": -0.038,
     "maxHeadY": 1.68,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.26cm"
   },
   {
     "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-d",
@@ -630,13 +630,13 @@
     "sizeBytes": 882176,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 19.71,
+    "maxStepDeg": 19.75,
     "startPelvisY": 1.01,
     "minPelvisY": 0.089,
     "minToeY": -0.017,
     "minHandY": -0.037,
     "maxHeadY": 1.676,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.18cm"
   },
   {
     "id": "yoga-bridge-pose-or-setu-bandha-sarvangasana-e",
@@ -651,14 +651,14 @@
     "duration": 33.7,
     "sizeBytes": 991728,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.66,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 27.25,
     "startPelvisY": 1.011,
     "minPelvisY": 0.087,
     "minToeY": -0.018,
     "minHandY": 0.032,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=25.0° handErr=8.80cm"
   },
   {
     "id": "yoga-camel-pose-or-ustrasana-a",
@@ -674,13 +674,13 @@
     "sizeBytes": 757548,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.73,
+    "maxStepDeg": 15.88,
     "startPelvisY": 1.009,
     "minPelvisY": 0.315,
     "minToeY": -0.0,
-    "minHandY": 0.107,
+    "minHandY": 0.133,
     "maxHeadY": 1.674,
-    "note": null
+    "note": "clavMax=24.8° handErr=6.71cm"
   },
   {
     "id": "yoga-camel-pose-or-ustrasana-b",
@@ -696,13 +696,13 @@
     "sizeBytes": 678252,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.03,
+    "maxStepDeg": 18.85,
     "startPelvisY": 1.01,
     "minPelvisY": 0.345,
     "minToeY": -0.005,
-    "minHandY": 0.149,
+    "minHandY": 0.158,
     "maxHeadY": 1.672,
-    "note": null
+    "note": "clavMax=24.9° handErr=5.98cm"
   },
   {
     "id": "yoga-camel-pose-or-ustrasana-c",
@@ -718,13 +718,13 @@
     "sizeBytes": 680128,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.71,
+    "maxStepDeg": 22.23,
     "startPelvisY": 1.016,
     "minPelvisY": 0.314,
     "minToeY": -0.0,
     "minHandY": 0.293,
     "maxHeadY": 1.67,
-    "note": null
+    "note": "clavMax=24.9° handErr=6.31cm"
   },
   {
     "id": "yoga-camel-pose-or-ustrasana-d",
@@ -740,13 +740,13 @@
     "sizeBytes": 807568,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.5,
+    "maxStepDeg": 14.42,
     "startPelvisY": 1.0,
     "minPelvisY": 0.324,
     "minToeY": -0.003,
     "minHandY": 0.242,
     "maxHeadY": 1.668,
-    "note": null
+    "note": "clavMax=24.8° handErr=4.93cm"
   },
   {
     "id": "yoga-cat-cow-pose-or-marjaryasana-a",
@@ -762,13 +762,13 @@
     "sizeBytes": 486564,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.2,
+    "maxStepDeg": 20.54,
     "startPelvisY": 1.008,
     "minPelvisY": 0.378,
     "minToeY": -0.06,
-    "minHandY": -0.043,
+    "minHandY": -0.008,
     "maxHeadY": 1.668,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.49cm"
   },
   {
     "id": "yoga-cat-cow-pose-or-marjaryasana-b",
@@ -784,13 +784,13 @@
     "sizeBytes": 491284,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.6,
+    "maxStepDeg": 19.52,
     "startPelvisY": 1.015,
     "minPelvisY": 0.391,
     "minToeY": -0.052,
-    "minHandY": -0.055,
+    "minHandY": -0.024,
     "maxHeadY": 1.666,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.06cm"
   },
   {
     "id": "yoga-cat-cow-pose-or-marjaryasana-c",
@@ -806,13 +806,13 @@
     "sizeBytes": 654644,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.63,
+    "maxStepDeg": 21.62,
     "startPelvisY": 1.007,
     "minPelvisY": 0.375,
     "minToeY": -0.07,
-    "minHandY": -0.052,
+    "minHandY": -0.028,
     "maxHeadY": 1.668,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.14cm"
   },
   {
     "id": "yoga-chair-pose-or-utkatasana-a",
@@ -828,13 +828,13 @@
     "sizeBytes": 444076,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.64,
+    "maxStepDeg": 12.33,
     "startPelvisY": 1.012,
     "minPelvisY": 0.459,
     "minToeY": 0.009,
-    "minHandY": 0.125,
+    "minHandY": 0.15,
     "maxHeadY": 1.679,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.55cm"
   },
   {
     "id": "yoga-chair-pose-or-utkatasana-b",
@@ -850,13 +850,13 @@
     "sizeBytes": 568688,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.71,
+    "maxStepDeg": 16.94,
     "startPelvisY": 1.009,
     "minPelvisY": 0.481,
     "minToeY": 0.004,
-    "minHandY": 0.121,
+    "minHandY": 0.161,
     "maxHeadY": 1.68,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.12cm"
   },
   {
     "id": "yoga-chair-pose-or-utkatasana-c",
@@ -878,7 +878,7 @@
     "minToeY": 0.001,
     "minHandY": 0.744,
     "maxHeadY": 1.697,
-    "note": null
+    "note": "clavMax=24.8° handErr=0.00cm"
   },
   {
     "id": "yoga-child-pose-or-balasana-a",
@@ -894,13 +894,13 @@
     "sizeBytes": 648044,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.04,
+    "maxStepDeg": 19.54,
     "startPelvisY": 1.013,
     "minPelvisY": 0.23,
     "minToeY": -0.098,
     "minHandY": -0.054,
     "maxHeadY": 1.687,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.40cm"
   },
   {
     "id": "yoga-child-pose-or-balasana-b",
@@ -916,13 +916,13 @@
     "sizeBytes": 508268,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.71,
+    "maxStepDeg": 18.1,
     "startPelvisY": 1.013,
     "minPelvisY": 0.231,
     "minToeY": 0.001,
     "minHandY": -0.051,
     "maxHeadY": 1.678,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.12cm"
   },
   {
     "id": "yoga-cobra-pose-or-bhujangasana-a",
@@ -938,13 +938,13 @@
     "sizeBytes": 647104,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 7.82,
+    "maxStepDeg": 13.69,
     "startPelvisY": 1.016,
     "minPelvisY": 0.138,
     "minToeY": -0.088,
-    "minHandY": -0.058,
+    "minHandY": -0.055,
     "maxHeadY": 1.678,
-    "note": null
+    "note": "clavMax=25.0° handErr=11.48cm"
   },
   {
     "id": "yoga-cobra-pose-or-bhujangasana-b",
@@ -960,13 +960,13 @@
     "sizeBytes": 643312,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.26,
+    "maxStepDeg": 12.48,
     "startPelvisY": 1.02,
     "minPelvisY": 0.163,
     "minToeY": -0.089,
-    "minHandY": -0.059,
+    "minHandY": -0.055,
     "maxHeadY": 1.67,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.10cm"
   },
   {
     "id": "yoga-cobra-pose-or-bhujangasana-c",
@@ -982,13 +982,13 @@
     "sizeBytes": 556420,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.43,
+    "maxStepDeg": 12.19,
     "startPelvisY": 1.016,
     "minPelvisY": 0.06,
     "minToeY": -0.055,
     "minHandY": -0.088,
     "maxHeadY": 1.669,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.47cm"
   },
   {
     "id": "yoga-cobra-pose-or-bhujangasana-d",
@@ -1004,13 +1004,13 @@
     "sizeBytes": 493156,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.2,
+    "maxStepDeg": 13.78,
     "startPelvisY": 1.013,
     "minPelvisY": 0.083,
     "minToeY": -0.073,
     "minHandY": -0.066,
     "maxHeadY": 1.67,
-    "note": null
+    "note": "clavMax=25.0° handErr=11.10cm"
   },
   {
     "id": "yoga-cockerel-pose-b",
@@ -1025,14 +1025,14 @@
     "duration": 60.733,
     "sizeBytes": 1757328,
     "repairedSpikes": 1,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.23,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 30.05,
     "startPelvisY": 1.008,
     "minPelvisY": 0.114,
     "minToeY": -0.036,
-    "minHandY": -0.087,
+    "minHandY": -0.082,
     "maxHeadY": 1.678,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.27cm"
   },
   {
     "id": "yoga-corpse-pose-or-savasana-a",
@@ -1048,13 +1048,13 @@
     "sizeBytes": 637648,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.84,
+    "maxStepDeg": 16.82,
     "startPelvisY": 1.014,
     "minPelvisY": 0.079,
     "minToeY": -0.008,
     "minHandY": 0.028,
     "maxHeadY": 1.664,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.02cm"
   },
   {
     "id": "yoga-cow-face-pose-or-gomukhasana-a",
@@ -1070,13 +1070,13 @@
     "sizeBytes": 902932,
     "repairedSpikes": 1,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.52,
+    "maxStepDeg": 20.43,
     "startPelvisY": 1.009,
     "minPelvisY": 0.172,
     "minToeY": -0.034,
-    "minHandY": 0.019,
+    "minHandY": 0.026,
     "maxHeadY": 1.668,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.77cm"
   },
   {
     "id": "yoga-cow-face-pose-or-gomukhasana-b",
@@ -1092,13 +1092,13 @@
     "sizeBytes": 604564,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.06,
+    "maxStepDeg": 12.23,
     "startPelvisY": 0.998,
     "minPelvisY": 0.158,
     "minToeY": -0.048,
-    "minHandY": 0.029,
+    "minHandY": 0.035,
     "maxHeadY": 1.658,
-    "note": null
+    "note": "clavMax=24.9° handErr=9.56cm"
   },
   {
     "id": "yoga-cow-face-pose-or-gomukhasana-c",
@@ -1114,13 +1114,13 @@
     "sizeBytes": 789652,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.1,
+    "maxStepDeg": 19.63,
     "startPelvisY": 0.995,
     "minPelvisY": 0.152,
     "minToeY": -0.055,
     "minHandY": -0.051,
     "maxHeadY": 1.662,
-    "note": null
+    "note": "clavMax=24.9° handErr=9.49cm"
   },
   {
     "id": "yoga-cow-face-pose-or-gomukhasana-e",
@@ -1136,13 +1136,13 @@
     "sizeBytes": 658432,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.11,
+    "maxStepDeg": 18.25,
     "startPelvisY": 1.003,
     "minPelvisY": 0.17,
     "minToeY": -0.034,
-    "minHandY": -0.042,
+    "minHandY": -0.036,
     "maxHeadY": 1.673,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.56cm"
   },
   {
     "id": "yoga-crane-crow-pose-or-bakasana-a",
@@ -1158,13 +1158,13 @@
     "sizeBytes": 756596,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 16.92,
+    "maxStepDeg": 15.26,
     "startPelvisY": 1.012,
     "minPelvisY": 0.734,
     "minToeY": -0.065,
-    "minHandY": -0.046,
+    "minHandY": -0.039,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.01cm"
   },
   {
     "id": "yoga-crane-crow-pose-or-bakasana-b",
@@ -1180,13 +1180,13 @@
     "sizeBytes": 527140,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 12.68,
+    "maxStepDeg": 17.58,
     "startPelvisY": 1.019,
     "minPelvisY": 0.374,
     "minToeY": -0.041,
     "minHandY": -0.07,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.99cm"
   },
   {
     "id": "yoga-dolphin-plank-pose-or-makara-adho-mukha-svanasana-a",
@@ -1201,14 +1201,14 @@
     "duration": 17.867,
     "sizeBytes": 543224,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.05,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 25.89,
     "startPelvisY": 1.014,
     "minPelvisY": 0.348,
     "minToeY": -0.077,
-    "minHandY": -0.08,
+    "minHandY": -0.079,
     "maxHeadY": 1.66,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.54cm"
   },
   {
     "id": "yoga-downward-facing-dog-pose-or-adho-mukha-svanasana-c",
@@ -1224,13 +1224,13 @@
     "sizeBytes": 555484,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.84,
+    "maxStepDeg": 13.1,
     "startPelvisY": 1.008,
     "minPelvisY": 0.871,
     "minToeY": -0.136,
-    "minHandY": -0.045,
+    "minHandY": 0.018,
     "maxHeadY": 1.673,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.39cm"
   },
   {
     "id": "yoga-eagle-pose-or-garudasana-a",
@@ -1246,13 +1246,13 @@
     "sizeBytes": 751888,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 1,
-    "maxStepDeg": 38.12,
+    "maxStepDeg": 36.26,
     "startPelvisY": 1.016,
     "minPelvisY": 0.858,
     "minToeY": -0.001,
     "minHandY": 0.918,
     "maxHeadY": 1.698,
-    "note": null
+    "note": "clavMax=25.0° handErr=5.26cm"
   },
   {
     "id": "yoga-eight-angle-pose-or-astavakrasana-a",
@@ -1268,13 +1268,13 @@
     "sizeBytes": 479960,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.3,
+    "maxStepDeg": 14.92,
     "startPelvisY": 1.015,
     "minPelvisY": 0.277,
     "minToeY": -0.074,
     "minHandY": -0.075,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=25.0° handErr=11.33cm"
   },
   {
     "id": "yoga-extended-puppy-pose-or-uttana-shishosana-a",
@@ -1290,13 +1290,13 @@
     "sizeBytes": 708464,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.08,
+    "maxStepDeg": 20.62,
     "startPelvisY": 1.005,
     "minPelvisY": 0.362,
     "minToeY": -0.056,
     "minHandY": -0.113,
     "maxHeadY": 1.671,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.19cm"
   },
   {
     "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-a",
@@ -1311,14 +1311,14 @@
     "duration": 18.133,
     "sizeBytes": 550788,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 1,
-    "maxStepDeg": 25.36,
+    "remainingJumpsGt25": 0,
+    "maxStepDeg": 24.52,
     "startPelvisY": 1.016,
     "minPelvisY": 0.567,
     "minToeY": -0.018,
     "minHandY": 0.021,
     "maxHeadY": 1.66,
-    "note": null
+    "note": "clavMax=24.7° handErr=4.05cm"
   },
   {
     "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-b",
@@ -1333,14 +1333,14 @@
     "duration": 20.4,
     "sizeBytes": 614968,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.5,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 27.11,
     "startPelvisY": 1.006,
     "minPelvisY": 0.643,
     "minToeY": -0.003,
-    "minHandY": 0.074,
+    "minHandY": 0.12,
     "maxHeadY": 1.678,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.35cm"
   },
   {
     "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-c",
@@ -1362,7 +1362,7 @@
     "minToeY": 0.007,
     "minHandY": 0.252,
     "maxHeadY": 1.667,
-    "note": null
+    "note": "clavMax=23.5° handErr=0.00cm"
   },
   {
     "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-d",
@@ -1378,13 +1378,13 @@
     "sizeBytes": 921844,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.4,
+    "maxStepDeg": 20.81,
     "startPelvisY": 1.004,
     "minPelvisY": 0.624,
     "minToeY": -0.003,
     "minHandY": 0.072,
     "maxHeadY": 1.671,
-    "note": null
+    "note": "clavMax=24.8° handErr=4.32cm"
   },
   {
     "id": "yoga-extended-revolved-side-angle-pose-or-utthita-parsvakonasana-e",
@@ -1400,13 +1400,13 @@
     "sizeBytes": 705652,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 8.25,
+    "maxStepDeg": 16.55,
     "startPelvisY": 1.005,
     "minPelvisY": 0.594,
     "minToeY": -0.004,
-    "minHandY": 0.069,
+    "minHandY": 0.127,
     "maxHeadY": 1.666,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.17cm"
   },
   {
     "id": "yoga-extended-revolved-triangle-pose-or-utthita-trikonasana-a",
@@ -1422,13 +1422,13 @@
     "sizeBytes": 764188,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.29,
+    "maxStepDeg": 17.24,
     "startPelvisY": 1.01,
     "minPelvisY": 0.834,
     "minToeY": -0.052,
-    "minHandY": 0.061,
+    "minHandY": 0.076,
     "maxHeadY": 1.673,
-    "note": null
+    "note": "clavMax=24.8° handErr=7.99cm"
   },
   {
     "id": "yoga-extended-revolved-triangle-pose-or-utthita-trikonasana-b",
@@ -1444,13 +1444,13 @@
     "sizeBytes": 662236,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 7.33,
+    "maxStepDeg": 17.74,
     "startPelvisY": 1.01,
     "minPelvisY": 0.864,
     "minToeY": -0.054,
     "minHandY": 0.132,
     "maxHeadY": 1.659,
-    "note": null
+    "note": "clavMax=23.9° handErr=1.54cm"
   },
   {
     "id": "yoga-feathered-peacock-pose-or-pincha-mayurasana-a",
@@ -1466,13 +1466,13 @@
     "sizeBytes": 1031380,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.24,
+    "maxStepDeg": 17.18,
     "startPelvisY": 1.01,
     "minPelvisY": 0.431,
     "minToeY": -0.138,
     "minHandY": -0.082,
     "maxHeadY": 1.675,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.18cm"
   },
   {
     "id": "yoga-feathered-peacock-pose-or-pincha-mayurasana-b",
@@ -1488,13 +1488,13 @@
     "sizeBytes": 1013456,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.68,
+    "maxStepDeg": 18.3,
     "startPelvisY": 1.004,
     "minPelvisY": 0.41,
     "minToeY": -0.15,
     "minHandY": -0.089,
     "maxHeadY": 1.679,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.42cm"
   },
   {
     "id": "yoga-firefly-pose-or-tittibhasana-a",
@@ -1514,9 +1514,9 @@
     "startPelvisY": 1.008,
     "minPelvisY": 0.358,
     "minToeY": -0.016,
-    "minHandY": -0.034,
+    "minHandY": -0.029,
     "maxHeadY": 1.664,
-    "note": null
+    "note": "clavMax=24.9° handErr=9.35cm"
   },
   {
     "id": "yoga-fish-pose-or-matsyasana-a",
@@ -1531,14 +1531,14 @@
     "duration": 38.467,
     "sizeBytes": 1126720,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 19.09,
+    "remainingJumpsGt25": 2,
+    "maxStepDeg": 27.4,
     "startPelvisY": 1.014,
     "minPelvisY": 0.089,
     "minToeY": -0.011,
     "minHandY": -0.034,
     "maxHeadY": 1.684,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.34cm"
   },
   {
     "id": "yoga-four-limbed-staff-pose-or-chaturanga-dandasana-a",
@@ -1554,13 +1554,13 @@
     "sizeBytes": 500740,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.48,
+    "maxStepDeg": 13.84,
     "startPelvisY": 1.017,
     "minPelvisY": 0.242,
     "minToeY": -0.08,
-    "minHandY": -0.068,
+    "minHandY": -0.057,
     "maxHeadY": 1.664,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.86cm"
   },
   {
     "id": "yoga-frog-pose-or-bhekasana-a",
@@ -1576,13 +1576,13 @@
     "sizeBytes": 732060,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.92,
+    "maxStepDeg": 15.96,
     "startPelvisY": 1.006,
     "minPelvisY": 0.052,
     "minToeY": -0.067,
-    "minHandY": -0.071,
+    "minHandY": -0.057,
     "maxHeadY": 1.681,
-    "note": null
+    "note": "clavMax=25.0° handErr=8.80cm"
   },
   {
     "id": "yoga-garland-pose-or-malasana-a",
@@ -1604,7 +1604,7 @@
     "minToeY": -0.003,
     "minHandY": 0.197,
     "maxHeadY": 1.68,
-    "note": null
+    "note": "clavMax=24.9° handErr=0.04cm"
   },
   {
     "id": "yoga-gate-pose-or-parighasana-a",
@@ -1620,13 +1620,13 @@
     "sizeBytes": 598896,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.59,
+    "maxStepDeg": 20.12,
     "startPelvisY": 1.009,
     "minPelvisY": 0.454,
     "minToeY": -0.012,
-    "minHandY": 0.039,
+    "minHandY": 0.068,
     "maxHeadY": 1.661,
-    "note": null
+    "note": "clavMax=24.8° handErr=5.98cm"
   },
   {
     "id": "yoga-half-lord-of-the-fishes-pose-or-ardha-matsyendrasana-a",
@@ -1642,13 +1642,13 @@
     "sizeBytes": 624412,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.13,
+    "maxStepDeg": 21.52,
     "startPelvisY": 1.006,
     "minPelvisY": 0.119,
     "minToeY": -0.031,
     "minHandY": -0.021,
     "maxHeadY": 1.665,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.69cm"
   },
   {
     "id": "yoga-half-moon-pose-or-ardha-chandrasana-a",
@@ -1664,13 +1664,13 @@
     "sizeBytes": 663148,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.42,
+    "maxStepDeg": 13.1,
     "startPelvisY": 1.002,
     "minPelvisY": 0.934,
     "minToeY": -0.065,
-    "minHandY": 0.021,
+    "minHandY": 0.04,
     "maxHeadY": 1.685,
-    "note": null
+    "note": "clavMax=24.0° handErr=2.52cm"
   },
   {
     "id": "yoga-handstand-pose-or-adho-mukha-vrksasana-a",
@@ -1690,9 +1690,9 @@
     "startPelvisY": 1.048,
     "minPelvisY": 0.617,
     "minToeY": -0.062,
-    "minHandY": -0.033,
+    "minHandY": 0.03,
     "maxHeadY": 1.716,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.49cm"
   },
   {
     "id": "yoga-happy-baby-pose-or-ananda-balasana-a",
@@ -1708,13 +1708,13 @@
     "sizeBytes": 578124,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 12.84,
+    "maxStepDeg": 17.49,
     "startPelvisY": 1.02,
     "minPelvisY": 0.091,
     "minToeY": -0.002,
     "minHandY": -0.027,
     "maxHeadY": 1.676,
-    "note": null
+    "note": "clavMax=25.0° handErr=8.74cm"
   },
   {
     "id": "yoga-head-to-knee-forward-bend-pose-or-janu-sirsasana-a",
@@ -1729,14 +1729,14 @@
     "duration": 22.2,
     "sizeBytes": 665992,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 24.75,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 30.01,
     "startPelvisY": 1.012,
     "minPelvisY": 0.118,
     "minToeY": -0.0,
     "minHandY": 0.001,
     "maxHeadY": 1.674,
-    "note": null
+    "note": "clavMax=25.0° handErr=11.19cm"
   },
   {
     "id": "yoga-heron-pose-or-krounchasana-a",
@@ -1752,13 +1752,13 @@
     "sizeBytes": 750000,
     "repairedSpikes": 1,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 12.08,
+    "maxStepDeg": 16.49,
     "startPelvisY": 1.018,
     "minPelvisY": 0.127,
     "minToeY": -0.006,
     "minHandY": 0.021,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=24.9° handErr=10.85cm"
   },
   {
     "id": "yoga-intense-side-stretch-pose-or-parsvottanasana-a",
@@ -1774,13 +1774,13 @@
     "sizeBytes": 532824,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 7.83,
+    "maxStepDeg": 20.91,
     "startPelvisY": 1.01,
     "minPelvisY": 0.863,
     "minToeY": -0.081,
-    "minHandY": -0.011,
+    "minHandY": -0.01,
     "maxHeadY": 1.676,
-    "note": null
+    "note": "clavMax=25.0° handErr=8.41cm"
   },
   {
     "id": "yoga-legs-up-the-wall-pose-or-viparita-karani-a",
@@ -1796,13 +1796,13 @@
     "sizeBytes": 606452,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.41,
+    "maxStepDeg": 16.65,
     "startPelvisY": 1.016,
     "minPelvisY": 0.092,
     "minToeY": -0.005,
     "minHandY": 0.026,
     "maxHeadY": 1.667,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.87cm"
   },
   {
     "id": "yoga-locust-pose-or-salabhasana-a",
@@ -1818,13 +1818,13 @@
     "sizeBytes": 481828,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.71,
+    "maxStepDeg": 14.77,
     "startPelvisY": 1.005,
     "minPelvisY": 0.056,
     "minToeY": -0.044,
-    "minHandY": -0.07,
+    "minHandY": -0.06,
     "maxHeadY": 1.675,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.55cm"
   },
   {
     "id": "yoga-lord-of-the-dance-pose-or-natarajasana-a",
@@ -1840,13 +1840,13 @@
     "sizeBytes": 734908,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 8.77,
+    "maxStepDeg": 11.93,
     "startPelvisY": 1.002,
     "minPelvisY": 0.984,
     "minToeY": -0.017,
     "minHandY": 0.889,
     "maxHeadY": 1.696,
-    "note": null
+    "note": "clavMax=24.0° handErr=2.58cm"
   },
   {
     "id": "yoga-low-lunge-pose-or-anjaneyasana-a",
@@ -1862,13 +1862,13 @@
     "sizeBytes": 655604,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 12.01,
+    "maxStepDeg": 15.43,
     "startPelvisY": 0.995,
     "minPelvisY": 0.413,
     "minToeY": 0.004,
-    "minHandY": 0.048,
+    "minHandY": 0.1,
     "maxHeadY": 1.672,
-    "note": null
+    "note": "clavMax=25.0° handErr=11.26cm"
   },
   {
     "id": "yoga-noose-pose-or-pasasana-a",
@@ -1888,9 +1888,9 @@
     "startPelvisY": 1.026,
     "minPelvisY": 0.279,
     "minToeY": -0.003,
-    "minHandY": -0.022,
+    "minHandY": -0.015,
     "maxHeadY": 1.681,
-    "note": null
+    "note": "clavMax=24.9° handErr=9.04cm"
   },
   {
     "id": "yoga-peacock-pose-or-mayurasana-a",
@@ -1906,13 +1906,13 @@
     "sizeBytes": 970900,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.4,
+    "maxStepDeg": 11.71,
     "startPelvisY": 1.018,
     "minPelvisY": 0.277,
     "minToeY": -0.068,
     "minHandY": -0.074,
     "maxHeadY": 1.686,
-    "note": null
+    "note": "clavMax=25.0° handErr=11.87cm"
   },
   {
     "id": "yoga-pigeon-pose-or-kapotasana-a",
@@ -1927,14 +1927,14 @@
     "duration": 65.767,
     "sizeBytes": 1899884,
     "repairedSpikes": 55,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 24.98,
+    "remainingJumpsGt25": 3,
+    "maxStepDeg": 29.38,
     "startPelvisY": 1.015,
     "minPelvisY": 0.357,
     "minToeY": -0.004,
     "minHandY": 0.009,
     "maxHeadY": 1.691,
-    "note": null
+    "note": "clavMax=25.0° handErr=7.09cm"
   },
   {
     "id": "yoga-plank-pose-or-kumbhakasana-a",
@@ -1954,9 +1954,9 @@
     "startPelvisY": 1.019,
     "minPelvisY": 0.508,
     "minToeY": -0.073,
-    "minHandY": -0.062,
+    "minHandY": -0.001,
     "maxHeadY": 1.663,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.60cm"
   },
   {
     "id": "yoga-plow-pose-or-halasana-a",
@@ -1972,13 +1972,13 @@
     "sizeBytes": 828348,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.51,
+    "maxStepDeg": 18.07,
     "startPelvisY": 1.006,
     "minPelvisY": 0.091,
     "minToeY": -0.093,
     "minHandY": -0.028,
     "maxHeadY": 1.679,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.37cm"
   },
   {
     "id": "yoga-pose-dedicated-to-the-sage-koundinya-or-eka-pada-koundinyanasana-i-and-ii-a",
@@ -1994,13 +1994,13 @@
     "sizeBytes": 946388,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.79,
+    "maxStepDeg": 19.55,
     "startPelvisY": 1.02,
     "minPelvisY": 0.348,
     "minToeY": -0.065,
     "minHandY": -0.057,
     "maxHeadY": 1.676,
-    "note": null
+    "note": "clavMax=25.0° handErr=11.31cm"
   },
   {
     "id": "yoga-rajakapotasana-a",
@@ -2015,14 +2015,14 @@
     "duration": 43.2,
     "sizeBytes": 1260756,
     "repairedSpikes": 31,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 24.17,
+    "remainingJumpsGt25": 2,
+    "maxStepDeg": 36.03,
     "startPelvisY": 1.024,
     "minPelvisY": 0.131,
     "minToeY": -0.065,
     "minHandY": -0.056,
     "maxHeadY": 1.678,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.24cm"
   },
   {
     "id": "yoga-reclining-hand-to-big-toe-pose-or-supta-padangusthasana-a",
@@ -2037,14 +2037,14 @@
     "duration": 23.367,
     "sizeBytes": 699052,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.31,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 25.36,
     "startPelvisY": 1.017,
     "minPelvisY": 0.096,
     "minToeY": -0.01,
-    "minHandY": 0.05,
+    "minHandY": 0.054,
     "maxHeadY": 1.679,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.62cm"
   },
   {
     "id": "yoga-revolved-head-to-knee-pose-or-parivrtta-janu-sirsasana-a",
@@ -2060,13 +2060,13 @@
     "sizeBytes": 742464,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.36,
+    "maxStepDeg": 20.04,
     "startPelvisY": 1.023,
     "minPelvisY": 0.133,
     "minToeY": -0.003,
-    "minHandY": 0.03,
+    "minHandY": 0.038,
     "maxHeadY": 1.669,
-    "note": null
+    "note": "clavMax=25.0° handErr=6.07cm"
   },
   {
     "id": "yoga-scale-pose-or-tolasana-a",
@@ -2082,13 +2082,13 @@
     "sizeBytes": 855712,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.9,
+    "maxStepDeg": 24.27,
     "startPelvisY": 1.012,
     "minPelvisY": 0.111,
     "minToeY": -0.004,
     "minHandY": -0.029,
     "maxHeadY": 1.683,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.73cm"
   },
   {
     "id": "yoga-scorpion-pose-or-vrischikasana-a",
@@ -2104,13 +2104,13 @@
     "sizeBytes": 1261728,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.76,
+    "maxStepDeg": 18.91,
     "startPelvisY": 1.015,
     "minPelvisY": 0.426,
     "minToeY": -0.154,
     "minHandY": -0.095,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.86cm"
   },
   {
     "id": "yoga-seated-forward-bend-pose-or-paschimottanasana-a",
@@ -2125,14 +2125,14 @@
     "duration": 18.767,
     "sizeBytes": 568708,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.62,
+    "remainingJumpsGt25": 2,
+    "maxStepDeg": 31.79,
     "startPelvisY": 1.014,
     "minPelvisY": 0.102,
     "minToeY": -0.01,
     "minHandY": -0.022,
     "maxHeadY": 1.674,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.73cm"
   },
   {
     "id": "yoga-shoulder-pressing-pose-or-bhujapidasana-a",
@@ -2148,13 +2148,13 @@
     "sizeBytes": 555472,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.94,
+    "maxStepDeg": 18.2,
     "startPelvisY": 1.008,
     "minPelvisY": 0.402,
     "minToeY": -0.002,
-    "minHandY": -0.076,
+    "minHandY": -0.048,
     "maxHeadY": 1.676,
-    "note": null
+    "note": "clavMax=24.9° handErr=9.53cm"
   },
   {
     "id": "yoga-side-crane-crow-pose-or-parsva-bakasana-a",
@@ -2174,9 +2174,9 @@
     "startPelvisY": 1.01,
     "minPelvisY": 0.465,
     "minToeY": -0.014,
-    "minHandY": -0.107,
+    "minHandY": -0.07,
     "maxHeadY": 1.689,
-    "note": null
+    "note": "clavMax=25.0° handErr=12.97cm"
   },
   {
     "id": "yoga-side-plank-pose-or-vasisthasana-a",
@@ -2191,14 +2191,14 @@
     "duration": 19.1,
     "sizeBytes": 578124,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.34,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 26.78,
     "startPelvisY": 1.022,
     "minPelvisY": 0.575,
     "minToeY": -0.081,
-    "minHandY": -0.042,
+    "minHandY": -0.001,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=24.9° handErr=10.98cm"
   },
   {
     "id": "yoga-side-reclining-leg-lift-pose-or-anantasana-a",
@@ -2214,13 +2214,13 @@
     "sizeBytes": 799092,
     "repairedSpikes": 2,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 17.53,
+    "maxStepDeg": 22.41,
     "startPelvisY": 1.012,
     "minPelvisY": 0.131,
     "minToeY": -0.048,
     "minHandY": -0.099,
     "maxHeadY": 1.658,
-    "note": null
+    "note": "clavMax=25.0° handErr=10.66cm"
   },
   {
     "id": "yoga-sitting-pose-1-normal-a",
@@ -2236,13 +2236,13 @@
     "sizeBytes": 466732,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.63,
+    "maxStepDeg": 13.25,
     "startPelvisY": 1.012,
     "minPelvisY": 0.127,
     "minToeY": -0.005,
     "minHandY": 0.053,
     "maxHeadY": 1.684,
-    "note": null
+    "note": "clavMax=24.9° handErr=6.04cm"
   },
   {
     "id": "yoga-split-pose-a",
@@ -2257,14 +2257,14 @@
     "duration": 39.4,
     "sizeBytes": 1153128,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.23,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 29.8,
     "startPelvisY": 1.007,
     "minPelvisY": 0.138,
     "minToeY": -0.02,
-    "minHandY": -0.016,
+    "minHandY": 0.014,
     "maxHeadY": 1.674,
-    "note": null
+    "note": "clavMax=24.9° handErr=9.48cm"
   },
   {
     "id": "yoga-staff-pose-or-dandasana-a",
@@ -2280,13 +2280,13 @@
     "sizeBytes": 631984,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.55,
+    "maxStepDeg": 17.77,
     "startPelvisY": 1.024,
     "minPelvisY": 0.116,
     "minToeY": -0.001,
     "minHandY": -0.027,
     "maxHeadY": 1.684,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.94cm"
   },
   {
     "id": "yoga-standing-big-toe-hold-pose-or-utthita-padangusthasana-a",
@@ -2302,13 +2302,13 @@
     "sizeBytes": 811388,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 17.27,
+    "maxStepDeg": 17.19,
     "startPelvisY": 1.006,
     "minPelvisY": 0.994,
     "minToeY": 0.006,
     "minHandY": 0.926,
     "maxHeadY": 1.731,
-    "note": null
+    "note": "clavMax=24.5° handErr=4.14cm"
   },
   {
     "id": "yoga-standing-forward-bend-pose-or-uttanasana-a",
@@ -2324,13 +2324,13 @@
     "sizeBytes": 501664,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.59,
+    "maxStepDeg": 11.86,
     "startPelvisY": 1.015,
     "minPelvisY": 0.935,
     "minToeY": -0.073,
     "minHandY": -0.017,
     "maxHeadY": 1.674,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.48cm"
   },
   {
     "id": "yoga-standing-split-pose-or-urdhva-prasarita-eka-padasana-a",
@@ -2346,13 +2346,13 @@
     "sizeBytes": 479980,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 7.15,
+    "maxStepDeg": 13.06,
     "startPelvisY": 1.021,
     "minPelvisY": 0.962,
     "minToeY": -0.083,
     "minHandY": -0.043,
     "maxHeadY": 1.691,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.95cm"
   },
   {
     "id": "yoga-supported-headstand-pose-or-salamba-sirsasana-a",
@@ -2368,13 +2368,13 @@
     "sizeBytes": 793432,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 12.82,
+    "maxStepDeg": 13.59,
     "startPelvisY": 1.005,
     "minPelvisY": 0.388,
     "minToeY": -0.073,
     "minHandY": -0.053,
     "maxHeadY": 1.678,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.46cm"
   },
   {
     "id": "yoga-supported-shoulderstand-pose-or-salamba-sarvangasana-a",
@@ -2390,13 +2390,13 @@
     "sizeBytes": 745292,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.21,
+    "maxStepDeg": 21.52,
     "startPelvisY": 1.003,
     "minPelvisY": 0.083,
     "minToeY": -0.01,
     "minHandY": 0.047,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.76cm"
   },
   {
     "id": "yoga-supta-baddha-konasana-a",
@@ -2412,13 +2412,13 @@
     "sizeBytes": 727340,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.42,
+    "maxStepDeg": 13.75,
     "startPelvisY": 1.017,
     "minPelvisY": 0.078,
     "minToeY": -0.004,
     "minHandY": 0.016,
     "maxHeadY": 1.67,
-    "note": null
+    "note": "clavMax=24.7° handErr=5.04cm"
   },
   {
     "id": "yoga-supta-virasana-vajrasana-a",
@@ -2434,13 +2434,13 @@
     "sizeBytes": 830228,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 20.83,
+    "maxStepDeg": 21.1,
     "startPelvisY": 1.013,
     "minPelvisY": 0.146,
     "minToeY": -0.019,
     "minHandY": -0.022,
     "maxHeadY": 1.672,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.42cm"
   },
   {
     "id": "yoga-tortoise-pose-a",
@@ -2455,14 +2455,14 @@
     "duration": 60.967,
     "sizeBytes": 1763932,
     "repairedSpikes": 30,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 24.94,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 26.21,
     "startPelvisY": 1.059,
     "minPelvisY": 0.131,
     "minToeY": 0.038,
     "minHandY": -0.064,
     "maxHeadY": 1.724,
-    "note": null
+    "note": "clavMax=24.9° handErr=8.56cm"
   },
   {
     "id": "yoga-tree-pose-or-vrksasana-a",
@@ -2478,13 +2478,13 @@
     "sizeBytes": 578112,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.45,
+    "maxStepDeg": 20.13,
     "startPelvisY": 1.006,
     "minPelvisY": 0.993,
     "minToeY": 0.0,
-    "minHandY": 0.916,
+    "minHandY": 0.929,
     "maxHeadY": 1.722,
-    "note": null
+    "note": "clavMax=24.8° handErr=7.85cm"
   },
   {
     "id": "yoga-upward-bow-wheel-pose-or-urdhva-dhanurasana-a",
@@ -2500,13 +2500,13 @@
     "sizeBytes": 803828,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.1,
+    "maxStepDeg": 19.89,
     "startPelvisY": 1.0,
     "minPelvisY": 0.091,
     "minToeY": -0.016,
     "minHandY": -0.01,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=25.0° handErr=8.33cm"
   },
   {
     "id": "yoga-upward-facing-two-foot-staff-pose-or-dwi-pada-viparita-dandasana-a",
@@ -2522,13 +2522,13 @@
     "sizeBytes": 1091836,
     "repairedSpikes": 5,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.21,
+    "maxStepDeg": 21.49,
     "startPelvisY": 1.026,
     "minPelvisY": 0.621,
     "minToeY": -0.022,
     "minHandY": -0.023,
     "maxHeadY": 1.711,
-    "note": null
+    "note": "clavMax=24.9° handErr=5.88cm"
   },
   {
     "id": "yoga-upward-plank-pose-or-purvottanasana-a",
@@ -2544,13 +2544,13 @@
     "sizeBytes": 709416,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 14.23,
+    "maxStepDeg": 17.68,
     "startPelvisY": 1.018,
     "minPelvisY": 0.1,
     "minToeY": -0.002,
     "minHandY": -0.057,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=24.2° handErr=3.40cm"
   },
   {
     "id": "yoga-viparita-virabhadrasana-or-reverse-warrior-pose-a",
@@ -2566,13 +2566,13 @@
     "sizeBytes": 666948,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.2,
+    "maxStepDeg": 11.09,
     "startPelvisY": 1.022,
     "minPelvisY": 0.719,
     "minToeY": -0.006,
     "minHandY": 0.518,
     "maxHeadY": 1.682,
-    "note": null
+    "note": "clavMax=24.7° handErr=5.02cm"
   },
   {
     "id": "yoga-virasana-or-vajrasana-a",
@@ -2588,13 +2588,13 @@
     "sizeBytes": 569616,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.66,
+    "maxStepDeg": 12.4,
     "startPelvisY": 1.021,
     "minPelvisY": 0.228,
     "minToeY": 0.001,
-    "minHandY": 0.118,
+    "minHandY": 0.132,
     "maxHeadY": 1.688,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.43cm"
   },
   {
     "id": "yoga-warrior-i-pose-or-virabhadrasana-i-a",
@@ -2610,13 +2610,13 @@
     "sizeBytes": 610236,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.03,
+    "maxStepDeg": 10.47,
     "startPelvisY": 1.025,
     "minPelvisY": 0.734,
     "minToeY": -0.007,
     "minHandY": 0.642,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=24.9° handErr=9.53cm"
   },
   {
     "id": "yoga-warrior-ii-pose-or-virabhadrasana-ii-a",
@@ -2632,13 +2632,13 @@
     "sizeBytes": 578128,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 8.69,
+    "maxStepDeg": 15.36,
     "startPelvisY": 1.009,
     "minPelvisY": 0.721,
     "minToeY": -0.008,
     "minHandY": 0.644,
     "maxHeadY": 1.68,
-    "note": null
+    "note": "clavMax=22.1° handErr=0.00cm"
   },
   {
     "id": "yoga-warrior-iii-pose-or-virabhadrasana-iii-a",
@@ -2654,13 +2654,13 @@
     "sizeBytes": 576256,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.81,
+    "maxStepDeg": 10.82,
     "startPelvisY": 1.019,
     "minPelvisY": 0.987,
     "minToeY": -0.014,
     "minHandY": 0.793,
     "maxHeadY": 1.722,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.86cm"
   },
   {
     "id": "yoga-wide-angle-seated-forward-bend-pose-or-upavistha-konasana-a",
@@ -2676,13 +2676,13 @@
     "sizeBytes": 942612,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 10.09,
+    "maxStepDeg": 22.03,
     "startPelvisY": 1.013,
     "minPelvisY": 0.104,
     "minToeY": -0.005,
     "minHandY": -0.069,
     "maxHeadY": 1.675,
-    "note": null
+    "note": "clavMax=24.9° handErr=5.23cm"
   },
   {
     "id": "yoga-wide-legged-forward-bend-pose-or-prasarita-padottanasana-a",
@@ -2698,13 +2698,13 @@
     "sizeBytes": 796272,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 11.92,
+    "maxStepDeg": 16.7,
     "startPelvisY": 1.01,
     "minPelvisY": 0.729,
     "minToeY": -0.103,
     "minHandY": -0.042,
     "maxHeadY": 1.671,
-    "note": null
+    "note": "clavMax=24.9° handErr=6.48cm"
   },
   {
     "id": "yoga-wild-thing-pose-or-camatkarasana-a",
@@ -2720,13 +2720,13 @@
     "sizeBytes": 758504,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 9.99,
+    "maxStepDeg": 18.65,
     "startPelvisY": 1.002,
     "minPelvisY": 0.308,
     "minToeY": -0.0,
     "minHandY": 0.009,
     "maxHeadY": 1.66,
-    "note": null
+    "note": "clavMax=24.6° handErr=6.12cm"
   },
   {
     "id": "yoga-wind-relieving-pose-or-pawanmuktasana-a",
@@ -2741,14 +2741,14 @@
     "duration": 18.133,
     "sizeBytes": 550764,
     "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 18.27,
+    "remainingJumpsGt25": 1,
+    "maxStepDeg": 25.62,
     "startPelvisY": 1.01,
     "minPelvisY": 0.074,
     "minToeY": 0.004,
     "minHandY": -0.029,
     "maxHeadY": 1.677,
-    "note": null
+    "note": "clavMax=24.9° handErr=7.26cm"
   },
   {
     "id": "yoga-yogic-sleep-pose-a",
@@ -2764,14 +2764,14 @@
     "duration": 58.433,
     "sizeBytes": 1692192,
     "repairedSpikes": 42,
-    "remainingJumpsGt25": 3,
-    "maxStepDeg": 45.9,
+    "remainingJumpsGt25": 4,
+    "maxStepDeg": 46.55,
     "startPelvisY": 1.057,
     "minPelvisY": 0.099,
     "minToeY": -0.091,
     "minHandY": -0.045,
     "maxHeadY": 1.716,
-    "note": null
+    "note": "clavMax=24.9° handErr=6.58cm"
   },
   {
     "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01",
@@ -2786,13 +2786,13 @@
     "sizeBytes": 137252,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 13.35,
+    "maxStepDeg": 15.08,
     "startPelvisY": 0.86,
     "minPelvisY": 0.729,
     "minToeY": -0.154,
     "minHandY": -0.073,
     "maxHeadY": 0.487,
-    "note": null
+    "note": "clavMax=25.0° handErr=8.25cm"
   },
   {
     "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02",
@@ -2807,12 +2807,12 @@
     "sizeBytes": 187288,
     "repairedSpikes": 0,
     "remainingJumpsGt25": 0,
-    "maxStepDeg": 7.72,
+    "maxStepDeg": 12.78,
     "startPelvisY": 0.755,
     "minPelvisY": 0.753,
     "minToeY": -0.161,
     "minHandY": -0.056,
     "maxHeadY": 1.666,
-    "note": null
+    "note": "clavMax=25.0° handErr=9.58cm"
   }
 ]

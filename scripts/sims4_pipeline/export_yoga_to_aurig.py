@@ -29,14 +29,17 @@ ROOT_DIR = SCRIPT_DIR.parents[1]
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from export_sims4_mixamo_clips import qdot, qmul, qnorm, qrot, qslerp, vadd, vsub
+from export_sims4_mixamo_clips import q_from_unit_vectors, qdot, qinv, qmul, qnorm, qrot, qslerp, vadd, vsub
 from export_to_aurig import (
+    PROCEDURAL_TWIST_SPECS,
     Q_IDENTITY,
     ROOT_CANCEL_ZUP,
     SMPL_BODY_NAMES,
     SMPL_HAND_FINGERS,
     SMPL_PARENTS,
     AuRigTemplate,
+    extract_signed_twist_angle,
+    q_from_axis_angle,
     retarget_deltas_to_aurig,
     rodrigues_to_quat_xyzw,
     write_aurig_glb,
@@ -111,6 +114,219 @@ def eval_aurig_fk_frames(
                 wr[i] = qnorm(qmul(wr[p], lr))
         frames_wp.append(wp)
     return frames_wp
+
+
+# Smooth C-infinity anatomical clavicle soft-limit (degrees) for MOYO SMPL-H.
+# Prevents MoSh++ fitting artifacts (60-95 deg clavicle collapse) while keeping
+# small natural tilts near 1:1 and solving 2-bone arm IK to preserve wrist targets.
+CLAVICLE_SOFT_MAX_DEG = 25.0
+
+
+def _vlen(v: Tuple[float, float, float]) -> float:
+    return math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+
+
+def _vnorm(v: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    ln = _vlen(v)
+    if ln < 1e-8:
+        return (0.0, 0.0, 0.0)
+    return (v[0] / ln, v[1] / ln, v[2] / ln)
+
+
+def _vdot(a: Tuple[float, float, float], b: Tuple[float, float, float]) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _vcross(a: Tuple[float, float, float], b: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def _vscale(v: Tuple[float, float, float], s: float) -> Tuple[float, float, float]:
+    return (v[0] * s, v[1] * s, v[2] * s)
+
+
+def _soft_limit_quat_angle(
+    q_delta: Tuple[float, float, float, float],
+    max_rad: float,
+) -> Tuple[float, float, float, float]:
+    """Compress a rotation delta angle smoothly with C-infinity tanh soft-limit."""
+    x, y, z, w = q_delta
+    if w < 0.0:
+        x, y, z, w = -x, -y, -z, -w
+    v_norm = math.sqrt(x * x + y * y + z * z)
+    if v_norm < 1e-8:
+        return Q_IDENTITY
+    ang = 2.0 * math.atan2(v_norm, w)
+    ang_new = max_rad * math.tanh(ang / max_rad)
+    s = math.sin(ang_new * 0.5) / v_norm
+    return qnorm((x * s, y * s, z * s, math.cos(ang_new * 0.5)))
+
+
+def apply_anatomical_clavicle_arm_ik(
+    tpl: AuRigTemplate,
+    n_frames: int,
+    trans_tracks: Dict[int, List[Tuple[float, float, float]]],
+    rot_tracks: Dict[int, List[Tuple[float, float, float, float]]],
+    max_clav_deg: float = CLAVICLE_SOFT_MAX_DEG,
+) -> Dict[str, float]:
+    """
+    Replace extreme SMPL-H clavicle rotations with smooth anatomical clavicle
+    motion and solve analytical 2-bone arm IK (UpperArm + Forearm) to keep the
+    original world wrist position, elbow bend plane, and hand orientation.
+    """
+    max_rad = math.radians(max_clav_deg)
+    n_nodes = len(tpl.nodes)
+    side_specs = [
+        (
+            "L",
+            tpl.name_to_idx["b__Spine2__"],
+            tpl.name_to_idx["b__L_Clavicle__"],
+            tpl.name_to_idx["b__L_UpperArm__"],
+            tpl.name_to_idx["b__L_Forearm__"],
+            tpl.name_to_idx["b__L_Hand__"],
+        ),
+        (
+            "R",
+            tpl.name_to_idx["b__Spine2__"],
+            tpl.name_to_idx["b__R_Clavicle__"],
+            tpl.name_to_idx["b__R_UpperArm__"],
+            tpl.name_to_idx["b__R_Forearm__"],
+            tpl.name_to_idx["b__R_Hand__"],
+        ),
+    ]
+
+    twist_specs = [
+        (tpl.name_to_idx[tw], tpl.name_to_idx[drv], ratio, tw)
+        for tw, drv, ratio in PROCEDURAL_TWIST_SPECS
+        if tw in ("b__L_ShoulderTwist__", "b__R_ShoulderTwist__", "b__L_ForearmTwist__", "b__R_ForearmTwist__")
+    ]
+    prev_twist_ang: Dict[str, float] = {tw: 0.0 for _, _, _, tw in twist_specs}
+    prev_u_perp: Dict[str, Tuple[float, float, float]] = {}
+    max_hand_err = 0.0
+    max_clav_after = 0.0
+
+    for f in range(n_frames):
+        # Evaluate original FK for frame f
+        wp: List[Tuple[float, float, float]] = [(0.0, 0.0, 0.0)] * n_nodes
+        wr: List[Tuple[float, float, float, float]] = [Q_IDENTITY] * n_nodes
+        for i in range(n_nodes):
+            lp = trans_tracks[i][f] if i in trans_tracks else tpl.rest_lp[i]
+            lr = rot_tracks[i][f] if i in rot_tracks else tpl.rest_lr[i]
+            p = tpl.parent[i]
+            if p < 0:
+                wp[i], wr[i] = lp, lr
+            else:
+                wp[i] = vadd(wp[p], qrot(wr[p], lp))
+                wr[i] = qnorm(qmul(wr[p], lr))
+
+        for side, sp_idx, clav_idx, ua_idx, fa_idx, hand_idx in side_specs:
+            # Original world targets from MOYO mocap
+            p_sh_orig = wp[ua_idx]
+            p_el_orig = wp[fa_idx]
+            p_wr_orig = wp[hand_idx]
+            wr_ua_orig = wr[ua_idx]
+            wr_fa_orig = wr[fa_idx]
+            wr_hand_orig = wr[hand_idx]
+
+            L1 = _vlen(vsub(p_el_orig, p_sh_orig))
+            L2 = _vlen(vsub(p_wr_orig, p_el_orig))
+
+            # Smooth anatomical clavicle rotation
+            lr_clav_rest = tpl.rest_lr[clav_idx]
+            q_delta_orig = qnorm(qmul(qinv(lr_clav_rest), rot_tracks[clav_idx][f]))
+            q_delta_new = _soft_limit_quat_angle(q_delta_orig, max_rad)
+            ang_after = q_angle_deg(q_delta_new, Q_IDENTITY)
+            if ang_after > max_clav_after:
+                max_clav_after = ang_after
+            lr_clav_new = qnorm(qmul(lr_clav_rest, q_delta_new))
+            if f > 0 and qdot(rot_tracks[clav_idx][f - 1], lr_clav_new) < 0.0:
+                lr_clav_new = (-lr_clav_new[0], -lr_clav_new[1], -lr_clav_new[2], -lr_clav_new[3])
+            rot_tracks[clav_idx][f] = lr_clav_new
+
+            # New clavicle world transform & grounded shoulder socket
+            wr_clav_new = qnorm(qmul(wr[sp_idx], lr_clav_new))
+            p_clav_new = vadd(wp[sp_idx], qrot(wr[sp_idx], tpl.rest_lp[clav_idx]))
+            p_sh_new = vadd(p_clav_new, qrot(wr_clav_new, tpl.rest_lp[ua_idx]))
+
+            # 2-bone analytical IK from p_sh_new -> p_wr_orig
+            v_sw = vsub(p_wr_orig, p_sh_new)
+            d_raw = _vlen(v_sw)
+            if d_raw < 1e-6:
+                continue
+            u_sw = _vscale(v_sw, 1.0 / d_raw)
+            d_min = abs(L1 - L2) + 1e-4
+            d_max = (L1 + L2) - 1e-4
+            d_eff = max(d_min, min(d_max, d_raw))
+
+            cos_a = (L1 * L1 + d_eff * d_eff - L2 * L2) / (2.0 * L1 * d_eff)
+            cos_a = max(-1.0, min(1.0, cos_a))
+            sin_a = math.sqrt(max(0.0, 1.0 - cos_a * cos_a))
+
+            # Bend-plane axis from original mocap elbow
+            v_se = vsub(p_el_orig, p_sh_new)
+            v_pole = vsub(v_se, _vscale(u_sw, _vdot(v_se, u_sw)))
+            if _vlen(v_pole) > 1e-5:
+                u_perp = _vnorm(v_pole)
+            elif side in prev_u_perp:
+                vp2 = vsub(prev_u_perp[side], _vscale(u_sw, _vdot(prev_u_perp[side], u_sw)))
+                u_perp = _vnorm(vp2) if _vlen(vp2) > 1e-5 else _vnorm(_vcross(u_sw, (0.0, 1.0, 0.0)))
+            else:
+                fb = _vcross(u_sw, (0.0, 1.0, 0.0))
+                if _vlen(fb) < 1e-5:
+                    fb = _vcross(u_sw, (0.0, 0.0, 1.0))
+                u_perp = _vnorm(fb)
+            if side in prev_u_perp and _vdot(prev_u_perp[side], u_perp) < 0.0 and _vlen(v_pole) <= 1e-5:
+                u_perp = _vscale(u_perp, -1.0)
+            prev_u_perp[side] = u_perp
+
+            p_el_new = vadd(
+                p_sh_new,
+                vadd(_vscale(u_sw, L1 * cos_a), _vscale(u_perp, L1 * sin_a)),
+            )
+            p_wr_eff = vadd(p_sh_new, _vscale(u_sw, d_eff))
+            hand_err = _vlen(vsub(p_wr_eff, p_wr_orig))
+            if hand_err > max_hand_err:
+                max_hand_err = hand_err
+
+            # Swing-minimal orientations preserving original roll/twist & hand orientation
+            u_ua_orig = _vnorm(vsub(p_el_orig, p_sh_orig))
+            u_ua_new = _vnorm(vsub(p_el_new, p_sh_new))
+            wr_ua_new = qnorm(qmul(q_from_unit_vectors(u_ua_orig, u_ua_new), wr_ua_orig))
+            lr_ua_new = qnorm(qmul(qinv(wr_clav_new), wr_ua_new))
+
+            u_fa_orig = _vnorm(vsub(p_wr_orig, p_el_orig))
+            u_fa_new = _vnorm(vsub(p_wr_eff, p_el_new))
+            wr_fa_new = qnorm(qmul(q_from_unit_vectors(u_fa_orig, u_fa_new), wr_fa_orig))
+            lr_fa_new = qnorm(qmul(qinv(wr_ua_new), wr_fa_new))
+
+            lr_hand_new = qnorm(qmul(qinv(wr_fa_new), wr_hand_orig))
+
+            for idx, q_new in ((ua_idx, lr_ua_new), (fa_idx, lr_fa_new), (hand_idx, lr_hand_new)):
+                if f > 0 and qdot(rot_tracks[idx][f - 1], q_new) < 0.0:
+                    q_new = (-q_new[0], -q_new[1], -q_new[2], -q_new[3])
+                rot_tracks[idx][f] = q_new
+
+        # Recompute arm procedural twist bones to match IK-adjusted UpperArm/Hand
+        for t_idx, d_idx, ratio, tw_name in twist_specs:
+            q_driver = rot_tracks[d_idx][f]
+            q_delta = qnorm(qmul(qinv(tpl.rest_lr[d_idx]), q_driver))
+            signed = extract_signed_twist_angle(q_delta, (1.0, 0.0, 0.0))
+            prev_ang = prev_twist_ang[tw_name]
+            unwrapped = signed + 2.0 * math.pi * round((prev_ang - signed) / (2.0 * math.pi))
+            prev_twist_ang[tw_name] = unwrapped
+            q_tw = qnorm(qmul(tpl.rest_lr[t_idx], q_from_axis_angle((1.0, 0.0, 0.0), unwrapped * ratio)))
+            if f > 0 and qdot(rot_tracks[t_idx][f - 1], q_tw) < 0.0:
+                q_tw = (-q_tw[0], -q_tw[1], -q_tw[2], -q_tw[3])
+            rot_tracks[t_idx][f] = q_tw
+
+    return {
+        "maxClavDegAfter": round(max_clav_after, 2),
+        "maxHandErrCm": round(max_hand_err * 100.0, 2),
+    }
 
 
 def stabilize_bharadvaja_toe_support(
@@ -239,10 +455,11 @@ def export_yoga_entry(entry: Dict, tpl: AuRigTemplate) -> Dict:
 
     trans_tracks, rot_tracks = retarget_deltas_to_aurig(tpl, times, hips_positions, deltas_per_frame)
 
-    extra_note = None
+    ik_stats = apply_anatomical_clavicle_arm_ik(tpl, len(times), trans_tracks, rot_tracks)
+    extra_note = f"clavMax={ik_stats['maxClavDegAfter']:.1f}° handErr={ik_stats['maxHandErrCm']:.2f}cm"
     if entry["stem"] == "anim_yoga_bharadvajas_twist_pose_or_bharadvajasana_i_a":
         drift = stabilize_bharadvaja_toe_support(tpl, times, trans_tracks, rot_tracks)
-        extra_note = f"bharadvaja_rtoe_drift={drift*100:.3f}cm"
+        extra_note = f"{extra_note} bharadvaja_rtoe_drift={drift*100:.3f}cm"
 
     # Measure remaining rotation jumps > 25 deg on body auRig joints
     body_aurig_indices = [
