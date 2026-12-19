@@ -416,6 +416,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     key: string;
     meta: Sims4ObjectMeta;
   } | null>(null);
+  const [seatObjectMeta, setSeatObjectMeta] = useState<Sims4ObjectMeta | null>(null);
 
   const initialUrlClip = useMemo(() => parseClipParam(window.location.search), []);
   const initialUrlFilters = useMemo(() => parseCatalogFilterParams(window.location.search), []);
@@ -723,6 +724,38 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners);
   }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetaState, activeObjectCategory]);
 
+  const showSecondarySeat = Boolean(
+    showObjects &&
+    !cuddle.active &&
+    !importedScene &&
+    activeObjectCategory &&
+    activeObjectCategory !== 'sit' &&
+    objectsIndex?.categories['sit'] &&
+    clipPlacementState?.leadClip === simsAnim &&
+    clipPlacementState.lead.referenceName === 'sitTemplate' &&
+    clipPlacementState.lead.rootIk?.namespace === 'sitTemplate' &&
+    clipPlacementState.lead.handIks.some(
+      (h) => h.namespace.toLowerCase() === activeObjectCategory.toLowerCase()
+    )
+  );
+  const secondarySeatPlacement = useMemo(() => {
+    if (!showSecondarySeat || !clipPlacementState || !solvedPlacement) return null;
+    if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return null;
+    const seatSolved = computeSims4ObjectPlacement(
+      clipPlacementState.lead,
+      seatObjectMeta,
+      'sit',
+      clipPlacementState.partners
+    );
+    return {
+      objectPosition: [
+        seatSolved.objectPosition[0] + (solvedPlacement.leadPosition[0] - seatSolved.leadPosition[0]),
+        seatSolved.objectPosition[1] + (solvedPlacement.leadPosition[1] - seatSolved.leadPosition[1]),
+        seatSolved.objectPosition[2] + (solvedPlacement.leadPosition[2] - seatSolved.leadPosition[2]),
+      ] as [number, number, number],
+      objectQuaternion: seatSolved.objectQuaternion,
+    };
+  }, [showSecondarySeat, clipPlacementState, solvedPlacement, simsAnim, partnerSimsAnim, seatObjectMeta]);
   const solvedDuoPartner = solvedPlacement?.partners[0];
   const hasSolvedDuoOffset = Boolean(
     solvedPlacement &&
@@ -1330,6 +1363,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 previewPlayback={projectPlayback}
                 worldPosition={solvedPlacement?.objectPosition}
                 worldQuaternion={solvedPlacement?.objectQuaternion}
+                wireframe={wireframe}
+              />
+            )}
+            {showSecondarySeat && (
+              <Sims4ObjectProp
+                objectKey="sit"
+                simClipName={simsAnim}
+                previewPlayback={projectPlayback}
+                worldPosition={secondarySeatPlacement?.objectPosition}
+                worldQuaternion={secondarySeatPlacement?.objectQuaternion}
                 wireframe={wireframe}
               />
             )}
@@ -2009,6 +2052,19 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       }}
                     />
                   )}
+                  {showSecondarySeat && (
+                    <Sims4ObjectProp
+                      objectKey="sit"
+                      simClipName={simsAnim}
+                      previewPlayback={projectPlayback}
+                      worldPosition={secondarySeatPlacement?.objectPosition}
+                      worldQuaternion={secondarySeatPlacement?.objectQuaternion}
+                      wireframe={wireframe}
+                      onLoaded={(group) => {
+                        setSeatObjectMeta((group.userData ?? {}) as Sims4ObjectMeta);
+                      }}
+                    />
+                  )}
                   {activeFightCloudStyle && (
                     <Sims4FightCloud
                       style={activeFightCloudStyle}
@@ -2141,6 +2197,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               {activeObjectEntry && (
                 <span className="badge text-bg-primary font-monospace text-wrap" title="Objet Sims 4 chargé uniquement ici">
                   Objet : {activeObjectEntry.name}
+                </span>
+              )}
+              {showSecondarySeat && objectsIndex?.categories['sit'] && (
+                <span className="badge text-bg-primary font-monospace text-wrap" title="Siège référencé par sitTemplate">
+                  Siège : {objectsIndex.categories['sit'].name}
                 </span>
               )}
               {simsPartners.length > 0 && (
