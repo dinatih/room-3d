@@ -28,7 +28,6 @@ import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
 import { Sims4DuoPicker } from './Sims4DuoPicker';
-import { makeSims4BedSurface, Sims4BedSupport, type Sims4BedSurface } from './Sims4BedSupport';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
@@ -341,14 +340,13 @@ function Sims4Timeline({
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, aurig = false, fitBed = false, contacts, sceneId, children,
+  cuddleActive, cuddle, wireframe, showBed, aurig = false, contacts, sceneId, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
   wireframe: boolean;
   showBed: boolean;
   aurig?: boolean | 'y';
-  fitBed?: boolean;
   contacts?: Sims4SceneContact[];
   sceneId?: string;
   children: (register?: RegisterRigs) => ReactNode;
@@ -360,7 +358,7 @@ function ComparisonActors({
   }
   if (!cuddle) return null;
   return (
-    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} aurig={aurig} fitBed={fitBed}>
+    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} aurig={aurig}>
       {children}
     </Sims4CuddleCard>
   );
@@ -436,7 +434,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     () => new URLSearchParams(window.location.search).get('skeleton') === '1'
   );
   const [selectedBone, setSelectedBone] = useState<string | null>(null);
-  const [bedSurface, setBedSurface] = useState<Sims4BedSurface | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const [linkCopyStatus, setLinkCopyStatus] = useState<{ clip: string; success: boolean } | null>(null);
   const catalogState = useSims4Catalog(true);
@@ -665,7 +662,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return computeSims4ObjectPlacement(clipPlacementState.lead, objMeta, activeObjectCategory, clipPlacementState.partners);
   }, [usesWorldPlacement, clipPlacementState, simsAnim, partnerSimsAnim, objectMetaState, activeObjectCategory]);
 
-  const contactSurface = isBedDuo && !cuddle.active ? bedSurface : null;
   const bedPlacement = { centerX: 0, leadX: 0, z: 0 };
   if (isBedDuo && !cuddle.active && leadPoseSample) {
     const poses = partnerSimsAnim && partnerPoseSample ? [leadPoseSample, partnerPoseSample] : [leadPoseSample];
@@ -1210,7 +1206,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       >
         <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
           {register => <>
-            <Sims4BedSupport surface={contactSurface}>
               <Sims4ReferenceCharacter
                 name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
                 glbPath={activeGlbPath}
@@ -1243,7 +1238,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 breastIntensity={variant.breastIntensity}
                 previewPlayback={projectPlayback}
               />
-            </Sims4BedSupport>
             {simsPartners.map((actor, index) => {
               const partnerPool = SIMS_PRESET_ORDER.filter(id => id !== selection && id !== partnerChoice);
               const preset = index >= 1 ? SIMS_PRESETS[partnerPool[(index - 1) % partnerPool.length]] : undefined;
@@ -1251,8 +1245,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 ? (!nudeMode && 'dressedGlbPath' in preset ? preset.dressedGlbPath : preset.glbPath)
                 : resolvedFirstPartner.glbPath;
               return (
-                <Sims4BedSupport key={actor.id} surface={contactSurface}>
                   <Sims4ReferenceCharacter
+                    key={actor.id}
                     name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                     glbPath={actorGlbPath}
                     scale={preset ? presetScaleFor(preset) : resolvedFirstPartner.scale}
@@ -1272,7 +1266,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     breastIntensity={preset ? (preset.breastPhysics ? 1 : 0) : resolvedFirstPartner.breastIntensity}
                     previewPlayback={projectPlayback}
                   />
-                </Sims4BedSupport>
               );
             })}
             {!cuddle.active && visibleObjectKey && (
@@ -1873,9 +1866,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors aurig fitBed cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
+              <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
                 {register => <>
-                  <Sims4BedSupport surface={contactSurface}>
                     <Sims4ReferenceCharacter
                       name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
                       glbPath={SIMS4_GLB_PATH}
@@ -1906,10 +1898,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       onPoseSample={setLeadPoseSample}
                       onError={setLoadError}
                     />
-                  </Sims4BedSupport>
                   {simsPartners.map((actor, index) => (
-                    <Sims4BedSupport key={actor.id} surface={contactSurface}>
                       <Sims4ReferenceCharacter
+                        key={actor.id}
                         name={followDuo && index === 0 ? SIMS4_CAMERA_ACTORS[1] : undefined}
                         glbPath={SIMS4_GLB_PATH}
                         redMannequin
@@ -1930,7 +1921,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         onPoseSample={index === 0 ? setPartnerPoseSample : undefined}
                         onError={setLoadError}
                       />
-                    </Sims4BedSupport>
                   ))}
                   {!cuddle.active && visibleObjectKey && (
                     <Sims4ObjectProp
@@ -1946,7 +1936,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       onStatus={setObjectStatus}
                       onLoaded={(group) => {
                         setObjectMetaState({ key: visibleObjectKey, meta: (group.userData ?? {}) as Sims4ObjectMeta });
-                        if (visibleObjectKey === 'bed') setBedSurface(makeSims4BedSurface(group));
                       }}
                     />
                   )}
