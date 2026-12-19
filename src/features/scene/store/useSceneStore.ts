@@ -54,6 +54,7 @@ import {
   ALL_LARA_COUNT,
   getDefaultSceneCharacterIds,
   CHARACTERS,
+  SIMS4_STANDARD,
   DEFAULT_LARA_COUNT,
   parseUrlActiveCharacter,
   updateUrlActiveCharacter,
@@ -374,7 +375,7 @@ export function resolveStoreKey(key: string): { type: 'furniture' | 'layer' | 'e
 }
 
 const initialActiveChar = parseUrlActiveCharacter();
-const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : 'native';
+const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : SIMS4_STANDARD.id;
 
 const initialCharacterIds = getDefaultSceneCharacterIds(initialLayers.laraCount, initialActiveCharacterId);
 const initialActiveMainIds = initialCharacterIds.filter(id => !isExtraCharacter(id));
@@ -549,7 +550,7 @@ export const useSceneStore = create<SceneStore>((set) => ({
     cameraState.invalidate?.();
   },
   setLaraCount: (count) => {
-    const activeCharacterId = count === 1 ? 'native' : useSceneStore.getState().activeCharacterId;
+    const activeCharacterId = count === 1 ? SIMS4_STANDARD.id : useSceneStore.getState().activeCharacterId;
     const ids = getDefaultSceneCharacterIds(count, activeCharacterId);
     const activeMainIds = ids.filter(id => !isExtraCharacter(id));
     const activeExtraIds = ids.filter(isExtraCharacter);

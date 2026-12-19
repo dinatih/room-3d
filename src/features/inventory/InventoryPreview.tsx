@@ -398,7 +398,7 @@ function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimation
   }
   if (initialDuoAnim) {
     next.duoAnimDef = initialDuoAnim;
-    next.duoPartnerId = initialDuoPartner || (itemId === 'native' ? 'rosanna' : 'native');
+    next.duoPartnerId = initialDuoPartner || (itemId === 'simsa' ? 'rosanna-sim' : 'simsa');
   }
   return next;
 }
@@ -624,7 +624,7 @@ export function InventoryPreview({
       setActionStates(s => ({
         ...s,
         duoAnimDef: initialDuoAnim,
-        duoPartnerId: initialDuoPartner || s.duoPartnerId || (item?.id === 'native' ? 'rosanna' : 'native'),
+        duoPartnerId: initialDuoPartner || s.duoPartnerId || (item?.id === 'simsa' ? 'rosanna-sim' : 'simsa'),
         characterAnim: undefined,
         isPaused: false
       }));
