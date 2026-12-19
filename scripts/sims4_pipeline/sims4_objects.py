@@ -56,7 +56,7 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "couch": ("sitsofa", "sofa"),
     "loveseat": ("sitloveseat", "sitsofa"),
     "toilet": ("toilet",),
-    "sink": ("sinkcounter", "sinkpedestal", "sink"),
+    "sink": ("sinkped", "sinkpedestal", "sinkcounter", "sink"),
     "computer": ("computerdesktop", "computerlaptop", "computer"),
     "laptop": ("computerlaptop", "computer"),
     "tv": ("television", "tv"),
