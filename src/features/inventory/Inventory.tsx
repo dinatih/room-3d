@@ -21,6 +21,7 @@ import { APP_ANIMATIONS_CATALOG, findAppAnimation } from './appAnimationsCatalog
 import { DevAnnotationPanel } from './DevAnnotationPanel';
 import { useItemAnnotations, ANNOTATION_STATUSES } from './useItemAnnotations';
 import { InventoryLinkButton } from './InventoryLinkButton';
+import { CharacterRoutinesSection } from './CharacterRoutinesSection';
 import { parseUrlInventory, updateUrlInventory } from './inventoryUrlParams';
 
 const isActionable = (id: string) => getObjectActionIds(id).length > 0 || getInventorySmartObjects(id).some(object => object.slots.length > 0);
@@ -415,6 +416,8 @@ function ItemDetailContent({ item, wigColor, wigBustVariant, onSelectItemId }: {
             </div>
           </>
         )}
+
+        {!isStorage && <CharacterRoutinesSection actorId={item.id} />}
 
         <hr className="my-3 opacity-25" />
         <div className="text-uppercase text-muted fw-bold small mb-1" style={{ fontSize: '0.7rem' }}>Notes</div>
