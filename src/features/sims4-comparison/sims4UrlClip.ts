@@ -3,6 +3,7 @@ import {
   type Sims4CatalogClip,
   type Sims4ClipMeta,
 } from './sims4Types';
+import { isSims4TagId, type Sims4TagId } from './sims4Tags';
 
 export type ResolvedClipParam =
   | { kind: 'catalog'; clip: Sims4CatalogClip }
@@ -14,20 +15,31 @@ export function parseClipParam(search: string): string | null {
   return raw ? raw : null;
 }
 
-/** Extract catalog filter params (`source` and `category`) from URL search params. */
-export function parseCatalogFilterParams(search: string): { source: string; category: string } {
+/** Extract catalog filter params (`source`, `category`, and `tags`) from URL search params. */
+export function parseCatalogFilterParams(search: string): {
+  source: string;
+  category: string;
+  tags: Sims4TagId[];
+} {
   const params = new URLSearchParams(search);
+  const rawTags = params.get('tags')?.split(',') ?? [];
+  const tags: Sims4TagId[] = [];
+  for (const raw of rawTags) {
+    const id = raw.trim();
+    if (isSims4TagId(id) && !tags.includes(id)) tags.push(id);
+  }
   return {
     source: params.get('source')?.trim() || 'all',
     category: params.get('category')?.trim() || 'all',
+    tags,
   };
 }
 
-/** Build a relative URL with `clip`, `source`, and `category` query params updated while keeping all other params. */
+/** Build a relative URL with `clip`, `source`, `category`, and `tags` query params updated while keeping all other params. */
 export function buildClipUrl(
   href: string,
   clipKey: string | null,
-  filters?: { source?: string; category?: string }
+  filters?: { source?: string; category?: string; tags?: readonly Sims4TagId[] }
 ): string {
   const url = new URL(href);
   if (clipKey && clipKey.trim()) {
@@ -45,6 +57,13 @@ export function buildClipUrl(
       url.searchParams.set('category', filters.category);
     } else {
       url.searchParams.delete('category');
+    }
+    if (filters.tags) {
+      if (filters.tags.length > 0) {
+        url.searchParams.set('tags', filters.tags.join(','));
+      } else {
+        url.searchParams.delete('tags');
+      }
     }
   }
   return `${url.pathname}${url.search}${url.hash}`;

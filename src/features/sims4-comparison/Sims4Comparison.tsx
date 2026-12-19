@@ -68,6 +68,7 @@ import {
   type Sims4ReferenceMeta,
 } from './sims4Types';
 import { buildClipUrl, parseCatalogFilterParams, parseClipParam, resolveClipParam } from './sims4UrlClip';
+import { SIMS4_TAG_META, getSims4ClipTags, type Sims4TagId } from './sims4Tags';
 import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../scene/character/modelClothing';
 import './sims4Comparison.css';
 
@@ -407,6 +408,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const initialUrlFilters = useMemo(() => parseCatalogFilterParams(window.location.search), []);
   const [catalogSource, setCatalogSource] = useState<string>(initialUrlFilters.source);
   const [catalogCategory, setCatalogCategory] = useState<string>(initialUrlFilters.category);
+  const [catalogTags, setCatalogTags] = useState<Sims4TagId[]>(initialUrlFilters.tags);
   const [pendingUrlClip, setPendingUrlClip] = useState<string | null>(initialUrlClip);
   const [missingUrlClip, setMissingUrlClip] = useState<string | null>(null);
   const didExplicitClipSelectRef = useRef<boolean>(Boolean(initialUrlClip));
@@ -602,7 +604,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   };
   const copyCurrentLink = async () => {
     const shareUrl = new URL(
-      buildClipUrl(window.location.href, activeClipKey, { source: catalogSource, category: catalogCategory }),
+      buildClipUrl(window.location.href, activeClipKey, {
+        source: catalogSource,
+        category: catalogCategory,
+        tags: catalogTags,
+      }),
       window.location.origin
     ).toString();
     try {
@@ -862,18 +868,23 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const clipForUrl = !pendingUrlClip && !missingUrlClip && didExplicitClipSelectRef.current
       ? activeClipKey
       : parseClipParam(window.location.search);
-    const nextUrl = buildClipUrl(window.location.href, clipForUrl, { source: catalogSource, category: catalogCategory });
+    const nextUrl = buildClipUrl(window.location.href, clipForUrl, {
+      source: catalogSource,
+      category: catalogCategory,
+      tags: catalogTags,
+    });
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory]);
+  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags]);
 
   useEffect(() => {
     const onPopState = () => {
       const filters = parseCatalogFilterParams(window.location.search);
       setCatalogSource(filters.source);
       setCatalogCategory(filters.category);
+      setCatalogTags(filters.tags);
       const next = parseClipParam(window.location.search);
       if (next) {
         didExplicitClipSelectRef.current = true;
@@ -1504,6 +1515,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   onSourceChange={setCatalogSource}
                   category={catalogCategory}
                   onCategoryChange={setCatalogCategory}
+                  tags={catalogTags}
+                  onTagsChange={setCatalogTags}
                   importedClips={importedClips}
                   listMaxHeight="32vh"
                   activeClipKey={activeClipKey}
@@ -1554,9 +1567,22 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   <div className="d-flex flex-wrap gap-1 align-items-center">
                     {catalogClip && (
                       <>
+                        {getSims4ClipTags(catalogClip).map((tagId) => {
+                          const meta = SIMS4_TAG_META[tagId];
+                          return (
+                            <span
+                              key={tagId}
+                              className={`badge ${meta.badgeClass}`}
+                              title={meta.description}
+                            >
+                              <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
+                              {meta.label}
+                            </span>
+                          );
+                        })}
                         <span className="badge text-bg-secondary">{catalogClip.source}</span>
                         <span className="badge text-bg-light text-dark border">{catalogClip.prefix}</span>
-                        <span className="badge text-bg-secondary">{catalogClip.category}</span>
+                        <span className="badge text-bg-light text-secondary border">{catalogClip.category}</span>
                         <span className="badge text-bg-dark font-monospace">
                           {catalogClip.duration.toFixed(2)} s · {catalogClip.ticks} ticks
                         </span>

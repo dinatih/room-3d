@@ -172,6 +172,7 @@ export interface Sims4CatalogClip {
   displayName?: string;
   sceneId?: string;
   actorClipNames?: string[];
+  locations?: string[];
   name: string;
   prefix: Sims4ActorPrefix;
   category: string;

@@ -8,6 +8,12 @@ import {
   type Sims4ActorPrefix,
   type Sims4CatalogClip,
 } from './sims4Types';
+import {
+  SIMS4_TAG_META,
+  SIMS4_TAG_ORDER,
+  buildSims4ClipTagMap,
+  type Sims4TagId,
+} from './sims4Tags';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
@@ -26,6 +32,8 @@ export interface Sims4CatalogPanelProps {
   onSourceChange?: (source: string) => void;
   category?: string;
   onCategoryChange?: (category: string) => void;
+  tags?: Sims4TagId[];
+  onTagsChange?: (tags: Sims4TagId[]) => void;
   importedClips?: Sims4CatalogClip[];
   listMaxHeight?: string;
 }
@@ -41,6 +49,8 @@ export function Sims4CatalogPanel({
   onSourceChange,
   category: controlledCategory,
   onCategoryChange,
+  tags: controlledTags,
+  onTagsChange,
   importedClips = NO_IMPORTED_CLIPS,
   listMaxHeight,
 }: Sims4CatalogPanelProps) {
@@ -68,6 +78,9 @@ export function Sims4CatalogPanel({
   const [localCategory, setLocalCategory] = useState<string>('all');
   const category = controlledCategory ?? localCategory;
   const setCategory = onCategoryChange ?? setLocalCategory;
+  const [localTags, setLocalTags] = useState<Sims4TagId[]>([]);
+  const selectedTags = controlledTags ?? localTags;
+  const setSelectedTags = onTagsChange ?? setLocalTags;
   const [search, setSearch] = useState<string>('');
   const [onlyWithObject, setOnlyWithObject] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -78,6 +91,16 @@ export function Sims4CatalogPanel({
   const listRef = useRef<HTMLDivElement>(null);
   const activeRowRef = useRef<HTMLDivElement>(null);
 
+  const clipTagsMap = useMemo(() => buildSims4ClipTagMap(clips), [clips]);
+
+  const toggleTag = (tag: Sims4TagId) => {
+    const next = selectedTags.includes(tag)
+      ? selectedTags.filter((item) => item !== tag)
+      : [...selectedTags, tag];
+    setSelectedTags(next);
+    setPage(0);
+  };
+
   const favoriteCount = useMemo(
     () => clips.reduce((count, clip) => count + (favorites.has(sims4CatalogClipKey(clip)) ? 1 : 0), 0),
     [clips, favorites]
@@ -86,6 +109,23 @@ export function Sims4CatalogPanel({
     () => clips.reduce((count, clip) => count + (toDelete.has(sims4CatalogClipKey(clip)) ? 1 : 0), 0),
     [clips, toDelete]
   );
+
+  const baseFiltered = useMemo(() => {
+    const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return clips.filter((c) => {
+      const clipKey = sims4CatalogClipKey(c);
+      if (prefix !== 'all' && c.prefix !== prefix) return false;
+      if (source !== 'all' && c.source !== source) return false;
+      if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
+      if (onlyFavorites && !favorites.has(clipKey)) return false;
+      if (onlyToDelete && !toDelete.has(clipKey)) return false;
+      if (tokens.length > 0) {
+        const hay = sims4CatalogSearchText(c);
+        if (!tokens.every((t) => hay.includes(t))) return false;
+      }
+      return true;
+    });
+  }, [clips, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, search]);
 
   const availableCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -96,32 +136,50 @@ export function Sims4CatalogPanel({
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
       if (onlyFavorites && !favorites.has(clipKey)) continue;
       if (onlyToDelete && !toDelete.has(clipKey)) continue;
+      if (selectedTags.length > 0) {
+        const tags = clipTagsMap.get(c) ?? [];
+        if (!selectedTags.every((t) => tags.includes(t))) continue;
+      }
       counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete]);
+  }, [clips, clipTagsMap, prefix, source, selectedTags, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete]);
 
   const filtered = useMemo(() => {
-    const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return clips.filter((c) => {
-      const clipKey = sims4CatalogClipKey(c);
-      if (prefix !== 'all' && c.prefix !== prefix) return false;
-      if (source !== 'all' && c.source !== source) return false;
+    return baseFiltered.filter((c) => {
       if (category !== 'all' && c.category !== category) return false;
       if (prefix === 'a2a' && category === 'bed' &&
           !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) return false;
-      if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
-      if (onlyFavorites && !favorites.has(clipKey)) return false;
-      if (onlyToDelete && !toDelete.has(clipKey)) return false;
-      if (tokens.length > 0) {
-        const hay = sims4CatalogSearchText(c);
-        if (!tokens.every((t) => hay.includes(t))) return false;
+      if (selectedTags.length > 0) {
+        const tags = clipTagsMap.get(c) ?? [];
+        if (!selectedTags.every((t) => tags.includes(t))) return false;
       }
       return true;
     });
-  }, [clips, clipNames, multiActorPairs, prefix, source, category, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, search]);
+  }, [baseFiltered, clipTagsMap, clipNames, multiActorPairs, prefix, category, selectedTags]);
+
+  const tagCounts = useMemo(() => {
+    const counts: Record<Sims4TagId, number> = {
+      seated: 0,
+      discussion: 0,
+      woohoo: 0,
+      lying: 0,
+      cleaning: 0,
+      object: 0,
+      dance: 0,
+    };
+    for (const c of baseFiltered) {
+      if (category !== 'all' && c.category !== category) continue;
+      if (prefix === 'a2a' && category === 'bed' &&
+          !resolveSims4PartnerClip(c.name, name => clipNames.has(name), multiActorPairs)) continue;
+      const tags = clipTagsMap.get(c) ?? [];
+      if (selectedTags.length > 0 && !selectedTags.every((t) => tags.includes(t))) continue;
+      for (const tag of tags) counts[tag]++;
+    }
+    return counts;
+  }, [baseFiltered, clipTagsMap, clipNames, multiActorPairs, prefix, category, selectedTags]);
 
   useEffect(() => {
     onFilteredClipsChange?.(filtered);
@@ -191,6 +249,46 @@ export function Sims4CatalogPanel({
         setCategory('all');
         setPage(0);
       }} />
+
+      <div className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label="Tags d’animations">
+        {SIMS4_TAG_ORDER.map((tagId) => {
+          const meta = SIMS4_TAG_META[tagId];
+          const isSelected = selectedTags.includes(tagId);
+          const count = tagCounts[tagId];
+          return (
+            <button
+              key={tagId}
+              type="button"
+              aria-pressed={isSelected}
+              title={meta.description}
+              disabled={!isSelected && count === 0}
+              className={`btn btn-sm py-0 px-2 d-inline-flex align-items-center gap-1 ${
+                isSelected ? meta.activeButtonClass : meta.inactiveButtonClass
+              }`}
+              onClick={() => toggleTag(tagId)}
+            >
+              <i className={`bi ${meta.icon}`} aria-hidden="true" />
+              <span>{meta.shortLabel}</span>
+              <span className={`badge rounded-pill ${isSelected ? 'text-bg-light text-dark' : 'bg-secondary-subtle text-dark'}`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+        {selectedTags.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-sm btn-link text-decoration-none py-0 px-1 small"
+            onClick={() => {
+              setSelectedTags([]);
+              setPage(0);
+            }}
+          >
+            Réinitialiser
+          </button>
+        )}
+      </div>
+
       <div className="row g-2 align-items-center">
         <div className={compact ? 'col-12 col-sm-6' : 'col-12 col-md-5'}>
           <input
@@ -385,6 +483,19 @@ export function Sims4CatalogPanel({
                     {clipLabel}
                   </span>
                   <span className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+                    {(clipTagsMap.get(clip) ?? []).map((tagId) => {
+                      const meta = SIMS4_TAG_META[tagId];
+                      return (
+                        <span
+                          key={tagId}
+                          className={`badge ${active ? 'text-bg-light text-dark' : meta.badgeClass}`}
+                          title={meta.description}
+                        >
+                          <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
+                          {meta.shortLabel}
+                        </span>
+                      );
+                    })}
                     {hasObj && (
                       <span
                         className={`badge ${active ? 'text-bg-success' : 'text-bg-info text-dark'}`}
@@ -393,7 +504,7 @@ export function Sims4CatalogPanel({
                         3D
                       </span>
                     )}
-                    <span className={`badge ${active ? 'text-bg-light text-dark' : 'text-bg-secondary'}`}>
+                    <span className={`badge ${active ? 'border border-light text-light' : 'text-bg-light text-secondary border'}`}>
                       {clip.category}
                     </span>
                     <span className={`badge font-monospace ${active ? 'text-bg-warning text-dark' : 'text-bg-dark'}`}>

@@ -49,6 +49,7 @@ export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string
     const mod = modSource(scene, category);
     const clip = (actor: SceneActor, prefix: Sims4CatalogClip['prefix']): Sims4CatalogClip => ({
       name: actor.asset, displayName: label, prefix, category, source: `Mods · ${mod}`,
+      locations: scene.locations,
       duration: actor.duration, ticks: actor.ticks,
     });
     const [lead, partner] = scene.actors;
