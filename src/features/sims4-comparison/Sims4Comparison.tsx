@@ -462,10 +462,34 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
   const importedClips = useMemo(() => combinedImportedLoops.map(loop => loop.x), [combinedImportedLoops]);
   const activeClipKey = catalogClip ? sims4CatalogClipKey(catalogClip) : simsAnim;
-  const isCurrentFavorite = favorites.has(activeClipKey);
-  const isCurrentToDelete = toDelete.has(activeClipKey);
   const selectedLoop = (duoPage ? allDuoLoops : combinedImportedLoops).find(loop => sims4CatalogClipKey(loop.x) === activeClipKey);
   const importedScene = selectedLoop?.scene;
+  const activePairKeys = useMemo(() => {
+    if (importedScene || cuddleVariant) return [activeClipKey];
+    const partner = resolveSims4PartnerClip(simsAnim, (name) => catalogState.clipNames.has(name), catalogState.multiActorPairs);
+    if (!partner || partner === simsAnim) return [activeClipKey];
+    const leadKey = /_(y|b|1)$/i.test(simsAnim) && /_(x|a|0)$/i.test(partner) ? partner : activeClipKey;
+    const otherKey = leadKey === activeClipKey ? partner : activeClipKey;
+    return [leadKey, otherKey];
+  }, [importedScene, cuddleVariant, activeClipKey, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
+  const isCurrentFavorite = activePairKeys.some((k) => favorites.has(k));
+  const isCurrentToDelete = activePairKeys.some((k) => toDelete.has(k));
+  const toggleCurrentFavorite = useCallback(() => {
+    const activeKeys = activePairKeys.filter((k) => favorites.has(k));
+    if (activeKeys.length > 0) {
+      for (const k of activeKeys) toggleFavorite(k);
+    } else {
+      toggleFavorite(activePairKeys[0]);
+    }
+  }, [activePairKeys, favorites, toggleFavorite]);
+  const toggleCurrentToDelete = useCallback(() => {
+    const activeKeys = activePairKeys.filter((k) => toDelete.has(k));
+    if (activeKeys.length > 0) {
+      for (const k of activeKeys) toggleToDelete(k);
+    } else {
+      toggleToDelete(activePairKeys[0]);
+    }
+  }, [activePairKeys, toDelete, toggleToDelete]);
   const [showRuler, setShowRuler] = useState(false);
   const [uniformDefaultHeight, setUniformDefaultHeight] = useState(true);
   const [fpv, setFpv] = useState(false);
@@ -1119,12 +1143,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       }
       if (k === 'f') {
         event.preventDefault();
-        toggleFavorite(activeClipKey);
+        toggleCurrentFavorite();
         return;
       }
       if (event.key === 'Delete') {
         event.preventDefault();
-        toggleToDelete(activeClipKey);
+        toggleCurrentToDelete();
         return;
       }
       if (k === 'r') {
@@ -1178,7 +1202,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleFavorite, toggleToDelete, activeClipKey, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
+  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleCurrentFavorite, toggleCurrentToDelete, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
   const renderRealVariant = (
     selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'mannequin' | CharacterConfig
@@ -1573,19 +1597,19 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           <section className="card">
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               <div>
-                <label className="form-label small mb-1 fw-semibold" htmlFor="sims4-current-clip">{duoPage ? 'Boucle en cours' : 'Animation en cours'}</label>
+                <label className="form-label small mb-1 fw-semibold" htmlFor="sims4-current-clip">{duoPage ? 'Boucle en cours' : 'Clip en cours'}</label>
                 <div className="input-group input-group-sm">
                   <input id="sims4-current-clip" className="form-control font-monospace" readOnly
                     value={currentClipName} onFocus={event => event.currentTarget.select()} />
                   <Sims4FavoriteButton
                     active={isCurrentFavorite}
                     shortcut="F"
-                    onToggle={() => toggleFavorite(activeClipKey)}
+                    onToggle={toggleCurrentFavorite}
                   />
                   <Sims4ToDeleteButton
                     active={isCurrentToDelete}
                     shortcut="Suppr"
-                    onToggle={() => toggleToDelete(activeClipKey)}
+                    onToggle={toggleCurrentToDelete}
                   />
                   <button type="button" className="btn btn-outline-secondary" onClick={copyCurrentClip}>
                     {copyStatus?.clip === currentClipName && copyStatus.success ? 'Copié' : 'Copier'}
@@ -2088,7 +2112,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 className={`btn btn-sm ${isCurrentFavorite ? 'btn-warning text-dark fw-semibold' : 'btn-outline-secondary'}`}
                 aria-pressed={isCurrentFavorite}
                 title={isCurrentFavorite ? 'Retirer des favoris (F)' : 'Ajouter aux favoris (F)'}
-                onClick={() => toggleFavorite(activeClipKey)}
+                onClick={toggleCurrentFavorite}
               >
                 <i className={`bi ${isCurrentFavorite ? 'bi-star-fill' : 'bi-star text-warning'} me-1`} aria-hidden="true" />
                 Favori <kbd className="small">F</kbd>
@@ -2098,7 +2122,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 className={`btn btn-sm ${isCurrentToDelete ? 'btn-danger fw-semibold' : 'btn-outline-secondary'}`}
                 aria-pressed={isCurrentToDelete}
                 title={isCurrentToDelete ? 'Retirer de « To delete » (Suppr)' : 'Marquer « To delete » (Suppr)'}
-                onClick={() => toggleToDelete(activeClipKey)}
+                onClick={toggleCurrentToDelete}
               >
                 <i className={`bi ${isCurrentToDelete ? 'bi-trash-fill' : 'bi-trash text-danger'} me-1`} aria-hidden="true" />
                 To delete <kbd className="small">Suppr</kbd>

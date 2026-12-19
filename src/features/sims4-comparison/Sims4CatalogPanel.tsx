@@ -1,5 +1,5 @@
 import { Sims4SourceFilter } from './Sims4SourceFilter';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   SIMS4_PREFIX_LABELS,
   resolveSims4PartnerClip,
@@ -148,41 +148,63 @@ export function Sims4CatalogPanel({
     setPage(0);
   };
 
+  const isClipMarked = useCallback(
+    (clip: Sims4CatalogClip, set: ReadonlySet<string>) => {
+      const key = sims4CatalogClipKey(clip);
+      const partner = partnerByLead.get(clip.name);
+      return set.has(key) || (partner ? set.has(partner) : false);
+    },
+    [partnerByLead]
+  );
+
+  const toggleClipMark = useCallback(
+    (clip: Sims4CatalogClip, set: ReadonlySet<string>, toggle: (k: string) => void) => {
+      const key = sims4CatalogClipKey(clip);
+      const partner = partnerByLead.get(clip.name);
+      const keys = partner ? [key, partner] : [key];
+      const activeKeys = keys.filter((k) => set.has(k));
+      if (activeKeys.length > 0) {
+        for (const k of activeKeys) toggle(k);
+      } else {
+        toggle(key);
+      }
+    },
+    [partnerByLead]
+  );
+
   const favoriteCount = useMemo(
-    () => clips.reduce((count, clip) => count + (favorites.has(sims4CatalogClipKey(clip)) ? 1 : 0), 0),
-    [clips, favorites]
+    () => clips.reduce((count, clip) => count + (isClipMarked(clip, favorites) ? 1 : 0), 0),
+    [clips, favorites, isClipMarked]
   );
   const toDeleteCount = useMemo(
-    () => clips.reduce((count, clip) => count + (toDelete.has(sims4CatalogClipKey(clip)) ? 1 : 0), 0),
-    [clips, toDelete]
+    () => clips.reduce((count, clip) => count + (isClipMarked(clip, toDelete) ? 1 : 0), 0),
+    [clips, toDelete, isClipMarked]
   );
 
   const baseFiltered = useMemo(() => {
     const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return clips.filter((c) => {
-      const clipKey = sims4CatalogClipKey(c);
       if (prefix !== 'all' && c.prefix !== prefix) return false;
       if (source !== 'all' && c.source !== source) return false;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) return false;
-      if (onlyFavorites && !favorites.has(clipKey)) return false;
-      if (onlyToDelete && !toDelete.has(clipKey)) return false;
+      if (onlyFavorites && !isClipMarked(c, favorites)) return false;
+      if (onlyToDelete && !isClipMarked(c, toDelete)) return false;
       if (tokens.length > 0) {
         const hay = sims4CatalogSearchText(c);
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       return true;
     });
-  }, [clips, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, search]);
+  }, [clips, prefix, source, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked, search]);
 
   const availableCategories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of clips) {
-      const clipKey = sims4CatalogClipKey(c);
       if (prefix !== 'all' && c.prefix !== prefix) continue;
       if (source !== 'all' && c.source !== source) continue;
       if (onlyWithObject && hasObjectForClip && !hasObjectForClip(c)) continue;
-      if (onlyFavorites && !favorites.has(clipKey)) continue;
-      if (onlyToDelete && !toDelete.has(clipKey)) continue;
+      if (onlyFavorites && !isClipMarked(c, favorites)) continue;
+      if (onlyToDelete && !isClipMarked(c, toDelete)) continue;
       if (selectedTags.length > 0) {
         const tags = clipTagsMap.get(c) ?? [];
         if (!selectedTags.every((t) => tags.includes(t))) continue;
@@ -192,7 +214,7 @@ export function Sims4CatalogPanel({
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => ({ name, count }));
-  }, [clips, clipTagsMap, prefix, source, selectedTags, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete]);
+  }, [clips, clipTagsMap, prefix, source, selectedTags, onlyWithObject, hasObjectForClip, onlyFavorites, favorites, onlyToDelete, toDelete, isClipMarked]);
 
   const filtered = useMemo(() => {
     return baseFiltered.filter((c) => {
@@ -463,8 +485,8 @@ export function Sims4CatalogPanel({
             const key = sims4CatalogClipKey(clip);
             const active = activeClipKey === key || partnerByLead.get(clip.name) === activeClipKey;
             const hasObj = hasObjectForClip ? hasObjectForClip(clip) : false;
-            const isFavorite = favorites.has(key);
-            const isToDelete = toDelete.has(key);
+            const isFavorite = isClipMarked(clip, favorites);
+            const isToDelete = isClipMarked(clip, toDelete);
             const clipLabel = clip.displayName ?? clip.name;
             return (
               <div
@@ -481,7 +503,7 @@ export function Sims4CatalogPanel({
                   className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
                     isFavorite ? 'text-warning' : active ? 'text-white-50' : 'text-secondary'
                   }`}
-                  onToggle={() => toggleFavorite(key)}
+                  onToggle={() => toggleClipMark(clip, favorites, toggleFavorite)}
                 />
                 <Sims4ToDeleteButton
                   active={isToDelete}
@@ -489,7 +511,7 @@ export function Sims4CatalogPanel({
                   className={`btn btn-sm border-0 rounded-0 px-2 flex-shrink-0 ${
                     isToDelete ? (active ? 'bg-danger text-white' : 'text-danger') : active ? 'text-white-50' : 'text-secondary'
                   }`}
-                  onToggle={() => toggleToDelete(key)}
+                  onToggle={() => toggleClipMark(clip, toDelete, toggleToDelete)}
                 />
                 <button
                   type="button"
