@@ -126,8 +126,8 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
             },
           },
         },
-        availability: 'missing_animation',
-        note: 'Animation a2a_romantic_NT_cologne_m_succeed_x (4,033 s) disponible dans le cache ; exécution à orchestrer dans la routine.',
+        availability: 'ready',
+        note: 'Animation a2a_romantic_NT_cologne_m_succeed_x (4,033 s) branchée dans la routine du matin après le retour dans le séjour.',
       },
       {
         id: 'eat_breakfast',

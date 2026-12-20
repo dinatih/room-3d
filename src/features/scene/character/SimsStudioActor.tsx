@@ -384,6 +384,13 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
               if (interactionRoute('fridge', id, false).length) meal = duoScenes.startMeal(id, 'breakfast');
               break;
             }
+            if (task === 'cologne') {
+              configure([
+                { type: 'MOVE_TO', targetZoneId: 'living' },
+                { type: 'WAIT', animation: SIMS4_HOUSEHOLD.cologne[0], waitForAnimation: true },
+              ]);
+              return;
+            }
             if (simsSeekShelter() && simsOutdoorLeisure(task)) continue;
             const route = chores(task, id);
             if (route.length) { configure(route); return; }

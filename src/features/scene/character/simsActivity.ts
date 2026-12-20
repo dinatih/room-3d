@@ -76,6 +76,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   flush: 'Tire la chasse',
   hands: 'Se lave les mains',
   shower: 'Prend une douche',
+  cologne: 'Se met du parfum',
   dishes: 'Fait la vaisselle',
 };
 
