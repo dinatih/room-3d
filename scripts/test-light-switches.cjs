@@ -10,7 +10,7 @@ process.env.ROOM_TEST_OPTIONS = '{}';
 const root = path.resolve(__dirname, '../test-results');
 fs.mkdirSync(root, { recursive: true });
 process.env.ROOM_TEST_RESULTS = fs.mkdtempSync(path.join(root, `light-switches-${original ? 'original' : 'scene'}-`));
-const fixture = { ...require('../tests/fixtures/cases.cjs').performance[`studio-9-high-${period}`], id: 'switches',
+const fixture = { ...require('../tests/fixtures/cases.cjs').performance[`studio-11-high-${period}`], id: 'switches',
     originalLightShader: original, timeoutMs: 240000,
     reproduction: `node scripts/test-light-switches.cjs${original ? ' --original' : ''}${period === 'night' ? ' --night' : ''} --hardware-gpu` };
 withBrowser(fixture, async (page, result, system) => {

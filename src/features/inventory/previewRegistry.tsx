@@ -4,40 +4,57 @@ import { Jumper } from '@features/scene/items/Jumper';
 import { RaphRover } from '@features/scene/items/RaphRover';
 import { UnitreeG1, UnitreeGo2, UnitreeH2 } from '@features/scene/items/Unitree';
 import { UnitreeAs2w } from '@features/scene/items/UnitreeAs2w';
-import { Raskog30586783 } from '@features/scene/items/Raskog30586783';
+import {
+  Raskog30586783,
+  Valbildad20467592,
+  Vallamosse10349660,
+  Brogrund70333982,
+  Brogrund30328534,
+  Lillviken20317852,
+  Vallamosse10349655,
+  Nissedal30320321,
+  Nissedal70320319,
+  Nissedal50320320,
+  Tisken40381253,
+  Vathult40467548,
+  Klyket50503598,
+  Enudden60251665,
+  Ikea20480013,
+  Uppdatera40546471,
+  Storavan80423816,
+  Sekiner60498110,
+  Myggspray70604186,
+  Dirigera10503406,
+  Kabbleka10609667,
+  Bilresa70604172,
+  Rinnig30407814,
+  Middagsmat60463714,
+  Annons80298474,
+  Tasjon80392023,
+  Pepprig70567650,
+  RedPlate,
+  Lillhavet80461276,
+  Backpack,
+  JordanHexMule,
+  WinterOutdoorBoot,
+  MaillotInyeong,
+  MeubleT,
+  Kejserlig90511501,
+  Counter,
+  GrifemaGC1001,
+  MllseG2Pro,
+  MatterHub,
+  Linky,
+  LaserDistanceMaster,
+  TowelSetRed,
+  OyeetNexProII,
+} from '@features/scene/items/staticGlbCatalog';
 import { Boholmen99157501 } from '@features/scene/items/Boholmen99157501';
 import { Utdrag10389142 } from '@features/scene/items/Utdrag10389142';
-import { Valbildad20467592 } from '@features/scene/items/Valbildad20467592';
 import { Havback49514017 } from '@features/scene/items/Havback49514017';
-import { Vallamosse10349660 } from '@features/scene/items/Vallamosse10349660';
-import { Brogrund70333982 } from '@features/scene/items/Brogrund70333982';
-import { Brogrund30328534 } from '@features/scene/items/Brogrund30328534';
-import { Lillviken20317852 } from '@features/scene/items/Lillviken20317852';
-import { Vallamosse10349655 } from '@features/scene/items/Vallamosse10349655';
-import { Nissedal30320321 } from '@features/scene/items/Nissedal30320321';
-import { Nissedal70320319 } from '@features/scene/items/Nissedal70320319';
-import { Nissedal50320320 } from '@features/scene/items/Nissedal50320320';
-import { Tisken40381253 } from '@features/scene/items/Tisken40381253';
-import { Vathult40467548 } from '@features/scene/items/Vathult40467548';
-import { Klyket50503598 } from '@features/scene/items/Klyket50503598';
-import { Enudden60251665 } from '@features/scene/items/Enudden60251665';
-import { Ikea20480013 } from '@features/scene/items/Ikea20480013';
-import { Uppdatera40546471 } from '@features/scene/items/Uppdatera40546471';
-import { Storavan80423816 } from '@features/scene/items/Storavan80423816';
-import { Sekiner60498110 } from '@features/scene/items/Sekiner60498110';
-import { Myggspray70604186 } from '@features/scene/items/Myggspray70604186';
-import { Dirigera10503406 } from '@features/scene/items/Dirigera10503406';
-import { Kabbleka10609667 } from '@features/scene/items/Kabbleka10609667';
-import { Bilresa70604172 } from '@features/scene/items/Bilresa70604172';
 import { Kolvatten00594176 } from '@features/scene/items/Kolvatten00594176';
-import { Rinnig30407814 } from '@features/scene/items/Rinnig30407814';
-import { Middagsmat60463714 } from '@features/scene/items/Middagsmat60463714';
-import { Annons80298474 } from '@features/scene/items/Annons80298474';
-import { Tasjon80392023 } from '@features/scene/items/Tasjon80392023';
-import { Pepprig70567650 } from '@features/scene/items/Pepprig70567650';
 import { Metod50205532 } from '@features/scene/items/Metod50205532';
 import { Ikea36590066708 } from '@features/scene/items/Ikea36590066708';
-import { RedPlate } from '@features/scene/items/RedPlate';
 /**
  * Registry des composants TSX dédiés par item.id.
  * Uniquement pour les items interactifs (open/close) ou procéduraux (pas de glbPath).
@@ -57,7 +74,6 @@ import { DoorLiving, DoorBath }                        from '@features/scene/ite
 import { DoorFrame, DoorEntryFrame }                  from '@features/scene/items/DoorFrame';
 import { GlassDoor }                                  from '@features/scene/items/GlassDoor';
 import { Toilet }                                     from '@features/scene/items/Toilet';
-import { Lillhavet80461276 } from '@features/scene/items/Lillhavet80461276';
 import { WaterHeater }                                from '@features/scene/items/WaterHeater';
 import { CorridorCloset }                             from '@features/scene/items/CorridorCloset';
 import { SdbCloset }                                  from '@features/scene/items/SdbCloset';
@@ -72,7 +88,6 @@ import { ChestBench }                                 from '@features/scene/item
 import { Vatterso20562909 }                           from '@features/scene/items/Vatterso20562909';
 import { ShoeHatRack } from '@features/scene/items/ShoeHatRack';
 import { AltappenRug }                                from '@features/scene/items/AltappenRug';
-import { JordanHexMule }                              from '@features/scene/items/JordanHexMule';
 import { SummerOutdoorBoot }                           from '@features/scene/items/SummerOutdoorBoot';
 import { SneakersRed }                                from '@features/scene/items/SneakersRed';
 import { MackaparGroup }                              from '@features/scene/items/MackaparGroup';
@@ -83,25 +98,17 @@ import { KallaxSE }                                   from '@features/scene/item
 import { KallaxNW }                                   from '@features/scene/items/KallaxNW';
 import { KallaxCuisine }                              from '@features/scene/items/KallaxCuisine';
 import { Drona }                                      from '@features/scene/items/Drona';
-import { MeubleT }                                    from '@features/scene/items/MeubleT';
 import { UtakerStack }                                from '@features/scene/items/UtakerStack';
 import { Bollsidan30574370 }                          from '@features/scene/items/Bollsidan30574370';
 import { MannequinHead, LaraWigBust }                 from '@features/scene/items/MannequinHead';
 import { BaseballCap }                                from '@features/scene/items/BaseballCap';
-import { Kejserlig90511501 }                          from '@features/scene/items/Kejserlig90511501';
-import { Counter }                                    from '@features/scene/items/Counter';
 import { NissedalMirror }                             from '@features/scene/items/NissedalMirror';
 import { NinjaSP101 }                                 from '@features/scene/items/NinjaSP101';
-import { GrifemaGC1001 }                             from '@features/scene/items/GrifemaGC1001';
-import { MllseG2Pro }                                 from '@features/scene/items/MllseG2Pro';
-import { MatterHub }                                  from '@features/scene/items/MatterHub';
 import { JblCharge3 }                                 from '@features/scene/items/JblCharge3';
 import { TrashBin }                                   from '@features/scene/items/TrashBin';
 import { VacuumCleaner }                              from '@features/scene/items/VacuumCleaner';
 import { Vihals }                                     from '@features/scene/items/Vihals';
-import { Linky }                                      from '@features/scene/items/Linky';
 import { Scooter, SCOOTER_STEERING_ANGLE }              from '@features/scene/items/Scooter';
-import { LaserDistanceMaster }                        from '@features/scene/items/LaserDistanceMaster';
 import { ElectricRacket }                             from '@features/scene/items/ElectricRacket';
 import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
@@ -216,8 +223,11 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'chest-bench':            ChestBench,
   'vatterso20562909':       Vatterso20562909,
   'altappen-rug':           AltappenRug,
+  'backpack':               Backpack,
   'jordan-hex-mule':        JordanHexMule,
   'summer-outdoor-boot':    SummerOutdoorBoot,
+  'winter-outdoor-boot':    WinterOutdoorBoot,
+  'maillot-coreen-inyeong': MaillotInyeong,
   'sneaker':                SneakersRed,
   'sneakers-red':           SneakersRed,
   'meuble-t':               MeubleT,
@@ -382,8 +392,7 @@ import { SyckRc003a } from '@features/scene/items/SyckRc003a';
 SCENE_REGISTRY['blaskata50569513'] = Blaskata50569513;
 SCENE_REGISTRY['syck-rc003a'] = SyckRc003a;
 
-import { Citronhaj00553227 } from '@features/scene/items/Citronhaj00553227';
-import { Citronhaj40553211 } from '@features/scene/items/Citronhaj40553211';
+import { Citronhaj00553227, Citronhaj40553211 } from '@features/scene/items/CitronhajFill';
 
 SCENE_REGISTRY['citronhaj00553227'] = Citronhaj00553227;
 SCENE_REGISTRY['citronhaj40553211'] = Citronhaj40553211;
@@ -393,8 +402,6 @@ import { Wy0083 } from '@features/scene/items/Wy0083';
 SCENE_REGISTRY['wy008-3'] = Wy0083;
 
 import { HeartEarbudsRed } from '@features/scene/items/HeartEarbudsRed';
-import { TowelSetRed } from '@features/scene/items/TowelSetRed';
-import { OyeetNexProII } from '@features/scene/items/OyeetNexProII';
 
 SCENE_REGISTRY['heart-earbuds-red'] = HeartEarbudsRed;
 SCENE_REGISTRY['towel-set-red'] = TowelSetRed;

@@ -4,7 +4,7 @@
  * Le wrapper parent est roté [Math.PI, 0, 0] pour que le culot pointe vers le plafond.
  */
 import { useLayoutEffect } from 'react';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
@@ -62,4 +62,3 @@ export function TradfriBulb({ actionState = {}, onSize }: Partial<Omit<SceneItem
   return <primitive object={scene} />;
 }
 
-preloadSceneGLTF(GLB);

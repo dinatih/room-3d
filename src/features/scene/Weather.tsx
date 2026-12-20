@@ -46,6 +46,16 @@ function saveWeather() {
     useWeather.setState({ saveError: 'La sauvegarde météo a échoué. Vérifiez le stockage du navigateur.' });
   }
 }
+let saveDebounceTimer: number | undefined;
+function scheduleSaveWeather() {
+  if (typeof window === 'undefined' || loadError || useWeather.getState().trial) return;
+  if (saveDebounceTimer !== undefined) window.clearTimeout(saveDebounceTimer);
+  saveDebounceTimer = window.setTimeout(() => {
+    saveDebounceTimer = undefined;
+    saveWeather();
+  }, 2000);
+}
+
 if (typeof window !== 'undefined') {
   useWeather.subscribe((state, previous) => {
     if (state.trial || previous.trial) return;
@@ -54,11 +64,13 @@ if (typeof window !== 'undefined') {
       url.searchParams.set('weather', state.enabled ? '1' : '0');
       window.history.replaceState(window.history.state, '', url);
     }
-    if (state.automatic === previous.automatic) return;
-    weatherRuntime.transition = null;
-    const url = new URL(window.location.href);
-    url.searchParams.set('weatherAuto', state.automatic ? '1' : '0');
-    window.history.replaceState(window.history.state, '', url);
+    if (state.automatic !== previous.automatic) {
+      weatherRuntime.transition = null;
+      const url = new URL(window.location.href);
+      url.searchParams.set('weatherAuto', state.automatic ? '1' : '0');
+      window.history.replaceState(window.history.state, '', url);
+    }
+    scheduleSaveWeather();
   });
   window.addEventListener('popstate', () => {
     if (useWeather.getState().trial) return;
@@ -148,12 +160,11 @@ export function WeatherControls() {
 
 export function Weather() {
   useEffect(() => {
-    const timer = window.setInterval(saveWeather, 1000);
     const visibility = () => { if (document.hidden) saveWeather(); };
     window.addEventListener('pagehide', saveWeather);
     document.addEventListener('visibilitychange', visibility);
     return () => {
-      window.clearInterval(timer); saveWeather();
+      saveWeather();
       window.removeEventListener('pagehide', saveWeather);
       document.removeEventListener('visibilitychange', visibility);
     };
@@ -162,6 +173,7 @@ export function Weather() {
   useEffect(() => () => noiseTexture.dispose(), [noiseTexture]);
   const previousMinutes = useRef(simulationClock.minutes);
   const previousRestore = useRef(simulationClock.restoreRevision);
+  const lastSyncMs = useRef(0);
   const material = useRef<ShaderMaterial>(null!);
   const uniforms = useMemo(() => ({ cloudNoise: { value: noiseTexture }, offset: { value: new Vector2(...weatherRuntime.offset) }, coverage: { value: 0 }, tint: { value: new Color() } }), [noiseTexture]);
   useFrame((_, delta) => {
@@ -175,17 +187,31 @@ export function Weather() {
       if (trialWeatherRevision === simulationClock.restoreRevision) material.current.uniforms.offset.value.set(...weatherRuntime.offset);
       else weatherRuntime.transition = null;
     }
+    let coverage = state.coverage;
+    let rain = state.rain;
+    let snow = state.snow;
+    let windSpeed = state.windSpeed;
+    let windDirection = state.windDirection;
     if (state.automatic) {
       weatherRuntime.transition ??= { at: minutes, weather: state };
-      const elapsed = Math.max(0, minutes - weatherRuntime.transition.at);
+      const transElapsed = Math.max(0, minutes - weatherRuntime.transition.at);
       const target = automaticWeather(minutes);
-      const blend = MathUtils.smoothstep(elapsed, 0, TRANSITION);
-      const next = blend === 1 ? target : Object.fromEntries(weatherKeys.map(key => [key, MathUtils.lerp(weatherRuntime.transition!.weather[key], target[key], blend)])) as typeof target;
-      if (weatherKeys.some(key => state[key] !== next[key])) useWeather.setState(next);
+      const blend = MathUtils.smoothstep(transElapsed, 0, TRANSITION);
+      const base = weatherRuntime.transition.weather;
+      coverage = blend === 1 ? target.coverage : MathUtils.lerp(base.coverage, target.coverage, blend);
+      rain = blend === 1 ? target.rain : MathUtils.lerp(base.rain, target.rain, blend);
+      snow = blend === 1 ? target.snow : MathUtils.lerp(base.snow, target.snow, blend);
+      windSpeed = blend === 1 ? target.windSpeed : MathUtils.lerp(base.windSpeed, target.windSpeed, blend);
+      windDirection = blend === 1 ? target.windDirection : MathUtils.lerp(base.windDirection, target.windDirection, blend);
+      const now = performance.now();
+      const changed = state.coverage !== coverage || state.rain !== rain || state.snow !== snow
+        || state.windSpeed !== windSpeed || state.windDirection !== windDirection;
+      if (changed && (blend === 1 || now - lastSyncMs.current >= 250)) {
+        lastSyncMs.current = now;
+        useWeather.setState({ coverage, rain, snow, windSpeed, windDirection });
+      }
     } else weatherRuntime.transition = null;
-    const weather = useWeather.getState();
-    Object.assign(weatherSurface, advanceWeatherSurface(weatherSurface, weather.rain, weather.snow, elapsed));
-    const { coverage, windSpeed, windDirection } = weather;
+    Object.assign(weatherSurface, advanceWeatherSurface(weatherSurface, rain, snow, elapsed));
     const direction = windDirection * Math.PI / 180;
     // m/s to scene centimetres; drift stays continuous when wind settings change.
     const active = material.current.uniforms;

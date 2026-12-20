@@ -106,42 +106,70 @@ export function createSnowFootprintTracker(rig: Object3D) {
   };
 }
 
+let footprintStampCanvas: HTMLCanvasElement | null = null;
+function getFootprintStamp(): HTMLCanvasElement {
+  if (footprintStampCanvas) return footprintStampCanvas;
+  const size = 32;
+  const stamp = document.createElement('canvas');
+  stamp.width = size;
+  stamp.height = size;
+  const ctx = stamp.getContext('2d')!;
+  const half = size / 2;
+  const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
+  gradient.addColorStop(0, 'white');
+  gradient.addColorStop(1, 'transparent');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  footprintStampCanvas = stamp;
+  return stamp;
+}
+
+const SNOW_MASK_SCALE = 4; // One texel per 4 cm (275x500 instead of 550x1000 = 4x smaller GPU upload).
+const SNOW_UPDATE_INTERVAL_MS = 200; // 5 Hz is imperceptible over a 30 s fade.
+
 export function createSnowFootprintMask() {
   const canvas = document.createElement('canvas');
-  // One texel per two centimetres of ground.
-  canvas.width = width / 2;
-  canvas.height = depth / 2;
+  canvas.width = Math.round(width / SNOW_MASK_SCALE);
+  canvas.height = Math.round(depth / SNOW_MASK_SCALE);
   const context = canvas.getContext('2d')!;
   const texture = new CanvasTexture(canvas);
   texture.generateMipmaps = false;
   texture.minFilter = LinearFilter;
   const marks: Mark[] = [];
-  const add = (mark: Mark) => { marks.push(mark); };
+  let dirty = false;
+  const add = (mark: Mark) => { marks.push(mark); dirty = true; };
   let drawn = false;
+  let lastUploadAt = 0;
   return {
     texture,
     add,
     update(now: number, snow: number) {
-      if (snow <= 0) marks.length = 0;
-      while (marks.length && now - marks[0].created >= LIFETIME_MS) marks.shift();
-      if (drawn || marks.length) {
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        for (const mark of marks) {
-          context.save();
-          context.translate((mark.x - x + width / 2) / 2, (mark.z - z + depth / 2) / 2);
-          context.rotate(mark.angle);
-          const [markLength, markWidth] = shapes[mark.shape];
-          context.scale(markLength, markWidth);
-          const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-          gradient.addColorStop(0, 'white');
-          gradient.addColorStop(1, 'transparent');
-          context.fillStyle = gradient;
-          context.globalAlpha = 1 - (now - mark.created) / LIFETIME_MS;
-          context.fillRect(-1, -1, 2, 2);
-          context.restore();
-        }
-        texture.needsUpdate = true;
+      if (snow <= 0 && marks.length) {
+        marks.length = 0;
+        dirty = true;
       }
+      while (marks.length && now - marks[0].created >= LIFETIME_MS) {
+        marks.shift();
+        dirty = true;
+      }
+      if (!drawn && !marks.length) return false;
+      if (!dirty && now - lastUploadAt < SNOW_UPDATE_INTERVAL_MS) return false;
+      dirty = false;
+      lastUploadAt = now;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      const stamp = marks.length ? getFootprintStamp() : null;
+      const scaleFactor = 2 / SNOW_MASK_SCALE;
+      for (const mark of marks) {
+        context.save();
+        context.translate((mark.x - x + width / 2) / SNOW_MASK_SCALE, (mark.z - z + depth / 2) / SNOW_MASK_SCALE);
+        context.rotate(mark.angle);
+        const [markLength, markWidth] = shapes[mark.shape];
+        context.scale(markLength * scaleFactor, markWidth * scaleFactor);
+        context.globalAlpha = Math.max(0, 1 - (now - mark.created) / LIFETIME_MS);
+        context.drawImage(stamp!, -1, -1, 2, 2);
+        context.restore();
+      }
+      texture.needsUpdate = true;
       drawn = marks.length > 0;
       return drawn;
     },

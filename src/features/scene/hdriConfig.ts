@@ -42,3 +42,15 @@ export function getHdriById(id: string): HdriItem {
 export function getHdriUrl(hdri: HdriItem, resolution: HdriResolution): string {
   return resolution === '2k' ? hdri.mobileUrl : hdri.url;
 }
+
+/** 4K/2K WebP sky dome panorama (preserves full 4K visual sharpness at ~30x smaller size). */
+export function getHdriSkyUrl(hdri: HdriItem, resolution: HdriResolution): string {
+  const base = hdri.url.replace(/^\/environment\/hdri\/4k\//, '').replace(/\.hdr$/i, '.webp');
+  return `/environment/hdri/${resolution === '2k' ? '2k-webp' : '4k-webp'}/${base}`;
+}
+
+/** Compact 512x256 HDR equirectangular IBL for Three.js PMREM lighting & reflections. */
+export function getHdriIblUrl(hdri: HdriItem): string {
+  const base = hdri.url.replace(/^\/environment\/hdri\/4k\//, '');
+  return `/environment/hdri/ibl/${base}`;
+}

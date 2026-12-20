@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CategoryLayerContext } from '../sceneLayer';
 import { geometryLayoutKey } from '../glbUtils';
 
-export function MergedStaticGroup({ children, name = 'merged-static', userData, materialOverride, receiveShadow = true, enableRaycast = false }: { children: React.ReactNode; name?: string; userData?: Record<string, any>; materialOverride?: THREE.Material; receiveShadow?: boolean; enableRaycast?: boolean }) {
+export function MergedStaticGroup({ children, name = 'merged-static', userData, materialOverride, castShadow = true, receiveShadow = true, enableRaycast = false }: { children: React.ReactNode; name?: string; userData?: Record<string, any>; materialOverride?: THREE.Material; castShadow?: boolean; receiveShadow?: boolean; enableRaycast?: boolean }) {
   const categoryLayer = useContext(CategoryLayerContext);
   const sourceRef = useRef<THREE.Group>(null!);
   const mergedRef = useRef<THREE.Group>(null!);
@@ -85,7 +85,7 @@ export function MergedStaticGroup({ children, name = 'merged-static', userData, 
       const m = new THREE.Mesh(merged, mat);
       m.name = name;
       m.renderOrder = renderOrder;
-      m.castShadow = !mat.transparent;
+      m.castShadow = castShadow && !mat.transparent;
       m.receiveShadow = receiveShadow;
       m.userData = { ...userData, isMergedStatic: true };
       if (!enableRaycast && name !== 'merged-walls') {
@@ -119,7 +119,7 @@ export function MergedStaticGroup({ children, name = 'merged-static', userData, 
       dst.traverse(obj => { if (obj instanceof THREE.Mesh) obj.geometry.dispose(); });
       dst.clear();
     };
-  }, [categoryLayer, materialOverride, receiveShadow, enableRaycast]);
+  }, [categoryLayer, materialOverride, castShadow, receiveShadow, enableRaycast]);
 
   return (
     <group userData={userData}>

@@ -41,7 +41,6 @@ describe('Moteur commun des personnages', () => {
         './characterRuntime': { CharacterRuntime, characterRuntimeStats: stats },
         '../idleState': { APP_IDLE_TIMEOUT_SECONDS: 120, isAppIdle: () => idle, useAppIdle: () => idle },
         '@features/ui/AppConsole': { appLog: (tag, message, meta) => logs.push({ tag, message, ...meta }) },
-        './animationLibrary': { animationLibraryStats: () => ({}) },
         '../cameraState': { cameraState: { positions: { lewis: { x: 0, z: 0 } } } },
         '../ai/navigation/pathfindingClient': { pathfindingStats: {} },
         '../ai/navigation/NavigationContext': { useNavigationEnabled: () => true },

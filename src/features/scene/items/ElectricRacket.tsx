@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { SceneModelProps } from '@shared/types';
 import { glbLocalBBox } from '@features/scene/glbUtils';
@@ -72,4 +71,3 @@ export function ElectricRacket({ onSize }: SceneModelProps) {
   );
 }
 
-useGLTF.preload('/items/electric-racket/electric-racket.glb');

@@ -97,6 +97,8 @@ export function FisheyeCameraCapture({ position }: { position: [number, number, 
     resources.cubeCamera.updateMatrixWorld();
     lastCaptureRef.current = -Infinity;
     invalidate();
+    const timer = window.setInterval(() => invalidate(), CAPTURE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
   }, [resources, position, invalidate]);
 
   useEffect(() => () => {
@@ -126,13 +128,26 @@ export function FisheyeCameraCapture({ position }: { position: [number, number, 
     if (camGroup) camGroup.visible = false;
 
     const prevTarget = gl.getRenderTarget();
+    const prevCubeFace = gl.getActiveCubeFace();
+    const prevMipmap = gl.getActiveMipmapLevel();
+    const prevSuppress = scene.userData._suppressReflections;
+    scene.userData._suppressReflections = true;
     try {
-      cubeCamera.update(gl, scene);
+      // Ceiling 180° downward fisheye never samples face 2 (+Y); render only the 5 needed faces.
+      const { cubeTarget } = resources;
+      for (const face of [0, 1, 3, 4, 5]) {
+        const faceCam = cubeCamera.children[face] as THREE.PerspectiveCamera | undefined;
+        if (!faceCam) continue;
+        faceCam.layers.mask = cubeCamera.layers.mask;
+        gl.setRenderTarget(cubeTarget, face);
+        gl.render(scene, faceCam);
+      }
       gl.setRenderTarget(fisheyeTarget);
       gl.render(fisheyeScene, orthoCam);
       gl.readRenderTargetPixels(fisheyeTarget, 0, 0, FISHEYE_CANVAS_SIZE, FISHEYE_CANVAS_SIZE, pixelBuffer);
     } finally {
-      gl.setRenderTarget(prevTarget);
+      scene.userData._suppressReflections = prevSuppress;
+      gl.setRenderTarget(prevTarget, prevCubeFace, prevMipmap);
       if (camGroup) camGroup.visible = prevVisible;
     }
 

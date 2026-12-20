@@ -7,7 +7,6 @@
  * Dimensions réelles du ballon : ⌀56 × H65 cm → scale per-axe.
  */
 import { useLayoutEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, mergeGlbByMaterial } from '@features/scene/glbUtils';
@@ -44,4 +43,3 @@ export function WaterHeater({ onSize }: SceneModelProps) {
   return <primitive object={scene} />;
 }
 
-useGLTF.preload(GLB);

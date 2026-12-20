@@ -1,4 +1,26 @@
-import { MagicSponge, RowentaDR8250 } from '../items/LaundryHousehold';
+import {
+  MagicSponge,
+  RowentaDR8250,
+  Vathult40467548,
+  GrassRug,
+  Tisken40381253,
+  OneBlade,
+  OralBToothbrush,
+  Stackstod60620144,
+  TowelFoldedRed,
+  TowelHangingLargeRed,
+  TowelHangingSmallRed,
+  CecotecReadywarm,
+  MennenIntracable,
+  AxeDarkTemptation,
+  AxeCherryFizz,
+  AxeProvocation,
+  MixaBebe,
+  AxeCherryFizzRollOn,
+  AxeUltimeCherryFizz,
+  SignalCocoToothpaste,
+  ElmexBlancheurDouce,
+} from '../items/staticGlbCatalog';
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { PointLight } from 'three';
@@ -19,27 +41,17 @@ import { Havback49514017, HAVBACK_D } from '../items/Havback49514017';
 import { BathroomCabinetWest, BathroomCabinetEast } from '../items/BathroomCabinet';
 import { SdbCloset, SDB_CLOSET_X, SDB_CLOSET_Z, SDB_CLOSET_W, SDB_CLOSET_D, SDB_CLOSET_SHELF_TOP } from '../items/SdbCloset';
 import { TradfriBulb } from '../items/TradfriBulb';
-import { Vathult40467548 } from '../items/Vathult40467548';
-import { GrassRug } from '../items/GrassRug';
 import { Tackan } from '../items/Tackan';
-import { Tisken40381253 } from '../items/Tisken40381253';
-import { OneBlade } from '../items/OneBlade';
-import { OralBToothbrush } from '../items/OralBToothbrush';
 import { Fniss40295439, FNISS_D } from '../items/Fniss40295439';
 import { DroneCell, DF } from '../items/Drona';
-import { Stackstod60620144 } from '../items/Stackstod60620144';
 import { Wy0083, WY0083_HEIGHT } from '../items/Wy0083';
-import { TowelFoldedRed, TowelHangingLargeRed, TowelHangingSmallRed } from '../items/TowelSetRed';
 import { BATHROOM_STORAGE_ITEMS } from '../items/bathroomStorage';
 import { TemuRollingBin, TEMU_ROLLING_BIN_DEPTH } from '../items/TemuRollingBin';
-import { CecotecReadywarm } from '../items/CecotecReadywarm';
 import { CifInfiniteClean, W5Bleach, Plogsvaeng, FormilLessive, DoussyAdoucissant, FORMIL_LESSIVE_SIZE, DOUSSY_ADOUCISSANT_SIZE } from '../items/CleaningProducts';
-import { MennenIntracable, AxeDarkTemptation, AxeCherryFizz, AxeProvocation, MixaBebe } from '../items/ToiletryProducts';
 import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../items/KabbaLaundryBag';
 import { SdbLaundryHook, LAUNDRY_HOOK_HEIGHT, LAUNDRY_HOOK_GRIP_HEIGHT } from '../items/SdbLaundryHook';
 import { ViledaSprayOne, VILEDA_SPRAY_ONE_SIZE } from '../items/ViledaSprayOne';
 import { ToiletPaperRoll, PaperTowelRoll, TOILET_PAPER_DIAMETER, PAPER_TOWEL_DIAMETER } from '../items/PaperRolls';
-import { AxeCherryFizzRollOn, AxeUltimeCherryFizz, SignalCocoToothpaste, ElmexBlancheurDouce } from '../items/AmazonBathroomProducts';
 import { FishToiletBrush } from '../items/FishToiletBrush';
 
 import { WALL_H, BATH_SOUTH_WALL, BATH_WEST_WALL, BATH_EAST_WALL, BATH_NORTH_WALL, SHOWER_SOUTH_WALL, DiagWall } from '../wallData';

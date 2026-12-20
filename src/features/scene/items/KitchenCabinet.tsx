@@ -11,11 +11,11 @@ import { getObjectActionIds } from '../objectActions';
  */
 import { useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
-import { Kejserlig90511501 } from './Kejserlig90511501';
+import { Kejserlig90511501 } from './staticGlbCatalog';
 
 export const KITCHEN_CABINET_HINGE = 'KitchenCabinetHinge';
 export const KITCHEN_CUP_SHELF = 'KitchenCupShelf';
@@ -131,6 +131,3 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
   );
 }
 
-preloadSceneGLTF(GLB);
-preloadSceneGLTF(DOOR_GLB);
-preloadSceneGLTF(HANDLE_GLB);

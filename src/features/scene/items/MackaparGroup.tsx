@@ -1,6 +1,6 @@
 import { useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
-import { Mackapar50530988 } from './Mackapar50530988';
+import { Mackapar50530988 } from './staticGlbCatalog';
 import { SpruttigInstances } from './Spruttig20317079';
 import { DroneCell, DF } from './Drona';
 import type { SceneModelProps } from '@shared/types';

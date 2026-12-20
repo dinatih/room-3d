@@ -1,7 +1,7 @@
 /**
  * Walls.tsx — Murs, cloisons, découpes diagonales et piliers porteurs de la structure.
  */
-import { useMemo, useEffect } from 'react';
+import { memo, useMemo, useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '../store/useSceneStore';
@@ -143,7 +143,7 @@ export function PillarLabels() {
   return null;
 }
 
-export function Walls({ pillarsOnly = false, cutHeight }: { pillarsOnly?: boolean; cutHeight?: number }) {
+export const Walls = memo(function Walls({ pillarsOnly = false, cutHeight }: { pillarsOnly?: boolean; cutHeight?: number }) {
   const wallEdges = useSceneStore(state => state.layers.wallEdges);
   const showLabels = pillarsOnly || wallEdges;
   const effectiveWallH = cutHeight !== undefined ? Math.min(WALL_H, cutHeight) : WALL_H;
@@ -152,6 +152,10 @@ export function Walls({ pillarsOnly = false, cutHeight }: { pillarsOnly?: boolea
     diagPillar: makeExtrudeGeo(PILLAR_KITE_NE, effectiveWallH),
     diagPillarSW: makeExtrudeGeo(PILLAR_KITE_SW, effectiveWallH),
   }), [effectiveWallH]);
+  useEffect(() => () => {
+    diagGeos.diagPillar.dispose();
+    diagGeos.diagPillarSW.dispose();
+  }, [diagGeos]);
 
   return (
     <>
@@ -229,4 +233,4 @@ export function Walls({ pillarsOnly = false, cutHeight }: { pillarsOnly?: boolea
       </group>
     </>
   );
-}
+});

@@ -87,11 +87,12 @@ exports.withBrowser = async (fixture, exercise) => {
                         }
                         if (fixture.sceneModels === 'original' && id.split('?')[0].endsWith('/src/features/scene/sceneModelPaths.ts'))
                             return { code: 'export function sceneModelPath(path: string): string { return path; }', map: null };
-                        if (fixture.fixedEnvironment && id.split('?')[0].endsWith('/src/features/scene/ai/laraLifeStore.ts')) {
-                            assert(source.includes('export function advanceSimulationClock(seconds: number) {') && source.includes('for (const life of Object.values(characterLives)) life.elapsedSeconds = simulationClock.minutes;'), 'Clock instrumentation no longer matches source');
-                            return { code: source.replace('export function advanceSimulationClock(seconds: number) {', 'export function advanceSimulationClock(seconds: number) { return;')
-                                .replace('for (const life of Object.values(characterLives)) life.elapsedSeconds = simulationClock.minutes;',
-                                    `simulationClock.minutes = ${(fixture.fixedEnvironment.hour - 8 + 24) % 24 * 60}; for (const life of Object.values(characterLives)) life.elapsedSeconds = simulationClock.minutes;`), map: null };
+                        if (fixture.fixedEnvironment && id.split('?')[0].endsWith('/src/features/scene/simulationTime.ts')) {
+                            const fixedMinutes = (fixture.fixedEnvironment.hour - 8 + 24) % 24 * 60;
+                            assert(source.includes('export const simulationClock = { minutes: 0,') && source.includes('export function advanceSimulationClock(seconds: number, limit = Infinity) {'), 'Clock instrumentation no longer matches source');
+                            return { code: source
+                                .replace('export const simulationClock = { minutes: 0,', `export const simulationClock = { minutes: ${fixedMinutes},`)
+                                .replace('export function advanceSimulationClock(seconds: number, limit = Infinity) {', 'export function advanceSimulationClock(seconds: number, limit = Infinity) { return;'), map: null };
                         }
                         if (!fixture.fixedEnvironment && id.split('?')[0].endsWith('/src/features/scene/ai/agentController.ts'))
                             return { code: instrumentController(source), map: null };

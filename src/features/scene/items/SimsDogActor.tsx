@@ -12,7 +12,7 @@ import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { useAnimalCamera } from '../camera/useAnimalCamera';
 import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
-import { adaptSims4DogClip, captureDogRigRestProfile } from '../retargeting/adaptSims4DogClip';
+import { adaptSims4DogClip, captureDogRigRestProfile, prepareDogTarget } from '../retargeting/adaptSims4DogClip';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { getObjectActionIds } from '../objectActions';
 import {
@@ -75,14 +75,15 @@ export function SimsDogActor({
 
   const adaptedClips = useMemo(() => {
     const refProfile = captureDogRigRestProfile(refScene);
+    const targetAnalysis = prepareDogTarget(scene);
     const map = new Map<string, AnimationClip>();
     for (let i = 0; i < CLIP_NAMES.length; i++) {
       const clip = clipAssets[i]?.animations?.[0];
       if (!clip) throw new Error(`Missing Sims 4 dog clip ${CLIP_NAMES[i]}`);
-      map.set(CLIP_NAMES[i], adaptSims4DogClip(clip, scene, refProfile));
+      map.set(CLIP_NAMES[i], adaptSims4DogClip(clip, scene, refProfile, targetAnalysis, path));
     }
     return map;
-  }, [clipAssets, refScene, scene]);
+  }, [clipAssets, refScene, scene, path]);
 
   const context = (): DogContext => ({
     id: agentId,

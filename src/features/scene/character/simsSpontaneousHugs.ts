@@ -93,6 +93,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
   let mutualNext = false;
   let previousSeated: SeatedHugClip | undefined;
   let previousHug: StandingHugClip | undefined;
+  let lastEncounterScanAt: number | undefined;
   const finish = (completed: boolean) => {
     if (!active) return;
     if (active.kind === 'standing') for (const id of active.pair) actors.get(id)?.agent.resumeAfterHug();
@@ -145,13 +146,15 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
         }
       }
 
+      const tickTime = now();
+      if (lastEncounterScanAt !== undefined && tickTime >= lastEncounterScanAt && tickTime - lastEncounterScanAt < 200) return;
+      lastEncounterScanAt = tickTime;
       const nearby = new Set<string>();
       const candidates: { pair: Pair; key: string; affinity: number; seated: boolean; walks?: [Walk, Walk]; center?: Point }[] = [];
       const ids = [...actors.keys()];
       const seats = new Map(ids.map(id => [id, seat(id)]));
       const walks = new Map(ids.map(id => [id, actors.get(id)!.agent.crossingWalk]));
       const snapshot = relations.snapshot();
-      const tickTime = now();
       for (const [index, a] of ids.entries()) for (const b of ids.slice(index + 1)) {
         const pair: Pair = [a, b], key = keyFor(pair);
         const left = seats.get(a), right = seats.get(b);

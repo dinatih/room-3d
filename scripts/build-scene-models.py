@@ -38,27 +38,70 @@ def build_model(data, max_size=TEXTURE_SIZE):
         start = view.get('byteOffset', 0)
         payloads.append(original[start:start + view['byteLength']])
     changed = []
+    used_webp = False
+    webp_image_indices = set()
     for index, image in enumerate(document.get('images', [])):
         if 'bufferView' not in image:
             raise ValueError('Expected embedded GLB image')
-        with Image.open(io.BytesIO(payloads[image['bufferView']])) as source:
+        orig_bytes = payloads[image['bufferView']]
+        with Image.open(io.BytesIO(orig_bytes)) as source:
             rgba = source.convert('RGBA')
             size = source.size
-            uniform = all(low == high for low, high in rgba.getextrema())
+            extrema = rgba.getextrema()
+            uniform = all(low == high for low, high in extrema)
+            opaque = extrema[3] == (255, 255)
             if uniform:
-                result = Image.new('RGBA', (1, 1), rgba.getpixel((0, 0)))
+                result = Image.new('RGB' if opaque else 'RGBA', (1, 1), rgba.getpixel((0, 0))[:3 if opaque else 4])
             elif max(size) > max_size:
-                result = rgba.copy()
+                result = rgba.convert('RGB') if opaque else rgba.copy()
                 result.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
             else:
+                # Re-compress bloated PNGs inside scene models to WebP even when <= 512px
+                if image.get('mimeType') == 'image/png' and len(orig_bytes) > 8192:
+                    result = rgba.convert('RGB') if opaque else rgba.copy()
+                else:
+                    continue
+            icc = source.info.get('icc_profile')
+            # Encode WebP (compact) and compare with PNG for tiny images (e.g. 1x1)
+            webp_out = io.BytesIO()
+            result.save(webp_out, format='WEBP', quality=86, method=6, icc_profile=icc)
+            webp_bytes = webp_out.getvalue()
+            if uniform or max(result.size) <= 16:
+                png_out = io.BytesIO()
+                result.save(png_out, format='PNG', optimize=True, icc_profile=icc)
+                png_bytes = png_out.getvalue()
+                if len(png_bytes) <= len(webp_bytes):
+                    chosen_bytes, chosen_mime = png_bytes, 'image/png'
+                else:
+                    chosen_bytes, chosen_mime = webp_bytes, 'image/webp'
+            else:
+                chosen_bytes, chosen_mime = webp_bytes, 'image/webp'
+            if result.size == size and len(chosen_bytes) >= len(orig_bytes):
                 continue
-            if result.size == size:
-                continue
-            output = io.BytesIO()
-            result.save(output, format='PNG', icc_profile=source.info.get('icc_profile'))
-            payloads[image['bufferView']] = output.getvalue()
-            image['mimeType'] = 'image/png'
-            changed.append({'image': index, 'before': list(size), 'after': list(result.size)})
+            payloads[image['bufferView']] = chosen_bytes
+            image['mimeType'] = chosen_mime
+            if chosen_mime == 'image/webp':
+                used_webp = True
+                webp_image_indices.add(index)
+            changed.append({'image': index, 'before': list(size), 'after': list(result.size), 'mime': chosen_mime})
+    if used_webp:
+        ext_used = document.setdefault('extensionsUsed', [])
+        if 'EXT_texture_webp' not in ext_used:
+            ext_used.append('EXT_texture_webp')
+        for tex in document.get('textures', []):
+            src_idx = tex.get('source')
+            if src_idx is None:
+                src_idx = tex.get('extensions', {}).get('EXT_texture_webp', {}).get('source')
+            if src_idx in webp_image_indices:
+                tex.setdefault('extensions', {})['EXT_texture_webp'] = {'source': src_idx}
+                tex.pop('source', None)
+    # Clean unused EXT_texture_webp if no texture actually uses it
+    else:
+        still_webp = any(img.get('mimeType') == 'image/webp' for img in document.get('images', []))
+        if not still_webp and 'extensionsUsed' in document and 'EXT_texture_webp' in document['extensionsUsed']:
+            document['extensionsUsed'].remove('EXT_texture_webp')
+            if not document['extensionsUsed']:
+                del document['extensionsUsed']
     binary = bytearray()
     for view, payload in zip(document['bufferViews'], payloads):
         binary.extend(b'\0' * (-len(binary) % 4))
@@ -82,10 +125,23 @@ if __name__ == '__main__':
     for source in args.sources:
         if source not in models:
             parser.error(f'Unknown scene model: {source}')
+    total_before = 0
+    total_after = 0
     for source in args.sources or models:
         target = models[source]
-        data = (ROOT / 'public' / source.lstrip('/')).read_bytes()
+        src_path = ROOT / 'public' / source.lstrip('/')
+        if not src_path.exists():
+            print(json.dumps({'source': source, 'skipped': 'missing-source'}), flush=True)
+            continue
+        data = src_path.read_bytes()
         output, changes = build_model(data)
         destination = ROOT / 'public' / target.lstrip('/')
+        # Never write a scene variant larger than its source
+        if len(output) > len(data):
+            output = data
+            changes = []
         destination.write_bytes(output)
-        print(json.dumps({'source': source, 'target': target, 'bytesBefore': len(data), 'bytesAfter': len(output), 'images': changes}), flush=True)
+        total_before += len(data)
+        total_after += len(output)
+        print(json.dumps({'source': source, 'target': target, 'bytesBefore': len(data), 'bytesAfter': len(output), 'images': len(changes)}), flush=True)
+    print(f'TOTAL: {total_before / 1e6:.2f} MB -> {total_after / 1e6:.2f} MB (saved {(total_before - total_after) / 1e6:.2f} MB)', flush=True)

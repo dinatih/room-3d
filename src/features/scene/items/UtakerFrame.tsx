@@ -5,13 +5,12 @@
  * Coordonnées locales : centré XZ (longueur sur X), Y=0 = sol.
  */
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { removeGlbLines, mergeGlbByMaterial, glbLocalBBox } from '@features/scene/glbUtils';
 import * as THREE from 'three';
 import type { SceneModelProps } from '@shared/types';
 
-import { Anneland70481722 } from './Anneland70481722';
-import { Vestmarka90470195 } from './Vestmarka90470195';
+import { Anneland70481722, Vestmarka90470195 } from './staticGlbCatalog';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
 import { BED_FRAME_WIDTH } from '../furniturePositions';
 import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, type UtakerSide } from './utakerBedRig';
@@ -125,6 +124,3 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
   );
 }
 
-preloadSceneGLTF(BAS_GLB);
-preloadSceneGLTF(HAUT_GLB);
-preloadSceneGLTF(DUVET_GLB);

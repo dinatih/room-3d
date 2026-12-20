@@ -497,18 +497,139 @@ function injectPulse() {
 }
 
 
-export function HoverOverlay({ simsReservations, simsActions }: {
+function HoverLockedModal({
+  lockedLabel, lockedActionIds, lockedX, lockedY, simsReservations, simsActions,
+}: {
+  lockedLabel: string;
+  lockedActionIds: string[];
+  lockedX: number;
+  lockedY: number;
   simsReservations?: SimsReservations;
   simsActions?: { label: string; disabled: boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
 }) {
   const ha = useHomeAssistant();
-  const dotRef = React.useRef<HTMLDivElement>(null);
-  
-  // S'abonne aux changements d'états du mobilier pour re-rendre les labels réactifs (ex: Ouvrir/Fermer)
+  // S'abonne aux changements d'états du mobilier uniquement tant que la modale est ouverte
   useSceneStore(state => state.furniture);
   useSceneStore(state => state.extraStates);
   useSceneStore(state => state.desk2ScreenActive);
-  
+
+  const [selectedValues, setSelectedValues] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const { key, value } = (e as CustomEvent).detail;
+      if (value !== undefined) {
+        setSelectedValues(prev => ({ ...prev, [key]: String(value) }));
+      }
+    };
+    document.addEventListener('furniture-toggle', handler);
+    return () => document.removeEventListener('furniture-toggle', handler);
+  }, []);
+
+  const haViewOnly = isHaUrl();
+  const lockedIds = filterHoverActions(lockedActionIds, haViewOnly, Boolean(simsReservations));
+  const lockedActions = lockedIds.filter(id => !isReservationAction(id)).map(getActionDef)
+    .filter((action): action is ActionDef => Boolean(action && (!action.simsCommand || simsActions)));
+  const reservationActions = simsReservations
+    ? lockedIds.filter(id => isReservationAction(id) || id.startsWith('smart-object:::'))
+    : [];
+
+  if (lockedActions.length === 0 && reservationActions.length === 0) return null;
+
+  const GAP = 14, approxW = reservationActions.length ? 260 : 160;
+  const approxH = 44 + lockedActions.length * 38 + (reservationActions.length ? 90 : 0);
+  let modalLeft = lockedX + GAP;
+  let modalTop = lockedY - approxH / 2;
+  if (modalLeft + approxW > window.innerWidth - 8) modalLeft = lockedX - approxW - GAP;
+  if (modalTop < 8) modalTop = 8;
+  if (modalTop + approxH > window.innerHeight - 8) modalTop = window.innerHeight - approxH - 8;
+
+  return (
+    <div
+      className="d-flex flex-column gap-1 p-2 rounded small"
+      onTouchEnd={e => e.stopPropagation()}
+      onPointerDown={e => e.stopPropagation()}
+      onClick={e => e.stopPropagation()}
+      style={{
+        position: 'fixed', left: modalLeft, top: modalTop, zIndex: 300,
+        background: 'rgba(10,10,20,0.45)',
+        backdropFilter: 'blur(10px)',
+        border: '1px solid rgba(255,255,255,0.10)',
+        pointerEvents: 'all',
+      }}
+    >
+      <div className="small fw-semibold text-light">{lockedLabel}</div>
+      {simsReservations && reservationActions.length > 0 &&
+        <SimsFurnitureReservations {...simsReservations} actions={reservationActions} />}
+      {lockedActions.map((action, i) => {
+        if (action.simsCommand && simsActions) {
+          const { simsCommand } = action;
+          const reason = simsActions.reason(simsCommand);
+          return <div key={action.id} className="d-grid gap-1">
+            <button type="button" className="btn btn-sm btn-outline-info" disabled={simsActions.disabled}
+              onClick={() => {
+                simsActions.run(simsCommand);
+                hoverState.locked = false;
+                hoverState.touchActive = false;
+                hoverState.onUpdate?.();
+              }}>{getActionLabel(action.id)} · {simsActions.label}</button>
+            {reason && <small className="text-warning">{reason}</small>}
+          </div>;
+        }
+        if (action.type === 'select') {
+          const opts = action.options ?? [];
+          const val = selectedValues[action.id] ?? '';
+
+          return (
+            <div key={i} className="d-flex flex-column">
+              <select
+                className="form-select form-select-sm py-0 text-warning bg-dark border-warning"
+                onKeyDown={(e) => e.stopPropagation()}
+                value={val}
+                onChange={(e) => {
+                  const newVal = e.target.value;
+                  setSelectedValues(prev => ({ ...prev, [action.id]: newVal }));
+                  document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: action.id, value: newVal } }));
+                  hoverState.onUpdate?.();
+                }}
+              >
+                <option value="" disabled>{getActionLabel(action.id, getSceneActionValue(action.id))} ({opts.length})</option>
+                {opts.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value === val ? `▶ ${opt.label}` : opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        }
+        return (
+          <button
+            key={i}
+            disabled={isHomeAssistantControlDisabled(resolveStoreKey(action.id).name, ha)}
+            className="btn btn-sm btn-outline-warning py-0 px-2 fw-semibold"
+            onClick={() => {
+              useSceneStore.getState().triggerAction(action.id, undefined, 'user');
+              hoverState.locked = false;
+              hoverState.touchActive = false;
+              hoverState.onUpdate?.();
+            }}
+          >
+            {action.icon && <i className={`bi ${action.icon} me-1`} aria-hidden="true" />}
+            {getActionLabel(action.id, getSceneActionValue(action.id))}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function HoverOverlay({ simsReservations, simsActions }: {
+  simsReservations?: SimsReservations;
+  simsActions?: { label: string; disabled: boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
+}) {
+  const dotRef = React.useRef<HTMLDivElement>(null);
+
   const [state, setState] = useState({
     visible: false, label: '', actionIds: [] as string[],
     locked: false, lockedLabel: '', lockedActionIds: [] as string[], lockedX: 0, lockedY: 0,
@@ -520,14 +641,13 @@ export function HoverOverlay({ simsReservations, simsActions }: {
       // Direct DOM update for tracking (zero lag)
       if (dotRef.current) {
         dotRef.current.style.left = `${hoverState.x + 10}px`;
-        dotRef.current.style.top  = `${hoverState.y - 20}px`;
+        dotRef.current.style.top = `${hoverState.y - 20}px`;
       }
 
       setState(prev => {
-        // Only trigger React state update if visible/locked state changes, not just coordinates
-        if (prev.visible !== hoverState.visible || 
-            prev.locked !== hoverState.locked || 
-            prev.lockedX !== hoverState.lockedX || 
+        if (prev.visible !== hoverState.visible ||
+            prev.locked !== hoverState.locked ||
+            prev.lockedX !== hoverState.lockedX ||
             prev.lockedY !== hoverState.lockedY ||
             prev.actionIds.join(',') !== hoverState.actionIds.join(',') ||
             prev.lockedActionIds.join(',') !== hoverState.lockedActionIds.join(',')) {
@@ -548,40 +668,7 @@ export function HoverOverlay({ simsReservations, simsActions }: {
     return () => { hoverState.onUpdate = null; };
   }, []);
 
-  const showDot   = state.visible && !state.locked;
-  const showModal = state.locked;
-
-  const [selectedValues, setSelectedValues] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const { key, value } = (e as CustomEvent).detail;
-      if (value !== undefined) {
-        setSelectedValues(prev => ({ ...prev, [key]: String(value) }));
-      }
-    };
-    document.addEventListener('furniture-toggle', handler);
-    return () => document.removeEventListener('furniture-toggle', handler);
-  }, []);
-
-  const haViewOnly = isHaUrl();
-  const lockedIds = showModal ? filterHoverActions(state.lockedActionIds, haViewOnly, Boolean(simsReservations)) : [];
-  const lockedActions = lockedIds.filter(id => !isReservationAction(id)).map(getActionDef)
-    .filter((action): action is ActionDef => Boolean(action && (!action.simsCommand || simsActions)));
-  const reservationActions = simsReservations
-    ? lockedIds.filter(id => isReservationAction(id) || id.startsWith('smart-object:::'))
-    : [];
-
-  let modalLeft = 0, modalTop = 0;
-  if (showModal) {
-    const GAP = 14, approxW = reservationActions.length ? 260 : 160;
-    const approxH = 44 + lockedActions.length * 38 + (reservationActions.length ? 90 : 0);
-    modalLeft = state.lockedX + GAP;
-    modalTop  = state.lockedY - approxH / 2;
-    if (modalLeft + approxW > window.innerWidth  - 8) modalLeft = state.lockedX - approxW - GAP;
-    if (modalTop < 8)                                 modalTop  = 8;
-    if (modalTop + approxH > window.innerHeight  - 8) modalTop  = window.innerHeight - approxH - 8;
-  }
+  const showDot = state.visible && !state.locked;
 
   return (
     <>
@@ -604,84 +691,16 @@ export function HoverOverlay({ simsReservations, simsActions }: {
         }}
       />
 
-      {/* ── Modal épinglé au clic ── */}
-      {showModal && (lockedActions.length > 0 || reservationActions.length > 0) && (
-        <div
-          className="d-flex flex-column gap-1 p-2 rounded small"
-          onTouchEnd={e => e.stopPropagation()}
-          onPointerDown={e => e.stopPropagation()}
-          onClick={e => e.stopPropagation()}
-          style={{
-            position: 'fixed', left: modalLeft, top: modalTop, zIndex: 300,
-            background: 'rgba(10,10,20,0.45)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255,255,255,0.10)',
-            pointerEvents: 'all',
-          }}
-        >
-          <div className="small fw-semibold text-light">{state.lockedLabel}</div>
-          {simsReservations && reservationActions.length > 0 &&
-            <SimsFurnitureReservations {...simsReservations} actions={reservationActions} />}
-          {lockedActions.map((action, i) => {
-            if (action.simsCommand && simsActions) {
-              const { simsCommand } = action;
-              const reason = simsActions.reason(simsCommand);
-              return <div key={action.id} className="d-grid gap-1">
-                <button type="button" className="btn btn-sm btn-outline-info" disabled={simsActions.disabled}
-                  onClick={() => {
-                    simsActions.run(simsCommand);
-                    hoverState.locked = false;
-                    hoverState.touchActive = false;
-                    hoverState.onUpdate?.();
-                  }}>{getActionLabel(action.id)} · {simsActions.label}</button>
-                {reason && <small className="text-warning">{reason}</small>}
-              </div>;
-            }
-            if (action.type === 'select') {
-              const opts = action.options ?? [];
-              const val = selectedValues[action.id] ?? '';
-
-              return (
-                <div key={i} className="d-flex flex-column">
-                  <select
-                    className="form-select form-select-sm py-0 text-warning bg-dark border-warning"
-                    onKeyDown={(e) => e.stopPropagation()}
-                    value={val}
-                    onChange={(e) => {
-                      const newVal = e.target.value;
-                      setSelectedValues(prev => ({ ...prev, [action.id]: newVal }));
-                      document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: action.id, value: newVal } }));
-                      hoverState.onUpdate?.();
-                    }}
-                  >
-                    <option value="" disabled>{getActionLabel(action.id, getSceneActionValue(action.id))} ({opts.length})</option>
-                    {opts.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.value === val ? `▶ ${opt.label}` : opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              );
-            }
-            return (
-              <button
-                key={i}
-                disabled={isHomeAssistantControlDisabled(resolveStoreKey(action.id).name, ha)}
-                className="btn btn-sm btn-outline-warning py-0 px-2 fw-semibold"
-                onClick={() => {
-                  useSceneStore.getState().triggerAction(action.id, undefined, 'user');
-                  hoverState.locked      = false;
-                  hoverState.touchActive = false;
-                  hoverState.onUpdate?.();
-                }}
-              >
-                {action.icon && <i className={`bi ${action.icon} me-1`} aria-hidden="true" />}
-                {getActionLabel(action.id, getSceneActionValue(action.id))}
-              </button>
-            );
-          })}
-        </div>
+      {/* ── Modal épinglé au clic (abonnements store/HA uniquement quand ouvert) ── */}
+      {state.locked && (
+        <HoverLockedModal
+          lockedLabel={state.lockedLabel}
+          lockedActionIds={state.lockedActionIds}
+          lockedX={state.lockedX}
+          lockedY={state.lockedY}
+          simsReservations={simsReservations}
+          simsActions={simsActions}
+        />
       )}
     </>
   );

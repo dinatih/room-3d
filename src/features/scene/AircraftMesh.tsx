@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGLTFClone } from './useGLTFClone';
+import { useSceneGlass } from './utils/useSceneGlass';
 import { cameraState } from './cameraState';
 import { createKoiFlightControls, type AircraftFlightControls } from './koiFlightControls';
 import type { AIRCRAFT_MODELS } from './aircraftModels';
@@ -11,6 +12,7 @@ type Definition = typeof AIRCRAFT_MODELS[number];
 /** Modèles normalisés à 55 cm ; chaque instance conserve son propre squelette/mixer. */
 export function AircraftMesh({ definition, onLaunchReady, controls }: { definition: Definition; onLaunchReady?: () => void; controls?: AircraftFlightControls }) {
   const { scene, animations } = useGLTFClone(definition.path);
+  useSceneGlass(scene);
   const ready = useRef(onLaunchReady);
   ready.current = onLaunchReady;
   const started = useRef(false);

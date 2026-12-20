@@ -46,7 +46,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
   const cameraEyes = useRef(new Vector3());
   const cameraForward = useRef(new Vector3());
   const cameraUp = useRef(new Vector3());
-  const cameraLens = useRef<Object3D | null>(null);
+  const cameraLens = useRef<Object3D | null | undefined>(undefined);
   const hiddenMeshes = useRef(new Map<Mesh, number>());
   const cameraRadius = useRef(0);
   const [profile, setProfile] = useState<AgentProfile | null>(null);
@@ -92,7 +92,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
       resetRoute(route.current, id);
       removeAgentProfile(id);
       reserveAgentDestination(id, null);
-      cameraLens.current = null;
+      cameraLens.current = undefined;
       hiddenMeshes.current.forEach((mask, mesh) => { mesh.layers.mask = mask; });
       hiddenMeshes.current.clear();
       delete cameraState.positions[id];
@@ -200,8 +200,16 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
       }
     }
     snowTrail(root, config.speed * delta, halfTrack.current);
-    cameraState.positions[id] = { x: root.position.x, y: root.position.y, z: root.position.z, yaw: root.rotation.y };
-    state.invalidate();
+    const pos = cameraState.positions[id];
+    if (pos) {
+      pos.x = root.position.x;
+      pos.y = root.position.y;
+      pos.z = root.position.z;
+      pos.yaw = root.rotation.y;
+    } else {
+      cameraState.positions[id] = { x: root.position.x, y: root.position.y, z: root.position.z, yaw: root.rotation.y };
+    }
+    if (ai.automatic || currentMotion.current !== 'idle') state.invalidate();
     });
   }, -1);
 
@@ -220,7 +228,10 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
       hiddenMeshes.current.forEach((mask, mesh) => { mesh.layers.mask = mask; });
       hiddenMeshes.current.clear();
     }
-    const lens = (cameraLens.current ??= root.getObjectByName('lens_mesh_22') ?? null);
+    if (cameraLens.current === undefined) {
+      cameraLens.current = root.getObjectByName('lens_mesh_22') ?? null;
+    }
+    const lens = cameraLens.current;
     if (lens) {
       lens.updateWorldMatrix(true, false);
       cameraEyes.current.set(0, 0.027, 0);

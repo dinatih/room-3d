@@ -112,15 +112,17 @@ function bindPose(studio: Object3D, aurig: Group, rest: Map<string, Matrix4>) {
 
   return () => {
     aurig.updateWorldMatrix(true, true);
+    studio.updateWorldMatrix(true, false);
     modelInverse.copy(aurig.matrixWorld).invert();
     pelvis.setFromMatrixPosition(modelMatrix(hips.driver, matrix)).sub(driverHipsRest).add(studioHipsRest);
+    hips.bone.parent!.updateWorldMatrix(true, false);
     inverseParent.copy(modelMatrix(hips.bone.parent!, matrix)).invert();
     hips.bone.position.copy(pelvis.applyMatrix4(inverseParent));
     for (const { bone, driver, offset } of bindings) {
-      bone.parent!.updateWorldMatrix(true, false);
       rotation(bone.parent!, parent).invert();
       bone.quaternion.copy(parent.multiply(rotation(driver, current)).multiply(offset));
       bone.updateMatrix();
+      bone.matrixWorld.multiplyMatrices(bone.parent!.matrixWorld, bone.matrix);
     }
   };
 }

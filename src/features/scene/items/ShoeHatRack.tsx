@@ -9,10 +9,9 @@ import type { SceneModelProps } from '@shared/types';
 import { TruckerCap } from './TruckerCap';
 import { SHOE_HAT_RACK } from '../shoeHatRackData';
 import { glbLocalBBox, mergeGlbByMaterial } from '../glbUtils';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 
 const PATH = '/items/shoe-hat-rack/shoe-hat-rack.glb';
-preloadSceneGLTF(PATH);
 
 const { width: W, depth: D } = SHOE_HAT_RACK;
 const TR = 0.8;

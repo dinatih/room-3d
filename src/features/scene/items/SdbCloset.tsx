@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import type { SceneItemProps } from '@shared/types';
 import { DiagWall, pEast, pWest, pNorth, WALL_H } from '../wallData';
 import { boxFaceMats, noCapMat } from '../building/buildingCommon';
-import { Grejig40329868 } from './Grejig40329868';
+import { Grejig40329868 } from './staticGlbCatalog';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 import { getObjectActionIds } from '../objectActions';
 

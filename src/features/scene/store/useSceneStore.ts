@@ -248,65 +248,63 @@ const initialExtraStates: Record<string, boolean> = {
   tvClip: false,
 };
 
+const FURNITURE_KEY_SET = new Set(Object.keys(initialFurniture));
+const LAYER_KEY_SET = new Set(Object.keys(initialLayers));
+const EXTRA_KEY_SET = new Set(Object.keys(initialExtraStates));
+const STORE_KEY_ALIASES: Record<string, string> = {
+  freezer: 'freezerOpen',
+  tv: 'tvOn',
+  'tv-toggle': 'tvOn',
+  'tv-clip': 'tvClip',
+  'tv-clip-toggle': 'tvClip',
+  'desk2-screen-toggle': 'desk2Screen',
+  'desk2-screen': 'desk2Screen',
+  'desk-video': 'desk2Screen',
+  'desk-video-toggle': 'desk2Screen',
+  'lamp-toggle': 'lampOn',
+  'lamp-bath-toggle': 'lampBath',
+  'lamp-corridor-toggle': 'lampCorridor',
+  'lamp-kitchen-toggle': 'lampKitchen',
+  'kolvatten-toggle': 'lampKitchen',
+  'lamp-window-toggle': 'lampWindow',
+  'lamp-garden-toggle': 'lampGardenStrip',
+  'socket-garden-toggle': 'socketGarden',
+  'lamp-sink-toggle': 'lampSink',
+  'lamp-sdb-toggle': 'lampBath',
+  'lamp-couloir-toggle': 'lampCorridor',
+  'bed-double': 'bedDouble',
+  'sofa-arm-left': 'sofaArmLeft',
+  'sofa-arm-right': 'sofaArmRight',
+  'bermuda-grass': 'bermudaGrass',
+  'bermuda-grass-toggle': 'bermudaGrass',
+  'environment-toggle': 'environment',
+  'sky-grass-toggle': 'environment',
+};
+const RESOLVED_STORE_KEY_CACHE = new Map<string, { type: 'furniture' | 'layer' | 'extra' | 'transient'; name: string }>();
+
 export function resolveStoreKey(key: string): { type: 'furniture' | 'layer' | 'extra' | 'transient'; name: string } {
-  const furnitureKeys = Object.keys(initialFurniture);
+  const cached = RESOLVED_STORE_KEY_CACHE.get(key);
+  if (cached) return cached;
 
-  if (furnitureKeys.includes(key)) {
-    return { type: 'furniture', name: key };
+  let resolved: { type: 'furniture' | 'layer' | 'extra' | 'transient'; name: string };
+  if (FURNITURE_KEY_SET.has(key)) {
+    resolved = { type: 'furniture', name: key };
+  } else if (LAYER_KEY_SET.has(key)) {
+    resolved = { type: 'layer', name: key };
+  } else if (key in STORE_KEY_ALIASES) {
+    const mapped = STORE_KEY_ALIASES[key];
+    resolved = FURNITURE_KEY_SET.has(mapped)
+      ? { type: 'furniture', name: mapped }
+      : LAYER_KEY_SET.has(mapped)
+        ? { type: 'layer', name: mapped }
+        : { type: 'extra', name: mapped };
+  } else if (EXTRA_KEY_SET.has(key)) {
+    resolved = { type: 'extra', name: key };
+  } else {
+    resolved = { type: 'transient', name: key };
   }
-
-  const map: Record<string, string> = {
-    freezer: 'freezerOpen',
-    tv: 'tvOn',
-    'tv-toggle': 'tvOn',
-    'tv-clip': 'tvClip',
-    'tv-clip-toggle': 'tvClip',
-    'desk2-screen-toggle': 'desk2Screen',
-    'desk2-screen': 'desk2Screen',
-    'desk-video': 'desk2Screen',
-    'desk-video-toggle': 'desk2Screen',
-    'lamp-toggle': 'lampOn',
-    'lamp-bath-toggle': 'lampBath',
-    'lamp-corridor-toggle': 'lampCorridor',
-    'lamp-kitchen-toggle': 'lampKitchen',
-    'kolvatten-toggle': 'lampKitchen',
-    'lamp-window-toggle': 'lampWindow',
-    'lamp-garden-toggle': 'lampGardenStrip',
-    'socket-garden-toggle': 'socketGarden',
-    'lamp-sink-toggle': 'lampSink',
-    'lamp-sdb-toggle': 'lampBath',
-    'lamp-couloir-toggle': 'lampCorridor',
-    'bed-double': 'bedDouble',
-    'sofa-arm-left': 'sofaArmLeft',
-    'sofa-arm-right': 'sofaArmRight',
-    'bermuda-grass': 'bermudaGrass',
-    'bermuda-grass-toggle': 'bermudaGrass',
-    'environment-toggle': 'environment',
-    'sky-grass-toggle': 'environment',
-  };
-
-  const layerKeys = Object.keys(initialLayers);
-  if (layerKeys.includes(key)) {
-    return { type: 'layer', name: key };
-  }
-
-  if (key in map) {
-    const mapped = map[key];
-    if (furnitureKeys.includes(mapped)) {
-      return { type: 'furniture', name: mapped };
-    }
-    if (layerKeys.includes(mapped)) {
-      return { type: 'layer', name: mapped };
-    }
-    return { type: 'extra', name: mapped };
-  }
-
-  const extraKeys = Object.keys(initialExtraStates);
-  if (extraKeys.includes(key)) {
-    return { type: 'extra', name: key };
-  }
-
-  return { type: 'transient', name: key };
+  RESOLVED_STORE_KEY_CACHE.set(key, resolved);
+  return resolved;
 }
 
 const initialActiveChar = parseUrlActiveCharacter();

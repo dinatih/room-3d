@@ -21,10 +21,14 @@ function reflectQuatX(q: THREE.Quaternion): THREE.Quaternion {
   return new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
 }
 
+const mirroredClipCache = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
+
 /** Mirror an auRig clip across the local YZ plane (X -> -X, swapping L/R bones).
  * Used for asymmetric entry/exit transitions when the furniture opens on the opposite side.
  */
 export function mirrorSims4ClipX(clip: THREE.AnimationClip, rig: THREE.Object3D): THREE.AnimationClip {
+  const cached = mirroredClipCache.get(clip);
+  if (cached) return cached;
   const cloneTree = (src: THREE.Object3D, byName: Map<string, THREE.Object3D>): THREE.Object3D => {
     const node = new THREE.Object3D();
     node.name = src.name;
@@ -95,20 +99,25 @@ export function mirrorSims4ClipX(clip: THREE.AnimationClip, rig: THREE.Object3D)
     mixer.setTime(t);
     animRoot.updateMatrixWorld(true);
 
+    outRoot.updateMatrixWorld(false);
     outRoot.traverse(b => {
       if (b === outRoot) return;
       const pair = animNodes.get(mirrorBoneName(b.name));
-      if (!pair) return;
+      if (!pair) {
+        b.updateMatrix();
+        b.matrixWorld.multiplyMatrices(b.parent!.matrixWorld, b.matrix);
+        return;
+      }
       pair.getWorldPosition(wp);
       wp.x = -wp.x;
       pair.getWorldQuaternion(wq);
       const mirroredWorldQuat = reflectQuatX(wq).multiply(bindAlign.get(b.name)!);
-      b.parent!.updateMatrixWorld(true);
       parentInv.copy(b.parent!.matrixWorld).invert();
       b.position.copy(wp).applyMatrix4(parentInv);
       b.parent!.getWorldQuaternion(pq);
       b.quaternion.copy(pq.invert().multiply(mirroredWorldQuat)).normalize();
-      b.updateMatrixWorld(true);
+      b.updateMatrix();
+      b.matrixWorld.multiplyMatrices(b.parent!.matrixWorld, b.matrix);
 
       const rec = recorded.get(b.name);
       if (rec?.pos) rec.pos.push(b.position.x, b.position.y, b.position.z);
@@ -121,7 +130,9 @@ export function mirrorSims4ClipX(clip: THREE.AnimationClip, rig: THREE.Object3D)
     if (rec.pos) mirroredTracks.push(new THREE.VectorKeyframeTrack(`${boneName}.position`, times, rec.pos));
     if (rec.quat) mirroredTracks.push(new THREE.QuaternionKeyframeTrack(`${boneName}.quaternion`, times, rec.quat));
   }
-  return new THREE.AnimationClip(`${clip.name}_mirrorX`, clip.duration, mirroredTracks, clip.blendMode);
+  const result = new THREE.AnimationClip(`${clip.name}_mirrorX`, clip.duration, mirroredTracks, clip.blendMode);
+  mirroredClipCache.set(clip, result);
+  return result;
 }
 
 /** Remove single-frame Sims 4 parent-slot cuts so root motion stays continuous. */
@@ -207,6 +218,8 @@ export function fitBathClip(clip: THREE.AnimationClip, side?: 'entry' | 'exit'):
  * Navigation owns ground motion; preserve only the clip's vertical deviation.
  * The cached retargeted clip must remain reusable by other interactions.
  */
+const fittedPostureCache = new WeakMap<THREE.AnimationClip, Map<string, THREE.AnimationClip>>();
+
 export function fitPostureTransition(
   clip: THREE.AnimationClip,
   hips: THREE.Object3D,
@@ -214,6 +227,10 @@ export function fitPostureTransition(
   startPosition = hips.position,
   preserveHorizontal = false,
 ): THREE.AnimationClip {
+  const cacheKey = `${hips.name}|${idle.uuid}|${startPosition.x.toFixed(4)},${startPosition.y.toFixed(4)},${startPosition.z.toFixed(4)}|${preserveHorizontal ? 1 : 0}`;
+  let byKey = fittedPostureCache.get(clip);
+  const cached = byKey?.get(cacheKey);
+  if (cached) return cached;
   const name = `${hips.name}.position`;
   const source = clip.tracks.find(track => track.name === name);
   const standing = idle.tracks.find(track => track.name === name);
@@ -272,5 +289,10 @@ export function fitPostureTransition(
         .toArray(track.values, frame * 3);
     }
   }
+  if (!byKey) {
+    byKey = new Map();
+    fittedPostureCache.set(clip, byKey);
+  }
+  byKey.set(cacheKey, fitted);
   return fitted;
 }

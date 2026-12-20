@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
-import { AgXToneMapping, EquirectangularReflectionMapping, type Texture } from 'three';
+import { AgXToneMapping, EquirectangularReflectionMapping, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
-import { DEFAULT_HDRI_ID, getHdriById, getHdriUrl, type HdriResolution } from './hdriConfig';
+import { DEFAULT_HDRI_ID, getHdriById, getHdriIblUrl, getHdriSkyUrl, type HdriResolution } from './hdriConfig';
 
 /** Exact WebGL renderer settings used by the main Studio canvas. */
 export const STUDIO_PREVIEW_GL = {
@@ -13,26 +13,40 @@ export const STUDIO_PREVIEW_GL = {
 };
 
 const hdrLoader = new HDRLoader();
-const cachedHdriPromises = new Map<string, Promise<Texture>>();
+const textureLoader = new TextureLoader();
+const MAX_CACHED_PREVIEW_TEXTURES = 4;
+const cachedPreviewPromises = new Map<string, Promise<Texture>>();
+const cachedPreviewTextures = new Map<string, Texture>();
 
-function loadStudioHdri(url: string): Promise<Texture> {
-  const existing = cachedHdriPromises.get(url);
+function loadPreviewTexture(url: string, type: 'hdr' | 'webp'): Promise<Texture> {
+  const existing = cachedPreviewPromises.get(url);
   if (existing) return existing;
+  const loader = type === 'hdr' ? hdrLoader : textureLoader;
   const pending = new Promise<Texture>((resolve, reject) => {
-    hdrLoader.load(
+    loader.load(
       url,
       (texture) => {
         texture.mapping = EquirectangularReflectionMapping;
+        if (type === 'webp') texture.colorSpace = SRGBColorSpace;
+        if (cachedPreviewTextures.size >= MAX_CACHED_PREVIEW_TEXTURES) {
+          const oldestKey = cachedPreviewTextures.keys().next().value;
+          if (oldestKey && oldestKey !== url) {
+            cachedPreviewTextures.get(oldestKey)?.dispose();
+            cachedPreviewTextures.delete(oldestKey);
+            cachedPreviewPromises.delete(oldestKey);
+          }
+        }
+        cachedPreviewTextures.set(url, texture);
         resolve(texture);
       },
       undefined,
       (err) => {
-        cachedHdriPromises.delete(url);
+        cachedPreviewPromises.delete(url);
         reject(err);
       },
     );
   });
-  cachedHdriPromises.set(url, pending);
+  cachedPreviewPromises.set(url, pending);
   return pending;
 }
 
@@ -59,7 +73,8 @@ export function StudioPreviewEnvironment({
 }: StudioPreviewEnvironmentProps) {
   const { scene, invalidate } = useThree();
   const hdri = getHdriById(hdriId);
-  const url = getHdriUrl(hdri, resolution);
+  const iblUrl = getHdriIblUrl(hdri);
+  const bgUrl = getHdriSkyUrl(hdri, resolution);
   const envIntensity = hdri.environmentIntensity ?? (hdri.type === 'jpg' ? 3.2 : 1.0);
   const ambientIntensity = hdri.ambientIntensity ?? (hdri.type === 'jpg' ? 0.95 : 0.6);
   const ambientColor = hdri.ambientColor ?? (hdri.type === 'jpg' ? 0xffba90 : 0x8899bb);
@@ -74,19 +89,22 @@ export function StudioPreviewEnvironment({
     const prevEnvIntensity = scene.environmentIntensity;
     const prevBlurriness = scene.backgroundBlurriness;
 
-    void loadStudioHdri(url)
-      .then((tex) => {
+    const loads: Promise<Texture>[] = [loadPreviewTexture(iblUrl, 'hdr')];
+    if (showBackground) loads.push(loadPreviewTexture(bgUrl, 'webp'));
+
+    void Promise.all(loads)
+      .then(([iblTex, bgTex]) => {
         if (!active) return;
-        scene.environment = tex;
+        scene.environment = iblTex;
         scene.environmentIntensity = envIntensity;
-        if (showBackground) {
-          scene.background = tex;
+        if (showBackground && bgTex) {
+          scene.background = bgTex;
           scene.backgroundBlurriness = backgroundBlurriness;
         }
         invalidate();
       })
       .catch((err) => {
-        console.error(`Échec du chargement HDRI preview "${url}" :`, err);
+        console.error(`Échec du chargement HDRI preview "${iblUrl}" :`, err);
       });
 
     return () => {
@@ -98,7 +116,7 @@ export function StudioPreviewEnvironment({
         scene.backgroundBlurriness = prevBlurriness;
       }
     };
-  }, [url, envIntensity, showBackground, backgroundBlurriness, scene, invalidate]);
+  }, [iblUrl, bgUrl, envIntensity, showBackground, backgroundBlurriness, scene, invalidate]);
 
   return (
     <>

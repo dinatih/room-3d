@@ -74,11 +74,17 @@ export default defineConfig({
   },
   build: {
     rolldownOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('node_modules/three')) return 'vendor-three';
+          if (id.includes('node_modules/react') || id.includes('node_modules/zustand')) return 'vendor-react';
+          if (id.includes('node_modules/bootstrap')) return 'vendor-bootstrap';
+        },
+      },
       input: {
         inventory: path.resolve(import.meta.dirname, 'index.html'),
         laraLuciaCoiffure: path.resolve(import.meta.dirname, 'lara-lucia-coiffure/index.html'),
         laraLuciaStyles: path.resolve(import.meta.dirname, 'lara-lucia-styles/index.html'),
-        dogComparison: path.resolve(import.meta.dirname, 'dog-comparison.html'),
         sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
         createSimsStyles: path.resolve(import.meta.dirname, 'create-sims-styles.html'),
         sims4Celebrities: path.resolve(import.meta.dirname, 'sims4-celebrities.html'),

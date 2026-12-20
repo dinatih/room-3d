@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SceneItemProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { useDoorOpen } from './useDoorOpen';
 import { SmartObjectSlotBones } from './SmartObjectSlotBones';
 import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
@@ -14,7 +14,6 @@ const ARMS = [
   { node: 'ArmLeft', clip: 'left_flatten', id: 'sofa-arm-left', label: 'Accoudoir Gauche' },
   { node: 'ArmRight', clip: 'right_flatten', id: 'sofa-arm-right', label: 'Accoudoir Droit' },
 ] as const;
-preloadSceneGLTF(PATH);
 
 export function ArmrestSofa({ actionState = {}, onSize, isPreview = false }: Partial<Omit<SceneItemProps, 'item'>>) {
   const { scene, animations } = useGLTFClone(PATH);

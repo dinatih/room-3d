@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { WALL_H, DiagWall } from '../wallData';
 
 const GLB = '/environment/before_i_die__wall_scan_in_seoul_korea.glb';
@@ -47,4 +47,3 @@ export function GardenFrontWallScan() {
   );
 }
 
-preloadSceneGLTF(GLB);

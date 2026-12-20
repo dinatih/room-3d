@@ -1,5 +1,8 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scene/glbUtils';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
+import type { SceneItemProps } from '@shared/types';
 
 export type CitronhajContents = 'salt' | 'herbes-de-provence';
 
@@ -73,3 +76,27 @@ export function CitronhajFill({ contents = 'salt', height }: { contents?: Citron
     </mesh>
   );
 }
+
+function createCitronhaj(path: string, fillHeight: number) {
+  return function Citronhaj({ onSize, contents = 'salt', ...props }: Partial<SceneItemProps> & { contents?: CitronhajContents }) {
+    const { scene } = useGLTFClone(path);
+    useLayoutEffect(() => {
+      scene.scale.set(1, 1, 1);
+      removeGlbLines(scene);
+      scene.scale.setScalar(100);
+      mergeGlbByMaterial(scene);
+      const box = glbLocalBBox(scene);
+      scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+      onSize?.(box.getSize(new THREE.Vector3()));
+    }, [scene, onSize]);
+    return (
+      <group {...props}>
+        <primitive object={scene} />
+        <CitronhajFill contents={contents} height={fillHeight} />
+      </group>
+    );
+  };
+}
+
+export const Citronhaj00553227 = createCitronhaj('/items/citronhaj00553227/Citronhaj00553227.glb', 8.0);
+export const Citronhaj40553211 = createCitronhaj('/items/citronhaj40553211/Citronhaj40553211.glb', 5.0);

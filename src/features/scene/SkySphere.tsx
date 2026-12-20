@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { useSceneStore } from './store/useSceneStore';
-import { getHdriById, getHdriUrl } from './hdriConfig';
+import { getHdriById, getHdriIblUrl, getHdriSkyUrl } from './hdriConfig';
 import { CategoryLayerGroup } from './sceneLayer';
 import { LAYER_ENVIRONMENT } from '@config';
 import { BnfSkyMarker } from './BnfSkyMarker';
@@ -24,13 +24,18 @@ const WIREFRAME_FADE_END = SKY_RADIUS * 0.98;
 const EXTERIOR_FADE_START = SKY_RADIUS * 0.98;
 const EXTERIOR_FADE_END = SKY_RADIUS * 1.22;
 
-const textureCache = new Map<string, THREE.Texture>();
+const skyTextureCache = new Map<string, THREE.Texture>();
+const iblTextureCache = new Map<string, THREE.Texture>();
 const pendingTextureLoads = new Map<string, Promise<THREE.Texture>>();
 const hdrLoader = new HDRLoader();
 const textureLoader = new THREE.TextureLoader();
 
-function loadSkyTextureByUrl(url: string, type: 'hdr' | 'jpg'): Promise<THREE.Texture> {
-  const cached = textureCache.get(url);
+function loadCachedTexture(
+  cache: Map<string, THREE.Texture>,
+  url: string,
+  type: 'hdr' | 'webp',
+): Promise<THREE.Texture> {
+  const cached = cache.get(url);
   if (cached) return Promise.resolve(cached);
   const existing = pendingTextureLoads.get(url);
   if (existing) return existing;
@@ -38,16 +43,15 @@ function loadSkyTextureByUrl(url: string, type: 'hdr' | 'jpg'): Promise<THREE.Te
   const pending = new Promise<THREE.Texture>((resolve, reject) => {
     loader.load(url, (loadedTexture) => {
       loadedTexture.mapping = THREE.EquirectangularReflectionMapping;
-      if (type === 'jpg') loadedTexture.colorSpace = THREE.SRGBColorSpace;
-      if (textureCache.size >= 1) {
-        const oldestUrl = textureCache.keys().next().value;
+      if (type === 'webp') loadedTexture.colorSpace = THREE.SRGBColorSpace;
+      if (cache.size >= 1) {
+        const oldestUrl = cache.keys().next().value;
         if (oldestUrl && oldestUrl !== url) {
-          const oldTex = textureCache.get(oldestUrl);
-          oldTex?.dispose();
-          textureCache.delete(oldestUrl);
+          cache.get(oldestUrl)?.dispose();
+          cache.delete(oldestUrl);
         }
       }
-      textureCache.set(url, loadedTexture);
+      cache.set(url, loadedTexture);
       pendingTextureLoads.delete(url);
       resolve(loadedTexture);
     }, undefined, (error) => {
@@ -59,28 +63,42 @@ function loadSkyTextureByUrl(url: string, type: 'hdr' | 'jpg'): Promise<THREE.Te
   return pending;
 }
 
+function loadSkyPair(skyUrl: string, iblUrl: string): Promise<{ sky: THREE.Texture; ibl: THREE.Texture }> {
+  return Promise.all([
+    loadCachedTexture(skyTextureCache, skyUrl, 'webp'),
+    loadCachedTexture(iblTextureCache, iblUrl, 'hdr'),
+  ]).then(([sky, ibl]) => ({ sky, ibl }));
+}
+
 export function preloadCurrentSkyTexture(scene?: THREE.Scene): Promise<THREE.Texture | null> {
   const { currentHdri, hdriResolution } = useSceneStore.getState();
   const hdri = getHdriById(currentHdri);
-  const url = getHdriUrl(hdri, hdriResolution);
+  const skyUrl = getHdriSkyUrl(hdri, hdriResolution);
+  const iblUrl = getHdriIblUrl(hdri);
   const envIntensity = hdri.environmentIntensity ?? (hdri.type === 'jpg' ? 3.2 : 1.0);
-  return loadSkyTextureByUrl(url, hdri.type).then((tex) => {
+  return loadSkyPair(skyUrl, iblUrl).then(({ sky, ibl }) => {
     if (scene) {
       if (scene.userData._initialEnvRT) {
         scene.userData._initialEnvRT.dispose();
         delete scene.userData._initialEnvRT;
       }
-      scene.environment = tex;
+      scene.environment = ibl;
       scene.environmentIntensity = envIntensity;
     }
-    return tex;
+    return sky;
   });
 }
 
 export function getLoadedSkyTexture(id?: string): THREE.Texture | null {
   const { currentHdri, hdriResolution } = useSceneStore.getState();
   const hdri = getHdriById(id ?? currentHdri);
-  return textureCache.get(getHdriUrl(hdri, hdriResolution)) ?? null;
+  return skyTextureCache.get(getHdriSkyUrl(hdri, hdriResolution)) ?? null;
+}
+
+export function getLoadedIblTexture(id?: string): THREE.Texture | null {
+  const { currentHdri } = useSceneStore.getState();
+  const hdri = getHdriById(id ?? currentHdri);
+  return iblTextureCache.get(getHdriIblUrl(hdri)) ?? null;
 }
 
 export function SkySphere({ envOnly = false, showSpaceBackdrop = true }: { envOnly?: boolean; showSpaceBackdrop?: boolean } = {}) {
@@ -88,9 +106,10 @@ export function SkySphere({ envOnly = false, showSpaceBackdrop = true }: { envOn
   const enabled = useSceneStore(state => state.layers.environment ?? true);
   const hdriResolution = useSceneStore(state => state.hdriResolution);
   const hdri = getHdriById(currentHdri);
-  const url = getHdriUrl(hdri, hdriResolution);
+  const skyUrl = getHdriSkyUrl(hdri, hdriResolution);
+  const iblUrl = getHdriIblUrl(hdri);
   const [texture, setTexture] = useState<THREE.Texture | null>(() => {
-    return textureCache.get(url) ?? null;
+    return skyTextureCache.get(skyUrl) ?? null;
   });
   const { scene, invalidate } = useThree();
 
@@ -98,31 +117,32 @@ export function SkySphere({ envOnly = false, showSpaceBackdrop = true }: { envOn
     const envIntensity = hdri.environmentIntensity ?? (hdri.type === 'jpg' ? 3.2 : 1.0);
     scene.environmentIntensity = envIntensity;
 
-    const cached = textureCache.get(url);
-    if (cached) {
-      setTexture(cached);
-      scene.environment = cached;
+    const cachedSky = skyTextureCache.get(skyUrl);
+    const cachedIbl = iblTextureCache.get(iblUrl);
+    if (cachedSky && cachedIbl) {
+      setTexture(cachedSky);
+      scene.environment = cachedIbl;
       scene.environmentIntensity = envIntensity;
       invalidate();
       return;
     }
 
     let isMounted = true;
-    void loadSkyTextureByUrl(url, hdri.type).then((loadedTexture) => {
+    void loadSkyPair(skyUrl, iblUrl).then(({ sky, ibl }) => {
       if (isMounted) {
-        setTexture(loadedTexture);
-        scene.environment = loadedTexture;
+        setTexture(sky);
+        scene.environment = ibl;
         scene.environmentIntensity = envIntensity;
         invalidate();
       }
     }).catch((err) => {
-      console.error(`Échec du chargement HDRI "${url}" :`, err);
+      console.error(`Échec du chargement HDRI "${skyUrl}" :`, err);
     });
 
     return () => {
       isMounted = false;
     };
-  }, [hdri, url, scene, invalidate]);
+  }, [hdri, skyUrl, iblUrl, scene, invalidate]);
 
   if (envOnly) return null;
 
@@ -168,6 +188,8 @@ function CombinedSkyDome({ texture }: { texture: THREE.Texture }) {
     opacity: 0,
     wireframe: true,
   }), []);
+  useEffect(() => () => shellMaterial.dispose(), [shellMaterial]);
+  useEffect(() => () => wireMaterial.dispose(), [wireMaterial]);
 
   useFrame(({ camera }) => {
     const domeMat = domeMatRef.current;
@@ -184,8 +206,13 @@ function CombinedSkyDome({ texture }: { texture: THREE.Texture }) {
     lastContactRef.current = contact;
     lastDistRef.current = dist;
 
-    // 1. Dôme intérieur
+    // 1. Dôme intérieur (opaque aux distances normales pour préserver l'early-Z)
     const fadeOut = THREE.MathUtils.smoothstep(dist, SKY_FADE_START, SKY_FADE_END);
+    const needsAlpha = fadeOut > 0.001;
+    if (domeMat.transparent !== needsAlpha) {
+      domeMat.transparent = needsAlpha;
+      domeMat.needsUpdate = true;
+    }
     domeMat.opacity = 1 - fadeOut;
     domeMat.visible = domeMat.opacity > 0.01;
 
@@ -211,7 +238,7 @@ function CombinedSkyDome({ texture }: { texture: THREE.Texture }) {
           depthTest
           depthWrite={false}
           fog={false}
-          transparent
+          transparent={false}
         />
       </mesh>
       <mesh ref={shellRef} material={shellMaterial} renderOrder={-900} visible={false}>
@@ -269,6 +296,10 @@ function SpaceBackdrop() {
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     return geometry;
   }, []);
+  useEffect(() => () => {
+    starsGeometry.dispose();
+    distantStarsGeometry.dispose();
+  }, [starsGeometry, distantStarsGeometry]);
 
   return (
     <>

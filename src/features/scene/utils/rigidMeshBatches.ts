@@ -30,23 +30,52 @@ export function createRigidMeshBatches(source: Object3D, target: Group) {
   });
   const records: { mesh: Mesh; mask: number; batch: Mesh; instance: number; matrix: Matrix4; originalVisible: boolean; raycast: Mesh['raycast'] }[] = [];
   const batches: Mesh[] = [];
+  const geometryHashes = new WeakMap<Mesh['geometry'], string>();
+  function hashBuffer(view: ArrayBufferView): number {
+    const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+    let h = 0x811c9dc5;
+    // Sample stride keeps hashing sub-millisecond even on 500k-tri robot meshes while still verifying byte length + exact check on collisions.
+    const step = bytes.length > 4096 ? Math.max(1, (bytes.length / 1024) | 0) : 1;
+    for (let i = 0; i < bytes.length; i += step) {
+      h ^= bytes[i];
+      h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+  }
+  function geometryHash(geom: Mesh['geometry']): string {
+    let cached = geometryHashes.get(geom);
+    if (cached) return cached;
+    const parts: string[] = [geom.index ? `i:${geom.index.array.byteLength}:${hashBuffer(geom.index.array)}` : 'i:0'];
+    for (const name of Object.keys(geom.attributes).sort()) {
+      const arr = geom.attributes[name].array;
+      parts.push(`${name}:${arr.byteLength}:${hashBuffer(arr)}`);
+    }
+    cached = parts.join('|');
+    geometryHashes.set(geom, cached);
+    return cached;
+  }
   function sameGeometry(a: Mesh['geometry'], b: Mesh['geometry']) {
     if (a === b) return true;
     const equal = (x: ArrayBufferView, y: ArrayBufferView) => {
       if (x.byteLength !== y.byteLength) return false;
       const first = new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
       const second = new Uint8Array(y.buffer, y.byteOffset, y.byteLength);
-      return first.every((value, index) => value === second[index]);
+      for (let i = 0; i < first.length; i++) if (first[i] !== second[i]) return false;
+      return true;
     };
     if (a.index && b.index && !equal(a.index.array, b.index.array)) return false;
     return Object.keys(a.attributes).every(name => equal(a.attributes[name].array, b.attributes[name].array));
   }
   for (const compatible of groups.values()) {
-    const geometries: Mesh[][] = [];
+    const byHash = new Map<string, Mesh[][]>();
     for (const mesh of compatible) {
-      const same = geometries.find(group => sameGeometry(group[0].geometry, mesh.geometry));
-      if (same) same.push(mesh); else geometries.push([mesh]);
+      const h = geometryHash(mesh.geometry);
+      let buckets = byHash.get(h);
+      if (!buckets) { buckets = []; byHash.set(h, buckets); }
+      const same = buckets.find(group => sameGeometry(group[0].geometry, mesh.geometry));
+      if (same) same.push(mesh); else buckets.push([mesh]);
     }
+    const geometries = [...byHash.values()].flat();
     for (const meshes of geometries) {
       const first = meshes[0];
       const material = compatible[0].material as Material;

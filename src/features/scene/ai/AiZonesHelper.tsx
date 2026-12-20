@@ -110,6 +110,18 @@ import { OccupancyManager } from './occupancyManager';
 import { useZoneAiDebugStore } from './zoneAiDebugStore';
 import { resolveSlotAnimationInfo } from '../animations/animationResolver';
 
+function HoveredSlotSprite({ title, lines, color, scale, y }: {
+  title: string; lines: string[]; color: string; scale: number; y: number;
+}) {
+  const linesKey = lines.join('\n');
+  const sprite = useMemo(() => makeLabelSprite(title, lines, color, scale), [title, linesKey, color, scale]);
+  useEffect(() => () => {
+    sprite.material.map?.dispose();
+    sprite.material.dispose();
+  }, [sprite]);
+  return <primitive object={sprite} position={[0, y, 0]} />;
+}
+
 export function AiZonesHelper() {
   const visible = useSceneStore(s => s.layers.aiZones);
   if (!visible) return null;
@@ -165,6 +177,7 @@ function AiZonesHelperContent() {
     shape.closePath();
     return new THREE.ShapeGeometry(shape);
   }, []);
+  useEffect(() => () => arrowGeo.dispose(), [arrowGeo]);
 
   const isTopView = cameraMode === 'top';
   const baseHeight = isTopView ? 280 : 1.2;
@@ -203,8 +216,8 @@ function AiZonesHelperContent() {
               const pos = slot.offset ?? [0, 0, 0];
               const slotColor = isOccupied ? '#ef4444' : isSelected ? '#38bdf8' : '#00e5ff';
 
-              // Construction du sprite de détails complets pour le slot survolé
-              let detailSprite: THREE.Sprite | null = null;
+              // Construction des données du sprite de détails complets pour le slot survolé
+              let detailProps: { title: string; lines: string[]; color: string; scale: number } | null = null;
               if (isHovered) {
                 const animMeta = resolveSlotAnimationInfo(slot);
                 const duration = slot.duration ?? animMeta.duration;
@@ -254,12 +267,12 @@ function AiZonesHelperContent() {
 
                 lines.push('👉 Cliquer pour ordonner à un PNJ');
 
-                detailSprite = makeLabelSprite(
-                  `✨ ${obj.name} — ${slot.name} (${isOccupied ? '❌ Occupé' : '✅ Dispo'})`,
+                detailProps = {
+                  title: `✨ ${obj.name} — ${slot.name} (${isOccupied ? '❌ Occupé' : '✅ Dispo'})`,
                   lines,
-                  CATEGORY_COLORS[obj.category] || (isOccupied ? '#f87171' : '#00ffcc'),
-                  isTopView ? 5.5 : 4.5
-                );
+                  color: CATEGORY_COLORS[obj.category] || (isOccupied ? '#f87171' : '#00ffcc'),
+                  scale: isTopView ? 5.5 : 4.5,
+                };
               }
 
               return (
@@ -346,11 +359,8 @@ function AiZonesHelperContent() {
                   </mesh>
 
                   {/* Sprite de détails affiché au-dessus du slot survolé */}
-                  {detailSprite && (
-                    <primitive
-                      object={detailSprite}
-                      position={[0, isTopView ? 20 : 35, 0]}
-                    />
+                  {detailProps && (
+                    <HoveredSlotSprite {...detailProps} y={isTopView ? 20 : 35} />
                   )}
                 </group>
               );

@@ -13,7 +13,6 @@
  * GLB scalé de scene — évite l'effet de multiplication de scale.
  */
 import { useLayoutEffect, useRef, useEffect, useState, useMemo } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
@@ -356,6 +355,5 @@ export function LaraWigBust({
   );
 }
 
-useGLTF.preload('characters/accessories/wig_mannequin.glb');
 // The individual wigs are dynamically loaded by Wig.tsx
 

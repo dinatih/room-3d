@@ -17,8 +17,12 @@ function getAurigBone(root: THREE.Object3D, semantic: string) {
   return name ? root.getObjectByName(name) : undefined;
 }
 
+const h2RetargetCache = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
+
 /** Bake native Sims 4 auRig poses onto Unitree H2's 31 single-axis URDF motor chains without altering link pivots. */
 export function retargetH2FromAurig(rawAurigClip: THREE.AnimationClip, targetRobot: THREE.Object3D, aurigTemplate: THREE.Object3D): THREE.AnimationClip {
+  const cached = h2RetargetCache.get(rawAurigClip);
+  if (cached) return cached;
   const robot = restoreAnimationRig(captureAnimationRig(targetRobot));
   if (!robot.getObjectByName('H2')?.userData.h2MotionDriver) throw new Error('Missing H2 rig marker');
   const driver = restoreAnimationRig(captureAnimationRig(aurigTemplate));
@@ -104,7 +108,7 @@ export function retargetH2FromAurig(rawAurigClip: THREE.AnimationClip, targetRob
   const setAngle = (motor: Motor, angle: number) => {
     motor.angle = angle;
     motor.node.quaternion.copy(motor.rest).multiply(rotation.setFromAxisAngle(motor.axis, angle));
-    motor.node.updateMatrixWorld(true);
+    motor.node.updateWorldMatrix(false, true);
   };
 
   for (let frame = 0; frame <= frames; frame++) {
@@ -125,6 +129,7 @@ export function retargetH2FromAurig(rawAurigClip: THREE.AnimationClip, targetRob
       }
       const residual = () => 1 - Math.abs(desired.dot(endpoint.node.getWorldQuaternion(current)));
       let improvement: number;
+      let iter = 0;
       do {
         const before = residual();
         for (const motor of endpoint.chain) {
@@ -144,7 +149,7 @@ export function retargetH2FromAurig(rawAurigClip: THREE.AnimationClip, targetRob
           setAngle(motor, bestAngle);
         }
         improvement = 2 * (Math.acos(THREE.MathUtils.clamp(1 - before, -1, 1)) - Math.acos(THREE.MathUtils.clamp(1 - residual(), -1, 1)));
-      } while (improvement > ANGULAR_PRECISION);
+      } while (improvement > ANGULAR_PRECISION && ++iter < 8);
     }
 
     let floor = Infinity;
@@ -158,9 +163,11 @@ export function retargetH2FromAurig(rawAurigClip: THREE.AnimationClip, targetRob
 
   mixer.stopAllAction();
   mixer.uncacheRoot(driver);
-  return new THREE.AnimationClip(rawAurigClip.name, rawAurigClip.duration, [
+  const result = new THREE.AnimationClip(rawAurigClip.name, rawAurigClip.duration, [
     new THREE.VectorKeyframeTrack(`${pelvis.name}.position`, times, rootPositions),
     new THREE.QuaternionKeyframeTrack(`${pelvis.name}.quaternion`, times, rootRotations),
     ...[...motors.values()].map((motor) => new THREE.QuaternionKeyframeTrack(`${motor.node.name}.quaternion`, times, motor.values)),
   ]);
+  h2RetargetCache.set(rawAurigClip, result);
+  return result;
 }

@@ -9,7 +9,7 @@ import { stopHouseMusic } from '../utils/houseMusic';
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
@@ -123,4 +123,3 @@ export function GoogleNestMini({ onSize, actionState = {}, isPreview = false }: 
   );
 }
 
-preloadSceneGLTF('items/google-nest/google-nest.glb');

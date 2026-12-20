@@ -73,6 +73,43 @@ let ponytailInitialized = false;
 let lastCharacterMotion = { x: 0, z: 0, yaw: 0, time: 0 };
 let ponytailLift = 0; // 0 = au repos (tresse verticale le long du dos), 1 = déployée à pleine vitesse
 
+const ROBOT_CONFIGS: Array<{ id: string; name: string; color: string; accent: string; type: 'humanoid' | 'dog' | 'jumper' | 'rover' }> = [
+  { id: 'unitree-h2', name: 'H2', color: '#991b1b', accent: '#ef4444', type: 'humanoid' },
+  { id: 'unitree-g1', name: 'G1', color: '#1e293b', accent: '#3b82f6', type: 'humanoid' },
+  { id: 'unitree-go2', name: 'Go2', color: '#0f172a', accent: '#0284c7', type: 'dog' },
+  { id: 'unitree-as2w', name: 'As2-W', color: '#991b1b', accent: '#ef4444', type: 'dog' },
+  { id: 'jumper-robot', name: 'Jumper', color: '#14532d', accent: '#22c55e', type: 'jumper' },
+  { id: 'microduck', name: 'Microduck', color: '#f97316', accent: '#facc15', type: 'humanoid' },
+  { id: 'raph-rover', name: 'Raph', color: '#991b1b', accent: '#ef4444', type: 'rover' },
+];
+
+const furniturePlanCache = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
+
+function getCachedFurnitureCanvas(w: number, h: number, tx0: number, tz0: number, S: number): HTMLCanvasElement {
+  const f = useSceneStore.getState().furniture;
+  const stateKey = `${w}x${h}:${f.bedDouble}:${f.sofaArmLeft}:${f.sofaArmRight}`;
+  const sizeKey = `${w}x${h}`;
+  let entry = furniturePlanCache.get(sizeKey);
+  if (!entry || entry.key !== stateKey) {
+    const canvas = entry?.canvas ?? document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const fctx = canvas.getContext('2d');
+    if (fctx) {
+      fctx.clearRect(0, 0, w, h);
+      fctx.save();
+      fctx.translate(tx0, tz0);
+      fctx.scale(S, S);
+      fctx.lineWidth = Math.max(2, 0.65 / S);
+      drawFurniture(fctx);
+      fctx.restore();
+    }
+    entry = { key: stateKey, canvas };
+    furniturePlanCache.set(sizeKey, entry);
+  }
+  return entry.canvas;
+}
+
 function getCachedFloorPlan(w: number, h: number, showEquipment: boolean): HTMLCanvasElement {
   const key = `${w}x${h}:${showEquipment}`;
   let cached = floorPlanCache.get(key);
@@ -137,12 +174,7 @@ function drawMinimap(
   // Plan partagé (mis en cache sur un canvas offscreen pour épargner le CPU à chaque frame)
   const cachedPlan = getCachedFloorPlan(W, H, showEquipment);
   if (showFurniture) {
-    ctx.save();
-    ctx.translate(tx(0), tz(0));
-    ctx.scale(S, S);
-    ctx.lineWidth = Math.max(2, 0.65 / S);
-    drawFurniture(ctx);
-    ctx.restore();
+    ctx.drawImage(getCachedFurnitureCanvas(W, H, tx(0), tz(0), S), 0, 0);
   }
   ctx.drawImage(cachedPlan, 0, 0);
 
@@ -307,16 +339,6 @@ function drawMinimap(
   }
 
   // ── Robots autonomes ────────────────────────────────────────────────────
-  const ROBOT_CONFIGS: Array<{ id: string; name: string; color: string; accent: string; type: 'humanoid' | 'dog' | 'jumper' | 'rover' }> = [
-    { id: 'unitree-h2', name: 'H2', color: '#991b1b', accent: '#ef4444', type: 'humanoid' },
-    { id: 'unitree-g1', name: 'G1', color: '#1e293b', accent: '#3b82f6', type: 'humanoid' },
-    { id: 'unitree-go2', name: 'Go2', color: '#0f172a', accent: '#0284c7', type: 'dog' },
-    { id: 'unitree-as2w', name: 'As2-W', color: '#991b1b', accent: '#ef4444', type: 'dog' },
-    { id: 'jumper-robot', name: 'Jumper', color: '#14532d', accent: '#22c55e', type: 'jumper' },
-    { id: 'microduck', name: 'Microduck', color: '#f97316', accent: '#facc15', type: 'humanoid' },
-    { id: 'raph-rover', name: 'Raph', color: '#991b1b', accent: '#ef4444', type: 'rover' },
-  ];
-
   for (const bot of ROBOT_CONFIGS) {
     const pos = cameraState.positions[bot.id];
     if (!pos) continue;

@@ -61,9 +61,10 @@ function MirrorSurface({ geometry, position, rotationY }: {
     mir.position.set(x, y, z);
     mir.rotation.y = rotationY;
     const cameraPosition = new THREE.Vector3();
+    const savedProj = new THREE.Matrix4();
     const origOnBeforeRender = mir.onBeforeRender.bind(mir);
     mir.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
-      if (_reflectionDepth >= 1) return;
+      if (_reflectionDepth >= 1 || scene.userData._suppressReflections) return;
 
       const renderCam = (camera as any).isArrayCamera && (camera as any).cameras?.[0]
         ? (camera as any).cameras[0]
@@ -76,7 +77,7 @@ function MirrorSurface({ geometry, position, rotationY }: {
       // setSize only reallocates buffers when the requested size changes.
       mir.getRenderTarget().setSize(resolution, resolution);
 
-      const savedProj = renderCam.projectionMatrix.clone();
+      savedProj.copy(renderCam.projectionMatrix);
       const savedRenderTarget = renderer.getRenderTarget();
       const savedCubeFace = renderer.getActiveCubeFace();
       const savedMipmapLevel = renderer.getActiveMipmapLevel();
@@ -145,16 +146,32 @@ function MergedReflector({ planes, ...props }: {
 const _mirrorFrustum = new THREE.Frustum();
 const _mirrorProjScreen = new THREE.Matrix4();
 const _mirrorCamInv = new THREE.Matrix4();
-const _mirrorBox = new THREE.Box3();
+const _mirrorBoxCache = new WeakMap<THREE.Object3D, THREE.Box3>();
+const _lastCamMatrix = new THREE.Matrix4();
+const _lastProjMatrix = new THREE.Matrix4();
+let _lastFrustumCamera: THREE.Camera | null = null;
 
 function isMirrorInCameraView(camera: THREE.Camera, obj: THREE.Object3D | null): boolean {
   if (!obj) return false;
   camera.updateMatrixWorld();
-  _mirrorCamInv.copy(camera.matrixWorld).invert();
-  _mirrorProjScreen.multiplyMatrices(camera.projectionMatrix, _mirrorCamInv);
-  _mirrorFrustum.setFromProjectionMatrix(_mirrorProjScreen);
-  _mirrorBox.setFromObject(obj);
-  return !_mirrorBox.isEmpty() && _mirrorFrustum.intersectsBox(_mirrorBox);
+  if (
+    _lastFrustumCamera !== camera ||
+    !_lastCamMatrix.equals(camera.matrixWorld) ||
+    !_lastProjMatrix.equals(camera.projectionMatrix)
+  ) {
+    _lastFrustumCamera = camera;
+    _lastCamMatrix.copy(camera.matrixWorld);
+    _lastProjMatrix.copy(camera.projectionMatrix);
+    _mirrorCamInv.copy(camera.matrixWorld).invert();
+    _mirrorProjScreen.multiplyMatrices(camera.projectionMatrix, _mirrorCamInv);
+    _mirrorFrustum.setFromProjectionMatrix(_mirrorProjScreen);
+  }
+  let box = _mirrorBoxCache.get(obj);
+  if (!box) {
+    box = new THREE.Box3().setFromObject(obj);
+    if (!box.isEmpty()) _mirrorBoxCache.set(obj, box);
+  }
+  return !box.isEmpty() && _mirrorFrustum.intersectsBox(box);
 }
 
 function updateMirrorVisibility(

@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scene/glbUtils';
 import type { SceneModelProps } from '@shared/types';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 
 /**
  * LAGERPOPPEL housse de coussin, fuchsia, 40x58 cm
@@ -46,4 +46,3 @@ export function Lagerpoppel00561816({ onSize }: SceneModelProps) {
   );
 }
 
-preloadSceneGLTF('/items/lagerpoppel00561816/Lagerpoppel00561816.glb');

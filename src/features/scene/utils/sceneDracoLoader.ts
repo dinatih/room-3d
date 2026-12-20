@@ -13,16 +13,26 @@ type DecodeDracoFile = (
 
 let decoder: (DRACOLoader & { decodeDracoFile: DecodeDracoFile }) | undefined;
 let activeDecodes = 0;
+let disposeTimer: ReturnType<typeof setTimeout> | undefined;
 
-// useGLTF keeps its loader cached. Keep the decoder pool only while it has work.
+// useGLTF keeps its loader cached. Keep the decoder pool briefly across sequential loads, then dispose when idle.
 const draco = Object.assign(new DreiDRACOLoader(), {
   decodeDracoFile(...args: Parameters<DecodeDracoFile>) {
+    if (disposeTimer !== undefined) {
+      clearTimeout(disposeTimer);
+      disposeTimer = undefined;
+    }
     decoder ??= new DRACOLoader().setDecoderPath('/draco/') as NonNullable<typeof decoder>;
     activeDecodes++;
     return decoder.decodeDracoFile(...args).finally(() => {
       if (--activeDecodes === 0) {
-        decoder?.dispose();
-        decoder = undefined;
+        disposeTimer = setTimeout(() => {
+          disposeTimer = undefined;
+          if (activeDecodes === 0 && decoder) {
+            decoder.dispose();
+            decoder = undefined;
+          }
+        }, 8000);
       }
     });
   },

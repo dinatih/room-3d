@@ -220,18 +220,41 @@ function pushQuatValue(arr: number[], q: THREE.Quaternion, prev: THREE.Quaternio
  *   compensation on `UpperArm`, `Thigh`, and `Neck0`, and prevents articulated
  *   tails from clipping underground.
  */
+export interface DogTargetAnalysis {
+  profile: DogRigRestProfile;
+  headBones: Set<string>;
+  articulatedTail: boolean;
+}
+
+export function prepareDogTarget(targetScene: THREE.Object3D): DogTargetAnalysis {
+  return {
+    profile: captureDogRigRestProfile(targetScene),
+    headBones: collectHeadDescendants(targetScene),
+    articulatedTail: hasArticulatedTailSkinning(targetScene),
+  };
+}
+
+const adaptedDogClipCache = new WeakMap<THREE.AnimationClip, Map<string, THREE.AnimationClip>>();
+
 export function adaptSims4DogClip(
   clip: THREE.AnimationClip,
   targetScene: THREE.Object3D,
   referenceProfile: DogRigRestProfile,
+  precomputedTarget?: DogTargetAnalysis,
+  cacheKey?: string,
 ): THREE.AnimationClip {
-  const targetProfile = captureDogRigRestProfile(targetScene);
+  if (cacheKey) {
+    const cached = adaptedDogClipCache.get(clip)?.get(cacheKey);
+    if (cached) return cached;
+  }
+  const targetAnalysis = precomputedTarget ?? prepareDogTarget(targetScene);
+  const targetProfile = targetAnalysis.profile;
   const hipScale = referenceProfile.hipY > 1e-5 ? targetProfile.hipY / referenceProfile.hipY : 1;
   const headScale =
     referenceProfile.headScaleRef > 1e-5
       ? targetProfile.headScaleRef / referenceProfile.headScaleRef
       : hipScale;
-  const headBones = collectHeadDescendants(targetScene);
+  const headBones = targetAnalysis.headBones;
 
   const baseTracks: THREE.KeyframeTrack[] = [];
   for (const track of clip.tracks) {
@@ -295,7 +318,7 @@ export function adaptSims4DogClip(
     }
   }
 
-  const articulatedTail = hasArticulatedTailSkinning(targetScene);
+  const articulatedTail = targetAnalysis.articulatedTail;
   const frontReachRatio = targetProfile.frontReach / referenceProfile.frontReach;
   const hindReachRatio = targetProfile.hindReach / referenceProfile.hindReach;
 
@@ -605,5 +628,11 @@ export function adaptSims4DogClip(
     finalTracks.push(new THREE.QuaternionKeyframeTrack('b__Tail0__.quaternion', timeArr, new Float32Array(tail0QuatValues)));
   }
 
-  return new THREE.AnimationClip(clip.name, clip.duration, finalTracks, clip.blendMode);
+  const result = new THREE.AnimationClip(clip.name, clip.duration, finalTracks, clip.blendMode);
+  if (cacheKey) {
+    let byKey = adaptedDogClipCache.get(clip);
+    if (!byKey) { byKey = new Map(); adaptedDogClipCache.set(clip, byKey); }
+    byKey.set(cacheKey, result);
+  }
+  return result;
 }

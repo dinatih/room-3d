@@ -6,7 +6,6 @@
  */
 import { useLayoutEffect, useRef } from 'react';
 import { useDoorOpen } from './useDoorOpen';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -172,4 +171,3 @@ export function Toilet({ onSize, actionState = {}, isPreview = false }: Partial<
   );
 }
 
-useGLTF.preload(GLB);

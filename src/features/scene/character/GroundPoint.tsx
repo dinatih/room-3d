@@ -1,7 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
+
+const _hipsWorldPos = new THREE.Vector3();
 
 export interface GroundPointProps {
   color?: string;
@@ -14,7 +16,6 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
   const groupRef = useRef<THREE.Group>(null);
   const hipMarkerRef = useRef<THREE.Group>(null);
   const lineRef = useRef<THREE.LineSegments>(null);
-  const lineGeomRef = useRef<THREE.BufferGeometry>(null);
 
   const arrowShape = useMemo(() => {
     const s = new THREE.Shape();
@@ -46,6 +47,20 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
     });
   }, [color]);
 
+  const lineBuffers = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(6);
+    const distances = new Float32Array(2);
+    const posAttr = new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage);
+    const distAttr = new THREE.BufferAttribute(distances, 1).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('position', posAttr);
+    geometry.setAttribute('lineDistance', distAttr);
+    return { geometry, positions, distances, posAttr, distAttr };
+  }, []);
+
+  useEffect(() => () => dashedLineMat.dispose(), [dashedLineMat]);
+  useEffect(() => () => lineBuffers.geometry.dispose(), [lineBuffers]);
+
   useFrame(({ camera }) => {
     if (!visible || !groupRef.current) return;
     // Si la caméra regarde depuis le dessous (vue de dessous, Y < 0),
@@ -54,13 +69,12 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
     const yGround = 0.05 * scale * sign;
     groupRef.current.position.y = yGround;
 
-    if (hipsBone && hipMarkerRef.current && lineGeomRef.current) {
+    if (hipsBone && hipMarkerRef.current) {
       // Calcul de la projection de l'os des hanches (root_hip) dans le repère local du personnage (XZ avec Y=0)
       const parentObj = groupRef.current.parent;
       if (parentObj) {
-        const hipsWorldPos = new THREE.Vector3();
-        hipsBone.getWorldPosition(hipsWorldPos);
-        const hipsLocal = parentObj.worldToLocal(hipsWorldPos);
+        hipsBone.getWorldPosition(_hipsWorldPos);
+        const hipsLocal = parentObj.worldToLocal(_hipsWorldPos);
 
         const hx = hipsLocal.x;
         const hz = hipsLocal.z;
@@ -69,16 +83,25 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
         hipMarkerRef.current.position.set(hx, yGround, hz);
         hipMarkerRef.current.visible = true;
 
-        // Ligne pointillée reliant root_joint (0, yGround, 0) à root_hip (hx, yGround, hz)
-        const pts = new Float32Array([
-          0, yGround, 0,
-          hx, yGround, hz,
-        ]);
-        lineGeomRef.current.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-        if (lineRef.current) {
-          lineRef.current.computeLineDistances();
-          lineRef.current.visible = true;
+        // Mise à jour in-place sans recréer de VBO GPU ni appeler computeLineDistances()
+        const { positions, distances, posAttr, distAttr } = lineBuffers;
+        if (
+          Math.abs(positions[1] - yGround) > 1e-4 ||
+          Math.abs(positions[3] - hx) > 1e-4 ||
+          Math.abs(positions[5] - hz) > 1e-4
+        ) {
+          positions[0] = 0;
+          positions[1] = yGround;
+          positions[2] = 0;
+          positions[3] = hx;
+          positions[4] = yGround;
+          positions[5] = hz;
+          posAttr.needsUpdate = true;
+          distances[0] = 0;
+          distances[1] = Math.hypot(hx, hz);
+          distAttr.needsUpdate = true;
         }
+        if (lineRef.current) lineRef.current.visible = true;
       }
     } else {
       if (hipMarkerRef.current) hipMarkerRef.current.visible = false;
@@ -109,9 +132,7 @@ export function GroundPoint({ color = '#0058a3', scale = 1, hipsBone }: GroundPo
 
       {/* Ligne pointillée reliant root_joint et root_hip */}
       {hipsBone && (
-        <lineSegments ref={lineRef} material={dashedLineMat} frustumCulled={false} renderOrder={3}>
-          <bufferGeometry ref={lineGeomRef} />
-        </lineSegments>
+        <lineSegments ref={lineRef} geometry={lineBuffers.geometry} material={dashedLineMat} frustumCulled={false} renderOrder={3} />
       )}
 
       {/* Ground Point root_hip (projection XZ des hanches à Y=0) */}

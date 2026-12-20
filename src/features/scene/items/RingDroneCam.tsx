@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { glbLocalBBox } from '@features/scene/glbUtils';
 import { isAppIdle } from '@features/scene/idleState';
 import { updateClipPreview } from '@features/inventory/updateClipPreview';
@@ -169,6 +169,7 @@ export function RingDroneCam({
       invalidate();
       return () => {
         previewMixerRef.current?.stopAllAction();
+        previewMixerRef.current?.uncacheRoot(scene);
         previewMixerRef.current = null;
       };
     }
@@ -462,4 +463,3 @@ export function RingDroneCam({
   );
 }
 
-preloadSceneGLTF(GLB_PATH);

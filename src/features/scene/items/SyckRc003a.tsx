@@ -1,6 +1,5 @@
 import { kitchenCooking } from '../ai/kitchenCooking';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGLTFClone } from '../useGLTFClone';
@@ -102,4 +101,3 @@ export function SyckRc003a({ actionState = {}, onSize, isPreview = false }: Part
   return <primitive object={scene} />;
 }
 
-useGLTF.preload(GLB);

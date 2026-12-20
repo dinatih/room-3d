@@ -1,11 +1,10 @@
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial } from '../glbUtils';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import type { SceneModelProps } from '@shared/types';
 
 const PATH = '/items/rugs/tapis.glb';
-preloadSceneGLTF(PATH);
 
 /** tapis.glb contient deux tapis (grand_* et petit_*), en mètres. Chacun est recentré en X/Z, posé sur Y=0. */
 function createRug(prefix: 'grand' | 'petit') {

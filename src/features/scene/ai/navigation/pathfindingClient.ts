@@ -91,7 +91,7 @@ function dispatch(job: Job) {
       timing.queueMs += job.dispatchedAt - job.submittedAt + response.queueMilliseconds;
       timing.workerMs += response.milliseconds;
       timing.deliveryMs += job.receivedAt - job.dispatchedAt - response.milliseconds - response.queueMilliseconds;
-      traceJob('nav_job_completed', job, { ok: response.ok, workerMs: response.milliseconds,
+      if (NAV_TRACE_ENABLED) traceJob('nav_job_completed', job, { ok: response.ok, workerMs: response.milliseconds,
         queueMs: job.dispatchedAt - job.submittedAt + response.queueMilliseconds, deliveryMs: job.receivedAt - job.dispatchedAt - response.milliseconds - response.queueMilliseconds,
         result: response.ok ? job.query.kind === 'build' ? { cells: (response.result as GraphSnapshot).cells.length, vertices: (response.result as GraphSnapshot).vertices.length } : response.result : response.error });
       if (response.ok && job.status !== 'cancelled') workerGraphIds.add(job.graphId);
@@ -112,7 +112,7 @@ function dispatch(job: Job) {
   job.dispatchedAt = performance.now();
   const request: PathRequest = { id: job.id, graphId: job.graphId, query: job.query, sentAt: performance.timeOrigin + job.dispatchedAt };
   if (!workerGraphIds.has(job.graphId)) request.definition = job.definition;
-  traceJob('nav_job_dispatched', job, { queueMs: job.dispatchedAt - job.submittedAt });
+  if (NAV_TRACE_ENABLED) traceJob('nav_job_dispatched', job, { queueMs: job.dispatchedAt - job.submittedAt });
   try { worker.postMessage(request); }
   catch (error) { fail(error instanceof Error ? error : new Error(String(error))); }
 }
@@ -125,12 +125,12 @@ function request(graphId: number, definition: WorkerDefinition, query: Navigatio
   let consumed = false;
   const job: Job = { id: ++nextJobId, graphId, definition, query, description, status: 'pending', onComplete, settled, settle,
     submittedAt: performance.now(), dispatchedAt: 0,
-    onWait() { if (job.waitStartedAt === undefined) { job.waitStartedAt = performance.now(); traceJob('nav_job_wait', job); } },
+    onWait() { if (job.waitStartedAt === undefined) { job.waitStartedAt = performance.now(); if (NAV_TRACE_ENABLED) traceJob('nav_job_wait', job); } },
     onRead() {
       if (consumed || job.receivedAt === undefined) return;
       consumed = true;
       const now = performance.now(), timing = pathfindingStats.timings[query.kind];
-      traceJob('nav_job_consumed', job, { resumeMs: now - job.receivedAt, totalMs: now - job.submittedAt });
+      if (NAV_TRACE_ENABLED) traceJob('nav_job_consumed', job, { resumeMs: now - job.receivedAt, totalMs: now - job.submittedAt });
       timing.consumed++;
       if (job.waitStartedAt !== undefined) {
         timing.resumeMs += now - Math.max(job.receivedAt, job.waitStartedAt);
@@ -142,12 +142,12 @@ function request(graphId: number, definition: WorkerDefinition, query: Navigatio
       job.status = 'cancelled';
       job.settle();
       pathfindingStats.cancelled++;
-      traceJob('nav_job_cancelled', job, { ageMs: performance.now() - job.submittedAt });
+      if (NAV_TRACE_ENABLED) traceJob('nav_job_cancelled', job, { ageMs: performance.now() - job.submittedAt });
     },
   };
   pathfindingStats.submitted++;
   queue.set(job.id, job);
-  traceJob('nav_job_queued', job, { query });
+  if (NAV_TRACE_ENABLED) traceJob('nav_job_queued', job, { query });
   dispatch(job);
   return job;
 }
@@ -175,8 +175,8 @@ function releaseGraph(id: number): void {
 
 type GraphPreparation = { id: number; epoch: string; readonly pending: boolean; read(): NavigationGraph; retain(): () => void; cancel(): void };
 const sharedGraphs = new Map<string, GraphPreparation>();
-export function prepareNavigationGraph(definition: WorkerDefinition): GraphPreparation {
-  const key = JSON.stringify(definition), shared = sharedGraphs.get(key);
+export function prepareNavigationGraph(definition: WorkerDefinition, precomputedKey?: string): GraphPreparation {
+  const key = precomputedKey ?? JSON.stringify(definition), shared = sharedGraphs.get(key);
   if (shared) {
     if (NAV_TRACE_ENABLED) devLog({ tag: 'navigation', category: 'nav', action: 'nav_graph_reused', data: { epoch: navigationEpoch, graphId: shared.id, cause: 'shared-geometry' } });
     const release = shared.retain();

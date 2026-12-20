@@ -1,6 +1,6 @@
 import { useRef, useLayoutEffect, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { isAppIdle } from '@features/scene/idleState';
 import { glbLocalBBox } from '@features/scene/glbUtils';
@@ -277,7 +277,7 @@ export function BlackHornetDrone({
     model.getWorldPosition(cameraPosition.current);
     Object.assign(position, cameraPosition.current);
     position.yaw = model.rotation.y;
-    const pitch = Math.asin(cameraForward.current.y);
+    const pitch = Math.round(Math.asin(THREE.MathUtils.clamp(cameraForward.current.y, -1, 1)) * 100) / 100;
     const store = useDroneControlStore.getState();
     if (!store.available || store.pitch !== pitch) useDroneControlStore.setState({ available: true, pitch });
   }, -1);
@@ -290,4 +290,3 @@ export function BlackHornetDrone({
   );
 }
 
-preloadSceneGLTF(GLB_PATH);

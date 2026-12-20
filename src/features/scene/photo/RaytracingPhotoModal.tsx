@@ -11,7 +11,7 @@ import { GenerateMeshBVHWorker } from 'three-mesh-bvh/worker';
 import { WebGLPathTracer, PhysicalCamera, DenoiseMaterial } from 'three-gpu-pathtracer';
 import './RaytracingPhotoModal.css';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { getLoadedSkyTexture } from '../SkySphere';
+import { getLoadedIblTexture, getLoadedSkyTexture } from '../SkySphere';
 import { getRaytracingPreset, getDefaultRaytracingUrl } from '../camera/cameraUrlParams';
 import { applyMagazineCut, MAGAZINE_CUT_HEIGHT } from './clipGeometryY';
 import { RAYTRACING_DEBUG_POS, PERSP_TARGET } from '../camera/cameraConstants';
@@ -619,16 +619,17 @@ export function RaytracingPhotoModal({ gl, scene, camera, onClose }: RaytracingP
       scene.background = new THREE.Color(0xf2f3f5);
       if ('environmentIntensity' in scene) scene.environmentIntensity = 1.1;
     } else {
-      const skyTex = getLoadedSkyTexture() || (scene.environment && (scene.environment as any).isDataTexture ? scene.environment : null);
-      if (skyTex) {
-        scene.background = skyTex;
-        // Allègement drastique de la RAM : downsample 1K (1024x512) pour l'échantillonnage CDF de three-gpu-pathtracer
-        // Évite l'allocation de 1.5 Go de FloatArrays par l'environnement 8K d'origine
-        const smallEnv = downsampleHdr(skyTex, 1024, 512);
-        if (smallEnv !== skyTex) {
-          downsampledEnvRef.current = smallEnv;
+      const skyTex = getLoadedSkyTexture();
+      const iblTex = getLoadedIblTexture() || (scene.environment && (scene.environment as any).isDataTexture ? scene.environment : null);
+      if (iblTex || skyTex) {
+        scene.background = skyTex || iblTex;
+        if (iblTex) {
+          const smallEnv = downsampleHdr(iblTex, 1024, 512);
+          if (smallEnv !== iblTex) {
+            downsampledEnvRef.current = smallEnv;
+          }
+          scene.environment = smallEnv;
         }
-        scene.environment = smallEnv;
         if ('backgroundIntensity' in scene && 'environmentIntensity' in scene) {
           scene.backgroundIntensity = scene.environmentIntensity;
         }

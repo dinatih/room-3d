@@ -130,6 +130,10 @@ export function useCharacterPhysics() {
       return;
     }
 
+    const needsHair = enableHairPhysics && activeHairChain.length > 0;
+    const needsBreast = enableBreastPhysics && breastChainRef.current.length > 0;
+    if (!needsHair && !needsBreast) return;
+
     if (hipsBoneRef.current) {
       hipsBoneRef.current.updateWorldMatrix(true, true);
     } else {
@@ -172,13 +176,18 @@ export function useCharacterPhysics() {
       // Fixed steps keep gravity, damping and contacts consistent when the render rate varies.
       while (hairAccumulator.current >= HAIR_STEP) {
         hairAccumulator.current -= HAIR_STEP;
+        let lastRootParent: THREE.Object3D | null = null;
         for (const node of activeHairChain) {
           const { bone, rootParent, relQuat, axis, length, progress } = node;
           const parent = bone.parent;
           if (!parent) continue;
 
-          bone.updateWorldMatrix(true, false);
-          rootParent.matrixWorld.decompose(_tmpV1, _baseParentQuat, _tmpV2);
+          bone.updateMatrix();
+          bone.matrixWorld.multiplyMatrices(parent.matrixWorld, bone.matrix);
+          if (rootParent !== lastRootParent) {
+            rootParent.matrixWorld.decompose(_tmpV1, _baseParentQuat, _tmpV2);
+            lastRootParent = rootParent;
+          }
           const jointWorld = _jointWorld.setFromMatrixPosition(bone.matrixWorld);
           const worldLength = _hairDir.copy(axis).multiplyScalar(length).applyMatrix4(bone.matrixWorld).distanceTo(jointWorld);
           const restDirWorld = _restDirWorld.copy(axis).applyQuaternion(_boneRestWorldQuat.copy(_baseParentQuat).multiply(relQuat)).normalize();

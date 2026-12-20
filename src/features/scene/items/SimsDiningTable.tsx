@@ -1,5 +1,5 @@
 import { CHAIR_SEAT_HEIGHT, SIMS_TABLES, TABLE_SEATS, TABLE_SIZE, type SimsTableId } from '../simsDining';
-import { RedPlate } from './RedPlate';
+import { RedPlate } from './staticGlbCatalog';
 import { SeatSlotBones } from './SeatSlotBones';
 import type { ServicePlate } from '../character/simsMealService';
 import { getObjectActionIds } from '../objectActions';

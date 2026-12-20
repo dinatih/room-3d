@@ -9,14 +9,10 @@
 import { useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox } from '../glbUtils';
-import { Kallax2x1 }     from './Kallax2x1';
-import { Kallax2x2 }     from './Kallax2x2';
-import { Kallax2x2Spec } from './Kallax2x2Spec';
+import { Kallax2x1, Kallax2x2, Kallax2x2Spec, GrifemaGC1001, LaserDistanceMaster } from './staticGlbCatalog';
 import { NinjaSP101 } from './NinjaSP101';
-import { GrifemaGC1001 } from './GrifemaGC1001';
 import { DroneCell } from './Drona';
 import { SlidingDrona } from './SlidingDrona';
-import { LaserDistanceMaster } from './LaserDistanceMaster';
 import { KALLAX_CUISINE_DRONA_POSITIONS, KITCHEN_DRONA_ITEMS } from './kallaxCuisineDrona';
 import { SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';
 import type { SceneItemProps } from '@shared/types';

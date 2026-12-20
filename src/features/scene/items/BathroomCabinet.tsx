@@ -11,7 +11,7 @@
  */
 import { useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
@@ -119,9 +119,6 @@ function MetodCabinet({ actionState = {}, onSize, mirrorHandle = false, openKey,
   );
 }
 
-preloadSceneGLTF(GLB);
-preloadSceneGLTF(DOOR_GLB);
-preloadSceneGLTF(HANDLE_GLB);
 
 export function BathroomCabinetWest(props: Partial<Omit<SceneItemProps, 'item'>>) {
   return <MetodCabinet {...props} openKey="cbnWest" hoverLabel="Armoire SDB Ouest" hoverObjectId="bathroom-cabinet-west" />;

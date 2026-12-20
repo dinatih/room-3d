@@ -244,8 +244,8 @@ export function DevToolsCollector() {
     if (devState.fpsSamples.length > FPS_SAMPLES) devState.fpsSamples.shift();
     if (devState.frameMsSamples.length > FPS_SAMPLES) devState.frameMsSamples.shift();
 
-    // Détection de chute de FPS (< 12 FPS persistant sur plusieurs frames)
-    if (fps < 12) {
+    // Détection de chute de FPS (< 12 FPS persistant) uniquement lorsque le panneau DevTools est ouvert
+    if (devState.onUpdate && fps < 12) {
       lowFpsCount.current += 1;
       if (lowFpsCount.current > 40 && now - lastAutoDiagTime.current > 15000) {
         lastAutoDiagTime.current = now;

@@ -20,7 +20,7 @@ import { BATHTUB } from '../bathtubData';
 import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM } from '../furniturePositions';
 import { ChestBench } from '../items/ChestBench';
 import { PottedPalm } from '../items/PottedPalm';
-import { PottedYucca } from '../items/PottedYucca';
+import { PottedYucca } from '../items/staticGlbCatalog';
 import { BirdFeeder } from '../items/BirdFeeder';
 import { Vatterso20562909 } from '../items/Vatterso20562909';
 import { BlackHornetDrone } from '../items/BlackHornetDrone';

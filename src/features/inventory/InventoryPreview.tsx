@@ -947,9 +947,6 @@ export function InventoryPreview({
     {item && !hideViewControlBar && (
       <ViewControlBar inline inventoryLayout activeCameraPos={showing3D && previewView !== 'free' ? previewView : null} showOrbitControls={showing3D} toolbarPrefix={toolbarPrefix} afterToolbarActions={afterToolbarActions} beforeAmbianceActions={showing3D && (
         <>
-        {item && ['ushiro', 'shiba-inu'].includes(item.id) && (
-          <a className="btn btn-sm btn-outline-primary" href={`/dog-comparison.html${showSkeleton ? '?skeleton=1' : ''}`} title="Comparer les chiens alRig">Comparer les chiens</a>
-        )}
         <button
           type="button"
           className={`${TOOLBAR_BUTTON_CLASS} ${showSkeleton ? 'btn-primary' : 'btn-outline-secondary'}`}

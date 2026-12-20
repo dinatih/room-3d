@@ -54,4 +54,3 @@ export function JblCharge3({ onSize }: SceneModelProps) {
   );
 }
 
-useGLTF.preload('items/jbl-charge3/jbl-charge3.glb');

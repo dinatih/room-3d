@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scene/glbUtils';
 import type { SceneModelProps } from '@shared/types';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { FaucetWater } from './FaucetWater';
 import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 
@@ -60,5 +60,3 @@ export function Boholmen99157501({ onSize, isPreview }: SceneModelProps & { isPr
   );
 }
 
-preloadSceneGLTF(GLB_SINK);
-preloadSceneGLTF(GLB_FAUCET);

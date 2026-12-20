@@ -6,7 +6,7 @@
  */
 import { useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import * as THREE from 'three';
 import type { SceneModelProps } from '@shared/types';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
@@ -113,4 +113,3 @@ export function Bollsidan30574370({ onSize, height, actionState }: SceneModelPro
   return <primitive object={clone} />;
 }
 
-preloadSceneGLTF(GLB_PATH);

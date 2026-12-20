@@ -3,6 +3,7 @@ import { solveLimb } from '../../sims4-comparison/sims4CuddlePose';
 import { SIMS4_HOUSEHOLD, isSims4ShowerAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
 import { FURNITURE_ANCHORS, furnitureOffset, type FurnitureContact, type FurnitureContacts } from './simsFurnitureContacts';
+import { getCachedSceneObject } from '../utils/sceneAnchorCache';
 
 export const PLATE_RADIUS = 10.5;
 export const PLATE_TOP = 3;
@@ -37,6 +38,7 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
   }
   const limbs = [right, left, ...feet];
   const spine = bone('b__Spine2__');
+  const pelvis = rig.getObjectByName('b__Pelvis__') ?? spine;
   const applied = new Vector3();
   const anchorRotation = new Quaternion();
   const boneRotation = new Quaternion();
@@ -52,7 +54,7 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
   const sample = (part: typeof right) => part.point.localToWorld(point.copy(part.localPoint));
 
   function frame(settings: FurnitureContacts, contact: FurnitureContact, clip: string) {
-    const object = contact === 'seat' ? undefined : world.getObjectByName(FURNITURE_ANCHORS[contact]);
+    const object = contact === 'seat' ? undefined : getCachedSceneObject(world, FURNITURE_ANCHORS[contact]);
     if (!object) return;
     object.getWorldPosition(origin);
     object.getWorldQuaternion(anchorRotation);
@@ -101,7 +103,6 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
       };
       if (seated > 0) {
         offset.fromArray(furnitureOffset(settings, 'seat', clip, model)).applyQuaternion(body.quaternion).multiplyScalar(seated);
-        const pelvis = rig.getObjectByName('b__Pelvis__') ?? spine;
         goal.copy(pelvis.getWorldPosition(point)).add(offset);
         report('seat', point);
         if (settings.ik) {

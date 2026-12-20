@@ -3,7 +3,7 @@
  * Port fidèle de js/ui/grid.js.
  * Activé via layers.grid dans Studio.tsx.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
@@ -137,5 +137,21 @@ function buildGroup(depthTest: boolean): THREE.Group {
 
 export function GridLayer({ depthTest = false }: { depthTest?: boolean }) {
   const group = useMemo(() => buildGroup(depthTest), [depthTest]);
+  useEffect(() => () => {
+    const mats = new Set<THREE.Material>();
+    group.traverse((obj) => {
+      if ((obj as THREE.Line).isLine) {
+        (obj as THREE.Line).geometry?.dispose();
+        const m = (obj as THREE.Line).material;
+        if (Array.isArray(m)) m.forEach(x => mats.add(x));
+        else if (m) mats.add(m);
+      } else if ((obj as THREE.Sprite).isSprite) {
+        const sp = obj as THREE.Sprite;
+        sp.material.map?.dispose();
+        mats.add(sp.material);
+      }
+    });
+    mats.forEach(m => m.dispose());
+  }, [group]);
   return <primitive object={group} />;
 }

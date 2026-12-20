@@ -4,7 +4,6 @@
  * AltappenRug      — tuile unique, SceneModelProps, pour l'inventaire.
  */
 import { useLayoutEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
@@ -36,4 +35,3 @@ export function AltappenRug({ onSize }: SceneModelProps) {
   return <primitive object={scene} />;
 }
 
-useGLTF.preload(GLB);

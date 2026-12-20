@@ -4,7 +4,7 @@
  * Coordonnées locales : centré XZ, base au sol à Y=0.
  */
 import { useLayoutEffect, useRef } from 'react';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { glbLocalBBox } from '@features/scene/glbUtils';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
 import * as THREE from 'three';
@@ -47,4 +47,3 @@ export function DimpaCover({ onSize }: SceneModelProps) {
   );
 }
 
-preloadSceneGLTF(DIMPA_COVER_GLB);

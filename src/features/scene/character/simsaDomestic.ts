@@ -145,6 +145,9 @@ export function computeSleepPlacement(
   };
 }
 
+const cachedMattressHeights = new WeakMap<AnimationClip, number>();
+const cachedCupGrips = new WeakMap<AnimationClip, { offset: Vector3; rotation: Quaternion }>();
+
 export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: AnimationMixer, manifest: DomesticManifest,
   clips: AnimationClip[], supportRig = rig) {
   const clip = (name: string) => {
@@ -167,29 +170,43 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
   ];
 
   const captureGrip = (action: typeof pick, time: number) => {
+    const srcClip = action.getClip();
+    const cached = cachedCupGrips.get(srcClip);
+    if (cached) return { offset: cached.offset.clone(), rotation: cached.rotation.clone() };
     action.reset().play();
     action.time = time;
     mixer.update(0);
     const offset = rig.worldToLocal(grip.getWorldPosition(new Vector3()));
     const rotation = rig.getWorldQuaternion(new Quaternion()).invert().multiply(grip.getWorldQuaternion(new Quaternion()));
     action.stop();
+    cachedCupGrips.set(srcClip, { offset: offset.clone(), rotation: rotation.clone() });
     return { offset, rotation };
   };
   const pickGrip = captureGrip(pick, manifest.cup.attach);
   const putGrip = captureGrip(put, manifest.cup.release);
-  // Measure pelvis/spine contact surface on the animation's rig so hanging footwear/hands
-  // below the hips don't lift the torso into the air above the mattress.
-  const supportMixer = supportRig === rig ? mixer : new AnimationMixer(supportRig);
-  const supportAction = supportMixer.clipAction(clip(sleepVariants[0].clip)).reset().play();
-  supportMixer.update(0);
-  supportRig.updateMatrixWorld(true);
-  const originY = supportRig.getWorldPosition(new Vector3()).y;
-  const mattressHeight = measureTorsoSupportMinY(supportRig) - originY;
-  const supportLimit = findBone(supportRig, 'b__ROOT_bind__').getWorldPosition(new Vector3()).y - originY;
-  supportAction.stop();
-  if (supportRig !== rig) supportMixer.uncacheRoot(supportRig);
-  if (!Number.isFinite(mattressHeight) || mattressHeight < 0 || mattressHeight > supportLimit) {
-    throw new Error('Surface d’appui du clip de sommeil invalide');
+  // Measure pelvis/spine contact surface once per sleep clip and reuse across all 11 Sims.
+  const sleepClip = clip(sleepVariants[0].clip);
+  let mattressHeight = cachedMattressHeights.get(sleepClip);
+  if (mattressHeight === undefined) {
+    const supportMixer = supportRig === rig ? mixer : new AnimationMixer(supportRig);
+    const supportAction = supportMixer.clipAction(sleepClip).reset().play();
+    supportMixer.update(0);
+    supportRig.updateMatrixWorld(true);
+    const originY = supportRig.getWorldPosition(new Vector3()).y;
+    const rigScaleY = supportRig.getWorldScale(new Vector3()).y || 1;
+    const cmScale = CM_PER_METRE / rigScaleY;
+    const measured = (measureTorsoSupportMinY(supportRig) - originY) * cmScale;
+    const supportLimit = (findBone(supportRig, 'b__ROOT_bind__').getWorldPosition(new Vector3()).y - originY) * cmScale;
+    supportAction.stop();
+    if (supportRig !== rig) {
+      supportMixer.uncacheRoot(supportRig);
+      supportRig.traverse(node => { if ((node as SkinnedMesh).isSkinnedMesh) (node as SkinnedMesh).skeleton.pose(); });
+    }
+    if (!Number.isFinite(measured) || measured < 0 || measured > supportLimit) {
+      throw new Error('Surface d’appui du clip de sommeil invalide');
+    }
+    mattressHeight = measured;
+    cachedMattressHeights.set(sleepClip, mattressHeight);
   }
 
   const up = new Vector3(0, 1, 0);

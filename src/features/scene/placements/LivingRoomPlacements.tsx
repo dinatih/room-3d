@@ -1,4 +1,25 @@
-import { SockDryer20Loaded } from '../items/LaundryHousehold';
+import {
+  SockDryer20Loaded,
+  ClipHanger16Loaded,
+  JordanHexMule,
+  ElectricSwatter,
+  Grejig40329868,
+  Stackstod60620144,
+  Tjena80395489,
+  MaillotInyeong,
+  HeartEarbudsUnlit,
+  Kejserlig90511501,
+  Backpack,
+  Dirigera10503406,
+  MatterHub,
+  CreamPump,
+  AxeDeodorant,
+  DiorFahrenheit,
+  GuerlainHabitRouge,
+  Lack90282180,
+  Nasfjallet10558045,
+  MllseG2Pro,
+} from '../items/staticGlbCatalog';
 import { NavigationObstacle } from '../ai/navigation/NavigationObstacle';
 import { getDiyChairParking } from '../ai/diyChairClearance';
 import { getObjectActionIds } from '../objectActions';
@@ -23,7 +44,6 @@ import { KallaxNW, KallaxNWDrona, KallaxNWMannequins } from '../items/KallaxNW';
 import { KALLAX_NW_POSITION, KALLAX_NW_ROTATION } from '../items/dronaStorage';
 import { JblCharge3 } from '../items/JblCharge3';
 import { MackaparGroup, MackaparDrona, MackaparHangers } from '../items/MackaparGroup';
-import { ClipHanger16Loaded } from '../items/ClipHanger16';
 import { MannequinHead } from '../items/MannequinHead';
 import { GoogleNestMini } from '../items/GoogleNestMini';
 import { Mulig30179435, MuligHangers } from '../items/Mulig30179435';
@@ -32,39 +52,23 @@ import { SHOE_HAT_RACK } from '../shoeHatRackData';
 import { Smorkull, SMORKULL_FOOTPRINT } from '../items/Smorkull';
 import { UTAKER_FOOTPRINT } from '../items/utakerBedRig';
 import { SneakersRed } from '../items/SneakersRed';
-import { JordanHexMule } from '../items/JordanHexMule';
 import { RugLarge, RugSmall } from '../items/Rugs';
-import { ElectricSwatter } from '../items/ElectricSwatter';
-import { Grejig40329868 } from '../items/Grejig40329868';
-import { Stackstod60620144 } from '../items/Stackstod60620144';
-import { Tjena80395489 } from '../items/Tjena80395489';
 import { Lagerpoppel00561816 } from '../items/Lagerpoppel00561816';
-import { MaillotInyeong } from '../items/MaillotInyeong';
 import { Laptop } from '../items/Laptop';
 import { LaptopStand, LAPTOP_STAND_TILT, LAPTOP_STAND_CENTER_HEIGHT } from '../items/LaptopStand';
 import { Phone } from '../items/Phone';
-import { HeartEarbudsUnlit } from '../items/HeartEarbudsUnlit';
-import { Kejserlig90511501 } from '../items/Kejserlig90511501';
-import { Backpack } from '../items/Backpack';
 import { createStaticGlbItem } from '../items/createStaticGlbItem';
-import { Dirigera10503406 } from '../items/Dirigera10503406';
-import { MatterHub } from '../items/MatterHub';
-import { CreamPump, AxeDeodorant } from '../items/CosmeticProducts';
-import { DiorFahrenheit, GuerlainHabitRouge } from '../items/ToiletryProducts';
 import { VacuumCleanerPart } from '../items/VacuumCleanerPart';
 import { DroneCell, DF } from '../items/Drona';
 import { DimpaCover } from '../items/DimpaCover';
-import { Lack90282180 } from '../items/Lack90282180';
 import { LampOla } from '../items/LampOla';
 import { UtakerFrame } from '../items/UtakerFrame';
-import { Nasfjallet10558045 } from '../items/Nasfjallet10558045';
 import { Bollsidan30574370 } from '../items/Bollsidan30574370';
 import { AirPerformer } from '../items/AirPerformer';
 import { AirPerformerRemote } from '../items/AirPerformerRemote';
 import { Fniss40295439 } from '../items/Fniss40295439';
 import { TV } from '../items/TV';
 import { TV_POSITION } from '../tvData';
-import { MllseG2Pro } from '../items/MllseG2Pro';
 import { RingDroneCam } from '../items/RingDroneCam';
 
 import {
@@ -250,11 +254,9 @@ export function Beds() {
   );
 }
 
-export function Desks() {
+function useDeskStates(syncPositionState: boolean) {
   const [d1H, setD1H] = useState(SIT_H);
   const [d2H, setD2H] = useState(STAND_H);
-  const [d1Size, setD1Size] = useState<THREE.Vector3>();
-  const [d2Size, setD2Size] = useState<THREE.Vector3>();
   const [d1Pos, setD1Pos] = useState(0);
   const [d2Pos, setD2Pos] = useState(0);
 
@@ -265,7 +267,7 @@ export function Desks() {
       if (key === 'desk1-position') {
         setD1Pos(i => {
           const next = index ?? (i + 1) % DESK1_POSITIONS.length;
-          positionState['desk1-position'] = { idx: next, total: DESK1_POSITIONS.length };
+          if (syncPositionState) positionState['desk1-position'] = { idx: next, total: DESK1_POSITIONS.length };
           return next;
         });
       }
@@ -273,7 +275,7 @@ export function Desks() {
       if (key === 'desk2-position') {
         setD2Pos(i => {
           const next = index ?? (i + 1) % DESK2_POSITIONS.length;
-          positionState['desk2-position'] = { idx: next, total: DESK2_POSITIONS.length };
+          if (syncPositionState) positionState['desk2-position'] = { idx: next, total: DESK2_POSITIONS.length };
           return next;
         });
       }
@@ -284,17 +286,23 @@ export function Desks() {
       document.removeEventListener('furniture-toggle', handler);
       document.removeEventListener('furniture-position-set', handler);
     };
-  }, []);
+  }, [syncPositionState]);
 
   useEffect(() => {
+    if (!syncPositionState) return;
     positionState['desk1-toggle'] = { idx: Number(d1H === STAND_H), total: 2 };
     positionState['desk2-toggle'] = { idx: Number(d2H === STAND_H), total: 2 };
-  }, [d1H, d2H]);
-  useEffect(() => { positionState['desk1-position'] = { idx: d1Pos, total: DESK1_POSITIONS.length }; }, [d1Pos]);
-  useEffect(() => { positionState['desk2-position'] = { idx: d2Pos, total: DESK2_POSITIONS.length }; }, [d2Pos]);
+  }, [syncPositionState, d1H, d2H]);
+  useEffect(() => { if (syncPositionState) positionState['desk1-position'] = { idx: d1Pos, total: DESK1_POSITIONS.length }; }, [syncPositionState, d1Pos]);
+  useEffect(() => { if (syncPositionState) positionState['desk2-position'] = { idx: d2Pos, total: DESK2_POSITIONS.length }; }, [syncPositionState, d2Pos]);
 
-  const p1 = DESK1_POSITIONS[d1Pos];
-  const p2 = DESK2_POSITIONS[d2Pos];
+  return { d1H, d2H, p1: DESK1_POSITIONS[d1Pos], p2: DESK2_POSITIONS[d2Pos] };
+}
+
+export function Desks() {
+  const { d1H, d2H, p1, p2 } = useDeskStates(true);
+  const [d1Size, setD1Size] = useState<THREE.Vector3>();
+  const [d2Size, setD2Size] = useState<THREE.Vector3>();
 
   return (
     <>
@@ -325,29 +333,7 @@ export function Desks() {
 }
 
 export function DeskDecor() {
-  const [d1H, setD1H] = useState(SIT_H);
-  const [d2H, setD2H] = useState(STAND_H);
-  const [d1Pos, setD1Pos] = useState(0);
-  const [d2Pos, setD2Pos] = useState(0);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const { key, index } = (e as CustomEvent).detail as { key: string; index?: number };
-      if (key === 'desk1-toggle') setD1H(h => (index ?? Number(h === SIT_H)) ? STAND_H : SIT_H);
-      if (key === 'desk1-position') setD1Pos(i => index ?? (i + 1) % DESK1_POSITIONS.length);
-      if (key === 'desk2-toggle') setD2H(h => (index ?? Number(h === SIT_H)) ? STAND_H : SIT_H);
-      if (key === 'desk2-position') setD2Pos(i => index ?? (i + 1) % DESK2_POSITIONS.length);
-    };
-    document.addEventListener('furniture-toggle', handler);
-    document.addEventListener('furniture-position-set', handler);
-    return () => {
-      document.removeEventListener('furniture-toggle', handler);
-      document.removeEventListener('furniture-position-set', handler);
-    };
-  }, []);
-
-  const p1 = DESK1_POSITIONS[d1Pos];
-  const p2 = DESK2_POSITIONS[d2Pos];
+  const { d1H, d2H, p1, p2 } = useDeskStates(false);
 
   return (
     <>

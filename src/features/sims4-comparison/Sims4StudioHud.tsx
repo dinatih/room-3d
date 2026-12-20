@@ -30,6 +30,43 @@ import './Sims4StudioHud.scss';
 const SIMS = Object.keys(SIMS_LABELS) as StudioSimId[];
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
+function SimsNeedsSection({ needsStore, visibleSims }: {
+  needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
+  visibleSims: readonly StudioSimId[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="border-top border-secondary pt-2" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary className="text-light user-select-none">Besoins</summary>
+      {open && <SimsNeedsGrid needsStore={needsStore} visibleSims={visibleSims} />}
+    </details>
+  );
+}
+
+function SimsNeedsGrid({ needsStore, visibleSims }: {
+  needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
+  visibleSims: readonly StudioSimId[];
+}) {
+  const needs = useStore(needsStore);
+  const simLabel = (id: StudioSimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
+  return (
+    <div className="row g-2 mt-1">
+      {visibleSims.map(id => (
+        <div className="col-6" key={id}>
+          <strong>{simLabel(id)}</strong>
+          <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
+          {(Object.keys(NEEDS) as Need[]).map(need => {
+            const value = Math.round((needs[id]?.[need] ?? 0) * 100);
+            return <div key={need} className="d-flex justify-content-between gap-1">
+              <span>{NEEDS[need].label}</span><span>{value} %</span>
+            </div>;
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, onSocialDecision }: {
   status: SimsaStatus;
   activitiesStore: StoreApi<SimsActivities>;
@@ -61,8 +98,8 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
   hugControls: HugControls;
   onHugControls: (controls: HugControls) => void;
 }) {
-  const activities = useStore(activitiesStore);
-  const needs = useStore(needsStore);
+  const currentActivity = useStore(activitiesStore, s => s[initiator] ?? SIM_LOADING);
+  const hugging = useStore(activitiesStore, s => Object.values(s).some(isPausableSimsHug));
   const debugActors = useSceneStore(state => state.layers.debugNpcCollisions);
   const debugFurniture = useSceneStore(state => state.layers.debugFurnitureCollisions);
   const npcCollisions = useSceneStore(state => state.layers.npcCollisions);
@@ -84,14 +121,12 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
   const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
   const commandsDisabled = status === 'loading' || checkpoint.reviewing || sessions.busy && !sessions.observing;
   const groupUnavailable = commandsDisabled || guests.length < 2;
-  const hugging = Object.values(activities).some(isPausableSimsHug);
   const onCommand = (actor: StudioSimId, command: HudSimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
   const contactModel = modelContact ? initiator : undefined;
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip, contactModel);
-  const currentActivity = activities[initiator] ?? SIM_LOADING;
   const simLabel = (id: StudioSimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
   return (
     <section
@@ -306,7 +341,7 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
                 const canMove = (at: number) => movable && queue[at]?.phase === 'waiting' && queue[at]?.eventId === undefined;
                 const reason = index > 0 ? simsMissingStock(request, household, HOUSEHOLD_SIZE) ?? 'Attend son tour'
                   : (request.phase === 'waiting' ? simsMissingStock(request, household, HOUSEHOLD_SIZE) : undefined)
-                    ?? (activities[initiator]?.status === 'waiting' || activities[initiator]?.status === 'blocked' ? activities[initiator]?.reason : undefined);
+                    ?? (currentActivity.status === 'waiting' || currentActivity.status === 'blocked' ? currentActivity.reason : undefined);
                 const requestLabel = simsCommandLabel(request);
                 return <li key={request.id} className="mt-1">
                   <div className="text-info" role="status">{requestLabel} · {commandLabels[request.phase]}
@@ -384,23 +419,7 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
           </ul>
         </div>
       </details>
-      <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Besoins</summary>
-        <div className="row g-2 mt-1">
-          {visibleSims.map(id => (
-            <div className="col-6" key={id}>
-              <strong>{simLabel(id)}</strong>
-              <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
-              {(Object.keys(NEEDS) as Need[]).map(need => {
-                const value = Math.round((needs[id]?.[need] ?? 0) * 100);
-                return <div key={need} className="d-flex justify-content-between gap-1">
-                  <span>{NEEDS[need].label}</span><span>{value} %</span>
-                </div>;
-              })}
-            </div>
-          ))}
-        </div>
-      </details>
+      <SimsNeedsSection needsStore={needsStore} visibleSims={visibleSims} />
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Options</summary>
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">

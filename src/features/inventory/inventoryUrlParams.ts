@@ -7,7 +7,7 @@
  *  - ?inv=animations ou ?category=animations ou ?cat=animations
  *  - &item=<id> pour une fiche, &animation=<id>&animationMode=solo|duo pour le studio
  */
-import { CATEGORIES } from './inventoryData';
+import { CATEGORIES } from './inventoryCategories';
 
 export type InventoryUrlTarget = { type: 'item'; id: string } | { type: 'animation'; id: string; mode: 'solo' | 'duo' };
 

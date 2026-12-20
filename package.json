@@ -24,7 +24,6 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
-    "3d-tiles-renderer": "^0.5.3",
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.2",
     "home-assistant-js-websocket": "^9.8.0",

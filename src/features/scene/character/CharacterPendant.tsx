@@ -182,12 +182,13 @@ export const CharacterPendant = forwardRef<CharacterPendantHandle, Props>(functi
       if (matchTexture && texture?.image) {
         const image = texture.image as HTMLImageElement;
         const canvas = document.createElement('canvas');
-        canvas.width = image.width;
-        canvas.height = image.height;
+        // Downsample to 32x32 before reading pixels (~4000x faster than scanning full 2048x2048 textures).
+        canvas.width = 32;
+        canvas.height = 32;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Cannot sample Lara top texture');
-        ctx.drawImage(image, 0, 0);
-        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        ctx.drawImage(image, 0, 0, 32, 32);
+        const pixels = ctx.getImageData(0, 0, 32, 32).data;
         let r = 0, g = 0, b = 0, weight = 0;
         for (let i = 0; i < pixels.length; i += 4) {
           const alpha = pixels[i + 3] / 255;

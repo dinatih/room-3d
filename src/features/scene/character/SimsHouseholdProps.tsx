@@ -1,9 +1,10 @@
 import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Quaternion, type Group } from 'three';
-import { RedPlate } from '../items/RedPlate';
+import { RedPlate } from '../items/staticGlbCatalog';
 import { FURNITURE_ANCHORS } from './simsFurnitureContacts';
 import { FRIDGE_CAPACITY, type SimsHouseholdState } from './simsHousehold';
+import { getCachedSceneObject } from '../utils/sceneAnchorCache';
 
 // Three shelves with four groceries per shelf. Coordinates are relative to the pickup anchor.
 const SHELVES = [0, -19, -38];
@@ -15,8 +16,8 @@ export function SimsHouseholdProps({ stock, dirtyOnTables }: { stock: SimsHouseh
   const fridge = useRef<Group>(null!);
   const sink = useRef<Group>(null!);
   useFrame(() => {
-    const source = world.getObjectByName('SimsFridgeIngredient');
-    const basin = world.getObjectByName(FURNITURE_ANCHORS.sink);
+    const source = getCachedSceneObject(world, 'SimsFridgeIngredient');
+    const basin = getCachedSceneObject(world, FURNITURE_ANCHORS.sink);
     fridge.current.visible = Boolean(source);
     sink.current.visible = Boolean(basin);
     source?.getWorldPosition(fridge.current.position);

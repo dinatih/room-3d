@@ -4,7 +4,6 @@
  * Placement monde dans CorridorPlacements.tsx.
  */
 import { useLayoutEffect, useMemo } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
@@ -73,4 +72,3 @@ export function Scooter({ onSize, steeringAngle = 0, onWheels }: ScooterProps) {
   return <primitive object={scene} />;
 }
 
-useGLTF.preload('items/xiaomi-scooter4/xiaomi-scooter4.glb');

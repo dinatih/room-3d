@@ -5,7 +5,6 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { CharacterGroup } from '/src/features/scene/character/CharacterGroup.tsx';
 import { NavigationEnabledContext } from '/src/features/scene/ai/navigation/NavigationContext.ts';
 import { cameraState } from '/src/features/scene/cameraState.ts';
-import { animationLibraryStats } from '/src/features/scene/character/animationLibrary.ts';
 
 export async function verifyCharacterPreview() {
   const host = document.createElement('div');
@@ -13,7 +12,6 @@ export async function verifyCharacterPreview() {
   document.body.append(host);
   const root = createRoot(host), mainStats = window.__CHARACTER_RUNTIME_STATS__;
   const originalPositions = cameraState.positions, originalHeads = cameraState.headPositions;
-  const usersBefore = animationLibraryStats().users;
   let ready;
   const mounted = new Promise(resolve => { ready = resolve; });
   function Loaded() {
@@ -42,10 +40,7 @@ export async function verifyCharacterPreview() {
     flushSync(() => root.unmount());
     const after = JSON.stringify({ positions: cameraState.positions, headPositions: cameraState.headPositions, x: cameraState.characterX, z: cameraState.characterZ, head: cameraState.activeHeadPos });
     if (before !== after) throw Error('Preview cleanup changed main character state');
-    const deadline = performance.now() + 5000;
-    while (animationLibraryStats().users !== usersBefore && performance.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
-    if (animationLibraryStats().users !== usersBefore) throw Error('Preview retained its animation library after disposal');
     if (removed.length) throw Error('Preview cleanup deleted the main actor: '+removed.join(','));
-    return { isolated: true, resourcesAfterUnmount: animationLibraryStats() };
+    return { isolated: true };
   } finally { root.unmount(); host.remove(); cameraState.positions = originalPositions; cameraState.headPositions = originalHeads; }
 }

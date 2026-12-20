@@ -2,7 +2,7 @@ import { CEILING_CANOPY, CEILING_Y, SLAB_FOOTPRINT } from './roofData';
 /**
  * Floor.tsx — Sols, revêtements (parquet, carrelage, PVC), plinthes, dalle béton et plafonds.
  */
-import { useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { NEIGHBOR_OFFSETS, EXTERIOR_CORRIDOR } from '../environmentData';
 import { useSceneStore } from '../store/useSceneStore';
@@ -446,6 +446,7 @@ export function RedPVCCorridor() {
       polygonOffsetUnits: -2,
     });
   }, []);
+  useEffect(() => () => { mat.map?.dispose(); mat.dispose(); }, [mat]);
 
   return (
     <group position={[center.x, 0, center.z]} rotation-y={DiagWall.rotY + Math.PI / 2}>
@@ -457,7 +458,9 @@ export function RedPVCCorridor() {
   );
 }
 
-export function Floor() {
+const SLAB_SIDE_MATS = [noCapMat, slabConcreteMat];
+
+export const Floor = memo(function Floor() {
   const bermudaGrass = useSceneStore(state => state.layers.bermudaGrass);
   const groundType = useSceneStore(state => state.layers.groundType);
   const structure = useSceneStore(state => state.layers.structure);
@@ -479,6 +482,7 @@ export function Floor() {
     g.translate(0, -10, 0);
     return g;
   }, [slabShape]);
+  useEffect(() => () => { slabTopGeo.dispose(); slabSideGeo.dispose(); }, [slabTopGeo, slabSideGeo]);
 
   return (
     <>
@@ -505,7 +509,7 @@ export function Floor() {
 
       <CategoryLayerGroup layer={LAYER_STRUCTURE} visible={structure} wireframe={globalWireframe || wireframeStructure}>
         <group name="slab-group" userData={{ itemName: 'Dalle Béton' }}>
-          <MergedStaticGroup name="merged-slab">
+          <MergedStaticGroup name="merged-slab" castShadow={false}>
             {[{ x: 0, z: 0 }, ...NEIGHBOR_OFFSETS].map(({ x, z }) => (
               <group key={`${x}:${z}`} position={[x, -3.5, z]}>
                 <mesh
@@ -516,7 +520,7 @@ export function Floor() {
                 />
                 <mesh
                   geometry={slabSideGeo}
-                  material={[noCapMat, slabConcreteMat]}
+                  material={SLAB_SIDE_MATS}
                   receiveShadow
                   userData={{ brickType: 'floor' }}
                 />
@@ -526,7 +530,7 @@ export function Floor() {
         </group>
 
         <group name="ceiling-group" userData={{ itemName: 'Plafonds' }}>
-          <MergedStaticGroup name="merged-ceiling">
+          <MergedStaticGroup name="merged-ceiling" castShadow={false}>
             <group position={[0, CEILING_Y, 0]}>
               <mesh
                 geometry={slabTopGeo}
@@ -551,4 +555,4 @@ export function Floor() {
       <BermudaGround active={bermudaGrass} groundType={groundType} />
     </>
   );
-}
+});

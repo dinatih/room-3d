@@ -10,13 +10,9 @@
 import { useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox } from '../glbUtils';
-import { Kallax2x1 }      from './Kallax2x1';
-import { Kallax1x1 }      from './Kallax1x1';
+import { Kallax2x1, Kallax1x1, Variera80136622, MeubleT, OyeetNexProII } from './staticGlbCatalog';
 import { MannequinHead }  from './MannequinHead';
 import { DroneCell } from './Drona';
-import { Variera80136622 } from './Variera80136622';
-import { MeubleT }        from './MeubleT';
-import { OyeetNexProII }  from './OyeetNexProII';
 import type { SceneItemProps } from '@shared/types';
 import { SlidingDrona } from './SlidingDrona';
 import { KALLAX_NW_DRONA_POSITIONS, DRONA_SPECIAL_ITEMS, SPECIAL_DRONA_SLIDE_DURATION } from './dronaStorage';

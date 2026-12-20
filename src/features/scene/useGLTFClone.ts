@@ -79,7 +79,7 @@ export function useGLTFClone(path: string, ownMaterials = false, prepareSource?:
     };
   }, [path, sourcePath, gltf.scene]);
 
-  const scene = useMemo(() => {
+  const { scene, ownedMaterials, ownedSkeletons } = useMemo(() => {
     // Optional static preparation returns an immutable template, never an
     // instance mounted in React. Its cache must survive Suspense retries.
     const source = prepareSource ? prepareSource(gltf.scene) : gltf.scene;
@@ -91,16 +91,24 @@ export function useGLTFClone(path: string, ownMaterials = false, prepareSource?:
       cloned.name = baseName;
     }
     cloned.userData = { ...cloned.userData, gltfPath: path, loadedGltfPath: sourcePath, itemName: cloned.userData.itemName || baseName };
+    const mats: THREE.Material[] = [];
+    const skels = new Set<THREE.Skeleton>();
     cloned.traverse((child) => {
       if ((child as THREE.SkinnedMesh).isSkinnedMesh) {
-        enableAnimatedFrustumCulling(child as THREE.SkinnedMesh);
+        const sm = child as THREE.SkinnedMesh;
+        enableAnimatedFrustumCulling(sm);
+        if (sm.skeleton) skels.add(sm.skeleton);
       }
       if ((child as THREE.Mesh).isMesh) {
         if (ownMaterials) {
           const mesh = child as THREE.Mesh;
-          mesh.material = Array.isArray(mesh.material)
-            ? mesh.material.map(material => material.clone())
-            : mesh.material.clone();
+          if (Array.isArray(mesh.material)) {
+            mesh.material = mesh.material.map(material => { const c = material.clone(); mats.push(c); return c; });
+          } else if (mesh.material) {
+            const c = mesh.material.clone();
+            mats.push(c);
+            mesh.material = c;
+          }
         }
         if (!child.userData.itemName) {
           child.userData.itemName = baseName;
@@ -113,7 +121,13 @@ export function useGLTFClone(path: string, ownMaterials = false, prepareSource?:
         }
       }
     });
-    return cloned;
+    return { scene: cloned, ownedMaterials: mats, ownedSkeletons: [...skels] };
   }, [gltf.scene, path, sourcePath, categoryLayer, ownMaterials, prepareSource]);
+
+  useEffect(() => () => {
+    for (const mat of ownedMaterials) mat.dispose();
+    for (const skel of ownedSkeletons) skel.dispose();
+  }, [ownedMaterials, ownedSkeletons]);
+
   return { scene, animations: gltf.animations };
 }

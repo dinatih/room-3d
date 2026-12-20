@@ -1,4 +1,3 @@
-import { useGLTF } from '@react-three/drei';
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scene/glbUtils';
@@ -43,4 +42,3 @@ export function SneakersRed({ onSize }: SceneModelProps) {
   );
 }
 
-useGLTF.preload('/items/sneakers-red/SneakersRed.glb');

@@ -1,6 +1,5 @@
 /** Compact freezer: complete source door, fixed hinges and modelled interior. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
@@ -81,4 +80,3 @@ export function Freezer({ actionState = {}, onSize, isPreview = false }: Partial
   return <primitive object={scene} />;
 }
 
-useGLTF.preload(GLB);

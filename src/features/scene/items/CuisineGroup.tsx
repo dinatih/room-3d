@@ -8,21 +8,23 @@
  */
 import { useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
-import { Counter }        from './Counter';
+import {
+  Counter,
+  Valbildad20467592,
+  Lillhavet80461276,
+  Snitta00287295,
+  Fornuft40428482,
+  Fornuft10428488,
+  Fornuft90428489,
+  Fornuft80428475,
+  RedPlate,
+} from './staticGlbCatalog';
 import { Boholmen99157501 } from './Boholmen99157501';
-import { Valbildad20467592 } from './Valbildad20467592';
 import { Utdrag10389142 } from './Utdrag10389142';
 import { Metod50205532 }  from './Metod50205532';
 import { KitchenCabinet } from './KitchenCabinet';
 import { Fridge, FRIDGE_LOCAL_POSITION } from './Fridge';
 import { DroneCell, DF } from './Drona';
-import { Lillhavet80461276 } from './Lillhavet80461276';
-import { Snitta00287295 } from './Snitta00287295';
-import { Fornuft40428482 } from './Fornuft40428482';
-import { Fornuft10428488 } from './Fornuft10428488';
-import { Fornuft90428489 } from './Fornuft90428489';
-import { Fornuft80428475 } from './Fornuft80428475';
-import { RedPlate } from './RedPlate';
 import type { SceneModelProps } from '@shared/types';
 import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 

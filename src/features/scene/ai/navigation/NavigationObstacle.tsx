@@ -14,8 +14,39 @@ export function NavigationObstacle({ id, owner = id, compound = false, hull = fa
   const footprints = useRef<Polygon[]>([]);
   const registeredCount = useRef(0);
   const previousMatrix = useRef(new THREE.Matrix4().makeScale(0, 0, 0));
+  const ancestorSnap = useRef<number[]>([]);
+  const ancestorsUnchanged = () => {
+    const snap = ancestorSnap.current;
+    if (!snap.length) return false;
+    let idx = 0;
+    let node: THREE.Object3D | null = ref.current;
+    while (node) {
+      if (idx + 10 > snap.length) return false;
+      const p = node.position, q = node.quaternion, s = node.scale;
+      if (
+        snap[idx] !== p.x || snap[idx + 1] !== p.y || snap[idx + 2] !== p.z ||
+        snap[idx + 3] !== q.x || snap[idx + 4] !== q.y || snap[idx + 5] !== q.z || snap[idx + 6] !== q.w ||
+        snap[idx + 7] !== s.x || snap[idx + 8] !== s.y || snap[idx + 9] !== s.z
+      ) return false;
+      idx += 10;
+      node = node.parent;
+    }
+    return idx === snap.length;
+  };
+  const captureAncestors = () => {
+    const snap = ancestorSnap.current;
+    snap.length = 0;
+    let node: THREE.Object3D | null = ref.current;
+    while (node) {
+      const p = node.position, q = node.quaternion, s = node.scale;
+      snap.push(p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z);
+      node = node.parent;
+    }
+  };
   const update = () => {
     if (!enabled || !bounds.current.length) return;
+    if (ancestorsUnchanged()) return;
+    captureAncestors();
     ref.current.updateWorldMatrix(true, false);
     if (previousMatrix.current.equals(ref.current.matrixWorld)) return;
     previousMatrix.current.copy(ref.current.matrixWorld);
@@ -73,6 +104,7 @@ export function NavigationObstacle({ id, owner = id, compound = false, hull = fa
     }
     if (footprint) footprints.current = bounds.current.map(() => footprint);
     previousMatrix.current.makeScale(0, 0, 0);
+    ancestorSnap.current.length = 0;
     update();
   }, [id, owner, compound, hull, solidOnly, footprint, geometryKey, enabled]);
   useFrame(update, -1);

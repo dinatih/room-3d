@@ -3,7 +3,6 @@
  * Coordonnées locales : centré par bbox, Y=0 = sol, largeur normalisée 20cm, rouge.
  */
 import { useLayoutEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
@@ -52,4 +51,3 @@ export function BaseballCap({ onSize }: SceneModelProps) {
   return <primitive object={scene} />;
 }
 
-useGLTF.preload('characters/accessories/baseball_cap.glb');

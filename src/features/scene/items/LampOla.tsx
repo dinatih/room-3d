@@ -1,5 +1,4 @@
 import { useRef, useLayoutEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
@@ -226,5 +225,4 @@ export function LampOla({ actionState = {}, onSize }: Partial<Omit<SceneItemProp
   return <primitive object={scene} />;
 }
 
-useGLTF.preload('items/lamp-ola/lamp-ola.glb');
 

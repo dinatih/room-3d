@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import type { SceneModelProps } from '@shared/types';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { useSceneGlass } from '../utils/useSceneGlass';
 import { glbLocalBBox } from '../glbUtils';
 
@@ -37,4 +37,3 @@ export function VacuumCleanerPart({ part, onSize }: SceneModelProps & { part: Va
   return <primitive object={scene} />;
 }
 
-preloadSceneGLTF(GLB);

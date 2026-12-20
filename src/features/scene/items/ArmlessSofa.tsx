@@ -6,11 +6,10 @@ import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import type { SceneModelProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { SmartObjectSlotBones } from './SmartObjectSlotBones';
 
 const PATH = '/items/armless-sofa/armless-sofa.glb';
-preloadSceneGLTF(PATH);
 
 export function ArmlessSofa({ onSize }: SceneModelProps) {
   const { scene } = useGLTFClone(PATH);

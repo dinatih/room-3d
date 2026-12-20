@@ -5,7 +5,7 @@
  */
 import { useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
-import { Raskog30586783 } from './Raskog30586783';
+import { Raskog30586783 } from './staticGlbCatalog';
 import { MannequinHead } from './MannequinHead';
 import { TruckerCap }   from './TruckerCap';
 import type { SceneModelProps } from '@shared/types';

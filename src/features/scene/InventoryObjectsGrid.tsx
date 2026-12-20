@@ -28,42 +28,15 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 import { INVENTORY, WIGS_ITEMS, type InventoryItem } from '@features/inventory/inventoryData';
+import { SCENE_REGISTRY } from '@features/inventory/previewRegistry';
 import { useGLTFClone } from './useGLTFClone';
 import { removeGlbLines, glbLocalBBox } from './glbUtils';
 import { useSceneStore } from './store/useSceneStore';
 import { cameraState } from './cameraState';
 import { findCharacter } from './characterConfig';
 import { setInventoryGridCameraTarget } from './inventoryGridCamera';
-
-// Composants procéduraux
-import { ArmrestSofa } from './items/ArmrestSofa';
-import { ArmlessSofa } from './items/ArmlessSofa';
-import { ChestBench } from './items/ChestBench';
 import { UtakerStack } from './items/UtakerStack';
-import { Laptop } from './items/Laptop';
-import { Phone } from './items/Phone';
-import { ShoeHatRack } from './items/ShoeHatRack';
-import { MeubleT } from './items/MeubleT';
-import { TV } from './items/TV';
-import { MllseG2Pro } from './items/MllseG2Pro';
-import { MatterHub } from './items/MatterHub';
-import { LaserDistanceMaster } from './items/LaserDistanceMaster';
-import { DoubleVenusPendant } from './items/DoubleVenusPendant';
-import { Counter } from './items/Counter';
-import { NinjaSP101 } from './items/NinjaSP101';
-import { TrashBin } from './items/TrashBin';
-import { WaterHeater } from './items/WaterHeater';
-import { Bathtub } from './items/Bathtub';
-import { Backpack } from './items/Backpack';
-import { JordanHexMule } from './items/JordanHexMule';
-import { SummerOutdoorBoot } from './items/SummerOutdoorBoot';
-import { WinterOutdoorBoot } from './items/WinterOutdoorBoot';
-import { MaillotInyeong } from './items/MaillotInyeong';
-import { MannequinHead, LaraWigBust } from './items/MannequinHead';
-import { DoorEntry } from './items/DoorEntry';
-import { DoorLiving, DoorBath } from './items/DoorWhite';
-import { GlassDoor } from './items/GlassDoor';
-import { DoorFrame, DoorEntryFrame } from './items/DoorFrame';
+import { LaraWigBust } from './items/MannequinHead';
 
 interface ErrorBoundaryProps {
   fallback?: React.ReactNode;
@@ -122,39 +95,14 @@ function createRoundedCardGeometry() {
 const CARD_BACKGROUND_GEOMETRY = createRoundedCardGeometry();
 const GRID_ACTION_STATE = { 'bed-double': true };
 
-const ShoeHatRackGrid: React.ComponentType<any> = props => <ShoeHatRack {...props} noCaps />;
-
-const PROCEDURAL_GRID_COMPONENTS: Record<string, React.ComponentType<any>> = {
-  'shoe-hat-rack': ShoeHatRackGrid,
-  'meuble-t': MeubleT,
-  tv: TV,
-  'mini-pc': MllseG2Pro,
-  laptop: Laptop,
-  phone: Phone,
-  'matter-hub': MatterHub,
-  'laser-distancemaster': LaserDistanceMaster,
-  'double-venus-pendant': DoubleVenusPendant,
-  counter: Counter,
-  'ninja-sp101': NinjaSP101,
-  'trash-bin': TrashBin,
-  'water-heater': WaterHeater,
-  bathtub: Bathtub,
-  backpack: Backpack,
-  'jordan-hex-mule': JordanHexMule,
-  'summer-outdoor-boot': SummerOutdoorBoot,
-  'winter-outdoor-boot': WinterOutdoorBoot,
-  'maillot-coreen-inyeong': MaillotInyeong,
-  'mannequin-head': MannequinHead,
-  'door-entry': DoorEntry,
-  'door-living': DoorLiving,
-  'door-sdb': DoorBath,
-  'door-glass': GlassDoor,
-  'door-frame': DoorFrame,
-  'door-entry-frame': DoorEntryFrame,
-  'armrest-sofa': ArmrestSofa,
-  'armless-sofa': ArmlessSofa,
-  'chest-bench': ChestBench,
-};
+const PROCEDURAL_GRID_IDS = new Set([
+  'shoe-hat-rack', 'meuble-t', 'tv', 'mini-pc', 'laptop', 'phone', 'matter-hub',
+  'laser-distancemaster', 'double-venus-pendant', 'counter', 'ninja-sp101', 'trash-bin',
+  'water-heater', 'bathtub', 'backpack', 'jordan-hex-mule', 'summer-outdoor-boot',
+  'winter-outdoor-boot', 'maillot-coreen-inyeong', 'mannequin-head', 'door-entry',
+  'door-living', 'door-sdb', 'door-glass', 'door-frame', 'door-entry-frame',
+  'armrest-sofa', 'armless-sofa', 'chest-bench',
+]);
 
 export interface UnifiedGridItem {
   id: string;
@@ -458,15 +406,15 @@ export function InventoryObjectsGrid({ wigs = false }: { wigs?: boolean }) {
       glbPath: i.glbPath,
     }));
 
-    // Les objets sans GLB réutilisent leur composant de scène dédié.
+    // Les objets sans GLB réutilisent leur composant de scène dédié depuis SCENE_REGISTRY.
     const procedurals: UnifiedGridItem[] = INVENTORY
-      .filter((item) => item.id !== 'utaker-stack' && PROCEDURAL_GRID_COMPONENTS[item.id])
+      .filter((item) => PROCEDURAL_GRID_IDS.has(item.id) && SCENE_REGISTRY[item.id])
       .map((item) => ({
         id: item.id,
         name: item.name,
         category: item.category,
         notes: item.notes,
-        proceduralComponent: PROCEDURAL_GRID_COMPONENTS[item.id],
+        proceduralComponent: SCENE_REGISTRY[item.id],
       }));
 
     // Présentation assemblée déjà utilisée pour les lits Utåker dans la grille.

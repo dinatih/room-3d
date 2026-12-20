@@ -4,8 +4,7 @@ import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 import { cameraState } from '../cameraState';
-import { OralBToothbrush } from '../items/OralBToothbrush';
-import { RedPlate } from '../items/RedPlate';
+import { OralBToothbrush, RedPlate } from '../items/staticGlbCatalog';
 
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
 import { heldSeatedDrink, SIMS_DRINK_GRIP, SIMS_SEATED_DRINKS } from './simsSeatedDrinks';

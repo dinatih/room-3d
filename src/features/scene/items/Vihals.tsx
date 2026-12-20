@@ -8,7 +8,6 @@ import { useRef, useLayoutEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import * as THREE from 'three';
-import { useGLTF } from '@react-three/drei';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps, SceneModelProps } from '@shared/types';
@@ -99,4 +98,3 @@ export function Vihals({ onSize, actionState = {}, isPreview = false }: Partial<
   );
 }
 
-useGLTF.preload(GLB);

@@ -8,7 +8,7 @@ import { MergedStaticGroup } from '../Building';
 
 import { CorridorCloset } from '../items/CorridorCloset';
 import { TradfriBulb } from '../items/TradfriBulb';
-import { Linky } from '../items/Linky';
+import { Linky } from '../items/staticGlbCatalog';
 import { Scooter, SCOOTER_STEERING_ANGLE } from '../items/Scooter';
 import { RugSmall } from '../items/Rugs';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';

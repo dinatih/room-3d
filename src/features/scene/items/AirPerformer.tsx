@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useShallow } from 'zustand/react/shallow';
 import * as THREE from 'three';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { glbLocalBBox } from '../glbUtils';
 import { getObjectActionIds } from '../objectActions';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
@@ -21,9 +22,19 @@ export function AirPerformer({ onSize, actionState = {}, isPreview = false, remo
   useSceneGlass(scene);
   const { invalidate } = useThree();
   const local = useFurnitureToggles(AIR_PERFORMER_ACTION_IDS);
-  const ha = useHomeAssistant();
-  const remote = !isPreview && isHomeAssistantLinked(ha);
-  const values = isPreview ? actionState : remote ? Object.fromEntries(AIR_PERFORMER_ACTION_IDS.map(id => [id, applianceValue(id, ha.entities[AIR_PERFORMER_CONTROLS[id].entity])])) : local;
+  const haSnapshot = useHomeAssistant(useShallow(s => [
+    isHomeAssistantLinked(s),
+    s.entities['sensor.living_room_pm2_5']?.state,
+    ...AIR_PERFORMER_ACTION_IDS.map(id => s.entities[AIR_PERFORMER_CONTROLS[id].entity]),
+  ] as const));
+  const haLinked = haSnapshot[0];
+  const haPm25 = haSnapshot[1];
+  const remote = !isPreview && haLinked;
+  const values = useMemo(() => {
+    if (isPreview) return actionState;
+    if (!remote) return local;
+    return Object.fromEntries(AIR_PERFORMER_ACTION_IDS.map((id, i) => [id, applianceValue(id, haSnapshot[i + 2] as any)]));
+  }, [isPreview, actionState, remote, local, haSnapshot]);
   const value = (id: keyof typeof AIR_PERFORMER_CONTROLS) => values[id] ?? (remote ? undefined : AIR_PERFORMER_CONTROLS[id].initialValue);
   const power = value('airPerformerPower') === true;
   const arc = Number(value('airPerformerOscillation') ?? 0);
@@ -35,7 +46,7 @@ export function AirPerformer({ onSize, actionState = {}, isPreview = false, remo
   const groupRef = useRef<THREE.Group>(null!);
   const direction = useRef(1);
 
-  useEffect(() => { invalidate(); }, [actionState, local, ha.entities, invalidate]);
+  useEffect(() => { invalidate(); }, [values, invalidate]);
   useEffect(() => {
     if (isPreview || remote || !power || timer === 'Off') return;
     const duration = timer === '30min' ? 30 * 60 : Number(String(timer).replace('h', '')) * 3600;
@@ -68,7 +79,7 @@ export function AirPerformer({ onSize, actionState = {}, isPreview = false, remo
     invalidate();
   });
 
-  const pm25 = remote ? ha.entities['sensor.living_room_pm2_5']?.state ?? '—' : '—';
+  const pm25 = remote ? haPm25 ?? '—' : '—';
   return <group userData={{ hoverAction: {
     label: `Air Performer · ${power ? `${mode ?? '—'} · ${preset ?? 'manuel'} · vitesse ${speed ?? '—'}/10 · ${arc}°${mode === 'heating' ? ` · cible ${temperature ?? '—'} °C` : ''} · PM2.5 ${pm25}` : 'Éteint'}`,
     actions: getObjectActionIds('air-performer'),
@@ -77,4 +88,3 @@ export function AirPerformer({ onSize, actionState = {}, isPreview = false, remo
   </group>;
 }
 
-preloadSceneGLTF(GLB);

@@ -72,6 +72,27 @@ export function isAgentDestinationFree(id: string, target: Point, partner?: stri
   return true;
 }
 
+const circlePolygonCache = new Map<number, Polygon>();
+function getCirclePolygonTemplate(radius: number): Polygon {
+  let cached = circlePolygonCache.get(radius);
+  if (!cached) {
+    cached = inflate([{ x: 0, z: 0 }], radius);
+    circlePolygonCache.set(radius, cached);
+  }
+  return cached;
+}
+
+function pointInTranslatedRing(px: number, pz: number, ox: number, oz: number, ring: Polygon): boolean {
+  const rx = px - ox, rz = pz - oz;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i].x, zi = ring[i].z;
+    const xj = ring[j].x, zj = ring[j].z;
+    if (((zi > rz) !== (zj > rz)) && (rx < ((xj - xi) * (rz - zi)) / (zj - zi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
 /** Anticipate contact using avoidance radii; keep the passing side for the encounter. */
 export function computeSteeringVector(characterId: string, currentX: number, currentZ: number, dirX: number, dirZ: number, distToTarget: number): SteeringResult {
   let steerX = dirX, steerZ = dirZ;
@@ -100,10 +121,16 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
         const cross = ux * dz - uz * dx;
         if (forward <= 0 || forward > relativeSpeed * distToTarget / speed + clearance) { sides.delete(otherId); continue; }
         if (Math.abs(cross) > clearance + CLEARANCE_ERROR) continue;
-        const polygon = inflate([{ x: other.x, z: other.z }], clearance);
-        if (pointInRing({ x: currentX, z: currentZ }, polygon)) continue;
-        const angles = polygon.map(p => Math.atan2(ux * (p.z - currentZ) - uz * (p.x - currentX), ux * (p.x - currentX) + uz * (p.z - currentZ)));
-        const low = Math.min(...angles), high = Math.max(...angles);
+        const template = getCirclePolygonTemplate(clearance);
+        if (pointInTranslatedRing(currentX, currentZ, other.x, other.z, template)) continue;
+        let low = Infinity, high = -Infinity;
+        for (let i = 0; i < template.length; i++) {
+          const px = template[i].x + other.x - currentX;
+          const pz = template[i].z + other.z - currentZ;
+          const a = Math.atan2(ux * pz - uz * px, ux * px + uz * pz);
+          if (a < low) low = a;
+          if (a > high) high = a;
+        }
         if (low >= 0 || high <= 0) continue;
         let side = sides.get(otherId);
         if (side === undefined) { side = cross > 0 ? -1 : 1; sides.set(otherId, side); }
@@ -142,14 +169,15 @@ export function limitAgentMovement(id: string, start: Point, proposed: Point): P
     // Most actors are nowhere near this swept step; avoid constructing their polygons.
     const radius = actorClearance(profile, body);
     if (distance(other, projectToSegment(other, start, proposed)) > radius + CLEARANCE_ERROR + Math.SQRT2 * BOOLEAN_PRECISION) continue;
-    const polygon = inflate([{ x: other.x, z: other.z }], radius);
+    const template = getCirclePolygonTemplate(radius);
     // Clip the step against the very same convex footprint as the planner.
     // Boundary tangents are permitted; a transverse entry stops at contact.
     let enter = 0, leave = 1, overlapping = true;
-    for (let i = 0; i < polygon.length; i++) {
-      const a = polygon[i], b = polygon[(i + 1) % polygon.length];
+    const relStartX = start.x - other.x, relStartZ = start.z - other.z;
+    for (let i = 0; i < template.length; i++) {
+      const a = template[i], b = template[(i + 1) % template.length];
       const ex = b.x - a.x, ez = b.z - a.z;
-      const side = ex * (start.z - a.z) - ez * (start.x - a.x);
+      const side = ex * (relStartZ - a.z) - ez * (relStartX - a.x);
       const slope = ex * vz - ez * vx;
       // The worker snaps detour vertices: use its positional error bound here too.
       const tolerance = Math.hypot(ex, ez) * Math.SQRT2 * BOOLEAN_PRECISION;

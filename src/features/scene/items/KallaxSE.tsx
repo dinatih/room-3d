@@ -10,7 +10,7 @@
 import { useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox } from '../glbUtils';
-import { Kallax2x1 }      from './Kallax2x1';
+import { Kallax2x1 } from './staticGlbCatalog';
 import { ShoeHatRack }    from './ShoeHatRack';
 import { SHOE_HAT_RACK }  from '../shoeHatRackData';
 import { DroneCell } from './Drona';

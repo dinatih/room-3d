@@ -1,4 +1,4 @@
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 
@@ -52,5 +52,4 @@ export function WoodenFencePanel({ w, h, d }: { w: number; h: number; d: number 
   );
 }
 
-preloadSceneGLTF('/items/fence-panel/fence-panel.glb');
 

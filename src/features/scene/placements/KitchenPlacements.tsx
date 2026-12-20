@@ -1,5 +1,16 @@
 import { KitchenCookingMotion, KitchenCookingEffects } from './KitchenCookingMotion';
-import { MagicSponge } from '../items/LaundryHousehold';
+import {
+  MagicSponge,
+  BellaromChicoreeCafe,
+  BellaromCappuccinoChocolat,
+  CompoteVergersGourmands,
+  SevenProngHook,
+  Annons80298474,
+  Kejserlig90511501,
+  Rinnig30407814,
+  Lillviken20317852,
+  Pepprig70567650,
+} from '../items/staticGlbCatalog';
 import { Vector3 } from 'three';
 import { useEffect, useState, useRef } from 'react';
 import { PositionTransition } from '../utils/PositionTransition';
@@ -13,18 +24,10 @@ import { KallaxCuisine, KallaxCuisineDrona } from '../items/KallaxCuisine';
 import { KALLAX_CUISINE_POSITION, KALLAX_CUISINE_ROTATION } from '../items/kallaxCuisineDrona';
 import { TrashBin } from '../items/TrashBin';
 import { W5Bleach, CifInfiniteClean, Plogsvaeng } from '../items/CleaningProducts';
-import { BellaromChicoreeCafe, BellaromCappuccinoChocolat } from '../items/BellaromTins';
-import { CompoteVergersGourmands } from '../items/CompoteVergersGourmands';
 import { PaperTowelRoll } from '../items/PaperRolls';
-import { SevenProngHook } from '../items/SevenProngHook';
 import { Tackan } from '../items/Tackan';
-import { Annons80298474 } from '../items/Annons80298474';
-import { Citronhaj40553211 } from '../items/Citronhaj40553211';
-import { Kejserlig90511501 } from '../items/Kejserlig90511501';
+import { Citronhaj40553211 } from '../items/CitronhajFill';
 import { SyckRc003a } from '../items/SyckRc003a';
-import { Rinnig30407814 } from '../items/Rinnig30407814';
-import { Lillviken20317852 } from '../items/Lillviken20317852';
-import { Pepprig70567650 } from '../items/Pepprig70567650';
 import { Ikea36590066708, type Ikea365Contents } from '../items/Ikea36590066708';
 import { Kolvatten00594176 } from '../items/Kolvatten00594176';
 import { useSceneStore } from '../store/useSceneStore';

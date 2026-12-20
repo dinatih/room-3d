@@ -14,8 +14,7 @@ import { createStore, useStore } from 'zustand';
 import { useProgress } from '@react-three/drei';
 import {
   AgXToneMapping, PCFShadowMap, Color,
-  PMREMGenerator, Scene, AmbientLight, DirectionalLight,
-  Mesh, PlaneGeometry, MeshStandardMaterial, WebGLRenderer,
+  Scene, Mesh, WebGLRenderer, Group,
   PerspectiveCamera, OrthographicCamera, type LightShadow,
 } from 'three';
 import { CameraController } from '@features/scene/CameraController';
@@ -90,7 +89,6 @@ import { createSimsMealService, type ServicePlate } from './character/simsMealSe
 import type { SimsaStatus } from './character/Simsa';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction } from './character/simsSocial';
 import { playHouseMusic } from './utils/houseMusic';
-import { InventoryObjectsGrid }  from '@features/scene/InventoryObjectsGrid';
 import { ViewControlBar }        from './ViewControlBar';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
@@ -124,6 +122,7 @@ const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H
 // The inventory pulls in a second R3F canvas, its GLTF loaders and a large
 // catalogue. Do not parse it until the user explicitly opens the inventory.
 const Inventory = lazy(() => import('@features/inventory/Inventory').then(module => ({ default: module.Inventory })));
+const InventoryObjectsGrid = lazy(() => import('@features/scene/InventoryObjectsGrid').then(module => ({ default: module.InventoryObjectsGrid })));
 const RaytracingPhotoModal = lazy(() => import('./photo/RaytracingPhotoModal').then(module => ({ default: module.RaytracingPhotoModal })));
 const Simsa = lazy(() => import('./character/Simsa').then(module => ({ default: module.Simsa })));
 const SimsStudioActor = lazy(() => import('./character/SimsStudioActor').then(module => ({ default: module.SimsStudioActor })));
@@ -138,43 +137,7 @@ import {
 } from '@config';
 
 
-/**
- * Génère une env map PMREM à partir d'une scène artificielle (sol/mur/lumières)
- * et l'attache à la scène principale. Donne aux matériaux PBR un reflet ambiant
- * crédible sans avoir à charger de HDRI.
- */
-function setupEnvironment(scene: Scene, gl: WebGLRenderer) {
-  const pmrem    = new PMREMGenerator(gl);
-  const envScene = new Scene();
-  envScene.background = new Color(0x889ab5);
-  envScene.add(new AmbientLight(0xffffff, 1));
-
-  const dir = new DirectionalLight(0xfff8e8, 2);
-  dir.position.set(10, 10, 5);
-  envScene.add(dir);
-
-  const floorGeo = new PlaneGeometry(1000, 1000);
-  const floorMat = new MeshStandardMaterial({ color: 0xc4a060 });
-  const floor = new Mesh(floorGeo, floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -10;
-  envScene.add(floor);
-
-  const wallGeo = new PlaneGeometry(1000, 300);
-  const wallMat = new MeshStandardMaterial({ color: 0xccccbb });
-  const wall = new Mesh(wallGeo, wallMat);
-  wall.position.set(0, 100, -100);
-  envScene.add(wall);
-
-  const envRT = pmrem.fromScene(envScene, 0.04);
-  scene.environment = envRT.texture;
-  scene.userData._initialEnvRT = envRT;
-  floorGeo.dispose();
-  floorMat.dispose();
-  wallGeo.dispose();
-  wallMat.dispose();
-  pmrem.dispose();
-}
+const setCeilingCameraGroup = (node: Group | null) => { ceilingCameraFeed.cameraGroup = node; };
 
 /** Force le shadow map à se recalculer après le chargement initial des GLBs. */
 function ShadowWarmup() {
@@ -1031,7 +994,7 @@ export function Studio() {
       <Canvas
         style={{ width: '100%', height: '100%' }}
         dpr={isHaView ? 1 : [1, Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, 1.5)]}
-        frameloop={cameraState.isXR ? 'always' : document.hidden ? 'never' : cameraState.isIntroRunning ? 'always' : showInventory || isCvModalOpen || isPhotoModeOpen || isIdle ? 'never' : (cameraMovement === 'orbit' || isFisheyeModalOpen ? 'always' : 'demand')}
+        frameloop={cameraState.isXR ? 'always' : document.hidden ? 'never' : cameraState.isIntroRunning ? 'always' : showInventory || isCvModalOpen || isPhotoModeOpen || isIdle ? 'never' : (cameraMovement === 'orbit' ? 'always' : 'demand')}
         /*
          * ── Placement & configuration initiale de la caméra 3D ───────────────
          * - fov: 50° (champ de vision vertical naturel)
@@ -1066,7 +1029,6 @@ export function Studio() {
           camera.layers.enableAll();
           // LAYER_WALKER_DETAIL réservé aux miroirs (cf. Character FPS hide)
           camera.layers.disable(LAYER_WALKER_DETAIL);
-          setupEnvironment(scene, gl);
         }}
       >
         <ActiveCameraCapture onCapture={handleCaptureCamera} />
@@ -1127,7 +1089,6 @@ export function Studio() {
         {layers.plan        && <FloorPlan />}
         {cameraMode === 'top' && measurementActive && <MeasurementTool />}
         {/* Contenu 3D — masqué en mode Plan */}
-        <Suspense fallback={null}>
         <CameraController planeMode={planeMode} />
         <GpuWarmup active={assetsLoaded} onReady={handleReady} />
         <group visible={!layers.plan}>
@@ -1138,20 +1099,24 @@ export function Studio() {
            * LAYER_STRUCTURE (28) — dalle béton, plafonds (géré dans Floor)
            * LAYER_FLOOR_COVERINGS (25) — parquet, carrelage, pvc, plinthes (géré dans Floor)
            */}
-          <CategoryLayerGroup layer={LAYER_WALL_STRUCTURE} visible={layers.wallStructure} wireframe={layers.wireframe || layers.wireframeWallStructure}>
-            <Walls pillarsOnly={layers.pillarsOnly} cutHeight={layers.cutWalls ? MAGAZINE_CUT_HEIGHT : undefined} />
-          </CategoryLayerGroup>
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_WALL_STRUCTURE} visible={layers.wallStructure} wireframe={layers.wireframe || layers.wireframeWallStructure}>
+              <Walls pillarsOnly={layers.pillarsOnly} cutHeight={layers.cutWalls ? MAGAZINE_CUT_HEIGHT : undefined} />
+            </CategoryLayerGroup>
 
-          <CategoryLayerGroup layer={LAYER_DOORS} visible={layers.doors} wireframe={layers.wireframe || layers.wireframeDoors}>
-            {!layers.pillarsOnly && <DoorsPlacement />}
-          </CategoryLayerGroup>
+            <CategoryLayerGroup layer={LAYER_DOORS} visible={layers.doors} wireframe={layers.wireframe || layers.wireframeDoors}>
+              {!layers.pillarsOnly && <DoorsPlacement />}
+            </CategoryLayerGroup>
 
-          <CategoryLayerGroup layer={LAYER_FLOOR_COVERINGS} visible={layers.floorCoverings} register={false}>
-            {!layers.pillarsOnly && <DoorsPlacement framesOnly />}
-          </CategoryLayerGroup>
-          <Floor />
+            <CategoryLayerGroup layer={LAYER_FLOOR_COVERINGS} visible={layers.floorCoverings} register={false}>
+              {!layers.pillarsOnly && <DoorsPlacement framesOnly />}
+            </CategoryLayerGroup>
+          </Suspense>
+          <Suspense fallback={null}>
+            <Floor />
+          </Suspense>
           {/* LAYER_WALKER (18) — Personnages 3D */}
-          {sessions.mounted && (
+          {sessions.mounted && layers.character && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
               <Suspense fallback={null}>
                 <SimsHouseholdProps stock={simsHousehold.inventory()} dirtyOnTables={servicePlates.filter(plate => plate.dirty).length} />
@@ -1167,70 +1132,92 @@ export function Studio() {
               </Suspense>)}
             </CategoryLayerGroup>
           )}
-          <GlobalSkeletonHelpers show={layers.skeleton} />
+          {layers.skeleton && <GlobalSkeletonHelpers show={layers.skeleton} />}
           {/*
            * LAYER_EQUIPMENT (1) — équipements sanitaires et cuisine.
            * GLB toggle via React visible (indépendant de camera.layers).
            */}
-          <CategoryLayerGroup layer={LAYER_EQUIPMENT} visible={layers.equipment}>
-            <Equipment />
-          </CategoryLayerGroup>
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_EQUIPMENT} visible={layers.equipment}>
+              <Equipment />
+            </CategoryLayerGroup>
+          </Suspense>
 
           {/*
            * LAYER_FURNITURE (12) — Structure & gros volumes.
            */}
-          <CategoryLayerGroup layer={LAYER_FURNITURE} visible={layers.furniture}>
-            <Furniture />
-          </CategoryLayerGroup>
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_FURNITURE} visible={layers.furniture}>
+              <Furniture />
+            </CategoryLayerGroup>
+          </Suspense>
 
           {/*
            * LAYER_FURNISHINGS (21) — Habillage & confort fonctionnel.
            */}
-          <CategoryLayerGroup layer={LAYER_FURNISHINGS} visible={layers.furnishings}>
-            <Furnishings />
-            {/* Cadres GLB Nissedal — habillage mural */}
-            <MirrorFrames />
-          </CategoryLayerGroup>
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_FURNISHINGS} visible={layers.furnishings}>
+              <Furnishings />
+              {/* Cadres GLB Nissedal — habillage mural */}
+              <MirrorFrames />
+            </CategoryLayerGroup>
+          </Suspense>
 
           {/*
            * LAYER_DECOR (22) — Détails & habillage de surface.
            */}
-          <CategoryLayerGroup layer={LAYER_DECOR} visible={layers.decor}>
-            <Decor />
-          </CategoryLayerGroup>
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_DECOR} visible={layers.decor}>
+              <Decor />
+            </CategoryLayerGroup>
+          </Suspense>
 
-          {/* LAYER_ANIMALS (20) — Animaux autonomes (Robin, Shiba, poissons, étoiles de mer) */}
-          <CategoryLayerGroup layer={LAYER_ANIMALS} visible={layers.animals}>
-            <Animals />
-          </CategoryLayerGroup>
+          {/*
+           * LAYER_ANIMALS (20) — Animaux autonomes (Robin, Shiba, poissons, étoiles de mer)
+           */}
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_ANIMALS} visible={layers.animals}>
+              <Animals />
+            </CategoryLayerGroup>
+          </Suspense>
 
-          {/* LAYER_ROBOTS (30) — Robots autonomes (G1, Go2, H2, As2-W, Jumper, Microduck, Rover) */}
-          <CategoryLayerGroup layer={LAYER_ROBOTS} visible={layers.robots}>
-            <Robots />
-          </CategoryLayerGroup>
+          {/*
+           * LAYER_ROBOTS (30) — Robots autonomes (G1, Go2, H2, As2-W, Jumper, Microduck, Rover)
+           */}
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_ROBOTS} visible={layers.robots}>
+              <Robots />
+            </CategoryLayerGroup>
+          </Suspense>
 
           {/* LAYER_MIRRORS (17) — plans de réflexion Reflector ou glaces ambiantes PBR */}
-          <CategoryLayerGroup layer={LAYER_MIRRORS} visible={layers.mirrorSurfaces}>
-            <MirrorReflectors showReflection={layers.mirrors || isFisheyeModalOpen} />
-          </CategoryLayerGroup>
+          <Suspense fallback={null}>
+            <CategoryLayerGroup layer={LAYER_MIRRORS} visible={layers.mirrorSurfaces}>
+              <MirrorReflectors showReflection={layers.mirrors || isFisheyeModalOpen} />
+            </CategoryLayerGroup>
+          </Suspense>
 
           {/* LAYER_NEIGHBORS (14) — appartements voisins */}
           {layers.neighbors && (
-            <CategoryLayerGroup layer={LAYER_NEIGHBORS} visible={layers.neighbors}>
-              <Neighbors />
-            </CategoryLayerGroup>
+            <Suspense fallback={null}>
+              <CategoryLayerGroup layer={LAYER_NEIGHBORS} visible={layers.neighbors}>
+                <Neighbors />
+              </CategoryLayerGroup>
+            </Suspense>
           )}
 
           {/* LAYER_LIDAR (6) — monté conditionnellement (point cloud lourd) */}
           {layers.lidar && (
-            <CategoryLayerGroup layer={LAYER_LIDAR}>
-              <LidarScan mode={lidarMode} opacity={lidarOpacity} />
-            </CategoryLayerGroup>
+            <Suspense fallback={null}>
+              <CategoryLayerGroup layer={LAYER_LIDAR}>
+                <LidarScan mode={lidarMode} opacity={lidarOpacity} />
+              </CategoryLayerGroup>
+            </Suspense>
           )}
 
           <Suspense fallback={null}>
             <group
-              ref={node => { ceilingCameraFeed.cameraGroup = node; }}
+              ref={setCeilingCameraGroup}
               position={CEILING_CAMERA_POS}
               userData={{
                 skipMerge: true,
@@ -1253,7 +1240,6 @@ export function Studio() {
 
           <MagazineCutController active={Boolean(layers.cutWalls)} assetsLoaded={assetsLoaded} />
         </group>
-        </Suspense>
         </SceneModelContext.Provider>
       </Canvas>
 

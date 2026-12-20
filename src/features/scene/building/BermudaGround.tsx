@@ -128,13 +128,13 @@ function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: numb
       roughnessMap,
       roughness: 0.9,
       metalness: 0.02,
-      transparent: true,
-      opacity: 0.8,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
-    if (enabled) ground.onBeforeCompile = shader => {
+    if (enabled) {
+      ground.customProgramCacheKey = () => 'bermuda-weather-v1';
+      ground.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, surfaceUniforms);
       shader.vertexShader = 'varying vec2 gardenPosition;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n gardenPosition = position.xy;');
       shader.fragmentShader = `
@@ -168,7 +168,8 @@ function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: numb
         #include <normal_fragment_maps>
         normal = normalize(mix(normal, nonPerturbedNormal, max(snowCover, puddle)));
       `);
-    };
+      };
+    }
     return ground;
   }, [map, normalMap, roughnessMap, surfaceUniforms, enabled]);
   useEffect(() => () => material.dispose(), [material]);
@@ -193,7 +194,4 @@ function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: numb
   );
 }
 
-// Pré-chargement des 4 textures PBR
-Object.values(GROUND_CONFIGS).forEach((c) => {
-  useTexture.preload([c.diffuse, c.normal, c.roughness]);
-});
+

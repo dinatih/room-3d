@@ -1,6 +1,6 @@
 import { useRef, useMemo, useEffect, type ReactNode, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { DataTexture, RGBAFormat, Group, Vector3 } from 'three';
+import { DataTexture, RGBAFormat, Group, Vector3, type Object3D } from 'three';
 import { kitchenCooking, type CookingRecipe } from '../ai/kitchenCooking';
 import { KALLAX_CUISINE_POSITION } from '../items/kallaxCuisineDrona';
 import { KITCHEN_WEST_WALL, ROOM_D } from '../wallData';
@@ -17,31 +17,38 @@ export function KitchenCookingMotion({ children, recipe, vessel = false }: {
   children: ReactNode; recipe?: CookingRecipe; vessel?: boolean;
 }) {
   const ref = useRef<Group>(null!);
+  const lidRef = useRef<Object3D | null | undefined>(undefined);
   const origin = useRef(new Vector3());
   const point = useRef(new Vector3());
+  const waypoint1 = useRef(new Vector3());
+  const waypoint2 = useRef(new Vector3());
+  const wasActive = useRef(false);
   useFrame(() => {
     const group = ref.current;
     const session = kitchenCooking.session;
-    const active = session && (vessel ? (recipe === 'rice') === (session.recipe === 'rice') : recipe === session.recipe);
+    const active = Boolean(session && (vessel ? (recipe === 'rice') === (session.recipe === 'rice') : recipe === session.recipe));
+    if (!active && !wasActive.current) return;
+    wasActive.current = active;
     group.position.set(0, 0, 0);
     group.rotation.set(0, 0, 0);
     if (!vessel) {
-      const lid = group.getObjectByName('ProcessedMeshNode');
-      if (lid) lid.visible = !active || session.elapsed < 3 || session.elapsed >= 5;
+      if (lidRef.current === undefined) lidRef.current = group.getObjectByName('ProcessedMeshNode') ?? null;
+      if (lidRef.current) lidRef.current.visible = !active || !session || session.elapsed < 3 || session.elapsed >= 5;
     }
-    if (!active) return;
+    if (!active || !session) return;
     const parent = group.parent!;
     parent.localToWorld(origin.current.set(0, 0, 0));
     const t = session.elapsed;
     const travel = vessel ? (t < 13 ? Math.min(t / 3, 1) : (15 - t) / 2)
       : t < 5 ? Math.min(t / 3, 1) : Math.max(0, 1 - (t - 5) / 3);
-    const path = [origin.current,
-      vessel ? new Vector3(origin.current.x, origin.current.y, front)
-        : new Vector3(KALLAX_CUISINE_POSITION[0] + 39 / 2 + 17, origin.current.y, origin.current.z),
-      new Vector3(stove.x, vessel ? stove.y : uprightJar.y, front),
-      vessel ? stove : uprightJar];
+    if (vessel) waypoint1.current.set(origin.current.x, origin.current.y, front);
+    else waypoint1.current.set(KALLAX_CUISINE_POSITION[0] + 39 / 2 + 17, origin.current.y, origin.current.z);
+    waypoint2.current.set(stove.x, vessel ? stove.y : uprightJar.y, front);
+    const endPoint = vessel ? stove : uprightJar;
     const segment = Math.min(2, Math.floor(travel * 3));
-    point.current.copy(path[segment]).lerp(path[segment + 1], smooth(travel * 3 - segment));
+    const segStart = segment === 0 ? origin.current : segment === 1 ? waypoint1.current : waypoint2.current;
+    const segEnd = segment === 0 ? waypoint1.current : segment === 1 ? waypoint2.current : endPoint;
+    point.current.copy(segStart).lerp(segEnd, smooth(travel * 3 - segment));
     if (!vessel) {
       // Pivot around the mouth so the falling grains meet the opening.
       const tip = Math.PI * 2 / 3 * smooth((t - 3) / 0.5) * (1 - smooth((t - 4.5) / 0.5));
@@ -74,20 +81,29 @@ export function KitchenCookingEffects({ sizes }: { sizes: RefObject<{ rice: Vect
   const grains = useRef<Group>(null!);
   useFrame(() => {
     const session = kitchenCooking.session;
-    const t = session?.elapsed ?? 0;
-    const size = sizes.current[session?.recipe === 'rice' ? 'rice' : 'pot'];
+    if (!session) {
+      if (steam.current.visible) steam.current.visible = false;
+      if (grains.current.visible) grains.current.visible = false;
+      return;
+    }
+    const t = session.elapsed;
+    const size = sizes.current[session.recipe === 'rice' ? 'rice' : 'pot'];
     const radius = Math.min(size.x, size.z) / 2;
-    steam.current.visible = !!session && t >= 5 && t < 13;
-    grains.current.visible = !!session && t >= 3.5 && t < 4.5;
-    steam.current.children.forEach((puff, i) => {
-      const phase = ((t - 5) * 0.6 + i / steam.current.children.length) % 1;
-      puff.position.set(Math.sin(i * 2.4 + t) * radius * phase, size.y + phase * size.y * 2, Math.cos(i * 2.4 + t) * radius * phase);
-      puff.scale.setScalar((radius * (0.15 + phase * 0.4)) * smooth((t - 5) / 2) * (1 - smooth(t - 12)));
-    });
-    grains.current.children.forEach((grain, i) => {
-      const phase = (t * 2 + i / grains.current.children.length) % 1;
-      grain.position.set(Math.sin(i * 2.4) * 2, size.y + (pourMouth.y - stove.y - size.y) * (1 - phase), Math.cos(i * 2.4) * 2);
-    });
+    steam.current.visible = t >= 5 && t < 13;
+    grains.current.visible = t >= 3.5 && t < 4.5;
+    if (steam.current.visible) {
+      steam.current.children.forEach((puff, i) => {
+        const phase = ((t - 5) * 0.6 + i / steam.current.children.length) % 1;
+        puff.position.set(Math.sin(i * 2.4 + t) * radius * phase, size.y + phase * size.y * 2, Math.cos(i * 2.4 + t) * radius * phase);
+        puff.scale.setScalar((radius * (0.15 + phase * 0.4)) * smooth((t - 5) / 2) * (1 - smooth(t - 12)));
+      });
+    }
+    if (grains.current.visible) {
+      grains.current.children.forEach((grain, i) => {
+        const phase = (t * 2 + i / grains.current.children.length) % 1;
+        grain.position.set(Math.sin(i * 2.4) * 2, size.y + (pourMouth.y - stove.y - size.y) * (1 - phase), Math.cos(i * 2.4) * 2);
+      });
+    }
   });
   return <group position={stove} userData={{ skipMerge: true }}>
     <group ref={steam} visible={false}>

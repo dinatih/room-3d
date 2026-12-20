@@ -65,10 +65,34 @@ export function disposeObjectMeshes(root: THREE.Object3D, { remove = false, disp
   }
 }
 
+let sharedAurigDraco: DRACOLoader | null = null;
+let sharedAurigGltf: GLTFLoader | null = null;
+let aurigDracoUsers = 0;
+let aurigDracoDisposeTimer: ReturnType<typeof setTimeout> | undefined;
+
 export async function loadAurigGlb(path: string): Promise<GLTF> {
-  const draco = new DRACOLoader().setDecoderPath('/draco/');
-  try { return await new GLTFLoader().setDRACOLoader(draco).loadAsync(path); }
-  finally { draco.dispose(); }
+  if (aurigDracoDisposeTimer !== undefined) {
+    clearTimeout(aurigDracoDisposeTimer);
+    aurigDracoDisposeTimer = undefined;
+  }
+  if (!sharedAurigDraco) {
+    sharedAurigDraco = new DRACOLoader().setDecoderPath('/draco/');
+    sharedAurigGltf = new GLTFLoader().setDRACOLoader(sharedAurigDraco);
+  }
+  aurigDracoUsers++;
+  try { return await sharedAurigGltf!.loadAsync(path); }
+  finally {
+    if (--aurigDracoUsers === 0) {
+      aurigDracoDisposeTimer = setTimeout(() => {
+        aurigDracoDisposeTimer = undefined;
+        if (aurigDracoUsers === 0 && sharedAurigDraco) {
+          sharedAurigDraco.dispose();
+          sharedAurigDraco = null;
+          sharedAurigGltf = null;
+        }
+      }, 8000);
+    }
+  }
 }
 
 export function loadSims4ReferenceClips(glbPath = SIMS4_GLB_PATH): Promise<THREE.AnimationClip[]> {

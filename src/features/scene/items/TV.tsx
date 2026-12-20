@@ -4,7 +4,7 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTexture } from '@react-three/drei';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
@@ -75,4 +75,3 @@ export function TV({ actionState = {}, onSize, isPreview = false }: Partial<Omit
   );
 }
 
-preloadSceneGLTF('items/tv/tv.glb');

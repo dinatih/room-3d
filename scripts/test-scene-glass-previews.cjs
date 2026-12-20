@@ -9,7 +9,7 @@ const objects = [
     { id: 'air-performer', node: 'Circle670_1', transmission: 1, path: '/items/philips-amf870/philips-amf870.glb' },
     { id: 'phone', node: 'Glass_glass_0', transmission: .5, path: '/items/xiaomi-phone/xiaomi-phone.glb' },
 ];
-const fixture = { ...require('../tests/fixtures/cases.cjs').performance['studio-9-high-day'], count: 0,
+const fixture = { ...require('../tests/fixtures/cases.cjs').performance['studio-11-high-day'], count: 0,
     id: 'glass-previews', timeoutMs: 240000, cancelledRequestPaths: objects.map(object => object.path), reproduction: 'node scripts/test-scene-glass-previews.cjs --hardware-gpu' };
 withBrowser(fixture, async page => {
     const sceneGlass = await page.evaluate(nodes => nodes.map(name => {

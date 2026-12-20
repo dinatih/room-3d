@@ -97,6 +97,58 @@ export function getDoorApproach(key: DoorKey, agentId?: string, preferred?: Poin
   if (!candidate) throw new NavigationBlockedError(`No safe approach for door ${key}`, goal);
   return candidate;
 }
+const precomputedRoomPolygons = Object.fromEntries(LIMITED_ROOMS.map(room => {
+  const polygon = ROOM_FOOTPRINTS[room];
+  const polygons = [polygon, ...polygon.map((point, i) => inflate([point, polygon[(i + 1) % polygon.length]], BOOLEAN_PRECISION, BOOLEAN_PRECISION))];
+  return [room, { polygons, obstacles: polygons.map(p => [p]) }];
+})) as Record<typeof LIMITED_ROOMS[number], { polygons: Polygon[]; obstacles: Polygon[][] }>;
+
+let cachedFurnitureRev = -1;
+const liveFurnitureCache = new Map<string, Polygon[][]>();
+const ownedFurnitureCache = new Map<string, Polygon[]>();
+
+function getCachedLiveFurniture(profile: AgentProfile, owner?: string): Polygon[][] {
+  const rev = getObstacleRevision();
+  if (rev !== cachedFurnitureRev) {
+    cachedFurnitureRev = rev;
+    liveFurnitureCache.clear();
+    ownedFurnitureCache.clear();
+  }
+  const key = `${profile.height}:${profile.radius}:${owner ?? ''}`;
+  let cached = liveFurnitureCache.get(key);
+  if (!cached) {
+    cached = [];
+    for (const o of furnitureObstacles.values()) {
+      if (o.yMin < profile.height && o.yMax > 0 && (!owner || !o.owner || getInteractionOwner(o.owner) !== owner)) {
+        cached.push([furnitureFootprint(o, profile)]);
+      }
+    }
+    liveFurnitureCache.set(key, cached);
+  }
+  return cached;
+}
+
+function getCachedOwnedFurniture(profile: AgentProfile, ownerId: string): Polygon[] {
+  const rev = getObstacleRevision();
+  if (rev !== cachedFurnitureRev) {
+    cachedFurnitureRev = rev;
+    liveFurnitureCache.clear();
+    ownedFurnitureCache.clear();
+  }
+  const key = `${profile.height}:${profile.radius}:${ownerId}`;
+  let cached = ownedFurnitureCache.get(key);
+  if (!cached) {
+    cached = [];
+    for (const o of furnitureObstacles.values()) {
+      if (o.owner === ownerId && o.yMin < profile.height && o.yMax > 0) {
+        cached.push(furnitureFootprint(o, profile));
+      }
+    }
+    ownedFurnitureCache.set(key, cached);
+  }
+  return cached;
+}
+
 function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string | string[] | Set<string>) {
   const excludeSet = excludeOwner
     ? (excludeOwner instanceof Set ? excludeOwner : new Set((Array.isArray(excludeOwner) ? excludeOwner : excludeOwner.split('+')).map(getInteractionOwner)))
@@ -132,7 +184,7 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
     if (NAV_TRACE_ENABLED) devLog({ tag: 'navigation', category: 'nav', action: 'nav_graph_reused', data: { epoch: old.preparation.epoch, graphId: old.preparation.id, cause: 'unchanged-geometry', revision } });
     return old;
   }
-  const preparation = prepareNavigationGraph(definition);
+  const preparation = prepareNavigationGraph(definition, signature);
   const previous = old?.previous ?? (old?.graph ? old.preparation : undefined);
   if (old && old.preparation !== previous) old.preparation.cancel();
   if (NAV_TRACE_ENABLED) devLog({ tag: 'navigation', category: 'nav', action: 'nav_graph_geometry', data: {
@@ -447,12 +499,8 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   const segments = [[start, route.path[route.index] ?? target], ...(crowd ? [[crowd.resume.start, crowd.resume.next]] : [])];
   const fullTransitRooms = LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !isInRoom(room, target)
     && !OccupancyManager.hasRoomCapacity(room, agentId) && segments.some(([a, b]) => !segmentFree(a, b, [[ROOM_FOOTPRINTS[room]]])));
-  // Occupancy includes room boundaries; keep detours outside them on the same grid.
-  const roomPolygons = fullTransitRooms.flatMap(room => {
-    const polygon = ROOM_FOOTPRINTS[room];
-    return [polygon, ...polygon.map((point, i) => inflate([point, polygon[(i + 1) % polygon.length]], BOOLEAN_PRECISION, BOOLEAN_PRECISION))];
-  });
-  const roomObstacles = roomPolygons.map(polygon => [polygon]);
+  const roomPolygons = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].polygons);
+  const roomObstacles = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].obstacles);
   if (crowd?.graph || crowd?.planning || crowd?.preparing) {
     const reachable = limitAgentMovement(agentId, crowd.resume.start, crowd.resume.next);
     if (reachable.x === crowd.resume.next.x && reachable.z === crowd.resume.next.z && segmentFree(crowd.resume.start, crowd.resume.next, roomObstacles)) {
@@ -491,9 +539,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
     route.failure = { graph: readPreparedGraph(getNavigationPreparation(getAgentProfile(agentId)), false), start: { ...start }, target: { ...target }, owner, interaction, protectedDoor, doorProtection, actorBlockers };
   }
   const profile = getAgentProfile(agentId);
-  const liveFurniture = [...furnitureObstacles.values()]
-    .filter(o => o.yMin < profile.height && o.yMax > 0 && (!route.owner || !o.owner || getInteractionOwner(o.owner) !== route.owner))
-    .map(o => [furnitureFootprint(o, profile)]);
+  const liveFurniture = getCachedLiveFurniture(profile, route.owner);
   if (!segmentFree(start, position, liveFurniture)
     || (glassShutterState.clearHeight < profile.height && (['glassLeft', 'glassRight'] as const).some(key => !segmentFree(start, position, doorFootprint(profile, key))))) {
     route.waitReason = 'Trajet coupé par la géométrie actuelle';
@@ -597,8 +643,7 @@ function advanceRoute(route: RouteState, agentId: string, start: Point, target: 
   route.destination = { ...target };
   const base = getNavigationGraph(profile, undefined, continuing);
   let graph = route.crowd?.base === base && route.crowd.graph?.canReach(start, target) ? route.crowd.graph : base;
-  const owned = (id: string) => [...furnitureObstacles.values()].filter(o => o.owner === id && o.yMin < profile.height && o.yMax > 0).map(o => furnitureFootprint(o, profile));
-  const contained = (id: string, p: Point) => owned(id).some(polygon => pointInRing(p, polygon));
+  const contained = (id: string, p: Point) => getCachedOwnedFurniture(profile, id).some(polygon => pointInRing(p, polygon));
   const localMove = (goal: Point, id: string): Point => {
     const baseLocal = getNavigationGraph(profile, id, continuing);
     const localGraph = route.crowd?.base === baseLocal && route.crowd.graph?.canReach(start, goal) ? route.crowd.graph : baseLocal;
@@ -627,7 +672,7 @@ function advanceRoute(route: RouteState, agentId: string, start: Point, target: 
   // Keep an ongoing local entry from its explicit approach; otherwise detect the actual owner.
   if (route.owner && !contained(route.owner, start) && !(interaction && owner === route.owner && continuing)) route.owner = undefined;
   if (!route.owner && owner && contained(owner, start)) route.owner = owner;
-  if (!route.owner) {
+  if (!route.owner && insideObstacle(start, base.obstacles)) {
     route.owner = getContainingObjectOwner(agentId, start);
   }
   if (route.owner && contained(route.owner, start) && !(interaction && owner === route.owner)) {

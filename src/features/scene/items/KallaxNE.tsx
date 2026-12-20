@@ -9,10 +9,8 @@
 import { useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox } from '../glbUtils';
-import { Kallax2x1 }   from './Kallax2x1';
-import { Kallax2x2 }   from './Kallax2x2';
+import { Kallax2x1, Kallax2x2, Variera60136623 } from './staticGlbCatalog';
 import { DroneCell, DF, DRONA_PANEL } from './Drona';
-import { Variera60136623 } from './Variera60136623';
 import type { SceneItemProps } from '@shared/types';
 import { SlidingDrona } from './SlidingDrona';
 import { DRONA_CATCHALL_POSITION, DRONA_CATCHALL_SLIDE_DURATION } from './kallaxNeDrona';

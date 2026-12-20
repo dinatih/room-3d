@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { withBrowser } = require('../tests/support/browser.cjs');
-const fixture = require('../tests/fixtures/cases.cjs').performance['studio-9-high-day'];
+const fixture = require('../tests/fixtures/cases.cjs').performance['studio-11-high-day'];
 
 async function main() {
   process.env.ROOM_TEST_SUITE = 'perf';

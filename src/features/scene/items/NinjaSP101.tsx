@@ -2,7 +2,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { glbLocalBBox } from '../glbUtils';
 import { getObjectActionIds } from '../objectActions';
 import type { SceneItemProps } from '@shared/types';
@@ -131,4 +131,3 @@ export function NinjaSP101({ actionState = {}, onSize, isPreview = false }: Part
   return <primitive object={scene} />;
 }
 
-preloadSceneGLTF(GLB);

@@ -1,10 +1,9 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
-import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, FileLoader, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
-import { getSims4CacheAurigUrl, getSims4CacheObjectUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
+import { useFrame, useThree } from '@react-three/fiber';
+import { AnimationMixer, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
+import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { measureHumanProfile } from '../ai/navigation/profiles';
@@ -15,17 +14,18 @@ import { cameraState } from '../cameraState';
 import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
 import { glbLocalBBox } from '../glbUtils';
-import { configureSceneDraco } from '../utils/sceneDracoLoader';
-import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLES } from './walkCadence';
+import { bindSimsWalkStyles, measureWalkCycleSpeed } from './walkCadence';
 import { getNavigationGraph } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import type { HugControls } from '../../sims4-comparison/sims4Hug';
-import { useSimsHugClips } from './useSimsHugClips';
-import { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames, domesticRoute, DOMESTIC_MANIFEST, DOMESTIC_WAIT, type DomesticManifest, type DomesticPlan } from './simsaDomestic';
+import { useSimsSharedAssets } from './simsSharedAssets';
+import { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './simsaDomestic';
 import { sleepRestRecovery } from '../simulationTime';
 import { OccupancyManager } from '../ai/occupancyManager';
-import { createInteractionPlayback, INTERACTION_CLIPS, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
+import { createInteractionPlayback, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
 import { SimsInteractionProps } from './SimsInteractionProps';
+import { getCachedSceneObject } from '../utils/sceneAnchorCache';
+import { isAppIdle } from '../idleState';
 import { GroundPoint } from './GroundPoint';
 
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsActor, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
@@ -43,7 +43,7 @@ import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPa
 import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 
-import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Need, type Needs } from './simsaLife';
+import { activityNeed, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Need, type Needs } from './simsaLife';
 import { resetToiletSchedule } from './simsToilet';
 import type { SimsHousehold } from './simsHousehold';
 import { createSimsMorning, isMorningChore } from './simsMorning';
@@ -54,7 +54,7 @@ import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type StudioSimId } from
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
-import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose, SIMS_EXERCISE_CLIP } from './simsCare';
+import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose } from './simsCare';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
 import type { FurnitureContacts } from './simsFurnitureContacts';
@@ -103,17 +103,11 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
   onNeeds: (values: Record<SimsActor, Needs>) => void;
 }) {
   const { scene } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
-  const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
-  const walkAssets = useGLTF(SIMS_WALK_STYLES.map(getSims4CacheAurigUrl));
-  const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
-  const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
-  const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
-  const hugClips = useSimsHugClips();
+  const {
+    animations, walkAssets, chairAssets, interactionAssets, phone,
+    hugClips, exerciseAssets, domesticData, domesticAssets,
+  } = useSimsSharedAssets();
   const { hugData, standingActions, seatedActions } = hugClips;
-  const exerciseAssets = useGLTF(Object.values(SIMS_EXERCISE_CLIP).map(getSims4CacheAurigUrl));
-  const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
-  const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
-  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getSims4CacheAurigUrl));
   const group = useRef<Group>(null);
   const furnitureMarkers = useRef<Group>(null!);
   const furniture = useRef(furnitureContacts);
@@ -252,7 +246,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       setScenario(route.length ? route : [{ type: 'WAIT', animation: IDLE, duration: PAUSE_SECONDS }]);
       return true;
     };
-    const hasShower = () => Boolean(world.getObjectByName('shower-water'));
+    const hasShower = () => Boolean(getCachedSceneObject(world, 'shower-water'));
     const chores = (activity: InteractionActivity, actor: StudioSimId, wait = false) => furnitureQueue.take(actor,
       interactionResource(activity), () => interactionRoute(activity, actor, hasShower()), wait, interactionTarget(activity));
     const clearingKitchen = { [ID]: false };
@@ -785,9 +779,12 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
     };
   }, [scene, animations, chairAssets, walkAssets, interactionAssets, phone, standingActions, seatedActions, exerciseAssets, hugData, domesticAssets, domesticData, duoScenes, furnitureQueue, household, checkpoint, moods, mealService, commands, scheduledWait, world, invalidate, navigationEnabled, onStatus, onNeeds, onActivity]);
 
-  useFrame(() => duoScenes.restoreCarePose(), -2);
-  useFrame(() => { if (!checkpoint.restoring) duoScenes.applyCarePose(); }, -0.5);
+  const hipsBone = useMemo(() => scene.getObjectByName('b__Pelvis__') ?? null, [scene]);
+
+  useFrame(() => { if (!isAppIdle()) duoScenes.restoreCarePose(); }, -2);
+  useFrame(() => { if (!isAppIdle() && !checkpoint.restoring) duoScenes.applyCarePose(); }, -0.5);
   useFrame((_, delta) => {
+    if (isAppIdle()) return;
     const elapsed = Math.min(delta, MAX_SIMS_FRAME_DELTA);
     if (checkpoint.restoring) { invalidate(); return; }
     if (cameraState.isSceneLaunched) duoScenes.tick(elapsed, controls.current.paused, checkpoint.stabilizing, hugClips);
@@ -800,7 +797,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
     <SimsaMealProps rig={scene} actorId={ID} world={world} state={simsaMealProps} />
     <group ref={group} name="Simsa" visible={false} dispose={null}>
       <primitive object={scene} />
-      <GroundPoint color="#0058a3" hipsBone={scene.getObjectByName('b__Pelvis__') ?? null} />
+      <GroundPoint color="#0058a3" hipsBone={hipsBone} />
     </group>
     <group ref={furnitureMarkers} name="SimsFurnitureContactMarkers" visible={false}>
       <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>

@@ -138,7 +138,8 @@ export function createAgentController(
   let cachedCoords: ReturnType<typeof resolveInstructionCoords> | null = null;
   let cachedCoordsInstruction: AgentInstruction | null = null;
   let cachedCoordsRevision = -1;
-  let cachedTargetKey: string | undefined;
+  let cachedTargetObject: ReturnType<typeof getSmartObject> | undefined;
+  let cachedTargetSlot: NonNullable<ReturnType<typeof getSmartObject>>['slots'][number] | undefined;
   const recoverStall = walk?.recoverStalls ? createStallRecovery() : undefined;
   let failedApproach: { instruction: AgentInstruction; point: { x: number; z: number } } | undefined;
   let abandonedMove: AgentInstruction | undefined;
@@ -149,12 +150,12 @@ export function createAgentController(
     const revision = getObstacleRevision();
     const object = instr.smartObjectId && !instr.targetPos ? getSmartObject(instr.smartObjectId) : undefined;
     const slot = object ? object.slots.find(slot => slot.slotId === instr.slotId) ?? object.slots[0] : undefined;
-    const targetKey = object ? JSON.stringify([object.position, object.rotationY, slot?.offset, slot?.approachOffset, slot?.rotY]) : undefined;
+    const targetChanged = cachedTargetObject !== object || cachedTargetSlot !== slot;
     const coords = cachedCoords;
     const obstructedTarget = coords && cachedCoordsRevision !== revision && hasAgentProfile(_characterId) && (coords.entryAnimation || [...furnitureObstacles.values()]
       .some(o => (!coords.owner || !o.owner || getInteractionOwner(o.owner) !== getInteractionOwner(coords.owner)) && o.yMin < getAgentProfile(_characterId).height && o.yMax > 0
         && pointInRing({ x: coords.tx, z: coords.tz }, inflate(o.polygon, furnitureClearance(getAgentProfile(_characterId))))));
-    if (obstructedTarget || cachedTargetKey !== targetKey || cachedCoordsInstruction !== instr || !cachedCoords) {
+    if (obstructedTarget || targetChanged || cachedCoordsInstruction !== instr || !cachedCoords) {
       beginActorBlockCheck(_characterId);
       try {
         const travel = slot?.entryAnimation ? postureDistances.get(resolveAnimationId(slot.entryAnimation)) : undefined;
@@ -162,7 +163,8 @@ export function createAgentController(
         cachedCoords = resolveInstructionCoords(instr, startPos, _characterId, state, route.owner, travel, exitTravel,
           failedApproach?.instruction === instr ? failedApproach.point : undefined);
         cachedCoordsInstruction = instr;
-        cachedTargetKey = targetKey;
+        cachedTargetObject = object;
+        cachedTargetSlot = slot;
       }
       catch (error) {
         if (error instanceof NavigationBlockedError) error.actorBlockers = endActorBlockCheck(_characterId);
@@ -1173,14 +1175,16 @@ export function createAgentController(
     startPassingHug(targetPos: [number, number, number], rotY: number, animation: string) {
       const steps: AgentInstruction[] = [{ type: 'MOVE_TO', targetPos },
         { type: 'WAIT', targetPos, rotY, animation, waitForAnimation: true }];
-      const { coords, instruction, revision, key } = {
-        coords: cachedCoords, instruction: cachedCoordsInstruction, revision: cachedCoordsRevision, key: cachedTargetKey,
+      const { coords, instruction, revision, targetObject, targetSlot } = {
+        coords: cachedCoords, instruction: cachedCoordsInstruction, revision: cachedCoordsRevision,
+        targetObject: cachedTargetObject, targetSlot: cachedTargetSlot,
       };
       hugApproach = { steps, restoreTarget() {
         cachedCoords = coords;
         cachedCoordsInstruction = instruction;
         cachedCoordsRevision = revision;
-        cachedTargetKey = key;
+        cachedTargetObject = targetObject;
+        cachedTargetSlot = targetSlot;
       } };
       dynamicNavQueue = steps;
       dynamicNavIndex = 0;

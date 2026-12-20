@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox } from '@features/scene/glbUtils';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import type { SceneModelProps } from '@shared/types';
 
 const GLB = '/items/ikea36590066708/Ikea36590066708.glb';
@@ -355,4 +355,3 @@ export function Ikea36590066708({ onSize, contents, fillLevel }: Ikea365Props) {
   );
 }
 
-preloadSceneGLTF(GLB);

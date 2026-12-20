@@ -3,7 +3,7 @@
  * Même dessin que la Minimap : drawFloorPlan() sur un canvas → CanvasTexture
  * projetée sur un PlaneGeometry horizontal.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import {
   drawFloorPlan,
@@ -33,6 +33,7 @@ export function FloorPlan() {
       cz: (PLAN_Z_MIN + PLAN_Z_MAX) / 2,
     };
   }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
 
   return (
     <mesh position={[cx, 3, cz]} rotation={[-Math.PI / 2, 0, 0]}>

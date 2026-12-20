@@ -121,7 +121,7 @@ it('mesure et recentre un GLB de façon stable après remontage sous un parent t
     assert(scene.position.equals(new THREE.Vector3(0, 200, 0)));
   }
   Item({}); effects.pop()();
-  assert.deepEqual(preloads, ['/example.glb']);
+  assert.deepEqual(preloads, []);
   assert.deepEqual(sizes, [[200, 400, 600], [200, 400, 600]]);
 });
 
@@ -287,7 +287,7 @@ it('lit les actions Air Performer directement dans la preview et accepte un plac
     react: {
       useState: value => [value, () => assert.fail('La preview ne doit pas recopier ses propriétés dans un état local')],
       useRef: value => ({ current: value === null ? rotatingGroup : value }),
-      useEffect: fn => effects.push(fn), useLayoutEffect: fn => layouts.push(fn),
+      useEffect: fn => effects.push(fn), useLayoutEffect: fn => layouts.push(fn), useMemo: fn => fn(),
     },
     '@react-three/drei': { useGLTF: { preload() {} } },
     '@react-three/fiber': { useThree: () => ({ invalidate() {} }), useFrame: fn => { frame = fn; } },
@@ -297,7 +297,8 @@ it('lit les actions Air Performer directement dans la preview et accepte un plac
     '../utils/useSceneGlass': { useSceneGlass() {} },
     '../../home-assistant/airPerformer': load('src/features/home-assistant/airPerformer.ts', {}),
     '../../home-assistant/appliances': {},
-    '../../home-assistant/connection': { isHomeAssistantLinked: () => false, useHomeAssistant: () => ({ entities: {} }) },
+    '../../home-assistant/connection': { isHomeAssistantLinked: () => false, useHomeAssistant: selector => selector ? selector({ entities: {} }) : { entities: {} } },
+    'zustand/react/shallow': { useShallow: fn => fn },
   });
   for (const power of [true, false, true]) {
     const item = AirPerformer({ isPreview: true, actionState: { airPerformerPower: power, airPerformerMode: 'fan', airPerformerOscillation: 90 } });
@@ -322,8 +323,7 @@ it('les deux cadres UTÅKER conservent leur literie et portent les cibles au bor
     react: { useRef: () => ({ current: null }), useLayoutEffect() {} },
     '@react-three/drei': { useGLTF: { preload() {} } },
     '@features/scene/useGLTFClone': { preloadSceneGLTF() {} }, '@features/scene/glbUtils': {},
-    './Anneland70481722': { Anneland70481722: Anneland },
-    './Vestmarka90470195': { Vestmarka90470195: Vestmarka }, './Blaskata50569513': {},
+    './staticGlbCatalog': { Anneland70481722: Anneland, Vestmarka90470195: Vestmarka }, './Blaskata50569513': {},
     './utakerBedRig': rig,
   });
   for (const [side, doubleWall, topY, drop, seatCount] of [
@@ -372,7 +372,7 @@ it('les coffres partagent un couvercle réversible, une pause indépendante en p
   const render = props => { cursor = 0; return Item(props); };
   assert.equal(render({}).props.object, scene);
   const cleanup = effects.splice(0).map(effect => effect()).find(result => typeof result === 'function');
-  assert.deepEqual(preloads, ['/chest.glb']);
+  assert.deepEqual(preloads, []);
   assert.equal(scene.userData.hoverAction.label, 'Coffre');
   render({ actionState: { open: true } }); frame(null, .25);
   assert(Math.abs(lid.rotation.y - .25) < 1e-6);
@@ -449,7 +449,7 @@ it('le placard SDB suit les nouveaux états des deux portes sans références in
     },
     '@react-three/fiber': { useFrame: fn => { frame = fn; }, useThree: () => ({ invalidate() {} }) },
     '../wallData': { pWest: () => 100, pEast: () => 0, pNorth: () => 500, WALL_H: 250 },
-    '../building/buildingCommon': { boxFaceMats: () => [], noCapMat: null }, './Grejig40329868': {},
+    '../building/buildingCommon': { boxFaceMats: () => [], noCapMat: null }, './staticGlbCatalog': { Grejig40329868: () => null },
     '../ai/smartObjectRegistry': { SMART_OBJECTS: { 'sdb-closet': { slots: [] } } },
     '../objectActions': { getObjectActionIds: () => [] },
   });
@@ -487,6 +487,7 @@ it('les trois meubles METOD gardent leur géométrie et leurs dimensions après 
       '@features/scene/glbUtils': utils,
       '../objectActions': { getObjectActionIds: () => ['open'] },
       '../ai/smartObjectRegistry': {}, './useDoorOpen': { useDoorOpen: () => true },
+      './staticGlbCatalog': { Uppdatera40546471: () => null },
     });
     const sizes = [];
     const render = () => {

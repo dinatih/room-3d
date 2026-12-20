@@ -1,14 +1,14 @@
 import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
-import { RedPlate } from '../items/RedPlate';
+import { RedPlate, Kejserlig90511501 } from '../items/staticGlbCatalog';
 import { SIMS_TABLE, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
 import { preferredTableSeat, tableSide, type TableSeat } from './simsaLife';
 import type { StudioSimId } from './simsProfiles';
 import { FURNITURE_ANCHORS } from './simsFurnitureContacts';
-import { Kejserlig90511501 } from '../items/Kejserlig90511501';
+import { getCachedSceneObject } from '../utils/sceneAnchorCache';
 
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
@@ -45,7 +45,7 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       cup.current.position.set(x, y + TABLE_SIZE[1], z + tableSide(pose.seat ?? preferredTableSeat(actorId)) * TABLE_SIZE[2] / 4);
       cup.current.quaternion.identity();
     } else if (pose.cup === 'sink') {
-      const sink = world.getObjectByName(FURNITURE_ANCHORS.sink);
+      const sink = getCachedSceneObject(world, FURNITURE_ANCHORS.sink);
       cup.current.visible = Boolean(sink);
       sink?.getWorldPosition(cup.current.position);
       cup.current.quaternion.identity();
@@ -54,12 +54,12 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       ingredient.current.visible = plate.current.visible = false;
       return;
     }
-    const source = pose.ingredient === 'fridge' || pose.plate === 'fridge' ? world.getObjectByName('SimsFridgeIngredient') : undefined;
+    const source = pose.ingredient === 'fridge' || pose.plate === 'fridge' ? getCachedSceneObject(world, 'SimsFridgeIngredient') : undefined;
     const needsKitchenAnchor = pose.ingredient === 'board' || pose.ingredient === 'oven';
     const slots = needsKitchenAnchor ? getSmartObject('cuisine-group')?.slots : undefined;
     const board = slots?.find(slot => slot.slotId === 'clean-counter')?.offset;
     const oven = slots?.find(slot => slot.slotId === 'cook-oven')?.offset;
-    const sink = pose.plate === 'sink' ? world.getObjectByName(FURNITURE_ANCHORS.sink) : undefined;
+    const sink = pose.plate === 'sink' ? getCachedSceneObject(world, FURNITURE_ANCHORS.sink) : undefined;
     ingredient.current.visible = Boolean(pose.ingredient && (pose.ingredient !== 'fridge' || source));
     plate.current.visible = Boolean(pose.plate);
     food.current.visible = !pose.eaten;

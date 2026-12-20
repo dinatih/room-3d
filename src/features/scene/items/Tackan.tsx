@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneModelProps } from '@shared/types';
@@ -65,4 +65,3 @@ export function Tackan({ onSize, fillLevel = 0, soapColor = '#ef7d16' }: SceneMo
   </group>;
 }
 
-preloadSceneGLTF(GLB);

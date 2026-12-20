@@ -66,6 +66,60 @@ function createGrayscaleTexture(
   return newTex;
 }
 
+interface HairStyle {
+  hex: number;
+  emissive?: number;
+  emissiveIntensity?: number;
+  roughness?: number;
+  clearMap?: boolean;
+}
+
+const HAIR_STYLES: Partial<Record<LaraVariant, HairStyle>> = {
+  delphina: { hex: 0xffe08a, emissive: 0xffe08a, emissiveIntensity: 0.2, clearMap: true },
+  angelina: { hex: 0x0088ff, emissive: 0x0044aa, emissiveIntensity: 0.15, clearMap: true },
+  lgbta:    { hex: 0xff00cc, emissive: 0xaa00aa, emissiveIntensity: 0.15, clearMap: true },
+  vivida:   { hex: 0xcc0000, emissiveIntensity: 0, roughness: 0.85 },
+  marissa:  { hex: 0x795b42, emissive: 0x000000, emissiveIntensity: 0.05, clearMap: true },
+  helena:   { hex: 0x0f0b08, emissive: 0x000000, emissiveIntensity: 0, clearMap: true },
+};
+
+const EYE_TEXTURES: Partial<Record<LaraVariant, string>> = {
+  delphina: 'characters/lara/textures/8003_blue.png',
+  romana:   'characters/lara/textures/8003_blue.png',
+  cha:      'characters/lara/textures/8003_green.png',
+  marissa:  'characters/lara/textures/8003_black.png',
+};
+
+interface ClothingPalette {
+  top?: number;
+  shorts?: number;
+  backpack?: number;
+  gear?: number;
+  boot?: number;
+  gloves?: number;
+  fallback?: number;
+  forceProceduralTop?: boolean;
+}
+
+const CLOTHING_PALETTES: Partial<Record<LaraVariant, ClothingPalette>> = {
+  rosanna:  { shorts: 0xa2c4d9, top: 0xff2222, backpack: 0xff2222, gear: 0x222222, boot: 0x222222 },
+  marissa:  { shorts: 0xa2c4d9, top: 0x555555, backpack: 0x222222, gear: 0x222222, boot: 0xffffff },
+  delphina: { fallback: 0xffffff },
+  sara:     { top: 0x444444, shorts: 0x444444, fallback: 0x151515 },
+  cha:      { shorts: 0xff0000, top: 0x0044cc, fallback: 0x151515, forceProceduralTop: true },
+  sabira:   { shorts: 0xa2c4d9, top: 0xffd700, fallback: 0x151515 },
+  safa:     { fallback: 0xe2d6bd },
+  sandra:   { top: 0x444444, shorts: 0xff0000, fallback: 0x151515 },
+  rajaa:    { top: 0x4b5320, shorts: 0x4b5320, fallback: 0x2b2b2b },
+  angelina: { top: 0x111111, shorts: 0x0066cc, fallback: 0x222222 },
+  romana:   { top: 0x800020, shorts: 0x2b2b2b, fallback: 0x1a1a1a },
+  lgbta:    { top: 0xff0055, shorts: 0x00ccff, backpack: 0xffcc00, fallback: 0x9900ff },
+  helena:   { top: 0xffffff, gloves: 0xffffff, shorts: 0x151515, boot: 0x151515 },
+};
+
+const HIDE_GLASSES_VARIANTS = new Set<LaraVariant>(['delphina', 'cha', 'romana']);
+const MATTE_PROCEDURAL_VARIANTS = new Set<LaraVariant>(['rosanna', 'marissa', 'delphina', 'sara', 'safa', 'sabira']);
+
 export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant | undefined, sceneTextures: boolean) {
   if (!style) return;
   const isNative = style === 'native';
@@ -75,13 +129,7 @@ export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant
   const isDelphina = style === 'delphina';
   const isSara = style === 'sara';
   const isCha = style === 'cha';
-  const isSabira = style === 'sabira';
-  const isSafa = style === 'safa';
-  const isSandra = style === 'sandra';
   const isRajaa = style === 'rajaa';
-  const isAngelina = style === 'angelina';
-  const isRomana = style === 'romana';
-  const isLgbta = style === 'lgbta';
   const isHelena = style === 'helena';
 
   model.traverse(node => {
@@ -166,7 +214,7 @@ export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant
         const isMouth = matName.includes('mouth') || matName.includes('teeth') || matName.includes('tongue');
 
         // HIDE GLASSES for Delphina, Cha, and Romana
-        if ((isDelphina || isCha || isRomana) && isGlasses) {
+        if (HIDE_GLASSES_VARIANTS.has(style) && isGlasses) {
            mat.visible = false;
         }
 
@@ -184,66 +232,32 @@ export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant
         }
 
         // HIDE BRAID for Angelina
-        if (isAngelina && isHair && (matName.includes('braid') || matName.includes('pony') || meshName.includes('braid') || meshName.includes('pony'))) {
+        if (style === 'angelina' && isHair && (matName.includes('braid') || matName.includes('pony') || meshName.includes('braid') || meshName.includes('pony'))) {
            mat.visible = false;
         }
 
         // HAIR COLORING
         if (isHair) {
-          if (isDelphina) {
-             mat.map = null; // Kill dark texture to see blonde
-             mat.color.setHex(0xffe08a);
-             mat.emissive.setHex(0xffe08a);
-             mat.emissiveIntensity = 0.2;
-          } else if (isAngelina) {
-             mat.map = null; // Cheveux bleus électriques pour Angelina
-             mat.color.setHex(0x0088ff);
-             mat.emissive.setHex(0x0044aa);
-             mat.emissiveIntensity = 0.15;
-          } else if (isLgbta) {
-             mat.map = null; // Cheveux violet/rose néon Lgbta
-             mat.color.setHex(0xff00cc);
-             mat.emissive.setHex(0xaa00aa);
-             mat.emissiveIntensity = 0.15;
-          } else if (isVivida) {
-             mat.color.setHex(0xcc0000);
-             mat.emissiveIntensity = 0;
-             mat.roughness = 0.85;
+          const hairStyle = HAIR_STYLES[style];
+          if (hairStyle) {
+            if (hairStyle.clearMap) mat.map = null;
+            mat.color.setHex(hairStyle.hex);
+            if (hairStyle.emissive !== undefined) mat.emissive.setHex(hairStyle.emissive);
+            if (hairStyle.emissiveIntensity !== undefined) mat.emissiveIntensity = hairStyle.emissiveIntensity;
+            if (hairStyle.roughness !== undefined) mat.roughness = hairStyle.roughness;
           } else if (isSara) {
-             if (matName.includes('hair.classic')) {
-                mat.map = null; // Kill dark texture to see red
-                mat.color.setHex(0xff0000); // Red
-                mat.emissive.setHex(0xff0000);
-                mat.emissiveIntensity = 0.05;
-             } else {
-                mat.map = null;
-                mat.color.setHex(0x0a0a0a); // Deep black
-                mat.emissive.setHex(0x000000);
-                mat.emissiveIntensity = 0;
-             }
+            mat.map = null;
+            const isClassic = matName.includes('hair.classic');
+            mat.color.setHex(isClassic ? 0xff0000 : 0x0a0a0a);
+            mat.emissive.setHex(isClassic ? 0xff0000 : 0x000000);
+            mat.emissiveIntensity = isClassic ? 0.05 : 0;
           } else if (isCha) {
-             const isHairBase = meshName === 'hair_base' || matName.includes('hair2');
-             mat.map = null; // Supprime la texture sombre GLTF
-             if (isHairBase) {
-               mat.color.setHex(0x5c3a21); // Châtain pour hair_base
-               mat.emissive.setHex(0x2d1a0e);
-               mat.emissiveIntensity = 0.05;
-             } else {
-               mat.color.setHex(0xbc9c74); // Châtain-blond plus clair pour les autres cheveux / tresse
-               mat.emissive.setHex(0xbc9c74);
-               mat.emissiveIntensity = 0.05;
-             }
-          } else if (isMarissa) {
-              mat.map = null;
-              mat.color.setHex(0x795b42); // Châtain clair doré, reflets miel
-              mat.emissive.setHex(0x000000);
-              mat.emissiveIntensity = 0.05;
-           } else if (isHelena) {
-              mat.map = null;
-              mat.color.setHex(0x0f0b08); // Noir profond naturel
-              mat.emissive.setHex(0x000000);
-              mat.emissiveIntensity = 0;
-           }
+            const isHairBase = meshName === 'hair_base' || matName.includes('hair2');
+            mat.map = null;
+            mat.color.setHex(isHairBase ? 0x5c3a21 : 0xbc9c74);
+            mat.emissive.setHex(isHairBase ? 0x2d1a0e : 0xbc9c74);
+            mat.emissiveIntensity = 0.05;
+          }
         }
 
         const isEyeMat = matName.includes('eye') && !matName.includes('lash');
@@ -256,21 +270,8 @@ export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant
            mat.transparent = isCornea;
            mat.depthWrite = !isCornea;
            if ('transmission' in mat) (mat as any).transmission = 0;
-
-           if (isDelphina || isRomana) {
-              mat.color.setHex(0xffffff);
-              mat.map = getTexture('characters/lara/textures/8003_blue.png'); // Yeux bleus pour Delphina et Romana
-           } else if (isCha) {
-              mat.color.setHex(0xffffff);
-              mat.map = getTexture('characters/lara/textures/8003_green.png');
-           } else if (isMarissa) {
-              mat.color.setHex(0xffffff);
-              mat.map = getTexture('characters/lara/textures/8003_black.png');
-           } else {
-              mat.color.setHex(0xffffff);
-              // Default brown texture for Helena and all other Laras
-              mat.map = getTexture('characters/lara/textures/8003.png');
-           }
+           mat.color.setHex(0xffffff);
+           mat.map = getTexture(EYE_TEXTURES[style] ?? 'characters/lara/textures/8003.png');
            mat.needsUpdate = true;
         }
 
@@ -316,138 +317,22 @@ export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant
                               !(isHelena && !isTop && !isShorts && !isGloves && !isBoot);
 
           if (shouldColor) {
-            let color = 0xcc0000; // Brighter default red
+            const palette = CLOTHING_PALETTES[style];
+            let color = 0xcc0000;
             let forceProcedural = false;
-
-             if (isRosanna) {
-                if (isShorts) {
-                  color = 0xa2c4d9; // Blue jean
-                  forceProcedural = false;
-                } else if (isTop || isBackpack) {
-                  color = 0xff2222; // Red
-                  forceProcedural = false;
-                } else if (isGear || isBoot) {
-                  color = 0x222222; // Dark leather
-                  forceProcedural = false;
-                }
-             } else if (isMarissa) {
-                if (isShorts) {
-                  color = 0xa2c4d9; // Blue jean
-                  forceProcedural = false;
-                } else if (isTop) {
-                  color = 0x555555; // Dark charcoal
-                  forceProcedural = false;
-                } else if (isBackpack || isGear) {
-                  color = 0x222222; // Dark leather
-                  forceProcedural = false;
-                } else if (isBoot) {
-                  color = 0xffffff; // Pure bright white boots with details
-                  forceProcedural = false;
-                }
-             } else if (isDelphina) {
-                color = 0xffffff; // Pure white for clothes, backpack, holsters, boots
-                forceProcedural = false;
-             } else if (isSara) {
-                if (isTop || isShorts) {
-                  color = 0x444444; // Dark grey
-                  forceProcedural = false;
-                } else {
-                  color = 0x151515; // Black leather gear/boots/backpack
-                  forceProcedural = false;
-                }
-             } else if (isCha) {
-                if (isShorts) {
-                  color = 0xff0000; // Vivida red shorts
-                  forceProcedural = false;
-                } else if (isTop) {
-                  color = 0x0044cc; // Superman blue
-                  forceProcedural = true;
-                } else {
-                  color = 0x151515; // Black boots / gear
-                  forceProcedural = false;
-                }
-             } else if (isSabira) {
-                if (isShorts) {
-                  color = 0xa2c4d9; // Blue jean comme Rosanna
-                  forceProcedural = false;
-                } else if (isTop) {
-                  color = 0xffd700; // Yellow top
-                  forceProcedural = false;
-                } else {
-                  color = 0x151515; // Black boots / gear
-                  forceProcedural = false;
-                }
-             } else if (isSafa) {
-                color = 0xe2d6bd; // Beige
-                forceProcedural = false;
-             } else if (isSandra) {
-                if (isTop) {
-                  color = 0x444444; // Black/grey shirt
-                  forceProcedural = false;
-                } else if (isShorts) {
-                  color = 0xff0000; // Red shorts
-                  forceProcedural = false;
-                } else {
-                  color = 0x151515; // Black boots / gear
-                  forceProcedural = false;
-                }
-             } else if (isRajaa) {
-                if (isTop || isShorts) {
-                  color = 0x4b5320; // Kaki militaire
-                  forceProcedural = false;
-                } else {
-                  color = 0x2b2b2b; // Équipement militaire sombre
-                  forceProcedural = false;
-                }
-             } else if (isAngelina) {
-                if (isTop) {
-                  color = 0x111111; // Haut noir cyber
-                  forceProcedural = false;
-                } else if (isShorts) {
-                  color = 0x0066cc; // Shorts bleu nuit
-                  forceProcedural = false;
-                } else {
-                  color = 0x222222; // Bottes et équipements noirs
-                  forceProcedural = false;
-                }
-             } else if (isRomana) {
-                if (isTop) {
-                  color = 0x800020; // Bourgogne / Bordeaux élégant
-                  forceProcedural = false;
-                } else if (isShorts) {
-                  color = 0x2b2b2b; // Short sombre
-                  forceProcedural = false;
-                } else {
-                  color = 0x1a1a1a;
-                  forceProcedural = false;
-                }
-             } else if (isLgbta) {
-                if (isTop) {
-                  color = 0xff0055; // Magenta arc-en-ciel
-                  forceProcedural = false;
-                } else if (isShorts) {
-                  color = 0x00ccff; // Cyan vif
-                  forceProcedural = false;
-                } else if (isBackpack) {
-                  color = 0xffcc00; // Jaune solaire
-                  forceProcedural = false;
-                } else {
-                  color = 0x9900ff; // Violet vif
-                  forceProcedural = false;
-                }
-             } else if (isHelena) {
-                if (isTop || isGloves) {
-                  color = 0xffffff; // Haut et gants blanc éclatant
-                  forceProcedural = false;
-                } else if (isShorts || isBoot) {
-                  color = 0x151515; // Short et chaussures noir profond
-                  forceProcedural = false;
-                }
-             } else {
-                // Vivida Red
-                color = 0xff0000; // Pure vivid red matching top & shorts
-                forceProcedural = false;
-             }
+            if (palette) {
+              if (isShorts && palette.shorts !== undefined) color = palette.shorts;
+              else if (isTop && palette.top !== undefined) {
+                color = palette.top;
+                forceProcedural = Boolean(palette.forceProceduralTop);
+              } else if (isGloves && palette.gloves !== undefined) color = palette.gloves;
+              else if (isBackpack && palette.backpack !== undefined) color = palette.backpack;
+              else if (isGear && palette.gear !== undefined) color = palette.gear;
+              else if (isBoot && palette.boot !== undefined) color = palette.boot;
+              else if (palette.fallback !== undefined) color = palette.fallback;
+            } else {
+              color = 0xff0000; // Vivida Red
+            }
 
              const useMap = mat.map && !forceProcedural;
 
@@ -459,7 +344,7 @@ export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant
                      mode = 'vivida';
                    } else if (color === 0xffffff || (isBoot && (isMarissa || isDelphina))) {
                      mode = 'white-boost';
-                   } else if (isDelphina || isSabira || isSafa || color === 0xffd700 || color === 0xe2d6bd || color === 0xa2c4d9) {
+                   } else if (isDelphina || style === 'sabira' || style === 'safa' || color === 0xffd700 || color === 0xe2d6bd || color === 0xa2c4d9) {
                      mode = 'light';
                    }
                    const bwMap = createGrayscaleTexture(mat.map, mode);
@@ -513,8 +398,8 @@ export function applyLaraVariantStyles(model: THREE.Object3D, style: LaraVariant
                 color: color,
                 emissive: isWhite ? new THREE.Color(0xffffff) : ((isVivida || (isRosanna && isTop)) ? new THREE.Color(color === 0x050505 ? 0 : color) : new THREE.Color(0,0,0)),
                 emissiveIntensity: isWhite ? 0.35 : (isVivida ? 0.5 : ((isRosanna && isTop) ? 0.05 : 0)),
-                roughness: isWhite ? 0.2 : ((isMarissa && isTop) ? 0.15 : ((isRosanna || isMarissa || isDelphina || isSara || isSafa || isSabira) ? 0.9 : (isVivida ? 0.1 : 0.25))),
-                metalness: isWhite ? 0.0 : ((isMarissa && isTop) ? 0.35 : ((isRosanna || isMarissa || isDelphina || isSara || isSafa || isSabira) ? 0.0 : (isVivida ? 0.3 : 0.1))),
+                roughness: isWhite ? 0.2 : ((isMarissa && isTop) ? 0.15 : (MATTE_PROCEDURAL_VARIANTS.has(style) ? 0.9 : (isVivida ? 0.1 : 0.25))),
+                metalness: isWhite ? 0.0 : ((isMarissa && isTop) ? 0.35 : (MATTE_PROCEDURAL_VARIANTS.has(style) ? 0.0 : (isVivida ? 0.3 : 0.1))),
                 transparent: false,
                 alphaTest: 0.5, // Allow alpha test for cutouts
                 depthWrite: true,

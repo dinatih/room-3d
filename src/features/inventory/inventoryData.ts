@@ -2,6 +2,7 @@
 
 import { SHOE_HAT_RACK } from '@features/scene/shoeHatRackData';
 import householdShowcaseItems from './householdShowcaseItems.json';
+export { CATEGORIES, type Category } from './inventoryCategories';
 // INVENTORY DATA — port de js/ui/inventoryData.js
 // dims: { w, d, h } en cm (w=X, d=Z, h=Y)
 // =============================================
@@ -36,12 +37,6 @@ export interface StorageSpace {
   name: string;
   dims: { w: number; d: number; h: number };
   notes?: string;
-}
-
-export interface Category {
-  id: string;
-  label: string;
-  icon?: string;
 }
 
 export const INVENTORY: InventoryItem[] = [
@@ -1099,26 +1094,3 @@ export const STORAGE_SPACES: StorageSpace[] = [
   { id: 'corridor-closet', name: 'Placard couloir', dims: { w: 60,   d: 50, h: 250 }, notes: 'Porte pivotante + 3 étagères' },
   { id: 'sdb-closet',      name: 'Placard SDB',     dims: { w: 110,  d: 60, h: 250 }, notes: 'Double porte coulissante + étagère triangulaire 170cm (X=70→180, Z=600→660)' },
 ];
-
-export const CATEGORIES: Category[] = [
-  { id: 'all',          label: 'Tout' },
-  { id: 'future-purchases', label: '🛍️ Achats futurs' },
-  { id: 'characters',   label: '👥 Personnages' },
-  { id: 'animals',      label: '🐾 Animaux' },
-  { id: 'robots',       label: '🤖 Robots' },
-  { id: 'animations',   label: '🎬 Animations' },
-  { id: 'spaces',       label: '🏠 Espaces & Pièces' },
-  { id: 'actionnable',  label: '⚡ Actionnable' },
-  { id: 'doors',        label: '🚪 Portes' },
-  { id: 'storage',      label: 'Rangement' },
-  { id: 'furniture',    label: 'Mobilier' },
-  { id: 'tech',         label: 'Tech' },
-  { id: 'kitchen',      label: 'Cuisine' },
-  { id: 'bathroom',     label: 'Salle d\'eau' },
-  { id: 'clothing',     label: 'Vêtements' },
-  { id: 'decor',        label: 'Déco' },
-  { id: 'consumable',   label: '🛒 Consomables' },
-  { id: 'wigs',         label: '💇 Perruques' },
-  { id: 'glbs',         label: 'GLBs', icon: 'bi-shuffle' },
-];
-// Mise à jour des catégories IKEA

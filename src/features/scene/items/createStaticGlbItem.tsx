@@ -1,40 +1,50 @@
 import { useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '../glbUtils';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { useSceneGlass } from '../utils/useSceneGlass';
 import type { SceneModelProps } from '@shared/types';
 
-/** Static GLB items, converted to scene centimetres (source metres by default). */
-export function createStaticGlbItem(path: string, { origin = 'bottom', rotationY, scale = 100 }: {
+export interface StaticGlbOptions {
   origin?: 'bottom' | 'top';
   rotationY?: number;
+  rotation?: [number, number, number];
   scale?: number;
-} = {}) {
-  preloadSceneGLTF(path);
+  fit?: (rawSize: THREE.Vector3) => number;
+  merge?: boolean;
+  skipMerge?: boolean;
+}
+
+/** Static GLB items, converted to scene centimetres (source metres by default). */
+export function createStaticGlbItem(
+  path: string,
+  { origin = 'bottom', rotationY, rotation, scale = 100, fit, merge = true, skipMerge = false }: StaticGlbOptions = {},
+) {
+  const applyTransform = (root: THREE.Group) => {
+    root.scale.set(1, 1, 1);
+    removeGlbLines(root);
+    const resolvedScale = fit ? fit(glbLocalBBox(root).getSize(new THREE.Vector3())) : scale;
+    root.scale.setScalar(resolvedScale);
+    if (rotation) root.rotation.set(rotation[0], rotation[1], rotation[2]);
+    else if (rotationY !== undefined) root.rotation.y = rotationY;
+    if (merge) mergeGlbByMaterial(root);
+  };
+
   const preparedTemplates = new WeakMap<THREE.Group, THREE.Group>();
   const prepareSource = (source: THREE.Group): THREE.Group => {
     const cached = preparedTemplates.get(source);
     if (cached) return cached;
     const template = source.clone(true);
-    template.scale.set(1, 1, 1);
-    removeGlbLines(template);
-    template.scale.setScalar(scale);
-    if (rotationY !== undefined) template.rotation.y = rotationY;
-    mergeGlbByMaterial(template);
+    applyTransform(template);
     preparedTemplates.set(source, template);
     return template;
   };
+
   return function StaticGlbItem({ onSize }: SceneModelProps) {
     const { scene } = useGLTFClone(path, false, prepareSource);
     useLayoutEffect(() => {
-      if (!scene.userData.merged) {
-        scene.scale.set(1, 1, 1);
-        removeGlbLines(scene);
-        scene.scale.setScalar(scale);
-        // The first merge bakes the rotation into the geometry.
-        if (rotationY !== undefined) scene.rotation.y = rotationY;
-        mergeGlbByMaterial(scene);
+      if (!merge || !scene.userData.merged) {
+        applyTransform(scene);
       } else {
         scene.scale.set(1, 1, 1);
       }
@@ -43,6 +53,6 @@ export function createStaticGlbItem(path: string, { origin = 'bottom', rotationY
       onSize?.(box.getSize(new THREE.Vector3()));
     }, [scene, onSize]);
     useSceneGlass(scene);
-    return <group><primitive object={scene} /></group>;
+    return <group userData={skipMerge ? { skipMerge: true } : undefined}><primitive object={scene} /></group>;
   };
 }

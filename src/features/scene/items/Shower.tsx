@@ -11,7 +11,7 @@ import { getObjectActionIds } from '../objectActions';
  */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
@@ -348,6 +348,3 @@ export function Shower({ onSize, isPreview = false, actionState = {} }: Partial<
 }
 
 
-preloadSceneGLTF(GLB_TRAY);
-preloadSceneGLTF(GLB_BAR);
-preloadSceneGLTF(GLB_FAUCET);

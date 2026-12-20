@@ -242,7 +242,7 @@ export function PanelPopover({
             </div>
           )}
           <div className={`popover-body ${noHeader || compactMode ? 'p-1' : 'p-2'}`}>
-            {children}
+            {isOpen ? children : null}
           </div>
         </div>,
         document.body,

@@ -1,13 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '../glbUtils';
-import { useGLTFClone, preloadSceneGLTF } from '../useGLTFClone';
+import { useGLTFClone } from '../useGLTFClone';
 import { isAppIdle } from '../idleState';
 import type { SceneModelProps } from '@shared/types';
 
 const PATH = '/items/heart-earbuds-red/HeartEarbudsRed.glb';
-preloadSceneGLTF(PATH);
 
 /**
  * Écouteurs Bluetooth sans fil en forme de cœur (Rouge) + boîtier de charge LED.
@@ -16,7 +15,6 @@ preloadSceneGLTF(PATH);
 export function HeartEarbudsRed({ onSize }: SceneModelProps) {
   const { scene } = useGLTFClone(PATH);
   const ledMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
-  const { invalidate } = useThree();
 
   useLayoutEffect(() => {
     scene.scale.set(1, 1, 1);
@@ -46,7 +44,6 @@ export function HeartEarbudsRed({ onSize }: SceneModelProps) {
     const hue = (clock.elapsedTime * 0.12) % 1;
     ledMatRef.current.color.setHSL(hue, 1, 0.55);
     ledMatRef.current.emissive.setHSL(hue, 1, 0.55);
-    invalidate();
   });
 
   return <group><primitive object={scene} /></group>;

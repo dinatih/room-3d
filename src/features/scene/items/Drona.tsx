@@ -131,4 +131,3 @@ export function DroneCell() {
   return <Suspense fallback={null}><DronaMesh /></Suspense>;
 }
 
-useGLTF.preload(GLB_DRONA);

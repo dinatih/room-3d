@@ -99,11 +99,23 @@ export class NavigationMesh {
   private locate(point: Point): number {
     if (!Number.isFinite(point.x) || !Number.isFinite(point.z)) throw new Error('Non-finite navigation coordinates');
     if (insideObstacle(point, this.obstacles)) return -1;
-    return this.cells.findIndex(cell => {
-      if (point.x < cell.minX - GEOMETRY_EPSILON || point.x > cell.maxX + GEOMETRY_EPSILON || point.z < cell.minZ - GEOMETRY_EPSILON || point.z > cell.maxZ + GEOMETRY_EPSILON) return false;
-      const sides = cell.points.map((p, i) => area(p, cell.points[(i + 1) % cell.points.length], point));
-      return sides.every(side => side >= -GEOMETRY_EPSILON) || sides.every(side => side <= GEOMETRY_EPSILON);
-    });
+    const px = point.x, pz = point.z;
+    const cells = this.cells;
+    for (let c = 0; c < cells.length; c++) {
+      const cell = cells[c];
+      if (px < cell.minX - GEOMETRY_EPSILON || px > cell.maxX + GEOMETRY_EPSILON || pz < cell.minZ - GEOMETRY_EPSILON || pz > cell.maxZ + GEOMETRY_EPSILON) continue;
+      const pts = cell.points;
+      const len = pts.length;
+      let allPos = true, allNeg = true;
+      for (let i = 0; i < len; i++) {
+        const s = area(pts[i], pts[(i + 1) % len], point);
+        if (s < -GEOMETRY_EPSILON) allPos = false;
+        if (s > GEOMETRY_EPSILON) allNeg = false;
+        if (!allPos && !allNeg) break;
+      }
+      if (allPos || allNeg) return c;
+    }
+    return -1;
   }
 
   canReach(start: Point, target: Point): boolean {

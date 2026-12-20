@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
-import { useGLTFClone, preloadSceneGLTF } from '@features/scene/useGLTFClone';
+import { useGLTFClone } from '@features/scene/useGLTFClone';
 
 type BlaskataProps = Partial<Pick<SceneItemProps, 'onSize' | 'isPreview'>>;
 
@@ -168,4 +168,3 @@ export function Blaskata50569513({ onSize, isPreview }: BlaskataProps) {
   );
 }
 
-preloadSceneGLTF('/items/blaskata50569513/Blaskata50569513.glb');

@@ -7,9 +7,11 @@
  * Utilise un InstancedMesh préalloué (600 particules max) avec un ShaderMaterial léger
  * pour garantir 60 FPS constants et 0 allocation mémoire par frame.
  */
-import { useRef, useMemo, useLayoutEffect, forwardRef, useImperativeHandle } from 'react';
+import { useEffect, useRef, useMemo, useLayoutEffect, forwardRef, useImperativeHandle } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+
+const _zAxis = new THREE.Vector3(0, 0, 1);
 
 export interface SmokeBurstOptions {
   radius?: number;       // Rayon de l'objet en cm (défaut ~25cm)
@@ -108,6 +110,7 @@ export const SmokeParticles = forwardRef<SmokeParticlesRef>((_props, ref) => {
   }, []);
 
   const smokeTexture = useMemo(() => createCartoonSmokeTexture(), []);
+  useEffect(() => () => smokeTexture.dispose(), [smokeTexture]);
 
   const alphaArray = useMemo(() => new Float32Array(MAX_PARTICLES), []);
   const alphaAttribute = useMemo(() => new THREE.InstancedBufferAttribute(alphaArray, 1), [alphaArray]);
@@ -143,6 +146,7 @@ export const SmokeParticles = forwardRef<SmokeParticlesRef>((_props, ref) => {
       side: THREE.DoubleSide,
     });
   }, [smokeTexture]);
+  useEffect(() => () => smokeMaterial.dispose(), [smokeMaterial]);
 
   useLayoutEffect(() => {
     if (!meshRef.current) return;
@@ -267,7 +271,7 @@ export const SmokeParticles = forwardRef<SmokeParticlesRef>((_props, ref) => {
       }
 
       // Billboarding avec rotation propre de la bulle
-      tempRot.setFromAxisAngle(new THREE.Vector3(0, 0, 1), p.rot);
+      tempRot.setFromAxisAngle(_zAxis, p.rot);
       dummy.position.set(p.x, p.y, p.z);
       dummy.quaternion.copy(camQuat).multiply(tempRot);
       dummy.scale.set(p.currentSize, p.currentSize, 1);
