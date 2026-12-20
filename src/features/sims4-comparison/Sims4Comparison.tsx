@@ -19,7 +19,7 @@ import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
-import { computeSims4ObjectPlacement, hasSims4DuoSeparation } from './sims4ObjectPlacement';
+import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4DuoSeparation } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
@@ -705,31 +705,31 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       };
     });
   }, [clipPlacementState, solvedPlacement, secondaryObjectCategories, simsAnim, partnerSimsAnim, objectMetas]);
-  const placementWarning = useMemo(() => {
+  const placementIssue = useMemo(() => {
     if (!partnerSimsAnim || importedScene || cuddle.active) return null;
     if (clipPlacementError && clipPlacementError.leadClip === simsAnim && clipPlacementError.partnerClip === partnerSimsAnim) {
-      return `Placement multi-acteurs impossible : ${clipPlacementError.message}`;
+      return `Données de placement indisponibles (${clipPlacementError.message}).`;
     }
     if (!clipPlacementState || clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) {
       return null;
     }
-    if (activeObjectCategory && !objectMetas[activeObjectCategory]) {
-      if (showObjects) return null;
-      return `Placement multi-acteurs incomplet : affichez les objets pour charger les repères de « ${activeObjectCategory} ».`;
+    if (activeObjectCategory && isSims4WorldObject(activeObjectCategory) && !objectMetas[activeObjectCategory]) {
+      if (showObjects && !objectStatus.error) return null;
+      return `Les repères de « ${activeObjectCategory} » sont indisponibles.`;
     }
 
     const leadClip = clipPlacementState.lead;
     const partnerClip = clipPlacementState.partners[0];
     if (solvedPlacement?.unresolvedSeat) {
-      return `Placement multi-acteurs non résolu : les données du clip ne précisent pas quelle assise de « ${activeObjectCategory} » revient à chaque acteur.`;
+      return `Les données du clip ne précisent pas quelle assise de « ${activeObjectCategory} » revient à chaque acteur.`;
     }
     switch (solvedPlacement?.actorReferenceIssue) {
       case 'cycle':
-        return 'Placement multi-acteurs non résolu : les deux clips se référencent mutuellement sans repère de départ.';
+        return 'Les deux clips se référencent mutuellement sans repère de départ.';
       case 'tilt':
-        return 'Placement multi-acteurs non résolu : le repère entre acteurs contient une inclinaison que le comparateur ne peut pas appliquer.';
+        return 'Le repère entre acteurs contient une inclinaison que le comparateur ne peut pas appliquer.';
       case 'frameChange':
-        return 'Placement multi-acteurs incomplet : le repère entre acteurs change pendant le clip. Seul le placement initial est appliqué.';
+        return 'Le repère entre acteurs change pendant le clip. Seul le placement initial est appliqué.';
     }
     if (partnerClip && solvedPlacement && hasSims4DuoSeparation(leadClip, partnerClip, solvedPlacement)) return null;
 
@@ -739,11 +739,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
     if (!activeObjectCategory) {
       if (partnerRef && leadRef !== partnerRef) {
-        return `Placement multi-acteurs non résolu : repères distincts (${leadRef} / ${partnerRef}) et aucun objet 3D indexé pour la catégorie « ${rawCat || '?'} ».`;
+        return `Repères distincts (${leadRef} / ${partnerRef}) et aucun objet 3D indexé pour la catégorie « ${rawCat || '?'} ».`;
       }
-      return `Placement multi-acteurs non résolu : aucun objet 3D indexé et aucun décalage relatif entre ${simsAnim} et ${partnerSimsAnim} dans les métadonnées CLIP.`;
+      return 'Les données des clips ne fournissent aucun repère commun permettant de séparer les deux acteurs.';
     }
-    return `Placement multi-acteurs non résolu : les acteurs se superposent avec les repères de « ${activeObjectCategory} ».`;
+    return `Les acteurs se superposent avec les repères de « ${activeObjectCategory} ».`;
   }, [
     partnerSimsAnim,
     importedScene,
@@ -755,8 +755,20 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     objectMetas,
     solvedPlacement,
     showObjects,
+    objectStatus.error,
     catalogClip,
   ]);
+  const estimatedPartner = placementIssue && solvedPlacement?.actorReferenceIssue !== 'frameChange'
+    ? estimateSims4PartnerPlacement(
+        solvedPlacement,
+        activeObjectCategory ? objectMetas[activeObjectCategory] : undefined,
+        clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
+          ? clipPlacementState.partners[0] : undefined,
+      )
+    : null;
+  const placementWarning = placementIssue
+    ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
+    : null;
   const studioKey = (category: string | null) => useStudioFurniture ? getStudioFurnitureKey(category, simsAnim) : null;
   const activeStudioKey = studioKey(activeObjectCategory);
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
@@ -772,7 +784,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const simsLeadPos = onStudioSupport(importedScene?.actors[0].position
     ?? solvedPlacement?.leadPosition
     ?? [0, 0, 0]);
-  const simsPartnerPos = onStudioSupport(solvedPlacement?.partners[0]?.position ?? [0, 0, 0]);
+  const partnerPlacement = estimatedPartner ?? solvedPlacement?.partners[0];
+  const simsPartnerPos = onStudioSupport(partnerPlacement?.position ?? [0, 0, 0]);
   const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
     ? importedScene.actors.slice(1).map(actor => ({ ...actor, position: onStudioSupport(actor.position) }))
@@ -780,7 +793,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       id: 'y',
       asset: partnerSimsAnim,
       position: simsPartnerPos,
-      yaw: solvedPlacement?.partners[0]?.yaw ?? 0,
+      yaw: partnerPlacement?.yaw ?? 0,
     }];
   const totalActors = simsPartners.length + 1;
 
@@ -2167,7 +2180,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  Placement non résolu
+                  {estimatedPartner ? 'Placement estimé' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (

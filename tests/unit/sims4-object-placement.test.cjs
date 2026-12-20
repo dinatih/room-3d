@@ -2,7 +2,8 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
-const { computeSims4ObjectPlacement, hasSims4DuoSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4DuoSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const { resolveSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
 
@@ -50,11 +51,30 @@ it('signale les assises ambiguës et respecte les assises explicites du jacuzzi'
   assert.equal(hasSims4DuoSeparation(clip, partner, ambiguous), false);
   approx(ambiguous.partners[0].position[2] - ambiguous.leadPosition[2], 0);
 
+  const estimate = estimateSims4PartnerPlacement(ambiguous, tubMeta, partner);
+  const relative = new THREE.Vector3(...partner.rootBindStartPos)
+    .multiplyScalar(100)
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), estimate.yaw)
+    .add(new THREE.Vector3(...estimate.position))
+    .sub(new THREE.Vector3(...ambiguous.objectPosition));
+  approx(relative.x, -104.5);
+  approx(relative.y, 56.2);
+  approx(relative.z, -37.5);
+
   const leadWithSeat = { ...clip, subrootBone: 'b__subroot__4' };
   const partnerWithSeat = { ...partner, subrootBone: 'b__subroot__9' };
   const explicit = computeSims4ObjectPlacement(leadWithSeat, tubMeta, 'hottub', [partnerWithSeat]);
   assert.equal(explicit.unresolvedSeat, false);
   assert.ok(hasSims4DuoSeparation(leadWithSeat, partnerWithSeat, explicit));
+});
+
+it('place le partenaire en face du premier acteur quand aucune assise ne convient', () => {
+  const preview = { leadPosition: [12, 4, 20], leadYaw: Math.PI / 2 };
+  const estimate = estimateSims4PartnerPlacement(preview);
+  approx(estimate.position[0], 12 + 2 * HUMAN_BODY_RADIUS);
+  approx(estimate.position[1], 4);
+  approx(estimate.position[2], 20);
+  approx(estimate.yaw, 3 * Math.PI / 2);
 });
 
 it('détecte la superposition malgré la rotation et les décalages de racine compensés', () => {

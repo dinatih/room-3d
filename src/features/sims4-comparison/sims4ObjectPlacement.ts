@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HUMAN_BODY_RADIUS } from '../scene/doorObstacles';
 import type { QuatTuple, Sims4ClipPlacement, Sims4ObjectMeta, Sims4RigAnchor, Vec3Tuple } from './sims4Types';
 
 const CM_PER_METER = 100;
@@ -218,6 +219,39 @@ export function hasSims4DuoSeparation(
     partnerRoot.add(new THREE.Vector3(...partner.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, solvedPartner.yaw));
   }
   return Math.hypot(partnerRoot.x - leadRoot.x, partnerRoot.z - leadRoot.z) > PLACEMENT_TOLERANCE_CM;
+}
+
+/** Preview only. Seat anchors can suggest a position even when the CLIP omits its seat assignment. */
+export function estimateSims4PartnerPlacement(
+  placement: SolvedSims4Placement | null,
+  objectMeta: Sims4ObjectMeta | undefined,
+  partnerClip: Sims4ClipPlacement | undefined,
+): SolvedSims4PartnerPlacement {
+  const lead = new THREE.Vector3(...(placement?.leadPosition ?? [0, 0, 0]));
+  const leadYaw = placement?.leadYaw ?? 0;
+  const clearance = 2 * HUMAN_BODY_RADIUS;
+  const rootIk = partnerClip?.rootIk;
+  if (placement?.unresolvedSeat && partnerClip && rootIk?.bone.endsWith('_') && objectMeta?.rigAnchors) {
+    const objectFrame = makeTransform(placement.objectPosition, placement.objectQuaternion);
+    const rootOffset = makeTransform(rootIk.pos, rootIk.rot);
+    const inverseRoot = invertTransform(makeTransform(partnerClip.rootBindStartPos, partnerClip.rootBindStartRot));
+    let nearest: SolvedSims4PartnerPlacement | undefined;
+    let nearestDistance = Infinity;
+    for (const [name, anchor] of Object.entries(objectMeta.rigAnchors)) {
+      if (!name.startsWith(rootIk.bone) || !/^\d+$/.test(name.slice(rootIk.bone.length))) continue;
+      const localRoot = mulTransform(makeTransform(anchor.pos, anchor.rot), rootOffset);
+      const target = mulTransform(objectFrame, { pos: localRoot.pos.multiplyScalar(CM_PER_METER), rot: localRoot.rot });
+      const distance = Math.hypot(target.pos.x - lead.x, target.pos.z - lead.z);
+      if (distance < clearance || distance >= nearestDistance) continue;
+      const actor = mulTransform(target, { pos: inverseRoot.pos.clone().multiplyScalar(CM_PER_METER), rot: inverseRoot.rot });
+      nearest = { position: actor.pos.toArray(), yaw: yawFromQuat(actor.rot) };
+      nearestDistance = distance;
+    }
+    if (nearest) return nearest;
+  }
+
+  const previewOffset = new THREE.Vector3(0, 0, clearance).applyAxisAngle(UP, leadYaw);
+  return { position: lead.add(previewOffset).toArray(), yaw: leadYaw + Math.PI };
 }
 
 function solvePartnerOffsetFromActorIks(
