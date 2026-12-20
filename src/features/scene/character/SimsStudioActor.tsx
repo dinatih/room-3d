@@ -32,7 +32,7 @@ import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 
 import type { FurnitureContacts } from './simsFurnitureContacts';
-import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './simsaLife';
+import { CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './simsaLife';
 import { resetToiletSchedule } from './simsToilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import { resolveSmartObjectCommand } from './simsSmartObject';
@@ -455,7 +455,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
           configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
           return;
         }
-        if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !kitchenChoreNeeded(household, activity)
+        if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
           || (duoScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)
           || (activity === 'dishes' && mealService.handlesDishes())) continue;
         const route = chores(activity, id);

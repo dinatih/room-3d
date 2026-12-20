@@ -26,7 +26,7 @@ import { pickSimsVariant, SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_CLIPS } from './sim
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
   cleanSink: ['cuisine-group', 'clean-sink'],
-  cleanBasin: ['vasque-sdb', 'clean'],
+  cleanBasin: ['vasque-sdb', 'clean-basin'],
   prepare: ['cuisine-group', 'clean-counter'],
   cleanCounter: ['cuisine-group', 'clean-counter'],
   oven: ['cuisine-group', 'cook-oven'],

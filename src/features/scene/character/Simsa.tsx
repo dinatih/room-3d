@@ -43,7 +43,7 @@ import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPa
 import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener, type SimsActivityStatus } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 
-import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, kitchenChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Need, type Needs } from './simsaLife';
+import { activityNeed, CHAIR_CLIPS, createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Need, type Needs } from './simsaLife';
 import { resetToiletSchedule } from './simsToilet';
 import type { SimsHousehold } from './simsHousehold';
 import { createSimsMorning, isMorningChore } from './simsMorning';
@@ -536,7 +536,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       const actions = simsaActivities();
       for (const activity of actions) {
         if (sheltered && simsOutdoorLeisure(activity)) continue;
-        if (!kitchenChoreNeeded(household, activity) || activity === 'dishes' && mealService.handlesDishes()) continue;
+        if (!cleaningChoreNeeded(household, activity) || activity === 'dishes' && mealService.handlesDishes()) continue;
         if (mornings[ID].applies(phase) && isMorningChore(activity, hasShower())) continue;
         if (activity === 'cup' || activity === 'sleep') {
           if (activity === 'cup' && duoScenes.preparingMeal) continue;

@@ -147,7 +147,7 @@ const BASIN_USE_CLIPS = new Map<string, string>([
 export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string) {
   // The bathroom basin reuses the sink clip; distinguish them by slot.
   const sinkStop = SIMS4_HOUSEHOLD.cleanSink[SIMS4_HOUSEHOLD.cleanSink.length - 1];
-  if (clip === sinkStop && slot === 'clean') {
+  if (clip === sinkStop && slot === 'clean-basin') {
     house.cleaned('cleanBasin');
     return;
   }
@@ -162,7 +162,7 @@ export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: s
   if (task) house.cleaned(task);
 }
 
-export function kitchenChoreNeeded(house: SimsHousehold, task: string) {
+export function cleaningChoreNeeded(house: SimsHousehold, task: string) {
   return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' && task !== 'cleanBasin' || house.needsCleaning(task);
 }
 

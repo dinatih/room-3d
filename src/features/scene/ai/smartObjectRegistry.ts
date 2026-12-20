@@ -232,7 +232,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: Math.PI,
         animation: 'fab-daily-life-wash-hands',
       },
-      { slotId: 'clean', name: 'Nettoyer le lavabo', rotY: Math.PI, animation: 'wiping-table' },
+      { slotId: 'clean-basin', name: 'Nettoyer le lavabo', rotY: Math.PI, animation: 'wiping-table' },
       {
         slotId: 'brush-teeth',
         name: 'Se brosser les dents',
