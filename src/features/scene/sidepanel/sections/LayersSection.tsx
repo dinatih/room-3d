@@ -130,6 +130,22 @@ export function LayersSection({
           <button key={name} type="button" className="btn btn-sm btn-outline-secondary" onClick={() => applyDebugPreset(name)}>{label}</button>
         ))}
       </div>
+      {layerBtn(iconLabel('bi-people-fill', 'Personnages 3D'), 'character', 'characterWireframe')}
+      <div className="d-flex align-items-center justify-content-between gap-2 px-3 py-1 border-bottom">
+        <label htmlFor="scene-character-count" className="small">Nombre de personnages</label>
+        <select
+          id="scene-character-count"
+          className="form-select form-select-sm w-auto"
+          value={characterCount}
+          onKeyDown={event => event.stopPropagation()}
+          onChange={event => setCharacterCount(Number(event.target.value))}
+        >
+          {!CHARACTER_COUNT_OPTIONS.includes(characterCount) && <option value={characterCount}>{characterCount}</option>}
+          {CHARACTER_COUNT_OPTIONS.map(count => (
+            <option key={count} value={count}>{count === STUDIO_SIMS.length ? `All (${count})` : count}</option>
+          ))}
+        </select>
+      </div>
       {layerBtn(iconLabel('bi-stars', 'Lumières HD'), 'lightsHD')}
       <div className="px-3 py-2 border-bottom d-flex flex-column gap-2">
         <div className="form-check form-switch small mb-0">
@@ -180,22 +196,6 @@ export function LayersSection({
       {layerBtn('Mobilier (Furniture)',    'furniture')}
       {layerBtn('Habillage (Furnishings)', 'furnishings')}
       {layerBtn('Décoration (Decor)',      'decor')}
-      {layerBtn(iconLabel('bi-people-fill', 'Personnages 3D'), 'character', 'characterWireframe')}
-      <div className="d-flex align-items-center justify-content-between gap-2 px-3 py-1 border-bottom">
-        <label htmlFor="scene-character-count" className="small">Nombre de personnages</label>
-        <select
-          id="scene-character-count"
-          className="form-select form-select-sm w-auto"
-          value={characterCount}
-          onKeyDown={event => event.stopPropagation()}
-          onChange={event => setCharacterCount(Number(event.target.value))}
-        >
-          {!CHARACTER_COUNT_OPTIONS.includes(characterCount) && <option value={characterCount}>{characterCount}</option>}
-          {CHARACTER_COUNT_OPTIONS.map(count => (
-            <option key={count} value={count}>{count === STUDIO_SIMS.length ? `All (${count})` : count}</option>
-          ))}
-        </select>
-      </div>
       {layerBtn(iconLabel('bi-heart-pulse', 'Animaux'), 'animals')}
       {layerBtn(iconLabel('bi-robot', 'Robots'), 'robots')}
       {layerBtn('Surfaces des miroirs',           'mirrorSurfaces')}
