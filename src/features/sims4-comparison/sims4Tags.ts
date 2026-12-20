@@ -2,7 +2,7 @@ import type { Sims4CatalogClip } from './sims4Types';
 
 export type Sims4TagId =
   | 'seated' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
-  | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'football' | 'massage'
+  | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'yoga' | 'football' | 'massage'
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
   | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'toilet'
   | 'bathroom_sink' | 'kitchen_sink' | 'cooking' | 'diy' | 'laptop' | 'phone'
@@ -54,6 +54,7 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['dance', 'Danse', 'Danse', 'bi-music-note-beamed', 'secondary', false, 'Danses solo, duo, salon, hip-hop, salsa, ballet, club…'],
   ['sport', 'Sport', 'Sport', 'bi-trophy', 'primary', true, 'Sports collectifs, glisse, escalade, natation, ping-pong, bowling, tir à l’arc…'],
   ['fitness', 'Fitness', 'Fitness', 'bi-heart-pulse', 'success', true, 'Musculation, tapis de course, yoga, boxe, pompes, abdos, étirements'],
+  ['yoga', 'Yoga', 'Yoga', 'bi-person-arms-up', 'success', true, 'Postures et séances de yoga'],
   ['football', 'Football', 'Foot', 'bi-dribbble', 'primary', false, 'Ballon de football et soccer (passes, jongles, tirs)'],
   ['massage', 'Massage', 'Massage', 'bi-hand-index-thumb', 'info', true, 'Massages sur table, fauteuil massant, lit, bien-être'],
   ['hair', 'Coiffure', 'Coiff.', 'bi-scissors', 'secondary', true, 'Coiffure, sèche-cheveux, coupe, brosse, retouche cheveux'],
@@ -137,6 +138,7 @@ const DRINK_NAME_RE = /(?:^|[_\s-])(?:drink|drinking|sip|sipping|pourbottle|give
 const SPORT_CATEGORIES = wordSet('football soccerball basketball pingpong bowlinglane archery iceskate rollerskate dartboard climbingroute cheerleading swim juicepong');
 const SPORT_NAME_RE = /(?:^|[_\s-])(?:sport|sports|soccer|football|soccerball|basketball|volleyball|tennis|golf|bowling|pingpong|archery|iceskate|rollerskate|skateboard|snowboard|surfing|surf|swim|swimming|cheerleading|boxing|martial|arts martiaux|darts|foot)(?:[_\s-\d]|$)/i;
 
+const YOGA_NAME_RE = /(?:^|[_\s-])yoga(?:mat)?(?:[_\s-\d]|$)/i;
 const FITNESS_CATEGORIES = wordSet('workoutmachine workoutvideos treadmill treadmillrockclimbingwall hospitaltreadmill freeweights punchingbag yoga situps meditationstool');
 const FITNESS_NAME_RE = /(?:^|[_\s-])(?:fitness|workout|exercise|jog|jogging|pushup|pushups|situp|situps|stretch|stretching|squat|squats|yoga|pilates|gym|aerobics|treadmill|weights|freeweights|punchingbag|meditate|meditation)(?:[_\s-\d]|$)/i;
 
@@ -229,6 +231,7 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   if (DANCE_CATEGORIES.has(category) || (!DANCE_EXCLUDE_RE.test(rawNames) && DANCE_NAME_RE.test(labelText))) tags.push('dance');
   if (!isWickedWhims && (SPORT_CATEGORIES.has(category) || SPORT_NAME_RE.test(labelText))) tags.push('sport');
   if (!isWickedWhims && (FITNESS_CATEGORIES.has(category) || FITNESS_NAME_RE.test(labelText))) tags.push('fitness');
+  if (!isWickedWhims && (category === 'yoga' || YOGA_NAME_RE.test(labelText))) tags.push('yoga');
   if (!isWickedWhims && (FOOTBALL_CATEGORIES.has(category) || FOOTBALL_NAME_RE.test(labelText))) tags.push('football');
   if (!isWickedWhims && ((MASSAGE_CATEGORIES.has(category) && !LYING_CATEGORY_EXCLUDE_RE.test(rawNames)) || MASSAGE_NAME_RE.test(labelText))) tags.push('massage');
   if (!isWickedWhims && (HAIR_NAME_RE.test(labelText) || HAIR_CAMEL_RE.test(labelText))) tags.push('hair');
