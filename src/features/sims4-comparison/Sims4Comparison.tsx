@@ -791,11 +791,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         currentPlacement?.lead,
       )
     : null;
+  const cuddlePreviewWarning = cuddle.active && cuddleVariant && cuddleVariant.bedTrack.status !== 'available'
+    ? `Placement de prévisualisation sur le matelas · Piste d’animation du lit indisponible (${cuddleVariant.controllers.x.clip})`
+    : null;
   const placementWarning = placementIssue
     ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
     : objectPlacementIssue
       ? `Position objet absente · ${objectPlacementIssue}`
-      : null;
+      : cuddlePreviewWarning;
   const studioKey = (category: string | null) => useStudioFurniture ? getStudioFurnitureKey(category, simsAnim) : null;
   const activeStudioKey = studioKey(activeObjectCategory);
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
@@ -1796,14 +1799,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       Miroir
                     </label>
                   )}
-                  {cuddleVariant && (!duoPage || cuddleVariant.bedTrack.status !== 'available') && (
+                  {cuddleVariant && !duoPage && (
                     <span role="status" className="text-secondary">
-                      {!duoPage && <>{cuddlePlayer.state} · {cuddleVariant.controllers.x.clip}</>}
-                      {cuddleVariant.bedTrack.status !== 'available' && (duoPage ? 'Bed track unavailable' : ' · Bed track unavailable')}
+                      {cuddlePlayer.state} · {cuddleVariant.controllers.x.clip}
                     </span>
-                  )}
-                  {cuddleVariant && cuddleVariant.bedTrack.status !== 'available' && (
-                    <span className="text-secondary">Placement de prévisualisation sur le matelas</span>
                   )}
                   {cuddle.loading && <span role="status">Extraction de l’interaction Sims 4…</span>}
                   {cuddle.error && <span role="alert" className="text-danger">Interaction Sims 4 indisponible · {cuddle.error}</span>}
@@ -2207,7 +2206,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : 'Placement incomplet'}
+                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : cuddlePreviewWarning ? 'Placement prévisualisation' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (
