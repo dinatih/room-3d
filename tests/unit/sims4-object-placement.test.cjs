@@ -77,6 +77,16 @@ it('place le partenaire en face du premier acteur quand aucune assise ne convien
   approx(estimate.yaw, 3 * Math.PI / 2);
 });
 
+it('laisse la place aux pieds des deux acteurs assis pendant l’interrogatoire', () => {
+  const rigAnchors = {
+    _IKtarget_butt_: { pos: [0, 0.5, -0.025], rot: [0, 0, 0, 1] },
+    _IKtarget_L_foot_: { pos: [0.099, 0.111, 0.49], rot: [0, 0, 0, 1] },
+  };
+  const seated = { rootIk: { bone: '_IKtarget_butt_' } };
+  const estimate = estimateSims4PartnerPlacement(null, { rigAnchors }, seated, seated);
+  approx(estimate.position[2], 2 * 51.5 + HUMAN_BODY_RADIUS);
+});
+
 it('détecte la superposition malgré la rotation et les décalages de racine compensés', () => {
   const lead = { referenceNamespace: 1, rootBindStartPos: [0, 0.56, 0] };
   const partner = { referenceNamespace: 1, rootBindStartPos: [0, 0.56, 0.03] };

@@ -226,6 +226,7 @@ export function estimateSims4PartnerPlacement(
   placement: SolvedSims4Placement | null,
   objectMeta: Sims4ObjectMeta | undefined,
   partnerClip: Sims4ClipPlacement | undefined,
+  leadClip?: Sims4ClipPlacement,
 ): SolvedSims4PartnerPlacement {
   const lead = new THREE.Vector3(...(placement?.leadPosition ?? [0, 0, 0]));
   const leadYaw = placement?.leadYaw ?? 0;
@@ -250,7 +251,19 @@ export function estimateSims4PartnerPlacement(
     if (nearest) return nearest;
   }
 
-  const previewOffset = new THREE.Vector3(0, 0, clearance).applyAxisAngle(UP, leadYaw);
+  const seat = objectMeta?.rigAnchors?.['_IKtarget_butt_'];
+  const foot = objectMeta?.rigAnchors?.['_IKtarget_L_foot_'] ?? objectMeta?.rigAnchors?.['_IKtarget_R_foot_'];
+  let forwardClearance = clearance;
+  if (seat && foot) {
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(...seat.rot));
+    const footReach = new THREE.Vector3(...foot.pos).sub(new THREE.Vector3(...seat.pos)).dot(forward) * CM_PER_METER;
+    const seatedActors = Number(Boolean(leadClip?.rootIk?.bone.includes('butt')))
+      + Number(Boolean(rootIk?.bone.includes('butt')));
+    // Facing actors need space for each seated actor's legs, plus a body radius between two sets of feet.
+    forwardClearance += seatedActors * Math.max(0, footReach - HUMAN_BODY_RADIUS);
+    if (seatedActors === 2) forwardClearance += HUMAN_BODY_RADIUS;
+  }
+  const previewOffset = new THREE.Vector3(0, 0, forwardClearance).applyAxisAngle(UP, leadYaw);
   return { position: lead.add(previewOffset).toArray(), yaw: leadYaw + Math.PI };
 }
 

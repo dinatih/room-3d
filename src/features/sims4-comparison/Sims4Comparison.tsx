@@ -758,12 +758,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     objectStatus.error,
     catalogClip,
   ]);
+  const currentPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
+    ? clipPlacementState : null;
   const estimatedPartner = placementIssue && solvedPlacement?.actorReferenceIssue !== 'frameChange'
     ? estimateSims4PartnerPlacement(
         solvedPlacement,
         activeObjectCategory ? objectMetas[activeObjectCategory] : undefined,
-        clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
-          ? clipPlacementState.partners[0] : undefined,
+        currentPlacement?.partners[0],
+        currentPlacement?.lead,
       )
     : null;
   const placementWarning = placementIssue
