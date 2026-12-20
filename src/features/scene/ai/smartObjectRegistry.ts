@@ -224,7 +224,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     name: 'Vasque Salle de bain',
     category: 'hygiene',
     exclusive: true,
-    position: [116, 0, 540],
+    position: [116, 0, 535],
     slots: [
       {
         slotId: 'wash-hands',
