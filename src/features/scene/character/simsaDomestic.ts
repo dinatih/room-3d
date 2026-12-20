@@ -37,7 +37,7 @@ export type DomesticStatus = 'opening-cabinet' | 'taking-cup' | 'drinking' | 'pu
 
 type Place = { objectId: string; slotId: string; position: [number, number, number]; yaw: number };
 type CupPlan = Place & { kind: 'cup'; shelf: Object3D; cup: Object3D; hinge: Object3D };
-type SleepPlan = Place & { kind: 'sleep'; surface: Object3D; bedYaw: number; bedPosition?: [number, number, number] };
+type SleepPlan = Place & { kind: 'sleep'; surface: Object3D; bedYaw: number; bedPosition?: [number, number, number]; wakeMinute?: number };
 export type DomesticPlan = CupPlan | SleepPlan;
 export type SleepOutcome = { completed: boolean; nightDay: number | null };
 
@@ -292,7 +292,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     stage = index;
     time = 0;
     if (current?.kind === 'sleep') {
-      if (index === 1) sleepUntilMinutes = simulationClock.minutes + sleepDurationMinutes(simulationClock.minutes);
+      if (index === 1) sleepUntilMinutes = current.wakeMinute ?? (simulationClock.minutes + sleepDurationMinutes(simulationClock.minutes));
       const spec = index === 0 ? enter : index === 1 ? pickSimsVariant(sleepVariants) : exit;
       playSleep(spec, index === 0 ? 0 : spec.blend);
       return;

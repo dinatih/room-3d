@@ -4,6 +4,7 @@ const { load } = require('../support/load-ts.cjs');
 const three = require('three');
 const { AnimationClip, AnimationMixer, BoxGeometry, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Object3D } = three;
 const simulationTime = require('../../src/features/scene/simulationTime.ts');
+const { dinatihWakeMinute } = require('../../src/features/scene/character/simsRoutines.ts');
 const { SLEEP_BLOCK_MINUTES, advanceSimulationClock, lifeClock, restoreSimulationClock, simulationClock,
   sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
 const cuddlePose = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
@@ -182,6 +183,31 @@ it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', 
     assert.equal(canSleepDuringRound(2, 0.5, 0.48, nextSleepDay), true);
   } finally {
     restoreSimulationClock(savedMinutes);
+  }
+});
+
+it('programme le sommeil de David de 23 h 30 à 8 h, même si le coucher est retardé', () => {
+  const { world, rig } = buildSleepRig();
+  const clips = [makeClip('idle_standing', 1), ...domesticClipNames(manifest).map(name => makeClip(name, 2))];
+  const player = createDomesticPlayer(world, rig, new AnimationMixer(rig), manifest, clips);
+  const surface = new Object3D();
+  world.add(surface);
+  const saved = simulationClock.minutes;
+  try {
+    assert.equal(dinatihWakeMinute('23:29', 929.9), undefined);
+    assert.equal(dinatihWakeMinute('23:30', 930.5), 1440);
+    assert.equal(dinatihWakeMinute('08:00', 1440), undefined);
+    restoreSimulationClock(1410);
+    const wakeMinute = dinatihWakeMinute(lifeClock(simulationClock.minutes).time, simulationClock.minutes);
+    assert.equal(wakeMinute, 1440);
+    player.start({ ...player.sleepTargetPlan(surface, 'bed-east', 'lie-down'), wakeMinute });
+    assert.equal(player.update(2).reason, 'Jusqu’à 08:00');
+    restoreSimulationClock(1439.9);
+    assert.equal(player.update(0.5).status, 'sleeping');
+    restoreSimulationClock(1440);
+    assert.equal(player.update(0.1).status, 'waking-up');
+  } finally {
+    restoreSimulationClock(saved);
   }
 });
 

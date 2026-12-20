@@ -24,6 +24,14 @@ export interface RoutineDef {
 export const DINATIH_WAKE_TIME = '08:00';
 export const DINATIH_BEDTIME = '23:30';
 
+export function dinatihWakeMinute(time: string, simulatedMinutes: number): number | undefined {
+  if (time >= DINATIH_WAKE_TIME && time < DINATIH_BEDTIME) return;
+  const minuteOfDay = (clockTime: string) => Number(clockTime.slice(0, 2)) * 60 + Number(clockTime.slice(3));
+  const minutesPerDay = 24 * 60;
+  const untilWake = (minuteOfDay(DINATIH_WAKE_TIME) - minuteOfDay(time) + minutesPerDay) % minutesPerDay;
+  return Math.floor(simulatedMinutes) + untilWake;
+}
+
 export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
   salle_de_bain_hygiene: {
     id: 'salle_de_bain_hygiene',

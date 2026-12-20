@@ -28,7 +28,7 @@ import { isAppIdle } from '../idleState';
 import { GroundPoint } from './GroundPoint';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './simsaDomestic';
-import { sleepRestRecovery } from '../simulationTime';
+import { simulationClock, sleepRestRecovery } from '../simulationTime';
 import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
@@ -39,6 +39,7 @@ import { resetToiletSchedule } from './simsToilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import { resolveSmartObjectCommand } from './simsSmartObject';
 import type { SimsHousehold } from './simsHousehold';
+import { dinatihWakeMinute } from './simsRoutines';
 import { createSimsMorning, isMorningChore } from './simsMorning';
 import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
 import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose } from './simsCare';
@@ -169,6 +170,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     let needsSecond = -1;
     let routinePreview: string | undefined;
     let sleeping = false;
+    let scheduledSleep = false;
     let lastSleepDay = checkpoint.actor(id)?.sleepDay ?? 0;
     let plan: DomesticPlan | undefined;
     let socialRetryAt = 0;
@@ -297,6 +299,17 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
         activity = { status: 'waiting', reason: 'Prêt pour la sauvegarde du foyer' };
         return;
       }
+      const wakeMinute = id === 'dinatih' ? dinatihWakeMinute(phase.time, simulationClock.minutes) : undefined;
+      if (wakeMinute !== undefined) {
+        if (meal) finishMealStep(id, meal, household);
+        plan = undefined;
+        const bed = domestic.sleepPlan(id, controller.state, getNavigationGraph(getAgentProfile(id)));
+        if (bed) {
+          plan = { ...bed, wakeMinute };
+          configure(domesticRoute(plan));
+        } else wait('Attend un lit libre et accessible');
+        return;
+      }
       const head = commands.head(id);
       if (!meal && head) {
         if (head.phase === 'cancelling') commands.phase(id, head.id, 'cancelled');
@@ -416,7 +429,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
           return;
         }
       }
-      if (!request && phase.nightDay !== null && lastSleepDay !== phase.nightDay && needs.rest >= SIM_PROFILES[id].restAt) {
+      if (id !== 'dinatih' && !request && phase.nightDay !== null && lastSleepDay !== phase.nightDay && needs.rest >= SIM_PROFILES[id].restAt) {
         const bed = domestic.sleepPlan(id, controller.state, getNavigationGraph(getAgentProfile(id)));
         if (bed) {
           plan = bed;
@@ -513,7 +526,8 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
         onNeeds(id, { ...needs });
       }
       if (sleeping) {
-        const wakeEarly = checkpoint.stabilizing || commands.head(id)?.phase === 'waiting' || duoScenes.hasIncomingRequest(id);
+        const wakeEarly = checkpoint.stabilizing
+          || (!scheduledSleep && (commands.head(id)?.phase === 'waiting' || duoScenes.hasIncomingRequest(id)));
         const frame = domestic.update(delta, wakeEarly);
         if (frame) {
           cameraState.positions[id].anim = frame.animation;
@@ -614,6 +628,13 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       props.current = duoMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meal, active));
       if (state.animation === DOMESTIC_WAIT && plan) {
+        const wakeMinute = plan.kind === 'sleep' ? plan.wakeMinute : undefined;
+        if (wakeMinute !== undefined && simulationClock.minutes >= wakeMinute) {
+          plan = undefined;
+          wait();
+          return;
+        }
+        scheduledSleep = wakeMinute !== undefined;
         body.rotation.y = plan.yaw;
         controller.setRotation(plan.yaw);
         domestic.start(plan);
