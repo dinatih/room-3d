@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Box3, Group, Matrix3, Mesh, MeshDepthMaterial, MeshDistanceMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3 } from 'three';
+import { Box3, Group, Mesh, MeshDepthMaterial, MeshDistanceMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3 } from 'three';
 import { useWeather } from './Weather';
 import { simulationClock } from './simulationTime';
 
@@ -14,12 +14,9 @@ export function WindPlant({ children, rootHeight }: { children: ReactNode; rootH
   return enabled ? <ActiveWindPlant rootHeight={rootHeight}>{children}</ActiveWindPlant> : <>{children}</>;
 }
 
-const _invModel3 = new Matrix3();
-const _worldWind = new Vector3();
-
 function ActiveWindPlant({ children, rootHeight }: { children: ReactNode; rootHeight: number }) {
   const group = useRef<Group>(null!);
-  const uniforms = useMemo(() => ({ plantLocalWind: { value: new Vector3() }, plantRoot: { value: 0 }, plantCrown: { value: 1 } }), []);
+  const uniforms = useMemo(() => ({ plantWorldWind: { value: new Vector3() }, plantRoot: { value: 0 }, plantCrown: { value: 1 } }), []);
   useLayoutEffect(() => {
     group.current.updateWorldMatrix(true, true);
     const bounds = new Box3().setFromObject(group.current);
@@ -40,14 +37,16 @@ function ActiveWindPlant({ children, rootHeight }: { children: ReactNode; rootHe
       }
       const previousDepth = object.customDepthMaterial, previousDistance = object.customDistanceMaterial;
       for (const material of [...materials, depth, distance]) {
-        material.customProgramCacheKey = () => 'wind-plant-v2';
+        material.customProgramCacheKey = () => 'wind-plant-v3';
         material.onBeforeCompile = (shader: Parameters<MeshStandardMaterial['onBeforeCompile']>[0]) => {
           Object.assign(shader.uniforms, uniforms);
-          shader.vertexShader = 'uniform vec3 plantLocalWind; uniform float plantRoot; uniform float plantCrown;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+          shader.vertexShader = 'uniform vec3 plantWorldWind; uniform float plantRoot; uniform float plantCrown;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
             #include <begin_vertex>
             vec3 plantWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
             float crown = clamp((plantWorld.y - plantRoot) / plantCrown, 0.0, 1.0);
-            transformed += plantLocalWind * (crown * crown);
+            // Each mesh has its own rotation and scale within the plant.
+            vec3 localWind = inverse(mat3(modelMatrix)) * plantWorldWind;
+            transformed += localWind * (crown * crown);
           `);
         };
       }
@@ -64,9 +63,7 @@ function ActiveWindPlant({ children, rootHeight }: { children: ReactNode; rootHe
     const { windSpeed, windDirection } = useWeather.getState();
     const angle = windDirection * Math.PI / 180;
     const bendCm = windSpeed * 1.5 * windGust(simulationClock.minutes);
-    _worldWind.set(Math.cos(angle) * bendCm, 0, Math.sin(angle) * bendCm);
-    _invModel3.setFromMatrix4(group.current.matrixWorld).invert();
-    uniforms.plantLocalWind.value.copy(_worldWind).applyMatrix3(_invModel3);
+    uniforms.plantWorldWind.value.set(Math.cos(angle) * bendCm, 0, Math.sin(angle) * bendCm);
   });
   return <group ref={group}>{children}</group>;
 }
