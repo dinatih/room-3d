@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -277,6 +277,7 @@ export interface Sims4ObjectPropProps {
   worldQuaternion?: [number, number, number, number];
   onStatus?: (status: { loading: boolean; error: string | null }) => void;
   onLoaded?: (group: THREE.Group) => void;
+  replacement?: ReactNode;
 }
 
 export function Sims4ObjectProp({
@@ -292,6 +293,7 @@ export function Sims4ObjectProp({
   worldQuaternion,
   onStatus,
   onLoaded,
+  replacement,
 }: Sims4ObjectPropProps) {
   const { invalidate } = useThree();
   const [group, setGroup] = useState<THREE.Group | null>(null);
@@ -318,6 +320,8 @@ export function Sims4ObjectProp({
   onLoadedRef.current = onLoaded;
 
   const attachMode: PropAttachMode = (objectKey && PROP_MODES[objectKey.toLowerCase()]) || 'world';
+  const loadReference = !replacement || (attachMode === 'world' && Boolean(onLoaded));
+  const animatedReference = replacement ? null : objectClip;
 
   useEffect(() => {
     bonesRef.current = null;
@@ -333,10 +337,10 @@ export function Sims4ObjectProp({
       wrapper.position.set(0, 0, 0);
       wrapper.quaternion.identity();
     }
-  }, [objectKey, group, attachMode, worldPosition, worldQuaternion, invalidate]);
+  }, [objectKey, group, attachMode, worldPosition, worldQuaternion, loadReference, invalidate]);
 
   useEffect(() => {
-    if (!objectKey) {
+    if (!objectKey || !loadReference) {
       restBonesRef.current = [];
       setGroup(null);
       onStatusRef.current?.({ loading: false, error: null });
@@ -418,7 +422,7 @@ export function Sims4ObjectProp({
       }
       setGroup(null);
     };
-  }, [objectKey, invalidate]);
+  }, [objectKey, loadReference, invalidate]);
 
   useEffect(() => {
     objActionRef.current = null;
@@ -432,7 +436,7 @@ export function Sims4ObjectProp({
       entry.bone.quaternion.copy(entry.quat);
       entry.bone.scale.copy(entry.scale);
     }
-    if (!group || !objectKey || !objectClip) {
+    if (!group || !objectKey || !animatedReference) {
       invalidate();
       return;
     }
@@ -441,7 +445,7 @@ export function Sims4ObjectProp({
     const mixer = new THREE.AnimationMixer(group);
     const loader = new GLTFLoader();
     loader.load(
-      getSims4ObjectAnimUrl(objectKey, objectClip),
+      getSims4ObjectAnimUrl(objectKey, animatedReference),
       (gltf) => {
         if (cancelled) {
           mixer.stopAllAction();
@@ -480,7 +484,7 @@ export function Sims4ObjectProp({
         entry.bone.scale.copy(entry.scale);
       }
     };
-  }, [group, objectKey, objectClip, invalidate]);
+  }, [group, objectKey, animatedReference, invalidate]);
 
   useEffect(() => {
     if (!group) return;
@@ -513,7 +517,7 @@ export function Sims4ObjectProp({
     }
 
     const wrapper = wrapperRef.current;
-    if (!wrapper || !group || attachMode === 'world') return;
+    if (!wrapper || attachMode === 'world') return;
 
     let bones = bonesRef.current;
     if (!bones || !bones.root.parent) {
@@ -570,7 +574,7 @@ export function Sims4ObjectProp({
     if (nativeBone) {
       nativeBone.getWorldPosition(wrapper.position);
       nativeBone.getWorldQuaternion(wrapper.quaternion);
-      if (objectKey === 'soccerball' && group.name === 'fallback_soccerball' && group.children[0]) {
+      if (objectKey === 'soccerball' && group?.name === 'fallback_soccerball' && group.children[0]) {
         const ballMesh = group.children[0];
         const isPass = Boolean(simClipName && simClipName.includes('_pass'));
         const sbClip = !isPass && soccerClipsRef.current ? resolveSoccerBallClip(soccerClipsRef.current, simClipName) : null;
@@ -617,13 +621,13 @@ export function Sims4ObjectProp({
     landmarks.hand.getWorldQuaternion(wrapper.quaternion);
   });
 
-  if (!group) return null;
+  if (!group && !replacement) return null;
 
   return (
     <group ref={wrapperRef}>
-      <group scale={[scale, scale, scale]}>
+      {replacement ?? (group && <group scale={scale}>
         <primitive object={group} />
-      </group>
+      </group>)}
     </group>
   );
 }

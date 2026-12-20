@@ -1,0 +1,164 @@
+import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Mesh, type Group, type Material, type MeshStandardMaterial } from 'three';
+import { BATHTUB } from '../scene/bathtubData';
+import { BED_FRAME_WIDTH } from '../scene/furniturePositions';
+import { ArmrestSofa } from '../scene/items/ArmrestSofa';
+import { Bathtub } from '../scene/items/Bathtub';
+import { Boholmen99157501 } from '../scene/items/Boholmen99157501';
+import { Bollsidan30574370 } from '../scene/items/Bollsidan30574370';
+import { Fridge } from '../scene/items/Fridge';
+import { Havback49514017 } from '../scene/items/Havback49514017';
+import { KitchenCabinet } from '../scene/items/KitchenCabinet';
+import { Laptop } from '../scene/items/Laptop';
+import { Phone } from '../scene/items/Phone';
+import { Shower } from '../scene/items/Shower';
+import { Smorkull } from '../scene/items/Smorkull';
+import { Counter, Nasfjallet10558045 } from '../scene/items/staticGlbCatalog';
+import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
+import { UtakerStack } from '../scene/items/UtakerStack';
+import { utakerMattressTop } from '../scene/items/utakerBedRig';
+import type { Sims4ObjectMeta } from './sims4Types';
+import { CHAIR_SEAT_HEIGHT } from '../scene/simsDining';
+import { SOFA_CUSHION_TOP } from '../scene/character/simsFurnitureContacts';
+import { SMART_OBJECTS } from '../scene/ai/smartObjectRegistry';
+
+const STUDIO_BED_STATE = { 'bed-double': true };
+const EAST_SOFA_STATE = { 'sofa-arm-left': true };
+const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
+const SHOWER_FLOOR_Y = SMART_OBJECTS.shower.slots[0].offset![1];
+const TOILET_SEAT_Y = SMART_OBJECTS.toilet.slots[0].seatY!;
+// Height of the cover at the center of the unanimated Sims double bed.
+const SIMS_BED_MATTRESS_Y = 56;
+const STUDIO_BED_MATTRESS_Y = (utakerMattressTop('east', true) + utakerMattressTop('west', false)) / 2;
+const DESK_SEATED_HEIGHT = 70;
+const DESK_STANDING_HEIGHT = 103;
+
+const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta) => ReactNode }>([
+  ['sit', { label: 'Chaise de bureau SMÖRKULL', render: () => <Smorkull /> }],
+  ['bed', {
+    label: 'Lit double UTÅKER',
+    render: () => (
+      <group rotation-y={Math.PI / 2}>
+        <group position-z={BED_FRAME_WIDTH / 2}>
+          <UtakerStack actionState={STUDIO_BED_STATE} />
+          <group position-y={utakerMattressTop('east', false)}><Nasfjallet10558045 /></group>
+        </group>
+      </group>
+    ),
+  }],
+  ['sink', { label: 'Lavabo HAVBÄCK', render: () => <group position-y={14}><Havback49514017 isPreview /></group> }],
+  ['kitchenSink', {
+    label: 'Évier de cuisine BOHOLMEN',
+    render: () => (
+      <group rotation-y={Math.PI}>
+        <group position-y={10}><KitchenCabinet isPreview /></group>
+        <group position-y={90}><Counter /></group>
+        <group position-y={78}><Boholmen99157501 isPreview /></group>
+      </group>
+    ),
+  }],
+  ['loungechair', {
+    label: 'Canapé Est',
+    render: () => <group rotation-y={Math.PI / 2}><ArmrestSofa isPreview actionState={EAST_SOFA_STATE} /></group>,
+  }],
+  ['sofa', { label: 'Canapé Est', render: () => <ArmrestSofa isPreview actionState={EAST_SOFA_STATE} /> }],
+  ['computer', {
+    label: 'Ordinateur Framework Laptop 13',
+    render: (anchorY, clip, meta) => {
+      const height = anchorY > 0 ? anchorY : clip.toLowerCase().includes('computerstand') ? DESK_STANDING_HEIGHT : DESK_SEATED_HEIGHT;
+      // The desktop keyboard faces -Z and sits at the front of the Sims desk.
+      const mouse = meta?.rigAnchors?.['_IKTarget_mouse'];
+      return (
+        <group position={[0, height - anchorY, (mouse?.pos[2] ?? 0) * 100]} rotation-y={Math.PI}>
+          <group position-y={-height}><Bollsidan30574370 height={height} /></group>
+          <Laptop isPreview />
+        </group>
+      );
+    },
+  }],
+  ['phone', {
+    label: 'Smartphone Xiaomi 17 Pro Max',
+    render: () => <group rotation-y={Math.PI / 2}><Phone /></group>,
+  }],
+  ['toilet', {
+    label: 'WC President',
+    render: (_y, _clip, meta) => (
+      <group position-z={(meta?.rigAnchors?.['_IKtarget_butt_']?.pos[2] ?? 0) * 100 - TOILET_BOWL_CENTER[2]}>
+        <Toilet isPreview actionState={OPEN_TOILET_LID} />
+      </group>
+    ),
+  }],
+  ['shower', { label: 'Cabine de douche', render: () => <group rotation-y={Math.PI}><Shower isPreview /></group> }],
+  ['bathtub', { label: 'Baignoire balnéo', render: () => <group rotation-y={Math.PI / 2}><Bathtub /></group> }],
+  ['fridge', { label: 'Réfrigérateur LAGAN', render: () => <Fridge isPreview /> }],
+]);
+
+export function getStudioFurnitureKey(category: string | null, clip: string) {
+  if (category === 'sink' && /washdish/i.test(clip)) return 'kitchenSink';
+  if (category === 'showertub') return 'bathtub';
+  if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
+  return category && studioFurniture.has(category) ? category : null;
+}
+
+export function getStudioFurnitureLabel(key: string) {
+  return studioFurniture.get(key)!.label;
+}
+
+export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4ObjectMeta) {
+  const seat = meta?.rigAnchors?.[key === 'loungechair' ? '_IKtarget_butt_0' : '_IKtarget_butt_'];
+  switch (key) {
+    case 'bed': return STUDIO_BED_MATTRESS_Y - SIMS_BED_MATTRESS_Y;
+    case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
+    case 'sit': return seat ? CHAIR_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
+    case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
+    case 'shower': return SHOWER_FLOOR_Y;
+    case 'bathtub': return BATHTUB.wallThickness;
+    default: return 0;
+  }
+}
+
+function FurnitureMaterials({ wireframe, children }: { wireframe: boolean; children: ReactNode }) {
+  const root = useRef<Group>(null!);
+  useLayoutEffect(() => {
+    if (!wireframe) return;
+    const originals = new Map<Mesh, Material | Material[]>();
+    const copies = new Map<Material, Material>();
+    function asWireframe(material: Material) {
+      if (!('wireframe' in material)) return material;
+      const existing = copies.get(material);
+      if (existing) return existing;
+      const copy = material.clone() as MeshStandardMaterial;
+      copy.wireframe = true;
+      copies.set(material, copy);
+      return copy;
+    }
+    root.current.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      originals.set(node, node.material);
+      node.material = Array.isArray(node.material) ? node.material.map(asWireframe) : asWireframe(node.material);
+    });
+    return () => {
+      for (const [mesh, material] of originals) mesh.material = material;
+      for (const material of copies.values()) material.dispose();
+    };
+  }, [wireframe]);
+
+  return <group ref={root}>{children}</group>;
+}
+
+export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, wireframe }: {
+  furnitureKey: string;
+  clip: string;
+  anchorY?: number;
+  meta?: Sims4ObjectMeta;
+  wireframe: boolean;
+}) {
+  const { label, render } = studioFurniture.get(furnitureKey)!;
+  return (
+    <Suspense fallback={null}>
+      <group name={label}>
+        <FurnitureMaterials key={furnitureKey} wireframe={wireframe}>{render(anchorY, clip, meta)}</FurnitureMaterials>
+      </group>
+    </Suspense>
+  );
+}

@@ -396,10 +396,12 @@ const OBJECT_CATEGORY_ALIASES: Record<string, string> = {
   couch: 'sofa',
   loveseat: 'sofa',
   diningchair: 'sit',
+  computerstand: 'computer',
   laptop: 'computer',
   keyboard: 'piano',
   television: 'tv',
   mixingbowl: 'bowl',
+  talkingtoilet: 'toilet',
   fishinghole: 'pond',
   rockclimbing: 'treadmill',
 };
@@ -421,12 +423,15 @@ export function resolveSims4ObjectCategories(
   clipObjects?: Record<string, string[]>
 ): string[] {
   if (!objectsIndex) return [];
-  const indexed = clipObjects?.[clipName];
-  if (indexed && indexed.length > 0) {
-    return indexed.filter((cat) => Boolean(objectsIndex.categories[cat]));
+  const declared = clipObjects?.[clipName] ?? [];
+  const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]));
+  const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
+  // The generic sitTemplate slot can belong to a lounge chair, sofa or toilet.
+  if (named && ['loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {
+    return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
   }
-  const single = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
-  return single ? [single] : [];
+  if (named === 'phone') return [...new Set([...indexed, named])];
+  return declared.length > 0 ? indexed : named ? [named] : [];
 }
 
 /** Resolve an indexed Sims 4 3D object category for `a2o_` and object-based `a2a_` (e.g. `a2a_bed_*`) clips. */

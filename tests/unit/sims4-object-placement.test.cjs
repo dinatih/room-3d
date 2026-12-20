@@ -3,6 +3,22 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+const { resolveSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
+const objectsIndex = require('../../public/animations/sims4/objects_index.json');
+
+it('distingue les sièges génériques, la chaise longue et les toilettes dans le comparateur', () => {
+  const clipObjects = {
+    a2o_computer_idle_read_x: ['computer', 'sit'],
+    a2o_loungeChair_nap_loop_x: ['sit'],
+    a2o_toilet_getIn_seated_x: ['sit'],
+    a2o_phone_type_seated_x: ['sit'],
+  };
+  const resolve = clip => resolveSims4ObjectCategories(clip, null, objectsIndex, clipObjects);
+  assert.deepEqual(resolve('a2o_computer_idle_read_x'), ['computer', 'sit']);
+  assert.deepEqual(resolve('a2o_loungeChair_nap_loop_x'), ['loungechair']);
+  assert.deepEqual(resolve('a2o_toilet_getIn_seated_x'), ['toilet']);
+  assert.deepEqual(resolve('a2o_phone_type_seated_x'), ['sit', 'phone']);
+});
 
 function approx(actual, expected, tol = 1e-2, msg = '') {
   assert.ok(Math.abs(actual - expected) <= tol, `${msg}: expected ${expected} ± ${tol}, got ${actual}`);

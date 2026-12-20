@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
+import { Sims4StudioFurniture, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { SIM_ROLES, type CuddlePlayer, type SimRole } from './sims4Asm';
 import { useAstraDuo } from './AstraDuoDebug';
 import { CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
@@ -14,10 +15,11 @@ export interface CuddleCardProps {
 }
 
 export function Sims4CuddleCard({
-  player, pose, wireframe, showBed, children,
+  player, pose, wireframe, showBed, studioFurniture, children,
 }: CuddleCardProps & {
   wireframe: boolean;
   showBed: boolean;
+  studioFurniture: boolean;
   children: (register: RegisterRigs) => ReactNode;
 }) {
   const debug = useAstraDuo();
@@ -33,7 +35,9 @@ export function Sims4CuddleCard({
   const actors = useRef<Record<SimRole, CuddleActorPose> | null>(null);
   const status = useRef<(typeof player)['frame'] | null>(null);
   const bedFrame = useRef<(typeof player)['frame'] | null>(null);
-  const loadBed = showBed;
+  const loadBed = showBed && !studioFurniture;
+  const bedHeightDelta = showBed && studioFurniture ? studioFurnitureHeightDelta('bed') : 0;
+  const previousBedHeightDelta = useRef<number>(undefined);
   useLayoutEffect(() => {
     if (!loadBed) bed.current = null;
   }, [loadBed]);
@@ -61,6 +65,7 @@ export function Sims4CuddleCard({
     group.visible = Boolean(pair);
     if (!pair) return;
     if (lastDebug.current !== debug || status.current !== player.frame || group.scale.x !== mirror ||
+        previousBedHeightDelta.current !== bedHeightDelta ||
         (bed.current && bedFrame.current !== player.frame)) {
       // Evaluate all IK in the unreflected bed frame. The shared scene reflection
       // changes the bed and both actors together, including their solved contacts.
@@ -93,6 +98,8 @@ export function Sims4CuddleCard({
         bedFrame.current = player.frame;
       }
       samplePair();
+      castGroup.position.y = bedHeightDelta;
+      previousBedHeightDelta.current = bedHeightDelta;
       castGroup.visible = true;
       status.current = player.frame;
       lastDebug.current = debug;
@@ -115,15 +122,14 @@ export function Sims4CuddleCard({
           )))}
         </group>}
       </group>
-      {loadBed && (
-        <group visible={showBed}>
-          <Sims4ObjectProp objectKey="bed_cuddle" wireframe={wireframe}
+      {showBed && (studioFurniture
+        ? <Sims4StudioFurniture furnitureKey="bed" clip="bed_cuddle" wireframe={wireframe} />
+        : <Sims4ObjectProp objectKey="bed_cuddle" wireframe={wireframe}
             onLoaded={group => {
               bed.current = group;
               bedFrame.current = null;
             }}
             onStatus={status => { if (status.error) setError(new Error(status.error)); }} />
-        </group>
       )}
     </group>
   );

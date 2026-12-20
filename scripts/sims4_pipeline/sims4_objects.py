@@ -230,7 +230,10 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     cat = json.loads(catalog_path.read_text(encoding="utf-8"))
     cats: List[str] = cat["categories"]
     a2o_cat_indices = {row[2] for row in cat["clips"] if row[1] == 2}
-    a2o_categories = sorted(cats[i] for i in a2o_cat_indices)
+    a2o_categories = {cats[i] for i in a2o_cat_indices}
+    # Seated CLIPs can reference the generic sitTemplate without a sit category.
+    if any("sit" in objects for objects in cat.get("clipObjects", {}).values()):
+        a2o_categories.add("sit")
 
     client_dir = s4_dir / "Data" / "Client"
     sim_dir = s4_dir / "Data" / "Simulation"
@@ -278,7 +281,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     objds = list(objds_by_name.values())
 
     cat_map: Dict[str, Dict] = {}
-    for c in a2o_categories:
+    for c in sorted(a2o_categories):
         clow = c.lower()
         hints = CATEGORY_OBJD_HINTS.get(clow, (clow,))
         best: Optional[Tuple[Tuple[int, int, int, int, int, int, str], str, int, Optional[int]]] = None

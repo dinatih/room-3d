@@ -16,6 +16,7 @@ import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
+import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement } from './sims4ObjectPlacement';
@@ -322,12 +323,13 @@ function Sims4Timeline({
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, contacts, sceneId, children,
+  cuddleActive, cuddle, wireframe, showBed, studioFurniture, contacts, sceneId, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
   wireframe: boolean;
   showBed: boolean;
+  studioFurniture: boolean;
   contacts?: Sims4SceneContact[];
   sceneId?: string;
   children: (register?: RegisterRigs) => ReactNode;
@@ -339,7 +341,7 @@ function ComparisonActors({
   }
   if (!cuddle) return null;
   return (
-    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed}>
+    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} studioFurniture={studioFurniture}>
       {children}
     </Sims4CuddleCard>
   );
@@ -475,6 +477,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [fpv, setFpv] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
+  const [useStudioFurniture, setUseStudioFurniture] = useState(false);
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
@@ -594,7 +597,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
   const secondaryObjectCategories = useMemo(
-    () => activeObjectCategories.slice(1).filter((cat) => isSims4WorldObject(cat)),
+    () => activeObjectCategories.slice(1).filter((cat) => cat === 'phone' || isSims4WorldObject(cat)),
     [activeObjectCategories]
   );
 
@@ -684,7 +687,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const secondaryObjectPlacements = useMemo(() => {
     if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
     if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return [];
-    return secondaryObjectCategories.map((category) => {
+    return secondaryObjectCategories.filter(isSims4WorldObject).map((category) => {
       const solved = computeSims4ObjectPlacement(
         clipPlacementState.lead,
         objectMetas[category] ?? null,
@@ -758,14 +761,25 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     hasSolvedDuoOffset,
     catalogClip,
   ]);
-  const simsLeadPos: [number, number, number] = importedScene?.actors[0].position
+  const studioKey = (category: string | null) => useStudioFurniture ? getStudioFurnitureKey(category, simsAnim) : null;
+  const activeStudioKey = studioKey(activeObjectCategory);
+  const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
+  const studioSupportKey = studioKey(studioSupportCategory);
+  const rootIkBone = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead.rootIk?.bone : undefined;
+  const adjustsHeight = studioSupportKey === 'sit' || studioSupportKey === 'toilet'
+    ? Boolean(rootIkBone?.includes('butt'))
+    : true;
+  const studioHeight = showObjects && !cuddle.active && adjustsHeight
+    ? studioFurnitureHeightDelta(studioSupportKey, studioSupportCategory ? objectMetas[studioSupportCategory] : undefined)
+    : 0;
+  const onStudioSupport = ([x, y, z]: [number, number, number]): [number, number, number] => [x, y + studioHeight, z];
+  const simsLeadPos = onStudioSupport(importedScene?.actors[0].position
     ?? solvedPlacement?.leadPosition
-    ?? [0, 0, 0];
-  const simsPartnerPos: [number, number, number] = solvedPlacement?.partners[0]?.position
-    ?? [0, 0, 0];
+    ?? [0, 0, 0]);
+  const simsPartnerPos = onStudioSupport(solvedPlacement?.partners[0]?.position ?? [0, 0, 0]);
   const simsLeadYaw = importedScene?.actors[0].yaw ?? solvedPlacement?.leadYaw ?? 0;
   const simsPartners: ComparisonPartner[] = !partnerSimsAnim ? [] : importedScene
-    ? importedScene.actors.slice(1)
+    ? importedScene.actors.slice(1).map(actor => ({ ...actor, position: onStudioSupport(actor.position) }))
     : [{
       id: 'y',
       asset: partnerSimsAnim,
@@ -815,8 +829,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     [objectsIndex, catalogState.clipObjects]
   );
 
-  const activeObjectEntry = activeObjectCategory ? objectsIndex?.categories[activeObjectCategory] ?? null : null;
-  const visibleObjectKey = showObjects ? (cuddle.active ? 'bed' : activeObjectCategory) : null;
+  const visibleObjectKey = showObjects && !cuddle.active ? activeObjectCategory : null;
   const activeObjectClip =
     visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
       ? (clipPlacementState.lead.objectClip ?? null)
@@ -825,6 +838,45 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
       ? (clipPlacementState.lead.propAttachment ?? null)
       : null;
+  const objectLabel = (category: string) => {
+    const key = studioKey(category);
+    return key ? getStudioFurnitureLabel(key) : objectsIndex?.categories[category]?.name ?? category;
+  };
+  const renderObjects = (referenceCard: boolean) => {
+    if (!visibleObjectKey) return null;
+    const actorIndex = (simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0;
+    return [visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
+      const main = index === 0;
+      const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
+      if (!main && category !== 'phone' && !placement) return null;
+      const furnitureKey = studioKey(category);
+      const position = placement?.objectPosition;
+      const worldPosition = position && position[1] > 0 && furnitureKey === 'computer' ? onStudioSupport(position) : position;
+      return (
+        <Sims4ObjectProp
+          key={category}
+          objectKey={category}
+          objectClip={main ? activeObjectClip : null}
+          simClipName={simsAnim}
+          targetActorIndex={main ? actorIndex : 0}
+          propAttachment={main || category === 'phone' ? activePropAttachment : null}
+          previewPlayback={projectPlayback}
+          worldPosition={worldPosition}
+          worldQuaternion={placement?.objectQuaternion}
+          wireframe={wireframe}
+          replacement={furnitureKey ? (
+            <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
+              anchorY={worldPosition?.[1]} meta={objectMetas[category]} wireframe={wireframe} />
+          ) : undefined}
+          onStatus={referenceCard && main ? setObjectStatus : undefined}
+          onLoaded={referenceCard ? (group) => {
+            const meta = group.userData as Sims4ObjectMeta;
+            setObjectMetas(prev => ({ ...prev, [category]: meta }));
+          } : undefined}
+        />
+      );
+    });
+  };
   const fightCloudClipStyle = useMemo(() => getSims4FightCloudStyle(simsAnim), [simsAnim]);
   const activeFightCloudStyle = showFightCloud ? fightCloudClipStyle : null;
   const fightCloudCenter: [number, number, number] = simsPartners.length > 0
@@ -1245,7 +1297,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         rulerTargetHeightCm={uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm)}
         rulerSimsHeightCm={restHeightCm}
       >
-        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
+        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
           {register => <>
               <Sims4ReferenceCharacter
                 name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
@@ -1298,30 +1350,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   />
               );
             })}
-            {!cuddle.active && visibleObjectKey && (
-              <Sims4ObjectProp
-                objectKey={visibleObjectKey}
-                objectClip={activeObjectClip}
-                simClipName={simsAnim}
-                targetActorIndex={(simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0}
-                propAttachment={activePropAttachment}
-                previewPlayback={projectPlayback}
-                worldPosition={solvedPlacement?.objectPosition}
-                worldQuaternion={solvedPlacement?.objectQuaternion}
-                wireframe={wireframe}
-              />
-            )}
-            {showObjects && !cuddle.active && secondaryObjectPlacements.map((sec) => (
-              <Sims4ObjectProp
-                key={sec.category}
-                objectKey={sec.category}
-                simClipName={simsAnim}
-                previewPlayback={projectPlayback}
-                worldPosition={sec.objectPosition}
-                worldQuaternion={sec.objectQuaternion}
-                wireframe={wireframe}
-              />
-            ))}
+            {renderObjects(false)}
             {activeFightCloudStyle && (
               <Sims4FightCloud
                 style={activeFightCloudStyle}
@@ -1756,7 +1785,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               <div className="d-flex flex-wrap align-items-center gap-3 small pt-1 border-top">
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
-                  title="Extraire et afficher l’objet Sims 4 associé aux animations a2o_ (uniquement dans ce comparateur)"
+                  title="Afficher les objets associés à l’animation"
                 >
                   <input
                     type="checkbox"
@@ -1764,8 +1793,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     checked={showObjects}
                     onChange={(e) => setShowObjects(e.target.checked)}
                   />
-                  Objets Sims 4
+                  Afficher les objets
                 </label>
+                <div className="btn-group btn-group-sm" role="group" aria-label="Source des meubles">
+                  <input type="radio" className="btn-check" name="furniture-source" id="furniture-sims4"
+                    checked={!useStudioFurniture} disabled={!showObjects} onChange={() => setUseStudioFurniture(false)} />
+                  <label className="btn btn-outline-secondary" htmlFor="furniture-sims4">Sims 4</label>
+                  <input type="radio" className="btn-check" name="furniture-source" id="furniture-studio"
+                    checked={useStudioFurniture} disabled={!showObjects} onChange={() => setUseStudioFurniture(true)} />
+                  <label className="btn btn-outline-secondary" htmlFor="furniture-studio">Studio</label>
+                </div>
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
                   title="Afficher le nuage de poussière cartoon des animations de bagarre (actingGig, fisticuffs, vampire, loup-garou)"
@@ -1897,9 +1934,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         {/* Colonne droite : cartes synchronisées (ligne haute + 2 modèles MHA dessous) */}
         <section className="col-12 col-lg-7 col-xl-8 d-flex flex-row align-items-start gap-2 sims4-stage">
           <div className="sims4-stage-main d-flex flex-column gap-2">
-          {objectStatus.error && (
+          {visibleObjectKey && objectStatus.error && (
             <div className="alert alert-secondary py-1 px-2 small mb-0">
-              Objet Sims 4 indisponible : {objectStatus.error}
+              {activeStudioKey ? 'Repères de placement Sims 4 indisponibles' : 'Objet Sims 4 indisponible'} · {objectStatus.error}
             </div>
           )}
           {placementWarning && (
@@ -1926,7 +1963,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
+              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
                 {register => <>
                     <Sims4ReferenceCharacter
                       name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
@@ -1980,39 +2017,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                         onError={setLoadError}
                       />
                   ))}
-                  {!cuddle.active && visibleObjectKey && (
-                    <Sims4ObjectProp
-                      objectKey={visibleObjectKey}
-                      objectClip={activeObjectClip}
-                      simClipName={simsAnim}
-                      targetActorIndex={(simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0}
-                      propAttachment={activePropAttachment}
-                      previewPlayback={projectPlayback}
-                      worldPosition={solvedPlacement?.objectPosition}
-                      worldQuaternion={solvedPlacement?.objectQuaternion}
-                      wireframe={wireframe}
-                      onStatus={setObjectStatus}
-                      onLoaded={(group) => {
-                        const meta = (group.userData ?? {}) as Sims4ObjectMeta;
-                        setObjectMetas((prev) => ({ ...prev, [visibleObjectKey]: meta }));
-                      }}
-                    />
-                  )}
-                  {showObjects && !cuddle.active && secondaryObjectPlacements.map((sec) => (
-                    <Sims4ObjectProp
-                      key={sec.category}
-                      objectKey={sec.category}
-                      simClipName={simsAnim}
-                      previewPlayback={projectPlayback}
-                      worldPosition={sec.objectPosition}
-                      worldQuaternion={sec.objectQuaternion}
-                      wireframe={wireframe}
-                      onLoaded={(group) => {
-                        const meta = (group.userData ?? {}) as Sims4ObjectMeta;
-                        setObjectMetas((prev) => ({ ...prev, [sec.category]: meta }));
-                      }}
-                    />
-                  ))}
+                  {renderObjects(true)}
                   {activeFightCloudStyle && (
                     <Sims4FightCloud
                       style={activeFightCloudStyle}
@@ -2146,24 +2151,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               {showSkeleton && selectedBone && (
                 <span className="badge text-bg-info font-monospace text-wrap">Os : {selectedBone}</span>
               )}
-              {(clipLoading || objectStatus.loading) && (
+              {(clipLoading || (visibleObjectKey && objectStatus.loading)) && (
                 <span className="badge text-bg-info text-wrap">
-                  {objectStatus.loading ? 'Extraction objet Sims 4…' : 'Conversion Sims 4…'}
+                  {visibleObjectKey && objectStatus.loading ? 'Chargement des repères de l’objet…' : 'Conversion Sims 4…'}
                 </span>
               )}
-              {activeObjectEntry && (
-                <span className="badge text-bg-primary font-monospace text-wrap" title="Objet Sims 4 chargé uniquement ici">
-                  Objet : {activeObjectEntry.name}
+              {showObjects && (cuddle.active ? ['bed'] : activeObjectCategories.filter(
+                category => category === visibleObjectKey || secondaryObjectCategories.includes(category)
+              )).map(category => (
+                <span key={category} className="badge text-bg-primary font-monospace text-wrap">
+                  Objet : {objectLabel(category)}
                 </span>
-              )}
-              {showObjects && !cuddle.active && secondaryObjectCategories.map((cat) => {
-                const entry = objectsIndex?.categories[cat];
-                return entry ? (
-                  <span key={cat} className="badge text-bg-primary font-monospace text-wrap" title="Objet Sims 4 supplémentaire référencé par le clip">
-                    Objet : {entry.name}
-                  </span>
-                ) : null;
-              })}
+              ))}
               {simsPartners.length > 0 && (
                 <span className="badge text-bg-danger font-monospace text-wrap">
                   {importedScene ? `${simsPartners.length + 1} personnages` : `Multi · ↔ ${partnerSimsAnim}`}
