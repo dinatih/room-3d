@@ -332,16 +332,6 @@
       ]
     },
     {
-      "id": "miley-armature-tight-hug-m",
-      "stem": "miley_armature_tight_hug_m",
-      "label": "[MILEY] Tight Hug M (512f / 8.5s, 1300KB)",
-      "category": "interactions",
-      "source": "/home/dinatih/3D Resources/anims/miley_armature_tight_hug_m.glb",
-      "tags": [
-        "interaction"
-      ]
-    },
-    {
       "id": "blow-a-kiss",
       "stem": "anim_blow_a_kiss",
       "label": "Blow A Kiss (138f / 4.6s, 166KB)",

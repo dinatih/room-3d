@@ -752,30 +752,6 @@
       "maxHeadY": 1.485
     },
     {
-      "id": "miley-armature-tight-hug-m",
-      "stem": "miley_armature_tight_hug_m",
-      "category": "interactions",
-      "label": "[MILEY] Tight Hug M (512f / 8.5s, 1300KB)",
-      "path": "animations/aurig/miley/miley_armature_tight_hug_m.aurig.glb",
-      "tags": [
-        "interaction"
-      ],
-      "frames": 257,
-      "duration": 8.533,
-      "sizeBytes": 278860,
-      "remainingJumpsGt25": 0,
-      "maxStepDeg": 20.32,
-      "startPelvisPos": [
-        -0.004,
-        1.013,
-        0.013
-      ],
-      "minPelvisY": 0.926,
-      "minToeY": 0.001,
-      "minHandY": 0.829,
-      "maxHeadY": 1.69
-    },
-    {
       "id": "blow-a-kiss",
       "stem": "anim_blow_a_kiss",
       "category": "emotes_gestures",

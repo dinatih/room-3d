@@ -29,7 +29,6 @@
   {"id":"miley-armature-slow-dance-f","category":"dances","path":"animations/aurig/miley/miley_armature_slow_dance_f.aurig.glb","label":"[MILEY] Slow Dance F (1232f / 20.5s, 2513KB)","tags":["duo-dance"],"duration":20.533},
   {"id":"miley-armature-slow-dance-m","category":"dances","path":"animations/aurig/miley/miley_armature_slow_dance_m.aurig.glb","label":"[MILEY] Slow Dance M (1232f / 20.5s, 2022KB)","tags":["duo-dance"],"duration":20.533},
   {"id":"miley-armature-taunt-dance-loop","category":"dances","path":"animations/aurig/miley/miley_armature_taunt_dance_loop.aurig.glb","label":"[MILEY] Taunt Dance Loop (176f / 2.9s, 329KB)","tags":["dance","dance-tight"],"duration":2.933},
-  {"id":"miley-armature-tight-hug-m","category":"interactions","path":"animations/aurig/miley/miley_armature_tight_hug_m.aurig.glb","label":"[MILEY] Tight Hug M (512f / 8.5s, 1300KB)","tags":["interaction"],"duration":8.533},
   {"id":"blow-a-kiss","category":"emotes_gestures","path":"animations/aurig/miley/anim_blow_a_kiss.aurig.glb","label":"Blow A Kiss (138f / 4.6s, 166KB)","tags":["emotes","gesture"],"duration":4.567},
   {"id":"kiss","category":"emotes_gestures","path":"animations/aurig/miley/anim_kiss.aurig.glb","label":"Kiss (113f / 3.8s, 158KB)","tags":["emotes","gesture"],"duration":3.733},
   {"id":"kiss-1","category":"emotes_gestures","path":"animations/aurig/miley/anim_kiss_1.aurig.glb","label":"Kiss (113f / 3.8s, 158KB)","tags":["emotes","gesture"],"duration":3.733},
