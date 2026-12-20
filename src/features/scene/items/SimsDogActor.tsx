@@ -19,7 +19,7 @@ import {
   SIMS4_DOG_AL_REFERENCE_GLB_PATH,
   getSims4DogCacheUrl,
 } from '../../sims4-comparison/sims4DogTypes';
-import { SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
+import { DOG_ONE_SHOTS, SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
 import {
   DOG_ACTIVITY,
   createDogBehavior,
@@ -70,6 +70,8 @@ export function SimsDogActor({
   const showSkeleton = isPreview ? showSkeletonPreview : showSkeletonGlobal;
   const navigationEnabled = useNavigationEnabled();
   const muzzleRef = useRef<Vector3 | undefined>(undefined);
+  const lastManualAction = useRef<DogAction | 'auto'>('auto');
+  const manualOneShot = useRef(false);
   useHelper(showSkeleton ? (root as any) : null, SkeletonHelper);
   useAnimalCamera(agentId, root, scene, isPreview, 'b__Head__', 'b__NoseTip__', ['b__L_Eye__', 'b__R_Eye__']);
 
@@ -171,17 +173,63 @@ export function SimsDogActor({
     invalidate();
   }, [isPreview, previewAnim, adaptedClips, mixer, invalidate]);
 
+  useEffect(() => {
+    if (isPreview) return;
+    const playManualAction = (action: DogAction) => {
+      if (!root.current) return;
+      releaseDogRoute(life, agentId);
+      life.autonomous = false;
+      life.mode = 'rest';
+      life.action = action;
+      const once = DOG_ONE_SHOTS.includes(action);
+      const duration = context().play(action, once);
+      manualOneShot.current = once;
+      life.remaining = once ? duration : 0;
+      invalidate();
+    };
+    const onToggle = (e: Event) => {
+      const { key, value } = (e as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
+      if (key === 'shiba-action') {
+        if (value === 'auto') {
+          lastManualAction.current = 'auto';
+          manualOneShot.current = false;
+          if (navigationEnabled && root.current) resumeDogBehavior(life, context());
+          invalidate();
+        } else if (value && value in SIMS4_DOG_LIFE_CLIPS) {
+          const action = value as DogAction;
+          lastManualAction.current = action;
+          playManualAction(action);
+        }
+      } else if (key === 'shiba-replay') {
+        const action = lastManualAction.current !== 'auto' ? lastManualAction.current : life.action;
+        if (action in SIMS4_DOG_LIFE_CLIPS) playManualAction(action);
+      }
+    };
+    document.addEventListener('furniture-toggle', onToggle);
+    return () => document.removeEventListener('furniture-toggle', onToggle);
+  }, [isPreview, navigationEnabled, agentId, life, adaptedClips, mixer, invalidate]);
+
   useFrame((_, delta) => {
-    if (!isPreview && navigationEnabled && root.current) {
-      updateDogBehavior(life, context(), delta);
-      snowTrail(root.current, DOG_ACTIVITY.runSpeed * delta, height / 7);
-      root.current.getWorldQuaternion(life.rotation);
-      cameraState.positions[agentId] = {
-        x: life.position.x,
-        y: life.position.y,
-        z: life.position.z,
-        yaw: life.euler.setFromQuaternion(life.rotation).y,
-      };
+    if (!isPreview && root.current) {
+      if (manualOneShot.current) {
+        life.remaining -= delta;
+        if (life.remaining <= 0) {
+          manualOneShot.current = false;
+          lastManualAction.current = 'auto';
+          if (navigationEnabled) resumeDogBehavior(life, context());
+        }
+      }
+      if (navigationEnabled) {
+        updateDogBehavior(life, context(), delta);
+        snowTrail(root.current, DOG_ACTIVITY.runSpeed * delta, height / 7);
+        root.current.getWorldQuaternion(life.rotation);
+        cameraState.positions[agentId] = {
+          x: life.position.x,
+          y: life.position.y,
+          z: life.position.z,
+          yaw: life.euler.setFromQuaternion(life.rotation).y,
+        };
+      }
     }
     mixer.update(delta);
   });

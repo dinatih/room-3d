@@ -11,6 +11,10 @@ export const SIMS4_DOG_LIFE_CLIPS = {
   pee: 'al_pee_male_x',
   bark: 'al_tricksAndTraining_speak_succeed_x',
   eat: 'al2o_bowl_eat_loop1_x',
+  trickSit: 'al_tricksAndTraining_sit_succeed_x',
+  trickLieDown: 'al_tricksAndTraining_lieDown_succeed_x',
+  trickRollOver: 'al_tricksAndTraining_rollOver_succeed_x',
+  trickPlayDead: 'al_tricksAndTraining_playDead_succeed_x',
 } as const;
 
 export type DogAction = keyof typeof SIMS4_DOG_LIFE_CLIPS | 'jump' | 'layDown' | 'getUp' | 'bedLay' | 'shake2' | 'poop' | 'dig';
@@ -18,4 +22,7 @@ export type DogLifeClips = Partial<Record<DogAction, string>>;
 
 export const DOG_LYING_ACTIONS: DogAction[] = ['lie', 'bedLay', 'sleep'];
 export const DOG_PAUSES: DogAction[] = ['idle', 'rest', 'jump', 'sniff', 'shake', 'shake2', 'lie', 'bedLay', 'sleep', 'pee', 'poop', 'bark', 'dig'];
-export const DOG_ONE_SHOTS: DogAction[] = ['jump', 'sniff', 'shake', 'shake2', 'pee', 'poop', 'bark', 'dig', 'layDown', 'getUp'];
+export const DOG_ONE_SHOTS: DogAction[] = [
+  'jump', 'sniff', 'shake', 'shake2', 'pee', 'poop', 'bark', 'dig', 'layDown', 'getUp',
+  'trickSit', 'trickLieDown', 'trickRollOver', 'trickPlayDead',
+];
