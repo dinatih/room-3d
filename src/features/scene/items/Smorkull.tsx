@@ -8,8 +8,8 @@ import type { SceneModelProps } from '@shared/types';
 import { createStaticGlbItem } from './createStaticGlbItem';
 import { SmartObjectSlotBones } from './SmartObjectSlotBones';
 
-// Hauteur mesurée du dessus du coussin d'assise de Smorkull60503437.glb (roulettes à Y=0).
-export const SMORKULL_SEAT_HEIGHT = 51;
+// Hauteur d'assise alignée sur les rebords latéraux du coussin (centre ~50,9 cm, côtés ~51,8 cm, roulettes à Y=0).
+export const SMORKULL_SEAT_HEIGHT = 52;
 
 // Largeur mesurée de l'assise (~52 cm), profondeur complète de la chaise (66 cm).
 export const SMORKULL_FOOTPRINT = [
