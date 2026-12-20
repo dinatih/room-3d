@@ -52,7 +52,7 @@ export function isStudioSimId(id: string): id is StudioSimId {
 export const SIM_PROFILES = {
   simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.48, socialAt: 0.76 },
   dinatih: { leisure: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', restAt: 0.52, socialAt: 0.72 },
-  'marissa-sim': { leisure: 'mirror', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.50, socialAt: 0.70 },
+  'marissa-sim': { leisure: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.50, socialAt: 0.70 },
   'rosanna-sim': { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', restAt: 0.54, socialAt: 0.66 },
   'delphina-sim': { leisure: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.58, socialAt: 0.74 },
   'cha-sim': { leisure: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', restAt: 0.49, socialAt: 0.78 },

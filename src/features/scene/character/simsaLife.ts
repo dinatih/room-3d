@@ -142,7 +142,6 @@ const KITCHEN_CLEANING = ['dishes', 'cleanCounter', 'cleanSink'] as const;
 const BASIN_USE_CLIPS = new Map<string, string>([
   ['wash-hands', SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1]],
   ['brush-teeth', SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1]],
-  ['shave-makeup', SIMS4_HOUSEHOLD.mirror[SIMS4_HOUSEHOLD.mirror.length - 1]],
 ]);
 export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string) {
   // The bathroom basin reuses the sink clip; distinguish them by slot.
