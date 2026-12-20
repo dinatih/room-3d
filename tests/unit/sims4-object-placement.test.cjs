@@ -407,3 +407,31 @@ it('place fountainPark via subrootBone b__subroot__8 pour a2o_fountain_playIn_id
   const getInSolved = computeSims4ObjectPlacement(getInClip, fountainMeta, 'fountain');
   approx(getInSolved.objectPosition[2], 316.4, 0.5, 'getIn starts outside 2.70m fountain rim');
 });
+
+it('signale un objet monde sans aucun repère de placement dans le clip', () => {
+  const mirrorMeta = {
+    bbox: { min: [-0.276, 0, -0.287], max: [0.276, 2.163, 0.245] },
+    rigAnchors: {
+      b__ROOT__: { pos: [0, 0, 0], rot: [0, 0, 0, 1] },
+      transformBone: { pos: [0, 0, 0], rot: [0, 0, 0, 1] },
+    },
+  };
+  const mirrorClip = {
+    clip: 'a2o_mirror_female_checkMakeup_x',
+    referenceNamespace: 0,
+    referenceName: null,
+    subrootBone: null,
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, 0, 0, 1],
+    rootBindStartPos: [0.00002, 1.00726, 0.00002],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    hasReferenceFrameChanges: false,
+    rootIk: null,
+    handIks: [],
+  };
+  const solved = computeSims4ObjectPlacement(mirrorClip, mirrorMeta, 'mirror');
+  assert.equal(solved.missingObjectReference, true);
+
+  const referenced = { ...mirrorClip, referenceNamespace: 1, referenceName: 'mirror' };
+  assert.equal(computeSims4ObjectPlacement(referenced, mirrorMeta, 'mirror').missingObjectReference, undefined);
+});

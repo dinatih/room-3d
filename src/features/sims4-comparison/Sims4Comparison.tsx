@@ -758,6 +758,29 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     objectStatus.error,
     catalogClip,
   ]);
+  const objectPlacementIssue = useMemo(() => {
+    if (partnerSimsAnim || importedScene || cuddle.active) return null;
+    if (!activeObjectCategory || !isSims4WorldObject(activeObjectCategory)) return null;
+    if (clipPlacementError && clipPlacementError.leadClip === simsAnim && clipPlacementError.partnerClip === partnerSimsAnim) {
+      return `Données de placement indisponibles pour « ${activeObjectCategory} » (${clipPlacementError.message}).`;
+    }
+    if (!clipPlacementState || clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) {
+      return null;
+    }
+    if (solvedPlacement?.missingObjectReference) {
+      return `Les données du clip ne fournissent aucun repère de positionnement pour « ${activeObjectCategory} ».`;
+    }
+    return null;
+  }, [
+    partnerSimsAnim,
+    importedScene,
+    cuddle.active,
+    activeObjectCategory,
+    clipPlacementError,
+    clipPlacementState,
+    simsAnim,
+    solvedPlacement,
+  ]);
   const currentPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
     ? clipPlacementState : null;
   const estimatedPartner = placementIssue && solvedPlacement?.actorReferenceIssue !== 'frameChange'
@@ -770,7 +793,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     : null;
   const placementWarning = placementIssue
     ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
-    : null;
+    : objectPlacementIssue
+      ? `Position objet absente · ${objectPlacementIssue}`
+      : null;
   const studioKey = (category: string | null) => useStudioFurniture ? getStudioFurnitureKey(category, simsAnim) : null;
   const activeStudioKey = studioKey(activeObjectCategory);
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
@@ -2182,7 +2207,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  {estimatedPartner ? 'Placement estimé' : 'Placement incomplet'}
+                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (

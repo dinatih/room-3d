@@ -18,6 +18,7 @@ export interface SolvedSims4Placement {
   leadYaw: number;
   partners: SolvedSims4PartnerPlacement[];
   unresolvedSeat?: boolean;
+  missingObjectReference?: boolean;
   actorReferenceIssue?: 'cycle' | 'tilt' | 'frameChange';
 }
 
@@ -417,6 +418,13 @@ export function computeSims4ObjectPlacement(
   }
 
   const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat } = computeSimInObject(leadClip, objectMeta, partnerClips.length > 0);
+  const missingObjectReference = Boolean(objectCategory)
+    && !usedRootIk
+    && !leadClip.referenceName
+    && !leadClip.referenceNamespace
+    && !leadClip.subrootBone
+    && !isNonZeroVec(simInObj.pos)
+    && !isNonIdentityQuat(simInObj.rot);
   const objInSim = invertTransform(simInObj);
 
   let leadY = 0;
@@ -497,5 +505,6 @@ export function computeSims4ObjectPlacement(
     leadYaw: 0,
     partners,
     unresolvedSeat,
+    missingObjectReference: missingObjectReference || undefined,
   };
 }
