@@ -67,6 +67,41 @@ it('détecte la superposition malgré la rotation et les décalages de racine co
   }), true);
 });
 
+it('utilise le repère entre acteurs dans les deux sens pour la réparation du robot', () => {
+  const repair = {
+    clip: 'a2a_humanoidRobot_repair_loop_x',
+    referenceNamespace: 84696422,
+    referenceName: 'y',
+    initialPosition: [0, 0, 0.7],
+    initialRotation: [0, -1, 0, 0],
+    rootBindStartPos: [-0.04458, 0.97876, 0.00995],
+  };
+  const robot = {
+    ...repair,
+    clip: 'a2a_humanoidRobot_repair_loop_y',
+    referenceNamespace: 0,
+    referenceName: null,
+    initialRotation: [0, 1, 0, 0],
+    rootBindStartPos: [-0.01949, 0.97106, -0.04707],
+  };
+
+  for (const [lead, partner] of [[repair, robot], [robot, repair]]) {
+    const solved = computeSims4ObjectPlacement(lead, null, null, [partner]);
+    assert.equal(solved.actorReferenceIssue, undefined);
+    assert.ok(hasSims4DuoSeparation(lead, partner, solved));
+    approx(solved.partners[0].position[0], solved.leadPosition[0]);
+    approx(solved.partners[0].position[2] - solved.leadPosition[2], 70);
+    approx(Math.abs(solved.partners[0].yaw), Math.PI);
+  }
+
+  const cyclic = computeSims4ObjectPlacement(repair, null, null, [{ ...robot, referenceName: 'x' }]);
+  assert.equal(cyclic.actorReferenceIssue, 'cycle');
+  const tilt = computeSims4ObjectPlacement({ ...repair, initialRotation: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] }, null, null, [robot]);
+  assert.equal(tilt.actorReferenceIssue, 'tilt');
+  const movingFrame = computeSims4ObjectPlacement({ ...repair, hasReferenceFrameChanges: true }, null, null, [robot]);
+  assert.equal(movingFrame.actorReferenceIssue, 'frameChange');
+});
+
 it('aligne le cercueil avec a2o_coffin_sleep_cry_start_x au centre de la grille', () => {
   const coffinMeta = {
     bbox: { min: [-1.412, 0, -0.589], max: [1.413, 0.644, 0.581] },

@@ -17,6 +17,7 @@ export interface SolvedSims4Placement {
   leadYaw: number;
   partners: SolvedSims4PartnerPlacement[];
   unresolvedSeat?: boolean;
+  actorReferenceIssue?: 'cycle' | 'tilt' | 'frameChange';
 }
 
 interface RigidTransform {
@@ -209,7 +210,7 @@ export function hasSims4DuoSeparation(
   placement: SolvedSims4Placement,
 ): boolean {
   const solvedPartner = placement.partners[0];
-  if (!solvedPartner || placement.unresolvedSeat) return false;
+  if (!solvedPartner || placement.unresolvedSeat || placement.actorReferenceIssue) return false;
   const leadRoot = new THREE.Vector3(...placement.leadPosition);
   const partnerRoot = new THREE.Vector3(...solvedPartner.position);
   if (lead.referenceNamespace === partner.referenceNamespace) {
@@ -285,6 +286,47 @@ function matchSubrootPair(
   return best ? { leadAnchor: best.leadAnchor, partnerAnchor: best.partnerAnchor } : null;
 }
 
+function solveActorReferencedDuo(
+  lead: Sims4ClipPlacement,
+  partner: Sims4ClipPlacement,
+  origin: THREE.Vector3,
+): SolvedSims4Placement | null {
+  const leadRole = lead.clip.match(/_([xy])$/)?.[1];
+  const partnerRole = partner.clip.match(/_([xy])$/)?.[1];
+  if (!leadRole || !partnerRole || leadRole === partnerRole) return null;
+
+  const leadInPartner = lead.referenceName === partnerRole;
+  const partnerInLead = partner.referenceName === leadRole;
+  if (!leadInPartner && !partnerInLead) return null;
+
+  const relative = leadInPartner
+    ? invertTransform(makeTransform(lead.initialPosition, lead.initialRotation))
+    : makeTransform(partner.initialPosition, partner.initialRotation);
+  const position = origin.clone();
+  let yaw = 0;
+  let actorReferenceIssue: SolvedSims4Placement['actorReferenceIssue'];
+  if (leadInPartner && partnerInLead) {
+    actorReferenceIssue = 'cycle';
+  } else if (isNonZeroVec(UP.clone().applyQuaternion(relative.rot).sub(UP))) {
+    // The comparison cards support yaw for actor placement.
+    actorReferenceIssue = 'tilt';
+  } else {
+    position.add(relative.pos);
+    yaw = yawFromQuat(relative.rot);
+    if (lead.hasReferenceFrameChanges || partner.hasReferenceFrameChanges) {
+      actorReferenceIssue = 'frameChange';
+    }
+  }
+  return {
+    objectPosition: [0, 0, 0],
+    objectQuaternion: [0, 0, 0, 1],
+    leadPosition: origin.clone().multiplyScalar(CM_PER_METER).toArray(),
+    leadYaw: 0,
+    partners: [{ position: position.multiplyScalar(CM_PER_METER).toArray(), yaw }],
+    actorReferenceIssue,
+  };
+}
+
 /**
  * Compute world placements (in cm) for the Sims 4 object and character(s)
  * keeping the lead Sim centered at (0, 0) in X/Z facing +Z.
@@ -297,6 +339,11 @@ export function computeSims4ObjectPlacement(
 ): SolvedSims4Placement {
   const shiftX = -leadClip.rootBindStartPos[0];
   const shiftZ = -leadClip.rootBindStartPos[2];
+
+  if (!objectCategory && partnerClips.length === 1) {
+    const duo = solveActorReferencedDuo(leadClip, partnerClips[0], new THREE.Vector3(shiftX, 0, shiftZ));
+    if (duo) return duo;
+  }
 
   // Tabletop/desk objects targeted by handIks during sitTemplate clips (e.g. computer on desk while Sim sits)
   const catLow = (objectCategory ?? '').toLowerCase();

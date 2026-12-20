@@ -723,6 +723,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     if (solvedPlacement?.unresolvedSeat) {
       return `Placement multi-acteurs non résolu : les données du clip ne précisent pas quelle assise de « ${activeObjectCategory} » revient à chaque acteur.`;
     }
+    switch (solvedPlacement?.actorReferenceIssue) {
+      case 'cycle':
+        return 'Placement multi-acteurs non résolu : les deux clips se référencent mutuellement sans repère de départ.';
+      case 'tilt':
+        return 'Placement multi-acteurs non résolu : le repère entre acteurs contient une inclinaison que le comparateur ne peut pas appliquer.';
+      case 'frameChange':
+        return 'Placement multi-acteurs incomplet : le repère entre acteurs change pendant le clip. Seul le placement initial est appliqué.';
+    }
     if (partnerClip && solvedPlacement && hasSims4DuoSeparation(leadClip, partnerClip, solvedPlacement)) return null;
 
     const leadRef = leadClip.referenceName ?? `ns:${leadClip.referenceNamespace}`;
