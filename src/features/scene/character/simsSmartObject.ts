@@ -38,12 +38,15 @@ export function resolveSmartObjectCommand(params: {
     if (interactionActivity === 'shower' && !hasShower) {
       return { kind: 'wait', reason: 'La cabine de douche doit être visible' };
     }
+    const toiletVisit = interactionActivity === 'toilet'
+      ? slotId === 'use-standing' ? 'urinate' : 'defecate'
+      : undefined;
     const route = furnitureQueue.take(
       actor,
       interactionResource(interactionActivity),
-      () => interactionRoute(interactionActivity, actor, hasShower),
+      () => interactionRoute(interactionActivity, actor, hasShower, false, toiletVisit),
       true,
-      interactionTarget(interactionActivity),
+      { ...interactionTarget(interactionActivity), slotId },
     );
     return route.length ? { kind: 'route', route } : { kind: 'wait', reason: 'Attend une place libre' };
   }

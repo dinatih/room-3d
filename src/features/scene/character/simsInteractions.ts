@@ -20,7 +20,7 @@ import { SIMS_KITCHEN_RESOURCE } from './simsFurnitureQueue';
 import { useSceneStore } from '../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
-import { isBowelDue, nextToiletDuration } from './simsToilet';
+import { isBowelDue, nextToiletDuration, type ToiletVisitKind } from './simsToilet';
 import { pickSimsVariant, SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_CLIPS } from './simsSeatedAnimations';
 
 const LOCATIONS = {
@@ -90,6 +90,7 @@ export type InteractionActivity = keyof typeof LOCATIONS;
 export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush';
 
 export function interactionActivityForSlot(objectId: string, slotId: string): InteractionActivity | undefined {
+  if (objectId === 'toilet' && slotId === 'use-standing') return 'toilet';
   return (Object.keys(LOCATIONS) as InteractionActivity[]).find(activity =>
     activity !== 'prepare' && LOCATIONS[activity][0] === objectId && LOCATIONS[activity][1] === slotId);
 }
@@ -113,9 +114,9 @@ export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...L
   ...new Set(SIMS4_LOUNGE_VARIATIONS.flatMap(([, clips]) => [...clips])), ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
-export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
+export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind): AgentInstruction[] {
   const [object, defaultSlot] = LOCATIONS[activity];
-  const standingToilet = activity === 'toilet' && actor === 'dinatih' && !isBowelDue(actor);
+  const standingToilet = activity === 'toilet' && (toiletVisit === 'urinate' || (toiletVisit === undefined && actor === 'dinatih' && !isBowelDue(actor)));
   const slot = standingToilet ? 'use-standing' : defaultSlot;
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
@@ -141,7 +142,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
     return [{
       ...instruction,
       animation: sofaClip ?? SIMS4_HOUSEHOLD[phase === 'toilet' && standingToilet ? 'toiletStanding' : phase][0],
-      duration: phase === 'toilet' ? nextToiletDuration(actor) : instruction.duration,
+      duration: phase === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : instruction.duration,
       waitForAnimation: phase !== 'toilet',
       repeatCount: 1,
       repeatVariation: false,

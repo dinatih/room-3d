@@ -194,7 +194,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     slots: [
       {
         slotId: 'use',
-        name: 'Faire ses besoins',
+        name: 'Aller à la selle',
         offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
@@ -206,7 +206,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       },
       {
         slotId: 'use-standing',
-        name: 'Uriner debout',
+        name: 'Pisser',
         offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
         rotY: Math.PI,
       },

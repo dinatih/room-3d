@@ -102,14 +102,10 @@ export function isBowelDue(actor: string) {
 }
 
 /** Choose and record the toilet visit type and duration for an actor. */
-export function nextToiletDuration(actor: string, random: () => number = Math.random) {
+export function nextToiletDuration(actor: string, random: () => number = Math.random, kind?: ToiletVisitKind) {
   const state = getToiletState(actor);
-  if (state.bowelDueIn <= 0) {
-    state.activeVisit = 'defecate';
-    return sampleDefecationDuration(random);
-  }
-  state.activeVisit = 'urinate';
-  return TOILET_URINATION_DURATION;
+  state.activeVisit = kind ?? (isBowelDue(actor) ? 'defecate' : 'urinate');
+  return state.activeVisit === 'defecate' ? sampleDefecationDuration(random) : TOILET_URINATION_DURATION;
 }
 
 /** Finalize a completed toilet visit on flush/wash-hands without resetting prematurely on cancel. */

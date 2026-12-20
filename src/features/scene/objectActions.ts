@@ -80,7 +80,10 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'drona-kitchen-electronics': ['drona-kitchen-electronics-slide'],
   'kallax-sw-stack': ['drona-kitchen-diy-slide', 'drona-kitchen-old-it-slide', 'drona-kitchen-main-slide', 'drona-kitchen-electronics-slide'],
   'shower': ['showerDoor', 'sims:::shower'],
-  'toilet': ['wc-lid-toggle', 'wc-seat-toggle', 'wc-flush'],
+  'toilet': [
+    'wc-lid-toggle', 'wc-seat-toggle', 'wc-flush',
+    'smart-object:::toilet:::use-standing', 'smart-object:::toilet:::use', 'smart-object:::toilet:::clean-toilet',
+  ],
   'door-entry': ['entryDoor'],
   'door-living': ['livingDoor'],
   'door-sdb': ['bathroomDoor'],

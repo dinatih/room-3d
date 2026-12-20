@@ -139,7 +139,7 @@ export function BathroomEquipment() {
       </group>
 
       {/* WC President */}
-      <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President', hoverAction: { label: 'WC President', actions: [...getObjectActionIds('toilet'), 'smart-object:::toilet:::use'] } }}>
+      <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President', hoverAction: { label: 'WC President', actions: getObjectActionIds('toilet') } }}>
         <NavigationObstacle id="toilet" footprint={TOILET_FOOTPRINT}>
           <Toilet actionState={as} />
         </NavigationObstacle>
