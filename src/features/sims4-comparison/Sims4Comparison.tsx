@@ -19,7 +19,7 @@ import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
-import { computeSims4ObjectPlacement } from './sims4ObjectPlacement';
+import { computeSims4ObjectPlacement, hasSims4DuoSeparation } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
@@ -705,15 +705,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       };
     });
   }, [clipPlacementState, solvedPlacement, secondaryObjectCategories, simsAnim, partnerSimsAnim, objectMetas]);
-  const solvedDuoPartner = solvedPlacement?.partners[0];
-  const hasSolvedDuoOffset = Boolean(
-    solvedPlacement &&
-    solvedDuoPartner &&
-    (Math.hypot(
-      solvedDuoPartner.position[0] - solvedPlacement.leadPosition[0],
-      solvedDuoPartner.position[2] - solvedPlacement.leadPosition[2]
-    ) > 1 || Math.abs(solvedDuoPartner.yaw - solvedPlacement.leadYaw) > 0.01)
-  );
   const placementWarning = useMemo(() => {
     if (!partnerSimsAnim || importedScene || cuddle.active) return null;
     if (clipPlacementError && clipPlacementError.leadClip === simsAnim && clipPlacementError.partnerClip === partnerSimsAnim) {
@@ -723,20 +714,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       return null;
     }
     if (activeObjectCategory && !objectMetas[activeObjectCategory]) {
-      return null;
+      if (showObjects) return null;
+      return `Placement multi-acteurs incomplet : affichez les objets pour charger les repères de « ${activeObjectCategory} ».`;
     }
-    if (hasSolvedDuoOffset) return null;
 
     const leadClip = clipPlacementState.lead;
     const partnerClip = clipPlacementState.partners[0];
-    const sameRef = Boolean(partnerClip && leadClip.referenceNamespace === partnerClip.referenceNamespace);
-    const bakedRootSeparation = partnerClip
-      ? Math.hypot(
-          partnerClip.rootBindStartPos[0] - leadClip.rootBindStartPos[0],
-          partnerClip.rootBindStartPos[2] - leadClip.rootBindStartPos[2]
-        )
-      : 0;
-    if (sameRef && bakedRootSeparation > 0.01) return null;
+    if (partnerClip && solvedPlacement && hasSims4DuoSeparation(leadClip, partnerClip, solvedPlacement)) return null;
 
     const leadRef = leadClip.referenceName ?? `ns:${leadClip.referenceNamespace}`;
     const partnerRef = partnerClip ? (partnerClip.referenceName ?? `ns:${partnerClip.referenceNamespace}`) : null;
@@ -748,7 +732,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       }
       return `Placement multi-acteurs non résolu : aucun objet 3D indexé et aucun décalage relatif entre ${simsAnim} et ${partnerSimsAnim} dans les métadonnées CLIP.`;
     }
-    return `Placement multi-acteurs non résolu : l'objet « ${activeObjectCategory} » ne fournit pas d'ancres distinctes pour ${leadRef}${partnerRef ? ` et ${partnerRef}` : ''}.`;
+    return `Placement multi-acteurs non résolu : les acteurs se superposent avec les repères de « ${activeObjectCategory} ».`;
   }, [
     partnerSimsAnim,
     importedScene,
@@ -758,7 +742,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     simsAnim,
     activeObjectCategory,
     objectMetas,
-    hasSolvedDuoOffset,
+    solvedPlacement,
+    showObjects,
     catalogClip,
   ]);
   const studioKey = (category: string | null) => useStudioFurniture ? getStudioFurnitureKey(category, simsAnim) : null;
@@ -1940,7 +1925,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             </div>
           )}
           {placementWarning && (
-            <div className="alert alert-warning py-1 px-2 small mb-0">
+            <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
               {placementWarning}
             </div>
           )}

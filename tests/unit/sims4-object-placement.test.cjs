@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
-const { computeSims4ObjectPlacement } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+const { computeSims4ObjectPlacement, hasSims4DuoSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
 const { resolveSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
 
@@ -27,6 +27,41 @@ it('distingue un siège générique des meubles nommés dans le clip', () => {
 function approx(actual, expected, tol = 1e-2, msg = '') {
   assert.ok(Math.abs(actual - expected) <= tol, `${msg}: expected ${expected} ± ${tol}, got ${actual}`);
 }
+
+it('attribue deux assises opposées aux rôles des éclaboussures du jacuzzi', () => {
+  const clip = {
+    clip: 'a2a_hotTub_splash_fail_x',
+    referenceNamespace: 1,
+    referenceName: 'sitTemplate',
+    rootBindStartPos: [0.00011, 0.56235, -0.02518],
+    rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
+    rootIk: { namespace: 'sitTemplate', bone: '_IKtarget_butt_', weight: 1, pos: [0, 0, 0], rot: [0.5, 0.5, 0.5, 0.5] },
+    handIks: [],
+  };
+  const partner = { ...clip, clip: 'a2a_hotTub_splash_fail_y', rootBindStartPos: [0.00106, 0.5622, 0.00251] };
+  const tubMeta = { rigAnchors: {
+    _IKtarget_butt_4: { pos: [-1.045, 0.562, -0.375], rot: [0, Math.SQRT1_2, 0, Math.SQRT1_2] },
+    _IKtarget_butt_9: { pos: [1.04544, 0.562, -0.375], rot: [0, -Math.SQRT1_2, 0, Math.SQRT1_2] },
+  } };
+  for (const [lead, other] of [[clip, partner], [partner, clip]]) {
+    const solved = computeSims4ObjectPlacement(lead, tubMeta, 'hottub', [other]);
+    assert.ok(hasSims4DuoSeparation(lead, other, solved));
+    approx(Math.abs(solved.partners[0].yaw), Math.PI, 0.01, 'les Sims se font face');
+    const actorZ = solved.leadPosition[2] + 100 * lead.rootBindStartPos[2];
+    const partnerZ = solved.partners[0].position[2] - 100 * other.rootBindStartPos[2];
+    approx(Math.abs(partnerZ - actorZ), 209, 1, 'places opposées');
+  }
+});
+
+it('détecte la superposition malgré la rotation et les décalages de racine compensés', () => {
+  const lead = { referenceNamespace: 1, rootBindStartPos: [0, 0.56, 0] };
+  const partner = { referenceNamespace: 1, rootBindStartPos: [0, 0.56, 0.03] };
+  const placement = { leadPosition: [0, 0, 0], leadYaw: 0, partners: [{ position: [0, 0, 3], yaw: Math.PI }] };
+  assert.equal(hasSims4DuoSeparation(lead, partner, placement), false);
+  assert.equal(hasSims4DuoSeparation(lead, partner, {
+    ...placement, partners: [{ position: [0, 0, 0], yaw: 0 }],
+  }), true);
+});
 
 it('aligne le cercueil avec a2o_coffin_sleep_cry_start_x au centre de la grille', () => {
   const coffinMeta = {

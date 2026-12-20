@@ -2,6 +2,16 @@ import * as THREE from 'three';
 import type { QuatTuple, Sims4ClipPlacement, Sims4ObjectMeta, Sims4RigAnchor, Vec3Tuple } from './sims4Types';
 
 const CM_PER_METER = 100;
+const PLACEMENT_TOLERANCE_CM = 1;
+const UP = new THREE.Vector3(0, 1, 0);
+
+// The splash ASM selects adjacent seats, seats around a corner, or seats across the tub.
+// The RIG numbers below pick one of those arrangements using its adult seat anchors.
+const HOT_TUB_SPLASH_SEATS = {
+  splash: [4, 9],
+  splashAdjacent: [4, 5],
+  splashCorner: [4, 11],
+} as const;
 
 export interface SolvedSims4PartnerPlacement {
   position: Vec3Tuple;
@@ -92,12 +102,15 @@ function resolveRigAnchorBone(
 function computeSimInObject(
   clip: Sims4ClipPlacement,
   objectMeta: Sims4ObjectMeta | null,
+  seat?: number,
 ): { simInObj: RigidTransform; usedRootIk: boolean } {
   const rigAnchors = objectMeta?.rigAnchors;
   const rootIk = clip.rootIk;
 
   if (rootIk && rootIk.weight > 0.5) {
-    const anchor = resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone);
+    const anchor = seat === undefined
+      ? resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone)
+      : rigAnchors?.[`${rootIk.bone}${seat}`];
     if (anchor) {
       const targetInObj = mulTransform(
         makeTransform(anchor.pos, anchor.rot),
@@ -184,6 +197,30 @@ function solveObjectFromHandIks(
 function yawFromQuat(q: THREE.Quaternion): number {
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
   return Math.atan2(fwd.x, fwd.z);
+}
+
+function hotTubSplashSeat(clip: string) {
+  const match = /^a2a_hotTub_(splash|splashAdjacent|splashCorner)_(?:fail|succeed)_([xy])$/.exec(clip);
+  if (!match) return undefined;
+  const seats = HOT_TUB_SPLASH_SEATS[match[1] as keyof typeof HOT_TUB_SPLASH_SEATS];
+  return seats[match[2] === 'x' ? 0 : 1];
+}
+
+/** Compare the animated roots, including the root offsets already baked into the clips. */
+export function hasSims4DuoSeparation(
+  lead: Sims4ClipPlacement,
+  partner: Sims4ClipPlacement,
+  placement: SolvedSims4Placement,
+): boolean {
+  const solvedPartner = placement.partners[0];
+  if (!solvedPartner) return false;
+  const leadRoot = new THREE.Vector3(...placement.leadPosition);
+  const partnerRoot = new THREE.Vector3(...solvedPartner.position);
+  if (lead.referenceNamespace === partner.referenceNamespace) {
+    leadRoot.add(new THREE.Vector3(...lead.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, placement.leadYaw));
+    partnerRoot.add(new THREE.Vector3(...partner.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, solvedPartner.yaw));
+  }
+  return Math.hypot(partnerRoot.x - leadRoot.x, partnerRoot.z - leadRoot.z) > PLACEMENT_TOLERANCE_CM;
 }
 
 function solvePartnerOffsetFromActorIks(
@@ -289,7 +326,8 @@ export function computeSims4ObjectPlacement(
     }
   }
 
-  const { simInObj, usedRootIk } = computeSimInObject(leadClip, objectMeta);
+  const splashSeat = objectCategory === 'hottub' ? hotTubSplashSeat : undefined;
+  const { simInObj, usedRootIk } = computeSimInObject(leadClip, objectMeta, splashSeat?.(leadClip.clip));
   const objInSim = invertTransform(simInObj);
 
   let leadY = 0;
@@ -325,7 +363,7 @@ export function computeSims4ObjectPlacement(
   };
 
   const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
-    const { simInObj: pSimInObj } = computeSimInObject(pClip, objectMeta);
+    const { simInObj: pSimInObj } = computeSimInObject(pClip, objectMeta, splashSeat?.(pClip.clip));
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
     if (index === 0 && pWorld.pos.distanceTo(leadPosMeters) < 0.01) {
