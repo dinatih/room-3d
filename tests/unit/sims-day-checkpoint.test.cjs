@@ -13,10 +13,17 @@ it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => 
   const position = { x: 45, y: 0, z: 80, rotY: 1.5 };
   const agent = { hasResolvedSpawn: true, state: position, getStatus: () => 'MOVING',
     currentInstruction: { type: 'MOVE_TO', targetZoneId: 'garden' }, setPosition() {}, setRotation() {} };
+  const ready = [];
+  const unsubscribe = day.subscribe(() => ready.push(day.allReady));
+  const detach = day.attach('simsa');
   resetToiletSchedule('simsa');
   tickToiletSchedule('simsa', 41);
   const before = bowelTimeRemaining('simsa');
   day.record('simsa', { hunger: 0.53 }, agent, { day: 1, done: ['teeth'] });
+  day.record('simsa', { hunger: 0.53 }, agent, { day: 1, done: ['teeth'] });
+  detach();
+  unsubscribe();
+  assert.deepEqual(ready, [true, false]);
   day.save();
   const loaded = create();
   assert.equal(loaded.minutes, 55);
@@ -41,7 +48,12 @@ it('charge le dernier blocage avec la position de départ et le trajet sans év�
     currentInstruction: { type: 'USE_OBJECT', smartObjectId: 'fridge', slotId: 'open-pick', triggerEventKey: 'fridge' } };
   day.record('simsa', { hunger: 0.53 }, agent, { day: 1, done: [] });
   day.save();
+  const blocks = [];
+  day.subscribe(() => blocks.push(day.block));
   day.captureBlock('simsa', agent);
+  day.captureBlock('simsa', agent);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].reason, 'Cuisine · Trajet obstrué');
   const loaded = create();
   assert.equal(loaded.replay(), 403);
   assert.equal(loaded.actor('simsa').position.x, 40);

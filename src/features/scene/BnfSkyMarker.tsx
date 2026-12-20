@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Text } from '@react-three/drei';
@@ -8,7 +8,7 @@ interface BnfSkyMarkerProps {
   skyRadius?: number;
 }
 
-export function BnfSkyMarker({
+export const BnfSkyMarker = memo(function BnfSkyMarker({
   skyRadius = 3600,
 }: BnfSkyMarkerProps) {
   const currentHdri = useSceneStore(state => state.currentHdri);
@@ -133,4 +133,4 @@ export function BnfSkyMarker({
       </group>
     </group>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { daylight, simulatedHour } from './astronomy';
@@ -52,7 +52,7 @@ export function ParisLandmarkLights({ skyRadius = 3600 }: { skyRadius?: number }
   return LANDMARKS.map(landmark => <LandmarkLights key={landmark.name} landmark={landmark} radius={skyRadius * 0.992} />);
 }
 
-function LandmarkLights({ landmark, radius }: { landmark: typeof LANDMARKS[number]; radius: number }) {
+const LandmarkLights = memo(function LandmarkLights({ landmark, radius }: { landmark: typeof LANDMARKS[number]; radius: number }) {
   const active = useSceneStore(state => state.currentHdri === 'default' && state.layers[landmark.layer]);
   const group = useRef<THREE.Group>(null);
   const windows = useRef<THREE.PointsMaterial>(null);
@@ -96,4 +96,4 @@ function LandmarkLights({ landmark, radius }: { landmark: typeof LANDMARKS[numbe
       </points>}
     </group>
   );
-}
+});

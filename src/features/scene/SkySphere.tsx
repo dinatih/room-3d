@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useEffect } from 'react';
+import { memo, useMemo, useRef, useState, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -101,7 +101,7 @@ export function getLoadedIblTexture(id?: string): THREE.Texture | null {
   return iblTextureCache.get(getHdriIblUrl(hdri)) ?? null;
 }
 
-export function SkySphere({ envOnly = false, showSpaceBackdrop = true }: { envOnly?: boolean; showSpaceBackdrop?: boolean } = {}) {
+export const SkySphere = memo(function SkySphere({ envOnly = false, showSpaceBackdrop = true }: { envOnly?: boolean; showSpaceBackdrop?: boolean }) {
   const currentHdri = useSceneStore(state => state.currentHdri);
   const enabled = useSceneStore(state => state.layers.environment ?? true);
   const hdriResolution = useSceneStore(state => state.hdriResolution);
@@ -158,7 +158,7 @@ export function SkySphere({ envOnly = false, showSpaceBackdrop = true }: { envOn
       </group>
     </CategoryLayerGroup>
   );
-}
+});
 
 function CombinedSkyDome({ texture }: { texture: THREE.Texture }) {
   const domeMatRef = useRef<THREE.MeshBasicMaterial>(null);

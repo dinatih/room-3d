@@ -2,14 +2,13 @@ import './utils/zeroEnergyLights';
 import { SimulationClock } from './SimulationClock';
 import { SceneModelContext } from './useGLTFClone';
 import { WeatherSystem } from './WeatherSystem';
-import { SimsHouseholdProps } from './character/SimsHouseholdProps';
 import { simsSeekShelter } from './character/simsComfort';
 /**
  * Studio.tsx — racine R3F : Canvas, lumières, fog, env map, état UI global.
  */
 import { useState, useCallback, useEffect, useLayoutEffect, useRef, Suspense, lazy } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { createStore, useStore } from 'zustand';
+import { createStore } from 'zustand';
 
 import { useProgress } from '@react-three/drei';
 import {
@@ -21,7 +20,6 @@ import { CameraController } from '@features/scene/CameraController';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
 import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
-import type { HugControls } from '../sims4-comparison/sims4Hug';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
 import { ToolbarPanelsRow } from './ToolbarPanelsRow';
@@ -68,27 +66,24 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import { createSimsCommandQueues, simsMissingStock, type SimsActor, type SimsCommandQueues, type SimsCommandRequest } from './character/simsaCommands';
+import { createSimsCommandQueues, simsMissingStock, type SimsActor, type SimsCommandRequest } from './character/simsaCommands';
 import { canEditAppointment, createSimsAgenda, type SimsAppointment, type SimsAppointmentInput } from './character/simsAgenda';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
 import { positionState } from './positionState';
 import type { SimsHome } from './character/simsNamedSaves';
 import { useSimsDaySessions } from './character/useSimsDaySessions';
-import { createSimsMoods, type SimsMoods } from './character/simsMoods';
+import { SimsCharacters, SimsHoverOverlay, SimsHudHost } from './character/SimsStudioHost';
+import { createSimsUi } from './character/simsUiStore';
+import { createSimsMoods } from './character/simsMoods';
 import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
-import { SimsDiningPlacement } from './placements/GardenPlacements';
 import type { Needs } from './character/simsaLife';
-import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from './character/simsFurnitureContacts';
-import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
-import { isPausableSimsHug, sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
-import { createSimsDuoScenes, defaultSimsPartner, type SimsGroupSnapshot } from './character/simsDuoScenes';
+import { SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
+import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
+import { createSimsDuoScenes, defaultSimsPartner } from './character/simsDuoScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
-import { createSimsHousehold, HOUSEHOLD_SIZE, loadSimsHousehold } from './character/simsHousehold';
-import { createSimsRelationships, type SimsRelations } from './character/simsRelationships';
-import { createSimsMealService, type ServicePlate } from './character/simsMealService';
-import type { SimsaStatus } from './character/Simsa';
-import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction } from './character/simsSocial';
-import { playHouseMusic } from './utils/houseMusic';
+import { createSimsHousehold, HOUSEHOLD_SIZE } from './character/simsHousehold';
+import { createSimsRelationships } from './character/simsRelationships';
+import { createSimsMealService } from './character/simsMealService';
 import { ViewControlBar }        from './ViewControlBar';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
@@ -124,9 +119,6 @@ const CEILING_CAMERA_CAPTURE_POS: [number, number, number] = [ROOM_W / 2, WALL_H
 const Inventory = lazy(() => import('@features/inventory/Inventory').then(module => ({ default: module.Inventory })));
 const InventoryObjectsGrid = lazy(() => import('@features/scene/InventoryObjectsGrid').then(module => ({ default: module.InventoryObjectsGrid })));
 const RaytracingPhotoModal = lazy(() => import('./photo/RaytracingPhotoModal').then(module => ({ default: module.RaytracingPhotoModal })));
-const Simsa = lazy(() => import('./character/Simsa').then(module => ({ default: module.Simsa })));
-const SimsStudioActor = lazy(() => import('./character/SimsStudioActor').then(module => ({ default: module.SimsStudioActor })));
-const Sims4StudioHud = lazy(() => import('@features/sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
 const Sims4CatalogModal = lazy(() => import('@features/sims4-comparison/Sims4CatalogModal').then(module => ({ default: module.Sims4CatalogModal })));
 
 
@@ -531,7 +523,7 @@ export function Studio() {
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
   const [showSimsHud, setShowSimsHud] = useState(!isHaView);
-  const [simsaStatus, setSimsaStatus] = useState<SimsaStatus>('loading');
+  const [simsUi] = useState(createSimsUi);
   const [simsActivities] = useState(() => createStore<SimsActivities>(() => ({})));
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
     const previous = simsActivities.getState()[actor];
@@ -545,10 +537,10 @@ export function Studio() {
         { category: 'life', action: 'sims_activity', actors: [actor], reason: activity.reason, object: activity.object });
     }
   }, [simsActivities]);
-  const [simsMoods, setSimsMoods] = useState<SimsMoods>({});
-  const [moods] = useState(() => createSimsMoods(() => simulationClock.minutes, setSimsMoods));
+  const [moods] = useState(() => createSimsMoods(() => simulationClock.minutes, simsUi.setMoods));
   const [simsNeeds] = useState(() => createStore<Partial<Record<StudioSimId, Needs>>>(() => ({})));
   const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
+  const [simsReservations] = useState(() => ({ queue: simsFurnitureQueue, activitiesStore: simsActivities }));
   const [checkpoint] = useState(() => createSimsDayCheckpoint(window.localStorage, () => simulationClock.minutes, {
     read: () => Object.fromEntries(SIMS_REPLAY_DOORS.map(door => [door, Boolean(getSceneActionValue(door))])),
     restore: states => {
@@ -578,40 +570,19 @@ export function Studio() {
     const savedTime = checkpoint.resume();
     if (savedTime !== undefined) restoreSimulationClock(savedTime);
   }, [checkpoint]);
-  const [householdState, setHouseholdState] = useState(() => loadSimsHousehold(window.localStorage));
-  const [simsHousehold] = useState(() => createSimsHousehold(setHouseholdState, window.localStorage));
-  const [simsRelations, setSimsRelations] = useState<SimsRelations>({});
-  const [relationships] = useState(() => createSimsRelationships(setSimsRelations, () => simulationClock.minutes));
-  const [servicePlates, setServicePlates] = useState<ServicePlate[]>([]);
-  const [mealService] = useState(() => createSimsMealService(setServicePlates, () => simsHousehold.snapshot().dishes > 0));
-  const [simsGroup, setSimsGroup] = useState<SimsGroupSnapshot>();
-  const [simsSocial, setSimsSocial] = useState<SimsSocialInteraction>();
-  const danceMusic = useRef<ReturnType<typeof playHouseMusic>>(null);
+  const [simsHousehold] = useState(() => createSimsHousehold(simsUi.setHousehold, window.localStorage));
+  const [relationships] = useState(() => createSimsRelationships(simsUi.setRelations, () => simulationClock.minutes));
+  const [mealService] = useState(() => createSimsMealService(simsUi.setPlates, () => simsHousehold.snapshot().dishes > 0));
   const [simsScenes] = useState(() => createSimsDuoScenes(table =>
-    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, setSimsGroup, mealService, simsSeekShelter,
-    actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), setSimsSocial));
-  const decideSimsSocial = (decision: SimsSocialDecision) => {
-    if (!simsScenes.decide(decision)) return;
-    if (decision.type === 'dance' && decision.action === 'accept') danceMusic.current = playHouseMusic();
-  };
-  useEffect(() => {
-    if (simsSocial?.kind === 'danceTogether' && simsSocial.accepted) {
-      danceMusic.current?.setTempo(SIMS_DANCE_TEMPOS[simsSocial.tempo]);
-    } else {
-      danceMusic.current?.stop();
-      danceMusic.current = null;
-    }
-  }, [simsSocial]);
-  useEffect(() => () => danceMusic.current?.stop(), []);
+    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, simsUi.setGroup, mealService, simsSeekShelter,
+    actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial));
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => simsNeeds.setState(values), [simsNeeds]);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const selectedSim = useSceneStore(state => state.activeSimId);
   const [preferredGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
   const selectedGuest = preferredGuest === selectedSim ? defaultSimsPartner[selectedSim] : preferredGuest;
-  const [agendaChanges, setAgendaChanges] = useState<SimsAppointment[]>();
-  const [agenda] = useState(() => createSimsAgenda(window.localStorage, setAgendaChanges));
-  const [simsCommands, setSimsCommands] = useState<SimsCommandQueues>({});
-  const [simsCommandQueue] = useState(() => createSimsCommandQueues(setSimsCommands, simsFurnitureQueue.cancel, request => {
+  const [agenda] = useState(() => createSimsAgenda(window.localStorage, simsUi.setAgendaChanges));
+  const [simsCommandQueue] = useState(() => createSimsCommandQueues(simsUi.setCommands, simsFurnitureQueue.cancel, request => {
     if (request.eventId !== undefined) agenda.start(request.eventId);
   }));
   const scheduleReason = useCallback((event: SimsAppointment, request?: SimsCommandRequest) => {
@@ -665,15 +636,12 @@ export function Studio() {
     for (const event of agenda.events) if (event.status === 'missed') clearAppointmentCommand(event);
     return limit;
   };
-  const [furnitureContacts, setFurnitureContacts] = useState<FurnitureContacts>(initialFurnitureContacts);
-  useEffect(() => saveFurnitureContacts(furnitureContacts.calibrations), [furnitureContacts.calibrations]);
-  const [hugControls, setHugControls] = useState<HugControls>({ showContacts: false, paused: false, ik: true });
   const sessions = useSimsDaySessions({
     checkpoint, household: simsHousehold, agenda, moods, relationships, commands: simsCommandQueue, mealService,
     activities: simsActivities.getState, readHome: readSimsHome, restoreHome: restoreSimsHome,
   }, () => {
-    setFurnitureContacts(current => ({ ...current, paused: false }));
-    setHugControls(current => ({ ...current, paused: false }));
+    simsUi.resumeFurniture();
+    simsUi.resumeHug();
   });
   const currentSimsJob = sessions.currentJob;
   useEffect(() => {
@@ -686,16 +654,9 @@ export function Studio() {
   const applySimsCheckpoint = (minutes: number | undefined) => {
     if (minutes === undefined) return;
     restoreSimulationClock(minutes);
-    setFurnitureContacts(current => ({ ...current, paused: false }));
+    simsUi.resumeFurniture();
     setReplayEpoch(epoch => epoch + 1);
   };
-  const anySimHugging = useStore(simsActivities, activities => Object.values(activities).some(isPausableSimsHug));
-  useEffect(() => {
-    if (!anySimHugging && hugControls.paused) setHugControls(controls => ({ ...controls, paused: false }));
-  }, [anySimHugging, hugControls.paused]);
-  const updateSimsaStatus = useCallback((status: SimsaStatus) => {
-    setSimsaStatus(status);
-  }, []);
   const [showSims4Catalog, setShowSims4Catalog] = useState(false);
   useEffect(() => {
     cameraState.isInventoryOpen = showInventory;
@@ -1118,18 +1079,10 @@ export function Studio() {
           {/* LAYER_WALKER (18) — Personnages 3D */}
           {sessions.mounted && layers.character && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-              <Suspense fallback={null}>
-                <SimsHouseholdProps stock={simsHousehold.inventory()} dirtyOnTables={servicePlates.filter(plate => plate.dirty).length} />
-                <SimsDiningPlacement plates={servicePlates} trayTables={simsGroup?.trayTables} />
-                <Simsa key={replayEpoch}
-                  onStatus={updateSimsaStatus} onActivity={updateSimActivity} hugControls={hugControls} furnitureContacts={furnitureContacts}
-                  commands={simsCommandQueue} scheduledWait={scheduledWait} onNeeds={updatePairNeeds} duoScenes={simsScenes}
-                  furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
-              </Suspense>
-              {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
-                <SimsStudioActor actor={actor} furnitureContacts={furnitureContacts} commands={simsCommandQueue} scheduledWait={scheduledWait}
-                  onNeeds={updateActorNeeds} onActivity={updateSimActivity} duoScenes={simsScenes} furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
-              </Suspense>)}
+              <SimsCharacters simsUi={simsUi} replayEpoch={replayEpoch}
+                onActivity={updateSimActivity} onPairNeeds={updatePairNeeds} onActorNeeds={updateActorNeeds}
+                commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes}
+                furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
             </CategoryLayerGroup>
           )}
           {layers.skeleton && <GlobalSkeletonHelpers show={layers.skeleton} />}
@@ -1257,13 +1210,8 @@ export function Studio() {
           onToggleHideUI={toggleHideUI}
           directionalControls={<Controller visible={!hideUI && !planeMode && !showInventory} />}
         />
-        {!isHaView && <HoverOverlay simsReservations={{ queue: simsFurnitureQueue, activitiesStore: simsActivities }}
-          simsActions={{
-            label: SIMS_LABELS[selectedSim],
-            disabled: simsaStatus === 'loading' || checkpoint.reviewing || sessions.busy,
-            reason: input => simsMissingStock(input, householdState, HOUSEHOLD_SIZE),
-            run: input => simsCommandQueue.enqueue(selectedSim, input.command === 'table' ? { ...input, partner: selectedGuest } : input),
-          }} />}
+        {!isHaView && <SimsHoverOverlay simsUi={simsUi} reservations={simsReservations} selectedSim={selectedSim} guest={selectedGuest}
+          blocked={checkpoint.reviewing || sessions.busy} commandQueue={simsCommandQueue} />}
         {layers.wallEdges && <EdgeHoverOverlay />}
       </div>
       {showInventory && (
@@ -1428,22 +1376,14 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      {showSimsHud && !hideUI && !showInventory && (
-        <Suspense fallback={null}>
-          <Sims4StudioHud status={simsaStatus} activitiesStore={simsActivities}
-            hugControls={hugControls} onHugControls={setHugControls}
-            furnitureContacts={furnitureContacts} onFurnitureContacts={setFurnitureContacts}
-            needsStore={simsNeeds} moods={simsMoods} commands={simsCommands} household={householdState} inventory={simsHousehold.inventory()} relations={simsRelations}
-            selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
-            commandQueue={simsCommandQueue}
-            appointments={agendaChanges ?? agenda.events} onSaveAppointment={saveAppointment} onCancelAppointment={cancelAppointment}
-            group={simsGroup} onGroupJoin={simsScenes.requestJoin} onGroupLeave={simsScenes.requestLeave}
-            checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
-            onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
-            interaction={simsSocial} onSocialDecision={decideSimsSocial}
-            onClose={() => setShowSimsHud(false)} />
-        </Suspense>
-      )}
+      <SimsHudHost visible={showSimsHud && !hideUI && !showInventory} simsUi={simsUi}
+        simsHousehold={simsHousehold} agenda={agenda} scenes={simsScenes} activitiesStore={simsActivities}
+        needsStore={simsNeeds} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
+        commandQueue={simsCommandQueue}
+        onSaveAppointment={saveAppointment} onCancelAppointment={cancelAppointment}
+        checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
+        onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
+        onClose={() => setShowSimsHud(false)} />
       {showSims4Catalog && !hideUI && (
         <Suspense fallback={null}>
           <Sims4CatalogModal

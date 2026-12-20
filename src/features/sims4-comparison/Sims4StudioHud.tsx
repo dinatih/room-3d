@@ -1,26 +1,26 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useStore, type StoreApi } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import type { SimsUiStore } from '../scene/character/simsUiStore';
 import { Sims4SocialControls } from './Sims4SocialControls';
-import type { SimsSocialDecision, SimsSocialInteraction } from '../scene/character/simsSocial';
-import type { SimsaStatus } from '../scene/character/Simsa';
+import type { SimsSocialDecision } from '../scene/character/simsSocial';
 import { cameraState } from '../scene/cameraState';
 import { toggleNavigationDebug, useSceneStore } from '../scene/store/useSceneStore';
 import { CollisionDebugLegend } from '../scene/ai/CollisionDebugHelper';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/character/simsActivity';
-import type { HugControls } from './sims4Hug';
-import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsCommandQueues, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
+import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/character/simsaCommands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
-import type { SimsAppointment, SimsAppointmentInput } from '../scene/character/simsAgenda';
-import { activeSimsMood, type SimsMoods } from '../scene/character/simsMoods';
+import type { createSimsAgenda, SimsAppointmentInput } from '../scene/character/simsAgenda';
+import { activeSimsMood } from '../scene/character/simsMoods';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
-import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact, type FurnitureContacts } from '../scene/character/simsFurnitureContacts';
-import { otherSims, type SimsGroupSnapshot } from '../scene/character/simsDuoScenes';
-import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHouseholdState } from '../scene/character/simsHousehold';
-import { relationship, SIMS_MEMORY_LABELS, type SimsRelations } from '../scene/character/simsRelationships';
+import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/character/simsFurnitureContacts';
+import { otherSims, type createSimsDuoScenes } from '../scene/character/simsDuoScenes';
+import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/character/simsHousehold';
+import { relationship, SIMS_MEMORY_LABELS } from '../scene/character/simsRelationships';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/character/simsStudioAsm';
 import { SimsSavedDays } from './SimsSavedDays';
 import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
@@ -67,37 +67,42 @@ function SimsNeedsGrid({ needsStore, visibleSims }: {
   );
 }
 
-export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, onHugControls, commands, household, inventory, relations, commandQueue, selectedSim: initiator, guest, onGuest, appointments, onSaveAppointment, onCancelAppointment, needsStore, moods, furnitureContacts, onFurnitureContacts, checkpoint, sessions, onReplay, onResumeDay, group, onGroupJoin, onGroupLeave, interaction, onSocialDecision }: {
-  status: SimsaStatus;
+export function Sims4StudioHud({
+  simsUi, activitiesStore, needsStore, simsHousehold, agenda, scenes, commandQueue,
+  selectedSim: initiator, guest, onGuest, onSaveAppointment, onCancelAppointment,
+  checkpoint, sessions, onReplay, onResumeDay, onClose, onSocialDecision,
+}: {
+  simsUi: SimsUiStore;
   activitiesStore: StoreApi<SimsActivities>;
-  interaction?: SimsSocialInteraction;
-  onSocialDecision: (decision: SimsSocialDecision) => void;
-  onClose: () => void;
-  commands: SimsCommandQueues;
-  household: SimsHouseholdState;
-  inventory: SimsHouseholdState;
-  relations: SimsRelations;
-  furnitureContacts: FurnitureContacts;
-  onFurnitureContacts: (controls: FurnitureContacts) => void;
-  moods: SimsMoods;
   needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
+  simsHousehold: SimsHousehold;
+  agenda: ReturnType<typeof createSimsAgenda>;
+  scenes: ReturnType<typeof createSimsDuoScenes>;
   commandQueue: SimsCommandQueue;
   selectedSim: StudioSimId;
   guest: StudioSimId;
   onGuest: (id: StudioSimId) => void;
-  appointments: SimsAppointment[];
   onSaveAppointment: (input: SimsAppointmentInput, id?: number) => string | undefined;
   onCancelAppointment: (id: number) => void;
   checkpoint: SimsDayCheckpoint;
   sessions: SimsDaySessions;
   onReplay: () => void;
   onResumeDay: () => void;
-  group?: SimsGroupSnapshot;
-  onGroupJoin: (actor: StudioSimId) => boolean;
-  onGroupLeave: (actor: StudioSimId) => void;
-  hugControls: HugControls;
-  onHugControls: (controls: HugControls) => void;
+  onClose: () => void;
+  onSocialDecision: (decision: SimsSocialDecision) => void;
 }) {
+  const {
+    status, moods, household, relations, commands, agendaChanges, group, social: interaction, hugControls, furnitureContacts,
+  } = useStore(simsUi, useShallow(state => ({
+    status: state.status, moods: state.moods, household: state.household, relations: state.relations,
+    commands: state.commands, agendaChanges: state.agendaChanges, group: state.group, social: state.social,
+    hugControls: state.hugControls, furnitureContacts: state.furnitureContacts,
+  })));
+  const inventory = simsHousehold.inventory();
+  const appointments = agendaChanges ?? agenda.events;
+  const { setHugControls, setFurnitureContacts } = simsUi;
+  const allReady = useSyncExternalStore(checkpoint.subscribe, () => checkpoint.allReady);
+  const blockedRoute = useSyncExternalStore(checkpoint.subscribe, () => checkpoint.block);
   const currentActivity = useStore(activitiesStore, s => s[initiator] ?? SIM_LOADING);
   const hugging = useStore(activitiesStore, s => Object.values(s).some(isPausableSimsHug));
   const debugActors = useSceneStore(state => state.layers.debugNpcCollisions);
@@ -147,14 +152,14 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
       <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
       {hugging && <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
-        onClick={() => onHugControls({ ...hugControls, paused: !hugControls.paused })}>
+        onClick={() => setHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
       <details className="border-top border-secondary pt-2">
         <summary className="text-light user-select-none">Contacts des meubles</summary>
         <div className="d-grid gap-2 mt-2">
           <select aria-label="Contact à régler" className="form-select form-select-sm" value={furnitureContacts.target}
-            onChange={event => onFurnitureContacts({ ...furnitureContacts, target: event.target.value as FurnitureContact })}>
+            onChange={event => setFurnitureContacts({ ...furnitureContacts, target: event.target.value as FurnitureContact })}>
             {(Object.entries(FURNITURE_CONTACTS) as [FurnitureContact, string][]).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
           <label className="d-grid gap-1">
@@ -184,21 +189,21 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
                   if (!Number.isFinite(value)) return;
                   const offset = [...contactOffset] as [number, number, number];
                   offset[index] = value;
-                  onFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, offset, contactModel));
+                  setFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, offset, contactModel));
                 }} />
             </label>)}
           </div>
           <div className="d-flex flex-wrap gap-1">
             <button type="button" className="btn btn-sm btn-outline-info" aria-pressed={furnitureContacts.show}
-              onClick={() => onFurnitureContacts({ ...furnitureContacts, show: !furnitureContacts.show })}>Repères des meubles</button>
+              onClick={() => setFurnitureContacts({ ...furnitureContacts, show: !furnitureContacts.show })}>Repères des meubles</button>
             <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.ik}
-              onClick={() => onFurnitureContacts({ ...furnitureContacts, ik: !furnitureContacts.ik })}>IK des membres</button>
+              onClick={() => setFurnitureContacts({ ...furnitureContacts, ik: !furnitureContacts.ik })}>IK des membres</button>
             <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.paused} disabled={commandsDisabled}
-              onClick={() => onFurnitureContacts({ ...furnitureContacts, paused: !furnitureContacts.paused })}>
+              onClick={() => setFurnitureContacts({ ...furnitureContacts, paused: !furnitureContacts.paused })}>
               {furnitureContacts.paused ? 'Reprendre' : 'Figer la pose'}
             </button>
             <button type="button" className="btn btn-sm btn-outline-light" onClick={() =>
-              onFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, undefined, contactModel))}>Réinitialiser le calage</button>
+              setFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, undefined, contactModel))}>Réinitialiser le calage</button>
           </div>
           {furnitureContacts.show && <small><span className="text-info">Contact du Sim</span> · <span className="text-warning">Cible</span></small>}
         </div>
@@ -216,7 +221,7 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
                 {!present && !coming && group.seated.length + group.arriving.length === 2 && <>
                   <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
                     aria-label={`Rejoindre le câlin pour ${simLabel(id)}`}
-                    onClick={() => setHugJoinError(onGroupJoin(id) ? undefined : id)}>Rejoindre</button>
+                    onClick={() => setHugJoinError(scenes.requestJoin(id) ? undefined : id)}>Rejoindre</button>
                   {hugJoinError === id && <small role="status">Ce Sim est occupé. Réessayez quand il est disponible.</small>}
                 </>}
               </div>;
@@ -234,7 +239,7 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
                 <span>{simLabel(id)}{attending ? ' · Présent' : away ? ' · Aux toilettes' : arriving ? ' · Rejoint le groupe' : departing ? ' · S’en va' : ''}</span>
                 <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled || departing}
                   aria-label={`${member ? 'Quitter le groupe' : 'Rejoindre le groupe'} pour ${simLabel(id)}`}
-                  onClick={() => member ? onGroupLeave(id) : onGroupJoin(id)}>{member ? 'Quitter' : 'Rejoindre'}</button>
+                  onClick={() => member ? scenes.requestLeave(id) : scenes.requestJoin(id)}>{member ? 'Quitter' : 'Rejoindre'}</button>
               </div>;
             })}
           </div>}
@@ -374,19 +379,19 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
             Contours de navigation (J)
           </button>
           {(debugActors || debugFurniture) && <CollisionDebugLegend furniture={debugFurniture} actors={debugActors} npcCollisions={npcCollisions} />}
-          <SimsSavedDays sessions={sessions} disabled={!checkpoint.allReady || checkpoint.reviewing} />
+          <SimsSavedDays sessions={sessions} disabled={!allReady || checkpoint.reviewing} />
           <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing || sessions.busy}
             onClick={() => { checkpoint.save(); setSavedDay(true); }}>
             Sauvegarder la journée
           </button>
           {savedDay && <small role="status">Journée sauvegardée</small>}
-          <button type="button" className="btn btn-sm btn-outline-light" disabled={!checkpoint.block || status === 'loading' || sessions.busy} onClick={onReplay}>
+          <button type="button" className="btn btn-sm btn-outline-light" disabled={!blockedRoute || status === 'loading' || sessions.busy} onClick={onReplay}>
             Rejouer le dernier trajet bloqué
           </button>
           {checkpoint.reviewing && <button type="button" className="btn btn-sm btn-outline-light" onClick={onResumeDay}>
             Reprendre la journée sauvegardée
           </button>}
-          {checkpoint.block && <small>{simLabel(checkpoint.block.actor)} · {checkpoint.block.reason}</small>}
+          {blockedRoute && <small>{simLabel(blockedRoute.actor)} · {blockedRoute.reason}</small>}
         </div>
       </details>
       <details className="border-top border-secondary pt-2">
@@ -425,10 +430,10 @@ export function Sims4StudioHud({ status, activitiesStore, onClose, hugControls, 
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
           <button type="button" className={`btn btn-sm ${hugControls.showContacts ? 'btn-info' : 'btn-outline-info'}`}
             aria-pressed={hugControls.showContacts}
-            onClick={() => onHugControls({ ...hugControls, showContacts: !hugControls.showContacts })}>Contacts du câlin</button>
+            onClick={() => setHugControls({ ...hugControls, showContacts: !hugControls.showContacts })}>Contacts du câlin</button>
           {hugControls.showContacts && <>
             <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={hugControls.ik}
-              onClick={() => onHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
+              onClick={() => setHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
             <div className="w-100"><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></div>
           </>}
           <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">

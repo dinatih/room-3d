@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { Vector2 } from 'three';
 
 type Vessel = { shape: 'bottle' | 'stemmed' | 'glass' | 'straw' | 'cup'; radius: number; height: number; gripHeight: number; color: string };
 
-export function SimsDrinkVessel({ prop }: { prop: Vessel }) {
+export const SimsDrinkVessel = memo(function SimsDrinkVessel({ prop }: { prop: Vessel }) {
   const { shape, height, radius, gripHeight, color } = prop;
   const profile = useMemo(() => {
     const points = shape === 'bottle'
@@ -29,4 +29,4 @@ export function SimsDrinkVessel({ prop }: { prop: Vessel }) {
       </mesh>}
     </group>
   </group>;
-}
+});

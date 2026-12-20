@@ -8,7 +8,7 @@ it('réserve les monuments au panorama Paris de nuit et respecte leurs calques',
     let light = 1, frame, refs = [];
     const { ParisLandmarkLights } = load('src/features/scene/ParisLandmarkLights.tsx', {
       three: THREE, 'react/jsx-runtime': require('react/jsx-runtime'),
-      react: { useMemo: fn => fn(), useRef: value => { const ref = { current: value }; refs.push(ref); return ref; } },
+      react: { memo: require('react').memo, useMemo: fn => fn(), useRef: value => { const ref = { current: value }; refs.push(ref); return ref; } },
       '@react-three/fiber': { useFrame: fn => { frame = fn; } },
       './astronomy': { simulatedHour: () => 12, daylight: () => light },
       './store/useSceneStore': { useSceneStore: select => select({ currentHdri, layers: { montparnasseLights: enabled, bnfLights: enabled, arcLights: enabled, bridgeLights: enabled, bankLights: enabled, boisLights: enabled } }) },
@@ -17,7 +17,7 @@ it('réserve les monuments au panorama Paris de nuit et respecte leurs calques',
     assert.equal(monuments.length, 6);
     for (const monument of monuments) {
       refs = [];
-      const tree = monument.type(monument.props);
+      const tree = monument.type.type(monument.props);
       refs[0].current = new THREE.Group();
       refs[1].current = new THREE.PointsMaterial();
       refs[2].current = new THREE.PointsMaterial();
