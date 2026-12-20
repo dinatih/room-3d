@@ -37,8 +37,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 72,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/chappell_roan.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "cara_delevingne",
@@ -77,8 +80,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 31,
       "thumbnail": "/celebrities/thumbs/angelina_jolie.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/angelina_jolie.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "halsey",
@@ -97,8 +103,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 46,
       "thumbnail": "/celebrities/thumbs/halsey.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/halsey.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "lady_gaga",
@@ -117,8 +126,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 36,
       "thumbnail": "/celebrities/thumbs/lady_gaga.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/lady_gaga.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 2,
+      "ccMissing": 1
     },
     {
       "id": "megan_fox",
@@ -137,8 +149,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 42,
       "thumbnail": "/celebrities/thumbs/megan_fox.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/megan_fox.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 2,
+      "ccMissing": 1
     },
     {
       "id": "billie_eilish",
@@ -157,8 +172,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 32,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/billie_eilish.glb",
+      "error": null,
+      "ccMatched": 0,
+      "baseMatched": 1,
+      "ccMissing": 3
     },
     {
       "id": "kristen_stewart",
@@ -177,8 +195,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 31,
       "thumbnail": "/celebrities/thumbs/kristen_stewart.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/kristen_stewart.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "bella_thorne",
@@ -197,8 +218,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 68,
       "thumbnail": "/celebrities/thumbs/bella_thorne.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/bella_thorne.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "audrey_tautou",
@@ -237,8 +261,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 50,
       "thumbnail": "/celebrities/thumbs/eva_green.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/eva_green.glb",
+      "error": null,
+      "ccMatched": 4,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "emilia_clarke",
@@ -297,8 +324,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 30,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/bella_hadid.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "blake_lively",
@@ -317,8 +347,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 40,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/blake_lively.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "britney_spears",
@@ -337,8 +370,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 42,
       "thumbnail": "/celebrities/thumbs/britney_spears.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/britney_spears.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "dua_lipa",
@@ -357,8 +393,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 38,
       "thumbnail": "/celebrities/thumbs/dua_lipa.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/dua_lipa.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "elizabeth_olsen",
@@ -377,8 +416,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 41,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/elizabeth_olsen.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 2,
+      "ccMissing": 1
     },
     {
       "id": "emma_watson",
@@ -397,8 +439,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 44,
       "thumbnail": "/celebrities/thumbs/emma_watson.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/emma_watson.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 3,
+      "ccMissing": 0
     },
     {
       "id": "gal_gadot",
@@ -417,8 +462,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 44,
       "thumbnail": "/celebrities/thumbs/gal_gadot.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/gal_gadot.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 2,
+      "ccMissing": 1
     },
     {
       "id": "jennie",
@@ -437,8 +485,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 41,
       "thumbnail": "/celebrities/thumbs/jennie.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/jennie.glb",
+      "error": null,
+      "ccMatched": 4,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "kylie_jenner",
@@ -457,8 +508,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 48,
       "thumbnail": "/celebrities/thumbs/kylie_jenner.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/kylie_jenner.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "lily_rose_depp",
@@ -477,8 +531,11 @@
       "nestedArchiveCount": 1,
       "filesTotal": 35,
       "thumbnail": "/celebrities/thumbs/lily_rose_depp.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/lily_rose_depp.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 2,
+      "ccMissing": 1
     },
     {
       "id": "margaret_qualley",
@@ -497,8 +554,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 46,
       "thumbnail": "/celebrities/thumbs/margaret_qualley.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/margaret_qualley.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 2,
+      "ccMissing": 1
     },
     {
       "id": "margot_robbie",
@@ -517,8 +577,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 42,
       "thumbnail": "/celebrities/thumbs/margot_robbie.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/margot_robbie.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 3,
+      "ccMissing": 1
     },
     {
       "id": "selena_gomez",
@@ -537,8 +600,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 48,
       "thumbnail": "/celebrities/thumbs/selena_gomez.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/selena_gomez.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "ariana_grande",
@@ -557,8 +623,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 30,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/ariana_grande.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 1,
+      "ccMissing": 2
     },
     {
       "id": "beyonce",
@@ -577,8 +646,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 31,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/beyonce.glb",
+      "error": null,
+      "ccMatched": 0,
+      "baseMatched": 1,
+      "ccMissing": 3
     },
     {
       "id": "kendall_jenner",
@@ -597,8 +669,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 24,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/kendall_jenner.glb",
+      "error": null,
+      "ccMatched": 0,
+      "baseMatched": 1,
+      "ccMissing": 4
     },
     {
       "id": "laufey",
@@ -637,8 +712,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 23,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/madison_beer.glb",
+      "error": null,
+      "ccMatched": 0,
+      "baseMatched": 1,
+      "ccMissing": 3
     },
     {
       "id": "nicki_minaj",
@@ -657,8 +735,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 37,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/nicki_minaj.glb",
+      "error": null,
+      "ccMatched": 1,
+      "baseMatched": 1,
+      "ccMissing": 2
     },
     {
       "id": "olivia_culpo",
@@ -757,8 +838,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 5,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/sydney_sweeney.glb",
+      "error": null,
+      "ccMatched": 0,
+      "baseMatched": 1,
+      "ccMissing": 3
     },
     {
       "id": "anne_hathaway",
@@ -777,8 +861,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 65,
       "thumbnail": "/celebrities/thumbs/anne_hathaway.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/anne_hathaway.glb",
+      "error": null,
+      "ccMatched": 4,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "camila_cabello",
@@ -797,8 +884,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 21,
       "thumbnail": "/celebrities/thumbs/camila_cabello.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/camila_cabello.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "cardi_b",
@@ -817,8 +907,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 33,
       "thumbnail": "/celebrities/thumbs/cardi_b.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/cardi_b.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "jennifer_lawrence",
@@ -837,8 +930,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 14,
       "thumbnail": "/celebrities/thumbs/jennifer_lawrence.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/jennifer_lawrence.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "jennifer_lopez",
@@ -857,8 +953,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 57,
       "thumbnail": "/celebrities/thumbs/jennifer_lopez.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/jennifer_lopez.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "lisa_manoban",
@@ -877,8 +976,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 38,
       "thumbnail": "/celebrities/thumbs/lisa_manoban.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/lisa_manoban.glb",
+      "error": null,
+      "ccMatched": 4,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "natalie_portman",
@@ -897,8 +999,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 27,
       "thumbnail": "/celebrities/thumbs/natalie_portman.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/natalie_portman.glb",
+      "error": null,
+      "ccMatched": 3,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "sabrina_carpenter",
@@ -917,8 +1022,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 31,
       "thumbnail": "/celebrities/thumbs/sabrina_carpenter.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/sabrina_carpenter.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "salma_hayek",
@@ -937,8 +1045,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 40,
       "thumbnail": "/celebrities/thumbs/salma_hayek.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/salma_hayek.glb",
+      "error": null,
+      "ccMatched": 4,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "scarlett_johansson",
@@ -957,8 +1068,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 34,
       "thumbnail": "/celebrities/thumbs/scarlett_johansson.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/scarlett_johansson.glb",
+      "error": null,
+      "ccMatched": 2,
+      "baseMatched": 2,
+      "ccMissing": 0
     },
     {
       "id": "sophie_turner",
@@ -977,8 +1091,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 35,
       "thumbnail": "/celebrities/thumbs/sophie_turner.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/sophie_turner.glb",
+      "error": null,
+      "ccMatched": 4,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "taylor_swift",
@@ -997,8 +1114,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 50,
       "thumbnail": "/celebrities/thumbs/taylor_swift.jpg",
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/taylor_swift.glb",
+      "error": null,
+      "ccMatched": 4,
+      "baseMatched": 1,
+      "ccMissing": 0
     },
     {
       "id": "zendaya",
@@ -1017,8 +1137,11 @@
       "nestedArchiveCount": 0,
       "filesTotal": 6,
       "thumbnail": null,
-      "glbUrl": null,
-      "error": null
+      "glbUrl": "/celebrities/models/zendaya.glb",
+      "error": null,
+      "ccMatched": 0,
+      "baseMatched": 3,
+      "ccMissing": 2
     }
   ]
 }

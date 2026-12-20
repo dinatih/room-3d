@@ -57,7 +57,8 @@ export function Sims4Celebrities() {
       .then((data: { items: CelebrityItem[] }) => {
         if (!active) return;
         setItems(data.items);
-        if (data.items.length > 0) setSelectedId(data.items[0].id);
+        const first3d = data.items.find((it) => it.glbUrl && (it.ccMatched ?? 0) > 0) ?? data.items.find((it) => it.glbUrl) ?? data.items[0];
+        if (first3d) setSelectedId(first3d.id);
         setLoading(false);
       })
       .catch((err) => {
@@ -292,6 +293,12 @@ export function Sims4Celebrities() {
                       <span className="badge text-bg-light border">{selected.sizeMB} Mo</span>
                       <span className="badge text-bg-light border">{selected.trayCount} tray</span>
                       <span className="badge text-bg-light border">{selected.packageCount} CC .package</span>
+                      {selected.glbUrl && (
+                        <span className="badge text-bg-primary">
+                          3D · {selected.ccMatched ?? 0} CC / {selected.baseMatched ?? 0} jeu
+                          {(selected.ccMissing ?? 0) > 0 ? ` / ${selected.ccMissing} manq.` : ''}
+                        </span>
+                      )}
                       {selected.nestedArchiveCount > 0 && (
                         <span className="badge text-bg-secondary">{selected.nestedArchiveCount} archive imbriquée</span>
                       )}

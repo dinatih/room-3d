@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { DoubleSide, SRGBColorSpace, TextureLoader, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -23,26 +23,33 @@ export interface CelebrityItem {
   filesTotal: number;
   thumbnail: string | null;
   glbUrl: string | null;
+  ccMatched?: number;
+  baseMatched?: number;
+  ccMissing?: number;
+  glbError?: string;
   error: string | null;
 }
 
 function GlbModel({ url }: { url: string }) {
   const [scene, setScene] = useState<Object3D | null>(null);
+  const { invalidate } = useThree();
 
   useEffect(() => {
     let active = true;
+    setScene(null);
     const loader = new GLTFLoader();
     loader.load(
       url,
       (gltf) => {
         if (!active) return;
         setScene(gltf.scene);
+        invalidate();
       },
       undefined,
       (err) => console.error(`Échec du chargement GLB "${url}" :`, err),
     );
     return () => { active = false; };
-  }, [url]);
+  }, [url, invalidate]);
 
   if (!scene) return null;
   return <primitive object={scene} />;
@@ -101,7 +108,7 @@ export function CelebrityStage({
       <Canvas
         frameloop="demand"
         dpr={[1, 1.5]}
-        camera={{ position: [0, 1.05, 3.1], fov: 36, near: 0.05, far: 100 }}
+        camera={{ position: [0, 1.15, 2.7], fov: 38, near: 0.05, far: 100 }}
         gl={STUDIO_PREVIEW_GL}
       >
         <StudioPreviewEnvironment hdriId={hdriId} />
