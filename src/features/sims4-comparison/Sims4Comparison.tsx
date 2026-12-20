@@ -864,6 +864,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
               anchorY={worldPosition?.[1]} meta={objectMetas[category]} wireframe={wireframe} />
           ) : undefined}
+          animateReplacement={furnitureKey === 'sit'}
           onStatus={referenceCard && main ? setObjectStatus : undefined}
           onLoaded={referenceCard ? (group) => {
             const meta = group.userData as Sims4ObjectMeta;

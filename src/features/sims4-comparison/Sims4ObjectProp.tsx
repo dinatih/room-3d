@@ -278,6 +278,7 @@ export interface Sims4ObjectPropProps {
   onStatus?: (status: { loading: boolean; error: string | null }) => void;
   onLoaded?: (group: THREE.Group) => void;
   replacement?: ReactNode;
+  animateReplacement?: boolean;
 }
 
 export function Sims4ObjectProp({
@@ -294,10 +295,13 @@ export function Sims4ObjectProp({
   onStatus,
   onLoaded,
   replacement,
+  animateReplacement = false,
 }: Sims4ObjectPropProps) {
   const { invalidate } = useThree();
   const [group, setGroup] = useState<THREE.Group | null>(null);
   const wrapperRef = useRef<THREE.Group | null>(null);
+  const replacementRef = useRef<THREE.Group | null>(null);
+  const replacementMotion = useRef<{ bone: THREE.Object3D; inverseRest: THREE.Matrix4; delta: THREE.Matrix4 } | null>(null);
   const bonesRef = useRef<ResolvedRigBones | null>(null);
   const restBonesRef = useRef<Array<{ bone: THREE.Bone; pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 }>>([]);
   const objMixerRef = useRef<THREE.AnimationMixer | null>(null);
@@ -321,7 +325,9 @@ export function Sims4ObjectProp({
 
   const attachMode: PropAttachMode = (objectKey && PROP_MODES[objectKey.toLowerCase()]) || 'world';
   const loadReference = !replacement || (attachMode === 'world' && Boolean(onLoaded));
-  const animatedReference = replacement ? null : objectClip;
+  const transfersMotion = Boolean(replacement && animateReplacement);
+  const animatedReference = !replacement || transfersMotion ? objectClip : null;
+  const referenceAnimationTarget = replacement ? null : group;
 
   useEffect(() => {
     bonesRef.current = null;
@@ -425,35 +431,38 @@ export function Sims4ObjectProp({
   }, [objectKey, loadReference, invalidate]);
 
   useEffect(() => {
-    objActionRef.current = null;
-    if (objMixerRef.current) {
-      objMixerRef.current.stopAllAction();
-      if (group) objMixerRef.current.uncacheRoot(group);
-      objMixerRef.current = null;
+    if (!objectKey || !animatedReference || (!referenceAnimationTarget && !transfersMotion)) return;
+    const replacementGroup = replacementRef.current;
+    const restBones = referenceAnimationTarget ? restBonesRef.current : [];
+    function restoreRestPose() {
+      for (const entry of restBones) {
+        entry.bone.position.copy(entry.pos);
+        entry.bone.quaternion.copy(entry.quat);
+        entry.bone.scale.copy(entry.scale);
+      }
+      if (replacementGroup) {
+        replacementGroup.position.set(0, 0, 0);
+        replacementGroup.quaternion.identity();
+      }
     }
-    for (const entry of restBonesRef.current) {
-      entry.bone.position.copy(entry.pos);
-      entry.bone.quaternion.copy(entry.quat);
-      entry.bone.scale.copy(entry.scale);
-    }
-    if (!group || !objectKey || !animatedReference) {
-      invalidate();
-      return;
-    }
-
     let cancelled = false;
-    const mixer = new THREE.AnimationMixer(group);
+    let mixer: THREE.AnimationMixer | null = null;
     const loader = new GLTFLoader();
     loader.load(
       getSims4ObjectAnimUrl(objectKey, animatedReference),
       (gltf) => {
-        if (cancelled) {
-          mixer.stopAllAction();
-          mixer.uncacheRoot(group);
-          return;
-        }
+        if (cancelled) return;
         const clip = gltf.animations[0];
         if (!clip) return;
+        const target = referenceAnimationTarget ?? gltf.scene;
+        if (transfersMotion) {
+          // Sample the original chair's rigid transform, independently of its mesh and seat IK.
+          const bone = target.getObjectByName('transformBone') ?? target.getObjectByName('b__ROOT__');
+          if (!bone) return;
+          bone.updateWorldMatrix(true, false);
+          replacementMotion.current = { bone, inverseRest: bone.matrixWorld.clone().invert(), delta: new THREE.Matrix4() };
+        }
+        mixer = new THREE.AnimationMixer(target);
         const action = mixer.clipAction(clip);
         action.setLoop(THREE.LoopRepeat, Infinity);
         action.play();
@@ -475,16 +484,14 @@ export function Sims4ObjectProp({
     return () => {
       cancelled = true;
       objActionRef.current = null;
-      mixer.stopAllAction();
-      mixer.uncacheRoot(group);
-      if (objMixerRef.current === mixer) objMixerRef.current = null;
-      for (const entry of restBonesRef.current) {
-        entry.bone.position.copy(entry.pos);
-        entry.bone.quaternion.copy(entry.quat);
-        entry.bone.scale.copy(entry.scale);
-      }
+      replacementMotion.current = null;
+      mixer?.stopAllAction();
+      if (mixer) mixer.uncacheRoot(mixer.getRoot());
+      objMixerRef.current = null;
+      restoreRestPose();
+      invalidate();
     };
-  }, [group, objectKey, animatedReference, invalidate]);
+  }, [referenceAnimationTarget, objectKey, animatedReference, transfersMotion, invalidate]);
 
   useEffect(() => {
     if (!group) return;
@@ -513,6 +520,14 @@ export function Sims4ObjectProp({
       if (dur > 0) {
         action.time = previewTime(pb, dur);
         mixer.update(0);
+        const motion = replacementMotion.current;
+        const replacementGroup = replacementRef.current;
+        if (motion && replacementGroup) {
+          motion.bone.updateWorldMatrix(true, false);
+          motion.delta.multiplyMatrices(motion.bone.matrixWorld, motion.inverseRest);
+          replacementGroup.position.setFromMatrixPosition(motion.delta).multiplyScalar(scale);
+          replacementGroup.quaternion.setFromRotationMatrix(motion.delta).normalize();
+        }
       }
     }
 
@@ -625,7 +640,7 @@ export function Sims4ObjectProp({
 
   return (
     <group ref={wrapperRef}>
-      {replacement ?? (group && <group scale={scale}>
+      {replacement ? <group ref={replacementRef}>{replacement}</group> : (group && <group scale={scale}>
         <primitive object={group} />
       </group>)}
     </group>
