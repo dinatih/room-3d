@@ -126,32 +126,22 @@ export function CelebrityStage({
       </Canvas>
 
       <div
-        className="position-absolute top-0 start-0 m-3 px-3 py-2 rounded-3 text-white"
-        style={{ background: 'rgba(15, 23, 42, 0.56)', backdropFilter: 'blur(6px)' }}
+        className="position-absolute top-0 start-0 m-2 px-2 py-1 rounded-2 text-white small lh-sm"
+        style={{ background: 'rgba(15, 23, 42, 0.48)', backdropFilter: 'blur(4px)' }}
       >
-        <div className="fw-semibold">{item.name}</div>
-        <div className="small opacity-75">
-          {item.creator} · {item.glbUrl ? 'Modèle 3D GLB' : item.thumbnail ? 'Portrait Tray (en attente de conversion GLB)' : 'Pas encore de portrait ni de GLB'}
-        </div>
+        <span className="fw-semibold">{item.name}</span>
+        <span className="opacity-75 ms-1">· {item.creator}</span>
       </div>
 
       {!item.glbUrl && !item.thumbnail && (
         <div
-          className="position-absolute top-50 start-50 translate-middle text-center px-3 py-2 rounded-3 text-white"
-          style={{ background: 'rgba(15, 23, 42, 0.62)', backdropFilter: 'blur(6px)' }}
+          className="position-absolute top-50 start-50 translate-middle text-center px-2 py-1 rounded-2 text-white small"
+          style={{ background: 'rgba(15, 23, 42, 0.56)', backdropFilter: 'blur(4px)' }}
         >
-          <i className="bi bi-box fs-3 d-block mb-1" />
-          <div className="small fw-medium">Archive {item.format === 'sims2' ? 'Sims 2' : 'Sims 4'} sans miniature lisible</div>
-          <div className="small opacity-75">{item.fileName}</div>
+          <div className="fw-medium">Pas de modèle 3D ni de miniature</div>
+          <div className="opacity-75">{item.fileName}</div>
         </div>
       )}
-
-      <div
-        className="position-absolute bottom-0 end-0 m-3 px-2 py-1 rounded-2 small text-white"
-        style={{ background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)' }}
-      >
-        Environnement Studio (AgX · HDRI)
-      </div>
     </div>
   );
 }
