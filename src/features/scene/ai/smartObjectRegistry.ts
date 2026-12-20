@@ -7,7 +7,7 @@ import { DUO_ANIMATIONS, getAllDuoAnimationIds } from '../animations/duoAnimatio
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, pNorth } from '../wallData';
 import { TOILET_HINGE_DURATION } from '../items/toiletAnimation';
-import { TOILET_BOWL_CENTER, TOILET_D } from '../items/Toilet';
+import { TOILET_BOWL_CENTER } from '../items/Toilet';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
 import { FREEZER_DOOR_DURATION } from '../items/Freezer';
 import { FRIDGE_DOOR_DURATION, FRIDGE_CRISPER_DURATION } from '../items/Fridge';
@@ -214,9 +214,9 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         duration: 2.0,
         triggerEventKey: 'wc-flush'
       },
-      { slotId: 'clean', name: 'Nettoyer les toilettes',
-        offset: [TOILET_BOWL_CENTER[0], 0, TOILET_D / 2 + HUMAN_BODY_RADIUS], rotY: 0,
-        animation: 'wiping-table', repeatCount: 3, repeatVariation: true }
+      { slotId: 'clean-toilet', name: 'Nettoyer les toilettes',
+        offset: [TOILET_BOWL_CENTER[0], 0, 59.2], rotY: Math.PI,
+        animation: 'a2o_toilet_clean_start_x' }
     ]
   },
   'vasque-sdb': {

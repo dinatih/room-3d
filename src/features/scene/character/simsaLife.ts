@@ -151,6 +151,11 @@ export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: s
     house.cleaned('cleanBasin');
     return;
   }
+  const toiletStop = SIMS4_HOUSEHOLD.cleanToilet[SIMS4_HOUSEHOLD.cleanToilet.length - 1];
+  if (clip === toiletStop && slot === 'clean-toilet') {
+    house.cleaned('cleanToilet');
+    return;
+  }
   if (slot && BASIN_USE_CLIPS.get(slot) === clip) {
     house.usedBasin();
     return;
@@ -163,7 +168,7 @@ export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: s
 }
 
 export function cleaningChoreNeeded(house: SimsHousehold, task: string) {
-  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' && task !== 'cleanBasin' || house.needsCleaning(task);
+  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' && task !== 'cleanBasin' && task !== 'cleanToilet' || house.needsCleaning(task);
 }
 
 export function mealProps(meal: MealProgress | undefined, action: AnimationAction): MealProps {
@@ -233,11 +238,11 @@ export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecov
 const HYGIENE_ENDINGS = [SIMS4_HOUSEHOLD.bath, SIMS4_HOUSEHOLD.teeth, SIMS4_HOUSEHOLD.shower]
   .map(clips => clips[clips.length - 1]);
 
-export function satisfyNeeds(needs: Needs, clip: string, actor?: string) {
+export function satisfyNeeds(needs: Needs, clip: string, actor?: string, house?: SimsHousehold) {
   if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = 0;
   if (clip === FLUSH || clip === WASHED_HANDS) {
     needs.toilet = 0;
-    if (actor) completeToiletVisit(actor);
+    if (actor && completeToiletVisit(actor) === 'defecate') house?.usedToiletForBowel();
   }
   if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = 0;
 }

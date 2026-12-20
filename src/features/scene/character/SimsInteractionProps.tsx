@@ -1,9 +1,11 @@
 import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '../../sims4-comparison/sims4LoungeDrinks';
 import { cameraState } from '../cameraState';
+import { FISH_TOILET_BRUSH_GLB } from '../items/FishToiletBrush';
 import { OralBToothbrush, RedPlate } from '../items/staticGlbCatalog';
 
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
@@ -44,7 +46,14 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
   const brush = useRef<Group>(null!);
   const brushHandle = useRef<Group>(null!);
   const brushLength = useRef(0);
+  const toiletBrush = useRef<Group>(null!);
   const plate = useRef<Group>(null!);
+  const { scene: toiletBrushScene } = useGLTF(FISH_TOILET_BRUSH_GLB);
+  const toiletBrushMesh = useMemo(() => {
+    const lift = toiletBrushScene.getObjectByName('BrushLift');
+    if (!lift) throw new Error('Nœud BrushLift introuvable dans fish-toilet-brush.glb');
+    return lift.clone(true);
+  }, [toiletBrushScene]);
   useFrame(() => {
     const pose = poseRef?.current ?? cameraState.positions[actorId];
     const animation = pose?.anim;
@@ -72,6 +81,11 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
       hand.getWorldQuaternion(sponge.current.quaternion);
     }
     brush.current.visible = SIMS4_HOUSEHOLD.teeth.some(clip => clip === animation);
+    toiletBrush.current.visible = SIMS4_HOUSEHOLD.cleanToilet.some(clip => clip === animation);
+    if (toiletBrush.current.visible) {
+      drinkGrip.getWorldPosition(toiletBrush.current.position);
+      drinkGrip.getWorldQuaternion(toiletBrush.current.quaternion);
+    }
     plate.current.visible = !meal.current.plate && SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
     if (brush.current.visible) brushHandle.current.position.y = BRUSH_REACH - brushLength.current;
     const held = brush.current.visible ? brush.current : plate.current.visible ? plate.current : null;
@@ -101,6 +115,11 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
         <group ref={brushHandle}>
           <OralBToothbrush onSize={size => { brushLength.current = size.y; }} />
         </group>
+      </group>
+    </group>
+    <group ref={toiletBrush} name={`${actorId}-toilet-brush`} visible={false}>
+      <group scale={100} position={[0, -24, 0]}>
+        <primitive object={toiletBrushMesh} />
       </group>
     </group>
     <group ref={plate} name={`${actorId}-dish`} visible={false}>

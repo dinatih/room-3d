@@ -160,7 +160,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     let plan: DomesticPlan | undefined;
     let socialRetryAt = 0;
     let step = 0;
-    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'garden'] as const)];
+    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'garden'] as const)];
     const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
       [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
         !(sheltered && simsOutdoorLeisure(activity))
@@ -431,6 +431,10 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
         const brush = chores('teeth', id);
         if (brush.length) { configure(brush); return; }
       }
+      if (!request && household.needsCleaning('cleanToilet')) {
+        const scrub = chores('cleanToilet', id);
+        if (scrub.length) { configure(scrub); return; }
+      }
       for (const activity of leisureCycle(sheltered)) {
         step = (cycle.indexOf(activity) + 1) % cycle.length;
         if (activity === 'garden') {
@@ -560,7 +564,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
           meal.completed = true;
         }
         if (clip === TEETH_STOP_CLIP) teethDueUntil = 0;
-        satisfyNeeds(needs, clip, id);
+        satisfyNeeds(needs, clip, id, household);
       }
       const { sitting } = postures.applyTransform({
         body, state, action, entry, exit,

@@ -5,9 +5,9 @@ const STORAGE_KEY = 'studio-sims-household';
 export const FRIDGE_CAPACITY = HOUSEHOLD_SIZE * 3;
 export const DAILY_GROCERY_CREDITS = 12;
 const GROCERY_THRESHOLD = HOUSEHOLD_SIZE;
-const INITIAL = { portions: 0, ingredients: FRIDGE_CAPACITY, dishes: 0, counter: 0, sink: 0, basin: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 };
+const INITIAL = { portions: 0, ingredients: FRIDGE_CAPACITY, dishes: 0, counter: 0, sink: 0, basin: 0, toilet: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 };
 export type SimsHouseholdState = typeof INITIAL & { lastPurchase?: { minutes: number; quantity: number } };
-type KitchenChore = 'dishes' | 'cleanCounter' | 'cleanSink' | 'cleanBasin';
+type KitchenChore = 'dishes' | 'cleanCounter' | 'cleanSink' | 'cleanBasin' | 'cleanToilet';
 
 export function loadSimsHousehold(storage: Storage): SimsHouseholdState {
   const raw = storage.getItem(STORAGE_KEY);
@@ -96,6 +96,7 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
     cooked(count: number) { if (count) { state.portions += count; update(); } },
     ate() { state.dishes++; update(); },
     usedBasin() { state.basin++; update(); },
+    usedToiletForBowel() { state.toilet++; update(); },
     release(actor: StudioSimId, eaten = false) {
       const released = portions.delete(actor);
       const cancelledIngredients = ingredients.delete(actor);
@@ -106,6 +107,7 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
       if (task === 'dishes') return state.dishes >= 2;
       if (task === 'cleanCounter') return state.counter > 0;
       if (task === 'cleanBasin') return state.basin > 0;
+      if (task === 'cleanToilet') return state.toilet > 0;
       return state.sink > 0;
     },
     cleaned(task: KitchenChore) {
@@ -113,6 +115,7 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
       else if (task === 'cleanCounter' && state.counter) state.counter = 0;
       else if (task === 'cleanSink' && state.sink) state.sink = 0;
       else if (task === 'cleanBasin' && state.basin) state.basin = 0;
+      else if (task === 'cleanToilet' && state.toilet) state.toilet = 0;
       else return;
       update();
     },

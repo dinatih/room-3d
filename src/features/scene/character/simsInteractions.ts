@@ -27,6 +27,7 @@ const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
   cleanSink: ['cuisine-group', 'clean-sink'],
   cleanBasin: ['vasque-sdb', 'clean-basin'],
+  cleanToilet: ['toilet', 'clean-toilet'],
   prepare: ['cuisine-group', 'clean-counter'],
   cleanCounter: ['cuisine-group', 'clean-counter'],
   oven: ['cuisine-group', 'cook-oven'],

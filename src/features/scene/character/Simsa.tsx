@@ -71,7 +71,7 @@ const GARDEN: AgentInstruction = { type: 'MOVE_TO', targetZoneId: 'garden' };
 const TEETH_AFTER_MEAL_SECONDS = 60 / LIFE_MINUTES_PER_SECOND;
 const TEETH_STOP_CLIP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
 const ACTIVITY_INTERVALS = {
-  bath: 175, cleanSink: 125, cleanBasin: 135, cleanCounter: 145, oven: 155, freezer: 170, fridge: 165,
+  bath: 175, cleanSink: 125, cleanBasin: 135, cleanToilet: 0, cleanCounter: 145, oven: 155, freezer: 170, fridge: 165,
   cup: 45, mirror: 130, computer: 60, lounge: 60, teeth: 150, toilet: 0, shower: 180, dishes: 120, sleep: 90, chair: 25, garden: 30,
 };
 const ACTIVITIES = Object.keys(ACTIVITY_INTERVALS) as (keyof typeof ACTIVITY_INTERVALS)[];
@@ -173,7 +173,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
 
     let elapsed = 0;
     let teethDueUntil = 0;
-    const due = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, cup: 0, mirror: 0, computer: 0, lounge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, sleep: 0, chair: 0, garden: 0 };
+    const due = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanToilet: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, cup: 0, mirror: 0, computer: 0, lounge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, sleep: 0, chair: 0, garden: 0 };
     let domesticPlan: DomesticPlan | undefined;
     let playingDomestic = false;
     let lastSleepDay = 0;
@@ -411,7 +411,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
         meal.completed = true;
       }
       if (actor === ID && clip === TEETH_STOP_CLIP) teethDueUntil = 0;
-      satisfyNeeds(lives[actor], clip, actor);
+      satisfyNeeds(lives[actor], clip, actor, household);
       if (clip === postureClips.loungeRiseClip.name || clip === postureClips.riseClip.name) lives[actor].rest = 0;
     };
     const takeCommand = (actor: SimsActor, setScenario: (route: AgentInstruction[]) => void) => {

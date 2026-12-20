@@ -113,12 +113,14 @@ export function nextToiletDuration(actor: string, random: () => number = Math.ra
 }
 
 /** Finalize a completed toilet visit on flush/wash-hands without resetting prematurely on cancel. */
-export function completeToiletVisit(actor: string, random: () => number = Math.random) {
+export function completeToiletVisit(actor: string, random: () => number = Math.random): ToiletVisitKind | undefined {
   const state = getToiletState(actor);
-  if (state.activeVisit === 'defecate' || state.bowelDueIn <= 0) {
+  const completed: ToiletVisitKind | undefined = state.activeVisit ?? (state.bowelDueIn <= 0 ? 'defecate' : undefined);
+  if (completed === 'defecate') {
     state.bowelDueIn = sampleBowelInterval(random);
   }
   state.activeVisit = undefined;
+  return completed;
 }
 
 export function resetToiletSchedule(actor?: string) {

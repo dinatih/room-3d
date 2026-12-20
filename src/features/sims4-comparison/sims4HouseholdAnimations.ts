@@ -75,6 +75,7 @@ export const SIMS4_HOUSEHOLD = {
   teeth: ['a2o_sink_brushTeeth_start_x', 'a2o_sink_brushTeeth_loop_mild_x', 'a2o_sink_brushTeeth_stop_x'],
   toilet: ['a2o_toilet_seated_posture_x'],
   flush: ['a2o_toilet_flush_x'],
+  cleanToilet: ['a2o_toilet_clean_start_x', 'a2o_toilet_clean_scrubLoop_x', 'a2o_toilet_clean_stop_x'],
   hands: ['a2o_sink_washHands_start_x', 'a2o_sink_washHands_washHands_x', 'a2o_sink_washHands_stop_x'],
   shower: ['a2o_shower_takeShower_washBody_x', 'a2o_shower_takeShower_washHair_x'],
   dishes: ['a2o_sink_washDishes_start_x', 'a2o_sink_washDishes_loop1_x', 'a2o_sink_washDishes_stop_x'],
