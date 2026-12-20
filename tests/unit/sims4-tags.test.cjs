@@ -11,8 +11,8 @@ const {
   parseCatalogFilterParams,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 
-it('isSims4TagId reconnaît uniquement les 35 tags valides', () => {
-  assert.equal(SIMS4_TAG_ORDER.length, 35);
+it('isSims4TagId reconnaît uniquement les 41 tags valides', () => {
+  assert.equal(SIMS4_TAG_ORDER.length, 41);
   for (const tag of SIMS4_TAG_ORDER) {
     assert.equal(isSims4TagId(tag), true);
   }
@@ -433,8 +433,83 @@ it('getSims4ClipTags évite les faux positifs connus', () => {
     []
   );
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a2o_massageTable_clean_rub1_x', prefix: 'a2o', category: 'massagetable' }),
+    getSims4ClipTags({
+      name: 'a2o_massageTable_clean_rub1_x',
+      prefix: 'a2o',
+      category: 'massagetable',
+    }),
     ['cleaning']
+  );
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2o_fruitPunchFountain_fill_x',
+      prefix: 'a2o',
+      category: 'fruitpunchfountain',
+    }),
+    []
+  );
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_bed_pillowFight_fail_x',
+      prefix: 'a2a',
+      category: 'bed',
+    }),
+    ['daily_life', 'fail']
+  );
+  assert.deepEqual(
+    getSims4ClipTags({
+      name: 'a2a_mischief_NT_scaryStory_monsterAttacks_x',
+      prefix: 'a2a',
+      category: 'mischief',
+    }),
+    ['discussion']
+  );
+});
+
+it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', () => {
+  assert.equal(
+    getSims4ClipTags({
+      name: 'miley-armature-f2-attack-straight-punch02',
+      displayName: '🥊 F2',
+      prefix: 'a2a',
+      category: 'Combat',
+      actorClipNames: ['f2', 'miley-armature-f2-attack-straight-punch02', 'miley-armature-f2-fall-to-ground-face-up01'],
+    }).includes('combat'),
+    true
+  );
+  assert.equal(
+    getSims4ClipTags({
+      name: 'best-double-leg-takedown-attacker',
+      displayName: '🤼 Double Leg Takedown',
+      prefix: 'a2a',
+      category: 'Combat',
+      actorClipNames: ['double_leg_takedown', 'best-double-leg-takedown-attacker', 'best-double-leg-takedown-victim'],
+    }).includes('combat'),
+    true
+  );
+  assert.equal(
+    getSims4ClipTags({
+      name: 'a2a_mischief_T_fisticuffs_headLock_x',
+      prefix: 'a2a',
+      category: 'mischief',
+    }).includes('combat'),
+    true
+  );
+  assert.equal(
+    getSims4ClipTags({
+      name: 'a2a_actingGig_fight_riskySuccess_headLock_x',
+      prefix: 'a2a',
+      category: 'actinggig',
+    }).includes('combat'),
+    true
+  );
+  assert.equal(
+    getSims4ClipTags({
+      name: 'a2o_punchingBag_leftJab_x',
+      prefix: 'a2o',
+      category: 'punchingbag',
+    }).includes('combat'),
+    true
   );
 });
 

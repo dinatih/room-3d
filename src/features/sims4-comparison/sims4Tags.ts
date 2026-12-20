@@ -2,7 +2,7 @@ import type { Sims4CatalogClip } from './sims4Types';
 
 export type Sims4TagId =
   | 'seated' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
-  | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'yoga' | 'football' | 'massage'
+  | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'yoga' | 'football' | 'combat' | 'massage'
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
   | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'toilet'
   | 'bathroom_sink' | 'kitchen_sink' | 'cooking' | 'diy' | 'laptop' | 'phone'
@@ -56,6 +56,7 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['fitness', 'Fitness', 'Fitness', 'bi-heart-pulse', 'success', true, 'Musculation, tapis de course, yoga, boxe, pompes, abdos, étirements'],
   ['yoga', 'Yoga', 'Yoga', 'bi-person-arms-up', 'success', true, 'Postures et séances de yoga'],
   ['football', 'Football', 'Foot', 'bi-dribbble', 'primary', false, 'Ballon de football et soccer (passes, jongles, tirs)'],
+  ['combat', 'Combat / Agression', 'Combat', 'bi-shield-exclamation', 'danger', true, 'Combats, bagarres, coups, agressions, duels, duos Miley & Mixamo'],
   ['massage', 'Massage', 'Massage', 'bi-hand-index-thumb', 'info', true, 'Massages sur table, fauteuil massant, lit, bien-être'],
   ['hair', 'Coiffure', 'Coiff.', 'bi-scissors', 'secondary', true, 'Coiffure, sèche-cheveux, coupe, brosse, retouche cheveux'],
   ['dressing', 'Habillage', 'Habit', 'bi-bag', 'dark', true, 'Changer de tenue, essayage, placard, mode, défilé'],
@@ -145,6 +146,10 @@ const FITNESS_NAME_RE = /(?:^|[_\s-])(?:fitness|workout|exercise|jog|jogging|pus
 const FOOTBALL_CATEGORIES = wordSet('football soccerball');
 const FOOTBALL_NAME_RE = /(?:^|[_\s-])(?:soccer|football|soccerball|kickball|goalie|dribble|foot)(?:[_\s-\d]|$)/i;
 
+const COMBAT_CATEGORIES = wordSet('combat punchingbag');
+const COMBAT_NAME_RE = /(?:^|[_\s-:])(?:combat|fight|fighting|fisticuffs|brawl|duel|sparring|spar|punch|punches|punching|uppercut|slap|slapfight|spinslap|slapping|kick|kicks|kicking|headlock|suplex|takedown|slam|attack|attacks|attacking|assault|assassination|hostage|knockout|wrestle|wrestling|agression|aggression|agress|tackle|bagarre)(?:[_\s-\d:]|$)/i;
+const COMBAT_EXCLUDE_RE = /(?:fruitpunch|kneeslap|scarystory|monsterattacks|pillowfight)/i;
+
 const MASSAGE_CATEGORIES = wordSet('massage massagechair massagetable steamroom');
 const MASSAGE_NAME_RE = /(?:^|[_\s-])(?:massage|backrub|footrub|givemassage|askmassage)(?:[_\s-\d]|$)/i;
 
@@ -233,6 +238,7 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   if (!isWickedWhims && (FITNESS_CATEGORIES.has(category) || FITNESS_NAME_RE.test(labelText))) tags.push('fitness');
   if (!isWickedWhims && (category === 'yoga' || YOGA_NAME_RE.test(labelText))) tags.push('yoga');
   if (!isWickedWhims && (FOOTBALL_CATEGORIES.has(category) || FOOTBALL_NAME_RE.test(labelText))) tags.push('football');
+  if (!isWickedWhims && (COMBAT_CATEGORIES.has(category) || (!COMBAT_EXCLUDE_RE.test(rawNames) && COMBAT_NAME_RE.test(labelText)))) tags.push('combat');
   if (!isWickedWhims && ((MASSAGE_CATEGORIES.has(category) && !LYING_CATEGORY_EXCLUDE_RE.test(rawNames)) || MASSAGE_NAME_RE.test(labelText))) tags.push('massage');
   if (!isWickedWhims && (HAIR_NAME_RE.test(labelText) || HAIR_CAMEL_RE.test(labelText))) tags.push('hair');
   if (!isWickedWhims && ((DRESSING_CATEGORIES.has(category) && !WOOHOO_NAME_RE.test(rawNames)) || DRESSING_NAME_RE.test(labelText))) tags.push('dressing');
