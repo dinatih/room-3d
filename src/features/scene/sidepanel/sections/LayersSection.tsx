@@ -1,10 +1,13 @@
-import { useSceneStore } from '../../store/useSceneStore';
+import { selectCharacterCount, useSceneStore } from '../../store/useSceneStore';
 import type { ScreenVideoQuality } from '../../screenVideoConfig';
 import { dispatchKey, type LayerState, type LidarMode } from '../types';
 import { CollisionDebugLegend } from '../../ai/CollisionDebugHelper';
 import { LAYER_SHORTCUT_BY_LAYER } from '../../layerShortcuts';
 import { DEBUG_PRESETS } from '../../store/debugPresets';
 import { LAYER_DEFAULTS } from '../../store/layerUrlParams';
+import { STUDIO_SIMS } from '../../character/simsProfiles';
+
+const CHARACTER_COUNT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 8, STUDIO_SIMS.length];
 
 export interface LayersSectionProps {
   layers: LayerState;
@@ -36,6 +39,8 @@ export function LayersSection({
   const screenVideoQuality = useSceneStore(state => state.screenVideoQuality);
   const setScreenVideosEnabled = useSceneStore(state => state.setScreenVideosEnabled);
   const setScreenVideoQuality = useSceneStore(state => state.setScreenVideoQuality);
+  const characterCount = useSceneStore(selectCharacterCount);
+  const setCharacterCount = useSceneStore(state => state.setCharacterCount);
 
   function applyDebugPreset(name: string) {
     const preset = DEBUG_PRESETS[name];
@@ -176,6 +181,21 @@ export function LayersSection({
       {layerBtn('Habillage (Furnishings)', 'furnishings')}
       {layerBtn('Décoration (Decor)',      'decor')}
       {layerBtn(iconLabel('bi-people-fill', 'Personnages 3D'), 'character', 'characterWireframe')}
+      <div className="d-flex align-items-center justify-content-between gap-2 px-3 py-1 border-bottom">
+        <label htmlFor="scene-character-count" className="small">Nombre de personnages</label>
+        <select
+          id="scene-character-count"
+          className="form-select form-select-sm w-auto"
+          value={characterCount}
+          onKeyDown={event => event.stopPropagation()}
+          onChange={event => setCharacterCount(Number(event.target.value))}
+        >
+          {!CHARACTER_COUNT_OPTIONS.includes(characterCount) && <option value={characterCount}>{characterCount}</option>}
+          {CHARACTER_COUNT_OPTIONS.map(count => (
+            <option key={count} value={count}>{count === STUDIO_SIMS.length ? `All (${count})` : count}</option>
+          ))}
+        </select>
+      </div>
       {layerBtn(iconLabel('bi-heart-pulse', 'Animaux'), 'animals')}
       {layerBtn(iconLabel('bi-robot', 'Robots'), 'robots')}
       {layerBtn('Surfaces des miroirs',           'mirrorSurfaces')}

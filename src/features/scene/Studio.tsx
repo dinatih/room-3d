@@ -6,7 +6,7 @@ import { simsSeekShelter } from './character/simsComfort';
 /**
  * Studio.tsx — racine R3F : Canvas, lumières, fog, env map, état UI global.
  */
-import { useState, useCallback, useEffect, useLayoutEffect, useRef, Suspense, lazy } from 'react';
+import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef, Suspense, lazy } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { createStore } from 'zustand';
 
@@ -58,7 +58,7 @@ import { HornetControls } from './HornetControls';
 import { PaperPlane, type PlaneModelKey, type PlaneViewMode } from '@features/scene/PaperPlane';
 import { AutopilotPlane }             from '@features/scene/AutopilotPlane';
 import { LandingStrips }              from '@features/scene/LandingStrips';
-import { getSceneActionValue, useSceneStore } from '@features/scene/store/useSceneStore';
+import { getSceneActionValue, selectCharacterCount, useSceneStore } from '@features/scene/store/useSceneStore';
 import type { LayerState } from './sidepanel/types';
 import { HDRI_LIST, getHdriById }  from '@features/scene/hdriConfig';
 import { resetAppIdle, useAppIdle }    from './idleState';
@@ -66,7 +66,7 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import { createSimsCommandQueues, simsMissingStock, type SimsActor, type SimsCommandRequest } from './character/simsaCommands';
+import { createSimsCommandQueues, isSimsDuo, simsMissingStock, type SimsActor, type SimsCommandRequest } from './character/simsaCommands';
 import { canEditAppointment, createSimsAgenda, type SimsAppointment, type SimsAppointmentInput } from './character/simsAgenda';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
 import { positionState } from './positionState';
@@ -77,9 +77,9 @@ import { createSimsUi } from './character/simsUiStore';
 import { createSimsMoods } from './character/simsMoods';
 import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
 import type { Needs } from './character/simsaLife';
-import { SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
+import { SIMS_LABELS, STUDIO_SIMS, type StudioSimId } from './character/simsProfiles';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
-import { createSimsDuoScenes, defaultSimsPartner } from './character/simsDuoScenes';
+import { createSimsDuoScenes, defaultSimsPartner, requestedGuests } from './character/simsDuoScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
 import { createSimsHousehold, HOUSEHOLD_SIZE } from './character/simsHousehold';
 import { createSimsRelationships } from './character/simsRelationships';
@@ -579,13 +579,28 @@ export function Studio() {
   const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => simsNeeds.setState(values), [simsNeeds]);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const selectedSim = useSceneStore(state => state.activeSimId);
+  const characterCount = useSceneStore(selectCharacterCount);
+  const visibleSims = useMemo(() => STUDIO_SIMS.slice(0, characterCount), [characterCount]);
   const [preferredGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
-  const selectedGuest = preferredGuest === selectedSim ? defaultSimsPartner[selectedSim] : preferredGuest;
+  const selectedGuest = [preferredGuest, defaultSimsPartner[selectedSim], ...visibleSims]
+    .find(id => id !== selectedSim && visibleSims.includes(id));
   const [agenda] = useState(() => createSimsAgenda(window.localStorage, simsUi.setAgendaChanges));
   const [simsCommandQueue] = useState(() => createSimsCommandQueues(simsUi.setCommands, simsFurnitureQueue.cancel, request => {
     if (request.eventId !== undefined) agenda.start(request.eventId);
   }));
+  useEffect(() => {
+    for (const actor of visibleSims) {
+      for (const request of simsCommandQueue.snapshot()[actor] ?? []) {
+        if (isSimsDuo(request.command) && requestedGuests(actor, request).some(guest => !visibleSims.includes(guest))) {
+          simsCommandQueue.remove(actor, request.id);
+        }
+      }
+    }
+  }, [visibleSims, simsCommandQueue]);
   const scheduleReason = useCallback((event: SimsAppointment, request?: SimsCommandRequest) => {
+    const count = selectCharacterCount(useSceneStore.getState());
+    const absent = [event.host, event.guest].find(id => STUDIO_SIMS.indexOf(id) >= count);
+    if (absent) return `${SIMS_LABELS[absent]} est absent de la scène`;
     const hostHead = simsCommandQueue.head(event.host);
     if (hostHead && hostHead.id !== request?.id) return `${SIMS_LABELS[event.host]} termine sa file d’actions`;
     const guestHead = simsCommandQueue.head(event.guest);
@@ -1077,9 +1092,9 @@ export function Studio() {
             <Floor />
           </Suspense>
           {/* LAYER_WALKER (18) — Personnages 3D */}
-          {sessions.mounted && layers.character && (
+          {sessions.mounted && characterCount > 0 && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-              <SimsCharacters simsUi={simsUi} replayEpoch={replayEpoch}
+              <SimsCharacters simsUi={simsUi} characterCount={characterCount} replayEpoch={replayEpoch}
                 onActivity={updateSimActivity} onPairNeeds={updatePairNeeds} onActorNeeds={updateActorNeeds}
                 commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
@@ -1210,7 +1225,7 @@ export function Studio() {
           onToggleHideUI={toggleHideUI}
           directionalControls={<Controller visible={!hideUI && !planeMode && !showInventory} />}
         />
-        {!isHaView && <SimsHoverOverlay simsUi={simsUi} reservations={simsReservations} selectedSim={selectedSim} guest={selectedGuest}
+        {!isHaView && <SimsHoverOverlay simsUi={simsUi} reservations={simsReservations} selectedSim={characterCount ? selectedSim : undefined} guest={selectedGuest}
           blocked={checkpoint.reviewing || sessions.busy} commandQueue={simsCommandQueue} />}
         {layers.wallEdges && <EdgeHoverOverlay />}
       </div>
@@ -1376,9 +1391,9 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      <SimsHudHost visible={showSimsHud && !hideUI && !showInventory} simsUi={simsUi}
+      <SimsHudHost visible={showSimsHud && !hideUI && !showInventory && characterCount > 0} simsUi={simsUi}
         simsHousehold={simsHousehold} agenda={agenda} scenes={simsScenes} activitiesStore={simsActivities}
-        needsStore={simsNeeds} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
+        needsStore={simsNeeds} visibleSims={visibleSims} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
         commandQueue={simsCommandQueue}
         onSaveAppointment={saveAppointment} onCancelAppointment={cancelAppointment}
         checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}

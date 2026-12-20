@@ -25,6 +25,7 @@ type HudProps = ComponentProps<typeof Sims4StudioHudComponent>;
 
 interface SimsCharactersProps extends Omit<SimsaProps, 'hugControls' | 'furnitureContacts' | 'onNeeds' | 'onStatus'> {
   simsUi: SimsUiStore;
+  characterCount: number;
   replayEpoch: number;
   onPairNeeds: SimsaProps['onNeeds'];
   onActorNeeds: ActorProps['onNeeds'];
@@ -43,7 +44,7 @@ function SimsDiningProps({ simsUi }: { simsUi: SimsUiStore }) {
   return <SimsDiningPlacement plates={plates} trayTables={trayTables} />;
 }
 
-export const SimsCharacters = memo(function SimsCharacters({ simsUi, replayEpoch, onPairNeeds, onActorNeeds, ...shared }: SimsCharactersProps) {
+export const SimsCharacters = memo(function SimsCharacters({ simsUi, characterCount, replayEpoch, onPairNeeds, onActorNeeds, ...shared }: SimsCharactersProps) {
   const hugControls = useStore(simsUi, state => state.hugControls);
   const furnitureContacts = useStore(simsUi, state => state.furnitureContacts);
   return <>
@@ -52,7 +53,7 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, replayEpoch
       <SimsDiningProps simsUi={simsUi} />
       <Simsa key={replayEpoch} {...shared} onStatus={simsUi.setStatus} onNeeds={onPairNeeds} hugControls={hugControls} furnitureContacts={furnitureContacts} />
     </Suspense>
-    {EXTRA_SIMS.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
+    {EXTRA_SIMS.slice(0, characterCount - 1).map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
       <SimsStudioActor actor={actor} {...shared} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />
     </Suspense>)}
   </>;
@@ -95,18 +96,18 @@ export function SimsHudHost({ visible, ...props }: Omit<HudProps, 'onSocialDecis
 export function SimsHoverOverlay({ simsUi, reservations, selectedSim, guest, blocked, commandQueue }: {
   simsUi: SimsUiStore;
   reservations: NonNullable<ComponentProps<typeof HoverOverlay>['simsReservations']>;
-  selectedSim: StudioSimId;
-  guest: StudioSimId;
+  selectedSim: StudioSimId | undefined;
+  guest: StudioSimId | undefined;
   blocked: boolean;
   commandQueue: SimsCommandQueue;
 }) {
   const status = useStore(simsUi, state => state.status);
   const household = useStore(simsUi, state => state.household);
   return <HoverOverlay simsReservations={reservations}
-    simsActions={{
+    simsActions={selectedSim ? {
       label: SIMS_LABELS[selectedSim],
-      disabled: status === 'loading' || blocked,
-      reason: input => simsMissingStock(input, household, HOUSEHOLD_SIZE),
+      disabled: input => status === 'loading' || blocked || input.command === 'table' && !guest,
+      reason: input => input.command === 'table' && !guest ? 'Il faut deux personnages dans la scène' : simsMissingStock(input, household, HOUSEHOLD_SIZE),
       run: input => commandQueue.enqueue(selectedSim, input.command === 'table' ? { ...input, partner: guest } : input),
-    }} />;
+    } : undefined} />;
 }

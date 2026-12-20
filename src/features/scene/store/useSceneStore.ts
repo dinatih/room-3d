@@ -7,7 +7,7 @@ import { isHomeAssistantLinked, isHomeAssistantAction, requestHomeAssistantActio
 import { cameraState } from '@features/scene/cameraState';
 import type { ArrowControl, CameraMovement, CameraTarget, OrbitMouseMode } from '@features/scene/camera/types';
 import { isSimsCameraSubject } from '../camera/cameraSubjects';
-import type { StudioSimId } from '../character/simsProfiles';
+import { STUDIO_SIMS, type StudioSimId } from '../character/simsProfiles';
 import {
   parseUrlCameraMode,
   parseUrlCameraProjection,
@@ -73,6 +73,8 @@ interface SceneStore {
   extraStates: Record<string, boolean>;
   activeCharacterId: string;
   activeSimId: StudioSimId;
+  characterCount: number;
+  setCharacterCount: (count: number) => void;
   currentHdri: string;
   hdriResolution: HdriResolution;
   mirrorResolution: number;
@@ -310,7 +312,8 @@ export function resolveStoreKey(key: string): { type: 'furniture' | 'layer' | 'e
 const initialActiveChar = parseUrlActiveCharacter();
 const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : SIMS4_STANDARD.id;
 
-const layerOverrides = parseUrlLayerOverrides();
+const { characterCount: urlCharacterCount, ...layerOverrides } = parseUrlLayerOverrides();
+const initialCharacterCount = urlCharacterCount || STUDIO_SIMS.length;
 Object.assign(initialLayers, layerOverrides);
 
 const urlGround = parseUrlGroundType();
@@ -321,7 +324,11 @@ if (urlGround.active !== undefined) {
   initialLayers.bermudaGrass = urlGround.active;
 }
 
-const initialTarget = parseUrlCameraTarget();
+const requestedMode = parseUrlCameraMode();
+const requestedTarget = parseUrlCameraTarget() ?? (requestedMode === 'fpv' || requestedMode === 'follow' ? 'simsa' : 'studio');
+const initialVisibleSims = STUDIO_SIMS.slice(0, initialLayers.character ? initialCharacterCount : 0);
+const initialTarget = (isSimsCameraSubject(requestedTarget) && !initialVisibleSims.includes(requestedTarget)
+  || requestedTarget === 'character' && !initialVisibleSims.length) ? 'studio' : requestedTarget;
 if (initialTarget === 'inventoryObjectGrid') {
   initialLayers.inventoryGrid = !initialLayers.wigGrid;
 }
@@ -332,7 +339,22 @@ if (!initialLayers.character) {
 
 let laraOutfitNoticeCounter = 0;
 
-export const useSceneStore = create<SceneStore>((set) => ({
+export const selectCharacterCount = (state: SceneStore) => state.layers.character ? state.characterCount : 0;
+
+function updateCharacters(state: SceneStore, enabled: boolean, count: number): Partial<SceneStore> {
+  const present = STUDIO_SIMS.slice(0, enabled ? count : 0);
+  const target = state.cameraTarget;
+  cameraState.characterHidden = !enabled;
+  updateUrlLayer('character', enabled, count);
+  return {
+    characterCount: count,
+    activeSimId: present.includes(state.activeSimId) ? state.activeSimId : 'simsa',
+    cameraTarget: (isSimsCameraSubject(target) && !present.includes(target)
+      || target === 'character' && !enabled) ? 'studio' : target,
+  };
+}
+
+export const useSceneStore = create<SceneStore>((set, get) => ({
   nightLighting: false,
   wigGridHairColor: '',
   furniture: initialFurniture,
@@ -340,6 +362,15 @@ export const useSceneStore = create<SceneStore>((set) => ({
   extraStates: initialExtraStates,
   activeCharacterId: initialActiveCharacterId,
   activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'simsa',
+  characterCount: initialCharacterCount,
+  setCharacterCount: (count) => {
+    if (!Number.isInteger(count) || count < 0 || count > STUDIO_SIMS.length) throw new RangeError(`Nombre de personnages invalide : ${count}`);
+    set(state => ({
+      ...updateCharacters(state, count > 0, count || state.characterCount),
+      layers: { ...state.layers, character: count > 0 },
+    }));
+    cameraState.invalidate?.();
+  },
   currentHdri: DEFAULT_HDRI_ID,
   hdriResolution: isHaUrl() ? '2k' : '4k',
   mirrorResolution: 512,
@@ -375,7 +406,7 @@ export const useSceneStore = create<SceneStore>((set) => ({
   bnfElevation: DEFAULT_BNF_COORDS.elevation,
   bnfRadius: DEFAULT_BNF_COORDS.radius,
   measurementActive: false,
-  cameraMode: parseUrlCameraMode(),
+  cameraMode: initialTarget !== requestedTarget && (requestedMode === 'fpv' || requestedMode === 'follow') ? 'orbit' : requestedMode,
   arrowControl: parseUrlArrowControl(),
   setArrowControl: (control) => {
     set({ arrowControl: control });
@@ -391,7 +422,7 @@ export const useSceneStore = create<SceneStore>((set) => ({
     cameraState.invalidate?.();
   },
   cameraProjection: parseUrlCameraProjection(),
-  cameraTarget: initialTarget ?? (parseUrlCameraMode() === 'fpv' || parseUrlCameraMode() === 'follow' ? 'simsa' : 'studio'),
+  cameraTarget: initialTarget,
   setCameraTarget: (target) => {
     updateUrlCameraTarget(target);
     const updates: Partial<SceneStore> = { cameraTarget: target };
@@ -569,9 +600,13 @@ export const useSceneStore = create<SceneStore>((set) => ({
   },
 
   toggleLayer: (key) => {
+    if (key === 'character') {
+      const state = get();
+      state.setCharacterCount(state.layers.character ? 0 : state.characterCount);
+      return;
+    }
     set((state) => {
       const isActivating = !state.layers[key];
-      if (key === 'character') cameraState.characterHidden = !isActivating;
       const nextLayers = { ...state.layers, [key]: isActivating };
       updateUrlLayer(key, isActivating);
       const gridLayers = ['inventoryGrid', 'wigGrid'] as const;
@@ -598,13 +633,13 @@ export const useSceneStore = create<SceneStore>((set) => ({
     set((state) => {
       const nextLayers = { ...state.layers, ...partial };
       for (const [key, value] of Object.entries(partial)) {
-        if (typeof value === 'boolean') {
+        if (key !== 'character' && typeof value === 'boolean') {
           updateUrlLayer(key as keyof LayerState, value);
         }
       }
-      if (partial.character !== undefined) cameraState.characterHidden = !partial.character;
+      const characters = partial.character === undefined ? undefined : updateCharacters(state, partial.character, state.characterCount);
       cameraState.invalidate?.();
-      return { layers: nextLayers };
+      return { ...characters, layers: nextLayers };
     });
   },
 

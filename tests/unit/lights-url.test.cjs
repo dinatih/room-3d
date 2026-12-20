@@ -8,7 +8,8 @@ const previousWindow = global.window;
 afterEach(() => { if (previousWindow === undefined) delete global.window; else global.window = previousWindow; });
 const { parseUrlLayerOverrides, updateUrlLayer } = load('src/features/scene/store/layerUrlParams.ts', {
   '../character/laraOutfits': require('../../src/features/scene/character/laraOutfits.ts'),
-  './debugPresets': { getDebugPreset: () => undefined },
+  '../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+  './debugPresets': require('../../src/features/scene/store/debugPresets.ts'),
   '../camera/cameraUrlParams': camera,
 });
 function browser(href) {
@@ -85,11 +86,27 @@ it('retire aussi le squelette des anciens liens à paramètres dans le hash', ()
 
 it('masque et réaffiche le foyer sans effacer le personnage actif', () => {
   browser('https://room.test/?character=marissa-sim&characterCount=4');
-  assert.equal(parseUrlLayerOverrides().character, undefined);
+  assert.equal(parseUrlLayerOverrides().characterCount, 4);
+  assert.equal(parseUrlLayerOverrides().character, true);
   updateUrlLayer('character', false);
   assert.equal(parseUrlLayerOverrides().character, false);
   assert.equal(window.location.search, '?character=marissa-sim&characterCount=0');
+  updateUrlLayer('character', true, 4);
+  assert.equal(window.location.search, '?character=marissa-sim&characterCount=4');
   updateUrlLayer('character', true);
   assert.equal(parseUrlLayerOverrides().character, undefined);
   assert.equal(window.location.search, '?character=marissa-sim');
+});
+
+it('lit les effectifs réduits et le foyer complet depuis les liens du Studio', () => {
+  for (const [value, count] of [['0', 0], ['1', 1], ['8', 8], ['all', 11]]) {
+    browser(`https://room.test/?debug=studio-only&characterCount=${value}`);
+    const overrides = parseUrlLayerOverrides();
+    assert.equal(overrides.characterCount, count);
+    assert.equal(overrides.character, count > 0);
+  }
+  browser('https://room.test/#/?target=studio&characterCount=2');
+  updateUrlLayer('character', true, 6);
+  assert.equal(parseUrlLayerOverrides().characterCount, 6);
+  assert.equal(camera.getUrlParams().get('target'), 'studio');
 });

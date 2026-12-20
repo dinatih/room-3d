@@ -17,6 +17,7 @@ export const EXTRA_SIMS = [
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type StudioSimId = 'simsa' | ExtraSim['id'];
+export const STUDIO_SIMS: readonly StudioSimId[] = ['simsa', ...EXTRA_SIMS.map(sim => sim.id)];
 export const SIMS_LABELS: Record<StudioSimId, string> = {
   simsa: 'Simsa',
   dinatih: EXTRA_SIMS[0].label,

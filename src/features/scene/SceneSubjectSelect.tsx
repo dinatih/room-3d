@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { CAMERA_SUBJECTS, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
 import { cameraState } from './cameraState';
+import { STUDIO_SIMS } from './character/simsProfiles';
 import { PanelPopover } from './sidepanel/PanelPopover';
 import { chooseRandomCharacter } from './store/randomCharacter';
 import { isAnimalSubjectVisible, useAnimalVisibility } from './store/useAnimalVisibility';
 import { isRobotSubjectVisible, useRobotVisibility } from './store/useRobotVisibility';
-import { useSceneStore } from './store/useSceneStore';
+import { selectCharacterCount, useSceneStore } from './store/useSceneStore';
 
 export function SceneSubjectSelect({ compact = false, hideUI = false, onBeforePick }: {
   compact?: boolean;
@@ -16,16 +17,18 @@ export function SceneSubjectSelect({ compact = false, hideUI = false, onBeforePi
   const visibleAnimals = useAnimalVisibility(state => state.visible);
   const cameraSubject = useSceneStore(selectAnimalCameraTarget);
   const activeSim = useSceneStore(state => state.activeSimId);
+  const characterCount = useSceneStore(selectCharacterCount);
   const [availableSubjects, setAvailableSubjects] = useState(() => Object.keys(cameraState.animalViews));
-  const selected = cameraSubject ?? activeSim;
-  const current = CAMERA_SUBJECTS.find(choice => choice.id === selected)!;
+  const selected = cameraSubject ?? (characterCount > 0 ? activeSim : null);
+  const current = CAMERA_SUBJECTS.find(choice => choice.id === selected);
   const subjects = CAMERA_SUBJECTS.filter(choice => choice.id !== 'character'
-    && (!isSimsCameraSubject(choice.id) || availableSubjects.includes(choice.id) || selected === choice.id)
+    && (!isSimsCameraSubject(choice.id) || STUDIO_SIMS.indexOf(choice.id) < characterCount
+      && (availableSubjects.includes(choice.id) || selected === choice.id))
     && isRobotSubjectVisible(choice.id, visibleRobots) && isAnimalSubjectVisible(choice.id, visibleAnimals));
   const closePicker = (button: HTMLButtonElement) => button.closest<HTMLDivElement>('[popover]')?.hidePopover();
 
   return (
-    <PanelPopover icon={current.icon} label={compact ? undefined : current.label} chevron={!compact}
+    <PanelPopover icon={current?.icon ?? 'bi-camera'} label={compact ? undefined : current?.label ?? 'Choisir un sujet'} chevron={!compact}
       title={compact ? 'Objet de position de la caméra' : 'Choisir un sujet'} hideUI={hideUI}
       compactMode={compact} className="view-control-bar__subject-picker"
       triggerClassName={compact ? 'virtual-dpad__button rounded-3' : undefined}

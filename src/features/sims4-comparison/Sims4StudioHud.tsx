@@ -18,7 +18,7 @@ import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
 import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/character/simsFurnitureContacts';
-import { otherSims, type createSimsDuoScenes } from '../scene/character/simsDuoScenes';
+import type { createSimsDuoScenes } from '../scene/character/simsDuoScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/character/simsHousehold';
 import { relationship, SIMS_MEMORY_LABELS } from '../scene/character/simsRelationships';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/character/simsStudioAsm';
@@ -27,7 +27,6 @@ import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
 import { useWeather } from '../scene/Weather';
 import './Sims4StudioHud.scss';
 
-const SIMS = Object.keys(SIMS_LABELS) as StudioSimId[];
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
 function SimsNeedsSection({ needsStore, visibleSims }: {
@@ -69,7 +68,7 @@ function SimsNeedsGrid({ needsStore, visibleSims }: {
 
 export function Sims4StudioHud({
   simsUi, activitiesStore, needsStore, simsHousehold, agenda, scenes, commandQueue,
-  selectedSim: initiator, guest, onGuest, onSaveAppointment, onCancelAppointment,
+  visibleSims, selectedSim: initiator, guest, onGuest, onSaveAppointment, onCancelAppointment,
   checkpoint, sessions, onReplay, onResumeDay, onClose, onSocialDecision,
 }: {
   simsUi: SimsUiStore;
@@ -79,8 +78,9 @@ export function Sims4StudioHud({
   agenda: ReturnType<typeof createSimsAgenda>;
   scenes: ReturnType<typeof createSimsDuoScenes>;
   commandQueue: SimsCommandQueue;
+  visibleSims: readonly StudioSimId[];
   selectedSim: StudioSimId;
-  guest: StudioSimId;
+  guest: StudioSimId | undefined;
   onGuest: (id: StudioSimId) => void;
   onSaveAppointment: (input: SimsAppointmentInput, id?: number) => string | undefined;
   onCancelAppointment: (id: number) => void;
@@ -116,10 +116,10 @@ export function Sims4StudioHud({
   const [venue, setVenue] = useState<SimsVenue>('beds');
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
-  const visibleSims = SIMS;
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const [excludedGuests, setExcludedGuests] = useState<StudioSimId[]>([]);
-  const guests = otherSims(initiator).filter(id => !excludedGuests.includes(id));
+  const partners = visibleSims.filter(id => id !== initiator);
+  const guests = partners.filter(id => !excludedGuests.includes(id));
   const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
   const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
   const [hugJoinError, setHugJoinError] = useState<StudioSimId>();
@@ -149,7 +149,7 @@ export function Sims4StudioHud({
         </div>
         <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
       </header>
-      <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
+      <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled || !guest}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
       {hugging && <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
         onClick={() => setHugControls({ ...hugControls, paused: !hugControls.paused })}>
@@ -213,7 +213,7 @@ export function Sims4StudioHud({
         <div className="d-grid gap-2 mt-2">
           {group?.hug && <div className="border border-secondary rounded p-2" aria-label="Câlin collectif">
             <div className="fw-semibold">Câlin collectif</div>
-            {SIMS.map(id => {
+            {visibleSims.map(id => {
               const present = group.seated.includes(id);
               const coming = group.arriving.includes(id);
               return <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
@@ -229,7 +229,7 @@ export function Sims4StudioHud({
           </div>}
           {group && !group.hug && <div className="border border-secondary rounded p-2" aria-label="Discussion en cours">
             <div className="fw-semibold">{group.indoors ? 'Discussion à l’intérieur' : 'Discussion en cours'}</div>
-            {SIMS.map(id => {
+            {visibleSims.map(id => {
               const attending = group.seated.includes(id);
               const arriving = group.arriving.includes(id);
               const away = group.away.includes(id);
@@ -248,8 +248,10 @@ export function Sims4StudioHud({
           </div>
           <div className="row g-1">
             <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
-              <select className="form-select form-select-sm" value={guest} onChange={event => onGuest(event.target.value as StudioSimId)}>
-                {otherSims(initiator).map(id => <option key={id} value={id}>{simLabel(id)}</option>)}
+              <select className="form-select form-select-sm" value={guest ?? ''} disabled={!guest}
+                onChange={event => onGuest(event.target.value as StudioSimId)}>
+                {!guest && <option value="">Aucun</option>}
+                {partners.map(id => <option key={id} value={id}>{simLabel(id)}</option>)}
               </select>
             </label>
             <label className="col">Scène sociale
@@ -259,7 +261,7 @@ export function Sims4StudioHud({
             </label>
             <div className="col-auto align-self-end">
               <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled
-                || (duoKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
+                || !guest || (duoKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
                 || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
                 onClick={() => duoKind === 'groupTable' ? onCommand(initiator, duoKind, undefined, guests, venue) : onCommand(initiator, duoKind, guest)}>
                 {duoKind === 'groupTable' ? 'Ajouter le groupe' : duoKind === 'visit' ? 'Ajouter la visite' : 'Ajouter le duo'}</button>
@@ -271,7 +273,7 @@ export function Sims4StudioHud({
             {(['yoga', 'dance'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-light"
               disabled={commandsDisabled} onClick={() => onCommand(initiator, command)}>{SIMS_COMMANDS[command]}</button>)}
             {canRecover && (['shoulderMassage', 'legMassage'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-light"
-              disabled={commandsDisabled || commands[initiator]?.some(request => isSimsMassage(request.command))}
+              disabled={commandsDisabled || !guest || commands[initiator]?.some(request => isSimsMassage(request.command))}
               onClick={() => onCommand(initiator, command, guest)}>{SIMS_COMMANDS[command]}</button>)}
           </div>
           {duoKind === 'groupTable' && <label className="d-grid gap-1">
@@ -285,7 +287,7 @@ export function Sims4StudioHud({
           </label>}
           {duoKind === 'groupTable' && <fieldset className="d-flex flex-wrap gap-2">
             <legend className="small mb-1">Invités</legend>
-            {otherSims(initiator).map(id => <label key={id} className="form-check">
+            {partners.map(id => <label key={id} className="form-check">
               <input className="form-check-input" type="checkbox" checked={guests.includes(id)}
                 onChange={event => setExcludedGuests(event.target.checked ? excludedGuests.filter(actor => actor !== id) : [...excludedGuests, id])} />
               {simLabel(id)}
@@ -406,7 +408,7 @@ export function Sims4StudioHud({
           <div>Plan de travail · {household.counter ? 'À nettoyer' : 'Propre'}</div>
           <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(initiator)}`}>
-            {otherSims(initiator).map(id => {
+            {partners.map(id => {
               const { affinity, encounters, memories, disagreement } = relationship(relations, initiator, id);
               return <li key={id} className="mb-1">
                 <details>

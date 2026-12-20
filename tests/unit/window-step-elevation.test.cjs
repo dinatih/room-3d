@@ -52,6 +52,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
 });
 
 const { LAYER_DEFAULTS } = load('src/features/scene/store/layerUrlParams.ts', {
+  '../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
   '../character/laraOutfits': require('../../src/features/scene/character/laraOutfits.ts'),
   './debugPresets': { getDebugPreset: () => null },
   '../camera/cameraUrlParams': { getUrlParams: () => new URLSearchParams() },

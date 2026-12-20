@@ -47,7 +47,6 @@ import {
   DEFAULT_ORBIT_PITCH,
   DEFAULT_FOLLOW_YAW_OFFSET,
   ORBIT_CAMERA_LERP,
-  parseUrlCameraMode,
   updateUrlCameraMode,
   updateUrlCameraTarget,
   updateUrlArrowControl,
@@ -85,11 +84,14 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     };
   }, [invalidate]);
 
-  const initialMode = parseUrlCameraMode();
-  const [mode, setMode] = useState<CameraMode>(() => initialMode);
+  const [mode, setMode] = useState<CameraMode>(() => {
+    const storedMode = useSceneStore.getState().cameraMode;
+    return storedMode === 'plane' ? 'orbit' : storedMode;
+  });
+  const initialMode = useRef(mode).current;
   const modeRef = useRef<CameraMode>(initialMode);
   const initialSubject = parseUrlCameraSubject();
-  const pendingInitialSubject = useRef(initialSubject === 'character' ? null : initialSubject);
+  const pendingInitialSubject = useRef(initialSubject !== 'character' && initialSubject === useSceneStore.getState().cameraTarget ? initialSubject : null);
 
   const cameraProjection = useSceneStore(state => state.cameraProjection);
   const orbitMouseMode = useSceneStore(state => state.orbitMouseMode);
@@ -1015,6 +1017,10 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     }
   }, [mode, orthoConfig, camera, invalidate]);
 
+  useEffect(() => {
+    if (cameraTarget === 'studio' && (modeRef.current === 'follow' || modeRef.current === 'fpv')) exitFollow();
+  }, [cameraTarget, exitFollow]);
+
   // Synchronisation du mode avec le store et l'URL (une seule fois au changement d'état)
   useEffect(() => {
     useSceneStore.setState({ cameraMode: mode });
@@ -1060,7 +1066,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     if (planeModeRef.current) return;
     initialModeLaunchedRef.current = true;
 
-    const startMode = parseUrlCameraMode();
+    const startMode = modeRef.current;
     if (cameraState.isSceneLaunched) {
       if (startMode === 'orbit') applyInitialCameraView();
       if (startMode === 'fpv') {
@@ -1247,7 +1253,8 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     modeRef,
     planeModeRef,
     topFollowRef,
-    activeCharacterId,
+    // The Sims publish their own positions and remove them when they leave the scene.
+    activeCharacterId: isSimsCameraSubject(activeCharacterId) ? '' : activeCharacterId,
     followPos,
     followYaw,
     followPitch,

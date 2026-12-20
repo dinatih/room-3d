@@ -505,7 +505,7 @@ function HoverLockedModal({
   lockedX: number;
   lockedY: number;
   simsReservations?: SimsReservations;
-  simsActions?: { label: string; disabled: boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
+  simsActions?: { label: string; disabled: (input: SimsCommandInput) => boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
 }) {
   const ha = useHomeAssistant();
   // S'abonne aux changements d'états du mobilier uniquement tant que la modale est ouverte
@@ -566,7 +566,7 @@ function HoverLockedModal({
           const { simsCommand } = action;
           const reason = simsActions.reason(simsCommand);
           return <div key={action.id} className="d-grid gap-1">
-            <button type="button" className="btn btn-sm btn-outline-info" disabled={simsActions.disabled}
+            <button type="button" className="btn btn-sm btn-outline-info" disabled={simsActions.disabled(simsCommand)}
               onClick={() => {
                 simsActions.run(simsCommand);
                 hoverState.locked = false;
@@ -626,7 +626,7 @@ function HoverLockedModal({
 
 export function HoverOverlay({ simsReservations, simsActions }: {
   simsReservations?: SimsReservations;
-  simsActions?: { label: string; disabled: boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
+  simsActions?: { label: string; disabled: (input: SimsCommandInput) => boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
 }) {
   const dotRef = React.useRef<HTMLDivElement>(null);
 
