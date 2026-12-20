@@ -4,6 +4,7 @@ import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, Vector3, type Group } from 'three';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { cameraState } from '../cameraState';
 import { bindSimsCamera } from './simsCamera';
@@ -59,6 +60,18 @@ const WALK = 'walk_default';
 const IDLE = 'idle_standing';
 const PAUSE = 3;
 
+const scaledSupportRigs = new WeakMap<Group, Group>();
+function getScaledSupportRig(template: Group): Group {
+  let rig = scaledSupportRigs.get(template);
+  if (!rig) {
+    rig = clone(template) as Group;
+    rig.scale.setScalar(100);
+    rig.updateMatrixWorld(true);
+    scaledSupportRigs.set(template, rig);
+  }
+  return rig;
+}
+
 export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
   actor: ExtraSim; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
@@ -94,7 +107,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     driver.updateMatrixWorld(true);
     return measureHumanProfile(driver, actorHeight);
   }, [driver, actorHeight]);
-  const supportRig = supportTemplate;
+  const supportRig = useMemo(() => getScaledSupportRig(supportTemplate), [supportTemplate]);
 
   useLayoutEffect(() => {
     if (!enabled) return;

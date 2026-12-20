@@ -201,6 +201,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     if (supportRig !== rig) {
       supportMixer.uncacheRoot(supportRig);
       supportRig.traverse(node => { if ((node as SkinnedMesh).isSkinnedMesh) (node as SkinnedMesh).skeleton.pose(); });
+      supportRig.updateMatrixWorld(true);
     }
     if (!Number.isFinite(measured) || measured < 0 || measured > supportLimit) {
       throw new Error('Surface d’appui du clip de sommeil invalide');
