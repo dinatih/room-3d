@@ -1,18 +1,9 @@
-import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, FileLoader, Vector3, type Group, type Mesh, type Object3D } from 'three';
+import { AnimationMixer, FileLoader, Vector3, type Group, type Mesh } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { Character } from './Character';
-import { CharacterRuntimeProvider } from './CharacterRuntimeProvider';
-import { getStudioCharacterProps } from './sims4AurigRuntime';
-import { bindStudioSkinToAurig, createAurigPoseBinder } from './bindStudioSkinToAurig';
 import { getSims4CacheAurigUrl, getSims4CacheObjectUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
-import { CHARACTERS, findCharacter, isMakeHumanLaraId } from '../characterConfig';
-import { normalizeNonLaraCharacterMaterials } from '../characterParts';
-import { isOnePieceTop } from './laraOutfits';
-import type { PreviewOutfit } from './characterTypes';
-import { useSceneStore } from '../store/useSceneStore';
 import { cameraState } from '../cameraState';
 import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
@@ -21,7 +12,7 @@ import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { SpatialZoneManager } from '../ai/SpatialZone';
-import { NavigationEnabledContext, useNavigationEnabled } from '../ai/navigation/NavigationContext';
+import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { getZoneDestination } from '../ai/navigation/destinations';
 import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navigation/obstacles';
 import { measureHumanProfile } from '../ai/navigation/profiles';
@@ -66,8 +57,8 @@ const WALK = 'walk_default';
 const IDLE = 'idle_standing';
 const PAUSE = 3;
 
-export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
-  actor: ExtraSim; modelId?: string; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
+export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
+  actor: ExtraSim; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: ExtraSim['id'], needs: Needs) => void;
@@ -78,37 +69,9 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   moods: SimsMoodState;
   mealService: SimsMealService;
 }) {
-  const { id, label, spawnZone } = actor;
-  const nativeGlbPath = 'glbPath' in actor ? actor.glbPath : undefined;
-  const nativeHeight = 'height' in actor ? actor.height : undefined;
-  const resolvedModelId = modelId ?? id;
-  const source = nativeGlbPath ? undefined : (findCharacter(resolvedModelId) ?? CHARACTERS.find(item => item.id === resolvedModelId)!);
-  const actorHeight = nativeHeight ?? source!.height;
-  const usesCharacterSkin = !nativeGlbPath;
-  const { scene: template } = useGLTFClone(nativeGlbPath ?? SIMS4_REAL_SIM_GLB_PATH);
+  const { id, label, spawnZone, height: actorHeight, glbPath } = actor;
+  const { scene: template } = useGLTFClone(glbPath);
   const { scene: supportTemplate } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
-  const { scene: skin } = useGLTFClone(nativeGlbPath || usesCharacterSkin ? SIMS4_REAL_SIM_GLB_PATH : `/${source!.path}`, !nativeGlbPath && !usesCharacterSkin);
-  const layers = useSceneStore(state => state.layers);
-  const laraOutfit = useMemo<PreviewOutfit>(() => {
-    const base: PreviewOutfit = {
-      laraTop: layers.laraTop,
-      laraBottom: layers.laraBottom,
-      laraHoodieZip: layers.laraHoodieZip,
-      laraSocks: layers.laraSocks ?? false,
-      laraSneakers: layers.laraSneakers ?? false,
-      laraNeckBandana: layers.laraNeckBandana ?? false,
-      laraWristBandana: layers.laraWristBandana ?? false,
-      accessories: layers.accessories ?? true,
-      characterWireframe: layers.characterWireframe ?? false,
-    };
-    if (!source || !isMakeHumanLaraId(source.id)) return base;
-    return {
-      ...base,
-      laraTop: layers.laraTop === 'native' ? 'tank-rib' : layers.laraTop === 'bikini' ? 'bikini-red' : layers.laraTop,
-      laraBottom: layers.laraBottom === 'native' ? (isOnePieceTop(layers.laraTop) ? 'none' : 'legging')
-        : layers.laraBottom === 'bikini' ? 'bikini-slip-sol-high' : layers.laraBottom,
-    };
-  }, [layers.accessories, layers.characterWireframe, layers.laraBottom, layers.laraHoodieZip, layers.laraNeckBandana, layers.laraSneakers, layers.laraSocks, layers.laraTop, layers.laraWristBandana, source]);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
   const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
@@ -129,48 +92,19 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
   const invalidate = useThree(state => state.invalidate);
   const enabled = useNavigationEnabled();
 
-  const skinRef = useRef<Object3D | null>(null);
-  const characterPoseRef = useRef<(() => void) | null>(null);
-  const cameraRef = useRef<ReturnType<typeof bindSimsCamera> | null>(null);
-
-  const { driver, staticPose, bindPreviewRig, profile, supportRig, visibleSkin } = useMemo(() => {
+  const { driver, profile, supportRig } = useMemo(() => {
     const driver = clone(template) as Group;
     driver.scale.setScalar(100);
     driver.updateMatrixWorld(true);
     const profile = measureHumanProfile(driver, actorHeight);
-    driver.scale.setScalar(1);
-    driver.updateMatrixWorld(true);
-    let staticPose: ReturnType<typeof bindStudioSkinToAurig> | null = null;
-    let bindPreviewRig: ReturnType<typeof createAurigPoseBinder> | null = null;
-    let visibleSkin: Group | null = null;
-    if (usesCharacterSkin) {
-      const meshes: Mesh[] = [];
-      driver.traverse(node => { if ((node as Mesh).isMesh) meshes.push(node as Mesh); });
-      for (const mesh of meshes) mesh.removeFromParent();
-      bindPreviewRig = createAurigPoseBinder(driver);
-    } else if (!nativeGlbPath) {
-      visibleSkin = clone(skin) as Group;
-      normalizeNonLaraCharacterMaterials(visibleSkin, resolvedModelId);
-      staticPose = bindStudioSkinToAurig(visibleSkin, driver, false, actorHeight / 100, false);
-    }
-    driver.scale.setScalar(100);
-    driver.updateMatrixWorld(true);
     // SkeletonUtils.clone copies the cached sphere, but drops the live bounds getter.
-    (visibleSkin ?? driver).traverse(node => {
+    driver.traverse(node => {
       if ((node as Mesh).isMesh) enableAnimatedFrustumCulling(node as Mesh);
     });
     const supportRig = clone(supportTemplate) as Group;
     supportRig.scale.setScalar(100);
-    return { driver, staticPose, bindPreviewRig, profile, supportRig, visibleSkin };
-  }, [template, supportTemplate, skin, nativeGlbPath, usesCharacterSkin, actorHeight, resolvedModelId]);
-
-  const registerSkin = useCallback((rig: Object3D | null) => {
-    skinRef.current = rig;
-    characterPoseRef.current = rig && bindPreviewRig ? bindPreviewRig(rig) : null;
-    cameraRef.current?.setSkin(rig);
-    characterPoseRef.current?.();
-    invalidate();
-  }, [bindPreviewRig, invalidate]);
+    return { driver, profile, supportRig };
+  }, [template, supportTemplate, actorHeight]);
 
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -178,16 +112,14 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     const walkClip = animations.find(clip => clip.name === WALK);
     const idleClip = animations.find(clip => clip.name === IDLE);
     if (!walkClip || !idleClip) throw new Error(`Clips de locomotion manquants pour ${label}`);
-    const minFootY = nativeGlbPath ? 0 : Math.max(0, (actorHeight - 165) * 0.52) + (usesCharacterSkin ? 3 : 0);
-    const objectContacts = bindObjectContacts(world, driver, body, resolvedModelId, minFootY);
+    const objectContacts = bindObjectContacts(world, driver, body, id, 0);
     const show = (point: Vector3 | null, target: Vector3) => {
       markers.current.visible = true;
       markers.current.children[0].visible = point !== null;
       if (point) markers.current.children[0].position.copy(point);
       markers.current.children[1].position.copy(target);
     };
-    const camera = bindSimsCamera(id, driver, body, actorHeight, nativeGlbPath ? driver : usesCharacterSkin ? skinRef.current : visibleSkin);
-    cameraRef.current = camera;
+    const camera = bindSimsCamera(id, driver, body, actorHeight, driver);
     const mixer = new AnimationMixer(driver);
     const walk = mixer.clipAction(walkClip);
     const walkingStyle = bindSimsWalkStyles(mixer, supportRig, walkAssets.flatMap(asset => asset.animations), walk);
@@ -263,8 +195,6 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller));
     const unregisterCare = duoScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
-      staticPose?.update();
-      characterPoseRef.current?.();
     }));
     const duo = bindSimsDuoActor(id, duoScenes, configure, cancel, (session, success) => {
       if (success) completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
@@ -682,8 +612,6 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
         objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined,
           postures.seatedWeight, postures.upright?.feet, postures.seatFloorContact);
       }
-      staticPose?.update();
-      characterPoseRef.current?.();
       camera.update();
     };
     invalidate();
@@ -706,13 +634,12 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
       resetAgentDeployment(id);
       removeAgentProfile(id);
       delete cameraState.positions[id];
-      cameraRef.current = null;
       camera.dispose();
       detachCheckpoint();
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, walkAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, resolvedModelId, actorHeight, nativeGlbPath, spawnZone, staticPose, supportRig, usesCharacterSkin, visibleSkin, world]);
+  }, [animations, chairAssets, walkAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, world]);
 
   useFrame((_, delta) => { if (!checkpoint.restoring) tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta)); }, -1);
   return <>
@@ -723,27 +650,7 @@ export function SimsStudioActor({ actor, modelId, furnitureContacts, commands, s
     <SimsInteractionProps rig={driver} actorId={id} meal={props} />
     <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
     <group ref={bodyRef} name={label} visible={false} dispose={null}>
-      <primitive object={driver}>
-        {usesCharacterSkin && source && (
-          <group scale={0.01}>
-            <Suspense fallback={null}>
-              <NavigationEnabledContext.Provider value={false}>
-                <CharacterRuntimeProvider isPreview>
-                  <Character
-                    key={source.id}
-                    {...getStudioCharacterProps(source)}
-                    instanceId={`${id}-${source.id}`}
-                    previewRig={registerSkin}
-                    previewOutfit={laraOutfit}
-                    previewHaircut={layers.laraHaircut}
-                    previewHairColor={layers.laraHairColor ?? getStudioCharacterProps(source).previewHairColor}
-                  />
-                </CharacterRuntimeProvider>
-              </NavigationEnabledContext.Provider>
-            </Suspense>
-          </group>
-        )}
-      </primitive>
+      <primitive object={driver} />
       <GroundPoint color="#0058a3" hipsBone={driver.getObjectByName('b__Pelvis__') ?? null} />
     </group>
   </>;

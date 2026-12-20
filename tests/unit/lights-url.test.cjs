@@ -82,3 +82,14 @@ it('retire aussi le squelette des anciens liens à paramètres dans le hash', ()
   assert.equal(window.location.searchParams.get('skeleton'), '1');
   assert.equal(window.location.hash, '#/?inventory=animals');
 });
+
+it('masque et réaffiche le foyer sans effacer le personnage actif', () => {
+  browser('https://room.test/?character=marissa-sim&characterCount=4');
+  assert.equal(parseUrlLayerOverrides().character, undefined);
+  updateUrlLayer('character', false);
+  assert.equal(parseUrlLayerOverrides().character, false);
+  assert.equal(window.location.search, '?character=marissa-sim&characterCount=0');
+  updateUrlLayer('character', true);
+  assert.equal(parseUrlLayerOverrides().character, undefined);
+  assert.equal(window.location.search, '?character=marissa-sim');
+});

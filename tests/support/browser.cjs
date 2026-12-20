@@ -212,16 +212,14 @@ exports.withBrowser = async (fixture, exercise) => {
                 const ready = result.partial?.readiness;
                 progress(`Chargement en cours — personnages prêts : ${ready ? `${ready.filter(character => character.ready).length}/${fixture.count}` : `en attente/${fixture.count}`} ; frames navigateur : ${result.partial?.frames ?? 0}`);
             }, PROGRESS_INTERVAL_MS);
-            const query = new URLSearchParams({ characterCount: String(fixture.count), skipIntro: '1', mode: fixture.camera, ...fixture.query });
+            const query = new URLSearchParams({ ...(fixture.count === 0 && { characterCount: '0' }), skipIntro: '1', mode: fixture.camera, ...fixture.query });
             await page.goto(`http://127.0.0.1:${address.port}/?${query}`, { waitUntil: 'domcontentloaded', timeout: fixture.readinessTimeoutMs });
             await page.waitForFunction(async (count) => {
                 const { cameraState } = await import('/src/features/scene/cameraState.ts');
                 const { furnitureObstacles } = await import('/src/features/scene/ai/navigation/obstacles.ts');
-                const { CHARACTERS, getDefaultSceneCharacterIds } = await import('/src/features/scene/characterConfig.ts');
-                const { useSceneStore } = await import('/src/features/scene/store/useSceneStore.ts');
-                const ids = getDefaultSceneCharacterIds(count, useSceneStore.getState().activeCharacterId);
-                window.__testReadiness = ids.map(id => {
-                    const model = window.__THREE_SCENE__?.getObjectByName(CHARACTERS.find(c => c.id === id).name);
+                const { CHARACTERS } = await import('/src/features/scene/characterConfig.ts');
+                window.__testReadiness = (count === 0 ? [] : CHARACTERS).map(({ id, name }) => {
+                    const model = window.__THREE_SCENE__?.getObjectByName(name);
                     let skin = false;
                     model?.traverse(o => { if (o.isSkinnedMesh)
                         skin = true; });
@@ -242,7 +240,7 @@ exports.withBrowser = async (fixture, exercise) => {
             progress(`Scène prête après ${(result.startupMs / 1000).toFixed(1)} s`);
             result.loaded = await page.evaluate(async (fixture) => {
                 const { useSceneStore } = await import('/src/features/scene/store/useSceneStore.ts');
-                const { CHARACTERS, getDefaultSceneCharacterIds } = await import('/src/features/scene/characterConfig.ts');
+                const { CHARACTERS } = await import('/src/features/scene/characterConfig.ts');
                 const { cameraState } = await import('/src/features/scene/cameraState.ts');
                 useSceneStore.getState().setCameraMovement('fix');
                 if (fixture.robotSubjects) {
@@ -255,16 +253,16 @@ exports.withBrowser = async (fixture, exercise) => {
                 }
                 useSceneStore.setState(s => ({ layers: { ...s.layers, npcCollisions: fixture.collisions, ...fixture.layers } }));
                 const ctx = window.__THREE_GL__.getContext(), extension = ctx.getExtension('WEBGL_debug_renderer_info');
-                const models = getDefaultSceneCharacterIds(fixture.count, useSceneStore.getState().activeCharacterId).map(id => {
-                    const config = CHARACTERS.find(c => c.id === id), root = window.__THREE_SCENE__.getObjectByName(config.name);
+                const models = (fixture.count === 0 ? [] : CHARACTERS).map(({ id, name, path }) => {
+                    const root = window.__THREE_SCENE__.getObjectByName(name);
                     let skinnedMeshes = 0;
                     const paths = new Set();
                     root.traverse(o => { if (o.isSkinnedMesh)
                         skinnedMeshes++; if (o.userData.gltfPath)
-                        paths.add(o.userData.gltfPath); });
-                    if (!paths.has(config.path))
+                        paths.add(o.userData.gltfPath.replace(/^\//, '')); });
+                    if (!paths.has(path))
                         throw Error('Wrong loaded model for ' + id + ': ' + [...paths]);
-                    return { id, path: config.path, loadedPaths: [...paths], skinnedMeshes };
+                    return { id, path, loadedPaths: [...paths], skinnedMeshes };
                 });
                 return { models, renderer: extension ? ctx.getParameter(extension.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER), drawingBuffer: [ctx.drawingBufferWidth, ctx.drawingBufferHeight], layers: useSceneStore.getState().layers, camera: { mode: cameraState.mode, camX: cameraState.camX, camZ: cameraState.camZ, camRY: cameraState.camRY } };
             }, fixture);

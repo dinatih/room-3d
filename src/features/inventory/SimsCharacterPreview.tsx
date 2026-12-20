@@ -1,29 +1,20 @@
-import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getDuoAnimationTransformOverride, resolveAnimationId } from '@features/scene/animations/animationResolver';
 import type { DuoAnimationDef } from '@features/scene/animations/duoAnimations';
-import type { PreviewOutfit, PreviewPlayback } from '@features/scene/character/characterTypes';
-import { Character } from '@features/scene/character/Character';
-import { getStudioCharacterProps, resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
-import { isOnePieceTop } from '@features/scene/character/laraOutfits';
+import type { PreviewPlayback } from '@features/scene/character/characterTypes';
+import { resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
 import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
 import { heldSeatedDrink, seatedDrinkForClip, SIMS_DRINK_GRIP } from '@features/scene/character/simsSeatedDrinks';
 import { SimsDrinkVessel } from '@features/scene/character/SimsDrinkVessel';
-import { findCharacter, isMakeHumanLaraId, type CharacterConfig } from '@features/scene/characterConfig';
+import { findCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
 import { getSims4CacheAurigUrl, getSims4CacheObjectUrl } from '@features/sims4-comparison/sims4Types';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
-
-function OnMount({ callback }: { callback: () => void }) {
-  useLayoutEffect(() => {
-    callback();
-  }, [callback]);
-  return null;
-}
 
 function SeatedPhonePreview({ rig }: { rig: THREE.Object3D }) {
   const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
@@ -54,9 +45,6 @@ function SeatedDrinkPreview({ rig, clip, playback }: { rig: THREE.Object3D; clip
 
 export interface SimsCharacterPreviewProps {
   glbPath: string;
-  studioSkin?: 'native' | 'mannequin';
-  studioModel?: CharacterConfig;
-  studioHeightCm?: number;
   scale?: number;
   breastIntensity?: number;
   actionState: Record<string, any>;
@@ -69,9 +57,6 @@ export interface SimsCharacterPreviewProps {
  */
 export function SimsCharacterPreview({
   glbPath,
-  studioSkin,
-  studioModel,
-  studioHeightCm,
   scale,
   breastIntensity = 1,
   actionState,
@@ -81,10 +66,6 @@ export function SimsCharacterPreview({
   const wireframe = useSceneStore(state => Boolean(state.layers.wireframe || state.layers.characterWireframe));
   const breastPhysics = useSceneStore(state => state.layers.breastPhysics ?? true);
   const breastIntensityLayer = useSceneStore(state => state.layers.breastIntensity ?? 1);
-  const laraTop = useSceneStore(state => state.layers.laraTop);
-  const laraBottom = useSceneStore(state => state.layers.laraBottom);
-  const laraHaircut = useSceneStore(state => state.layers.laraHaircut);
-  const laraHairColor = useSceneStore(state => state.layers.laraHairColor);
   const [loadedTick, setLoadedTick] = useState(0);
   const duoDef = actionState?.duoAnimDef as DuoAnimationDef | undefined;
   const duoPartnerId = actionState?.duoPartnerId as string | undefined;
@@ -125,20 +106,6 @@ export function SimsCharacterPreview({
     }
   }, -2);
 
-  const notifyLoaded = useCallback(() => {
-    setLoadedTick(tick => tick + 1);
-  }, []);
-
-  const skinOutfit = useMemo<PreviewOutfit>(() => {
-    if (!studioModel || !isMakeHumanLaraId(studioModel.id)) return { characterWireframe: wireframe };
-    return {
-      characterWireframe: wireframe,
-      laraTop: laraTop === 'native' ? 'tank-rib' : laraTop === 'bikini' ? 'bikini-red' : laraTop,
-      laraBottom: laraBottom === 'native' ? (isOnePieceTop(laraTop) ? 'none' : 'legging')
-        : laraBottom === 'bikini' ? 'bikini-slip-sol-high' : laraBottom,
-    };
-  }, [studioModel, wireframe, laraTop, laraBottom]);
-
   const partnerOverride = duoDef ? getDuoAnimationTransformOverride(duoDef.id) : undefined;
   const partnerOffset = partnerOverride?.offsetB ?? duoDef?.offsetB ?? [0, 0, 0];
   const partnerRotY = partnerOverride?.rotB ?? duoDef?.rotB ?? 0;
@@ -148,22 +115,6 @@ export function SimsCharacterPreview({
   return <>
     <Sims4ReferenceCharacter
       glbPath={glbPath}
-      studioSkin={studioSkin}
-      renderStudioSkin={studioModel ? register => (
-        <>
-          <Character
-            key={studioModel.id}
-            {...getStudioCharacterProps(studioModel)}
-            instanceId={`inventory-preview-${studioModel.id}`}
-            previewRig={register}
-            previewOutfit={skinOutfit}
-            previewHaircut={actionState?.previewHaircut ?? laraHaircut}
-            previewHairColor={actionState?.previewHairColor ?? laraHairColor ?? getStudioCharacterProps(studioModel).previewHairColor}
-          />
-          <OnMount callback={notifyLoaded} />
-        </>
-      ) : undefined}
-      studioHeightCm={studioHeightCm}
       scale={scale}
       preserveHorizontalRootMotion={Boolean(duoDef)}
       animationName={animName}
@@ -180,13 +131,12 @@ export function SimsCharacterPreview({
         playback.duration = duration;
         playback.ready = duration > 0;
       }}
-      onLoaded={notifyLoaded}
+      onLoaded={() => setLoadedTick(tick => tick + 1)}
     />
     {duoDef && partnerAnimName && (
       <group position={partnerOffset} rotation={[0, partnerRotY, 0]}>
         <Sims4ReferenceCharacter
           glbPath={partnerGlbPath}
-          studioHeightCm={partnerChar?.height}
           preserveHorizontalRootMotion
           animationName={partnerAnimName}
           resolveClipUrl={getSims4CacheAurigUrl}

@@ -153,13 +153,11 @@ function drawMinimap(
   const R    = Math.max(3.2 * sc, HEAD_RADIUS_WORLD * S);
 
   // ── Other characters (NPCs) icons (y compris à l'extérieur) ─────────────────
-  const activeCharacterId = useSceneStore.getState().activeCharacterId;
-  const showAnimals = useSceneStore.getState().layers.animals ?? true;
-  const activeMainIds = useSceneStore.getState().activeMainIds;
+  const { activeCharacterId, layers } = useSceneStore.getState();
+  const showAnimals = layers.animals ?? true;
   
-  CHARACTERS.forEach(char => {
+  if (layers.character) CHARACTERS.forEach(char => {
     if (char.id !== activeCharacterId) {
-      if (!activeMainIds.includes(char.id)) return;
       const currentPos = cameraState.headPositions[char.id];
       if (!currentPos) return;
       const rawX = tx(currentPos.x);
@@ -415,7 +413,7 @@ function drawMinimap(
 
   // ── Character icon (position XZ réelle de la tête ; sans tête publiée : non dessiné) ──
   const characterHead = cameraState.headPositions[activeCharacterId];
-  if (!characterHead) return;
+  if (!layers.character || !characterHead) return;
   const w = { x: characterHead.x, z: characterHead.z, yaw: cameraState.characterYaw };
 
   // Bornage sur le bord : même logique que les PNJ, appliquée par décalage à tout le bloc character

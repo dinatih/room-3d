@@ -8,7 +8,6 @@ export type {
 import type { LaraClothing, LaraHoodieZip } from '../character/laraOutfits';
 
 import type { PlaneModelKey } from '../PaperPlane';
-import type { LaraCountMode } from '../characterConfig';
 import { resolveCameraView } from '../camera/cameraViews';
 export { VIEWS, resolveCameraView } from '../camera/cameraViews';
 export type { CameraViewPreset } from '../camera/cameraViews';
@@ -150,8 +149,6 @@ export interface LayerState {
   laraSneakers?: boolean;
   laraNeckBandana?: boolean;
   laraWristBandana?: boolean;
-  laraCount:    LaraCountMode;
-  extraCharacters?: boolean;
   wallhack: boolean;
   aiZones: boolean;
   npcCollisions: boolean;

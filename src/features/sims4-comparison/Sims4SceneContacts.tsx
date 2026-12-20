@@ -90,9 +90,9 @@ export function Sims4SceneContacts({ contacts, children }: { contacts: Sims4Scen
             root.position.copy(root.parent!.worldToLocal(position));
             root.quaternion.copy(root.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rotation));
           } else {
-            const [upper, lower, tip] = SIMS4_LIMB_CHAINS[chain][0].map(name => bone(rig, name));
+            const [upper, lower, tip] = SIMS4_LIMB_CHAINS[chain].map(name => bone(rig, name));
             for (const joint of [upper, lower, tip]) save(actor, joint);
-            solveLimb([upper, lower, tip], goal, true);
+            solveLimb([upper, lower, tip], goal);
           }
         }
       }

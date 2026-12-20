@@ -1,18 +1,13 @@
-import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Line, useGLTF } from '@react-three/drei';
-import { AnimationMixer, FileLoader, Quaternion, Vector3, type AnimationAction, type Group, type Mesh, type Object3D } from 'three';
+import { AnimationMixer, FileLoader, Quaternion, Vector3, type AnimationAction, type Group } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { NavigationEnabledContext } from '@features/scene/ai/navigation/NavigationContext';
 import { computeRotYStep } from '@features/scene/ai/agent/agentAvoidance';
-import { Character } from '@features/scene/character/Character';
-import { CharacterRuntimeProvider } from '@features/scene/character/CharacterRuntimeProvider';
 import { GroundPoint } from '@features/scene/character/GroundPoint';
 import { SimsInteractionProps, type InteractionPose } from '@features/scene/character/SimsInteractionProps';
 import type { MealProps } from '@features/scene/character/SimsaMealProps';
-import { createAurigPoseBinder } from '@features/scene/character/bindStudioSkinToAurig';
 import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
-import { getStudioCharacterProps } from '@features/scene/character/sims4AurigRuntime';
 import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, transitionPostureAction } from '@features/scene/character/simsActorPostures';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
@@ -20,7 +15,6 @@ import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/ch
 import { createDomesticPlayer, domesticClipNames, DOMESTIC_MANIFEST, resolveBedSleepSurfaceName, type DomesticManifest } from '@features/scene/character/simsaDomestic';
 import { applySeatOffset, resolveSeatBones } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
-import { findCharacter } from '@features/scene/characterConfig';
 import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
@@ -86,9 +80,6 @@ export function SmartObjectPreviewActor({
   onStatus?: (status: PreviewSimStatus) => void;
   onLoopReplay?: () => void;
 }) {
-  const usesNativeSkin = false;
-  const usesExternalSkin = false;
-  const sourceModel = useMemo(() => findCharacter('simsa')!, []);
   const scale = 100;
   const walkClipName = 'walk_female';
 
@@ -103,34 +94,17 @@ export function SmartObjectPreviewActor({
   const bodyRef = useRef<Group>(null!);
   const poseRef = useRef<InteractionPose | undefined>(undefined);
   const emptyMealProps = useRef<MealProps>({});
-  const skinPoseRef = useRef<(() => void) | null>(null);
   const world = useThree(state => state.scene);
-  const invalidate = useThree(state => state.invalidate);
 
-  const { driver, supportRig, bindPreviewRig } = useMemo(() => {
+  const { driver, supportRig } = useMemo(() => {
     const driver = clone(template) as Group;
-    let bindPreviewRig: ReturnType<typeof createAurigPoseBinder> | null = null;
-
-    if (usesExternalSkin) {
-      const meshes: Mesh[] = [];
-      driver.traverse(node => { if ((node as Mesh).isMesh) meshes.push(node as Mesh); });
-      for (const mesh of meshes) mesh.removeFromParent();
-      if (usesNativeSkin) bindPreviewRig = createAurigPoseBinder(driver);
-    }
     driver.scale.setScalar(scale);
     driver.updateMatrixWorld(true);
     const supportRig = clone(template) as Group;
     supportRig.scale.setScalar(scale);
     supportRig.updateMatrixWorld(true);
-    return { driver, supportRig, bindPreviewRig };
-  }, [template, usesExternalSkin, usesNativeSkin, scale]);
-
-  const registerSkin = useCallback((rig: Object3D | null) => {
-    skinPoseRef.current = rig && bindPreviewRig ? bindPreviewRig(rig) : null;
-    skinPoseRef.current?.();
-    if (bodyRef.current) bodyRef.current.visible = Boolean(skinPoseRef.current);
-    invalidate();
-  }, [bindPreviewRig, invalidate]);
+    return { driver, supportRig };
+  }, [template, scale]);
 
   const tickRef = useRef<((delta: number) => void) | null>(null);
 
@@ -171,10 +145,7 @@ export function SmartObjectPreviewActor({
     const restRootQuat = rootBone?.quaternion.clone() ?? new Quaternion();
     let sleepActive = false;
     let lastSleepClip = idleClip.name;
-    const resolvedModelId = actorId;
-    const actorHeight = usesExternalSkin ? sourceModel.height : 165;
-    const minFootY = Math.max(0, (actorHeight - 165) * 0.52) + (usesNativeSkin ? 3 : 0);
-    const objectContacts = bindObjectContacts(world, driver, body, resolvedModelId, minFootY);
+    const objectContacts = bindObjectContacts(world, driver, body, actorId, 0);
     const furnitureContacts = initialFurnitureContacts();
     const loungeYaw = plan.slot.localRotY + LOUNGE_YAW_OFFSET;
     const rotateXz = (pos: { x: number; z: number }) => {
@@ -207,7 +178,6 @@ export function SmartObjectPreviewActor({
       onStatus?.({ phase, clip: clipName, spawnDistanceCm: plan.spawnDistanceCm });
     };
 
-    body.visible = !usesExternalSkin || Boolean(skinPoseRef.current);
     body.position.set(posX, 0, posZ);
     body.rotation.set(0, rotY, 0);
     applySeatOffset(driver, undefined, rotY);
@@ -416,7 +386,6 @@ export function SmartObjectPreviewActor({
           : phase === 'using' ? 1 : 0)
         : 0;
       objectContacts.apply(active, furnitureContacts, undefined, seatedWeight, seatBones?.feet);
-      skinPoseRef.current?.();
       const clipName = sleepActive ? lastSleepClip : active.getClip().name;
       poseRef.current = {
         x: posX + (seatOffset?.x ?? 0),
@@ -438,11 +407,10 @@ export function SmartObjectPreviewActor({
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, interactionAssets, domesticAssets, domesticData, driver, supportRig, usesExternalSkin, usesNativeSkin, actorId, sourceModel.height, walkClipName, scale, plan, runKey, loop, world, onStatus, onLoopReplay]);
+  }, [animations, chairAssets, interactionAssets, domesticAssets, domesticData, driver, supportRig, actorId, walkClipName, scale, plan, runKey, loop, world, onStatus, onLoopReplay]);
 
   useFrame((_, delta) => {
     if (paused) return;
-    if (usesExternalSkin && !skinPoseRef.current) return;
     tickRef.current?.(delta);
   });
 
@@ -473,24 +441,7 @@ export function SmartObjectPreviewActor({
       )}
       <SimsInteractionProps rig={driver} actorId="preview-sim" meal={emptyMealProps} poseRef={poseRef} />
       <group ref={bodyRef} dispose={null}>
-        <primitive object={driver}>
-          {usesNativeSkin && (
-            <group scale={0.01}>
-              <Suspense fallback={null}>
-                <NavigationEnabledContext.Provider value={false}>
-                  <CharacterRuntimeProvider isPreview>
-                    <Character
-                      key={sourceModel.id}
-                      {...getStudioCharacterProps(sourceModel)}
-                      instanceId={`preview-sim-${actorId}`}
-                      previewRig={registerSkin}
-                    />
-                  </CharacterRuntimeProvider>
-                </NavigationEnabledContext.Provider>
-              </Suspense>
-            </group>
-          )}
-        </primitive>
+        <primitive object={driver} />
         <GroundPoint color="#0058a3" hipsBone={driver.getObjectByName('b__Pelvis__') ?? null} />
       </group>
     </group>

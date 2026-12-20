@@ -68,7 +68,7 @@ export function bindHugContacts(hug: Sims4Hug, rigs: Record<SimRole, Object3D>) 
     for (const [index, { arms }] of roles.entries()) {
       for (const [chain, target] of targets[index]) {
         const arm = arms[chain];
-        if (ik) solveLimb(arm, { ...target, weight: Math.min(1, target.weight) }, true);
+        if (ik) solveLimb(arm, { ...target, weight: Math.min(1, target.weight) });
         if (inspect) inspect(index * ARM_BONES.length + chain, arm[2].getWorldPosition(wrist), target.position);
       }
     }

@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { acquireAnimationLibrary } from '../scene/character/animationLibrary';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
 import { SIM_ROLES, type CuddlePlayer, type SimRole } from './sims4Asm';
 import { useAstraDuo } from './AstraDuoDebug';
-import { alignCuddlePair, fitCuddleLimbs, CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
-import { getSims4CacheMixamoPath } from './sims4Types';
+import { CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
 
 export type RegisterRigs = Record<SimRole, (rig: THREE.Object3D | null) => void>;
 
@@ -16,11 +14,10 @@ export interface CuddleCardProps {
 }
 
 export function Sims4CuddleCard({
-  player, pose, wireframe, showBed, aurig, children,
+  player, pose, wireframe, showBed, children,
 }: CuddleCardProps & {
   wireframe: boolean;
   showBed: boolean;
-  aurig: boolean | 'y';
   children: (register: RegisterRigs) => ReactNode;
 }) {
   const debug = useAstraDuo();
@@ -37,44 +34,23 @@ export function Sims4CuddleCard({
   const status = useRef<(typeof player)['frame'] | null>(null);
   const bedFrame = useRef<(typeof player)['frame'] | null>(null);
   const loadBed = showBed;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!loadBed) bed.current = null;
   }, [loadBed]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!x || !y) return;
-    let active = true;
-    const libraries = {
-      x: aurig === true ? null : acquireAnimationLibrary(x),
-      y: aurig ? null : acquireAnimationLibrary(y),
+    const pair = {
+      x: new CuddleActorPose(x, player.assets.aurig),
+      y: new CuddleActorPose(y, player.assets.aurig),
     };
-    const prepare = async (role: SimRole, rig: THREE.Object3D) => {
-      const library = libraries[role];
-      if (!library) return new CuddleActorPose(rig, player.assets.aurig, true);
-      const clips = await Promise.all(player.variants.map(async variant => {
-        const name = variant.controllers[role].clip;
-        const path = getSims4CacheMixamoPath(name);
-        const clip = await library.prepare(path, path, player.assets.mixamo[name]);
-        return [name, clip] as const;
-      }));
-      return new CuddleActorPose(rig, Object.fromEntries(clips), false);
-    };
-    void Promise.all([prepare('x', x), prepare('y', y)]).then(([xPose, yPose]) => {
-      if (!active) return;
-      actors.current = { x: xPose, y: yPose };
-      status.current = null;
-    }).catch(error => {
-      if (active) setError(error);
-    });
+    actors.current = pair;
+    status.current = null;
     return () => {
-      active = false;
-      for (const role of SIM_ROLES) {
-        actors.current?.[role].restoreRigOrigin();
-        libraries[role]?.release();
-      }
+      for (const role of SIM_ROLES) pair[role].restoreRigOrigin();
       actors.current = null;
     };
-  }, [aurig, player, x, y]);
+  }, [player, x, y]);
 
   useFrame(() => {
     const group = stage.current;
@@ -96,19 +72,16 @@ export function Sims4CuddleCard({
         const placement = pose.sample(frame);
         for (const role of SIM_ROLES) {
           pair[role].sample(role, frame);
-          const { pelvis, rootBind, rotation } = placement[role];
-          pair[role].placePelvis(pair[role].isAurig ? pelvis : rootBind, rotation);
+          const { pelvis, rotation } = placement[role];
+          pair[role].placePelvis(pelvis, rotation);
         }
-        const looping = frame.every(layer => /_loop[12]_x$/.test(layer.variant.controllers.x.clip));
-        const scale = debug.adapt && looping && aurig !== true ? alignCuddlePair(pair, placement) : null;
-        const targets = SIM_ROLES.map(role => placement[role].targets(aurig === true ? undefined : pair));
         for (const [index, role] of SIM_ROLES.entries()) {
-          if (scale) fitCuddleLimbs(role, pair, placement, scale, targets[index]);
-          pair[role].reach(targets[index]);
+          const targets = placement[role].targets;
+          pair[role].reach(targets);
           if (debug.targets && guides.current) {
             for (const chain of [0, 1]) {
               const marker = guides.current.children[index * 2 + chain];
-              const target = targets[index].get(chain);
+              const target = targets.get(chain);
               marker.visible = Boolean(target);
               if (target) marker.position.copy(target.position);
             }

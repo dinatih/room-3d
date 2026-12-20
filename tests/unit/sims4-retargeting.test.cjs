@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-require('../support/load-ts.cjs');
+const { load } = require('../support/load-ts.cjs');
 const THREE = require('three');
 const { retargetClip } = require('../../src/features/scene/retargeting/retargetClip.ts');
 const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
@@ -34,11 +34,38 @@ function worldPos(scene, baseName) {
   return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 }
 
+it('charge chaque piste Cuddle en auRig une seule fois', async t => {
+  const role = clip => ({ clip });
+  const variant = { controllers: { x: role('cuddle_x'), y: role('cuddle_y') } };
+  const asm = { states: { Asleep_Idle: { variants: [variant, variant] } } };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(asm));
+  const requests = [];
+  class Loader {
+    register() { return this; }
+    async loadAsync(url) {
+      requests.push(url);
+      return { animations: [{ name: url }], scene: new THREE.Group() };
+    }
+  }
+  const { loadCuddle } = load('src/features/sims4-comparison/sims4Asm.ts', {
+    three: THREE,
+    'three/examples/jsm/loaders/GLTFLoader.js': { GLTFLoader: Loader },
+    '../scene/character/animationSource': require('../../src/features/scene/character/animationSource.ts'),
+    './sims4Types': require('../../src/features/sims4-comparison/sims4Types.ts'),
+  });
+  const assets = await loadCuddle(new AbortController().signal);
+  assert.deepEqual(requests, [
+    '/animations/sims4/cache/cuddle_x.aurig.glb',
+    '/animations/sims4/cache/cuddle_y.aurig.glb',
+  ]);
+  assert.deepEqual(Object.keys(assets.aurig), ['cuddle_x', 'cuddle_y']);
+});
+
 it('déplace tout auRig quand le Cuddle aligne le bassin sur le lit', async () => {
   const { scene } = await loadGlb('models/sims4_reference_animations.glb');
   new THREE.Group().add(scene);
   scene.scale.setScalar(100);
-  const actor = new CuddleActorPose(scene, {}, true);
+  const actor = new CuddleActorPose(scene, {});
   const head = scene.getObjectByName('b__Head__');
   const headFromPelvis = head.getWorldPosition(new THREE.Vector3())
     .sub(actor.pelvis.getWorldPosition(new THREE.Vector3()));

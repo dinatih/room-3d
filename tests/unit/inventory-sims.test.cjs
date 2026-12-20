@@ -6,38 +6,28 @@ const { load } = require('../support/load-ts.cjs');
 
 const ROOT = path.resolve(__dirname, '../..');
 
-const simsProfiles = load('src/features/scene/character/simsProfiles.ts', {});
-const sims4Types = load('src/features/sims4-comparison/sims4Types.ts', {});
-const sims4Lara = load('src/features/sims4-comparison/sims4Lara.ts', {
-  './sims4LaraPreset.json': require('../../src/features/sims4-comparison/sims4LaraPreset.json'),
-  './sims4Types': sims4Types,
-});
-const sims4Lucia = load('src/features/sims4-comparison/sims4Lucia.ts', {
-  './sims4LuciaPreset.json': require('../../src/features/sims4-comparison/sims4LuciaPreset.json'),
-});
-const sims4Variants = load('src/features/sims4-comparison/sims4Variants.ts', { './sims4Types': sims4Types });
-const characterConfig = load('src/features/scene/characterConfig.ts', { './LaraVariants': {} });
+const { SIMS_LABELS } = require('../../src/features/scene/character/simsProfiles.ts');
+const { SIMS4_EXTRA_PRESETS } = require('../../src/features/sims4-comparison/sims4Characters.ts');
+const { SIMS4_REAL_VARIANTS } = require('../../src/features/sims4-comparison/sims4Variants.ts');
 const inventoryData = load('src/features/inventory/inventoryData.ts', {
   '@features/scene/shoeHatRackData': { SHOE_HAT_RACK: { width: 60, depth: 30, height: 170 } },
   './householdShowcaseItems.json': [],
-  '@features/scene/character/simsProfiles': simsProfiles,
-  '@features/scene/characterConfig': characterConfig,
-  '@features/sims4-comparison/sims4Lara': sims4Lara,
-  '@features/sims4-comparison/sims4Lucia': sims4Lucia,
-  '@features/sims4-comparison/sims4Variants': sims4Variants,
+  '@features/scene/character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+  '@features/scene/characterConfig': require('../../src/features/scene/characterConfig.ts'),
+  '@features/sims4-comparison/sims4Characters': { SIMS4_EXTRA_PRESETS },
+  '@features/sims4-comparison/sims4Lucia': require('../../src/features/sims4-comparison/sims4Lucia.ts'),
+  '@features/sims4-comparison/sims4Marissa': require('../../src/features/sims4-comparison/sims4Marissa.ts'),
+  '@features/sims4-comparison/sims4Variants': { SIMS4_REAL_VARIANTS },
 }, source => source.replace(/import\.meta\.env\.BASE_URL/g, "'/'"));
 
-it('inclut tous les Sims du foyer, toutes les variantes Lara auRig et les variantes Sims 4 dans Personnages', () => {
+it('inclut tous les Sims du foyer et les variantes Sims 4 dans Personnages', () => {
   const simItems = inventoryData.INVENTORY.filter(item => item.category === 'characters');
   const expectedIds = [
-    ...Object.keys(simsProfiles.SIMS_LABELS),
-    'lucia-sim',
-    ...sims4Variants.SIMS4_REAL_VARIANTS.slice(1).map(v => `sims4-${v.id}`),
-    ...characterConfig.ALL_LARA_CHARACTERS.filter(c => c.id !== 'native').map(c => `sims-${c.id}`),
+    ...Object.keys(SIMS_LABELS),
+    ...SIMS4_REAL_VARIANTS.slice(1).map(v => `sims4-${v.id}`),
   ];
-  assert.deepEqual(simItems.map(item => item.id), expectedIds);
+  assert.deepEqual(simItems.map(item => item.id).sort(), expectedIds.sort());
   for (const item of simItems) {
-    assert.equal(characterConfig.isExtraCharacter(item.id), false, `${item.id} ne doit pas être masqué par extraCharacters`);
     assert.ok(item.glbPath, `${item.id} doit définir glbPath`);
     assert.ok(fs.existsSync(path.join(ROOT, 'public', item.glbPath)), `GLB introuvable : public/${item.glbPath}`);
   }
@@ -46,18 +36,16 @@ it('inclut tous les Sims du foyer, toutes les variantes Lara auRig et les varian
 it('référence chaque Sim dans model-file-stats.json et previewRegistry.tsx', () => {
   const stats = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/model-file-stats.json'), 'utf8'));
   const registrySrc = fs.readFileSync(path.join(ROOT, 'src/features/inventory/previewRegistry.tsx'), 'utf8');
-  const inventorySrc = fs.readFileSync(path.join(ROOT, 'src/features/inventory/Inventory.tsx'), 'utf8');
   const simItems = inventoryData.INVENTORY.filter(item => item.category === 'characters');
 
-  assert.match(inventorySrc, /items\.filter\(item => item\.id === 'sims-native'\)/);
 
   for (const item of simItems) {
     const key = '/' + item.glbPath.replace(/^\/+/, '');
     assert.ok(stats[key] && !stats[key].error, `Statistiques absentes pour ${key}`);
     if (item.id.startsWith('sims4-')) {
       assert.match(registrySrc, /SCENE_REGISTRY\[`sims4-\$\{variant\.id\}`\]/);
-    } else if (characterConfig.ALL_LARA_CHARACTERS.some(c => `sims-${c.id}` === item.id)) {
-      assert.match(registrySrc, /SCENE_REGISTRY\[`sims-\$\{char\.id\}`\]/);
+    } else if (Object.keys(SIMS4_EXTRA_PRESETS).some(id => `${id}-sim` === item.id)) {
+      assert.match(registrySrc, /SCENE_REGISTRY\[`\$\{id\}-sim`\]/);
     } else {
       assert.ok(registrySrc.includes(`SCENE_REGISTRY['${item.id}']`), `${item.id} absent de previewRegistry.tsx`);
     }

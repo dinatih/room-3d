@@ -4,7 +4,6 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { getAnimationDef, resolveAnimationId } from '../animations/animationResolver';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH } from '../../sims4-comparison/sims4Types';
-import { isMakeHumanLaraId, type CharacterConfig } from '../characterConfig';
 import type { PreviewPlayback } from './characterTypes';
 
 export const SIMS4_AURIG_DEFAULT_ROOT_Y = 1.0122;
@@ -19,15 +18,6 @@ const _spineWorldPos = new THREE.Vector3(), _spineDeltaVel = new THREE.Vector3()
 const _localAccel = new THREE.Vector3(), _localGrav = new THREE.Vector3(), _breastEuler = new THREE.Euler(0, 0, 0, 'ZXY'), _breastQ = new THREE.Quaternion();
 const referenceClipsCache = new Map<string, Promise<THREE.AnimationClip[]>>();
 const onDemandClipCache = new Map<string, Promise<THREE.AnimationClip>>();
-
-export function getStudioCharacterProps(model: CharacterConfig) {
-  const isMakeHuman = isMakeHumanLaraId(model.id);
-  return {
-    id: model.id, variant: model.variant, name: model.name, modelPath: model.path, targetHeight: model.height,
-    isLara: !isMakeHuman && model.isLara !== false, isActive: false, isPreview: true, isGridPartner: true,
-    useNativeHead: isMakeHuman, externallyPosed: true, previewHairColor: isMakeHuman ? 'naturel' : undefined,
-  } as const;
-}
 
 export function resolveSims4ClipName(characterAnim?: string): string | null {
   const id = resolveAnimationId(characterAnim || 'idle');

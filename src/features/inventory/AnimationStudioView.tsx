@@ -1,7 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
-import { isExtraCharacter } from '@features/scene/characterConfig';
-import { useSceneStore } from '@features/scene/store/useSceneStore';
 import type { AppLogAnimationRef } from '@features/ui/AppConsole';
 import { INVENTORY } from './inventoryData';
 import { updateUrlInventory, type InventoryUrlTarget } from './inventoryUrlParams';
@@ -23,6 +21,8 @@ import {
 
 const DEFAULT_HUMAN_ID = 'simsa';
 
+const humanActors = INVENTORY.filter(item => item.category === 'characters');
+
 export function AnimationStudioView({
   initialTarget,
   externalTarget,
@@ -40,7 +40,6 @@ export function AnimationStudioView({
   onCountChange?: (count: number) => void;
   onSelectionChange?: (animId: string | undefined) => void;
 }) {
-  const extraCharacters = useSceneStore(state => state.layers.extraCharacters ?? false);
   const { allAnnotations } = useItemAnnotations();
 
   const initialRequestedId = initialTarget?.type === 'animation' ? initialTarget.id : undefined;
@@ -52,13 +51,6 @@ export function AnimationStudioView({
 
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  const humanActors = useMemo(
-    () => INVENTORY.filter(
-      item => item.category === 'characters' && (extraCharacters || !isExtraCharacter(item.id) || item.id === humanActorId)
-    ),
-    [extraCharacters, humanActorId]
-  );
 
   const results = useMemo(
     () => filterAppAnimations(APP_ANIMATIONS_CATALOG, filters, allAnnotations),

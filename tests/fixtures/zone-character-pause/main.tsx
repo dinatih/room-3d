@@ -7,7 +7,7 @@ import { NavigationEnabledContext } from '../../../src/features/scene/ai/navigat
 import { cameraState } from '../../../src/features/scene/cameraState';
 import { useSceneStore } from '../../../src/features/scene/store/useSceneStore';
 
-useSceneStore.getState().setLaraCount(1);
+useSceneStore.getState().setLayers({ character: true });
 cameraState.positions[useSceneStore.getState().activeCharacterId] = { x: 0, y: 0, z: 0, yaw: 0, anim: 'idle' };
 
 function Fixture() {

@@ -1,12 +1,8 @@
 import { Sims4SceneContactContext } from './Sims4SceneContacts';
-import { bindStudioSkinToAurig, createAurigPoseBinder } from '../scene/character/bindStudioSkinToAurig';
-import { CharacterRuntimeProvider } from '../scene/character/CharacterRuntimeProvider';
-import { NavigationEnabledContext } from '../scene/ai/navigation/NavigationContext';
-import { Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
-import { normalizeNonLaraCharacterMaterials } from '../scene/characterParts';
 import {
   adaptClipToRootScale,
   computeAurigRootPosScale,
@@ -18,7 +14,6 @@ import {
 } from '../scene/character/sims4AurigRuntime';
 import {
   SIMS4_GLB_PATH,
-  SIMS4_REAL_SIM_GLB_PATH,
   getSims4ComparisonAurigUrl,
   type Sims4LoadedInfo,
 } from './sims4Types';
@@ -41,9 +36,6 @@ export interface Sims4PoseSample {
 export interface Sims4ReferenceCharacterProps {
   name?: string;
   glbPath?: string;
-  studioSkin?: 'native' | 'mannequin';
-  renderStudioSkin?: (register: (rig: THREE.Object3D | null) => void) => ReactNode;
-  studioHeightCm?: number;
   redMannequin?: boolean;
   animationName: string | null;
   playing?: boolean;
@@ -73,9 +65,6 @@ export interface Sims4ReferenceCharacterProps {
 export function Sims4ReferenceCharacter({
   name,
   glbPath = SIMS4_GLB_PATH,
-  studioSkin,
-  renderStudioSkin,
-  studioHeightCm,
   redMannequin = false,
   animationName,
   playing = true,
@@ -110,15 +99,6 @@ export function Sims4ReferenceCharacter({
   }, [previewRig, rootGroup]);
   const [skeletonHelper, setSkeletonHelper] = useState<THREE.SkeletonHelper | null>(null);
 
-  const hasStudioPreview = Boolean(renderStudioSkin);
-  const bindPreviewRig = useRef<ReturnType<typeof createAurigPoseBinder> | null>(null);
-  const previewPose = useRef<(() => void) | null>(null);
-  const registerStudioSkin = useCallback((rig: THREE.Object3D | null) => {
-    previewPose.current = rig && bindPreviewRig.current ? bindPreviewRig.current(rig) : null;
-    previewPose.current?.();
-    invalidate();
-  }, [invalidate]);
-  const studioPoseRef = useRef<ReturnType<typeof bindStudioSkinToAurig> | null>(null);
   const [initialClips, setInitialClips] = useState<THREE.AnimationClip[]>([]);
   const rootPosScaleRef = useRef<number>(1);
   const previewPlaybackRef = useRef(previewPlayback);
@@ -142,24 +122,13 @@ export function Sims4ReferenceCharacter({
       async (gltf) => {
         if (cancelled) return;
         loadedScene = gltf.scene;
-        if (studioSkin) {
-          const template = await loadAurigGlb(SIMS4_REAL_SIM_GLB_PATH);
-          if (cancelled) return;
-          if (!studioHeightCm) throw new Error('Taille de référence du modèle Studio manquante');
-          if (studioSkin === 'mannequin') normalizeNonLaraCharacterMaterials(gltf.scene, 'mannequin');
-          studioPoseRef.current = bindStudioSkinToAurig(gltf.scene, template.scene, studioSkin === 'native', studioHeightCm / 100);
-          loadedScene = template.scene;
-          studioPoseRef.current.update();
-        }
-        if (hasStudioPreview) bindPreviewRig.current = createAurigPoseBinder(loadedScene);
         const bones: THREE.Bone[] = [];
         const tinted = new Set<THREE.Material>();
         const red = new THREE.Color('#ff414b');
         loadedScene.traverse((obj) => {
-          if ((obj as THREE.Bone).isBone && (!studioSkin || obj.name.startsWith('b__'))) bones.push(obj as THREE.Bone);
+          if ((obj as THREE.Bone).isBone) bones.push(obj as THREE.Bone);
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
-            if (hasStudioPreview) mesh.visible = false;
             if (redMannequin) {
               for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
                 if (material instanceof THREE.MeshStandardMaterial && !tinted.has(material)) {
@@ -176,9 +145,9 @@ export function Sims4ReferenceCharacter({
         loadedScene.updateMatrixWorld(true);
         const bodyMesh = loadedScene.getObjectByName('Sims4_ReferenceMannequin') ?? loadedScene;
         const box = new THREE.Box3().setFromObject(bodyMesh);
-        const rawHeightMeters = studioPoseRef.current?.heightMetres ?? (Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843);
+        const rawHeightMeters = Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843;
 
-        let sourceClips = studioSkin ? [] : gltf.animations;
+        let sourceClips = gltf.animations;
         if (sourceClips.length === 0 && glbPath !== SIMS4_GLB_PATH) {
           try {
             const refClips = await loadSims4ReferenceClips(SIMS4_GLB_PATH);
@@ -212,12 +181,11 @@ export function Sims4ReferenceCharacter({
 
     return () => {
       cancelled = true;
-      studioPoseRef.current = null; bindPreviewRig.current = null; previewPose.current = null;
       if (helper) { helper.geometry.dispose(); (helper.material as THREE.Material).dispose(); }
-      if (loadedScene) disposeObjectMeshes(loadedScene, { disposeSkeleton: Boolean(studioSkin) });
+      if (loadedScene) disposeObjectMeshes(loadedScene);
       setSkeletonHelper(null); setInitialClips([]); setRootGroup(null);
     };
-  }, [glbPath, hasStudioPreview, invalidate, redMannequin, studioHeightCm, studioSkin]);
+  }, [glbPath, invalidate, redMannequin]);
 
   // Paired clips share a floor-space trajectory even when the Sims have different heights.
   const horizontalRootScale = preserveHorizontalRootMotion ? 100 / scale : undefined;
@@ -289,24 +257,11 @@ export function Sims4ReferenceCharacter({
     }
   }, -1);
 
-  useFrame(() => {
-    studioPoseRef.current?.update();
-    previewPose.current?.();
-  });
-
   if (!rootGroup) return null;
 
   return (
     <group name={name} position={position} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
-      <primitive object={rootGroup}>
-        {renderStudioSkin && <group scale={1 / scale}>
-          <NavigationEnabledContext.Provider value={false}>
-            <CharacterRuntimeProvider isPreview>
-              <Suspense fallback={null}>{renderStudioSkin(registerStudioSkin)}</Suspense>
-            </CharacterRuntimeProvider>
-          </NavigationEnabledContext.Provider>
-        </group>}
-      </primitive>
+      <primitive object={rootGroup} />
       {showSkeleton && skeletonHelper && <primitive object={skeletonHelper} />}
     </group>
   );

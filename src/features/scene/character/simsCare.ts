@@ -74,7 +74,7 @@ export function bindSimsCareRig(rig: Object3D, refresh?: () => void) {
       arms.forEach(({ chain }, index) => {
         const position = targets[index];
         if (position) solveLimb(chain, { position, weight, bend: DOWN,
-          rotation: chain[2].getWorldQuaternion(new Quaternion()) }, true);
+          rotation: chain[2].getWorldQuaternion(new Quaternion()) });
       });
     },
     nearArm(point: Vector3) {

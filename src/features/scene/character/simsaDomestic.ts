@@ -317,7 +317,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     if (correction > 0) {
       const position = arm[2].getWorldPosition(new Vector3())
         .add(shelfPosition.sub(rig.localToWorld(localGrip.offset.clone())).multiplyScalar(correction));
-      solveLimb(arm, { position, rotation: arm[2].getWorldQuaternion(new Quaternion()), weight: 1 }, true);
+      solveLimb(arm, { position, rotation: arm[2].getWorldQuaternion(new Quaternion()), weight: 1 });
     }
     if (held) {
       cup.position.copy(shelf.worldToLocal(grip.getWorldPosition(new Vector3())));

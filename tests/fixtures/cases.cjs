@@ -33,7 +33,7 @@ exports.interactions = [
     { id: 'failed-action', behavior: 'libère les réservations d’une action devenue inaccessible', activity: 'failed-action', objectId: 'sofa-garden-east', timeoutMs: 60000 },
     { id: 'interruption', behavior: 'libère ses réservations après interruption et échec', activity: 'interruption', timeoutMs: 60000 },
 ].map(c => ({ ...apartment, ...c }));
-exports.performance = Object.fromEntries([0, 7, 15].map(count => {
+exports.performance = Object.fromEntries([0, CHARACTERS.length].map(count => {
     const preset = 'high';
     const id = `${count}-${preset}`;
     return [id, { ...apartment, id, count, preset, camera: 'orbit', activity: 'seeded-autonomous',
@@ -43,15 +43,15 @@ exports.performance = Object.fromEntries([0, 7, 15].map(count => {
 
 for (const [period, hour] of [['day', 12], ['night', 0]]) {
     const id = `studio-9-high-${period}`;
-    exports.performance[id] = { ...apartment, id, count: 9, preset: 'high', camera: 'orbit',
-        activity: 'fixed-studio', localResourcesOnly: true, behavior: `studio par défaut, 9 personnages, High, ${period}`,
+    exports.performance[id] = { ...apartment, id, count: CHARACTERS.length, preset: 'high', camera: 'orbit',
+        activity: 'fixed-studio', localResourcesOnly: true, behavior: `studio par défaut, ${CHARACTERS.length} personnages, High, ${period}`,
         viewport: { width: 1362, height: 810, deviceScaleFactor: 1 },
         fixedEnvironment: { date: '2026-11-09T12:00:00Z', hour, weather: 'clear' },
         query: { target: 'studio', weatherAuto: '0' }, stableMs: 15000, sessionMs: 60000, timeoutMs: 150000 };
     exports.performance[`studio-only-high-${period}`] = { ...exports.performance[id], id: `studio-only-high-${period}`, count: 0,
         query: { ...exports.performance[id].query, debug: 'studio-only' }, behavior: `studio seul, décor sans acteurs, High, ${period}` };
     exports.performance[`${id}-presentation`] = { ...exports.performance[id], id: `${id}-presentation`,
-        robotSubjects: ['black-hornet-drone', 'ring-drone-cam'], behavior: `studio présentation, neuf Laras, animaux et drones, High, ${period}` };
+        robotSubjects: ['black-hornet-drone', 'ring-drone-cam'], behavior: `studio présentation, foyer Sims, animaux et drones, High, ${period}` };
     for (const [suffix, overrides] of Object.entries({ 'original-light-shader': { originalLightShader: true }, 'refractive-glass': { originalSceneGlass: true }, 'original-textures': { sceneModels: 'original' }, 'no-shadows': { layers: { shadows: false } }, 'no-mirrors': { layers: { mirrors: false } }, 'no-environment': { layers: { environment: false } }, 'no-characters': { count: 0 } })) {
         const diagnosticId = `${id}-${suffix}`;
         exports.performance[diagnosticId] = { ...exports.performance[id], ...overrides, id: diagnosticId, behavior: `${exports.performance[id].behavior}, diagnostic ${suffix}` };

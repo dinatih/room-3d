@@ -12,8 +12,7 @@ import { ModelFileStats } from './ModelFileStats';
 import { getInventorySmartObjects } from './InventorySmartActions';
 import { SpatialZonePreview, SpatialZoneAiToggle } from './SpatialZonePreview';
 import { SpatialZoneManager, SpatialZone } from '@features/scene/ai/SpatialZone';
-import { CHARACTERS, isExtraCharacter } from '@features/scene/characterConfig';
-import { useSceneStore } from '@features/scene/store/useSceneStore';
+import { CHARACTERS } from '@features/scene/characterConfig';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
 import { AnimationStudioView } from './AnimationStudioView';
@@ -452,7 +451,6 @@ export function Inventory({
   initialCategory?: string;
 }) {
   const isMobile = useIsMobile();
-  const extraCharacters = useSceneStore(state => state.layers.extraCharacters ?? false);
   const { allAnnotations } = useItemAnnotations();
   const initialUrl = useRef(parseUrlInventory()).current;
   const [activeCat, setActiveCatState] = useState(initialCategory);
@@ -670,8 +668,6 @@ function normalizeSearchStr(str: string): string {
     const q = normalizeSearchStr(search);
     const wq = activeCat === 'wigs' ? normalizeSearchStr(wigSearch) : '';
     return INVENTORY.filter(i => {
-      // Les ExtraCharacters ne sont visibles que si l'option extraCharacters est activée
-      if (!extraCharacters && isExtraCharacter(i.id) && selected?.id !== i.id) return false;
 
       if (activeCat === 'actionnable' && !isActionable(i.id)) return false;
       if (activeCat === 'glbs'        && !i.glbPath)         return false;
@@ -708,7 +704,7 @@ function normalizeSearchStr(str: string): string {
       }
       return true;
     });
-  }, [activeCat, search, wigSearch, wigSource, extraCharacters, allAnnotations, selected?.id]);
+  }, [activeCat, search, wigSearch, wigSource, allAnnotations, selected?.id]);
 
   const showSpaces = activeCat === 'storage' || activeCat === 'actionnable';
   const spaces = activeCat === 'actionnable'

@@ -43,14 +43,6 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'inyeong-sim',  name: SIMS4_EXTRA_PRESETS.inyeong.label,  emoji: '🇰🇷', color: '#e11d48', path: SIMS4_EXTRA_PRESETS.inyeong.glbPath.replace(/^\//, ''),  pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.inyeong.height,  isLara: true },
 ];
 
-export const STYLIZED_LARA_CHARACTERS: readonly CharacterConfig[] = [];
-
-export const ALL_LARA_CHARACTERS: readonly CharacterConfig[] = [];
-
-export function isMakeHumanLaraId(id: string): boolean {
-  return id === LARA_ASTRA.id;
-}
-
 /** Retourne le label complet d'un NPC : "emoji nom" (utile dans les UI pour éviter les noms en dur) */
 export function npcLabel(char: CharacterConfig): string {
   return `${char.emoji} ${char.name}`;
@@ -151,59 +143,6 @@ export function updateUrlActiveCharacter(charIdOrName: string) {
 
     window.history.replaceState(null, '', url.toString());
   } catch {}
-}
-
-/** Personnages supplémentaires : hors Laras et robots. */
-export function isExtraCharacter(c: CharacterConfig | string): boolean {
-  const char = typeof c === 'string' ? findCharacter(c) : c;
-  if (!char) return false;
-  return !char.isRobot && char.isLara === false;
-}
-
-/** Liste des personnages extras (hors Laras et robots) */
-export const EXTRA_CHARACTERS = CHARACTERS.filter(isExtraCharacter);
-
-/** Liste des personnages principaux / non-extras */
-export const NON_EXTRA_CHARACTERS = CHARACTERS.filter(c => !isExtraCharacter(c));
-
-/** Nombre total de Laras / personnages principaux */
-export const ALL_LARA_COUNT = NON_EXTRA_CHARACTERS.length;
-
-export type LaraCountMode = number;
-
-/** Nombre de personnages par défaut */
-export const DEFAULT_LARA_COUNT: LaraCountMode = 4;
-
-/** Nombres de personnages proposés dans le sélecteur d'options. */
-export const LARA_COUNT_MODES: LaraCountMode[] = [1, 2, 4, 9, 10, ALL_LARA_COUNT];
-
-/** Sélection par défaut (tous les modèles Sims 4 auRig). */
-export const TEN_PLAYERS_LARA_IDS = new Set([
-  'simsa', 'dinatih', 'marissa-sim', 'rosanna-sim', 'delphina-sim',
-  'cha-sim', 'sabira-sim', 'sara-sim', 'helena-sim', 'lucia-sim',
-]);
-
-/** Sélection numérique exacte, avec le personnage actif inclus dans le total. */
-export function getDefaultSceneCharacterIds(count: number, activeCharacterId?: string): string[] {
-  if (!Number.isInteger(count) || count < 0 || count > CHARACTERS.length) {
-    throw new RangeError(`Nombre de personnages invalide : ${count}`);
-  }
-  const orderedIds = [
-    ...TEN_PLAYERS_LARA_IDS,
-    ...NON_EXTRA_CHARACTERS.filter(c => !TEN_PLAYERS_LARA_IDS.has(c.id)).map(c => c.id),
-    ...EXTRA_CHARACTERS.map(c => c.id),
-  ];
-  const ids = orderedIds.slice(0, count);
-  if (count > 0 && activeCharacterId && !ids.includes(activeCharacterId)) {
-    if (!findCharacter(activeCharacterId)) throw new Error(`Personnage inconnu : ${activeCharacterId}`);
-    ids[ids.length - 1] = activeCharacterId;
-  }
-  return ids;
-}
-
-/** Sélection des personnages principaux pour les contrôles du panneau latéral. */
-export function getDefaultNonExtraIds(mode: LaraCountMode = ALL_LARA_COUNT, activeCharacterId?: string): string[] {
-  return getDefaultSceneCharacterIds(mode, activeCharacterId).filter(id => !isExtraCharacter(id));
 }
 
 /** PNJ en mode exploration autonome (scénarios et vie quotidienne) */

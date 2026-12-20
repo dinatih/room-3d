@@ -1,37 +1,7 @@
-import { Box3, Matrix4, Quaternion, Vector3, type Bone, type Group, type Mesh, type Object3D } from 'three';
+import { Matrix4, Quaternion, Vector3, type Bone, type Group, type Object3D } from 'three';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import { palmFrame } from '../retargeting/fingerRestFrames';
 import { SIMS4_BONE_NAMES } from '../retargeting/sims4BoneNames';
-
-const NATIVE_ALTERNATES = /^(?:bikini_|body_nude_|body_bare_feet_clothed|body_legs_barefoot|hair_classic|hair_fmv|handgun_)/;
-
-export function bindStudioSkinToAurig(studio: Group, aurig: Group, native: boolean, heightMetres: number, disposeRemovedGeometry = true) {
-  function removeMeshes(root: Group, remove: (mesh: Mesh) => boolean) {
-    const meshes: Mesh[] = [];
-    root.traverse(node => { if ((node as Mesh).isMesh && remove(node as Mesh)) meshes.push(node as Mesh); });
-    for (const mesh of meshes) {
-      mesh.removeFromParent();
-      if (disposeRemovedGeometry) mesh.geometry.dispose();
-    }
-  }
-
-  if (native) removeMeshes(studio, mesh => NATIVE_ALTERNATES.test(mesh.name));
-  removeMeshes(aurig, () => true);
-
-  const bounds = new Box3().setFromObject(studio);
-  const height = bounds.max.y - bounds.min.y;
-  if (!Number.isFinite(height) || height <= 0) throw new Error('Dimensions du modèle Studio invalides');
-  const scale = heightMetres / height;
-  const skin = new Matrix4().makeScale(scale, scale, scale);
-  skin.elements[13] = -bounds.min.y * scale;
-  const display = studio.clone(false);
-  display.name = 'StudioSkin';
-  display.matrixAutoUpdate = false;
-  display.matrix.copy(skin);
-  display.add(studio);
-  aurig.add(display);
-  return { heightMetres, update: createAurigPoseBinder(aurig)(studio) };
-}
 
 /** Capture the animation rig's rest pose before the mixer or duo controller starts. */
 export function createAurigPoseBinder(aurig: Group) {

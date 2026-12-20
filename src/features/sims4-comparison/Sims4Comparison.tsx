@@ -1,3 +1,4 @@
+import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { Sims4SourceFilter } from './Sims4SourceFilter';
 import { listLocalAurigLoops } from './localAurigScenes';
 import { useWickedWhimsLoops } from './wickedWhimsScenes';
@@ -5,14 +6,8 @@ import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
-import { Character } from '../scene/character/Character';
-import { getStudioCharacterProps, SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/character/sims4AurigRuntime';
-import type { PreviewOutfit, PreviewPlayback } from '../scene/character/characterTypes';
+import { SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/character/sims4AurigRuntime';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
-import {
-  CHARACTERS,
-  type CharacterConfig,
-} from '../scene/characterConfig';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
 import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } from './sims4Marissa';
@@ -69,7 +64,6 @@ import {
 } from './sims4Types';
 import { buildClipUrl, parseCatalogFilterParams, parseClipParam, resolveClipParam } from './sims4UrlClip';
 import { SIMS4_TAG_META, getSims4ClipTags, type Sims4TagId } from './sims4Tags';
-import { NUDE_MODEL_CLOTHING, pickRandomModelClothing } from '../scene/character/modelClothing';
 import './sims4Comparison.css';
 
 const SIMS4_TIMELINE_FPS = 30;
@@ -121,17 +115,6 @@ const SIMS_PRESET_ORDER: readonly SimsPresetId[] = ['rosanna', 'marissa', 'cha',
 function isSimsPresetId(id: string): id is SimsPresetId {
   return Object.prototype.hasOwnProperty.call(SIMS_PRESETS, id);
 }
-
-const STYLIZED_SIGNATURE_OUTFIT: PreviewOutfit = {
-  laraTop: 'native',
-  laraBottom: 'native',
-  laraHoodieZip: 'closed',
-  laraSocks: false,
-  laraSneakers: false,
-  laraNeckBandana: false,
-  laraWristBandana: false,
-  accessories: true,
-};
 
 const ANGLE_PRESETS: readonly [string, number][] = [
   ['Face', 0],
@@ -339,13 +322,12 @@ function Sims4Timeline({
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, aurig = false, contacts, sceneId, children,
+  cuddleActive, cuddle, wireframe, showBed, contacts, sceneId, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
   wireframe: boolean;
   showBed: boolean;
-  aurig?: boolean | 'y';
   contacts?: Sims4SceneContact[];
   sceneId?: string;
   children: (register?: RegisterRigs) => ReactNode;
@@ -357,7 +339,7 @@ function ComparisonActors({
   }
   if (!cuddle) return null;
   return (
-    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed} aurig={aurig}>
+    <Sims4CuddleCard {...cuddle} wireframe={wireframe} showBed={showBed}>
       {children}
     </Sims4CuddleCard>
   );
@@ -379,8 +361,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
   const [partnerChoice, setPartnerChoice] = useState<string>('cha');
-  const [laraOutfitCustomized, setLaraOutfitCustomized] = useState<boolean>(false);
-  const [laraClothing, setLaraClothing] = useState<PreviewOutfit>(() => pickRandomModelClothing(NUDE_MODEL_CLOTHING, duoPage));
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clipLoading, setClipLoading] = useState<boolean>(false);
@@ -1047,7 +1027,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return buildNudeSims4Outfit(clothingIndex, hairIdx);
   }, [clothingIndex, customOutfit]);
   const activeSimsOutfit = nudeMode ? nudeOutfit : customOutfit;
-  const activeLaraClothing = nudeMode ? NUDE_MODEL_CLOTHING : laraClothing;
 
   const partnerOutfit = useMemo<Sims4OutfitSelection | null>(() => {
     if (customPartnerOutfit) return customPartnerOutfit;
@@ -1092,8 +1071,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const randomizeSims4Outfit = useCallback(() => {
     setNudeMode(false);
-    setLaraOutfitCustomized(true);
-    setLaraClothing((prev) => pickRandomModelClothing(prev, duoPage));
     if (!clothingIndex) return;
     const outfitX = pickRandomSims4Outfit(clothingIndex, duoPage);
     const outfitY = pickRandomSims4Outfit(clothingIndex, duoPage);
@@ -1241,46 +1218,22 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleCurrentFavorite, toggleCurrentToDelete, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
 
-  const renderRealVariant = (
-    selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId | 'mannequin' | CharacterConfig
-  ) => {
-    const dynamicChar = typeof selection === 'object' && 'path' in selection ? selection : undefined;
-    const studioSkin = selection === 'mannequin' ? selection : undefined;
-    const studioModel = dynamicChar
-      ?? (studioSkin ? CHARACTERS.find(model => model.id === studioSkin)! : undefined);
-    const usesStudioCharacter = Boolean(dynamicChar);
-    const isStudioPartnerCard = Boolean(dynamicChar) || selection === 'mannequin';
-    const firstDynamicPartner = undefined as CharacterConfig | undefined;
-    const studioTitle = dynamicChar
-      ? (firstDynamicPartner
-          ? `${dynamicChar.emoji} ${dynamicChar.name} × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
-          : `${dynamicChar.emoji} ${dynamicChar.name} · auRig`)
-      : firstDynamicPartner
-        ? `Mannequin Studio × ${firstDynamicPartner.emoji} ${firstDynamicPartner.name} · auRig`
-        : 'Mannequin Studio · auRig';
+  const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId) => {
     const preset = typeof selection === 'string' && isSimsPresetId(selection) ? SIMS_PRESETS[selection] : undefined;
     const presetGlbPath = preset && !nudeMode && 'dressedGlbPath' in preset ? preset.dressedGlbPath : preset?.glbPath;
     const presetDetails = preset && !nudeMode && 'dressedDetails' in preset ? preset.dressedDetails : preset?.details;
-    const variant = typeof selection === 'string' || 'path' in selection ? SIMS4_REAL_VARIANTS[0] : selection;
+    const variant = typeof selection === 'string' ? SIMS4_REAL_VARIANTS[0] : selection;
     const variantHeightCm = uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm * variant.heightRatio);
-    const activeGlbPath = usesStudioCharacter ? SIMS4_REAL_VARIANTS[0].glbPath : studioModel ? `/${studioModel.path}`
-      : presetGlbPath ?? (activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath);
+    const activeGlbPath = presetGlbPath ?? (activeSimsOutfit ? getSims4CacheOutfitUrl(variant.id, activeSimsOutfit) : variant.glbPath);
     const outfitLabel = presetDetails ?? activeSimsOutfit?.mainName ?? variant.fileName;
-    const studioCharacterOutfit: PreviewOutfit = isStudioPartnerCard
-      ? (nudeMode
-          ? { ...NUDE_MODEL_CLOTHING, characterWireframe: wireframe }
-          : laraOutfitCustomized
-            ? { ...activeLaraClothing, characterWireframe: wireframe, accessories: false }
-            : { ...STYLIZED_SIGNATURE_OUTFIT, characterWireframe: wireframe })
-      : { ...activeLaraClothing, characterWireframe: wireframe, accessories: false };
     return (
       <ComparisonCard
-        key={dynamicChar ? `aurig-${dynamicChar.id}` : typeof selection === 'string' ? selection : variant.id}
+        key={typeof selection === 'string' ? selection : variant.id}
         id={selection === 'dinatih' ? selection : undefined}
-        title={studioModel ? studioTitle : preset?.title ?? variant.title}
-        badge={preset || studioModel ? "auRig" : variant.badge}
-        badgeClass={preset || studioModel ? undefined : variant.badgeClass}
-        footer={studioModel ? `${studioModel.height} cm · proportions Studio` : `${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
+        title={preset?.title ?? variant.title}
+        badge={preset ? "auRig" : variant.badge}
+        badgeClass={preset ? undefined : variant.badgeClass}
+        footer={`${variantHeightCm.toFixed(1)} cm · ${outfitLabel}`}
         cameraBus={cameraBus}
         projection={projection}
         fpv={fpv}
@@ -1292,25 +1245,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         rulerTargetHeightCm={uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm)}
         rulerSimsHeightCm={restHeightCm}
       >
-        <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
+        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
           {register => <>
               <Sims4ReferenceCharacter
                 name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
                 glbPath={activeGlbPath}
-                studioSkin={studioSkin}
-                renderStudioSkin={usesStudioCharacter && studioModel ? reg => (
-                  <Character
-                    key={studioModel.id}
-                    {...getStudioCharacterProps(studioModel)}
-                    instanceId={`sims4-aurig-${studioModel.id}`}
-                    previewRig={reg}
-                    previewOutfit={studioCharacterOutfit}
-                  />
-                ) : undefined}
-                studioHeightCm={studioModel ? (uniformDefaultHeight ? restHeightCm : studioModel.height) : undefined}
                 scale={preset ? presetScaleFor(preset) : undefined}
                 preserveHorizontalRootMotion={localAurigDuo}
-                onError={preset || studioModel ? setLoadError : undefined}
+                onError={preset ? setLoadError : undefined}
                 animationName={register ? null : orderedLeadRole.asset}
                 sceneActor={activeRoleOrder[0] ?? 0}
                 previewRig={register?.x}
@@ -1919,14 +1861,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     <i className="bi bi-shuffle me-1" aria-hidden="true" />
                     Tenue Sims 4 aléatoire <kbd className="ms-1 small">Alt+R</kbd>
                   </button>
-                  {(customOutfit || customPartnerOutfit || laraOutfitCustomized) && (
+                  {(customOutfit || customPartnerOutfit) && (
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-secondary"
                       onClick={() => {
                         setCustomOutfit(null);
                         setCustomPartnerOutfit(null);
-                        setLaraOutfitCustomized(false);
                       }}
                       title="Revenir à la tenue par défaut"
                     >
@@ -1985,7 +1926,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors aurig cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
+              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
                 {register => <>
                     <Sims4ReferenceCharacter
                       name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
@@ -2096,7 +2037,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             {renderRealVariant('helena')}
             {renderRealVariant('lucia')}
             {renderRealVariant('inyeong')}
-            {renderRealVariant('mannequin')}
             {showExtraCards && SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
           </div>
           </div>
@@ -2188,7 +2128,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               >
                 Nu <kbd className="small">X</kbd>
               </button>
-              {(customOutfit || customPartnerOutfit || laraOutfitCustomized) && (
+              {(customOutfit || customPartnerOutfit) && (
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-secondary"
@@ -2196,7 +2136,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   onClick={() => {
                     setCustomOutfit(null);
                     setCustomPartnerOutfit(null);
-                    setLaraOutfitCustomized(false);
                   }}
                 >
                   Défaut

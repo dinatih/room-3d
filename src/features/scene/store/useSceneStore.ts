@@ -23,7 +23,6 @@ import {
   updateUrlCameraPos,
   updateUrlCameraTarget,
   updateUrlCameraMovement,
-  getUrlParams,
   getRaytracingPreset,
   isHaUrl,
 } from '@features/scene/camera/cameraUrlParams';
@@ -47,59 +46,10 @@ import {
   type LaraOutfitSummary,
 } from '../character/laraOutfits';
 import {
-  type LaraCountMode,
-  isExtraCharacter,
-  EXTRA_CHARACTERS,
-  NON_EXTRA_CHARACTERS,
-  ALL_LARA_COUNT,
-  getDefaultSceneCharacterIds,
-  CHARACTERS,
   SIMS4_STANDARD,
-  DEFAULT_LARA_COUNT,
   parseUrlActiveCharacter,
   updateUrlActiveCharacter,
 } from '@features/scene/characterConfig';
-
-function parseUrlCharacterCount(): LaraCountMode {
-  if (typeof window === 'undefined') return DEFAULT_LARA_COUNT;
-  try {
-    const params = getUrlParams();
-    const raw = params.get('characterCount') ?? params.get('characters') ?? params.get('count') ?? params.get('npcNb') ?? params.get('npcs') ?? params.get('laraCount') ?? params.get('npcCount');
-    if (raw !== null) {
-      const lower = raw.trim().toLowerCase();
-      if (lower === 'all' || lower === 'toutes' || lower === 'tout' || lower === 'max') return CHARACTERS.length;
-      if (lower === '10' || lower === 'eco') return 10;
-      if (lower === '7') return 7;
-      if (lower === '4' || lower === 'quad') return 4;
-      if (lower === '2' || lower === 'duo' || lower === 'min') return 2;
-      if (lower === '1' || lower === 'solo') return 1;
-      const num = Number(lower);
-      if (lower !== '' && Number.isInteger(num) && num >= 0 && num <= CHARACTERS.length) return num;
-    }
-  } catch {}
-  return DEFAULT_LARA_COUNT;
-}
-
-export function updateUrlCharacterCount(count: LaraCountMode | 0) {
-  if (typeof window === 'undefined') return;
-  try {
-    const url = new URL(window.location.href);
-    const countParams = ['characterCount', 'characters', 'count', 'npcNb', 'npcs', 'laraCount', 'npcCount'];
-    const hadParam = countParams.some(p => url.searchParams.has(p)) || url.searchParams.has('npc');
-
-    for (const p of [...countParams, 'npc', 'pnj']) {
-      url.searchParams.delete(p);
-    }
-
-    if (count !== DEFAULT_LARA_COUNT) {
-      url.searchParams.set('characterCount', count.toString());
-    } else if (!hadParam) {
-      return; // Valeur par défaut, rien à nettoyer
-    }
-
-    window.history.replaceState(null, '', url.toString());
-  } catch {}
-}
 
 import { DEFAULT_HDRI_ID, type HdriResolution } from '@features/scene/hdriConfig';
 import type { ScreenVideoQuality } from '../screenVideoConfig';
@@ -123,8 +73,6 @@ interface SceneStore {
   extraStates: Record<string, boolean>;
   activeCharacterId: string;
   activeSimId: StudioSimId;
-  activeExtraIds: string[];
-  activeMainIds: string[];
   currentHdri: string;
   hdriResolution: HdriResolution;
   mirrorResolution: number;
@@ -166,7 +114,6 @@ interface SceneStore {
   setMeasurementActive: (active: boolean) => void;
   setCameraProjection: (proj: 'persp' | 'ortho') => void;
   toggleCameraProjection: () => void;
-  setLaraCount: (count: LaraCountMode | 0) => void;
   setHdri: (id: string) => void;
   toggleFurniture: (key: keyof FurnitureState) => void;
   laraOutfitNotice: (LaraOutfitSummary & { id: number }) | null;
@@ -175,15 +122,6 @@ interface SceneStore {
   randomizeLaraOutfit: () => void;
   toggleLayer: (key: keyof LayerState) => void;
   setLayers: (partial: Partial<LayerState>) => void;
-  setActiveExtraIds: (ids: string[]) => void;
-  toggleExtraCharacter: (id: string) => void;
-  selectAllExtraCharacters: () => void;
-  clearExtraCharacters: () => void;
-  toggleExtraGroup: (groupIds: readonly string[] | string[]) => void;
-  setActiveMainIds: (ids: string[]) => void;
-  toggleMainCharacter: (id: string) => void;
-  selectAllMainCharacters: () => void;
-  clearMainCharacters: () => void;
   setGroundType: (type: GroundType) => void;
   triggerAction: (key: string, targetState?: boolean, source?: 'user') => void;
   setActiveCharacterId: (id: string) => void;
@@ -233,7 +171,6 @@ const initialLayers: LayerState = {
   } : {}),
   // Valeurs non-booléennes (pas dans LAYER_DEFAULTS)
   ...parseUrlLaraClothing(),
-  laraCount: parseUrlCharacterCount(),
   groundType: getRandomGrassType(),
   // Physique poitrine
   breastIntensity: 1.0,
@@ -375,14 +312,6 @@ export function resolveStoreKey(key: string): { type: 'furniture' | 'layer' | 'e
 const initialActiveChar = parseUrlActiveCharacter();
 const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : SIMS4_STANDARD.id;
 
-const initialCharacterIds = getDefaultSceneCharacterIds(initialLayers.laraCount, initialActiveCharacterId);
-const initialActiveMainIds = initialCharacterIds.filter(id => !isExtraCharacter(id));
-let initialActiveExtraIds = initialCharacterIds.filter(isExtraCharacter);
-initialLayers.extraCharacters = initialActiveExtraIds.length > 0;
-if (initialActiveChar && isExtraCharacter(initialActiveChar.id) && initialActiveChar.id in initialExtraStates) {
-  initialExtraStates[initialActiveChar.id] = true;
-}
-
 const layerOverrides = parseUrlLayerOverrides();
 Object.assign(initialLayers, layerOverrides);
 
@@ -393,13 +322,6 @@ if (urlGround.groundType) {
 if (urlGround.active !== undefined) {
   initialLayers.bermudaGrass = urlGround.active;
 }
-
-if (layerOverrides.extraCharacters) {
-  initialLayers.extraCharacters = true;
-  initialActiveExtraIds = EXTRA_CHARACTERS.map(c => c.id);
-}
-
-if (initialLayers.laraCount === 0) initialLayers.character = false;
 
 const initialTarget = parseUrlCameraTarget();
 if (initialTarget === 'inventoryObjectGrid') {
@@ -420,8 +342,6 @@ export const useSceneStore = create<SceneStore>((set) => ({
   extraStates: initialExtraStates,
   activeCharacterId: initialActiveCharacterId,
   activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'simsa',
-  activeExtraIds: initialActiveExtraIds,
-  activeMainIds: initialActiveMainIds,
   currentHdri: DEFAULT_HDRI_ID,
   hdriResolution: isHaUrl() ? '2k' : '4k',
   mirrorResolution: 512,
@@ -545,28 +465,6 @@ export const useSceneStore = create<SceneStore>((set) => ({
     updateUrlCameraProjection(projection);
     cameraState.invalidate?.();
   },
-  setLaraCount: (count) => {
-    const activeCharacterId = count === 1 ? SIMS4_STANDARD.id : useSceneStore.getState().activeCharacterId;
-    const ids = getDefaultSceneCharacterIds(count, activeCharacterId);
-    const activeMainIds = ids.filter(id => !isExtraCharacter(id));
-    const activeExtraIds = ids.filter(isExtraCharacter);
-    updateUrlCharacterCount(count);
-    // La sélection numérique encode déjà les extras ; retirer leur ancien paramètre global.
-    updateUrlLayer('extraCharacters', false);
-    cameraState.characterHidden = count === 0;
-    set((state) => ({
-      activeCharacterId,
-      activeMainIds,
-      activeExtraIds,
-      layers: {
-        ...state.layers,
-        character: count > 0,
-        laraCount: count,
-        extraCharacters: activeExtraIds.length > 0,
-      },
-    }));
-    cameraState.invalidate?.();
-  },
   setHdri: (id: string) => {
     set({ currentHdri: id });
     document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'hdri-change', value: id } }));
@@ -674,16 +572,8 @@ export const useSceneStore = create<SceneStore>((set) => ({
 
   toggleLayer: (key) => {
     set((state) => {
-      let isActivating = !state.layers[key];
-      let nextActiveExtraIds = state.activeExtraIds;
-
-      if (key === 'extraCharacters') {
-        const currentlyVisible = !!state.layers.extraCharacters && state.activeExtraIds.length > 0;
-        isActivating = !currentlyVisible;
-        if (isActivating) {
-          nextActiveExtraIds = EXTRA_CHARACTERS.map(c => c.id);
-        }
-      }
+      const isActivating = !state.layers[key];
+      if (key === 'character') cameraState.characterHidden = !isActivating;
       const nextLayers = { ...state.layers, [key]: isActivating };
       updateUrlLayer(key, isActivating);
       const gridLayers = ['inventoryGrid', 'wigGrid'] as const;
@@ -701,18 +591,8 @@ export const useSceneStore = create<SceneStore>((set) => ({
         updateUrlLayer('doors', true);
         updateUrlLayer('pillarsOnly', false);
       }
-      if (key === 'character') {
-        cameraState.characterHidden = !nextLayers.character;
-        if (!nextLayers.character) {
-          updateUrlCharacterCount(0);
-        } else {
-          updateUrlCharacterCount(state.layers.laraCount);
-        }
-      }
       cameraState.invalidate?.();
-      return {
-        layers: nextLayers, activeExtraIds: nextActiveExtraIds,
-      };
+      return { layers: nextLayers };
     });
   },
 
@@ -724,98 +604,10 @@ export const useSceneStore = create<SceneStore>((set) => ({
           updateUrlLayer(key as keyof LayerState, value);
         }
       }
+      if (partial.character !== undefined) cameraState.characterHidden = !partial.character;
       cameraState.invalidate?.();
       return { layers: nextLayers };
     });
-  },
-
-  setActiveExtraIds: (ids: string[]) => {
-    set((state) => ({
-      activeExtraIds: ids,
-      layers: ids.length > 0 && !state.layers.extraCharacters
-        ? { ...state.layers, extraCharacters: true }
-        : state.layers
-    }));
-    cameraState.invalidate?.();
-  },
-
-  toggleExtraCharacter: (id: string) => {
-    set((state) => {
-      const exists = state.activeExtraIds.includes(id);
-      const nextActiveExtraIds = exists
-        ? state.activeExtraIds.filter(x => x !== id)
-        : [...state.activeExtraIds, id];
-      const hasExtras = nextActiveExtraIds.length > 0;
-      const nextLayers = state.layers.extraCharacters !== hasExtras
-        ? { ...state.layers, extraCharacters: hasExtras }
-        : state.layers;
-      cameraState.invalidate?.();
-      return { activeExtraIds: nextActiveExtraIds, layers: nextLayers };
-    });
-  },
-
-  selectAllExtraCharacters: () => {
-    set((state) => ({
-      activeExtraIds: EXTRA_CHARACTERS.map(c => c.id),
-      layers: { ...state.layers, extraCharacters: true }
-    }));
-    cameraState.invalidate?.();
-  },
-
-  clearExtraCharacters: () => {
-    set((state) => ({
-      activeExtraIds: [],
-      layers: { ...state.layers, extraCharacters: false }
-    }));
-    cameraState.invalidate?.();
-  },
-
-  toggleExtraGroup: (groupIds: readonly string[] | string[]) => {
-    set((state) => {
-      const allSelected = groupIds.every(id => state.activeExtraIds.includes(id));
-      const nextActiveExtraIds = allSelected
-        ? state.activeExtraIds.filter(id => !groupIds.includes(id))
-        : Array.from(new Set([...state.activeExtraIds, ...groupIds]));
-      const hasExtras = nextActiveExtraIds.length > 0;
-      const nextLayers = state.layers.extraCharacters !== hasExtras
-        ? { ...state.layers, extraCharacters: hasExtras }
-        : state.layers;
-      cameraState.invalidate?.();
-      return { activeExtraIds: nextActiveExtraIds, layers: nextLayers };
-    });
-  },
-
-  setActiveMainIds: (ids: string[]) => {
-    set(() => ({
-      activeMainIds: ids,
-    }));
-    cameraState.invalidate?.();
-  },
-
-  toggleMainCharacter: (id: string) => {
-    set((state) => {
-      const exists = state.activeMainIds.includes(id);
-      const nextActiveMainIds = exists
-        ? state.activeMainIds.filter(x => x !== id)
-        : [...state.activeMainIds, id];
-      cameraState.invalidate?.();
-      return { activeMainIds: nextActiveMainIds };
-    });
-  },
-
-  selectAllMainCharacters: () => {
-    set((state) => ({
-      activeMainIds: NON_EXTRA_CHARACTERS.map(c => c.id),
-      layers: { ...state.layers, laraCount: ALL_LARA_COUNT }
-    }));
-    cameraState.invalidate?.();
-  },
-
-  clearMainCharacters: () => {
-    set(() => ({
-      activeMainIds: []
-    }));
-    cameraState.invalidate?.();
   },
 
   setGroundType: (type) => {
@@ -935,24 +727,8 @@ export const useSceneStore = create<SceneStore>((set) => ({
 
   setActiveCharacterId: (id) => {
     updateUrlActiveCharacter(id);
-    set((state) => {
-      let nextActiveExtraIds = state.activeExtraIds;
-      let nextLayers = state.layers;
-      if (isExtraCharacter(id)) {
-        if (!state.activeExtraIds.includes(id)) {
-          nextActiveExtraIds = [id, ...state.activeExtraIds.filter(x => x !== id)];
-        }
-        if (!state.layers.extraCharacters) {
-          nextLayers = { ...state.layers, extraCharacters: true };
-        }
-      }
-      let nextActiveMainIds = state.activeMainIds;
-      if (!isExtraCharacter(id) && !state.activeMainIds.includes(id)) {
-        nextActiveMainIds = [id, ...state.activeMainIds];
-      }
-      cameraState.invalidate?.();
-      return { activeCharacterId: id, activeExtraIds: nextActiveExtraIds, activeMainIds: nextActiveMainIds, layers: nextLayers };
-    });
+    set({ activeCharacterId: id });
+    cameraState.invalidate?.();
   },
 }));
 

@@ -1,26 +1,18 @@
 import * as THREE from 'three';
-import { resolveTargetBoneName } from '../scene/retargeting/boneResolver';
-import { SIMS4_BONE_NAMES } from '../scene/retargeting/sims4BoneNames';
 import { clipTime, SIM_ROLES, type AsmFrame, type Contact, type CuddlePlayer, type Keys, type Quat, type SimRole, type Vec3 } from './sims4Asm';
 
 const CM_PER_METRE = 100;
 export const SIMS4_LIMB_CHAINS = [
-  [['b__L_UpperArm__', 'b__L_Forearm__', 'b__L_Hand__'], ['LeftArm', 'LeftForeArm', 'LeftHand']],
-  [['b__R_UpperArm__', 'b__R_Forearm__', 'b__R_Hand__'], ['RightArm', 'RightForeArm', 'RightHand']],
-  [['b__L_Thigh__', 'b__L_Calf__', 'b__L_Foot__'], ['LeftUpLeg', 'LeftLeg', 'LeftFoot']],
-  [['b__R_Thigh__', 'b__R_Calf__', 'b__R_Foot__'], ['RightUpLeg', 'RightLeg', 'RightFoot']],
+  ['b__L_UpperArm__', 'b__L_Forearm__', 'b__L_Hand__'],
+  ['b__R_UpperArm__', 'b__R_Forearm__', 'b__R_Hand__'],
+  ['b__L_Thigh__', 'b__L_Calf__', 'b__L_Foot__'],
+  ['b__R_Thigh__', 'b__R_Calf__', 'b__R_Foot__'],
 ] as const;
 type Limb = [THREE.Object3D, THREE.Object3D, THREE.Object3D];
-const CONTACT_ANCHORS = new Map(
-  ['Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'Head'].map(name => [SIMS4_BONE_NAMES[name], name]),
-);
-
 export interface Target {
   position: THREE.Vector3;
   rotation: THREE.Quaternion;
   weight: number;
-  positionWeight?: number;
-  sourceRotation?: THREE.Quaternion;
   bend?: THREE.Vector3;
 }
 
@@ -77,13 +69,13 @@ function placeWorld(bone: THREE.Object3D, position: THREE.Vector3) {
 }
 
 /** Preserve segment lengths and the sampled bend direction while reaching the weighted endpoint. */
-export function solveLimb([upper, lower, end]: Limb, target: Target, useSourceAxes: boolean) {
+export function solveLimb([upper, lower, end]: Limb, target: Target) {
   const base = upper.getWorldPosition(new THREE.Vector3());
   const joint = lower.getWorldPosition(new THREE.Vector3());
   const tip = end.getWorldPosition(new THREE.Vector3());
   const upperLength = base.distanceTo(joint);
   const lowerLength = joint.distanceTo(tip);
-  const goal = tip.clone().lerp(target.position, target.positionWeight ?? target.weight);
+  const goal = tip.clone().lerp(target.position, target.weight);
   const direction = goal.sub(base);
   if (!direction.lengthSq()) direction.copy(tip).sub(base);
   const distance = THREE.MathUtils.clamp(direction.length(), Math.abs(upperLength - lowerLength), upperLength + lowerLength);
@@ -103,10 +95,7 @@ export function solveLimb([upper, lower, end]: Limb, target: Target, useSourceAx
   const newJoint = base.clone().addScaledVector(direction, along).addScaledVector(bend.normalize(), height);
   const newTip = base.clone().addScaledVector(direction, distance);
   const endRotation = end.getWorldQuaternion(new THREE.Quaternion());
-  const goalRotation = !useSourceAxes && target.sourceRotation
-    ? target.rotation.clone().multiply(target.sourceRotation.clone().invert()).multiply(endRotation)
-    : target.rotation;
-  endRotation.slerp(goalRotation, target.weight);
+  endRotation.slerp(target.rotation, target.weight);
   const delta = new THREE.Quaternion().setFromUnitVectors(joint.sub(base).normalize(), newJoint.clone().sub(base).normalize());
   rotateWorld(upper, delta.multiply(upper.getWorldQuaternion(new THREE.Quaternion())));
   const mid = lower.getWorldPosition(new THREE.Vector3());
@@ -154,18 +143,11 @@ export class CuddleActorPose {
   readonly pelvis: THREE.Object3D;
   private readonly limbs: Limb[];
   private readonly bindings: ((layers: PoseLayer[]) => void)[];
-  private readonly restAxes = new Map<string, THREE.Quaternion>();
   private rigOrigin?: { position: THREE.Vector3; rotation: THREE.Quaternion };
 
-  constructor(readonly rig: THREE.Object3D, private readonly clips: Record<string, THREE.AnimationClip>, readonly isAurig: boolean) {
-    const bone = (name: string) => isAurig ? name : resolveTargetBoneName(rig, name) ?? name;
-    this.pelvis = getBone(rig, bone(isAurig ? 'b__Pelvis__' : 'Hips'));
-    this.limbs = SIMS4_LIMB_CHAINS.map(([sims, mixamo]) => (isAurig ? sims : mixamo).map(name => getBone(rig, bone(name))) as Limb);
-    const inverseRoot = rig.getWorldQuaternion(new THREE.Quaternion()).invert();
-    for (const [sims, mixamo] of CONTACT_ANCHORS) {
-      const joint = rig.getObjectByName(isAurig ? sims : bone(mixamo));
-      if (joint) this.restAxes.set(joint.name, inverseRoot.clone().multiply(joint.getWorldQuaternion(new THREE.Quaternion())));
-    }
+  constructor(readonly rig: THREE.Object3D, private readonly clips: Record<string, THREE.AnimationClip>) {
+    this.pelvis = getBone(rig, 'b__Pelvis__');
+    this.limbs = SIMS4_LIMB_CHAINS.map(chain => chain.map(name => getBone(rig, name))) as Limb[];
     const tracks = new Map<string, Map<string, THREE.KeyframeTrack>>();
     for (const [clipName, clip] of Object.entries(clips)) {
       for (const track of clip.tracks) {
@@ -177,8 +159,7 @@ export class CuddleActorPose {
         binding.set(clipName, track);
       }
     }
-    const adjustedBones = this.limbs.flat();
-    if (isAurig) adjustedBones.push(getBone(rig, 'b__ROOT_bind__'));
+    const adjustedBones = [...this.limbs.flat(), getBone(rig, 'b__ROOT_bind__')];
     // IK can modify an axis that lacks a track. Include its rest value in the next sample.
     for (const bone of adjustedBones) {
       for (const property of ['position', 'quaternion']) {
@@ -233,86 +214,12 @@ export class CuddleActorPose {
     placeWorld(this.rig, rigPosition.add(position).sub(pelvisPosition));
   }
 
-  torso() {
-    const [left, right] = this.limbs.slice(0, 2).map(([shoulder]) => shoulder.getWorldPosition(new THREE.Vector3()));
-    const chest = left.clone().lerp(right, 0.5);
-    const width = left.distanceTo(right);
-    const across = left.sub(right).normalize();
-    const hips = this.limbs[2][0].getWorldPosition(new THREE.Vector3())
-      .lerp(this.limbs[3][0].getWorldPosition(new THREE.Vector3()), 0.5);
-    const forward = across.clone().cross(chest.clone().sub(hips)).normalize();
-    const up = forward.clone().cross(across);
-    const axes = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, forward));
-    const arm = this.limbPoints(0);
-    return { chest, axes, width, reach: arm[0].distanceTo(arm[1]) + arm[1].distanceTo(arm[2]) };
-  }
-
-  limbPoints(chain: number) {
-    return this.limbs[chain].map(bone => bone.getWorldPosition(new THREE.Vector3()));
-  }
-
-  alignChest(center: THREE.Vector3, axes: THREE.Quaternion) {
-    const current = this.torso();
-    const delta = axes.clone().multiply(current.axes.invert());
-    rotateWorld(this.rig, delta.multiply(this.rig.getWorldQuaternion(new THREE.Quaternion())));
-    const origin = this.rig.getWorldPosition(new THREE.Vector3());
-    placeWorld(this.rig, origin.add(center).sub(this.torso().chest));
-  }
-
-  solvedLimb(chain: number, target?: Target) {
-    const limb = this.limbs[chain];
-    const rotations = limb.map(bone => bone.quaternion.clone());
-    if (target) solveLimb(limb, target, true);
-    const points = this.limbPoints(chain);
-    limb.forEach((bone, index) => bone.quaternion.copy(rotations[index]));
-    limb[0].updateWorldMatrix(true, true);
-    return points;
-  }
-
   reach(targets: Map<number, Target>) {
     for (const [chain, target] of targets) {
-      solveLimb(this.limbs[chain], target, this.isAurig);
+      solveLimb(this.limbs[chain], target);
     }
   }
 
-  captureLimbAxes(targets: Map<number, Target>, sourceTargets: Map<number, Target>) {
-    for (const [chain, target] of targets) {
-      const [upper, lower, end] = this.limbs[chain];
-      target.sourceRotation = end.getWorldQuaternion(new THREE.Quaternion());
-      const sourceTarget = sourceTargets.get(chain);
-      if (chain >= 2 || !sourceTarget) continue;
-      // Use the source elbow plane for the embrace. A retargeted FK elbow
-      // can otherwise keep the wrist on target while taking the wrong route.
-      const shoulder = upper.getWorldPosition(new THREE.Vector3());
-      const wrist = end.getWorldPosition(new THREE.Vector3()).lerp(sourceTarget.position, sourceTarget.weight);
-      const axis = wrist.sub(shoulder).normalize();
-      const bend = lower.getWorldPosition(new THREE.Vector3()).sub(shoulder);
-      target.bend = bend.addScaledVector(axis, -bend.dot(axis));
-    }
-  }
-
-  transferContact(source: CuddleActorPose, slot: THREE.Object3D, position: THREE.Vector3, rotation: THREE.Quaternion) {
-    // On rigs without a clavicle, anchor its shoulder slot to the upper spine.
-    for (let anchor = slot.parent; anchor; anchor = anchor.parent) {
-      const name = CONTACT_ANCHORS.get(anchor.name);
-      if (!name) continue;
-      const targetName = resolveTargetBoneName(this.rig, name);
-      if (!targetName) continue;
-      const target = getBone(this.rig, targetName);
-      const sourceAxes = source.restAxes.get(anchor.name)!;
-      const targetAxes = this.restAxes.get(target.name)!;
-      // Preserve the authored offset while converting the two rigs' bind axes.
-      const correction = target.getWorldQuaternion(new THREE.Quaternion())
-        .multiply(targetAxes.clone().invert())
-        .multiply(sourceAxes)
-        .multiply(anchor.getWorldQuaternion(new THREE.Quaternion()).invert());
-      position.sub(anchor.getWorldPosition(new THREE.Vector3())).applyQuaternion(correction)
-        .add(target.getWorldPosition(new THREE.Vector3()));
-      rotation.premultiply(correction);
-      return;
-    }
-    throw new Error(`Missing anatomical anchor for Sims 4 contact ${slot.name}`);
-  }
 }
 
 function applyBedPose(root: THREE.Object3D, player: CuddlePlayer, frame = player.frame) {
@@ -341,65 +248,9 @@ function applyBedPose(root: THREE.Object3D, player: CuddlePlayer, frame = player
 }
 
 interface Placement {
-  torso: ReturnType<CuddleActorPose['torso']>;
-  limbs: THREE.Vector3[][];
   pelvis: THREE.Vector3;
-  rootBind: THREE.Vector3;
   rotation: THREE.Quaternion;
-  targets: (actors?: Record<SimRole, CuddleActorPose>) => Map<number, Target>;
-}
-
-/** Reproduce the reference pair around its shoulder midpoint, in the unmirrored bed frame. */
-export function alignCuddlePair(actors: Record<SimRole, CuddleActorPose>, reference: Record<SimRole, Placement>) {
-  const x = actors.x.torso();
-  const y = actors.y.torso();
-  const scale = { x: x.reach / reference.x.torso.reach, y: y.reach / reference.y.torso.reach };
-  const spacing = (x.width + y.width) / (reference.x.torso.width + reference.y.torso.width);
-  const pivot = reference.x.torso.chest.clone().lerp(reference.y.torso.chest,
-    actors.y.isAurig ? 1 : actors.x.isAurig ? 0 : 0.5);
-  for (const role of SIM_ROLES) {
-    if (actors[role].isAurig) continue;
-    const torso = reference[role].torso;
-    const chest = torso.chest.clone().sub(pivot).multiplyScalar(spacing).add(pivot);
-    actors[role].alignChest(chest, torso.axes);
-  }
-  return scale;
-}
-
-export function fitCuddleLimbs(role: SimRole, actors: Record<SimRole, CuddleActorPose>,
-  reference: Record<SimRole, Placement>, scale: Record<SimRole, number>, targets: Map<number, Target>) {
-  const partner = role === 'x' ? 'y' : 'x';
-  for (const chain of [0, 1]) {
-    const target = targets.get(chain);
-    if (!target) continue;
-    const [shoulder, elbow, wrist] = reference[role].limbs[chain];
-    // On the sleeping loops X encloses Y. Y's left arm reaches back towards X,
-    // while the right arm rests beside Y. The original IK includes bed-space
-    // tracks for X's wrists, so simply transferring named partner slots misses both.
-    const anchor = role === 'y' && chain === 1 ? role : partner;
-    target.position = wrist.clone().sub(reference[anchor].torso.chest)
-      .multiplyScalar(scale[anchor]).add(actors[anchor].torso().chest);
-    const base = actors[role].limbPoints(chain)[0];
-    const axis = target.position.clone().sub(base).normalize();
-    const pole = elbow.clone().sub(shoulder);
-    target.bend = pole.addScaledVector(axis, -pole.dot(axis));
-    // The reference wrist already contains the blended FK / IK position.
-    target.positionWeight = 1;
-  }
-  if (actors[role].isAurig) return;
-  for (const chain of [2, 3]) {
-    const [hip, knee, ankle] = actors[role].limbPoints(chain);
-    const [sourceHip, sourceKnee, sourceAnkle] = reference[role].limbs[chain];
-    // Reconstruct the animated triangle with this rig's two segment lengths.
-    // The knee keeps its authored side of the partner, even for short legs.
-    const thigh = sourceKnee.clone().sub(sourceHip).normalize().multiplyScalar(hip.distanceTo(knee));
-    const shin = sourceAnkle.clone().sub(sourceKnee).normalize().multiplyScalar(knee.distanceTo(ankle));
-    const target = targets.get(chain) ?? { weight: 0, rotation: new THREE.Quaternion(), position: ankle };
-    target.position = hip.add(thigh).add(shin);
-    target.positionWeight = 1;
-    target.bend = thigh;
-    targets.set(chain, target);
-  }
+  targets: Map<number, Target>;
 }
 
 export class CuddlePose {
@@ -427,7 +278,7 @@ export class CuddlePose {
     const makeActor = () => {
       const rig = player.assets.aurigRig.clone();
       rig.scale.setScalar(CM_PER_METRE);
-      return new CuddleActorPose(rig, player.assets.aurig, true);
+      return new CuddleActorPose(rig, player.assets.aurig);
     };
     this.source = { x: makeActor(), y: makeActor() };
 
@@ -478,7 +329,7 @@ export class CuddlePose {
       );
     }
 
-    const readTargets = (role: SimRole, rootOnly: boolean, actors?: Record<SimRole, CuddleActorPose>) => {
+    const readTargets = (role: SimRole, rootOnly: boolean) => {
       const targets = new Map<number, Target>();
       for (const layer of frame) {
         const controller = layer.variant.controllers[role];
@@ -489,13 +340,10 @@ export class CuddlePose {
             getBone(this.source[contact.actor].rig, contact.bone);
           const target = sampleContactTarget(contact, parent, tick, layer.weight);
           if (!target) continue;
-          const { position, rotation } = target;
+          const { position } = target;
           if (contact.actor === 'bedIKRef') {
             position.add(slotOffset[role]);
             if (layer.variant.bedTrack.status !== 'available') position.z += this.pillowOffset;
-          }
-          if (actors && contact.actor !== 'bedIKRef' && !actors[contact.actor].isAurig) {
-            actors[contact.actor].transferContact(this.source[contact.actor], parent, position, rotation);
           }
           mergeContactTarget(targets, contact.chain, target);
         }
@@ -514,19 +362,10 @@ export class CuddlePose {
 
     const place = (role: SimRole): Placement => {
       const source = this.source[role];
-      const sourceTargets = readTargets(role, false);
       return {
-        torso: source.torso(),
-        limbs: SIMS4_LIMB_CHAINS.map((_, chain) => source.solvedLimb(chain, sourceTargets.get(chain))),
         pelvis: source.pelvis.getWorldPosition(new THREE.Vector3()),
-        rootBind: getBone(source.rig, 'b__ROOT_bind__').getWorldPosition(new THREE.Vector3()),
         rotation: source.pelvis.getWorldQuaternion(new THREE.Quaternion()).multiply(rawPelvis[role].invert()),
-        targets: actors => {
-          if (!actors) return sourceTargets;
-          const targets = readTargets(role, false, actors);
-          if (!actors[role].isAurig) source.captureLimbAxes(targets, sourceTargets);
-          return targets;
-        },
+        targets: readTargets(role, false),
       };
     };
     this.placements = { x: place('x'), y: place('y') };

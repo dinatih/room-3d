@@ -3,7 +3,6 @@ import { useFrame, type RootState } from '@react-three/fiber';
 import { CharacterRuntime, characterRuntimeStats, type RuntimeParticipant } from './characterRuntime';
 import { APP_IDLE_TIMEOUT_SECONDS, isAppIdle, useAppIdle } from '../idleState';
 import { appLog } from '@features/ui/AppConsole';
-import { animationLibraryStats } from './animationLibrary';
 import { cameraState } from '../cameraState';
 import { pathfindingStats } from '../ai/navigation/pathfindingClient';
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
@@ -31,7 +30,6 @@ export function CharacterRuntimeProvider({ children, isPreview, framePriority = 
   const [runtime] = useState(() => new CharacterRuntime<RootState>(secondary ? structuredClone(characterRuntimeStats) : characterRuntimeStats));
   useLayoutEffect(() => {
     if (!secondary) {
-      Object.defineProperty(characterRuntimeStats, 'resources', { configurable: true, enumerable: true, get: animationLibraryStats });
       Object.defineProperty(characterRuntimeStats, 'agents', { configurable: true, enumerable: true, get: () => cameraState.positions });
       Object.defineProperty(characterRuntimeStats, 'navigation', { configurable: true, enumerable: true, get: () => pathfindingStats });
       Object.assign(window, { __CHARACTER_RUNTIME_STATS__: characterRuntimeStats });

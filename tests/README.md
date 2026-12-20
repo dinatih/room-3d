@@ -29,7 +29,7 @@ Les cas disponibles et leurs budgets de temps se trouvent dans `fixtures/cases.c
 
 Les portes Kallax utilisent les instructions du registre, un contrôleur React et un modèle Lara animé par les clips GLB réels. Le second acteur traverse avec `followRoute`, le worker et le steering réels, pendant que le contrôleur Kallax continue d’avancer. L’ouverture des battants reste pilotée par l’appartement. Le scénario `closed-door` maintient le battant fermé jusqu’au diagnostic attendu, puis autorise son ouverture. Les tests rapides isolent les vérifications géométriques des battants et de leurs protections.
 
-La configuration actuelle de l’application inclut Xbot parmi ses personnages par défaut : 7 signifie 6 Lara + Xbot, 15 signifie 14 Lara + Xbot. Le runner ne renomme pas artificiellement ces modèles. Il attend les maillages skinnés, les positions publiées après la chute, les obstacles enregistrés et le signal explicite de lancement. Les profils des marcheurs synthétiques utilisent les dimensions des fixtures ; ils parcourent la géométrie réelle sans instancier quinze nouveaux modèles visuels.
+Le runner de performance utilise le foyer Sims 4 complet ou masque le calque des personnages. Avec le foyer visible, il attend les maillages skinnés et les positions publiées par chaque Sim. Les profils des marcheurs synthétiques utilisent les dimensions des fixtures et parcourent la géométrie réelle.
 
 ## Résultats, erreurs et références
 

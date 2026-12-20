@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { animationSourcePlugin, extractAnimationSource } from '../scene/character/animationSource';
+import { animationSourcePlugin } from '../scene/character/animationSource';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
-import { getSims4CacheAurigUrl, getSims4CacheMixamoPath } from './sims4Types';
+import { getSims4CacheAurigUrl } from './sims4Types';
 
 export const CUDDLE_CLIP = /^a2a_bed_cuddle_asleep_(?:start|idle|loop1|loop2|stop)_[xy]$/;
 export const SIM_ROLES = ['x', 'y'] as const;
@@ -71,7 +71,6 @@ export interface CuddleAssets {
   asm: Sims4Asm;
   aurig: Record<string, THREE.AnimationClip>;
   aurigRig: THREE.Object3D;
-  mixamo: Record<string, ReturnType<typeof extractAnimationSource>>;
 }
 
 export async function loadCuddle(signal: AbortSignal): Promise<CuddleAssets> {
@@ -84,22 +83,18 @@ export async function loadCuddle(signal: AbortSignal): Promise<CuddleAssets> {
     throw new Error(error);
   }
   const asm: Sims4Asm = await response.json();
-  const names = Object.values(asm.states).flatMap(state =>
-    state.variants.flatMap(variant => SIM_ROLES.map(role => variant.controllers[role].clip)));
+  const names = new Set(Object.values(asm.states).flatMap(state =>
+    state.variants.flatMap(variant => SIM_ROLES.map(role => variant.controllers[role].clip))));
   const loader = new GLTFLoader().register(animationSourcePlugin);
-  const loaded = await Promise.all(names.map(async name => {
-    const [aurig, mixamo] = await Promise.all([
-      loader.loadAsync(getSims4CacheAurigUrl(name)),
-      loader.loadAsync('/' + getSims4CacheMixamoPath(name)),
-    ]);
-    if (!aurig.animations[0] || !mixamo.animations[0]) throw new Error(`Piste Sims 4 introuvable pour ${name}`);
-    return { name, aurig, mixamo };
+  const loaded = await Promise.all([...names].map(async name => {
+    const gltf = await loader.loadAsync(getSims4CacheAurigUrl(name));
+    if (!gltf.animations[0]) throw new Error(`Piste Sims 4 introuvable pour ${name}`);
+    return { name, gltf };
   }));
   return {
     asm,
-    aurig: Object.fromEntries(loaded.map(({ name, aurig }) => [name, aurig.animations[0]])),
-    aurigRig: loaded[0].aurig.scene,
-    mixamo: Object.fromEntries(loaded.map(({ name, mixamo }) => [name, extractAnimationSource(mixamo)])),
+    aurig: Object.fromEntries(loaded.map(({ name, gltf }) => [name, gltf.animations[0]])),
+    aurigRig: loaded[0].gltf.scene,
   };
 }
 

@@ -73,7 +73,7 @@ export function bindObjectContacts(world: Object3D, rig: Object3D, body: Object3
     const reachable = hardContact ? weight : weight * (1 - MathUtils.smoothstep(base.distanceTo(target), span, span + forearm));
     if (reachable <= 0) return;
     if (!part.adjusted) part.chain.forEach((joint, index) => part.rotations[index].copy(joint.quaternion));
-    solveLimb(part.chain, { position: target, rotation: tip.getWorldQuaternion(boneRotation), weight: reachable }, true);
+    solveLimb(part.chain, { position: target, rotation: tip.getWorldQuaternion(boneRotation), weight: reachable });
     part.adjusted = true;
   }
 
