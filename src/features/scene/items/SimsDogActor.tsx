@@ -20,6 +20,7 @@ import {
   getSims4DogCacheUrl,
 } from '../../sims4-comparison/sims4DogTypes';
 import { DOG_ONE_SHOTS, SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
+import { DOG_SIM_INTERACTIONS, dogSimSession, type DogSimInteractionKind } from './dogSimInteractions';
 import {
   DOG_ACTIVITY,
   createDogBehavior,
@@ -191,44 +192,83 @@ export function SimsDogActor({
       const { key, value } = (e as CustomEvent<{ key?: string; value?: string }>).detail ?? {};
       if (key === 'shiba-action') {
         if (value === 'auto') {
+          dogSimSession.cancel();
           lastManualAction.current = 'auto';
           manualOneShot.current = false;
           if (navigationEnabled && root.current) resumeDogBehavior(life, context());
           invalidate();
+        } else if (value?.startsWith('sim:')) {
+          const kind = value.slice(4) as DogSimInteractionKind;
+          if (kind in DOG_SIM_INTERACTIONS && root.current) {
+            const simId = useSceneStore.getState().activeSimId ?? 'simsa';
+            root.current.updateWorldMatrix(true, false);
+            const pos = root.current.getWorldPosition(new Vector3());
+            root.current.getWorldQuaternion(life.rotation);
+            const yaw = life.euler.setFromQuaternion(life.rotation).y;
+            dogSimSession.start(kind, simId, pos, yaw);
+            releaseDogRoute(life, agentId);
+            life.autonomous = false;
+            life.mode = 'rest';
+            life.action = 'idle';
+            manualOneShot.current = false;
+            lastManualAction.current = 'auto';
+            context().play('idle');
+            invalidate();
+          }
         } else if (value && value in SIMS4_DOG_LIFE_CLIPS) {
+          dogSimSession.cancel();
           const action = value as DogAction;
           lastManualAction.current = action;
           playManualAction(action);
         }
-      } else if (key === 'shiba-replay') {
-        const action = lastManualAction.current !== 'auto' ? lastManualAction.current : life.action;
-        if (action in SIMS4_DOG_LIFE_CLIPS) playManualAction(action);
       }
     };
     document.addEventListener('furniture-toggle', onToggle);
-    return () => document.removeEventListener('furniture-toggle', onToggle);
+    return () => {
+      document.removeEventListener('furniture-toggle', onToggle);
+      dogSimSession.cancel();
+    };
   }, [isPreview, navigationEnabled, agentId, life, adaptedClips, mixer, invalidate]);
 
   useFrame((_, delta) => {
     if (!isPreview && root.current) {
-      if (manualOneShot.current) {
-        life.remaining -= delta;
-        if (life.remaining <= 0) {
-          manualOneShot.current = false;
-          lastManualAction.current = 'auto';
-          if (navigationEnabled) resumeDogBehavior(life, context());
+      const session = dogSimSession.current;
+      if (session) {
+        if (session.phase === 'playing') {
+          if (!session.dogStarted) {
+            session.dogStarted = true;
+            const dogAction = DOG_SIM_INTERACTIONS[session.kind].dogAction;
+            life.action = dogAction;
+            context().play(dogAction, true);
+          }
+          session.time += delta;
+          if (session.time >= session.duration) {
+            dogSimSession.cancel();
+            lastManualAction.current = 'auto';
+            if (navigationEnabled) resumeDogBehavior(life, context());
+          }
         }
-      }
-      if (navigationEnabled) {
-        updateDogBehavior(life, context(), delta);
-        snowTrail(root.current, DOG_ACTIVITY.runSpeed * delta, height / 7);
-        root.current.getWorldQuaternion(life.rotation);
-        cameraState.positions[agentId] = {
-          x: life.position.x,
-          y: life.position.y,
-          z: life.position.z,
-          yaw: life.euler.setFromQuaternion(life.rotation).y,
-        };
+        invalidate();
+      } else {
+        if (manualOneShot.current) {
+          life.remaining -= delta;
+          if (life.remaining <= 0) {
+            manualOneShot.current = false;
+            lastManualAction.current = 'auto';
+            if (navigationEnabled) resumeDogBehavior(life, context());
+          }
+        }
+        if (navigationEnabled) {
+          updateDogBehavior(life, context(), delta);
+          snowTrail(root.current, DOG_ACTIVITY.runSpeed * delta, height / 7);
+          root.current.getWorldQuaternion(life.rotation);
+          cameraState.positions[agentId] = {
+            x: life.position.x,
+            y: life.position.y,
+            z: life.position.z,
+            yaw: life.euler.setFromQuaternion(life.rotation).y,
+          };
+        }
       }
     }
     mixer.update(delta);

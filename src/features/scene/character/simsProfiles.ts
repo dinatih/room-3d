@@ -1,7 +1,25 @@
 import { SIMS4_EXTRA_PRESETS } from '../../sims4-comparison/sims4Characters';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '../../sims4-comparison/sims4Lucia';
+import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 
 export const MAX_SIMS_FRAME_DELTA = 0.1;
+
+export interface StudioActorConfig {
+  id: StudioSimId;
+  glbPath: string;
+  height?: number;
+  label: string;
+  spawnZone: ExtraSim['spawnZone'];
+  walkClip?: string;
+}
+
+export const SIMSA_ACTOR: StudioActorConfig = {
+  id: 'simsa',
+  glbPath: SIMS4_REAL_SIM_GLB_PATH,
+  label: 'Simsa',
+  spawnZone: 'living',
+  walkClip: 'walk_female',
+};
 
 export const EXTRA_SIMS = [
   { id: 'dinatih', glbPath: '/models/dinatih_dressed.glb', height: 181, label: 'Dinatih', spawnZone: 'living' },

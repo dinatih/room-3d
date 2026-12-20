@@ -24,8 +24,8 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'unitree-go2': ['unitree-go2-motion', 'unitree-go2-replay', 'unitree-go2-autonomous'],
   'unitree-as2w': ['unitree-as2w-motion', 'unitree-as2w-replay', 'unitree-as2w-autonomous'],
   'jumper-robot': ['jumper-motion', 'jumper-replay', 'jumper-robot-autonomous'],
-  'shiba-inu': ['shiba-action', 'shiba-replay', 'animal-shiba-fpv', 'animal-shiba-follow'],
-  'ushiro': ['shiba-action', 'shiba-replay', 'animal-shiba-fpv', 'animal-shiba-follow'],
+  'shiba-inu': ['shiba-action', 'animal-shiba-fpv', 'animal-shiba-follow'],
+  'ushiro': ['shiba-action', 'animal-shiba-fpv', 'animal-shiba-follow'],
   'black-hornet-drone': [
     'animal-drone-fpv',
     'animal-drone-follow',

@@ -66,7 +66,7 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import { createSimsCommandQueues, isSimsDuo, simsMissingStock, type SimsActor, type SimsCommandRequest } from './character/simsaCommands';
+import { createSimsCommandQueues, isSimsDuo, simsMissingStock, type SimsCommandRequest } from './character/simsaCommands';
 import { canEditAppointment, createSimsAgenda, type SimsAppointment, type SimsAppointmentInput } from './character/simsAgenda';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
 import { positionState } from './positionState';
@@ -576,7 +576,6 @@ export function Studio() {
   const [simsScenes] = useState(() => createSimsDuoScenes(table =>
     simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, simsUi.setGroup, mealService, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial));
-  const updatePairNeeds = useCallback((values: Record<SimsActor, Needs>) => simsNeeds.setState(values), [simsNeeds]);
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const selectedSim = useSceneStore(state => state.activeSimId);
   const characterCount = useSceneStore(selectCharacterCount);
@@ -1095,7 +1094,7 @@ export function Studio() {
           {sessions.mounted && characterCount > 0 && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
               <SimsCharacters simsUi={simsUi} characterCount={characterCount} replayEpoch={replayEpoch}
-                onActivity={updateSimActivity} onPairNeeds={updatePairNeeds} onActorNeeds={updateActorNeeds}
+                onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
                 commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
             </CategoryLayerGroup>

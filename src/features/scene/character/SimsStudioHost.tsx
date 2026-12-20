@@ -1,37 +1,56 @@
-import { lazy, memo, Suspense, useEffect, useMemo, useRef, type ComponentProps } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { HoverOverlay } from '../HoverMenu';
+import { cameraState } from '../cameraState';
+import { isAppIdle } from '../idleState';
 import { playHouseMusic } from '../utils/houseMusic';
 import { simsMissingStock, type SimsCommandQueue } from './simsaCommands';
 import { HOUSEHOLD_SIZE } from './simsHousehold';
-import { EXTRA_SIMS, SIMS_LABELS, type StudioSimId } from './simsProfiles';
+import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision } from './simsSocial';
 import { isPausableSimsHug } from './simsActivity';
-import type { Simsa as SimsaComponent } from './Simsa';
 import type { SimsStudioActor as SimsStudioActorComponent } from './SimsStudioActor';
 import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comparison/Sims4StudioHud';
 import { SimsHouseholdProps } from './SimsHouseholdProps';
 import { SimsDiningPlacement } from '../placements/GardenPlacements';
+import { useSimsSharedAssets } from './simsSharedAssets';
 import type { SimsUiStore } from './simsUiStore';
 
-const Simsa = lazy(() => import('./Simsa').then(module => ({ default: module.Simsa })));
 const SimsStudioActor = lazy(() => import('./SimsStudioActor').then(module => ({ default: module.SimsStudioActor })));
 const Sims4StudioHud = lazy(() => import('../../sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
 
-type SimsaProps = ComponentProps<typeof SimsaComponent>;
 type ActorProps = ComponentProps<typeof SimsStudioActorComponent>;
 type HudProps = ComponentProps<typeof Sims4StudioHudComponent>;
 
-interface SimsCharactersProps extends Omit<SimsaProps, 'hugControls' | 'furnitureContacts' | 'onNeeds' | 'onStatus'> {
+interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'furnitureContacts' | 'onNeeds'> {
   simsUi: SimsUiStore;
   characterCount: number;
   replayEpoch: number;
-  onPairNeeds: SimsaProps['onNeeds'];
   onActorNeeds: ActorProps['onNeeds'];
 }
 
-function SimsKitchenProps({ simsUi, household }: { simsUi: SimsUiStore; household: SimsaProps['household'] }) {
+function SimsDuoTicker({ duoScenes, checkpoint, paused }: {
+  duoScenes: ActorProps['duoScenes'];
+  checkpoint: ActorProps['checkpoint'];
+  paused: boolean;
+}) {
+  const { hugClips } = useSimsSharedAssets();
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  useFrame(() => { if (!isAppIdle()) duoScenes.restoreCarePose(); }, -2);
+  useFrame(() => { if (!isAppIdle() && !checkpoint.restoring) duoScenes.applyCarePose(); }, -0.5);
+  useFrame((_, delta) => {
+    if (isAppIdle() || checkpoint.restoring) return;
+    if (cameraState.isSceneLaunched) {
+      duoScenes.tick(Math.min(delta, MAX_SIMS_FRAME_DELTA), pausedRef.current, checkpoint.stabilizing, hugClips);
+    }
+  }, -1);
+  return null;
+}
+
+function SimsKitchenProps({ simsUi, household }: { simsUi: SimsUiStore; household: ActorProps['household'] }) {
   const householdState = useStore(simsUi, state => state.household);
   const dirtyOnTables = useStore(simsUi, state => state.plates.filter(plate => plate.dirty).length);
   const stock = useMemo(() => household.inventory(), [household, householdState]);
@@ -44,17 +63,25 @@ function SimsDiningProps({ simsUi }: { simsUi: SimsUiStore }) {
   return <SimsDiningPlacement plates={plates} trayTables={trayTables} />;
 }
 
-export const SimsCharacters = memo(function SimsCharacters({ simsUi, characterCount, replayEpoch, onPairNeeds, onActorNeeds, ...shared }: SimsCharactersProps) {
+export const SimsCharacters = memo(function SimsCharacters({ simsUi, characterCount, replayEpoch, onActorNeeds, onActivity, ...shared }: SimsCharactersProps) {
   const hugControls = useStore(simsUi, state => state.hugControls);
   const furnitureContacts = useStore(simsUi, state => state.furnitureContacts);
+  const actors = useMemo(() => [SIMSA_ACTOR, ...EXTRA_SIMS.slice(0, characterCount - 1)], [characterCount]);
+  const handleActivity = useCallback<ActorProps['onActivity']>((id, activity) => {
+    onActivity(id, activity);
+    if (id === 'simsa') {
+      const sceneFrame = shared.duoScenes.current?.host === id || shared.duoScenes.current?.places.has(id);
+      simsUi.setStatus(sceneFrame && activity.status === 'hugging' ? 'meeting' : activity.status);
+    }
+  }, [onActivity, shared.duoScenes, simsUi]);
   return <>
     <Suspense fallback={null}>
+      <SimsDuoTicker duoScenes={shared.duoScenes} checkpoint={shared.checkpoint} paused={hugControls.paused} />
       <SimsKitchenProps simsUi={simsUi} household={shared.household} />
       <SimsDiningProps simsUi={simsUi} />
-      <Simsa key={replayEpoch} {...shared} onStatus={simsUi.setStatus} onNeeds={onPairNeeds} hugControls={hugControls} furnitureContacts={furnitureContacts} />
     </Suspense>
-    {EXTRA_SIMS.slice(0, characterCount - 1).map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
-      <SimsStudioActor actor={actor} {...shared} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />
+    {actors.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
+      <SimsStudioActor actor={actor} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />
     </Suspense>)}
   </>;
 });

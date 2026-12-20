@@ -15,6 +15,11 @@ export const SIMS4_DOG_LIFE_CLIPS = {
   trickLieDown: 'al_tricksAndTraining_lieDown_succeed_x',
   trickRollOver: 'al_tricksAndTraining_rollOver_succeed_x',
   trickPlayDead: 'al_tricksAndTraining_playDead_succeed_x',
+  simPet: 'a2al_soc_T_Pet_y',
+  simTreat: 'a2al_soc_T_giveTreat_y',
+  simSniffHand: 'a2al_soc_T_friendly_sniffHand_y',
+  simShakePaw: 'a2al_tricksAndTraining_shake_succeed_y',
+  simNuzzle: 'al2a_soc_T_Nuzzle_x',
 } as const;
 
 export type DogAction = keyof typeof SIMS4_DOG_LIFE_CLIPS | 'jump' | 'layDown' | 'getUp' | 'bedLay' | 'shake2' | 'poop' | 'dig';
@@ -25,4 +30,5 @@ export const DOG_PAUSES: DogAction[] = ['idle', 'rest', 'jump', 'sniff', 'shake'
 export const DOG_ONE_SHOTS: DogAction[] = [
   'jump', 'sniff', 'shake', 'shake2', 'pee', 'poop', 'bark', 'dig', 'layDown', 'getUp',
   'trickSit', 'trickLieDown', 'trickRollOver', 'trickPlayDead',
+  'simPet', 'simTreat', 'simSniffHand', 'simShakePaw', 'simNuzzle',
 ];

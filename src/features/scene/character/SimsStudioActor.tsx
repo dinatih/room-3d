@@ -3,14 +3,16 @@ import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, Vector3, type Group } from 'three';
+import { AnimationMixer, LoopOnce, Vector3, type Group } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { cameraState } from '../cameraState';
 import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
+import { glbLocalBBox } from '../glbUtils';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { useSimsSharedAssets } from './simsSharedAssets';
+import { DOG_SIM_INTERACTIONS, dogSimSession } from '../items/dogSimInteractions';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { SpatialZoneManager } from '../ai/SpatialZone';
@@ -29,7 +31,7 @@ import { GroundPoint } from './GroundPoint';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './simsaDomestic';
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
-import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type ExtraSim, type StudioSimId } from './simsProfiles';
+import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type StudioActorConfig, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 
@@ -74,10 +76,10 @@ function getScaledSupportRig(template: Group): Group {
 }
 
 export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
-  actor: ExtraSim; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
+  actor: StudioActorConfig; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
-  onNeeds: (actor: ExtraSim['id'], needs: Needs) => void;
+  onNeeds: (actor: StudioSimId, needs: Needs) => void;
   duoScenes: ReturnType<typeof createSimsDuoScenes>;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   household: SimsHousehold;
@@ -85,13 +87,13 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
   moods: SimsMoodState;
   mealService: SimsMealService;
 }) {
-  const { id, label, spawnZone, height: actorHeight, glbPath } = actor;
+  const { id, label, spawnZone, height: configuredHeight, glbPath, walkClip: walkClipName = WALK } = actor;
   const { scene: driver } = useGLTFClone(glbPath);
   const { scene: supportTemplate } = useGLTF(SIMS4_REAL_SIM_GLB_PATH, false, true, configureSceneDraco);
   const {
     animations, walkAssets, chairAssets, interactionAssets, phone,
     hugClips: { hugData, standingActions, seatedActions },
-    exerciseAssets, domesticData, domesticAssets,
+    exerciseAssets, domesticData, domesticAssets, dogSimAssets,
   } = useSimsSharedAssets();
   const controls = useRef(furnitureContacts);
   controls.current = furnitureContacts;
@@ -103,17 +105,19 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
   const invalidate = useThree(state => state.invalidate);
   const enabled = useNavigationEnabled();
 
-  const profile = useMemo(() => {
+  const { profile, actorHeight } = useMemo(() => {
+    driver.scale.setScalar(1);
+    const height = configuredHeight ?? glbLocalBBox(driver, true).getSize(new Vector3()).y * 100;
     driver.scale.setScalar(100);
     driver.updateMatrixWorld(true);
-    return measureHumanProfile(driver, actorHeight);
-  }, [driver, actorHeight]);
+    return { profile: measureHumanProfile(driver, height), actorHeight: height };
+  }, [driver, configuredHeight]);
   const supportRig = useMemo(() => getScaledSupportRig(supportTemplate), [supportTemplate]);
 
   useLayoutEffect(() => {
     if (!enabled) return;
     const body = bodyRef.current;
-    const walkClip = animations.find(clip => clip.name === WALK);
+    const walkClip = animations.find(clip => clip.name === walkClipName);
     const idleClip = animations.find(clip => clip.name === IDLE);
     if (!walkClip || !idleClip) throw new Error(`Clips de locomotion manquants pour ${label}`);
     const objectContacts = bindObjectContacts(world, driver, body, id, 0);
@@ -129,6 +133,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     const walkingStyle = bindSimsWalkStyles(mixer, supportRig, walkAssets.flatMap(asset => asset.animations), walk);
     let lastWalk = walk;
     const sharedActions = new Map([...standingActions, ...exerciseAssets.flatMap(asset => asset.animations)].map(clip => [clip.name, mixer.clipAction(clip)]));
+    const dogSimActions = new Map(dogSimAssets.flatMap(asset => asset.animations).map(clip => [clip.name, mixer.clipAction(clip)]));
     const idle = mixer.clipAction(idleClip).play();
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
     const seatedIdle = createSeatedIdlePlayback(mixer, interactions.getClip, driver, phone);
@@ -145,7 +150,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: spawnZone }];
     const controller = createAgentController(id, first, false, () => ({
       x: body.visible ? body.position.x : spawn.x, y: body.position.y, z: body.visible ? body.position.z : spawn.z, rotY: body.rotation.y,
-    }), undefined, true, { animation: WALK, speed, recoverStalls: true });
+    }), undefined, true, { animation: walkClipName, speed, recoverStalls: true });
     const disconnect = controller.connect();
     const postures = createSimsPostureDriver({
       actorId: id, world, rig: driver, agent: controller, scale: 100,
@@ -648,6 +653,58 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       markers.current.visible = false;
       const selected = cameraState.animalTarget === id;
       const frozen = selected && controls.current.paused;
+      const dogSession = dogSimSession.current;
+      if (dogSession && dogSession.simId === id && !frozen) {
+        if (dogSession.phase === 'approaching') {
+          const dx = dogSession.simTargetX - body.position.x;
+          const dz = dogSession.simTargetZ - body.position.z;
+          const dist = Math.hypot(dx, dz);
+          const step = speed * delta;
+          if (dist <= Math.max(12, step)) {
+            body.position.set(dogSession.simTargetX, dogSession.dogY, dogSession.simTargetZ);
+            body.rotation.y = dogSession.simYaw;
+            controller.setRotation(dogSession.simYaw);
+            dogSimSession.beginPlaying();
+          } else {
+            body.position.x += (dx / dist) * step;
+            body.position.z += (dz / dist) * step;
+            body.position.y = dogSession.dogY;
+            const yaw = Math.atan2(dx, dz);
+            body.rotation.y = yaw;
+            controller.setRotation(yaw);
+            if (active !== walk) {
+              active.stop();
+              active = walk;
+              active.reset().setEffectiveWeight(1).play();
+            }
+          }
+          body.visible = true;
+          mixer.update(delta);
+        } else {
+          const simClipName = DOG_SIM_INTERACTIONS[dogSession.kind].simClip;
+          const dogAction = dogSimActions.get(simClipName);
+          if (dogAction && !dogSession.simStarted) {
+            dogSession.simStarted = true;
+            active.stop();
+            active = dogAction;
+            active.setLoop(LoopOnce, 1);
+            active.clampWhenFinished = true;
+            active.reset().setEffectiveWeight(1).play();
+          }
+          body.visible = true;
+          body.position.set(dogSession.simTargetX, dogSession.dogY, dogSession.simTargetZ);
+          body.rotation.y = dogSession.simYaw;
+          controller.setRotation(dogSession.simYaw);
+          if (dogAction) {
+            dogAction.time = Math.min(dogSession.time, dogAction.getClip().duration);
+            mixer.update(0);
+          }
+        }
+        cameraState.positions[id] = { x: body.position.x, y: body.position.y, z: body.position.z, yaw: body.rotation.y, anim: active.getClip().name };
+        onActivity(id, { ...activity, status: 'meeting', reason: DOG_SIM_INTERACTIONS[dogSession.kind].label, navigation: dogSession.phase === 'approaching' });
+        camera.update();
+        return;
+      }
       if (!frozen) {
         advance(delta);
         checkpoint.captureBlock(id, controller);
@@ -687,7 +744,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, walkAssets, domesticAssets, domesticData, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, world]);
+  }, [animations, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 
