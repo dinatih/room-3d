@@ -450,6 +450,14 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       }
       for (const activity of leisureCycle(sheltered)) {
         step = (cycle.indexOf(activity) + 1) % cycle.length;
+        if (activity === 'dance') {
+          try {
+            if (invite(activity)) return;
+          } catch (error) {
+            if (!(error instanceof NavigationBlockedError)) throw error;
+          }
+          continue;
+        }
         if (activity === 'garden') {
           try {
             getZoneDestination(activity, id, controller.state);

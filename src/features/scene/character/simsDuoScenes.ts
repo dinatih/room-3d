@@ -368,7 +368,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     return places;
   };
   const invite = (host: StudioSimId, kind: SimsDuoKind, hug: Sims4Hug | Sims4HugManifest, request?: SimsCommandRequest,
-    guests = request ? requestedGuests(host, request) : availableGuests(host).slice(0, 1), stored = false) => {
+    guests = request ? requestedGuests(host, request) : isSimsExercise(kind) ? [] : availableGuests(host).slice(0, 1), stored = false) => {
     if (cook && !request && kind !== 'mealTogether') return false;
     if (request?.aperitif && seekShelter()) return false;
     if (current || guests.length < (kind === 'groupTable' ? 2 : isSimsExercise(kind) ? 0 : 1)
