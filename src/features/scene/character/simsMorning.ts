@@ -19,7 +19,7 @@ const STARTS: Record<StudioSimId, string> = {
 const MORNING_BEGIN = '06:00';
 const MORNING_END = '10:30';
 type MorningClock = { day: number; time: string };
-export type MorningTask = 'shower' | 'bath' | 'teeth' | 'breakfast';
+export type MorningTask = 'shower' | 'bath' | 'breakfast';
 export type SimsMorningProgress = { day: number; done: MorningTask[] };
 const inMorning = (time: string) => time >= MORNING_BEGIN && time < MORNING_END;
 
@@ -32,14 +32,14 @@ export function createSimsMorning(actor: StudioSimId, saved?: SimsMorningProgres
     tasks(clock: MorningClock, hasShower: boolean): MorningTask[] {
       if (day !== clock.day) { day = clock.day; done.clear(); }
       if (!inMorning(clock.time) || clock.time < STARTS[actor]) return [];
-      const tasks: MorningTask[] = [hasShower ? 'shower' : 'bath', 'teeth', 'breakfast'];
+      const tasks: MorningTask[] = [hasShower ? 'shower' : 'bath', 'breakfast'];
       return tasks.filter(task => !done.has(task));
     },
     observe(clip: string, clock: MorningClock) {
       if (!inMorning(clock.time)) return;
       if (day !== clock.day) { day = clock.day; done.clear(); }
       if (clip === SIMS4_HOUSEHOLD.eat[0]) done.add('breakfast');
-      for (const task of ['shower', 'bath', 'teeth'] as const) {
+      for (const task of ['shower', 'bath'] as const) {
         const clips = SIMS4_HOUSEHOLD[task];
         if (clip === clips[clips.length - 1]) done.add(task);
       }
@@ -48,5 +48,5 @@ export function createSimsMorning(actor: StudioSimId, saved?: SimsMorningProgres
 }
 
 export function isMorningChore(activity: string, hasShower: boolean) {
-  return activity === 'teeth' || activity === (hasShower ? 'shower' : 'bath') || activity === 'fridge';
+  return activity === (hasShower ? 'shower' : 'bath') || activity === 'fridge';
 }

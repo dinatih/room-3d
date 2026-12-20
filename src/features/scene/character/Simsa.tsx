@@ -1,4 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
+import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
+import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, FileLoader, Vector3, type AnimationAction, type Group, type Object3D } from 'three';
@@ -66,6 +68,8 @@ const BLEND_SECONDS = 0.15;
 const CHAIR = 'chair-office';
 const START: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: 'living' }];
 const GARDEN: AgentInstruction = { type: 'MOVE_TO', targetZoneId: 'garden' };
+const TEETH_AFTER_MEAL_SECONDS = 60 / LIFE_MINUTES_PER_SECOND;
+const TEETH_STOP_CLIP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
 const ACTIVITY_INTERVALS = {
   bath: 175, cleanSink: 125, cleanBasin: 135, cleanCounter: 145, oven: 155, freezer: 170, fridge: 165,
   cup: 45, mirror: 130, computer: 60, lounge: 60, teeth: 150, toilet: 0, shower: 180, dishes: 120, sleep: 90, chair: 25, garden: 30,
@@ -174,6 +178,7 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
     onStatus(lastStatus);
 
     let elapsed = 0;
+    let teethDueUntil = 0;
     const due = { bath: 0, cleanSink: 0, cleanBasin: 0, cleanCounter: 0, oven: 0, freezer: 0, fridge: 0, cup: 0, mirror: 0, computer: 0, lounge: 0, teeth: 0, toilet: 0, shower: 0, dishes: 0, sleep: 0, chair: 0, garden: 0 };
     let domesticPlan: DomesticPlan | undefined;
     let playingDomestic = false;
@@ -210,7 +215,9 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       return score(b, second) - score(a, first);
     };
     const simsaActivities = () => moods.leisureOrder(ID, ACTIVITIES
-      .filter(activity => due[activity] <= elapsed && (activity !== 'toilet' || lives[ID].toilet >= TOILET_NEED_THRESHOLD))
+      .filter(activity => due[activity] <= elapsed
+        && (activity !== 'toilet' || lives[ID].toilet >= TOILET_NEED_THRESHOLD)
+        && (activity !== 'teeth' || teethDueUntil > elapsed))
       .sort((a, b) => compareActivities(ID, a, b) || due[a] - due[b]));
     const pending = (actor: SimsActor) => {
       const request = commands.head(actor);
@@ -403,9 +410,13 @@ export function Simsa({ onStatus, hugControls, commands, onNeeds, onActivity, fu
       observeMealToiletBreak(meal, clip);
       if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step])
         && agent.isFinalRepeat()) {
-        if (!meal.completed && meal.steps[meal.step] === 'eat') moods.set(actor, 'satisfied');
+        if (!meal.completed && meal.steps[meal.step] === 'eat') {
+          moods.set(actor, 'satisfied');
+          if (actor === ID) teethDueUntil = elapsed + TEETH_AFTER_MEAL_SECONDS;
+        }
         meal.completed = true;
       }
+      if (actor === ID && clip === TEETH_STOP_CLIP) teethDueUntil = 0;
       satisfyNeeds(lives[actor], clip, actor);
       if (clip === postureClips.loungeRiseClip.name || clip === postureClips.riseClip.name) lives[actor].rest = 0;
     };

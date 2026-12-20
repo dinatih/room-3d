@@ -1,4 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
+import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
+import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, FileLoader, Vector3, type Group, type Mesh } from 'three';
@@ -160,6 +162,9 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
     const hasShower = () => Boolean(world.getObjectByName('shower-water'));
     let elapsed = 0;
+    let teethDueUntil = 0;
+    const TEETH_AFTER_MEAL_SECONDS = 60 / LIFE_MINUTES_PER_SECOND;
+    const TEETH_STOP_CLIP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
     let needsSecond = -1;
     let routinePreview: string | undefined;
     let sleeping = false;
@@ -167,7 +172,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     let plan: DomesticPlan | undefined;
     let socialRetryAt = 0;
     let step = 0;
-    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'computer', 'teeth', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'garden'] as const)];
+    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'garden'] as const)];
     const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
       [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
         !(sheltered && simsOutdoorLeisure(activity))
@@ -200,6 +205,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       if (success) completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
       if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
         needs.hunger = 0;
+        teethDueUntil = elapsed + TEETH_AFTER_MEAL_SECONDS;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
       }
       if (session.kind === 'mealTogether' && session.host === id) {
@@ -433,6 +439,10 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
         configure(urgent);
         return;
       }
+      if (!request && teethDueUntil > elapsed) {
+        const brush = chores('teeth', id);
+        if (brush.length) { configure(brush); return; }
+      }
       for (const activity of leisureCycle(sheltered)) {
         step = (cycle.indexOf(activity) + 1) % cycle.length;
         if (activity === 'garden') {
@@ -555,9 +565,13 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
         observeMealToiletBreak(meal, clip);
         if (direct?.clip === clip) direct.done = true;
         if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step]) && controller.isFinalRepeat()) {
-          if (!meal.completed && meal.steps[meal.step] === 'eat') moods.set(id, 'satisfied');
+          if (!meal.completed && meal.steps[meal.step] === 'eat') {
+            moods.set(id, 'satisfied');
+            teethDueUntil = elapsed + TEETH_AFTER_MEAL_SECONDS;
+          }
           meal.completed = true;
         }
+        if (clip === TEETH_STOP_CLIP) teethDueUntil = 0;
         satisfyNeeds(needs, clip, id);
       }
       const { sitting } = postures.applyTransform({

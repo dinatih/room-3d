@@ -139,8 +139,22 @@ export function observeMealToiletBreak(meal: MealProgress | undefined, clip: str
 export const MEAL_TOILET_REASON = 'Repas en pause · besoin urgent';
 
 const KITCHEN_CLEANING = ['dishes', 'cleanCounter', 'cleanSink'] as const;
+const BASIN_USE_CLIPS = new Map<string, string>([
+  ['wash-hands', SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1]],
+  ['brush-teeth', SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1]],
+  ['shave-makeup', SIMS4_HOUSEHOLD.mirror[SIMS4_HOUSEHOLD.mirror.length - 1]],
+]);
 export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string) {
-  // The bathroom reuses the sink clip. Apply it only to the actual kitchen sink.
+  // The bathroom basin reuses the sink clip; distinguish them by slot.
+  const sinkStop = SIMS4_HOUSEHOLD.cleanSink[SIMS4_HOUSEHOLD.cleanSink.length - 1];
+  if (clip === sinkStop && slot === 'clean') {
+    house.cleaned('cleanBasin');
+    return;
+  }
+  if (slot && BASIN_USE_CLIPS.get(slot) === clip) {
+    house.usedBasin();
+    return;
+  }
   const task = KITCHEN_CLEANING.find(task => {
     const clips = SIMS4_HOUSEHOLD[task];
     return clip === clips[clips.length - 1] && (task !== 'cleanSink' || slot === 'clean-sink');
@@ -149,7 +163,7 @@ export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: s
 }
 
 export function kitchenChoreNeeded(house: SimsHousehold, task: string) {
-  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' || house.needsCleaning(task);
+  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' && task !== 'cleanBasin' || house.needsCleaning(task);
 }
 
 export function mealProps(meal: MealProgress | undefined, action: AnimationAction): MealProps {

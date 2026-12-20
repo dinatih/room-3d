@@ -58,7 +58,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   socialTalk: 'Discute avec le groupe',
   socialListen: 'Écoute le groupe',
   bath: 'Prend un bain',
-  cleanSink: 'Nettoie l’évier ou le lavabo',
+  cleanSink: 'Nettoie l’évier',
   cleanBasin: 'Nettoie le lavabo',
   cleanCounter: 'Nettoie le plan de travail',
   oven: 'Utilise le four',
