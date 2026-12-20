@@ -1,22 +1,5 @@
 import type { StudioSimId } from './simsProfiles';
-
-/** Mirrors The Sims 4 OutfitCategory enum for future mod parity. */
-export type OutfitCategory = 'EVERYDAY' | 'SLEEP' | 'BATHING' | 'UNDERWEAR';
-
-export type InteractionAvailability = 'ready' | 'missing_prop' | 'missing_outfit' | 'missing_animation';
-
-/** Mirrors The Sims 4 SuperInteraction tuning contract. */
-export interface SuperInteraction {
-  id: string;
-  label: string;
-  smartObjectId?: string;
-  slotId?: string;
-  asmState?: string;
-  outfitChange?: OutfitCategory;
-  durationMinutes?: number;
-  availability: InteractionAvailability;
-  note?: string;
-}
+import type { SuperInteraction } from './sims4Tuning';
 
 export interface RoutineBlock {
   id: string;
@@ -40,13 +23,6 @@ export interface RoutineDef {
 
 export const DINATIH_WAKE_TIME = '08:00';
 export const DINATIH_BEDTIME = '23:30';
-
-export const OUTFIT_LABELS: Record<OutfitCategory, string> = {
-  EVERYDAY: 'Quotidien',
-  SLEEP: 'Pyjama',
-  BATHING: 'Nu (douche)',
-  UNDERWEAR: 'Sous-vêtements',
-};
 
 export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
   salle_de_bain_hygiene: {

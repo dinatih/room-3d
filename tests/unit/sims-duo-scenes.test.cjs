@@ -16,7 +16,7 @@ it('lit les rôles et les trois phases d’un apéro sur une horloge commune', (
   assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, 0, 'host').animation, SIMS4_HOUSEHOLD.tableTalk[0]);
   assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, 0, 'guest').animation, SIMS4_HOUSEHOLD.tableListen[0]);
   assert.deepEqual(studioSequenceFrame(APERITIF_SEQUENCE, transition.seconds, 'guest'), {
-    animation: SIMS4_HOUSEHOLD.visitDrink[0], time: 0, loop: true,
+    state: 'loop', animation: SIMS4_HOUSEHOLD.visitDrink[0], time: 0, loop: true,
   });
   assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, transition.seconds + loop.seconds, 'guest').loop, false);
   assert.equal(studioSequenceDuration(APERITIF_SEQUENCE), transition.seconds + loop.seconds + APERITIF_SEQUENCE.exit.seconds);

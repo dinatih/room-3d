@@ -1,10 +1,12 @@
 import {
   getActorRoutines,
-  OUTFIT_LABELS,
   resolveRoutineSteps,
-  type InteractionAvailability,
   type RoutineCategory,
 } from '@features/scene/character/simsRoutines';
+import {
+  OUTFIT_LABELS,
+  type InteractionAvailability,
+} from '@features/scene/character/sims4Tuning';
 
 const AVAILABILITY_META: Record<InteractionAvailability, { label: string; className: string }> = {
   ready: { label: 'Prêt', className: 'bg-success-subtle text-success-emphasis border border-success-subtle' },
