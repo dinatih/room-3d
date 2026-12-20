@@ -6,18 +6,22 @@ const { computeSims4ObjectPlacement } = require('../../src/features/sims4-compar
 const { resolveSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
 
-it('distingue les sièges génériques, la chaise longue et les toilettes dans le comparateur', () => {
+it('distingue un siège générique des meubles nommés dans le clip', () => {
   const clipObjects = {
     a2o_computer_idle_read_x: ['computer', 'sit'],
     a2o_loungeChair_nap_loop_x: ['sit'],
     a2o_toilet_getIn_seated_x: ['sit'],
     a2o_phone_type_seated_x: ['sit'],
+    a2a_hotTub_splash_fail_x: ['sit'],
+    a2a_hotTub_splash_fail_y: ['sit'],
   };
   const resolve = clip => resolveSims4ObjectCategories(clip, null, objectsIndex, clipObjects);
   assert.deepEqual(resolve('a2o_computer_idle_read_x'), ['computer', 'sit']);
   assert.deepEqual(resolve('a2o_loungeChair_nap_loop_x'), ['loungechair']);
   assert.deepEqual(resolve('a2o_toilet_getIn_seated_x'), ['toilet']);
   assert.deepEqual(resolve('a2o_phone_type_seated_x'), ['sit', 'phone']);
+  assert.deepEqual(resolve('a2a_hotTub_splash_fail_x'), ['hottub']);
+  assert.deepEqual(resolve('a2a_hotTub_splash_fail_y'), ['hottub']);
 });
 
 function approx(actual, expected, tol = 1e-2, msg = '') {

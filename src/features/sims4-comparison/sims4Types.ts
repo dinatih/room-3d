@@ -426,8 +426,8 @@ export function resolveSims4ObjectCategories(
   const declared = clipObjects?.[clipName] ?? [];
   const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]));
   const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
-  // The generic sitTemplate slot can belong to a lounge chair, sofa or toilet.
-  if (named && ['loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {
+  // sitTemplate describes the pose. Use the actual object's slots when the clip names the furniture.
+  if (named && ['hottub', 'loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {
     return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
   }
   if (named === 'phone') return [...new Set([...indexed, named])];
