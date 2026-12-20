@@ -110,6 +110,26 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
         availability: 'missing_outfit',
       },
       {
+        id: 'apply_cologne',
+        label: 'Se mettre du parfum',
+        asmState: 'cologne',
+        asm: {
+          initialState: 'apply',
+          states: {
+            apply: {
+              id: 'apply',
+              roles: {
+                actor: { clip: 'a2a_romantic_NT_cologne_m_succeed_x' },
+              },
+              durationSeconds: 4.033,
+              loop: false,
+            },
+          },
+        },
+        availability: 'missing_animation',
+        note: 'Animation a2a_romantic_NT_cologne_m_succeed_x (4,033 s) disponible dans le cache ; exécution à orchestrer dans la routine.',
+      },
+      {
         id: 'eat_breakfast',
         label: 'Prendre le petit-déjeuner',
         smartObjectId: 'fridge',
