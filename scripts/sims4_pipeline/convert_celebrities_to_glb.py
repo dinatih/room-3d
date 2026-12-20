@@ -462,9 +462,11 @@ def build_celebrity_glb(
             materials_spec = [
                 {
                     "name": "Body",
-                    "baseColorTexture": 0,
-                    "roughnessFactor": 0.62,
-                    "metallicFactor": 0.0,
+                    "pbrMetallicRoughness": {
+                        "baseColorTexture": {"index": 0},
+                        "roughnessFactor": 0.62,
+                        "metallicFactor": 0.0,
+                    },
                 }
             ]
             hair_mat_idx = 0
@@ -473,9 +475,11 @@ def build_celebrity_glb(
                 materials_spec.append(
                     {
                         "name": "Hair",
-                        "baseColorTexture": 1,
-                        "roughnessFactor": 0.55,
-                        "metallicFactor": 0.0,
+                        "pbrMetallicRoughness": {
+                            "baseColorTexture": {"index": 1},
+                            "roughnessFactor": 0.55,
+                            "metallicFactor": 0.0,
+                        },
                         "alphaMode": "MASK",
                         "alphaCutoff": 0.35,
                         "doubleSided": True,
