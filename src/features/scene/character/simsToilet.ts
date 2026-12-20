@@ -5,7 +5,7 @@ import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
 export const MINUTES_PER_NEED_UNIT = 2;
 const NEED_UNITS_PER_DAY = 24 * 60 / MINUTES_PER_NEED_UNIT;
 
-/** Real seconds of seated playback per virtual second at ×1. */
+/** Real seconds of playback per virtual second at ×1. */
 export const TOILET_ACTION_SCALE = 1 / (60 * LIFE_MINUTES_PER_SECOND);
 
 /** Average human urination (21 virtual seconds). */
@@ -101,7 +101,7 @@ export function isBowelDue(actor: string) {
   return getToiletState(actor).bowelDueIn <= 0;
 }
 
-/** Choose and record the toilet visit type and seated duration for an actor. */
+/** Choose and record the toilet visit type and duration for an actor. */
 export function nextToiletDuration(actor: string, random: () => number = Math.random) {
   const state = getToiletState(actor);
   if (state.bowelDueIn <= 0) {

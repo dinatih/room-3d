@@ -205,6 +205,12 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         duration: 0.175,
       },
       {
+        slotId: 'use-standing',
+        name: 'Uriner debout',
+        offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
+        rotY: Math.PI,
+      },
+      {
         slotId: 'flush',
         name: 'Tirer la chasse',
         relative: false,
@@ -1360,15 +1366,23 @@ export function buildSmartObjectInstructionSequence(
   }
 
 
-  if (objectId === 'toilet' && slot.slotId === 'use') {
+  if (objectId === 'toilet' && (slot.slotId === 'use' || slot.slotId === 'use-standing')) {
+    const standing = slot.slotId === 'use-standing';
+    const seatMotion: AgentInstruction = {
+      type: 'WAIT', smartObjectId: 'toilet', slotId: 'flush',
+      animation: 'idle', duration: TOILET_HINGE_DURATION, rotY: Math.PI,
+      triggerEventKey: 'wc-seat-toggle',
+    };
     return [
-      { type: 'MOVE_TO', smartObjectId: 'toilet', slotId: 'use' },
+      { type: 'MOVE_TO', smartObjectId: 'toilet', slotId: slot.slotId },
       {
         type: 'WAIT', smartObjectId: 'toilet', slotId: 'flush',
         animation: 'idle', duration: TOILET_HINGE_DURATION, rotY: Math.PI,
         triggerEventKey: 'wc-lid-toggle', triggerEventValue: true,
       },
-      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' },
+      ...(standing ? [{ ...seatMotion, triggerEventValue: true }] : []),
+      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: slot.slotId },
+      ...(standing ? [{ ...seatMotion, triggerEventValue: false }] : []),
       {
         type: 'WAIT', smartObjectId: 'toilet', slotId: 'flush',
         animation: 'idle', duration: TOILET_HINGE_DURATION, rotY: Math.PI,

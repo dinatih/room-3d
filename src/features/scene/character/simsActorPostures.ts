@@ -146,7 +146,8 @@ export function createSimsPostureDriver(params: {
     upright = uprightSupport(world, scenario, scale);
     const tableStep = scenario.find(step => isSimsTable(step.smartObjectId));
     usingTable = Boolean(tableStep);
-    const useToilet = forceToilet || scenario.some(step => step.smartObjectId === 'toilet');
+    const standingToilet = scenario.some(step => step.smartObjectId === 'toilet' && step.slotId === 'use-standing');
+    const useToilet = !standingToilet && (forceToilet || scenario.some(step => step.smartObjectId === 'toilet'));
     const useSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge');
     posture = upright ? 'upright' : tableStep ? 'table' : useToilet ? 'toilet' : useSofa ? 'sofa'
       : scenario.some(step => step.smartObjectId === CHAIR_ID) ? 'chair' : 'upright';

@@ -20,7 +20,7 @@ import { SIMS_KITCHEN_RESOURCE } from './simsFurnitureQueue';
 import { useSceneStore } from '../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
-import { nextToiletDuration } from './simsToilet';
+import { isBowelDue, nextToiletDuration } from './simsToilet';
 import { pickSimsVariant, SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_CLIPS } from './simsSeatedAnimations';
 
 const LOCATIONS = {
@@ -114,7 +114,9 @@ export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...L
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
 export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false): AgentInstruction[] {
-  const [object, slot] = LOCATIONS[activity];
+  const [object, defaultSlot] = LOCATIONS[activity];
+  const standingToilet = activity === 'toilet' && actor === 'dinatih' && !isBowelDue(actor);
+  const slot = standingToilet ? 'use-standing' : defaultSlot;
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
   if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
@@ -138,7 +140,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
     const phase = instruction.slotId === 'flush' ? 'flush' : instruction.slotId === 'wash-hands' ? 'hands' : activity === 'cleanBasin' ? 'cleanSink' : activity;
     return [{
       ...instruction,
-      animation: sofaClip ?? SIMS4_HOUSEHOLD[phase][0],
+      animation: sofaClip ?? SIMS4_HOUSEHOLD[phase === 'toilet' && standingToilet ? 'toiletStanding' : phase][0],
       duration: phase === 'toilet' ? nextToiletDuration(actor) : instruction.duration,
       waitForAnimation: phase !== 'toilet',
       repeatCount: 1,
@@ -179,8 +181,8 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   };
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...SIMS4_LOUNGE_VARIATIONS, ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
-      : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name) as InteractionStatus,
-    actions: name === 'computer' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet')) },
+      : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
+    actions: name === 'computer' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet' || name === 'toiletStanding')) },
   ]));
   const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
     (['tableTalk', 'tableListen'] as const).map(role => {

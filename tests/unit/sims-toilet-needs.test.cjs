@@ -67,9 +67,9 @@ const { interactionRoute } = load('src/features/scene/character/simsInteractions
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([['wc', { owner: 'toilet' }]]) },
   '../ai/smartObjectRegistry': {
-    buildSmartObjectInstructionSequence: () => [
-      { type: 'MOVE_TO', smartObjectId: 'toilet', slotId: 'use' },
-      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use', duration: TOILET_URINATION_DURATION },
+    buildSmartObjectInstructionSequence: (_object, slotId) => [
+      { type: 'MOVE_TO', smartObjectId: 'toilet', slotId },
+      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId, duration: TOILET_URINATION_DURATION },
       { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'flush', duration: 2 },
       { type: 'USE_OBJECT', smartObjectId: 'vasque-sdb', slotId: 'wash-hands' },
     ],
@@ -173,4 +173,24 @@ it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à 
   satisfyNeeds(needs, SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1], actor);
   assert.equal(nextToiletDuration(actor), TOILET_URINATION_DURATION);
   completeToiletVisit(actor);
+});
+
+it('anime Dinatih debout pour uriner et assis pour aller à la selle', () => {
+  const actor = 'dinatih';
+  try {
+    resetToiletSchedule(actor);
+    const visit = () => interactionRoute('toilet', actor, false).find(step =>
+      step.type === 'USE_OBJECT' && step.smartObjectId === 'toilet');
+    const standing = visit();
+    assert.equal(standing.slotId, 'use-standing');
+    assert.equal(standing.animation, SIMS4_HOUSEHOLD.toiletStanding[0]);
+    assert.equal(standing.duration, TOILET_URINATION_DURATION);
+
+    restoreToiletSchedule(actor, 0);
+    const seated = visit();
+    assert.equal(seated.slotId, 'use');
+    assert.equal(seated.animation, SIMS4_HOUSEHOLD.toilet[0]);
+  } finally {
+    resetToiletSchedule(actor);
+  }
 });

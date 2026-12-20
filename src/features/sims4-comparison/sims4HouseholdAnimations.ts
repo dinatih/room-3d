@@ -74,6 +74,7 @@ export const SIMS4_HOUSEHOLD = {
     'a2o_loungeChair_sunbathe_legUp_loop02_x', 'a2o_loungeChair_sunbathe_legUp_stop_x'],
   teeth: ['a2o_sink_brushTeeth_start_x', 'a2o_sink_brushTeeth_loop_mild_x', 'a2o_sink_brushTeeth_stop_x'],
   toilet: ['a2o_toilet_seated_posture_x'],
+  toiletStanding: ['a2o_toilet_useStanding_loop_x'],
   flush: ['a2o_toilet_flush_x'],
   cleanToilet: ['a2o_toilet_clean_start_x', 'a2o_toilet_clean_scrubLoop_x', 'a2o_toilet_clean_stop_x'],
   hands: ['a2o_sink_washHands_start_x', 'a2o_sink_washHands_washHands_x', 'a2o_sink_washHands_stop_x'],
