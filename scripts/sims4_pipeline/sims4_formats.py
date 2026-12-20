@@ -338,23 +338,106 @@ def peek_s3clip_header(data: bytes) -> Optional[ClipHeaderInfo]:
     )
 
 
-def peek_s3clip_bone_stats(data: bytes) -> Tuple[set[int], bool]:
-    """Quickly extract target bone FNV32 hashes and whether the clip is a static pose."""
+def peek_s3clip_bone_stats(
+    data: bytes,
+    rig_hashes: Optional[set[int]] = None,
+    min_rot_deg: float = 0.5,
+    min_pos_m: float = 0.005,
+    min_scale_delta: float = 0.01,
+) -> Tuple[set[int], bool]:
+    """Extract target bone FNV32 hashes and detect static clips from decoded keyframe amplitude."""
     idx = data.find(b"_pilC3S_")
     if idx == -1 or idx + 48 > len(data):
         return set(), True
     s3 = memoryview(data)[idx:]
-    _, _, _, _, chan_cnt, _, off_chan, _, _, _ = struct.unpack_from("<IIfIIIIIII", s3, 8)
+    _, _, _, _, chan_cnt, pal_cnt, off_chan, _, _, off_pal = struct.unpack_from("<IIfIIIIIII", s3, 8)
     if off_chan + chan_cnt * 20 > len(s3):
         return set(), True
+
+    palette: Optional[Tuple[float, ...]] = None
+    min_dot = math.cos(math.radians(min_rot_deg) * 0.5)
+    min_pos_sq = min_pos_m * min_pos_m
+    min_scale_sq = min_scale_delta * min_scale_delta
+
     bones: set[int] = set()
     is_moving = False
     for i in range(chan_cnt):
-        _, target_hash, _, f_scale, f_cnt, _, stype = struct.unpack_from("<IIffHBB", s3, off_chan + i * 20)
-        if stype in (1, 2, 3):
-            bones.add(target_hash)
-            if f_cnt > 2 and abs(f_scale) > 1e-5:
-                is_moving = True
+        data_off, target_hash, f_off, f_scale, f_cnt, ctype, stype = struct.unpack_from(
+            "<IIffHBB", s3, off_chan + i * 20
+        )
+        if stype not in (1, 2, 3):
+            continue
+        bones.add(target_hash)
+        if is_moving or f_cnt < 2 or abs(f_scale) <= 1e-5:
+            continue
+        if rig_hashes is not None and target_hash not in rig_hashes:
+            continue
+
+        raw = s3[data_off:]
+        if stype == 2 and ctype == 0x14:
+            if f_cnt * 12 > len(raw):
+                continue
+            _, fl, q0, q1, q2, q3 = struct.unpack_from("<HHHHHH", raw, 0)
+            x0, y0, z0, w0 = _quat_normalize((
+                f_off + (-1.0 if (fl & 1) else 1.0) * (q0 / 4095.0) * f_scale,
+                f_off + (-1.0 if (fl & 2) else 1.0) * (q1 / 4095.0) * f_scale,
+                f_off + (-1.0 if (fl & 4) else 1.0) * (q2 / 4095.0) * f_scale,
+                f_off + (-1.0 if (fl & 8) else 1.0) * (q3 / 4095.0) * f_scale,
+            ))
+            for fi in range(1, f_cnt):
+                _, fl, q0, q1, q2, q3 = struct.unpack_from("<HHHHHH", raw, fi * 12)
+                x, y, z, w = _quat_normalize((
+                    f_off + (-1.0 if (fl & 1) else 1.0) * (q0 / 4095.0) * f_scale,
+                    f_off + (-1.0 if (fl & 2) else 1.0) * (q1 / 4095.0) * f_scale,
+                    f_off + (-1.0 if (fl & 4) else 1.0) * (q2 / 4095.0) * f_scale,
+                    f_off + (-1.0 if (fl & 8) else 1.0) * (q3 / 4095.0) * f_scale,
+                ))
+                if abs(x0 * x + y0 * y + z0 * z + w0 * w) < min_dot:
+                    is_moving = True
+                    break
+        elif stype in (1, 3):
+            threshold_sq = min_pos_sq if stype == 1 else min_scale_sq
+            if ctype == 0x12 and f_cnt * 8 <= len(raw):
+                _, fl, packed = struct.unpack_from("<HHI", raw, 0)
+                min_x = max_x = f_off + (-1.0 if (fl & 1) else 1.0) * (((packed >> 0) & 0x3FF) / 1023.0) * f_scale
+                min_y = max_y = f_off + (-1.0 if (fl & 2) else 1.0) * (((packed >> 10) & 0x3FF) / 1023.0) * f_scale
+                min_z = max_z = f_off + (-1.0 if (fl & 4) else 1.0) * (((packed >> 20) & 0x3FF) / 1023.0) * f_scale
+                for fi in range(1, f_cnt):
+                    _, fl, packed = struct.unpack_from("<HHI", raw, fi * 8)
+                    x = f_off + (-1.0 if (fl & 1) else 1.0) * (((packed >> 0) & 0x3FF) / 1023.0) * f_scale
+                    y = f_off + (-1.0 if (fl & 2) else 1.0) * (((packed >> 10) & 0x3FF) / 1023.0) * f_scale
+                    z = f_off + (-1.0 if (fl & 4) else 1.0) * (((packed >> 20) & 0x3FF) / 1023.0) * f_scale
+                    if x < min_x: min_x = x
+                    elif x > max_x: max_x = x
+                    if y < min_y: min_y = y
+                    elif y > max_y: max_y = y
+                    if z < min_z: min_z = z
+                    elif z > max_z: max_z = z
+                dx, dy, dz = max_x - min_x, max_y - min_y, max_z - min_z
+                if dx * dx + dy * dy + dz * dz >= threshold_sq:
+                    is_moving = True
+            elif ctype == 0x03 and pal_cnt > 0 and f_cnt * 10 <= len(raw) and off_pal + pal_cnt * 4 <= len(s3):
+                if palette is None:
+                    palette = struct.unpack_from(f"<{pal_cnt}f", s3, off_pal)
+                plen = len(palette)
+                min_x = min_y = min_z = math.inf
+                max_x = max_y = max_z = -math.inf
+                for fi in range(f_cnt):
+                    _, fl, ix, iy, iz = struct.unpack_from("<HHHHH", raw, fi * 10)
+                    if ix < plen and iy < plen and iz < plen:
+                        x = f_off + (-1.0 if (fl & 1) else 1.0) * palette[ix] * f_scale
+                        y = f_off + (-1.0 if (fl & 2) else 1.0) * palette[iy] * f_scale
+                        z = f_off + (-1.0 if (fl & 4) else 1.0) * palette[iz] * f_scale
+                        if x < min_x: min_x = x
+                        if x > max_x: max_x = x
+                        if y < min_y: min_y = y
+                        if y > max_y: max_y = y
+                        if z < min_z: min_z = z
+                        if z > max_z: max_z = z
+                if min_x <= max_x:
+                    dx, dy, dz = max_x - min_x, max_y - min_y, max_z - min_z
+                    if dx * dx + dy * dy + dz * dz >= threshold_sq:
+                        is_moving = True
     return bones, not is_moving
 
 

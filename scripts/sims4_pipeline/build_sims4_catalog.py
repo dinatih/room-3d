@@ -250,7 +250,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 if not clip_bytes:
                     skipped_non_aurig += 1
                     continue
-                bone_hashes, is_static = peek_s3clip_bone_stats(clip_bytes)
+                bone_hashes, is_static = peek_s3clip_bone_stats(clip_bytes, rig_hashes=rig_hashes)
                 if sum(1 for bh in bone_hashes if bh in rig_hashes) < MIN_AURIG_BONE_MATCHES:
                     skipped_non_aurig += 1
                     continue
