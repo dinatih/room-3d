@@ -49,7 +49,7 @@ from extract_sims4_real_sim import (
     write_real_sim_glb,
 )
 from sims4_formats import DBPFArchive, Sims4Rig, discover_sims4_dir, parse_rig
-from sims4_textures import composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
+from sims4_textures import apply_female_skin_atlas, composite_rgba, decode_rle2_rgba, rgba_to_png_bytes
 
 ROOT = SCRIPT_DIR.parent.parent
 MANIFEST_PATH = ROOT / "public" / "celebrities" / "manifest.json"
@@ -303,13 +303,33 @@ def ensure_size(rgba: np.ndarray, size: Tuple[int, int]) -> np.ndarray:
     return np.array(Image.fromarray(rgba, "RGBA").resize((tw, th), Image.Resampling.LANCZOS), dtype=np.uint8)
 
 
-def pick_neutral_skin(size: Tuple[int, int] = (1024, 2048)) -> np.ndarray:
-    arr = np.zeros((size[1], size[0], 4), dtype=np.uint8)
-    arr[..., 0] = 216
-    arr[..., 1] = 176
-    arr[..., 2] = 152
-    arr[..., 3] = 255
-    return arr
+def blend_face_overlay(base: np.ndarray, overlay: np.ndarray) -> np.ndarray:
+    """
+    Properly apply a Sims 4 face/makeup RLE2 overlay over the skin atlas:
+    - Colored makeup (lipstick, blush, eyeliner, eyeshadow) -> straight-alpha composite.
+    - Broad monochrome/greyscale RLE2 overlays (luminosity/skin-detail masks like CC
+      face-masks meant to be tinted by the Sim's skin tone in-game) -> multiply/shading
+      blend weighted by alpha so pore/contour detail is kept without turning the face grey.
+    """
+    ov = ensure_size(overlay, (base.shape[1], base.shape[0]))
+    opaque = ov[:, :, 3] > 64
+    frac = float(opaque.mean())
+    if frac > 0.03:
+        rgb = ov[opaque, :3].astype(np.float32)
+        chroma = float(np.mean(np.max(rgb, axis=1) - np.min(rgb, axis=1)))
+        mean_lum = float(np.mean(rgb))
+        # Broad bright/neutral monochrome mask (e.g. Sims4Imagination bt=38 rgb=[206,206,206])
+        if chroma < 10.0 and mean_lum > 110.0:
+            src_a = (ov[:, :, 3:4].astype(np.float32) / 255.0)
+            lum = (ov[:, :, :3].astype(np.float32).mean(axis=2, keepdims=True)) / max(mean_lum, 1.0)
+            # Soft shading modulation around 1.0 so real skin tone is preserved while keeping RLE2 detail
+            factor = np.clip(1.0 + (lum - 1.0) * 0.85, 0.45, 1.25)
+            base_rgb = base[:, :, :3].astype(np.float32)
+            out_rgb = base_rgb * (1.0 - src_a + src_a * factor)
+            res = base.copy()
+            res[:, :, :3] = np.clip(out_rgb, 0, 255).astype(np.uint8)
+            return res
+    return composite_rgba(base, ov)
 
 
 def build_celebrity_glb(
@@ -440,18 +460,21 @@ def build_celebrity_glb(
             shoes_geoms, shoes_tex, _ = get_part_geoms_and_tex(BT_SHOES, "shoes")
             hair_geoms, hair_tex, _ = get_part_geoms_and_tex(BT_HAIR, "hair")
 
-            # Composite body atlas (1024x2048) starting from neutral skin
-            atlas = pick_neutral_skin((1024, 2048))
+            # Composite body atlas (1024x2048) using real Sims 4 female skin tone & anatomy shading
+            # to replace the base-game baked modesty bra/underwear on torso & thighs.
             if head_tex is not None:
-                atlas = composite_rgba(atlas, ensure_size(head_tex, (1024, 2048)))
-            # Eyes + makeup layers if available in CC/base
+                base_head = ensure_size(head_tex, (1024, 2048))
+                atlas = apply_female_skin_atlas(base_head, base.install, fit_opacity=0.0)
+            else:
+                atlas = np.full((2048, 1024, 4), [216, 176, 152, 255], dtype=np.uint8)
+            # Eyes + makeup layers (colored alpha composite or luminosity shading for greyscale RLE2 masks)
             for bt_m in (BT_EYE_COLOR, *BT_MAKEUP_FACE):
                 for pid in by_bt.get(bt_m, []):
                     mbuf, _ = load_casp_buf(pid)
                     if mbuf is not None:
                         mtex = load_rle_from_casp(mbuf)
                         if mtex is not None:
-                            atlas = composite_rgba(atlas, ensure_size(mtex, (1024, 2048)))
+                            atlas = blend_face_overlay(atlas, mtex)
             for gtex in garment_texs:
                 atlas = composite_rgba(atlas, ensure_size(gtex, (1024, 2048)))
             if shoes_tex is not None:
