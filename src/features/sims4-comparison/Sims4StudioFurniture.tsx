@@ -12,13 +12,12 @@ import { KitchenCabinet } from '../scene/items/KitchenCabinet';
 import { Laptop } from '../scene/items/Laptop';
 import { Phone } from '../scene/items/Phone';
 import { Shower } from '../scene/items/Shower';
-import { Smorkull } from '../scene/items/Smorkull';
+import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { Counter, Nasfjallet10558045 } from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
 import { UtakerStack } from '../scene/items/UtakerStack';
 import { utakerMattressTop } from '../scene/items/utakerBedRig';
 import type { Sims4ObjectMeta } from './sims4Types';
-import { CHAIR_SEAT_HEIGHT } from '../scene/simsDining';
 import { SOFA_CUSHION_TOP } from '../scene/character/simsFurnitureContacts';
 import { SMART_OBJECTS } from '../scene/ai/smartObjectRegistry';
 
@@ -109,7 +108,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
   switch (key) {
     case 'bed': return STUDIO_BED_MATTRESS_Y - SIMS_BED_MATTRESS_Y;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
-    case 'sit': return seat ? CHAIR_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
+    case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
     case 'shower': return SHOWER_FLOOR_Y;
     case 'bathtub': return BATHTUB.wallThickness;
