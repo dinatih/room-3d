@@ -720,6 +720,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
     const leadClip = clipPlacementState.lead;
     const partnerClip = clipPlacementState.partners[0];
+    if (solvedPlacement?.unresolvedSeat) {
+      return `Placement multi-acteurs non résolu : les données du clip ne précisent pas quelle assise de « ${activeObjectCategory} » revient à chaque acteur.`;
+    }
     if (partnerClip && solvedPlacement && hasSims4DuoSeparation(leadClip, partnerClip, solvedPlacement)) return null;
 
     const leadRef = leadClip.referenceName ?? `ns:${leadClip.referenceNamespace}`;

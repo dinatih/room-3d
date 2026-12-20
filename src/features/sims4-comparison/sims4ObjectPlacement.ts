@@ -5,14 +5,6 @@ const CM_PER_METER = 100;
 const PLACEMENT_TOLERANCE_CM = 1;
 const UP = new THREE.Vector3(0, 1, 0);
 
-// The splash ASM selects adjacent seats, seats around a corner, or seats across the tub.
-// The RIG numbers below pick one of those arrangements using its adult seat anchors.
-const HOT_TUB_SPLASH_SEATS = {
-  splash: [4, 9],
-  splashAdjacent: [4, 5],
-  splashCorner: [4, 11],
-} as const;
-
 export interface SolvedSims4PartnerPlacement {
   position: Vec3Tuple;
   yaw: number;
@@ -24,6 +16,7 @@ export interface SolvedSims4Placement {
   leadPosition: Vec3Tuple;
   leadYaw: number;
   partners: SolvedSims4PartnerPlacement[];
+  unresolvedSeat?: boolean;
 }
 
 interface RigidTransform {
@@ -66,7 +59,8 @@ function resolveRigAnchorBone(
   boneName: string,
   namespace: string,
   subrootBone?: string | null,
-): Sims4RigAnchor | null {
+  requireExplicitSeat = false,
+): Sims4RigAnchor | null | 'ambiguous' {
   if (!rigAnchors) return null;
   if (boneName === 'b__ROOT__' && subrootBone && rigAnchors[subrootBone]) {
     return rigAnchors[subrootBone];
@@ -79,11 +73,14 @@ function resolveRigAnchorBone(
 
   // Multi-slot furniture (sofas, hot tubs) suffixes IK target bones with _0, _1, ...
   if (boneName.endsWith('_')) {
-    if (rigAnchors[`${boneName}1`]) return rigAnchors[`${boneName}1`];
-    if (rigAnchors[`${boneName}0`]) return rigAnchors[`${boneName}0`];
+    const slot = subrootBone?.match(/^b__subroot__(\d+)$/)?.[1];
+    if (slot !== undefined && rigAnchors[`${boneName}${slot}`]) return rigAnchors[`${boneName}${slot}`];
     const numbered = Object.keys(rigAnchors)
       .filter(name => name.startsWith(boneName) && /^\d+$/.test(name.slice(boneName.length)))
       .sort((a, b) => Number(a.slice(boneName.length)) - Number(b.slice(boneName.length)));
+    if (requireExplicitSeat && numbered.length > 1) return 'ambiguous';
+    if (rigAnchors[`${boneName}1`]) return rigAnchors[`${boneName}1`];
+    if (rigAnchors[`${boneName}0`]) return rigAnchors[`${boneName}0`];
     if (numbered.length > 0) return rigAnchors[numbered[0]];
     const stripped = boneName.slice(0, -1);
     if (rigAnchors[stripped]) return rigAnchors[stripped];
@@ -91,6 +88,7 @@ function resolveRigAnchorBone(
 
   if (boneName === 'b__ROOT__') {
     if (namespace === 'sitTemplate' && rigAnchors['b__subroot__0']) {
+      if (requireExplicitSeat && Object.keys(rigAnchors).some(name => /^b__subroot__[1-9]\d*$/.test(name))) return 'ambiguous';
       return rigAnchors['b__subroot__0'];
     }
     return rigAnchors['b__ROOT__'] ?? null;
@@ -102,15 +100,20 @@ function resolveRigAnchorBone(
 function computeSimInObject(
   clip: Sims4ClipPlacement,
   objectMeta: Sims4ObjectMeta | null,
-  seat?: number,
-): { simInObj: RigidTransform; usedRootIk: boolean } {
+  requireExplicitSeat: boolean,
+): { simInObj: RigidTransform; usedRootIk: boolean; unresolvedSeat?: boolean } {
   const rigAnchors = objectMeta?.rigAnchors;
   const rootIk = clip.rootIk;
 
   if (rootIk && rootIk.weight > 0.5) {
-    const anchor = seat === undefined
-      ? resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone)
-      : rigAnchors?.[`${rootIk.bone}${seat}`];
+    const anchor = resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone, requireExplicitSeat);
+    if (anchor === 'ambiguous') {
+      return {
+        simInObj: makeTransform(clip.initialPosition, clip.initialRotation),
+        usedRootIk: false,
+        unresolvedSeat: true,
+      };
+    }
     if (anchor) {
       const targetInObj = mulTransform(
         makeTransform(anchor.pos, anchor.rot),
@@ -199,13 +202,6 @@ function yawFromQuat(q: THREE.Quaternion): number {
   return Math.atan2(fwd.x, fwd.z);
 }
 
-function hotTubSplashSeat(clip: string) {
-  const match = /^a2a_hotTub_(splash|splashAdjacent|splashCorner)_(?:fail|succeed)_([xy])$/.exec(clip);
-  if (!match) return undefined;
-  const seats = HOT_TUB_SPLASH_SEATS[match[1] as keyof typeof HOT_TUB_SPLASH_SEATS];
-  return seats[match[2] === 'x' ? 0 : 1];
-}
-
 /** Compare the animated roots, including the root offsets already baked into the clips. */
 export function hasSims4DuoSeparation(
   lead: Sims4ClipPlacement,
@@ -213,7 +209,7 @@ export function hasSims4DuoSeparation(
   placement: SolvedSims4Placement,
 ): boolean {
   const solvedPartner = placement.partners[0];
-  if (!solvedPartner) return false;
+  if (!solvedPartner || placement.unresolvedSeat) return false;
   const leadRoot = new THREE.Vector3(...placement.leadPosition);
   const partnerRoot = new THREE.Vector3(...solvedPartner.position);
   if (lead.referenceNamespace === partner.referenceNamespace) {
@@ -326,8 +322,7 @@ export function computeSims4ObjectPlacement(
     }
   }
 
-  const splashSeat = objectCategory === 'hottub' ? hotTubSplashSeat : undefined;
-  const { simInObj, usedRootIk } = computeSimInObject(leadClip, objectMeta, splashSeat?.(leadClip.clip));
+  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat } = computeSimInObject(leadClip, objectMeta, partnerClips.length > 0);
   const objInSim = invertTransform(simInObj);
 
   let leadY = 0;
@@ -362,11 +357,13 @@ export function computeSims4ObjectPlacement(
     rot: objInSim.rot,
   };
 
+  let unresolvedSeat = Boolean(unresolvedLeadSeat);
   const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
-    const { simInObj: pSimInObj } = computeSimInObject(pClip, objectMeta, splashSeat?.(pClip.clip));
+    const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, objectMeta, true);
+    unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
-    if (index === 0 && pWorld.pos.distanceTo(leadPosMeters) < 0.01) {
+    if (index === 0 && !unresolvedSeat && pWorld.pos.distanceTo(leadPosMeters) < 0.01) {
       const ikOffset = solvePartnerOffsetFromActorIks(leadClip, pClip);
       if (ikOffset && ikOffset.lengthSq() > 1e-4) {
         const subrootPair = matchSubrootPair(objectMeta?.rigAnchors, ikOffset);
@@ -405,5 +402,6 @@ export function computeSims4ObjectPlacement(
     leadPosition: [leadPosMeters.x * CM_PER_METER, leadPosMeters.y * CM_PER_METER, leadPosMeters.z * CM_PER_METER],
     leadYaw: 0,
     partners,
+    unresolvedSeat,
   };
 }

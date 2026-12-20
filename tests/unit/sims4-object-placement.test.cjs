@@ -28,11 +28,13 @@ function approx(actual, expected, tol = 1e-2, msg = '') {
   assert.ok(Math.abs(actual - expected) <= tol, `${msg}: expected ${expected} ± ${tol}, got ${actual}`);
 }
 
-it('attribue deux assises opposées aux rôles des éclaboussures du jacuzzi', () => {
+it('signale les assises ambiguës et respecte les assises explicites du jacuzzi', () => {
   const clip = {
     clip: 'a2a_hotTub_splash_fail_x',
     referenceNamespace: 1,
     referenceName: 'sitTemplate',
+    initialPosition: [0, 0, 0],
+    initialRotation: [0, 0, 0, 1],
     rootBindStartPos: [0.00011, 0.56235, -0.02518],
     rootBindStartRot: [0.5, 0.5, 0.5, 0.5],
     rootIk: { namespace: 'sitTemplate', bone: '_IKtarget_butt_', weight: 1, pos: [0, 0, 0], rot: [0.5, 0.5, 0.5, 0.5] },
@@ -43,14 +45,16 @@ it('attribue deux assises opposées aux rôles des éclaboussures du jacuzzi', (
     _IKtarget_butt_4: { pos: [-1.045, 0.562, -0.375], rot: [0, Math.SQRT1_2, 0, Math.SQRT1_2] },
     _IKtarget_butt_9: { pos: [1.04544, 0.562, -0.375], rot: [0, -Math.SQRT1_2, 0, Math.SQRT1_2] },
   } };
-  for (const [lead, other] of [[clip, partner], [partner, clip]]) {
-    const solved = computeSims4ObjectPlacement(lead, tubMeta, 'hottub', [other]);
-    assert.ok(hasSims4DuoSeparation(lead, other, solved));
-    approx(Math.abs(solved.partners[0].yaw), Math.PI, 0.01, 'les Sims se font face');
-    const actorZ = solved.leadPosition[2] + 100 * lead.rootBindStartPos[2];
-    const partnerZ = solved.partners[0].position[2] - 100 * other.rootBindStartPos[2];
-    approx(Math.abs(partnerZ - actorZ), 209, 1, 'places opposées');
-  }
+  const ambiguous = computeSims4ObjectPlacement(clip, tubMeta, 'hottub', [partner]);
+  assert.equal(ambiguous.unresolvedSeat, true);
+  assert.equal(hasSims4DuoSeparation(clip, partner, ambiguous), false);
+  approx(ambiguous.partners[0].position[2] - ambiguous.leadPosition[2], 0);
+
+  const leadWithSeat = { ...clip, subrootBone: 'b__subroot__4' };
+  const partnerWithSeat = { ...partner, subrootBone: 'b__subroot__9' };
+  const explicit = computeSims4ObjectPlacement(leadWithSeat, tubMeta, 'hottub', [partnerWithSeat]);
+  assert.equal(explicit.unresolvedSeat, false);
+  assert.ok(hasSims4DuoSeparation(leadWithSeat, partnerWithSeat, explicit));
 });
 
 it('détecte la superposition malgré la rotation et les décalages de racine compensés', () => {
