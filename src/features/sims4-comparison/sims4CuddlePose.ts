@@ -255,6 +255,7 @@ interface Placement {
 
 export class CuddlePose {
   readonly previewFrame: AsmFrame[];
+  readonly blanketY: number;
   readonly support = { position: new THREE.Vector3(), rotation: new THREE.Quaternion(), ready: false };
   private readonly bed = new THREE.Group();
   private readonly source: Record<SimRole, CuddleActorPose>;
@@ -289,6 +290,8 @@ export class CuddlePose {
     const pillowZ = (getBone(this.bed, '_bind_DB_Pillow_trans_L_').getWorldPosition(new THREE.Vector3()).z +
       getBone(this.bed, '_bind_DB_Pillow_trans_R_').getWorldPosition(new THREE.Vector3()).z) / 2;
     this.pillowOffset = pillowZ - (headZ('x') + headZ('y')) / 2;
+    this.blanketY = (getBone(this.bed, '_bind_DB_blanket_Mid_L_').getWorldPosition(new THREE.Vector3()).y +
+      getBone(this.bed, '_bind_DB_blanket_Mid_R_').getWorldPosition(new THREE.Vector3()).y) / 2;
   }
 
   previewWeight(frame = this.player.frame) {

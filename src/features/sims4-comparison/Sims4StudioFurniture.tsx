@@ -28,7 +28,7 @@ const SHOWER_FLOOR_Y = SMART_OBJECTS.shower.slots[0].offset![1];
 const TOILET_SEAT_Y = SMART_OBJECTS.toilet.slots[0].seatY!;
 // Height of the cover at the center of the unanimated Sims double bed.
 const SIMS_BED_MATTRESS_Y = 56;
-const STUDIO_BED_MATTRESS_Y = (utakerMattressTop('east', true) + utakerMattressTop('west', false)) / 2;
+export const STUDIO_BED_MATTRESS_Y = (utakerMattressTop('east', true) + utakerMattressTop('west', false)) / 2;
 const DESK_SEATED_HEIGHT = 70;
 const DESK_STANDING_HEIGHT = 103;
 
@@ -106,7 +106,10 @@ export function getStudioFurnitureLabel(key: string) {
 export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4ObjectMeta) {
   const seat = meta?.rigAnchors?.[key === 'loungechair' ? '_IKtarget_butt_0' : '_IKtarget_butt_'];
   switch (key) {
-    case 'bed': return STUDIO_BED_MATTRESS_Y - SIMS_BED_MATTRESS_Y;
+    case 'bed': {
+      const blanket = meta?.rigAnchors?.['_bind_DB_blanket_Mid_L_'];
+      return STUDIO_BED_MATTRESS_Y - (blanket ? 100 * blanket.pos[1] : SIMS_BED_MATTRESS_Y);
+    }
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
     case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;

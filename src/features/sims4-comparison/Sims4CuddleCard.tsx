@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Sims4ObjectProp } from './Sims4ObjectProp';
-import { Sims4StudioFurniture, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
+import { Sims4StudioFurniture, STUDIO_BED_MATTRESS_Y } from './Sims4StudioFurniture';
 import { SIM_ROLES, type CuddlePlayer, type SimRole } from './sims4Asm';
 import { useAstraDuo } from './AstraDuoDebug';
 import { CuddleActorPose, sampleCuddleBed, type CuddlePose } from './sims4CuddlePose';
@@ -12,6 +12,43 @@ export type RegisterRigs = Record<SimRole, (rig: THREE.Object3D | null) => void>
 export interface CuddleCardProps {
   player: CuddlePlayer;
   pose: CuddlePose;
+}
+
+function isHierarchyVisible(node: THREE.Object3D, stopAt: THREE.Object3D) {
+  let current: THREE.Object3D | null = node;
+  while (current && current !== stopAt) {
+    if (!current.visible) return false;
+    current = current.parent;
+  }
+  return true;
+}
+
+function measureLowestMeshY(roots: THREE.Object3D[], stopAt: THREE.Object3D): number | null {
+  const vertex = new THREE.Vector3();
+  let minY = Infinity;
+  for (const root of roots) {
+    root.updateWorldMatrix(true, true);
+    root.traverse(node => {
+      if (!(node instanceof THREE.Mesh) || !isHierarchyVisible(node, stopAt)) return;
+      const position = node.geometry?.getAttribute('position');
+      if (!position) return;
+      if (node instanceof THREE.SkinnedMesh && node.skeleton) {
+        node.skeleton.update();
+        for (let i = 0; i < position.count; i++) {
+          vertex.fromBufferAttribute(position, i);
+          node.applyBoneTransform(i, vertex);
+          vertex.applyMatrix4(node.matrixWorld);
+          if (vertex.y < minY) minY = vertex.y;
+        }
+        return;
+      }
+      for (let i = 0; i < position.count; i++) {
+        vertex.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
+        if (vertex.y < minY) minY = vertex.y;
+      }
+    });
+  }
+  return Number.isFinite(minY) ? minY : null;
 }
 
 export function Sims4CuddleCard({
@@ -36,8 +73,9 @@ export function Sims4CuddleCard({
   const status = useRef<(typeof player)['frame'] | null>(null);
   const bedFrame = useRef<(typeof player)['frame'] | null>(null);
   const loadBed = showBed && !studioFurniture;
-  const bedHeightDelta = showBed && studioFurniture ? studioFurnitureHeightDelta('bed') : 0;
-  const previousBedHeightDelta = useRef<number>(undefined);
+  const targetBedY = showBed ? (studioFurniture ? STUDIO_BED_MATTRESS_Y : pose.blanketY) : null;
+  const previousTargetBedY = useRef<number | null | undefined>(undefined);
+  const previewLowestY = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (!loadBed) bed.current = null;
   }, [loadBed]);
@@ -50,9 +88,11 @@ export function Sims4CuddleCard({
     };
     actors.current = pair;
     status.current = null;
+    previewLowestY.current = null;
     return () => {
       for (const role of SIM_ROLES) pair[role].restoreRigOrigin();
       actors.current = null;
+      previewLowestY.current = null;
     };
   }, [player, x, y]);
 
@@ -65,7 +105,7 @@ export function Sims4CuddleCard({
     group.visible = Boolean(pair);
     if (!pair) return;
     if (lastDebug.current !== debug || status.current !== player.frame || group.scale.x !== mirror ||
-        previousBedHeightDelta.current !== bedHeightDelta ||
+        previousTargetBedY.current !== targetBedY ||
         (bed.current && bedFrame.current !== player.frame)) {
       // Evaluate all IK in the unreflected bed frame. The shared scene reflection
       // changes the bed and both actors together, including their solved contacts.
@@ -97,9 +137,16 @@ export function Sims4CuddleCard({
         sampleCuddleBed(bed.current, player);
         bedFrame.current = player.frame;
       }
+      const previewWeight = pose.previewWeight(player.frame);
+      if (targetBedY !== null && previewWeight > 0 && previewLowestY.current === null && x && y) {
+        samplePair(pose.previewFrame);
+        previewLowestY.current = measureLowestMeshY([x, y], castGroup);
+      }
       samplePair();
-      castGroup.position.y = bedHeightDelta;
-      previousBedHeightDelta.current = bedHeightDelta;
+      castGroup.position.y = targetBedY !== null && previewLowestY.current !== null
+        ? (targetBedY - previewLowestY.current) * previewWeight
+        : 0;
+      previousTargetBedY.current = targetBedY;
       castGroup.visible = true;
       status.current = player.frame;
       lastDebug.current = debug;
