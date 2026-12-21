@@ -457,12 +457,78 @@ def _sample_clip_fk(rig: Sims4Rig, clip: Sims4Clip, tick: int):
     return compute_s4_fk(rig, po, ro)
 
 
+def _quat_rotate(q: Sequence[float], v: Sequence[float]) -> Tuple[float, float, float]:
+    qx, qy, qz, qw = q
+    vx, vy, vz = v
+    ix = qw * vx + qy * vz - qz * vy
+    iy = qw * vy + qz * vx - qx * vz
+    iz = qw * vz + qx * vy - qy * vx
+    iw = -qx * vx - qy * vy - qz * vz
+    return (
+        ix * qw + iw * -qx + iy * -qz - iz * -qy,
+        iy * qw + iw * -qy + iz * -qx - ix * -qz,
+        iz * qw + iw * -qz + ix * -qy - iy * -qx,
+    )
+
+
+def _solve_partner_ik_offset(rig: Sims4Rig, clip: Sims4Clip, partner_clip: Sims4Clip) -> Optional[List[float]]:
+    """Solve partner origin offset relative to lead origin from cross-actor hand IKs at peak weight."""
+    if not clip.name.endswith(("_x", "_y")):
+        return None
+    lead_role = clip.name[-1]
+    partner_role = "y" if lead_role == "x" else "x"
+    hand_bones = {0: "b__L_Hand__", 1: "b__R_Hand__"}
+    sx = sy = sz = tw = 0.0
+    fk_cache: Dict[Tuple[int, int], Tuple] = {}
+
+    def get_fk(which: int, c: Sims4Clip, tick: int):
+        key = (which, tick)
+        if key not in fk_cache:
+            fk_cache[key] = _sample_clip_fk(rig, c, tick)
+        return fk_cache[key]
+
+    for src_is_lead, src_clip, tgt_clip, tgt_role in (
+        (True, clip, partner_clip, partner_role),
+        (False, partner_clip, clip, lead_role),
+    ):
+        for ik in src_clip.ik_assignments:
+            if ik.namespace != tgt_role or ik.chain not in hand_bones:
+                continue
+            if not ik.weights or not ik.positions or ik.bone not in rig.index_by_name:
+                continue
+            best_tick, best_w = max(ik.weights, key=lambda pair: pair[1])
+            if best_w <= 0.5:
+                continue
+            p_ik = sample_vec_track(sorted(ik.positions), best_tick)
+            if p_ik is None:
+                continue
+            wp_src, _ = get_fk(0 if src_is_lead else 1, src_clip, best_tick)
+            wp_tgt, wr_tgt = get_fk(1 if src_is_lead else 0, tgt_clip, best_tick)
+            hb_idx = rig.index_by_name[hand_bones[ik.chain]]
+            tb_idx = rig.index_by_name[ik.bone]
+            rot_p = _quat_rotate(wr_tgt[tb_idx], p_ik)
+            tgt_pt = (wp_tgt[tb_idx][0] + rot_p[0], wp_tgt[tb_idx][1] + rot_p[1], wp_tgt[tb_idx][2] + rot_p[2])
+            hand_pt = wp_src[hb_idx]
+            if src_is_lead:
+                ox, oy, oz = hand_pt[0] - tgt_pt[0], hand_pt[1] - tgt_pt[1], hand_pt[2] - tgt_pt[2]
+            else:
+                ox, oy, oz = tgt_pt[0] - hand_pt[0], tgt_pt[1] - hand_pt[1], tgt_pt[2] - hand_pt[2]
+            sx += ox * best_w
+            sy += oy * best_w
+            sz += oz * best_w
+            tw += best_w
+    if tw <= 0.0:
+        return None
+    return [round(sx / tw, 5), round(sy / tw, 5), round(sz / tw, 5)]
+
+
 def write_clip_placement_json(
     out_path: Path,
     rig: Sims4Rig,
     clip: Sims4Clip,
     object_clip: Optional[str] = None,
     actor_subroots: Optional[Dict[str, int]] = None,
+    partner_ik_offset: Optional[List[float]] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     wp, wr = _sample_clip_fk(rig, clip, 0)
@@ -595,6 +661,7 @@ def write_clip_placement_json(
         "actorIks": actor_iks,
         "actorBonePose": actor_bone_pose,
         "actorBonePoseEnd": actor_bone_pose_end,
+        "partnerIkOffset": partner_ik_offset,
         "propAttachment": _resolve_prop_attachment(rig, clip, wp, wr),
     }
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -856,7 +923,15 @@ def main() -> int:
                     )
                     companion_obj_clip = resolve_companion_object_clip(clip_name, ref_name)
                     actor_subroots = get_actor_subroots() if objects_idx_path.is_file() else None
-                    nbytes = write_clip_placement_json(out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots)
+                    partner_ik_offset = None
+                    if clip_name.startswith("a2a_") and clip_name.endswith(("_x", "_y")):
+                        partner_name = clip_name[:-1] + ("y" if clip_name.endswith("_x") else "x")
+                        if partner_name in clip_lookup:
+                            partner_clip_obj = parse_clip(read_sim_clip(partner_name), include_ik=True)
+                            partner_ik_offset = _solve_partner_ik_offset(target_rig, clip_obj, partner_clip_obj)
+                    nbytes = write_clip_placement_json(
+                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, partner_ik_offset
+                    )
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)
                 elif mode == "mixamo":

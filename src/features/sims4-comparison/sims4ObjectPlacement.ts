@@ -466,7 +466,9 @@ export function computeSims4ObjectPlacement(
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
     if (index === 0 && !unresolvedSeat && pWorld.pos.distanceTo(leadPosMeters) < 0.01) {
-      const ikOffset = solvePartnerOffsetFromActorIks(leadClip, pClip);
+      const ikOffset = leadClip.partnerIkOffset
+        ? new THREE.Vector3(...leadClip.partnerIkOffset)
+        : solvePartnerOffsetFromActorIks(leadClip, pClip);
       if (ikOffset && ikOffset.lengthSq() > 1e-4) {
         const subrootPair = matchSubrootPair(objectMeta?.rigAnchors, ikOffset);
         if (subrootPair) {
