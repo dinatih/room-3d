@@ -1,0 +1,354 @@
+{
+  "clips": {
+    "a_CAS_loco_female_walk_audio_x": [
+      {
+        "time": 0.2667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_male_walk_audio_x": [
+      {
+        "time": 0.2667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_confident_medium_audio_x": [
+      {
+        "time": 0.0,
+        "event": "vo_cas_loco_walk_confident",
+        "urls": [
+          "/audio/sims4/vo_cas_loco_walk_confident_fa.ogg",
+          "/audio/sims4/vo_cas_loco_walk_confident_ma.ogg"
+        ]
+      },
+      {
+        "time": 0.3,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.7,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_energetic_medium_audio_x": [
+      {
+        "time": 0.2667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_feminine_medium_audio_x": [
+      {
+        "time": 0.2333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_goofy_medium_audio_x": [
+      {
+        "time": 0.2333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_masculine_medium_audio_x": [
+      {
+        "time": 0.0,
+        "event": "vo_cas_loco_walk_butch",
+        "urls": [
+          "/audio/sims4/vo_cas_loco_walk_butch_fa.ogg",
+          "/audio/sims4/vo_cas_loco_walk_butch_ma.ogg"
+        ]
+      },
+      {
+        "time": 0.2333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_oldAndCreepy_medium_audio_x": [
+      {
+        "time": 0.3,
+        "event": "foot_step",
+        "urls": [
+          "/audio/sims4/foot_step_01.ogg",
+          "/audio/sims4/foot_step_02.ogg",
+          "/audio/sims4/foot_step_03.ogg",
+          "/audio/sims4/foot_step_04.ogg"
+        ]
+      },
+      {
+        "time": 0.8667,
+        "event": "foot_step",
+        "urls": [
+          "/audio/sims4/foot_step_01.ogg",
+          "/audio/sims4/foot_step_02.ogg",
+          "/audio/sims4/foot_step_03.ogg",
+          "/audio/sims4/foot_step_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_perky_medium_audio_x": [
+      {
+        "time": 0.0,
+        "event": "vo_cas_loco_walk_perky",
+        "urls": [
+          "/audio/sims4/vo_cas_loco_walk_perky_fa.ogg",
+          "/audio/sims4/vo_cas_loco_walk_perky_ma.ogg"
+        ]
+      },
+      {
+        "time": 0.2667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_sleepy_medium_audio_x": [
+      {
+        "time": 0.0,
+        "event": "vo_cas_loco_walk_sleepy",
+        "urls": [
+          "/audio/sims4/vo_cas_loco_walk_sleepy_fa.ogg",
+          "/audio/sims4/vo_cas_loco_walk_sleepy_ma.ogg"
+        ]
+      },
+      {
+        "time": 0.3667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.8667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_snooty_medium_audio_x": [
+      {
+        "time": 0.0,
+        "event": "vo_cas_loco_walk_snooty_cm",
+        "urls": [
+          "/audio/sims4/vo_cas_loco_walk_snooty_cm_fa.ogg",
+          "/audio/sims4/vo_cas_loco_walk_snooty_cm_ma.ogg"
+        ]
+      },
+      {
+        "time": 0.2667,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ],
+    "a_CAS_loco_walk_swagger_medium_audio_x": [
+      {
+        "time": 0.0,
+        "event": "vo_cas_loco_walk_swagger",
+        "urls": [
+          "/audio/sims4/vo_cas_loco_walk_swagger_fa.ogg",
+          "/audio/sims4/vo_cas_loco_walk_swagger_ma.ogg"
+        ]
+      },
+      {
+        "time": 0.2333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      },
+      {
+        "time": 0.6333,
+        "event": "foot_stepcas",
+        "urls": [
+          "/audio/sims4/foot_stepcas_01.ogg",
+          "/audio/sims4/foot_stepcas_02.ogg",
+          "/audio/sims4/foot_stepcas_03.ogg",
+          "/audio/sims4/foot_stepcas_04.ogg"
+        ]
+      }
+    ]
+  },
+  "sounds": {
+    "foot_step": [
+      "/audio/sims4/foot_step_01.ogg",
+      "/audio/sims4/foot_step_02.ogg",
+      "/audio/sims4/foot_step_03.ogg",
+      "/audio/sims4/foot_step_04.ogg"
+    ],
+    "foot_stepcas": [
+      "/audio/sims4/foot_stepcas_01.ogg",
+      "/audio/sims4/foot_stepcas_02.ogg",
+      "/audio/sims4/foot_stepcas_03.ogg",
+      "/audio/sims4/foot_stepcas_04.ogg"
+    ],
+    "vo_cas_loco_walk_butch": [
+      "/audio/sims4/vo_cas_loco_walk_butch_fa.ogg",
+      "/audio/sims4/vo_cas_loco_walk_butch_ma.ogg"
+    ],
+    "vo_cas_loco_walk_confident": [
+      "/audio/sims4/vo_cas_loco_walk_confident_fa.ogg",
+      "/audio/sims4/vo_cas_loco_walk_confident_ma.ogg"
+    ],
+    "vo_cas_loco_walk_perky": [
+      "/audio/sims4/vo_cas_loco_walk_perky_fa.ogg",
+      "/audio/sims4/vo_cas_loco_walk_perky_ma.ogg"
+    ],
+    "vo_cas_loco_walk_sleepy": [
+      "/audio/sims4/vo_cas_loco_walk_sleepy_fa.ogg",
+      "/audio/sims4/vo_cas_loco_walk_sleepy_ma.ogg"
+    ],
+    "vo_cas_loco_walk_snooty_cm": [
+      "/audio/sims4/vo_cas_loco_walk_snooty_cm_fa.ogg",
+      "/audio/sims4/vo_cas_loco_walk_snooty_cm_ma.ogg"
+    ],
+    "vo_cas_loco_walk_swagger": [
+      "/audio/sims4/vo_cas_loco_walk_swagger_fa.ogg",
+      "/audio/sims4/vo_cas_loco_walk_swagger_ma.ogg"
+    ]
+  }
+}

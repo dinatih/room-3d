@@ -4,6 +4,7 @@ import { listLocalAurigLoops } from './localAurigScenes';
 import { useWickedWhimsLoops } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
+import { Sims4AudioPlayer } from './sims4Audio';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
 import { SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/character/sims4AurigRuntime';
@@ -1377,6 +1378,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         speed={speed}
         timeRef={projectTimeRef}
       />}
+      <Sims4AudioPlayer
+        clipName={currentClipName}
+        playback={projectPlayback}
+        playing={playing}
+      />
 
       <header className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 flex-shrink-0">
         <div className="d-flex flex-wrap align-items-baseline gap-2">

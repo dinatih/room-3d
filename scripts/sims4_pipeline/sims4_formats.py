@@ -547,6 +547,7 @@ class Sims4Clip:
     clip_duration: float = 0
     parent_events: List[Tuple[float, int, int, int]] = field(default_factory=list)
     reference_frame_changes: List[ReferenceFrameChange] = field(default_factory=list)
+    sound_events: List[Tuple[float, str]] = field(default_factory=list)
     explicit_namespaces: List[str] = field(default_factory=list)
 
     @property
@@ -658,6 +659,7 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
         if include_events:
             events = []
             reference_frame_changes = []
+            sound_events = []
             # CLIP wrapper events consist of a type, a payload size and the payload.
             for _ in range(uint()):
                 event_type, size = uint(), uint()
@@ -667,6 +669,12 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
                     if size < 24:
                         raise ValueError(f"{clip_name}: truncated parent event")
                     events.append(struct.unpack_from("<fIII", data, pos + 8))
+                elif event_type == 3:
+                    if size >= 16:
+                        time, name_len = struct.unpack_from("<fI", data, pos + 8)
+                        if 16 + name_len <= size:
+                            sound_name = data[pos + 16:pos + 16 + name_len].decode("utf-8", errors="replace").rstrip("\x00")
+                            sound_events.append((time, sound_name))
                 elif event_type == 12:
                     if size < 44:
                         raise ValueError(f"{clip_name}: truncated reference frame change")
@@ -677,6 +685,7 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
                 pos += size
             metadata["parent_events"] = events
             metadata["reference_frame_changes"] = reference_frame_changes
+            metadata["sound_events"] = sound_events
 
     for i, ch in enumerate(channels):
         data_off, target_hash, f_off, f_scale, f_cnt, ctype, stype = ch
