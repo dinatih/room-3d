@@ -804,7 +804,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       ? `Position objet absente · ${objectPlacementIssue}`
       : bedIntimateFallbackWarning ?? cuddlePreviewWarning;
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
-  const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair';
+  const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
     if (!useStudioFurniture) return null;
     if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) return loungeSofaFurniture;
