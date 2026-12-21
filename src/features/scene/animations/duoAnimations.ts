@@ -165,6 +165,12 @@ const RAW_DUO_ANIMATIONS: ReadonlyArray<Omit<DuoAnimationDef, 'duration'>> = [
   { id: 'shoulder_throw', isCombat: true, label: 'Projection épaule', icon: '🥋', animA: 'shoulder-throw-victim', animB: 'shoulder-throw-aggressor', tags: ['combat', 'mixamo'] },
   { id: 'hell_slammer', isCombat: true, label: 'Hell Slammer (Prise & Projection)', icon: '🤼', animA: 'hell-slammer-a', animB: 'hell-slammer-b', tags: ['combat', 'mixamo'] },
   { id: 'brutal_assassination', isCombat: true, label: 'Assassinat brutal', icon: '🗡️', animA: 'brutal-assassination', animB: 'brutal-assassination-1', rotB: 0, offsetB: [0, 0, -190], tags: ['combat', 'mixamo'] },
+  { id: 'cpr', isCombat: false, label: 'Réanimation cardio-pulmonaire (CPR)', icon: '🫀', animA: 'administering-cpr', animB: 'receiving-cpr', tags: ['interaction', 'cpr', 'mixamo'] },
+  { id: 'hostage_situation_idle', isCombat: true, label: "Prise d'otage (Idle)", icon: '🚨', animA: 'hostage-situation-idle-villain', animB: 'hostage-situation-idle-hostage', offsetB: [0, 0, 50], tags: ['combat', 'mixamo'] },
+  { id: 'pull_pilot_from_seat', isCombat: true, label: 'Sortir le pilote du siège', icon: '🪑', animA: 'pull-pilot-from-seat', animB: 'pulled-from-seat', rotB: Math.PI, offsetB: [0, 0, 110], tags: ['combat', 'mixamo'] },
+  { id: 'carrying_duo', isCombat: false, label: 'Porter quelqu’un', icon: '🧍', animA: 'carrying-duo', animB: 'being-carried', offsetB: [0, 0, 35], tags: ['interaction', 'mixamo'] },
+  { id: 'conversation', isCombat: false, label: 'Discussion (Talking)', icon: '💬', animA: 'talking-duo-a', animB: 'talking-duo-b', rotB: Math.PI, offsetB: [0, 0, 100], tags: ['discussion', 'mixamo'] },
+  { id: 'hokey_pokey', isCombat: false, label: 'Hokey Pokey', icon: '👯', animA: 'hokey-pokey', animB: 'hokey-pokey', offsetB: [-100, 0, 0], tags: ['dance', 'mixamo'] },
 ];
 
 export const DUO_ANIMATIONS: DuoAnimationDef[] = RAW_DUO_ANIMATIONS.map(def => ({

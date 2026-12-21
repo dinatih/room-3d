@@ -1,4 +1,9 @@
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '../scene/animations/duoAnimations';
+import {
+  INTERX_AURIG_DUOS,
+  getInterXAurigAction,
+  type InterXAurigDuoEntry,
+} from '../scene/animations/interxAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '../scene/animations/mileyHugManifest';
 import { MOYO_YOGA_DEFINITIONS } from '../scene/animations/moyoYogaManifest';
 import type { AnimationDefinition } from '../scene/animations/animationRegistry';
@@ -103,8 +108,61 @@ function duoLoop(duo: DuoAnimationDef): Sims4MultiActorLoop {
   return { x, y, label: `${duo.icon} ${duo.label}`, scene };
 }
 
+function interxCategory(isCombat: boolean, rawCategory: string): string {
+  if (isCombat) return 'Combat';
+  if (rawCategory === 'dances') return 'Dance';
+  if (rawCategory === 'emotes_gestures') return 'Romance';
+  return 'Social';
+}
+
+function interxDuoLoop(duo: InterXAurigDuoEntry): Sims4MultiActorLoop {
+  const action = getInterXAurigAction(duo.actionCode);
+  const category = interxCategory(Boolean(action?.isCombat), action?.category ?? 'interactions');
+  const source = 'Inter-X · Duos';
+  const icon = action?.icon ?? '👥';
+  const actionLabel = action?.label ?? duo.actionCode;
+  const label = `${icon} ${actionLabel} · ${duo.recording}`;
+  const ticks = Math.max(1, Math.round(duo.duration * TARGET_FPS));
+  const p1Id = `${duo.id}-p1`;
+  const p2Id = `${duo.id}-p2`;
+  const scene: LocalDuoScene = {
+    id: duo.id,
+    label,
+    sourcePackage: source,
+    duration: duo.duration,
+    actors: [
+      { id: 0, asset: p1Id, clip: p1Id, duration: duo.duration, ticks, position: [0, 0, 0], yaw: 0 },
+      { id: 1, asset: p2Id, clip: p2Id, duration: duo.duration, ticks, position: [0, 0, 0], yaw: 0 },
+    ],
+    locations: [],
+    objectClip: null,
+    props: [],
+  };
+  const x: Sims4CatalogClip = {
+    name: p1Id,
+    displayName: label,
+    prefix: 'a2a',
+    category,
+    source,
+    duration: duo.duration,
+    ticks,
+    sceneId: scene.id,
+    actorClipNames: [duo.id, p1Id, p2Id, duo.recording, action?.key ?? '', actionLabel, ...duo.tags].filter(Boolean),
+  };
+  const y: Sims4CatalogClip = {
+    name: p2Id,
+    displayName: label,
+    prefix: 'a2a',
+    category,
+    source,
+    duration: duo.duration,
+    ticks,
+  };
+  return { x, y, label, scene };
+}
+
 /**
- * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs, Mixamo kisses, and Miley/Mixamo duos)
+ * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo duos, and Inter-X duos)
  * in the Sims 4 comparison catalog and Astra Duo page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
@@ -115,5 +173,6 @@ export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
     return soloLoop(def, category, source);
   });
   const yoga = MOYO_YOGA_DEFINITIONS.map(def => soloLoop(def, 'Yoga', 'MOYO · Yoga mocap'));
-  return [...duos, ...miley, ...yoga];
+  const interx = INTERX_AURIG_DUOS.map(interxDuoLoop);
+  return [...duos, ...miley, ...yoga, ...interx];
 }

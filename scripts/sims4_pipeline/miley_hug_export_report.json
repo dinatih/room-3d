@@ -2290,6 +2290,2754 @@
       "minToeY": -0.014,
       "minHandY": 0.772,
       "maxHeadY": 1.6
+    },
+    {
+      "id": "miley-armature-01-rightward-movement-after-dodge",
+      "stem": "miley_armature_01_rightward_movement_after_dodge",
+      "category": "combat",
+      "label": "miley_armature_01_rightward_movement_after_dodge",
+      "path": "animations/aurig/miley/miley_armature_01_rightward_movement_after_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 126,
+      "duration": 4.167,
+      "sizeBytes": 155188,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 17.02,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.76,
+      "minToeY": 0.016,
+      "minHandY": 1.044,
+      "maxHeadY": 1.569
+    },
+    {
+      "id": "miley-armature-02-leftward-movement-after-dodge",
+      "stem": "miley_armature_02_leftward_movement_after_dodge",
+      "category": "combat",
+      "label": "miley_armature_02_leftward_movement_after_dodge",
+      "path": "animations/aurig/miley/miley_armature_02_leftward_movement_after_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 131,
+      "duration": 4.333,
+      "sizeBytes": 159912,
+      "remainingJumpsGt25": 2,
+      "maxStepDeg": 33.67,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.778,
+      "minToeY": 0.017,
+      "minHandY": 0.884,
+      "maxHeadY": 1.579
+    },
+    {
+      "id": "miley-armature-03-side-movement-and-head-strikes",
+      "stem": "miley_armature_03_side_movement_and_head_strikes",
+      "category": "combat",
+      "label": "miley_armature_03_side_movement_and_head_strikes",
+      "path": "animations/aurig/miley/miley_armature_03_side_movement_and_head_strikes.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 286,
+      "duration": 9.5,
+      "sizeBytes": 306248,
+      "remainingJumpsGt25": 24,
+      "maxStepDeg": 53.73,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.754,
+      "minToeY": 0.016,
+      "minHandY": 0.928,
+      "maxHeadY": 1.587
+    },
+    {
+      "id": "miley-armature-04-large-step-right-dodge",
+      "stem": "miley_armature_04_large_step_right_dodge",
+      "category": "combat",
+      "label": "miley_armature_04_large_step_right_dodge",
+      "path": "animations/aurig/miley/miley_armature_04_large_step_right_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 131,
+      "duration": 4.333,
+      "sizeBytes": 159904,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.09,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.73,
+      "minToeY": 0.012,
+      "minHandY": 0.818,
+      "maxHeadY": 1.577
+    },
+    {
+      "id": "miley-armature-05-large-step-left-dodge",
+      "stem": "miley_armature_05_large_step_left_dodge",
+      "category": "combat",
+      "label": "miley_armature_05_large_step_left_dodge",
+      "path": "animations/aurig/miley/miley_armature_05_large_step_left_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 142,
+      "duration": 4.7,
+      "sizeBytes": 170276,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.39,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.728,
+      "minToeY": 0.016,
+      "minHandY": 0.927,
+      "maxHeadY": 1.57
+    },
+    {
+      "id": "miley-armature-06-head-strike-after-dodge",
+      "stem": "miley_armature_06_head_strike_after_dodge",
+      "category": "combat",
+      "label": "miley_armature_06_head_strike_after_dodge",
+      "path": "animations/aurig/miley/miley_armature_06_head_strike_after_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 229,
+      "duration": 7.6,
+      "sizeBytes": 252424,
+      "remainingJumpsGt25": 22,
+      "maxStepDeg": 55.29,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.686,
+      "minToeY": 0.015,
+      "minHandY": 0.707,
+      "maxHeadY": 1.576
+    },
+    {
+      "id": "miley-armature-07-head-sway-and-leftward-dodge",
+      "stem": "miley_armature_07_head_sway_and_leftward_dodge",
+      "category": "combat",
+      "label": "miley_armature_07_head_sway_and_leftward_dodge",
+      "path": "animations/aurig/miley/miley_armature_07_head_sway_and_leftward_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 170,
+      "duration": 5.633,
+      "sizeBytes": 196736,
+      "remainingJumpsGt25": 3,
+      "maxStepDeg": 37.96,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.831,
+      "minToeY": 0.02,
+      "minHandY": 0.822,
+      "maxHeadY": 1.589
+    },
+    {
+      "id": "miley-armature-08-angry-walk",
+      "stem": "miley_armature_08_angry_walk",
+      "category": "locomotion",
+      "label": "miley_armature_08_angry_walk",
+      "path": "animations/aurig/miley/miley_armature_08_angry_walk.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 49,
+      "duration": 1.6,
+      "sizeBytes": 82328,
+      "remainingJumpsGt25": 18,
+      "maxStepDeg": 52.37,
+      "startPelvisPos": [
+        -0.002,
+        0.901,
+        0.02
+      ],
+      "minPelvisY": 0.853,
+      "minToeY": -0.008,
+      "minHandY": 0.787,
+      "maxHeadY": 1.584
+    },
+    {
+      "id": "miley-armature-08-head-sway-and-rightward-dodge",
+      "stem": "miley_armature_08_head_sway_and_rightward_dodge",
+      "category": "combat",
+      "label": "miley_armature_08_head_sway_and_rightward_dodge",
+      "path": "animations/aurig/miley/miley_armature_08_head_sway_and_rightward_dodge.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 172,
+      "duration": 5.7,
+      "sizeBytes": 198612,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 24.09,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.831,
+      "minToeY": 0.021,
+      "minHandY": 0.937,
+      "maxHeadY": 1.575
+    },
+    {
+      "id": "miley-armature-09-dodge-with-belly-strikes",
+      "stem": "miley_armature_09_dodge_with_belly_strikes",
+      "category": "combat",
+      "label": "miley_armature_09_dodge_with_belly_strikes",
+      "path": "animations/aurig/miley/miley_armature_09_dodge_with_belly_strikes.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 273,
+      "duration": 9.067,
+      "sizeBytes": 293984,
+      "remainingJumpsGt25": 1,
+      "maxStepDeg": 26.0,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.803,
+      "minToeY": 0.019,
+      "minHandY": 0.803,
+      "maxHeadY": 1.586
+    },
+    {
+      "id": "miley-armature-10-dance-like-sidestep",
+      "stem": "miley_armature_10_dance_like_sidestep",
+      "category": "combat",
+      "label": "miley_armature_10_dance_like_sidestep",
+      "path": "animations/aurig/miley/miley_armature_10_dance_like_sidestep.aurig.glb",
+      "tags": [
+        "combat",
+        "boxing"
+      ],
+      "frames": 381,
+      "duration": 12.667,
+      "sizeBytes": 395936,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 23.56,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.847,
+      "minToeY": 0.005,
+      "minHandY": 1.004,
+      "maxHeadY": 1.706
+    },
+    {
+      "id": "miley-armature-11-head-combo-with-belly-strike",
+      "stem": "miley_armature_11_head_combo_with_belly_strike",
+      "category": "combat",
+      "label": "miley_armature_11_head_combo_with_belly_strike",
+      "path": "animations/aurig/miley/miley_armature_11_head_combo_with_belly_strike.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 225,
+      "duration": 7.467,
+      "sizeBytes": 248668,
+      "remainingJumpsGt25": 15,
+      "maxStepDeg": 51.5,
+      "startPelvisPos": [
+        -0.009,
+        0.936,
+        0.011
+      ],
+      "minPelvisY": 0.761,
+      "minToeY": 0.017,
+      "minHandY": 0.772,
+      "maxHeadY": 1.579
+    },
+    {
+      "id": "miley-armature-16-taunt-beside-opponent",
+      "stem": "miley_armature_16_taunt_beside_opponent",
+      "category": "emotes_gestures",
+      "label": "miley_armature_16_taunt_beside_opponent",
+      "path": "animations/aurig/miley/miley_armature_16_taunt_beside_opponent.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 393,
+      "duration": 13.067,
+      "sizeBytes": 407268,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 22.3,
+      "startPelvisPos": [
+        -0.001,
+        0.993,
+        0.018
+      ],
+      "minPelvisY": 0.977,
+      "minToeY": -0.0,
+      "minHandY": 0.775,
+      "maxHeadY": 1.652
+    },
+    {
+      "id": "miley-armature-26-drunk-walk",
+      "stem": "miley_armature_26_drunk_walk",
+      "category": "locomotion",
+      "label": "miley_armature_26_drunk_walk",
+      "path": "animations/aurig/miley/miley_armature_26_drunk_walk.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 171,
+      "duration": 5.667,
+      "sizeBytes": 197664,
+      "remainingJumpsGt25": 8,
+      "maxStepDeg": 42.12,
+      "startPelvisPos": [
+        0.001,
+        0.925,
+        0.025
+      ],
+      "minPelvisY": 0.919,
+      "minToeY": -0.005,
+      "minHandY": 0.797,
+      "maxHeadY": 1.644
+    },
+    {
+      "id": "miley-armature-32-groove-walk",
+      "stem": "miley_armature_32_groove_walk",
+      "category": "locomotion",
+      "label": "miley_armature_32_groove_walk",
+      "path": "animations/aurig/miley/miley_armature_32_groove_walk.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 101,
+      "duration": 3.333,
+      "sizeBytes": 131560,
+      "remainingJumpsGt25": 27,
+      "maxStepDeg": 42.18,
+      "startPelvisPos": [
+        0.003,
+        0.961,
+        0.017
+      ],
+      "minPelvisY": 0.937,
+      "minToeY": -0.006,
+      "minHandY": 0.909,
+      "maxHeadY": 1.658
+    },
+    {
+      "id": "miley-armature-41-provocative-walk",
+      "stem": "miley_armature_41_provocative_walk",
+      "category": "locomotion",
+      "label": "miley_armature_41_provocative_walk",
+      "path": "animations/aurig/miley/miley_armature_41_provocative_walk.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 85,
+      "duration": 2.8,
+      "sizeBytes": 116384,
+      "remainingJumpsGt25": 3,
+      "maxStepDeg": 51.51,
+      "startPelvisPos": [
+        -0.005,
+        0.938,
+        0.015
+      ],
+      "minPelvisY": 0.927,
+      "minToeY": -0.017,
+      "minHandY": 0.853,
+      "maxHeadY": 1.639
+    },
+    {
+      "id": "miley-armature-admire-bow-down",
+      "stem": "miley_armature_admire_bow_down",
+      "category": "emotes_gestures",
+      "label": "miley_armature_admire_bow_down",
+      "path": "animations/aurig/miley/miley_armature_admire_bow_down.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 151,
+      "duration": 5.0,
+      "sizeBytes": 178764,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.33,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.777,
+      "minToeY": -0.005,
+      "minHandY": 0.652,
+      "maxHeadY": 1.662
+    },
+    {
+      "id": "miley-armature-admire-draw-heart",
+      "stem": "miley_armature_admire_draw_heart",
+      "category": "interactions",
+      "label": "miley_armature_admire_draw_heart",
+      "path": "animations/aurig/miley/miley_armature_admire_draw_heart.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 200,
+      "duration": 6.633,
+      "sizeBytes": 225048,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.78,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.962,
+      "minToeY": -0.015,
+      "minHandY": 0.884,
+      "maxHeadY": 1.662
+    },
+    {
+      "id": "miley-armature-against-wall-turn-l-to-sneakwalk",
+      "stem": "miley_armature_against_wall_turn_l_to_sneakwalk",
+      "category": "locomotion",
+      "label": "miley_armature_against_wall_turn_l_to_sneakwalk",
+      "path": "animations/aurig/miley/miley_armature_against_wall_turn_l_to_sneakwalk.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 332,
+      "duration": 11.033,
+      "sizeBytes": 349688,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 15.92,
+      "startPelvisPos": [
+        -0.004,
+        0.961,
+        0.004
+      ],
+      "minPelvisY": 0.841,
+      "minToeY": 0.015,
+      "minHandY": 0.758,
+      "maxHeadY": 1.614
+    },
+    {
+      "id": "miley-armature-agent-behind-wall",
+      "stem": "miley_armature_agent_behind_wall",
+      "category": "interactions",
+      "label": "miley_armature_agent_behind_wall",
+      "path": "animations/aurig/miley/miley_armature_agent_behind_wall.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 236,
+      "duration": 7.833,
+      "sizeBytes": 259040,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 23.13,
+      "startPelvisPos": [
+        -0.011,
+        0.778,
+        0.005
+      ],
+      "minPelvisY": 0.734,
+      "minToeY": 0.004,
+      "minHandY": 0.675,
+      "maxHeadY": 1.658
+    },
+    {
+      "id": "miley-armature-agent-cartwheel-landing",
+      "stem": "miley_armature_agent_cartwheel_landing",
+      "category": "locomotion",
+      "label": "miley_armature_agent_cartwheel_landing",
+      "path": "animations/aurig/miley/miley_armature_agent_cartwheel_landing.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 139,
+      "duration": 4.6,
+      "sizeBytes": 167444,
+      "remainingJumpsGt25": 2,
+      "maxStepDeg": 27.27,
+      "startPelvisPos": [
+        -0.009,
+        1.558,
+        0.015
+      ],
+      "minPelvisY": 0.455,
+      "minToeY": 0.028,
+      "minHandY": -0.017,
+      "maxHeadY": 2.214
+    },
+    {
+      "id": "miley-armature-agent-draw-a-gun",
+      "stem": "miley_armature_agent_draw_a_gun",
+      "category": "combat",
+      "label": "miley_armature_agent_draw_a_gun",
+      "path": "animations/aurig/miley/miley_armature_agent_draw_a_gun.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 495,
+      "duration": 16.467,
+      "sizeBytes": 503552,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 23.77,
+      "startPelvisPos": [
+        -0.009,
+        1.005,
+        0.015
+      ],
+      "minPelvisY": 1.0,
+      "minToeY": -0.003,
+      "minHandY": 0.877,
+      "maxHeadY": 1.668
+    },
+    {
+      "id": "miley-armature-agent-elbow-strike-sweep-kick",
+      "stem": "miley_armature_agent_elbow_strike_sweep_kick",
+      "category": "combat",
+      "label": "miley_armature_agent_elbow_strike_sweep_kick",
+      "path": "animations/aurig/miley/miley_armature_agent_elbow_strike_sweep_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 155,
+      "duration": 5.133,
+      "sizeBytes": 182572,
+      "remainingJumpsGt25": 14,
+      "maxStepDeg": 49.84,
+      "startPelvisPos": [
+        -0.012,
+        0.777,
+        0.005
+      ],
+      "minPelvisY": 0.272,
+      "minToeY": 0.017,
+      "minHandY": 0.084,
+      "maxHeadY": 1.602
+    },
+    {
+      "id": "miley-armature-agent-flip-over",
+      "stem": "miley_armature_agent_flip_over",
+      "category": "locomotion",
+      "label": "miley_armature_agent_flip_over",
+      "path": "animations/aurig/miley/miley_armature_agent_flip_over.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 156,
+      "duration": 5.167,
+      "sizeBytes": 183500,
+      "remainingJumpsGt25": 3,
+      "maxStepDeg": 27.6,
+      "startPelvisPos": [
+        -0.008,
+        1.005,
+        0.014
+      ],
+      "minPelvisY": 0.91,
+      "minToeY": -0.009,
+      "minHandY": 0.297,
+      "maxHeadY": 1.661
+    },
+    {
+      "id": "miley-armature-agent-jump-down",
+      "stem": "miley_armature_agent_jump_down",
+      "category": "locomotion",
+      "label": "miley_armature_agent_jump_down",
+      "path": "animations/aurig/miley/miley_armature_agent_jump_down.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 172,
+      "duration": 5.7,
+      "sizeBytes": 198596,
+      "remainingJumpsGt25": 12,
+      "maxStepDeg": 42.65,
+      "startPelvisPos": [
+        -0.009,
+        1.558,
+        0.015
+      ],
+      "minPelvisY": 0.545,
+      "minToeY": -0.006,
+      "minHandY": 0.487,
+      "maxHeadY": 2.666
+    },
+    {
+      "id": "miley-armature-agent-jump-landing",
+      "stem": "miley_armature_agent_jump_landing",
+      "category": "locomotion",
+      "label": "miley_armature_agent_jump_landing",
+      "path": "animations/aurig/miley/miley_armature_agent_jump_landing.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 146,
+      "duration": 4.833,
+      "sizeBytes": 174060,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 23.79,
+      "startPelvisPos": [
+        -0.013,
+        1.542,
+        0.014
+      ],
+      "minPelvisY": 0.389,
+      "minToeY": 0.043,
+      "minHandY": 0.076,
+      "maxHeadY": 2.473
+    },
+    {
+      "id": "miley-armature-agent-leap-landing",
+      "stem": "miley_armature_agent_leap_landing",
+      "category": "locomotion",
+      "label": "miley_armature_agent_leap_landing",
+      "path": "animations/aurig/miley/miley_armature_agent_leap_landing.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 135,
+      "duration": 4.467,
+      "sizeBytes": 163672,
+      "remainingJumpsGt25": 11,
+      "maxStepDeg": 34.85,
+      "startPelvisPos": [
+        -0.009,
+        1.005,
+        0.015
+      ],
+      "minPelvisY": 0.42,
+      "minToeY": -0.007,
+      "minHandY": -0.013,
+      "maxHeadY": 2.29
+    },
+    {
+      "id": "miley-armature-agent-leap-over",
+      "stem": "miley_armature_agent_leap_over",
+      "category": "locomotion",
+      "label": "miley_armature_agent_leap_over",
+      "path": "animations/aurig/miley/miley_armature_agent_leap_over.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 156,
+      "duration": 5.167,
+      "sizeBytes": 183500,
+      "remainingJumpsGt25": 7,
+      "maxStepDeg": 35.32,
+      "startPelvisPos": [
+        -0.009,
+        1.005,
+        0.015
+      ],
+      "minPelvisY": 0.592,
+      "minToeY": -0.007,
+      "minHandY": 0.481,
+      "maxHeadY": 1.925
+    },
+    {
+      "id": "miley-armature-agent-roll-forward",
+      "stem": "miley_armature_agent_roll_forward",
+      "category": "locomotion",
+      "label": "miley_armature_agent_roll_forward",
+      "path": "animations/aurig/miley/miley_armature_agent_roll_forward.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 111,
+      "duration": 3.667,
+      "sizeBytes": 141008,
+      "remainingJumpsGt25": 7,
+      "maxStepDeg": 37.77,
+      "startPelvisPos": [
+        -0.011,
+        0.778,
+        0.005
+      ],
+      "minPelvisY": 0.082,
+      "minToeY": -0.023,
+      "minHandY": -0.039,
+      "maxHeadY": 1.296
+    },
+    {
+      "id": "miley-armature-agent-snap-kick",
+      "stem": "miley_armature_agent_snap_kick",
+      "category": "combat",
+      "label": "miley_armature_agent_snap_kick",
+      "path": "animations/aurig/miley/miley_armature_agent_snap_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 159,
+      "duration": 5.267,
+      "sizeBytes": 186336,
+      "remainingJumpsGt25": 25,
+      "maxStepDeg": 43.3,
+      "startPelvisPos": [
+        -0.012,
+        0.777,
+        0.005
+      ],
+      "minPelvisY": 0.763,
+      "minToeY": 0.012,
+      "minHandY": 0.778,
+      "maxHeadY": 1.872
+    },
+    {
+      "id": "miley-armature-ambitious-speech",
+      "stem": "miley_armature_ambitious_speech",
+      "category": "interactions",
+      "label": "miley_armature_ambitious_speech",
+      "path": "animations/aurig/miley/miley_armature_ambitious_speech.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 151,
+      "duration": 5.0,
+      "sizeBytes": 178768,
+      "remainingJumpsGt25": 16,
+      "maxStepDeg": 42.99,
+      "startPelvisPos": [
+        -0.135,
+        0.983,
+        0.048
+      ],
+      "minPelvisY": 0.836,
+      "minToeY": -0.014,
+      "minHandY": 0.986,
+      "maxHeadY": 1.672
+    },
+    {
+      "id": "miley-armature-argument-bossy-f",
+      "stem": "miley_armature_argument_bossy_f",
+      "category": "interactions",
+      "label": "miley_armature_argument_bossy_f",
+      "path": "animations/aurig/miley/miley_armature_argument_bossy_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 360,
+      "duration": 11.967,
+      "sizeBytes": 376108,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 22.76,
+      "startPelvisPos": [
+        -0.004,
+        1.002,
+        0.005
+      ],
+      "minPelvisY": 0.991,
+      "minToeY": -0.003,
+      "minHandY": 0.877,
+      "maxHeadY": 1.68
+    },
+    {
+      "id": "miley-armature-axe-stand-m",
+      "stem": "miley_armature_axe_stand_m",
+      "category": "poses_idles",
+      "label": "miley_armature_axe_stand_m",
+      "path": "animations/aurig/miley/miley_armature_axe_stand_m.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 232,
+      "duration": 7.7,
+      "sizeBytes": 255244,
+      "remainingJumpsGt25": 3,
+      "maxStepDeg": 26.95,
+      "startPelvisPos": [
+        0.265,
+        0.473,
+        1.667
+      ],
+      "minPelvisY": 0.437,
+      "minToeY": 0.01,
+      "minHandY": 0.175,
+      "maxHeadY": 1.652
+    },
+    {
+      "id": "miley-armature-axe-upright-m",
+      "stem": "miley_armature_axe_upright_m",
+      "category": "interactions",
+      "label": "miley_armature_axe_upright_m",
+      "path": "animations/aurig/miley/miley_armature_axe_upright_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 331,
+      "duration": 11.0,
+      "sizeBytes": 348712,
+      "remainingJumpsGt25": 3,
+      "maxStepDeg": 28.72,
+      "startPelvisPos": [
+        0.095,
+        0.995,
+        2.252
+      ],
+      "minPelvisY": 0.896,
+      "minToeY": 0.009,
+      "minHandY": 0.63,
+      "maxHeadY": 1.665
+    },
+    {
+      "id": "miley-armature-b083-runtoblastb",
+      "stem": "miley_armature_b083_runtoblastb",
+      "category": "locomotion",
+      "label": "miley_armature_b083_runtoblastb",
+      "path": "animations/aurig/miley/miley_armature_b083_runtoblastb.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 65,
+      "duration": 2.133,
+      "sizeBytes": 97512,
+      "remainingJumpsGt25": 9,
+      "maxStepDeg": 49.19,
+      "startPelvisPos": [
+        0.13,
+        0.887,
+        0.799
+      ],
+      "minPelvisY": 0.086,
+      "minToeY": -0.019,
+      "minHandY": -0.041,
+      "maxHeadY": 1.431
+    },
+    {
+      "id": "miley-armature-b09-hold-gun-turn90-r",
+      "stem": "miley_armature_b09_hold_gun_turn90_r",
+      "category": "combat",
+      "label": "miley_armature_b09_hold_gun_turn90_r",
+      "path": "animations/aurig/miley/miley_armature_b09_hold_gun_turn90_r.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 87,
+      "duration": 2.867,
+      "sizeBytes": 118288,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 14.91,
+      "startPelvisPos": [
+        0.002,
+        0.93,
+        0.003
+      ],
+      "minPelvisY": 0.906,
+      "minToeY": 0.024,
+      "minHandY": 1.311,
+      "maxHeadY": 1.583
+    },
+    {
+      "id": "miley-armature-b2-attack-front-kick",
+      "stem": "miley_armature_b2_attack_front_kick",
+      "category": "combat",
+      "label": "miley_armature_b2_attack_front_kick",
+      "path": "animations/aurig/miley/miley_armature_b2_attack_front_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 149,
+      "duration": 4.933,
+      "sizeBytes": 176896,
+      "remainingJumpsGt25": 24,
+      "maxStepDeg": 74.46,
+      "startPelvisPos": [
+        -0.504,
+        0.902,
+        0.004
+      ],
+      "minPelvisY": 0.828,
+      "minToeY": 0.022,
+      "minHandY": 0.831,
+      "maxHeadY": 1.611
+    },
+    {
+      "id": "miley-armature-b3-attack-reverse-turning-kick",
+      "stem": "miley_armature_b3_attack_reverse_turning_kick",
+      "category": "combat",
+      "label": "miley_armature_b3_attack_reverse_turning_kick",
+      "path": "animations/aurig/miley/miley_armature_b3_attack_reverse_turning_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 159,
+      "duration": 5.267,
+      "sizeBytes": 186348,
+      "remainingJumpsGt25": 45,
+      "maxStepDeg": 59.85,
+      "startPelvisPos": [
+        0.626,
+        0.899,
+        0.049
+      ],
+      "minPelvisY": 0.792,
+      "minToeY": -0.004,
+      "minHandY": 0.502,
+      "maxHeadY": 1.589
+    },
+    {
+      "id": "miley-armature-basic-sing-aggressively",
+      "stem": "miley_armature_basic_sing_aggressively",
+      "category": "interactions",
+      "label": "miley_armature_basic_sing_aggressively",
+      "path": "animations/aurig/miley/miley_armature_basic_sing_aggressively.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 346,
+      "duration": 11.5,
+      "sizeBytes": 362884,
+      "remainingJumpsGt25": 7,
+      "maxStepDeg": 30.99,
+      "startPelvisPos": [
+        -0.013,
+        1.002,
+        0.006
+      ],
+      "minPelvisY": 0.827,
+      "minToeY": -0.001,
+      "minHandY": 0.753,
+      "maxHeadY": 1.658
+    },
+    {
+      "id": "miley-armature-blade-blast-m",
+      "stem": "miley_armature_blade_blast_m",
+      "category": "interactions",
+      "label": "miley_armature_blade_blast_m",
+      "path": "animations/aurig/miley/miley_armature_blade_blast_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 217,
+      "duration": 7.2,
+      "sizeBytes": 241084,
+      "remainingJumpsGt25": 26,
+      "maxStepDeg": 47.15,
+      "startPelvisPos": [
+        1.025,
+        0.999,
+        13.941
+      ],
+      "minPelvisY": 0.851,
+      "minToeY": 0.005,
+      "minHandY": 0.891,
+      "maxHeadY": 1.66
+    },
+    {
+      "id": "miley-armature-blade-wraparound-m",
+      "stem": "miley_armature_blade_wraparound_m",
+      "category": "interactions",
+      "label": "miley_armature_blade_wraparound_m",
+      "path": "animations/aurig/miley/miley_armature_blade_wraparound_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 127,
+      "duration": 4.2,
+      "sizeBytes": 156104,
+      "remainingJumpsGt25": 16,
+      "maxStepDeg": 87.07,
+      "startPelvisPos": [
+        0.896,
+        0.995,
+        13.501
+      ],
+      "minPelvisY": 0.846,
+      "minToeY": 0.008,
+      "minHandY": 0.838,
+      "maxHeadY": 1.655
+    },
+    {
+      "id": "miley-armature-c08-low-hold-gun-turn180-l",
+      "stem": "miley_armature_c08_low_hold_gun_turn180_l",
+      "category": "combat",
+      "label": "miley_armature_c08_low_hold_gun_turn180_l",
+      "path": "animations/aurig/miley/miley_armature_c08_low_hold_gun_turn180_l.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 92,
+      "duration": 3.033,
+      "sizeBytes": 123016,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 19.21,
+      "startPelvisPos": [
+        -0.01,
+        0.613,
+        -0.0
+      ],
+      "minPelvisY": 0.613,
+      "minToeY": 0.064,
+      "minHandY": 0.723,
+      "maxHeadY": 1.323
+    },
+    {
+      "id": "miley-armature-catwalk-end",
+      "stem": "miley_armature_catwalk_end",
+      "category": "locomotion",
+      "label": "miley_armature_catwalk_end",
+      "path": "animations/aurig/miley/miley_armature_catwalk_end.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 49,
+      "duration": 1.6,
+      "sizeBytes": 82328,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 12.4,
+      "startPelvisPos": [
+        0.038,
+        0.973,
+        0.016
+      ],
+      "minPelvisY": 0.973,
+      "minToeY": 0.002,
+      "minHandY": 0.848,
+      "maxHeadY": 1.673
+    },
+    {
+      "id": "miley-armature-catwalk-loop",
+      "stem": "miley_armature_catwalk_loop",
+      "category": "locomotion",
+      "label": "miley_armature_catwalk_loop",
+      "path": "animations/aurig/miley/miley_armature_catwalk_loop.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 41,
+      "duration": 1.333,
+      "sizeBytes": 74788,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 13.97,
+      "startPelvisPos": [
+        0.038,
+        0.973,
+        0.016
+      ],
+      "minPelvisY": 0.973,
+      "minToeY": 0.002,
+      "minHandY": 0.848,
+      "maxHeadY": 1.676
+    },
+    {
+      "id": "miley-armature-catwalk-start",
+      "stem": "miley_armature_catwalk_start",
+      "category": "locomotion",
+      "label": "miley_armature_catwalk_start",
+      "path": "animations/aurig/miley/miley_armature_catwalk_start.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 17,
+      "duration": 0.533,
+      "sizeBytes": 52108,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 7.04,
+      "startPelvisPos": [
+        0.014,
+        1.008,
+        0.005
+      ],
+      "minPelvisY": 0.973,
+      "minToeY": 0.003,
+      "minHandY": 0.848,
+      "maxHeadY": 1.671
+    },
+    {
+      "id": "miley-armature-cc02-sideshoot",
+      "stem": "miley_armature_cc02_sideshoot",
+      "category": "combat",
+      "label": "miley_armature_cc02_sideshoot",
+      "path": "animations/aurig/miley/miley_armature_cc02_sideshoot.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 313,
+      "duration": 10.4,
+      "sizeBytes": 331720,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 17.05,
+      "startPelvisPos": [
+        0.427,
+        0.452,
+        0.613
+      ],
+      "minPelvisY": 0.422,
+      "minToeY": 0.025,
+      "minHandY": 0.492,
+      "maxHeadY": 1.151
+    },
+    {
+      "id": "miley-armature-change-pose",
+      "stem": "miley_armature_change_pose",
+      "category": "poses_idles",
+      "label": "Miley Change Pose Dance",
+      "path": "animations/aurig/miley/miley_armature_change_pose.aurig.glb",
+      "tags": [
+        "dance",
+        "poses",
+        "female"
+      ],
+      "frames": 542,
+      "duration": 18.033,
+      "sizeBytes": 547916,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 13.4,
+      "startPelvisPos": [
+        0.014,
+        1.008,
+        0.005
+      ],
+      "minPelvisY": 0.955,
+      "minToeY": -0.026,
+      "minHandY": 0.679,
+      "maxHeadY": 1.68
+    },
+    {
+      "id": "miley-armature-chaos-duck-cover-f1",
+      "stem": "miley_armature_chaos_duck_cover_f1",
+      "category": "interactions",
+      "label": "miley_armature_chaos_duck_cover_f1",
+      "path": "animations/aurig/miley/miley_armature_chaos_duck_cover_f1.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 239,
+      "duration": 7.933,
+      "sizeBytes": 261872,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 24.98,
+      "startPelvisPos": [
+        -0.004,
+        0.989,
+        0.008
+      ],
+      "minPelvisY": 0.417,
+      "minToeY": 0.008,
+      "minHandY": 0.136,
+      "maxHeadY": 1.649
+    },
+    {
+      "id": "miley-armature-chat-calm-f",
+      "stem": "miley_armature_chat_calm_f",
+      "category": "interactions",
+      "label": "miley_armature_chat_calm_f",
+      "path": "animations/aurig/miley/miley_armature_chat_calm_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 390,
+      "duration": 12.967,
+      "sizeBytes": 404424,
+      "remainingJumpsGt25": 4,
+      "maxStepDeg": 33.01,
+      "startPelvisPos": [
+        -0.004,
+        1.002,
+        0.005
+      ],
+      "minPelvisY": 0.958,
+      "minToeY": -0.002,
+      "minHandY": 0.826,
+      "maxHeadY": 1.682
+    },
+    {
+      "id": "miley-armature-chat-relax-f",
+      "stem": "miley_armature_chat_relax_f",
+      "category": "poses_idles",
+      "label": "miley_armature_chat_relax_f",
+      "path": "animations/aurig/miley/miley_armature_chat_relax_f.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 621,
+      "duration": 20.667,
+      "sizeBytes": 622492,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 9.09,
+      "startPelvisPos": [
+        -0.004,
+        1.003,
+        0.005
+      ],
+      "minPelvisY": 0.996,
+      "minToeY": -0.002,
+      "minHandY": 0.88,
+      "maxHeadY": 1.681
+    },
+    {
+      "id": "miley-armature-cheer-feminine-jump",
+      "stem": "miley_armature_cheer_feminine_jump",
+      "category": "locomotion",
+      "label": "miley_armature_cheer_feminine_jump",
+      "path": "animations/aurig/miley/miley_armature_cheer_feminine_jump.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 192,
+      "duration": 6.367,
+      "sizeBytes": 217496,
+      "remainingJumpsGt25": 6,
+      "maxStepDeg": 33.41,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.758,
+      "minToeY": -0.006,
+      "minHandY": 0.803,
+      "maxHeadY": 1.854
+    },
+    {
+      "id": "miley-armature-crouch-walk-r-againstwall",
+      "stem": "miley_armature_crouch_walk_r_againstwall",
+      "category": "poses_idles",
+      "label": "miley_armature_crouch_walk_r_againstwall",
+      "path": "animations/aurig/miley/miley_armature_crouch_walk_r_againstwall.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 315,
+      "duration": 10.467,
+      "sizeBytes": 333632,
+      "remainingJumpsGt25": 2,
+      "maxStepDeg": 32.0,
+      "startPelvisPos": [
+        0.014,
+        0.506,
+        0.006
+      ],
+      "minPelvisY": 0.372,
+      "minToeY": -0.01,
+      "minHandY": 0.005,
+      "maxHeadY": 1.208
+    },
+    {
+      "id": "miley-armature-d3-dodge-duck",
+      "stem": "miley_armature_d3_dodge_duck",
+      "category": "combat",
+      "label": "miley_armature_d3_dodge_duck",
+      "path": "animations/aurig/miley/miley_armature_d3_dodge_duck.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 199,
+      "duration": 6.6,
+      "sizeBytes": 224088,
+      "remainingJumpsGt25": 35,
+      "maxStepDeg": 50.45,
+      "startPelvisPos": [
+        -1.823,
+        0.902,
+        -0.101
+      ],
+      "minPelvisY": 0.645,
+      "minToeY": -0.003,
+      "minHandY": 0.528,
+      "maxHeadY": 1.622
+    },
+    {
+      "id": "miley-armature-doubleblade-bladesurge-m",
+      "stem": "miley_armature_doubleblade_bladesurge_m",
+      "category": "interactions",
+      "label": "miley_armature_doubleblade_bladesurge_m",
+      "path": "animations/aurig/miley/miley_armature_doubleblade_bladesurge_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 265,
+      "duration": 8.8,
+      "sizeBytes": 286412,
+      "remainingJumpsGt25": 26,
+      "maxStepDeg": 105.32,
+      "startPelvisPos": [
+        0.751,
+        0.994,
+        12.024
+      ],
+      "minPelvisY": 0.372,
+      "minToeY": 0.006,
+      "minHandY": 0.288,
+      "maxHeadY": 1.91
+    },
+    {
+      "id": "miley-armature-doubleblade-broadswordplay-m",
+      "stem": "miley_armature_doubleblade_broadswordplay_m",
+      "category": "combat",
+      "label": "miley_armature_doubleblade_broadswordplay_m",
+      "path": "animations/aurig/miley/miley_armature_doubleblade_broadswordplay_m.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 252,
+      "duration": 8.367,
+      "sizeBytes": 274156,
+      "remainingJumpsGt25": 17,
+      "maxStepDeg": 68.54,
+      "startPelvisPos": [
+        0.633,
+        0.902,
+        10.777
+      ],
+      "minPelvisY": 0.741,
+      "minToeY": -0.004,
+      "minHandY": 0.862,
+      "maxHeadY": 1.662
+    },
+    {
+      "id": "miley-armature-doubleblade-duel-f",
+      "stem": "miley_armature_doubleblade_duel_f",
+      "category": "interactions",
+      "label": "miley_armature_doubleblade_duel_f",
+      "path": "animations/aurig/miley/miley_armature_doubleblade_duel_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 199,
+      "duration": 6.6,
+      "sizeBytes": 224092,
+      "remainingJumpsGt25": 35,
+      "maxStepDeg": 97.76,
+      "startPelvisPos": [
+        -0.864,
+        0.994,
+        5.737
+      ],
+      "minPelvisY": 0.625,
+      "minToeY": 0.002,
+      "minHandY": 0.591,
+      "maxHeadY": 1.844
+    },
+    {
+      "id": "miley-armature-doubleblade-rising-f",
+      "stem": "miley_armature_doubleblade_rising_f",
+      "category": "interactions",
+      "label": "miley_armature_doubleblade_rising_f",
+      "path": "animations/aurig/miley/miley_armature_doubleblade_rising_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 192,
+      "duration": 6.367,
+      "sizeBytes": 217500,
+      "remainingJumpsGt25": 21,
+      "maxStepDeg": 53.92,
+      "startPelvisPos": [
+        -0.832,
+        0.403,
+        7.63
+      ],
+      "minPelvisY": 0.396,
+      "minToeY": -0.002,
+      "minHandY": 0.334,
+      "maxHeadY": 1.666
+    },
+    {
+      "id": "miley-armature-doubledagger-rapid-f",
+      "stem": "miley_armature_doubledagger_rapid_f",
+      "category": "interactions",
+      "label": "miley_armature_doubledagger_rapid_f",
+      "path": "animations/aurig/miley/miley_armature_doubledagger_rapid_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 220,
+      "duration": 7.3,
+      "sizeBytes": 243920,
+      "remainingJumpsGt25": 63,
+      "maxStepDeg": 58.11,
+      "startPelvisPos": [
+        -0.664,
+        1.008,
+        9.312
+      ],
+      "minPelvisY": 0.826,
+      "minToeY": -0.011,
+      "minHandY": 0.822,
+      "maxHeadY": 1.84
+    },
+    {
+      "id": "miley-armature-dougie",
+      "stem": "miley_armature_dougie",
+      "category": "interactions",
+      "label": "miley_armature_dougie",
+      "path": "animations/aurig/miley/miley_armature_dougie.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 310,
+      "duration": 10.3,
+      "sizeBytes": 328880,
+      "remainingJumpsGt25": 8,
+      "maxStepDeg": 39.06,
+      "startPelvisPos": [
+        -0.001,
+        1.002,
+        -0.007
+      ],
+      "minPelvisY": 0.856,
+      "minToeY": 0.003,
+      "minHandY": 0.696,
+      "maxHeadY": 1.663
+    },
+    {
+      "id": "miley-armature-e07-low-hide-wall-reload",
+      "stem": "miley_armature_e07_low_hide_wall_reload",
+      "category": "interactions",
+      "label": "miley_armature_e07_low_hide_wall_reload",
+      "path": "animations/aurig/miley/miley_armature_e07_low_hide_wall_reload.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 149,
+      "duration": 4.933,
+      "sizeBytes": 176900,
+      "remainingJumpsGt25": 1,
+      "maxStepDeg": 25.96,
+      "startPelvisPos": [
+        0.047,
+        0.412,
+        0.002
+      ],
+      "minPelvisY": 0.408,
+      "minToeY": 0.068,
+      "minHandY": 0.414,
+      "maxHeadY": 1.057
+    },
+    {
+      "id": "miley-armature-elegant-walk-1s",
+      "stem": "miley_armature_elegant_walk_1s",
+      "category": "locomotion",
+      "label": "miley_armature_elegant_walk_1s",
+      "path": "animations/aurig/miley/miley_armature_elegant_walk_1s.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk-start"
+      ],
+      "frames": 49,
+      "duration": 1.6,
+      "sizeBytes": 82332,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 12.05,
+      "startPelvisPos": [
+        -0.135,
+        0.983,
+        0.048
+      ],
+      "minPelvisY": 0.983,
+      "minToeY": -0.014,
+      "minHandY": 0.986,
+      "maxHeadY": 1.68
+    },
+    {
+      "id": "miley-armature-elegant-walk-2l",
+      "stem": "miley_armature_elegant_walk_2l",
+      "category": "locomotion",
+      "label": "miley_armature_elegant_walk_2l",
+      "path": "animations/aurig/miley/miley_armature_elegant_walk_2l.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk",
+        "walk-loop"
+      ],
+      "frames": 47,
+      "duration": 1.533,
+      "sizeBytes": 80456,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 13.25,
+      "startPelvisPos": [
+        -0.008,
+        1.002,
+        0.541
+      ],
+      "minPelvisY": 0.986,
+      "minToeY": -0.006,
+      "minHandY": 1.171,
+      "maxHeadY": 1.67
+    },
+    {
+      "id": "miley-armature-elegant-walk-3e",
+      "stem": "miley_armature_elegant_walk_3e",
+      "category": "locomotion",
+      "label": "miley_armature_elegant_walk_3e",
+      "path": "animations/aurig/miley/miley_armature_elegant_walk_3e.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk-end"
+      ],
+      "frames": 50,
+      "duration": 1.633,
+      "sizeBytes": 83292,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 13.54,
+      "startPelvisPos": [
+        -0.01,
+        1.001,
+        1.507
+      ],
+      "minPelvisY": 0.982,
+      "minToeY": -0.014,
+      "minHandY": 0.986,
+      "maxHeadY": 1.669
+    },
+    {
+      "id": "miley-armature-emote-f",
+      "stem": "miley_armature_emote_f",
+      "category": "interactions",
+      "label": "miley_armature_emote_f",
+      "path": "animations/aurig/miley/miley_armature_emote_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 363,
+      "duration": 12.067,
+      "sizeBytes": 378928,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 5.85,
+      "startPelvisPos": [
+        0.0,
+        1.011,
+        0.019
+      ],
+      "minPelvisY": 1.011,
+      "minToeY": 0.001,
+      "minHandY": 0.888,
+      "maxHeadY": 1.673
+    },
+    {
+      "id": "miley-armature-fall-down-f",
+      "stem": "miley_armature_fall_down_f",
+      "category": "locomotion",
+      "label": "miley_armature_fall_down_f",
+      "path": "animations/aurig/miley/miley_armature_fall_down_f.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 291,
+      "duration": 9.667,
+      "sizeBytes": 310960,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 19.96,
+      "startPelvisPos": [
+        0.001,
+        0.918,
+        -0.004
+      ],
+      "minPelvisY": 0.154,
+      "minToeY": 0.02,
+      "minHandY": -0.056,
+      "maxHeadY": 1.554
+    },
+    {
+      "id": "miley-armature-firstreact-jogtorun-f",
+      "stem": "miley_armature_firstreact_jogtorun_f",
+      "category": "locomotion",
+      "label": "miley_armature_firstreact_jogtorun_f",
+      "path": "animations/aurig/miley/miley_armature_firstreact_jogtorun_f.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 333,
+      "duration": 11.067,
+      "sizeBytes": 350624,
+      "remainingJumpsGt25": 48,
+      "maxStepDeg": 99.42,
+      "startPelvisPos": [
+        -0.0,
+        0.932,
+        0.022
+      ],
+      "minPelvisY": 0.135,
+      "minToeY": 0.001,
+      "minHandY": -0.151,
+      "maxHeadY": 1.723
+    },
+    {
+      "id": "miley-armature-g1-getup-kip-up",
+      "stem": "miley_armature_g1_getup_kip_up",
+      "category": "sports_fitness",
+      "label": "miley_armature_g1_getup_kip_up",
+      "path": "animations/aurig/miley/miley_armature_g1_getup_kip_up.aurig.glb",
+      "tags": [
+        "fitness",
+        "sports"
+      ],
+      "frames": 182,
+      "duration": 6.033,
+      "sizeBytes": 208052,
+      "remainingJumpsGt25": 40,
+      "maxStepDeg": 50.43,
+      "startPelvisPos": [
+        0.681,
+        0.902,
+        0.071
+      ],
+      "minPelvisY": 0.119,
+      "minToeY": 0.028,
+      "minHandY": -0.094,
+      "maxHeadY": 1.561
+    },
+    {
+      "id": "miley-armature-g2-getup-handstand-kip-up",
+      "stem": "miley_armature_g2_getup_handstand_kip_up",
+      "category": "sports_fitness",
+      "label": "miley_armature_g2_getup_handstand_kip_up",
+      "path": "animations/aurig/miley/miley_armature_g2_getup_handstand_kip_up.aurig.glb",
+      "tags": [
+        "fitness",
+        "sports"
+      ],
+      "frames": 129,
+      "duration": 4.267,
+      "sizeBytes": 158016,
+      "remainingJumpsGt25": 46,
+      "maxStepDeg": 56.87,
+      "startPelvisPos": [
+        -0.661,
+        0.902,
+        -0.091
+      ],
+      "minPelvisY": 0.113,
+      "minToeY": 0.019,
+      "minHandY": -0.083,
+      "maxHeadY": 1.564
+    },
+    {
+      "id": "miley-armature-h3-hit-jumping-snap-kick",
+      "stem": "miley_armature_h3_hit_jumping_snap_kick",
+      "category": "combat",
+      "label": "miley_armature_h3_hit_jumping_snap_kick",
+      "path": "animations/aurig/miley/miley_armature_h3_hit_jumping_snap_kick.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 285,
+      "duration": 9.467,
+      "sizeBytes": 305308,
+      "remainingJumpsGt25": 91,
+      "maxStepDeg": 67.21,
+      "startPelvisPos": [
+        -1.175,
+        0.902,
+        -0.051
+      ],
+      "minPelvisY": 0.446,
+      "minToeY": -0.003,
+      "minHandY": 0.04,
+      "maxHeadY": 1.696
+    },
+    {
+      "id": "miley-armature-h5-hit-dodge-hug-belly",
+      "stem": "miley_armature_h5_hit_dodge_hug_belly",
+      "category": "combat",
+      "label": "miley_armature_h5_hit_dodge_hug_belly",
+      "path": "animations/aurig/miley/miley_armature_h5_hit_dodge_hug_belly.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 235,
+      "duration": 7.8,
+      "sizeBytes": 258084,
+      "remainingJumpsGt25": 19,
+      "maxStepDeg": 55.92,
+      "startPelvisPos": [
+        -0.919,
+        0.904,
+        -0.073
+      ],
+      "minPelvisY": 0.749,
+      "minToeY": 0.013,
+      "minHandY": 0.868,
+      "maxHeadY": 1.615
+    },
+    {
+      "id": "miley-armature-idle01-f",
+      "stem": "miley_armature_idle01_f",
+      "category": "poses_idles",
+      "label": "Idle 01 Female",
+      "path": "animations/aurig/miley/miley_armature_idle01_f.aurig.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "relax",
+        "female"
+      ],
+      "frames": 995,
+      "duration": 33.133,
+      "sizeBytes": 975608,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 8.52,
+      "startPelvisPos": [
+        0.036,
+        1.003,
+        -0.013
+      ],
+      "minPelvisY": 1.001,
+      "minToeY": -0.003,
+      "minHandY": 0.847,
+      "maxHeadY": 1.671
+    },
+    {
+      "id": "miley-armature-idle02-f",
+      "stem": "miley_armature_idle02_f",
+      "category": "poses_idles",
+      "label": "Idle 02 Female",
+      "path": "animations/aurig/miley/miley_armature_idle02_f.aurig.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "relax",
+        "female"
+      ],
+      "frames": 956,
+      "duration": 31.833,
+      "sizeBytes": 938792,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 16.95,
+      "startPelvisPos": [
+        0.039,
+        1.002,
+        -0.013
+      ],
+      "minPelvisY": 0.989,
+      "minToeY": -0.008,
+      "minHandY": 0.841,
+      "maxHeadY": 1.67
+    },
+    {
+      "id": "miley-armature-idle03-f",
+      "stem": "miley_armature_idle03_f",
+      "category": "poses_idles",
+      "label": "Idle 03 Female",
+      "path": "animations/aurig/miley/miley_armature_idle03_f.aurig.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "relax",
+        "female"
+      ],
+      "frames": 556,
+      "duration": 18.5,
+      "sizeBytes": 561116,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 0.4,
+      "startPelvisPos": [
+        0.033,
+        0.991,
+        0.005
+      ],
+      "minPelvisY": 0.991,
+      "minToeY": -0.003,
+      "minHandY": 0.851,
+      "maxHeadY": 1.657
+    },
+    {
+      "id": "miley-armature-invite-fight",
+      "stem": "miley_armature_invite_fight",
+      "category": "combat",
+      "label": "miley_armature_invite_fight",
+      "path": "animations/aurig/miley/miley_armature_invite_fight.aurig.glb",
+      "tags": [
+        "combat"
+      ],
+      "frames": 261,
+      "duration": 8.667,
+      "sizeBytes": 282640,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 24.28,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.98,
+      "minToeY": -0.007,
+      "minHandY": 0.817,
+      "maxHeadY": 1.667
+    },
+    {
+      "id": "miley-armature-lose-shout",
+      "stem": "miley_armature_lose_shout",
+      "category": "interactions",
+      "label": "miley_armature_lose_shout",
+      "path": "animations/aurig/miley/miley_armature_lose_shout.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 193,
+      "duration": 6.4,
+      "sizeBytes": 218420,
+      "remainingJumpsGt25": 17,
+      "maxStepDeg": 37.27,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.798,
+      "minToeY": -0.009,
+      "minHandY": 0.706,
+      "maxHeadY": 1.663
+    },
+    {
+      "id": "miley-armature-movingchat-strolling-f",
+      "stem": "miley_armature_movingchat_strolling_f",
+      "category": "locomotion",
+      "label": "miley_armature_movingchat_strolling_f",
+      "path": "animations/aurig/miley/miley_armature_movingchat_strolling_f.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 535,
+      "duration": 17.8,
+      "sizeBytes": 541304,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 14.21,
+      "startPelvisPos": [
+        -0.004,
+        1.003,
+        0.005
+      ],
+      "minPelvisY": 0.974,
+      "minToeY": -0.001,
+      "minHandY": 0.856,
+      "maxHeadY": 1.669
+    },
+    {
+      "id": "miley-armature-movingdiscuss-calm-f",
+      "stem": "miley_armature_movingdiscuss_calm_f",
+      "category": "interactions",
+      "label": "miley_armature_movingdiscuss_calm_f",
+      "path": "animations/aurig/miley/miley_armature_movingdiscuss_calm_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 423,
+      "duration": 14.067,
+      "sizeBytes": 435584,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 19.18,
+      "startPelvisPos": [
+        -0.004,
+        1.003,
+        0.005
+      ],
+      "minPelvisY": 0.967,
+      "minToeY": -0.002,
+      "minHandY": 0.84,
+      "maxHeadY": 1.671
+    },
+    {
+      "id": "miley-armature-panic-carrygirl-f",
+      "stem": "miley_armature_panic_carrygirl_f",
+      "category": "interactions",
+      "label": "miley_armature_panic_carrygirl_f",
+      "path": "animations/aurig/miley/miley_armature_panic_carrygirl_f.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 176,
+      "duration": 5.833,
+      "sizeBytes": 202388,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.06,
+      "startPelvisPos": [
+        -0.202,
+        0.883,
+        6.923
+      ],
+      "minPelvisY": 0.771,
+      "minToeY": 0.012,
+      "minHandY": 0.713,
+      "maxHeadY": 2.069
+    },
+    {
+      "id": "miley-armature-panic-walktorun-f03",
+      "stem": "miley_armature_panic_walktorun_f03",
+      "category": "locomotion",
+      "label": "miley_armature_panic_walktorun_f03",
+      "path": "animations/aurig/miley/miley_armature_panic_walktorun_f03.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 346,
+      "duration": 11.5,
+      "sizeBytes": 362880,
+      "remainingJumpsGt25": 6,
+      "maxStepDeg": 33.22,
+      "startPelvisPos": [
+        0.005,
+        0.977,
+        0.009
+      ],
+      "minPelvisY": 0.841,
+      "minToeY": 0.0,
+      "minHandY": 0.777,
+      "maxHeadY": 1.654
+    },
+    {
+      "id": "miley-armature-pick-throw-f1",
+      "stem": "miley_armature_pick_throw_f1",
+      "category": "interactions",
+      "label": "Pick & Throw",
+      "path": "animations/aurig/miley/miley_armature_pick_throw_f1.aurig.glb",
+      "tags": [
+        "standing",
+        "interaction",
+        "hands-low",
+        "grab",
+        "chore"
+      ],
+      "frames": 266,
+      "duration": 8.833,
+      "sizeBytes": 287360,
+      "remainingJumpsGt25": 35,
+      "maxStepDeg": 61.01,
+      "startPelvisPos": [
+        -0.0,
+        0.943,
+        -0.003
+      ],
+      "minPelvisY": 0.493,
+      "minToeY": -0.001,
+      "minHandY": 0.196,
+      "maxHeadY": 1.687
+    },
+    {
+      "id": "miley-armature-posing-f",
+      "stem": "miley_armature_posing_f",
+      "category": "poses_idles",
+      "label": "miley_armature_posing_f",
+      "path": "animations/aurig/miley/miley_armature_posing_f.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 680,
+      "duration": 22.633,
+      "sizeBytes": 678244,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 8.0,
+      "startPelvisPos": [
+        0.036,
+        1.003,
+        -0.012
+      ],
+      "minPelvisY": 0.988,
+      "minToeY": -0.004,
+      "minHandY": 0.858,
+      "maxHeadY": 1.663
+    },
+    {
+      "id": "miley-armature-propose-f",
+      "stem": "miley_armature_propose_f",
+      "category": "poses_idles",
+      "label": "miley_armature_propose_f",
+      "path": "animations/aurig/miley/miley_armature_propose_f.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 527,
+      "duration": 17.533,
+      "sizeBytes": 533752,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.27,
+      "startPelvisPos": [
+        -0.005,
+        1.006,
+        0.006
+      ],
+      "minPelvisY": 0.9,
+      "minToeY": -0.002,
+      "minHandY": 0.781,
+      "maxHeadY": 1.664
+    },
+    {
+      "id": "miley-armature-propose-m",
+      "stem": "miley_armature_propose_m",
+      "category": "poses_idles",
+      "label": "miley_armature_propose_m",
+      "path": "animations/aurig/miley/miley_armature_propose_m.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 527,
+      "duration": 17.533,
+      "sizeBytes": 533752,
+      "remainingJumpsGt25": 2,
+      "maxStepDeg": 77.32,
+      "startPelvisPos": [
+        0.0,
+        1.006,
+        0.015
+      ],
+      "minPelvisY": 0.558,
+      "minToeY": -0.002,
+      "minHandY": 0.539,
+      "maxHeadY": 1.661
+    },
+    {
+      "id": "miley-armature-protest-inplace-loop-f2",
+      "stem": "miley_armature_protest_inplace_loop_f2",
+      "category": "interactions",
+      "label": "miley_armature_protest_inplace_loop_f2",
+      "path": "animations/aurig/miley/miley_armature_protest_inplace_loop_f2.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 301,
+      "duration": 10.0,
+      "sizeBytes": 320400,
+      "remainingJumpsGt25": 20,
+      "maxStepDeg": 73.97,
+      "startPelvisPos": [
+        -0.002,
+        1.001,
+        0.004
+      ],
+      "minPelvisY": 0.891,
+      "minToeY": 0.009,
+      "minHandY": 0.82,
+      "maxHeadY": 1.662
+    },
+    {
+      "id": "miley-armature-r15-staunch-bleeding-m",
+      "stem": "miley_armature_r15_staunch_bleeding_m",
+      "category": "interactions",
+      "label": "miley_armature_r15_staunch_bleeding_m",
+      "path": "animations/aurig/miley/miley_armature_r15_staunch_bleeding_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 369,
+      "duration": 12.267,
+      "sizeBytes": 384608,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 1.18,
+      "startPelvisPos": [
+        0.023,
+        0.529,
+        0.008
+      ],
+      "minPelvisY": 0.524,
+      "minToeY": 0.066,
+      "minHandY": 0.641,
+      "maxHeadY": 1.089
+    },
+    {
+      "id": "miley-armature-sit-look-up-laugh",
+      "stem": "miley_armature_sit_look_up_laugh",
+      "category": "poses_idles",
+      "label": "Miley Sit Look Up Laugh",
+      "path": "animations/aurig/miley/miley_armature_sit_look_up_laugh.aurig.glb",
+      "tags": [
+        "sitting",
+        "seated-front",
+        "happy",
+        "female"
+      ],
+      "frames": 151,
+      "duration": 5.0,
+      "sizeBytes": 178768,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 20.61,
+      "startPelvisPos": [
+        0.005,
+        0.51,
+        -0.301
+      ],
+      "minPelvisY": 0.502,
+      "minToeY": 0.079,
+      "minHandY": 0.682,
+      "maxHeadY": 1.174
+    },
+    {
+      "id": "miley-armature-sit-talk",
+      "stem": "miley_armature_sit_talk",
+      "category": "poses_idles",
+      "label": "Miley Sit & Talk",
+      "path": "animations/aurig/miley/miley_armature_sit_talk.aurig.glb",
+      "tags": [
+        "sitting",
+        "seated-front",
+        "social",
+        "female"
+      ],
+      "frames": 591,
+      "duration": 19.667,
+      "sizeBytes": 594168,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 17.61,
+      "startPelvisPos": [
+        -0.015,
+        0.622,
+        -0.565
+      ],
+      "minPelvisY": 0.602,
+      "minToeY": 0.088,
+      "minHandY": 0.718,
+      "maxHeadY": 1.27
+    },
+    {
+      "id": "miley-armature-sneeze",
+      "stem": "miley_armature_sneeze",
+      "category": "interactions",
+      "label": "miley_armature_sneeze",
+      "path": "animations/aurig/miley/miley_armature_sneeze.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 192,
+      "duration": 6.367,
+      "sizeBytes": 217484,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 24.28,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.956,
+      "minToeY": -0.006,
+      "minHandY": 0.871,
+      "maxHeadY": 1.664
+    },
+    {
+      "id": "miley-armature-stand-talk",
+      "stem": "miley_armature_stand_talk",
+      "category": "poses_idles",
+      "label": "Stand & Talk",
+      "path": "animations/aurig/miley/miley_armature_stand_talk.aurig.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "social",
+        "talk"
+      ],
+      "frames": 846,
+      "duration": 28.167,
+      "sizeBytes": 834956,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 21.04,
+      "startPelvisPos": [
+        0.014,
+        1.008,
+        0.005
+      ],
+      "minPelvisY": 0.987,
+      "minToeY": -0.015,
+      "minHandY": 0.888,
+      "maxHeadY": 1.675
+    },
+    {
+      "id": "miley-armature-stand-to-sit",
+      "stem": "miley_armature_stand_to_sit",
+      "category": "poses_idles",
+      "label": "miley_armature_stand_to_sit",
+      "path": "animations/aurig/miley/miley_armature_stand_to_sit.aurig.glb",
+      "tags": [
+        "poses-idles",
+        "sitting"
+      ],
+      "frames": 153,
+      "duration": 5.067,
+      "sizeBytes": 180664,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 10.78,
+      "startPelvisPos": [
+        0.014,
+        1.008,
+        0.005
+      ],
+      "minPelvisY": 0.608,
+      "minToeY": 0.003,
+      "minHandY": 0.506,
+      "maxHeadY": 1.671
+    },
+    {
+      "id": "miley-armature-talk-f",
+      "stem": "miley_armature_talk_f",
+      "category": "emotes_gestures",
+      "label": "miley_armature_talk_f",
+      "path": "animations/aurig/miley/miley_armature_talk_f.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 463,
+      "duration": 15.4,
+      "sizeBytes": 473320,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 1.1,
+      "startPelvisPos": [
+        0.0,
+        1.011,
+        0.019
+      ],
+      "minPelvisY": 1.011,
+      "minToeY": 0.001,
+      "minHandY": 0.888,
+      "maxHeadY": 1.673
+    },
+    {
+      "id": "miley-armature-taunt-chest-pound",
+      "stem": "miley_armature_taunt_chest_pound",
+      "category": "emotes_gestures",
+      "label": "miley_armature_taunt_chest_pound",
+      "path": "animations/aurig/miley/miley_armature_taunt_chest_pound.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 186,
+      "duration": 6.167,
+      "sizeBytes": 211832,
+      "remainingJumpsGt25": 16,
+      "maxStepDeg": 38.45,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.754,
+      "minToeY": -0.005,
+      "minHandY": 0.744,
+      "maxHeadY": 1.663
+    },
+    {
+      "id": "miley-armature-thanks-lady-bow",
+      "stem": "miley_armature_thanks_lady_bow",
+      "category": "emotes_gestures",
+      "label": "miley_armature_thanks_lady_bow",
+      "path": "animations/aurig/miley/miley_armature_thanks_lady_bow.aurig.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ],
+      "frames": 186,
+      "duration": 6.167,
+      "sizeBytes": 211828,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 14.5,
+      "startPelvisPos": [
+        -0.038,
+        0.999,
+        -0.014
+      ],
+      "minPelvisY": 0.703,
+      "minToeY": -0.01,
+      "minHandY": 0.683,
+      "maxHeadY": 1.666
+    },
+    {
+      "id": "miley-armature-tight-hug-m",
+      "stem": "miley_armature_tight_hug_m",
+      "category": "interactions",
+      "label": "miley_armature_tight_hug_m",
+      "path": "animations/aurig/miley/miley_armature_tight_hug_m.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 257,
+      "duration": 8.533,
+      "sizeBytes": 278860,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 20.32,
+      "startPelvisPos": [
+        -0.004,
+        1.013,
+        0.013
+      ],
+      "minPelvisY": 0.926,
+      "minToeY": 0.001,
+      "minHandY": 0.829,
+      "maxHeadY": 1.69
+    },
+    {
+      "id": "miley-armature-updown-walktorunstairs-f",
+      "stem": "miley_armature_updown_walktorunstairs_f",
+      "category": "locomotion",
+      "label": "miley_armature_updown_walktorunstairs_f",
+      "path": "animations/aurig/miley/miley_armature_updown_walktorunstairs_f.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 452,
+      "duration": 15.033,
+      "sizeBytes": 462968,
+      "remainingJumpsGt25": 4,
+      "maxStepDeg": 39.08,
+      "startPelvisPos": [
+        -0.002,
+        0.981,
+        0.338
+      ],
+      "minPelvisY": 0.963,
+      "minToeY": -0.004,
+      "minHandY": 0.863,
+      "maxHeadY": 4.531
+    },
+    {
+      "id": "miley-armature-walk-f",
+      "stem": "miley_armature_walk_f",
+      "category": "locomotion",
+      "label": "miley_armature_walk_f",
+      "path": "animations/aurig/miley/miley_armature_walk_f.aurig.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ],
+      "frames": 540,
+      "duration": 17.967,
+      "sizeBytes": 546024,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 18.74,
+      "startPelvisPos": [
+        -0.002,
+        0.989,
+        0.002
+      ],
+      "minPelvisY": 0.974,
+      "minToeY": -0.006,
+      "minHandY": 0.845,
+      "maxHeadY": 1.668
+    },
+    {
+      "id": "miley-armature-walk-relaxed-end",
+      "stem": "miley_armature_walk_relaxed_end",
+      "category": "poses_idles",
+      "label": "miley_armature_walk_relaxed_end",
+      "path": "animations/aurig/miley/miley_armature_walk_relaxed_end.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 82,
+      "duration": 2.7,
+      "sizeBytes": 113548,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 12.86,
+      "startPelvisPos": [
+        0.032,
+        0.986,
+        0.01
+      ],
+      "minPelvisY": 0.986,
+      "minToeY": -0.015,
+      "minHandY": 0.861,
+      "maxHeadY": 1.672
+    },
+    {
+      "id": "miley-armature-walk-relaxed-loop",
+      "stem": "miley_armature_walk_relaxed_loop",
+      "category": "poses_idles",
+      "label": "miley_armature_walk_relaxed_loop",
+      "path": "animations/aurig/miley/miley_armature_walk_relaxed_loop.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 147,
+      "duration": 4.867,
+      "sizeBytes": 175004,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 9.57,
+      "startPelvisPos": [
+        0.032,
+        0.986,
+        0.01
+      ],
+      "minPelvisY": 0.978,
+      "minToeY": -0.001,
+      "minHandY": 0.857,
+      "maxHeadY": 1.667
+    },
+    {
+      "id": "miley-armature-walk-relaxed-start",
+      "stem": "miley_armature_walk_relaxed_start",
+      "category": "poses_idles",
+      "label": "miley_armature_walk_relaxed_start",
+      "path": "animations/aurig/miley/miley_armature_walk_relaxed_start.aurig.glb",
+      "tags": [
+        "poses-idles"
+      ],
+      "frames": 107,
+      "duration": 3.533,
+      "sizeBytes": 137228,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 8.8,
+      "startPelvisPos": [
+        0.014,
+        1.008,
+        0.005
+      ],
+      "minPelvisY": 0.979,
+      "minToeY": 0.003,
+      "minHandY": 0.858,
+      "maxHeadY": 1.671
+    },
+    {
+      "id": "miley-armature-wand-attack",
+      "stem": "miley_armature_wand_attack",
+      "category": "interactions",
+      "label": "miley_armature_wand_attack",
+      "path": "animations/aurig/miley/miley_armature_wand_attack.aurig.glb",
+      "tags": [
+        "interaction"
+      ],
+      "frames": 176,
+      "duration": 5.833,
+      "sizeBytes": 202384,
+      "remainingJumpsGt25": 39,
+      "maxStepDeg": 51.0,
+      "startPelvisPos": [
+        -0.041,
+        1.004,
+        0.094
+      ],
+      "minPelvisY": 0.699,
+      "minToeY": -0.01,
+      "minHandY": 0.613,
+      "maxHeadY": 1.669
+    },
+    {
+      "id": "administering-cpr",
+      "stem": "anim_administering_cpr",
+      "category": "interactions",
+      "label": "Administering CPR",
+      "path": "animations/aurig/miley/anim_administering_cpr.aurig.glb",
+      "tags": [
+        "interaction",
+        "cpr",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 260,
+      "duration": 8.633,
+      "sizeBytes": 281684,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 9.4,
+      "startPelvisPos": [
+        0.339,
+        0.438,
+        -0.258
+      ],
+      "minPelvisY": 0.379,
+      "minToeY": 0.041,
+      "minHandY": 0.164,
+      "maxHeadY": 0.93
+    },
+    {
+      "id": "receiving-cpr",
+      "stem": "anim_receiving_cpr",
+      "category": "interactions",
+      "label": "Receiving CPR",
+      "path": "animations/aurig/miley/anim_receiving_cpr.aurig.glb",
+      "tags": [
+        "interaction",
+        "cpr",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 260,
+      "duration": 8.633,
+      "sizeBytes": 281680,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 2.89,
+      "startPelvisPos": [
+        0.753,
+        0.088,
+        0.352
+      ],
+      "minPelvisY": 0.085,
+      "minToeY": 0.18,
+      "minHandY": 0.091,
+      "maxHeadY": 0.142
+    },
+    {
+      "id": "hostage-situation-idle-villain",
+      "stem": "anim_hostage_situation_idle_villain",
+      "category": "combat",
+      "label": "Hostage Situation Idle - Villain",
+      "path": "animations/aurig/miley/anim_hostage_situation_idle_villain.aurig.glb",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 151,
+      "duration": 5.0,
+      "sizeBytes": 178764,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 0.24,
+      "startPelvisPos": [
+        -0.006,
+        0.98,
+        0.016
+      ],
+      "minPelvisY": 0.98,
+      "minToeY": 0.007,
+      "minHandY": 1.529,
+      "maxHeadY": 1.642
+    },
+    {
+      "id": "hostage-situation-idle-hostage",
+      "stem": "anim_hostage_situation_idle_hostage",
+      "category": "combat",
+      "label": "Hostage Situation Idle - Hostage",
+      "path": "animations/aurig/miley/anim_hostage_situation_idle_hostage.aurig.glb",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 151,
+      "duration": 5.0,
+      "sizeBytes": 178764,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 0.19,
+      "startPelvisPos": [
+        0.002,
+        0.956,
+        0.007
+      ],
+      "minPelvisY": 0.956,
+      "minToeY": 0.011,
+      "minHandY": 1.497,
+      "maxHeadY": 1.587
+    },
+    {
+      "id": "pull-pilot-from-seat",
+      "stem": "anim_pull_pilot_from_seat",
+      "category": "combat",
+      "label": "Pull Pilot From Seat",
+      "path": "animations/aurig/miley/anim_pull_pilot_from_seat.aurig.glb",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 284,
+      "duration": 9.433,
+      "sizeBytes": 304344,
+      "remainingJumpsGt25": 1,
+      "maxStepDeg": 27.37,
+      "startPelvisPos": [
+        -0.004,
+        0.865,
+        0.004
+      ],
+      "minPelvisY": 0.577,
+      "minToeY": 0.015,
+      "minHandY": 0.539,
+      "maxHeadY": 1.543
+    },
+    {
+      "id": "pulled-from-seat",
+      "stem": "anim_pulled_from_seat",
+      "category": "combat",
+      "label": "Pulled From Seat",
+      "path": "animations/aurig/miley/anim_pulled_from_seat.aurig.glb",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 141,
+      "duration": 4.667,
+      "sizeBytes": 169324,
+      "remainingJumpsGt25": 9,
+      "maxStepDeg": 99.26,
+      "startPelvisPos": [
+        -0.002,
+        0.598,
+        -0.07
+      ],
+      "minPelvisY": -0.009,
+      "minToeY": 0.026,
+      "minHandY": -0.28,
+      "maxHeadY": 1.393
+    },
+    {
+      "id": "carrying-duo",
+      "stem": "anim_carrying",
+      "category": "interactions",
+      "label": "Carrying",
+      "path": "animations/aurig/miley/anim_carrying.aurig.glb",
+      "tags": [
+        "interaction",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 301,
+      "duration": 10.0,
+      "sizeBytes": 320372,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 0.84,
+      "startPelvisPos": [
+        -0.001,
+        0.953,
+        0.013
+      ],
+      "minPelvisY": 0.948,
+      "minToeY": 0.002,
+      "minHandY": 1.164,
+      "maxHeadY": 1.609
+    },
+    {
+      "id": "being-carried",
+      "stem": "anim_being_carried",
+      "category": "interactions",
+      "label": "Being Carried",
+      "path": "animations/aurig/miley/anim_being_carried.aurig.glb",
+      "tags": [
+        "interaction",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 158,
+      "duration": 5.233,
+      "sizeBytes": 185372,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 19.7,
+      "startPelvisPos": [
+        0.014,
+        0.216,
+        -0.195
+      ],
+      "minPelvisY": 0.158,
+      "minToeY": 0.01,
+      "minHandY": -0.056,
+      "maxHeadY": 1.537
+    },
+    {
+      "id": "hokey-pokey",
+      "stem": "anim_hokey_pokey",
+      "category": "dances",
+      "label": "Hokey Pokey",
+      "path": "animations/aurig/miley/anim_hokey_pokey.aurig.glb",
+      "tags": [
+        "dance",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 351,
+      "duration": 11.667,
+      "sizeBytes": 367592,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 24.87,
+      "startPelvisPos": [
+        -0.007,
+        0.945,
+        0.016
+      ],
+      "minPelvisY": 0.851,
+      "minToeY": -0.003,
+      "minHandY": 0.668,
+      "maxHeadY": 1.641
+    },
+    {
+      "id": "talking-duo-a",
+      "stem": "anim_talking",
+      "category": "emotes_gestures",
+      "label": "Talking (A)",
+      "path": "animations/aurig/miley/anim_talking.aurig.glb",
+      "tags": [
+        "discussion",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 309,
+      "duration": 10.267,
+      "sizeBytes": 327940,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 11.85,
+      "startPelvisPos": [
+        -0.043,
+        0.981,
+        0.002
+      ],
+      "minPelvisY": 0.975,
+      "minToeY": -0.001,
+      "minHandY": 0.853,
+      "maxHeadY": 1.645
+    },
+    {
+      "id": "talking-duo-b",
+      "stem": "anim_talking_1",
+      "category": "emotes_gestures",
+      "label": "Talking (B)",
+      "path": "animations/aurig/miley/anim_talking_1.aurig.glb",
+      "tags": [
+        "discussion",
+        "duo",
+        "mixamo"
+      ],
+      "frames": 145,
+      "duration": 4.8,
+      "sizeBytes": 173084,
+      "remainingJumpsGt25": 0,
+      "maxStepDeg": 14.6,
+      "startPelvisPos": [
+        -0.001,
+        0.992,
+        0.018
+      ],
+      "minPelvisY": 0.94,
+      "minToeY": 0.003,
+      "minHandY": 1.156,
+      "maxHeadY": 1.659
     }
   ],
   "duos": []

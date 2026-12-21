@@ -988,6 +988,1200 @@
       "tags": [
         "combat"
       ]
+    },
+    {
+      "id": "miley-armature-01-rightward-movement-after-dodge",
+      "stem": "miley_armature_01_rightward_movement_after_dodge",
+      "label": "miley_armature_01_rightward_movement_after_dodge",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_01_rightward_movement_after_dodge.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-02-leftward-movement-after-dodge",
+      "stem": "miley_armature_02_leftward_movement_after_dodge",
+      "label": "miley_armature_02_leftward_movement_after_dodge",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_02_leftward_movement_after_dodge.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-03-side-movement-and-head-strikes",
+      "stem": "miley_armature_03_side_movement_and_head_strikes",
+      "label": "miley_armature_03_side_movement_and_head_strikes",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_03_side_movement_and_head_strikes.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-04-large-step-right-dodge",
+      "stem": "miley_armature_04_large_step_right_dodge",
+      "label": "miley_armature_04_large_step_right_dodge",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_04_large_step_right_dodge.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-05-large-step-left-dodge",
+      "stem": "miley_armature_05_large_step_left_dodge",
+      "label": "miley_armature_05_large_step_left_dodge",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_05_large_step_left_dodge.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-06-head-strike-after-dodge",
+      "stem": "miley_armature_06_head_strike_after_dodge",
+      "label": "miley_armature_06_head_strike_after_dodge",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_06_head_strike_after_dodge.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-07-head-sway-and-leftward-dodge",
+      "stem": "miley_armature_07_head_sway_and_leftward_dodge",
+      "label": "miley_armature_07_head_sway_and_leftward_dodge",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_07_head_sway_and_leftward_dodge.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-08-angry-walk",
+      "stem": "miley_armature_08_angry_walk",
+      "label": "miley_armature_08_angry_walk",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_08_angry_walk.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-08-head-sway-and-rightward-dodge",
+      "stem": "miley_armature_08_head_sway_and_rightward_dodge",
+      "label": "miley_armature_08_head_sway_and_rightward_dodge",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_08_head_sway_and_rightward_dodge.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-09-dodge-with-belly-strikes",
+      "stem": "miley_armature_09_dodge_with_belly_strikes",
+      "label": "miley_armature_09_dodge_with_belly_strikes",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_09_dodge_with_belly_strikes.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-10-dance-like-sidestep",
+      "stem": "miley_armature_10_dance_like_sidestep",
+      "label": "miley_armature_10_dance_like_sidestep",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_10_dance_like_sidestep.glb",
+      "tags": [
+        "combat",
+        "boxing"
+      ]
+    },
+    {
+      "id": "miley-armature-11-head-combo-with-belly-strike",
+      "stem": "miley_armature_11_head_combo_with_belly_strike",
+      "label": "miley_armature_11_head_combo_with_belly_strike",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_11_head_combo_with_belly_strike.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-16-taunt-beside-opponent",
+      "stem": "miley_armature_16_taunt_beside_opponent",
+      "label": "miley_armature_16_taunt_beside_opponent",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_16_taunt_beside_opponent.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "miley-armature-26-drunk-walk",
+      "stem": "miley_armature_26_drunk_walk",
+      "label": "miley_armature_26_drunk_walk",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_26_drunk_walk.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-32-groove-walk",
+      "stem": "miley_armature_32_groove_walk",
+      "label": "miley_armature_32_groove_walk",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_32_groove_walk.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-41-provocative-walk",
+      "stem": "miley_armature_41_provocative_walk",
+      "label": "miley_armature_41_provocative_walk",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_41_provocative_walk.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-admire-bow-down",
+      "stem": "miley_armature_admire_bow_down",
+      "label": "miley_armature_admire_bow_down",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_admire_bow_down.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "miley-armature-admire-draw-heart",
+      "stem": "miley_armature_admire_draw_heart",
+      "label": "miley_armature_admire_draw_heart",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_admire_draw_heart.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-against-wall-turn-l-to-sneakwalk",
+      "stem": "miley_armature_against_wall_turn_l_to_sneakwalk",
+      "label": "miley_armature_against_wall_turn_l_to_sneakwalk",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_against_wall_turn_l_to_sneakwalk.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-behind-wall",
+      "stem": "miley_armature_agent_behind_wall",
+      "label": "miley_armature_agent_behind_wall",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_behind_wall.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-cartwheel-landing",
+      "stem": "miley_armature_agent_cartwheel_landing",
+      "label": "miley_armature_agent_cartwheel_landing",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_cartwheel_landing.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-draw-a-gun",
+      "stem": "miley_armature_agent_draw_a_gun",
+      "label": "miley_armature_agent_draw_a_gun",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_draw_a_gun.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-elbow-strike-sweep-kick",
+      "stem": "miley_armature_agent_elbow_strike_sweep_kick",
+      "label": "miley_armature_agent_elbow_strike_sweep_kick",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_elbow_strike_sweep_kick.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-flip-over",
+      "stem": "miley_armature_agent_flip_over",
+      "label": "miley_armature_agent_flip_over",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_flip_over.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-jump-down",
+      "stem": "miley_armature_agent_jump_down",
+      "label": "miley_armature_agent_jump_down",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_jump_down.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-jump-landing",
+      "stem": "miley_armature_agent_jump_landing",
+      "label": "miley_armature_agent_jump_landing",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_jump_landing.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-leap-landing",
+      "stem": "miley_armature_agent_leap_landing",
+      "label": "miley_armature_agent_leap_landing",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_leap_landing.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-leap-over",
+      "stem": "miley_armature_agent_leap_over",
+      "label": "miley_armature_agent_leap_over",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_leap_over.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-roll-forward",
+      "stem": "miley_armature_agent_roll_forward",
+      "label": "miley_armature_agent_roll_forward",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_roll_forward.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-agent-snap-kick",
+      "stem": "miley_armature_agent_snap_kick",
+      "label": "miley_armature_agent_snap_kick",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_agent_snap_kick.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-ambitious-speech",
+      "stem": "miley_armature_ambitious_speech",
+      "label": "miley_armature_ambitious_speech",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_ambitious_speech.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-argument-bossy-f",
+      "stem": "miley_armature_argument_bossy_f",
+      "label": "miley_armature_argument_bossy_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_argument_bossy_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-axe-stand-m",
+      "stem": "miley_armature_axe_stand_m",
+      "label": "miley_armature_axe_stand_m",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_axe_stand_m.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-axe-upright-m",
+      "stem": "miley_armature_axe_upright_m",
+      "label": "miley_armature_axe_upright_m",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_axe_upright_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-b083-runtoblastb",
+      "stem": "miley_armature_b083_runtoblastb",
+      "label": "miley_armature_b083_runtoblastb",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_b083_runtoblastb.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-b09-hold-gun-turn90-r",
+      "stem": "miley_armature_b09_hold_gun_turn90_r",
+      "label": "miley_armature_b09_hold_gun_turn90_r",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_b09_hold_gun_turn90_r.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-b2-attack-front-kick",
+      "stem": "miley_armature_b2_attack_front_kick",
+      "label": "miley_armature_b2_attack_front_kick",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_b2_attack_front_kick.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-b3-attack-reverse-turning-kick",
+      "stem": "miley_armature_b3_attack_reverse_turning_kick",
+      "label": "miley_armature_b3_attack_reverse_turning_kick",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_b3_attack_reverse_turning_kick.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-basic-sing-aggressively",
+      "stem": "miley_armature_basic_sing_aggressively",
+      "label": "miley_armature_basic_sing_aggressively",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_basic_sing_aggressively.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-blade-blast-m",
+      "stem": "miley_armature_blade_blast_m",
+      "label": "miley_armature_blade_blast_m",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_blade_blast_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-blade-wraparound-m",
+      "stem": "miley_armature_blade_wraparound_m",
+      "label": "miley_armature_blade_wraparound_m",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_blade_wraparound_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-c08-low-hold-gun-turn180-l",
+      "stem": "miley_armature_c08_low_hold_gun_turn180_l",
+      "label": "miley_armature_c08_low_hold_gun_turn180_l",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_c08_low_hold_gun_turn180_l.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-catwalk-end",
+      "stem": "miley_armature_catwalk_end",
+      "label": "miley_armature_catwalk_end",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_catwalk_end.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-catwalk-loop",
+      "stem": "miley_armature_catwalk_loop",
+      "label": "miley_armature_catwalk_loop",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_catwalk_loop.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-catwalk-start",
+      "stem": "miley_armature_catwalk_start",
+      "label": "miley_armature_catwalk_start",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_catwalk_start.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-cc02-sideshoot",
+      "stem": "miley_armature_cc02_sideshoot",
+      "label": "miley_armature_cc02_sideshoot",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_cc02_sideshoot.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-change-pose",
+      "stem": "miley_armature_change_pose",
+      "label": "Miley Change Pose Dance",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_change_pose.glb",
+      "tags": [
+        "dance",
+        "poses",
+        "female"
+      ]
+    },
+    {
+      "id": "miley-armature-chaos-duck-cover-f1",
+      "stem": "miley_armature_chaos_duck_cover_f1",
+      "label": "miley_armature_chaos_duck_cover_f1",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_chaos_duck_cover_f1.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-chat-calm-f",
+      "stem": "miley_armature_chat_calm_f",
+      "label": "miley_armature_chat_calm_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_chat_calm_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-chat-relax-f",
+      "stem": "miley_armature_chat_relax_f",
+      "label": "miley_armature_chat_relax_f",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_chat_relax_f.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-cheer-feminine-jump",
+      "stem": "miley_armature_cheer_feminine_jump",
+      "label": "miley_armature_cheer_feminine_jump",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_cheer_feminine_jump.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-crouch-walk-r-againstwall",
+      "stem": "miley_armature_crouch_walk_r_againstwall",
+      "label": "miley_armature_crouch_walk_r_againstwall",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_crouch_walk_r_againstwall.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-d3-dodge-duck",
+      "stem": "miley_armature_d3_dodge_duck",
+      "label": "miley_armature_d3_dodge_duck",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_d3_dodge_duck.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-doubleblade-bladesurge-m",
+      "stem": "miley_armature_doubleblade_bladesurge_m",
+      "label": "miley_armature_doubleblade_bladesurge_m",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_doubleblade_bladesurge_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-doubleblade-broadswordplay-m",
+      "stem": "miley_armature_doubleblade_broadswordplay_m",
+      "label": "miley_armature_doubleblade_broadswordplay_m",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_doubleblade_broadswordplay_m.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-doubleblade-duel-f",
+      "stem": "miley_armature_doubleblade_duel_f",
+      "label": "miley_armature_doubleblade_duel_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_doubleblade_duel_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-doubleblade-rising-f",
+      "stem": "miley_armature_doubleblade_rising_f",
+      "label": "miley_armature_doubleblade_rising_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_doubleblade_rising_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-doubledagger-rapid-f",
+      "stem": "miley_armature_doubledagger_rapid_f",
+      "label": "miley_armature_doubledagger_rapid_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_doubledagger_rapid_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-dougie",
+      "stem": "miley_armature_dougie",
+      "label": "miley_armature_dougie",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_dougie.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-e07-low-hide-wall-reload",
+      "stem": "miley_armature_e07_low_hide_wall_reload",
+      "label": "miley_armature_e07_low_hide_wall_reload",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_e07_low_hide_wall_reload.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-elegant-walk-1s",
+      "stem": "miley_armature_elegant_walk_1s",
+      "label": "miley_armature_elegant_walk_1s",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_elegant_walk_1s.glb",
+      "tags": [
+        "locomotion",
+        "walk-start"
+      ]
+    },
+    {
+      "id": "miley-armature-elegant-walk-2l",
+      "stem": "miley_armature_elegant_walk_2l",
+      "label": "miley_armature_elegant_walk_2l",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_elegant_walk_2l.glb",
+      "tags": [
+        "locomotion",
+        "walk",
+        "walk-loop"
+      ]
+    },
+    {
+      "id": "miley-armature-elegant-walk-3e",
+      "stem": "miley_armature_elegant_walk_3e",
+      "label": "miley_armature_elegant_walk_3e",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_elegant_walk_3e.glb",
+      "tags": [
+        "locomotion",
+        "walk-end"
+      ]
+    },
+    {
+      "id": "miley-armature-emote-f",
+      "stem": "miley_armature_emote_f",
+      "label": "miley_armature_emote_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_emote_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-fall-down-f",
+      "stem": "miley_armature_fall_down_f",
+      "label": "miley_armature_fall_down_f",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_fall_down_f.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-firstreact-jogtorun-f",
+      "stem": "miley_armature_firstreact_jogtorun_f",
+      "label": "miley_armature_firstreact_jogtorun_f",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_firstreact_jogtorun_f.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-g1-getup-kip-up",
+      "stem": "miley_armature_g1_getup_kip_up",
+      "label": "miley_armature_g1_getup_kip_up",
+      "category": "sports_fitness",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_g1_getup_kip_up.glb",
+      "tags": [
+        "fitness",
+        "sports"
+      ]
+    },
+    {
+      "id": "miley-armature-g2-getup-handstand-kip-up",
+      "stem": "miley_armature_g2_getup_handstand_kip_up",
+      "label": "miley_armature_g2_getup_handstand_kip_up",
+      "category": "sports_fitness",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_g2_getup_handstand_kip_up.glb",
+      "tags": [
+        "fitness",
+        "sports"
+      ]
+    },
+    {
+      "id": "miley-armature-h3-hit-jumping-snap-kick",
+      "stem": "miley_armature_h3_hit_jumping_snap_kick",
+      "label": "miley_armature_h3_hit_jumping_snap_kick",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_h3_hit_jumping_snap_kick.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-h5-hit-dodge-hug-belly",
+      "stem": "miley_armature_h5_hit_dodge_hug_belly",
+      "label": "miley_armature_h5_hit_dodge_hug_belly",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_h5_hit_dodge_hug_belly.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-idle01-f",
+      "stem": "miley_armature_idle01_f",
+      "label": "Idle 01 Female",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_idle01_f.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "relax",
+        "female"
+      ]
+    },
+    {
+      "id": "miley-armature-idle02-f",
+      "stem": "miley_armature_idle02_f",
+      "label": "Idle 02 Female",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_idle02_f.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "relax",
+        "female"
+      ]
+    },
+    {
+      "id": "miley-armature-idle03-f",
+      "stem": "miley_armature_idle03_f",
+      "label": "Idle 03 Female",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_idle03_f.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "relax",
+        "female"
+      ]
+    },
+    {
+      "id": "miley-armature-invite-fight",
+      "stem": "miley_armature_invite_fight",
+      "label": "miley_armature_invite_fight",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_invite_fight.glb",
+      "tags": [
+        "combat"
+      ]
+    },
+    {
+      "id": "miley-armature-lose-shout",
+      "stem": "miley_armature_lose_shout",
+      "label": "miley_armature_lose_shout",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_lose_shout.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-movingchat-strolling-f",
+      "stem": "miley_armature_movingchat_strolling_f",
+      "label": "miley_armature_movingchat_strolling_f",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_movingchat_strolling_f.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-movingdiscuss-calm-f",
+      "stem": "miley_armature_movingdiscuss_calm_f",
+      "label": "miley_armature_movingdiscuss_calm_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_movingdiscuss_calm_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-panic-carrygirl-f",
+      "stem": "miley_armature_panic_carrygirl_f",
+      "label": "miley_armature_panic_carrygirl_f",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_panic_carrygirl_f.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-panic-walktorun-f03",
+      "stem": "miley_armature_panic_walktorun_f03",
+      "label": "miley_armature_panic_walktorun_f03",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_panic_walktorun_f03.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-pick-throw-f1",
+      "stem": "miley_armature_pick_throw_f1",
+      "label": "Pick & Throw",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_pick_throw_f1.glb",
+      "tags": [
+        "standing",
+        "interaction",
+        "hands-low",
+        "grab",
+        "chore"
+      ]
+    },
+    {
+      "id": "miley-armature-posing-f",
+      "stem": "miley_armature_posing_f",
+      "label": "miley_armature_posing_f",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_posing_f.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-propose-f",
+      "stem": "miley_armature_propose_f",
+      "label": "miley_armature_propose_f",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_propose_f.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-propose-m",
+      "stem": "miley_armature_propose_m",
+      "label": "miley_armature_propose_m",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_propose_m.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-protest-inplace-loop-f2",
+      "stem": "miley_armature_protest_inplace_loop_f2",
+      "label": "miley_armature_protest_inplace_loop_f2",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_protest_inplace_loop_f2.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-r15-staunch-bleeding-m",
+      "stem": "miley_armature_r15_staunch_bleeding_m",
+      "label": "miley_armature_r15_staunch_bleeding_m",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_r15_staunch_bleeding_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-sit-look-up-laugh",
+      "stem": "miley_armature_sit_look_up_laugh",
+      "label": "Miley Sit Look Up Laugh",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sit_look_up_laugh.glb",
+      "tags": [
+        "sitting",
+        "seated-front",
+        "happy",
+        "female"
+      ]
+    },
+    {
+      "id": "miley-armature-sit-talk",
+      "stem": "miley_armature_sit_talk",
+      "label": "Miley Sit & Talk",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sit_talk.glb",
+      "tags": [
+        "sitting",
+        "seated-front",
+        "social",
+        "female"
+      ]
+    },
+    {
+      "id": "miley-armature-sneeze",
+      "stem": "miley_armature_sneeze",
+      "label": "miley_armature_sneeze",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_sneeze.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-stand-talk",
+      "stem": "miley_armature_stand_talk",
+      "label": "Stand & Talk",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_stand_talk.glb",
+      "tags": [
+        "idle",
+        "standing",
+        "social",
+        "talk"
+      ]
+    },
+    {
+      "id": "miley-armature-stand-to-sit",
+      "stem": "miley_armature_stand_to_sit",
+      "label": "miley_armature_stand_to_sit",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_stand_to_sit.glb",
+      "tags": [
+        "poses-idles",
+        "sitting"
+      ]
+    },
+    {
+      "id": "miley-armature-talk-f",
+      "stem": "miley_armature_talk_f",
+      "label": "miley_armature_talk_f",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_talk_f.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "miley-armature-taunt-chest-pound",
+      "stem": "miley_armature_taunt_chest_pound",
+      "label": "miley_armature_taunt_chest_pound",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_taunt_chest_pound.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "miley-armature-thanks-lady-bow",
+      "stem": "miley_armature_thanks_lady_bow",
+      "label": "miley_armature_thanks_lady_bow",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_thanks_lady_bow.glb",
+      "tags": [
+        "emotes",
+        "gesture"
+      ]
+    },
+    {
+      "id": "miley-armature-tight-hug-m",
+      "stem": "miley_armature_tight_hug_m",
+      "label": "miley_armature_tight_hug_m",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_tight_hug_m.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "miley-armature-updown-walktorunstairs-f",
+      "stem": "miley_armature_updown_walktorunstairs_f",
+      "label": "miley_armature_updown_walktorunstairs_f",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_updown_walktorunstairs_f.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-walk-f",
+      "stem": "miley_armature_walk_f",
+      "label": "miley_armature_walk_f",
+      "category": "locomotion",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_walk_f.glb",
+      "tags": [
+        "locomotion",
+        "walk"
+      ]
+    },
+    {
+      "id": "miley-armature-walk-relaxed-end",
+      "stem": "miley_armature_walk_relaxed_end",
+      "label": "miley_armature_walk_relaxed_end",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_walk_relaxed_end.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-walk-relaxed-loop",
+      "stem": "miley_armature_walk_relaxed_loop",
+      "label": "miley_armature_walk_relaxed_loop",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_walk_relaxed_loop.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-walk-relaxed-start",
+      "stem": "miley_armature_walk_relaxed_start",
+      "label": "miley_armature_walk_relaxed_start",
+      "category": "poses_idles",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_walk_relaxed_start.glb",
+      "tags": [
+        "poses-idles"
+      ]
+    },
+    {
+      "id": "miley-armature-wand-attack",
+      "stem": "miley_armature_wand_attack",
+      "label": "miley_armature_wand_attack",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/anims/miley_armature_wand_attack.glb",
+      "tags": [
+        "interaction"
+      ]
+    },
+    {
+      "id": "administering-cpr",
+      "stem": "anim_administering_cpr",
+      "label": "Administering CPR",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/animations/Administering Cpr.fbx",
+      "tags": [
+        "interaction",
+        "cpr",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "receiving-cpr",
+      "stem": "anim_receiving_cpr",
+      "label": "Receiving CPR",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/animations/Receiving Cpr.fbx",
+      "tags": [
+        "interaction",
+        "cpr",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "hostage-situation-idle-villain",
+      "stem": "anim_hostage_situation_idle_villain",
+      "label": "Hostage Situation Idle - Villain",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/animations/Hostage Situation Idle - Villain.fbx",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "hostage-situation-idle-hostage",
+      "stem": "anim_hostage_situation_idle_hostage",
+      "label": "Hostage Situation Idle - Hostage",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/animations/Hostage Situation Idle - Hostage.fbx",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "pull-pilot-from-seat",
+      "stem": "anim_pull_pilot_from_seat",
+      "label": "Pull Pilot From Seat",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/animations/Pull Pilot From Seat.fbx",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "pulled-from-seat",
+      "stem": "anim_pulled_from_seat",
+      "label": "Pulled From Seat",
+      "category": "combat",
+      "source": "/home/dinatih/3D Resources/animations/Pulled From Seat.fbx",
+      "tags": [
+        "combat",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "carrying-duo",
+      "stem": "anim_carrying",
+      "label": "Carrying",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/animations/Carrying.fbx",
+      "tags": [
+        "interaction",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "being-carried",
+      "stem": "anim_being_carried",
+      "label": "Being Carried",
+      "category": "interactions",
+      "source": "/home/dinatih/3D Resources/animations/Being Carried.fbx",
+      "tags": [
+        "interaction",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "hokey-pokey",
+      "stem": "anim_hokey_pokey",
+      "label": "Hokey Pokey",
+      "category": "dances",
+      "source": "/home/dinatih/3D Resources/animations/Hokey Pokey.fbx",
+      "tags": [
+        "dance",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "talking-duo-a",
+      "stem": "anim_talking",
+      "label": "Talking (A)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/animations/Talking.fbx",
+      "tags": [
+        "discussion",
+        "duo",
+        "mixamo"
+      ]
+    },
+    {
+      "id": "talking-duo-b",
+      "stem": "anim_talking_1",
+      "label": "Talking (B)",
+      "category": "emotes_gestures",
+      "source": "/home/dinatih/3D Resources/animations/Talking (1).fbx",
+      "tags": [
+        "discussion",
+        "duo",
+        "mixamo"
+      ]
     }
   ],
   "duos": [
