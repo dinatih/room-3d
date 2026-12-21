@@ -309,6 +309,23 @@ function solvePartnerOffsetFromActorIks(
   return sum.divideScalar(totalWeight);
 }
 
+const BED_INTIMATE_DUO_RE = /^a2a_bed_(?:intimate_|trans_intimate_to_)/;
+
+function resolveBedIntimateSubrootPair(
+  leadClip: Sims4ClipPlacement,
+  rigAnchors: Record<string, Sims4RigAnchor> | undefined,
+): { leadAnchor: THREE.Vector3; partnerAnchor: THREE.Vector3 } | null {
+  if (!BED_INTIMATE_DUO_RE.test(leadClip.clip)) return null;
+  const sub0 = rigAnchors?.['b__subroot__0'];
+  const sub1 = rigAnchors?.['b__subroot__1'];
+  if (!sub0 || !sub1) return null;
+  const leadIsY = leadClip.clip.endsWith('_y');
+  return {
+    leadAnchor: new THREE.Vector3(...(leadIsY ? sub1 : sub0).pos),
+    partnerAnchor: new THREE.Vector3(...(leadIsY ? sub0 : sub1).pos),
+  };
+}
+
 function matchSubrootPair(
   rigAnchors: Record<string, Sims4RigAnchor> | undefined,
   partnerOffsetInLead: THREE.Vector3,
@@ -469,19 +486,21 @@ export function computeSims4ObjectPlacement(
       const ikOffset = leadClip.partnerIkOffset
         ? new THREE.Vector3(...leadClip.partnerIkOffset)
         : solvePartnerOffsetFromActorIks(leadClip, pClip);
+      const subrootPair = (ikOffset && ikOffset.lengthSq() > 1e-4
+        ? matchSubrootPair(objectMeta?.rigAnchors, ikOffset)
+        : null) ?? resolveBedIntimateSubrootPair(leadClip, objectMeta?.rigAnchors);
+      if (subrootPair) {
+        // Align the object on the matched RIG subroots so both actors sit on their real slots.
+        const leadSlotWorld = subrootPair.leadAnchor.clone().applyQuaternion(objInSim.rot);
+        const partnerSlotWorld = subrootPair.partnerAnchor.clone().applyQuaternion(objInSim.rot);
+        objPosMeters = objPosMeters.clone().sub(leadSlotWorld);
+        const pPos = objPosMeters.clone().add(partnerSlotWorld);
+        return {
+          position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
+          yaw: yawFromQuat(pWorld.rot),
+        };
+      }
       if (ikOffset && ikOffset.lengthSq() > 1e-4) {
-        const subrootPair = matchSubrootPair(objectMeta?.rigAnchors, ikOffset);
-        if (subrootPair) {
-          // Align the object on the matched RIG subroots so both actors sit on their real slots.
-          const leadSlotWorld = subrootPair.leadAnchor.clone().applyQuaternion(objInSim.rot);
-          const partnerSlotWorld = subrootPair.partnerAnchor.clone().applyQuaternion(objInSim.rot);
-          objPosMeters = objPosMeters.clone().sub(leadSlotWorld);
-          const pPos = objPosMeters.clone().add(partnerSlotWorld);
-          return {
-            position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
-            yaw: yawFromQuat(pWorld.rot),
-          };
-        }
         const pPos = leadPosMeters.clone().add(ikOffset.clone().applyQuaternion(objInSim.rot));
         return {
           position: [pPos.x * CM_PER_METER, pPos.y * CM_PER_METER, pPos.z * CM_PER_METER],
