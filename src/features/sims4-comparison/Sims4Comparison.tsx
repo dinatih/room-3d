@@ -794,11 +794,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const cuddlePreviewWarning = cuddle.active && cuddleVariant && cuddleVariant.bedTrack.status !== 'available'
     ? `Placement de prévisualisation sur le matelas · Piste d’animation du lit indisponible (${cuddleVariant.controllers.x.clip})`
     : null;
+  const bedIntimateFallbackWarning = solvedPlacement?.bedIntimateFallback
+    ? `Placement déduit sur les slots du lit · Aucun IK croisé entre les acteurs (${simsAnim}), alignement appliqué via Bed_Intimate_Posture (b__subroot__0 / b__subroot__1).`
+    : null;
   const placementWarning = placementIssue
     ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
     : objectPlacementIssue
       ? `Position objet absente · ${objectPlacementIssue}`
-      : cuddlePreviewWarning;
+      : bedIntimateFallbackWarning ?? cuddlePreviewWarning;
   const studioKey = (category: string | null) => useStudioFurniture ? getStudioFurnitureKey(category, simsAnim) : null;
   const activeStudioKey = studioKey(activeObjectCategory);
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
@@ -2206,7 +2209,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : cuddlePreviewWarning ? 'Placement prévisualisation' : 'Placement incomplet'}
+                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (

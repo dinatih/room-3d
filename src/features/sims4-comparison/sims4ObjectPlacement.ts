@@ -19,6 +19,7 @@ export interface SolvedSims4Placement {
   partners: SolvedSims4PartnerPlacement[];
   unresolvedSeat?: boolean;
   missingObjectReference?: boolean;
+  bedIntimateFallback?: boolean;
   actorReferenceIssue?: 'cycle' | 'tilt' | 'frameChange';
 }
 
@@ -477,6 +478,7 @@ export function computeSims4ObjectPlacement(
   };
 
   let unresolvedSeat = Boolean(unresolvedLeadSeat);
+  let bedIntimateFallback = false;
   const partners: SolvedSims4PartnerPlacement[] = partnerClips.map((pClip, index) => {
     const { simInObj: pSimInObj, unresolvedSeat: unresolvedPartnerSeat } = computeSimInObject(pClip, objectMeta, true);
     unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
@@ -486,10 +488,13 @@ export function computeSims4ObjectPlacement(
       const ikOffset = leadClip.partnerIkOffset
         ? new THREE.Vector3(...leadClip.partnerIkOffset)
         : solvePartnerOffsetFromActorIks(leadClip, pClip);
-      const subrootPair = (ikOffset && ikOffset.lengthSq() > 1e-4
+      const matchedSubrootPair = ikOffset && ikOffset.lengthSq() > 1e-4
         ? matchSubrootPair(objectMeta?.rigAnchors, ikOffset)
-        : null) ?? resolveBedIntimateSubrootPair(leadClip, objectMeta?.rigAnchors);
+        : null;
+      const fallbackSubrootPair = matchedSubrootPair ? null : resolveBedIntimateSubrootPair(leadClip, objectMeta?.rigAnchors);
+      const subrootPair = matchedSubrootPair ?? fallbackSubrootPair;
       if (subrootPair) {
+        if (fallbackSubrootPair) bedIntimateFallback = true;
         // Align the object on the matched RIG subroots so both actors sit on their real slots.
         const leadSlotWorld = subrootPair.leadAnchor.clone().applyQuaternion(objInSim.rot);
         const partnerSlotWorld = subrootPair.partnerAnchor.clone().applyQuaternion(objInSim.rot);
@@ -527,5 +532,6 @@ export function computeSims4ObjectPlacement(
     partners,
     unresolvedSeat,
     missingObjectReference: missingObjectReference || undefined,
+    bedIntimateFallback: bedIntimateFallback || undefined,
   };
 }
