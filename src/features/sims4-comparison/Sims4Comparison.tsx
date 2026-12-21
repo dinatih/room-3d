@@ -807,7 +807,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
     if (!useStudioFurniture) return null;
-    if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) return loungeSofaFurniture;
+    if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) {
+      return loungeSofaFurniture === 'singleBed' && category === 'loungechair' ? 'singleBedLounge' : loungeSofaFurniture;
+    }
     return getStudioFurnitureKey(category, simsAnim);
   };
   const activeStudioKey = studioKey(activeObjectCategory);

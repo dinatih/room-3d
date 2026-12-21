@@ -49,9 +49,18 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['singleBed', {
     label: 'Lit simple UTÅKER',
     render: () => (
+      <group>
+        <UtakerFrame side="west" />
+        <group position-y={utakerMattressTop('west', false)} rotation-y={Math.PI / 2}><Nasfjallet10558045 /></group>
+      </group>
+    ),
+  }],
+  ['singleBedLounge', {
+    label: 'Lit simple UTÅKER',
+    render: () => (
       <group rotation-y={Math.PI / 2}>
         <UtakerFrame side="west" />
-        <group position-y={utakerMattressTop('west', false)} rotation-y={-Math.PI / 2}><Nasfjallet10558045 /></group>
+        <group position-y={utakerMattressTop('west', false)} rotation-y={Math.PI / 2}><Nasfjallet10558045 /></group>
       </group>
     ),
   }],
@@ -120,7 +129,8 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
       const blanket = meta?.rigAnchors?.['_bind_DB_blanket_Mid_L_'];
       return STUDIO_BED_MATTRESS_Y - (blanket ? 100 * blanket.pos[1] : SIMS_BED_MATTRESS_Y);
     }
-    case 'singleBed': return seat ? utakerMattressTop('west', true) - 100 * seat.pos[1] : 0;
+    case 'singleBed':
+    case 'singleBedLounge': return seat ? utakerMattressTop('west', true) - 100 * seat.pos[1] : 0;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
     case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
