@@ -573,9 +573,9 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       if (sceneFrame && !held) intermission.duringConversation();
       const frame = interactions.sample(held ? '' : sceneFrame?.animation ?? state.animation, sceneFrame?.conversationTurn);
       let { action, entry, exit } = postures.resolveAction(
-        state.animation, state.animation === WALK && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip,
+        state.animation, state.animation === walkClipName && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip,
       );
-      const stride = walkingStyle(controller.currentInstruction, state.animation === WALK ? distance : 0, delta);
+      const stride = walkingStyle(controller.currentInstruction, state.animation === walkClipName ? distance : 0, delta);
       if (action === walk) action = stride;
       if (active !== action) {
         active = transitionPostureAction(active, action, 0.15, postureActions, idle, action === stride ? stride : lastWalk);
