@@ -58,6 +58,8 @@ import { bindObjectContacts } from './simsaObjectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPassage';
 import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
+import { bindSims4Physics } from './sims4Physics';
+import { useSceneStore } from '../store/useSceneStore';
 
 const WALK = 'walk_default';
 const IDLE = 'idle_standing';
@@ -101,6 +103,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
   const bodyRef = useRef<Group>(null!);
   const props = useRef<MealProps>({});
   const tick = useRef<((delta: number) => void) | null>(null);
+  const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
   const world = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
   const enabled = useNavigationEnabled();
@@ -113,6 +116,15 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     return { profile: measureHumanProfile(driver, height), actorHeight: height };
   }, [driver, configuredHeight]);
   const supportRig = useMemo(() => getScaledSupportRig(supportTemplate), [supportTemplate]);
+
+  useLayoutEffect(() => {
+    const binding = bindSims4Physics(driver, id !== 'dinatih');
+    physics.current = binding;
+    return () => {
+      binding.dispose();
+      physics.current = null;
+    };
+  }, [driver, id]);
 
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -759,7 +771,17 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 
-  useFrame((_, delta) => { if (!isAppIdle() && !checkpoint.restoring) tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta)); }, -1);
+  useFrame((_, delta) => {
+    if (isAppIdle() || checkpoint.restoring) return;
+    physics.current?.restore();
+    tick.current?.(Math.min(MAX_SIMS_FRAME_DELTA, delta));
+  }, -1);
+  // Sample the final pose after furniture and duo contacts.
+  useFrame((_, delta) => {
+    if (isAppIdle() || checkpoint.restoring || !bodyRef.current.visible) return;
+    const paused = cameraState.animalTarget === id && controls.current.paused;
+    physics.current?.step(paused || checkpoint.isHeld(id) ? 0 : delta, useSceneStore.getState().layers);
+  }, -0.25);
   return <>
     <group ref={markers} name={`${id}-furniture-contact`} visible={false}>
       <mesh renderOrder={1}><sphereGeometry args={[2]} /><meshBasicMaterial color="#22d3ee" depthTest={false} depthWrite={false} /></mesh>

@@ -3,6 +3,7 @@ import { SimulationClock } from './SimulationClock';
 import { SceneModelContext } from './useGLTFClone';
 import { WeatherSystem } from './WeatherSystem';
 import { simsSeekShelter } from './character/simsComfort';
+import { Sims4PhysicsControls } from './character/Sims4PhysicsControls';
 /**
  * Studio.tsx — racine R3F : Canvas, lumières, fog, env map, état UI global.
  */
@@ -1305,6 +1306,12 @@ export function Studio() {
                 hideUI={hideUI || planeMode || (isMobile && showInventory)}
                 asVerticalList
               />
+              <details className="rounded border px-2 py-1">
+                <summary className="small fw-semibold">Personnages</summary>
+                <div className="pt-2">
+                  <Sims4PhysicsControls settings={layers} onChange={useSceneStore.getState().setLayers} />
+                </div>
+              </details>
               <button
                 type="button"
                 className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}

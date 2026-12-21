@@ -1,8 +1,9 @@
 import { Sims4SceneContactContext } from './Sims4SceneContacts';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
+import { bindSims4Physics, DEFAULT_SIMS4_PHYSICS, type Sims4PhysicsSettings } from '../scene/character/sims4Physics';
 import {
   adaptClipToRootScale,
   computeAurigRootPosScale,
@@ -51,6 +52,7 @@ export interface Sims4ReferenceCharacterProps {
   showSkeleton?: boolean;
   breastPhysics?: boolean;
   breastIntensity?: number;
+  physicsSettings?: Sims4PhysicsSettings;
   previewPlayback?: PreviewPlayback;
   sceneActor?: number;
   previewRig?: (rig: THREE.Object3D | null) => void;
@@ -79,6 +81,7 @@ export function Sims4ReferenceCharacter({
   showSkeleton = false,
   breastPhysics = true,
   breastIntensity = 1,
+  physicsSettings = DEFAULT_SIMS4_PHYSICS,
   previewPlayback,
   sceneActor,
   previewRig,
@@ -103,6 +106,8 @@ export function Sims4ReferenceCharacter({
   const rootPosScaleRef = useRef<number>(1);
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
+  const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
+  const previousTime = useRef<number | null>(null);
   const onLoadedRef = useRef(onLoaded);
   const onClipDurationRef = useRef(onClipDuration);
   const onPoseSampleRef = useRef(onPoseSample);
@@ -116,6 +121,7 @@ export function Sims4ReferenceCharacter({
   useEffect(() => {
     let cancelled = false;
     let loadedScene: THREE.Group | null = null;
+    let loadedPhysics: ReturnType<typeof bindSims4Physics> | null = null;
     let helper: THREE.SkeletonHelper | null = null;
 
     void loadAurigGlb(glbPath).then(
@@ -161,6 +167,8 @@ export function Sims4ReferenceCharacter({
         const mat = helper.material as THREE.LineBasicMaterial;
         mat.color.set('#22d3ee'); mat.depthTest = false; mat.transparent = true; mat.opacity = 0.9;
         helper.renderOrder = 999;
+        loadedPhysics = bindSims4Physics(loadedScene);
+        physics.current = loadedPhysics;
         setSkeletonHelper(helper);
         setInitialClips(sourceClips);
         setRootGroup(loadedScene);
@@ -181,11 +189,21 @@ export function Sims4ReferenceCharacter({
 
     return () => {
       cancelled = true;
+      loadedPhysics?.dispose();
+      physics.current = null;
       if (helper) { helper.geometry.dispose(); (helper.material as THREE.Material).dispose(); }
       if (loadedScene) disposeObjectMeshes(loadedScene);
       setSkeletonHelper(null); setInitialClips([]); setRootGroup(null);
     };
   }, [glbPath, invalidate, redMannequin]);
+
+  useLayoutEffect(() => {
+    physics.current?.reset();
+    previousTime.current = null;
+    invalidate();
+  }, [animationName, seekVersion, scale, invalidate]);
+
+  useLayoutEffect(() => { invalidate(); }, [physicsSettings, breastPhysics, breastIntensity, invalidate]);
 
   // Paired clips share a floor-space trajectory even when the Sims have different heights.
   const horizontalRootScale = preserveHorizontalRootMotion ? 100 / scale : undefined;
@@ -206,6 +224,8 @@ export function Sims4ReferenceCharacter({
     onClipLoading,
     onError: (err, clip) => onErrorRef.current?.(`Échec chargement animation Sims 4 "${clip}" : ${err.message}`),
     onClipActivated: (clip, target, mixer) => {
+      physics.current?.reset();
+      previousTime.current = null;
       const dur = target.getClip().duration;
       if (onPoseSampleRef.current && rootGroup) {
         target.time = dur > 0 ? Math.min(0.6, dur * 0.4) : 0;
@@ -250,12 +270,24 @@ export function Sims4ReferenceCharacter({
 
   useFrame((_, delta) => {
     if (sceneActor !== undefined) sceneContacts?.restore(sceneActor);
+    physics.current?.restore();
     const playback = previewPlaybackRef.current;
-    const duration = stepPlayer(delta, playing, speed, playback, breastPhysics, breastIntensity);
-    if (sceneContacts && sceneActor !== undefined && rootGroup && playback?.ready && duration) {
-      sceneContacts.sampled(sceneActor, rootGroup, previewPlaybackTime(playback, duration));
+    const duration = stepPlayer(delta, playing, speed, playback);
+    if (playback?.ready && duration) {
+      const time = previewPlaybackTime(playback, duration);
+      if (previousTime.current !== null &&
+          (time < previousTime.current || (!playback.playing && time !== previousTime.current))) {
+        physics.current?.reset();
+      }
+      previousTime.current = time;
+      if (sceneContacts && sceneActor !== undefined && rootGroup) sceneContacts.sampled(sceneActor, rootGroup, time);
     }
   }, -1);
+
+  useFrame((_, delta) => {
+    const playingPose = animationName === null ? Boolean(previewRig && playing) : previewPlayback?.playing ?? playing;
+    physics.current?.step(playingPose ? delta : 0, physicsSettings, breastPhysics ? breastIntensity : 0);
+  }, -0.25);
 
   if (!rootGroup) return null;
 

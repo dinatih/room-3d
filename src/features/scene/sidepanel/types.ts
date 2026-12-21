@@ -156,9 +156,9 @@ export interface LayerState {
   debugFurnitureCollisions: boolean;
   windowStepElevation?: boolean;
   breastPhysics: boolean;
-  breastIntensity?: number;
-  breastMass?: number;
-  breastFirmness?: number;
+  breastIntensity: number;
+  breastMass: number;
+  breastFirmness: number;
   braElasticity?: number;
   braElasticityXZ?: number;
   breastLagDelay?: number;
@@ -167,8 +167,11 @@ export interface LayerState {
   breastTranslation?: number;
   breastMaxTravel?: number;
   breastSquash?: number;
-  breastGravity?: number;
+  breastGravity: number;
   hairPhysics: boolean;
+  hairIntensity: number;
+  hairStiffness: number;
+  hairDamping: number;
   debugWigOffset?: number;
   wigPhysics?: boolean;
   wigStiffness?: number;

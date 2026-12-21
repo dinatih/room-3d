@@ -324,7 +324,7 @@ export function Character({
     const store = useAnimPreviewStore.getState();
     const playing = !isPaused && (previewPlayback?.playing ?? (store.isPlaying && !store.isScrubbing));
     const time = previewPlayback?.time ?? (isAnimationMaster && playing ? store.tick(delta) : store.currentTime);
-    const dur = stepPlayer(delta, playing, 1, previewPlayback, !isRobot && breastPhysicsEnabled, breastIntensityValue,
+    const dur = stepPlayer(delta, playing, 1, previewPlayback, { enabled: !isRobot && breastPhysicsEnabled, intensity: breastIntensityValue },
       previewPlayback ? undefined : { time, looping: store.isLooping });
     if (dur === null || targetClipName === null) return;
 

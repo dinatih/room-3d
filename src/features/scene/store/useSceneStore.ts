@@ -8,6 +8,7 @@ import { cameraState } from '@features/scene/cameraState';
 import type { ArrowControl, CameraMovement, CameraTarget, OrbitMouseMode } from '@features/scene/camera/types';
 import { isSimsCameraSubject } from '../camera/cameraSubjects';
 import { STUDIO_SIMS, type StudioSimId } from '../character/simsProfiles';
+import { DEFAULT_SIMS4_PHYSICS } from '../character/sims4Physics';
 import {
   parseUrlCameraMode,
   parseUrlCameraProjection,
@@ -161,6 +162,7 @@ const initialFurniture: FurnitureState = {
 };
 
 const initialLayers: LayerState = {
+  ...DEFAULT_SIMS4_PHYSICS,
   // Booléens depuis LAYER_DEFAULTS (source unique de vérité)
   ...(LAYER_DEFAULTS as unknown as LayerState),
   ...(raytracingStudioLights ? {
@@ -174,10 +176,7 @@ const initialLayers: LayerState = {
   // Valeurs non-booléennes (pas dans LAYER_DEFAULTS)
   ...parseUrlLaraClothing(),
   groundType: getRandomGrassType(),
-  // Physique poitrine
-  breastIntensity: 1.0,
-  breastMass: 1,
-  breastFirmness: 0.5,
+  // Réglages du buste de Lara
   braElasticity: 3.0,
   braElasticityXZ: 0.5,
   breastLagDelay: 1.0,
@@ -186,7 +185,6 @@ const initialLayers: LayerState = {
   breastTranslation: 0.15,
   breastMaxTravel: 0.5,
   breastSquash: 0.25,
-  breastGravity: 1.0,
   // Physique perruque
   wigStiffness: 1.0,
   wigDamping: 0.80,

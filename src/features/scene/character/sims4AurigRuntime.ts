@@ -290,7 +290,7 @@ export function useAurigClipPlayer({
   const stepPlayer = useCallback((
     delta: number, playing: boolean, speed: number,
     playback: PreviewPlayback | undefined,
-    breastEnabled: boolean, breastIntensity: number,
+    breast?: { enabled: boolean; intensity: number },
     manualTime?: { time: number; looping: boolean },
   ): number | null => {
     const mixer = mixerRef.current;
@@ -308,8 +308,8 @@ export function useAurigClipPlayer({
       mixer.update(Math.min(delta, 0.1) * speed);
       invalidate();
     }
-    if (breastStateRef.current) {
-      stepBreastSpringPhysics(breastStateRef.current, playing ? delta : 0, breastEnabled, breastIntensity);
+    if (breast && breastStateRef.current) {
+      stepBreastSpringPhysics(breastStateRef.current, playing ? delta : 0, breast.enabled, breast.intensity);
     }
     return dur;
   }, [clipName, invalidate]);

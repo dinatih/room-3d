@@ -15,6 +15,8 @@ import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } 
 import { SIMS4_EXTRA_PRESETS } from './sims4Characters';
 import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
+import { Sims4PhysicsControls } from '../scene/character/Sims4PhysicsControls';
+import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
@@ -476,7 +478,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [useStudioFurniture, setUseStudioFurniture] = useState(false);
   const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
   const [showFightCloud, setShowFightCloud] = useState(true);
-  const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
+  const [physicsSettings, setPhysicsSettings] = useState(DEFAULT_SIMS4_PHYSICS);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
   const [roleOrder, setRoleOrder] = useState<number[]>([]);
   const localAurigDuo = Boolean(selectedLoop?.y && localAurigLoops.includes(selectedLoop) && (duoPage || showDuoPartner));
@@ -1321,8 +1323,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 position={orderedLeadRole.position}
                 wireframe={wireframe}
                 showSkeleton={showSkeleton}
-                breastPhysics={breastPhysics && (preset?.breastPhysics ?? true)}
+                breastPhysics={preset?.breastPhysics}
                 breastIntensity={variant.breastIntensity}
+                physicsSettings={physicsSettings}
                 previewPlayback={projectPlayback}
               />
             {orderedPartnerRoles.map((actor, index) => {
@@ -1349,8 +1352,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     rotationY={actor.yaw}
                     wireframe={wireframe}
                     showSkeleton={showSkeleton}
-                    breastPhysics={breastPhysics && (preset ? preset.breastPhysics : resolvedFirstPartner.breastPhysics)}
+                    breastPhysics={preset ? preset.breastPhysics : resolvedFirstPartner.breastPhysics}
                     breastIntensity={preset ? (preset.breastPhysics ? 1 : 0) : resolvedFirstPartner.breastIntensity}
+                    physicsSettings={physicsSettings}
                     previewPlayback={projectPlayback}
                   />
               );
@@ -1693,15 +1697,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   {fightCloudClipStyle && <span className="badge text-bg-warning">Actif</span>}
                 </label>
                 {!duoPage && <>
-                  <label className="form-check-label d-inline-flex align-items-center gap-1">
-                    <input
-                      type="checkbox"
-                      className="form-check-input mt-0"
-                      checked={breastPhysics}
-                      onChange={(e) => setBreastPhysics(e.target.checked)}
-                    />
-                    Poitrine riggée
-                  </label>
                   <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les partenaires des animations à plusieurs">
                     <input
                       type="checkbox"
@@ -1761,6 +1756,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   </label>
                 )}
               </div>
+
+              <details className="border-top pt-2">
+                <summary className="small fw-semibold">Physique des personnages</summary>
+                <div className="pt-2">
+                  <Sims4PhysicsControls settings={physicsSettings}
+                    onChange={patch => setPhysicsSettings(settings => ({ ...settings, ...patch }))} />
+                </div>
+              </details>
 
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
                 <div className="d-flex flex-wrap align-items-center gap-1">

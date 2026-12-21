@@ -64,8 +64,7 @@ export function SimsCharacterPreview({
 }: SimsCharacterPreviewProps) {
   const { invalidate } = useThree();
   const wireframe = useSceneStore(state => Boolean(state.layers.wireframe || state.layers.characterWireframe));
-  const breastPhysics = useSceneStore(state => state.layers.breastPhysics ?? true);
-  const breastIntensityLayer = useSceneStore(state => state.layers.breastIntensity ?? 1);
+  const physicsSettings = useSceneStore(state => state.layers);
   const [loadedTick, setLoadedTick] = useState(0);
   const duoDef = actionState?.duoAnimDef as DuoAnimationDef | undefined;
   const duoPartnerId = actionState?.duoPartnerId as string | undefined;
@@ -122,8 +121,8 @@ export function SimsCharacterPreview({
       playing={false}
       wireframe={wireframe}
       showSkeleton={false}
-      breastPhysics={breastPhysics}
-      breastIntensity={breastIntensity * breastIntensityLayer}
+      breastIntensity={breastIntensity}
+      physicsSettings={physicsSettings}
       previewPlayback={playback}
       previewRig={showPhone || showDrink ? setPropRig : undefined}
       onClipDuration={(name, duration) => {
@@ -143,8 +142,8 @@ export function SimsCharacterPreview({
           playing={false}
           wireframe={wireframe}
           showSkeleton={false}
-          breastPhysics={breastPhysics}
-          breastIntensity={(partnerChar?.id === 'dinatih' ? 0 : SIMS4_REAL_VARIANTS[0].breastIntensity) * breastIntensityLayer}
+          breastIntensity={partnerChar?.id === 'dinatih' ? 0 : SIMS4_REAL_VARIANTS[0].breastIntensity}
+          physicsSettings={physicsSettings}
           previewPlayback={playbackB}
           onClipDuration={(name, duration) => {
             if (name !== partnerAnimName) return;

@@ -96,6 +96,8 @@ export interface LayerUrlMapping {
 
 export const MONITORED_LAYERS: LayerUrlMapping[] = [
   { layerKey: 'skeleton', canonicalParam: 'skeleton', urlParams: ['skeleton'] },
+  { layerKey: 'breastPhysics', canonicalParam: 'breastPhysics', urlParams: ['breastphysics'] },
+  { layerKey: 'hairPhysics', canonicalParam: 'hairPhysics', urlParams: ['hairphysics'] },
   ...(['bnfMarker', 'montparnasseLights', 'bnfLights', 'arcLights', 'bridgeLights', 'bankLights', 'boisLights', 'seineBoats', 'seineDebugPath'] as const).map(key => ({
     layerKey: key, canonicalParam: key, urlParams: [key.toLowerCase()],
   })),
