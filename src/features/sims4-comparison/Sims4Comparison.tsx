@@ -590,7 +590,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const activeObjectCategories = useMemo(
     () => importedScene
       ? importedScene.locations
-          .map(location => location === 'DOUBLE_BED' ? 'bed' : location.toLowerCase())
+          .map(location => location === 'DOUBLE_BED' ? 'bed' : location === 'CHAIR_LOUNGE_SOFA' ? 'sofa' : location.toLowerCase())
           .filter(name => Boolean(objectsIndex?.categories[name]))
       : resolveSims4ObjectCategories(simsAnim, catalogClip, objectsIndex, catalogState.clipObjects),
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects]
