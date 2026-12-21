@@ -1,7 +1,7 @@
 import type { Sims4CatalogClip } from './sims4Types';
 
 export type Sims4TagId =
-  | 'seated' | 'standing' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
+  | 'seated' | 'standing' | 'walk' | 'locomotion' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
   | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'yoga' | 'football' | 'combat' | 'massage'
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
   | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'toilet'
@@ -43,6 +43,8 @@ function buildTagMeta([id, label, shortLabel, icon, tone, subtle, description]: 
 const TAG_SPECS: readonly TagSpec[] = [
   ['seated', 'Assise', 'Assise', 'bi-person-workspace', 'primary', false, 'Postures et actions assises (chaise, canapé, tabouret, banc, table…)'],
   ['standing', 'Debout', 'Debout', 'bi-person-standing', 'primary', true, 'Postures et actions debout (hors assis, couché, nage, bain, WC, à genoux…)'],
+  ['walk', 'Marche', 'Marche', 'bi-person-walking', 'info', false, 'Marches, démarches, cycles de pas, flânerie, défilé'],
+  ['locomotion', 'Déplacement', 'Dépl.', 'bi-arrows-move', 'secondary', false, 'Tous les déplacements (marche, course, jogging, nage, ramper, escalade, saut, patinage…)'],
   ['discussion', 'Discussion', 'Disc.', 'bi-chat-dots', 'info', false, 'Conversations, écoute, interactions sociales, discours, téléphone'],
   ['hug', 'Câlin', 'Câlin', 'bi-person-heart', 'danger', true, 'Câlins, étreintes, embraces, cuddles'],
   ['kiss', 'Bisou', 'Bisou', 'bi-emoji-kiss', 'warning', true, 'Bisous, baisers, smooch, make out'],
@@ -105,6 +107,12 @@ const SEATED_EXCLUDE_RE = /(?:^|[_\s-])(?:situps|sit_up|situp)(?:[_\s-\d]|$)/i;
 const STANDING_NAME_RE = /(?:^|[_\s-])(?:stand|standing|debout)(?:[_\s-\d]|$)/i;
 const STANDING_EXCLUDE_CATEGORIES = wordSet('swim oceanswimming freediving scubafreedivingsnorkeling kneel jointummytime');
 const STANDING_EXCLUDE_NAME_RE = /(?:^|[_\s-])(?:swim|swimming|freediving|scuba|oceanswimming|kneel|kneeling|crouch|crouching|crawl|crawling|squat|squats|tummytime|jointummytime|passout|faint)(?:[_\s-\d]|$)/i;
+
+const WALK_NAME_RE = /(?:^|[_\s-])(?:walk|walking|walkstyle|stroll|stride|strut|march|tiptoe|sneak|waddle|swagger|catwalk|runway|pace|marche)(?:[_\s-\d]|$)/i;
+const WALK_CAMEL_RE = /(?:^|[_\s-])(?:powerWalk|catWalk|moonWalk|sleepWalk|sideStep|walk[A-Z])/;
+const LOCOMOTION_CATEGORIES = wordSet('loco locomotion swim oceanswimming freediving scubafreedivingsnorkeling iceskate rollerskate');
+const LOCOMOTION_NAME_RE = /(?:^|[_\s-])(?:loco|locomotion|walk|walking|walkstyle|run|running|jog|jogging|sprint|dash|rush|scurry|sneak|tiptoe|creep|crawl|crawling|climb|climbing|swim|swimming|jump|jumping|hop|hopping|skip|skipping|leap|leaping|skate|skating|glide|stroll|stride|strut|march|waddle|swagger|catwalk|pace|déplacement|deplacement|course|marche|nage)(?:[_\s-\d]|$)/i;
+const LOCOMOTION_CAMEL_RE = /(?:^|[_\s-])(?:powerWalk|catWalk|moonWalk|sleepWalk|sideStep|walk[A-Z]|run[A-Z]|jog[A-Z])/;
 
 const DISCUSSION_CATEGORIES = wordSet('soc friendly mischief funny mean romantic asymcelebsocial podium microphone phone interview debate argument chat talk gossip social speech lecture call weddingceremony');
 const DISCUSSION_NAME_RE = /(?:^|[_\s-])(?:chat|talk|talking|listen|listening|speak|speaking|gossip|discuss|discussion|converse|conversation|debate|argue|arguing|argument|ask|tell|joke|compliment|flirt|rant|confess|yell|shout|whisper|lecture|speech|interview|social|greet|greeting|goodbye|farewell|apologize|brag|boast|congratulate|encourage|explain|inquire|invite|mock|insult|scold|soothe|sympathize|thank|warn|introduce|callover|talkto)(?:[_\s-\d]|$)/i;
@@ -229,6 +237,9 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   const hasLoc = (set: Set<string>) => locations.some(loc => set.has(loc));
 
   if (SEATED_CATEGORIES.has(category) || hasLoc(SEATED_LOCATIONS) || (!SEATED_EXCLUDE_RE.test(labelText) && SEATED_NAME_RE.test(labelText))) tags.push('seated');
+  const isWalk = !isWickedWhims && (WALK_NAME_RE.test(labelText) || WALK_CAMEL_RE.test(rawNames));
+  if (isWalk) tags.push('walk');
+  if (!isWickedWhims && (isWalk || LOCOMOTION_CATEGORIES.has(category) || LOCOMOTION_NAME_RE.test(labelText) || LOCOMOTION_CAMEL_RE.test(rawNames))) tags.push('locomotion');
   if (!isWickedWhims && (DISCUSSION_CATEGORIES.has(category) || DISCUSSION_NAME_RE.test(rawNames))) tags.push('discussion');
   if (HUG_NAME_RE.test(fullText) || HUG_CAMEL_RE.test(fullText)) tags.push('hug');
   if (KISS_NAME_RE.test(fullText) || KISS_CAMEL_RE.test(fullText)) tags.push('kiss');

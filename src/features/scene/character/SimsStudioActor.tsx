@@ -22,7 +22,7 @@ import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navi
 import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
-import { bindSimsWalkStyles, measureWalkCycleSpeed } from './walkCadence';
+import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS } from './walkCadence';
 import { createInteractionPlayback, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
 import { SimsInteractionProps } from './SimsInteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
@@ -637,6 +637,10 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
       if (clearingKitchen && activity.status === 'walking') activity.reason = KITCHEN_CLEARANCE_REASON;
       if (activity.status === 'walking' && controller.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) activity.reason = SIMS_SHELTER_REASON;
+      if (activity.status === 'walking') {
+        const walkName = stride.getClip().name;
+        activity.walkStyle = SIMS_WALK_STYLE_SHORT_LABELS[walkName] ?? (walkName === 'walk_female' ? 'Féminine' : 'Classique');
+      }
       props.current = duoMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meal, active));
       if (state.animation === DOMESTIC_WAIT && plan) {

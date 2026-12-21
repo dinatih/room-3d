@@ -141,7 +141,10 @@ export function Sims4StudioHud({
       <header className="d-flex align-items-start justify-content-between gap-2">
         <div aria-live="polite" aria-label="Activité du Sim actif">
           <strong>{simLabel(initiator)}</strong>
-          <div className="text-light opacity-75">{SIMS_ACTIVITY_LABELS[currentActivity.status]}</div>
+          <div className="text-light opacity-75">
+            {SIMS_ACTIVITY_LABELS[currentActivity.status]}
+            {currentActivity.status === 'walking' && currentActivity.walkStyle ? ` · ${currentActivity.walkStyle}` : ''}
+          </div>
           {currentActivity.reason && <small className="d-block text-light text-break">{currentActivity.reason}</small>}
           {currentActivity.next && <small className="d-block text-info text-break">
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}

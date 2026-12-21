@@ -40,13 +40,6 @@
       "a_loco_walk_powerWalk_cycle01_RFoot_medium_x"
     ]
   },
-  "walk-cycle-sad": {
-    "label": "Mélancolique",
-    "steps": [
-      "a_loco_walk_sad_LFoot_medium_x",
-      "a_loco_walk_sad_RFoot_medium_x"
-    ]
-  },
   "walk-cycle-march": {
     "label": "Cadencée",
     "steps": [

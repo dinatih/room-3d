@@ -3,6 +3,7 @@ import { captureAnimationRig, restoreAnimationRig } from './animationSerializati
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import walkStyles from '../../sims4-comparison/sims4WalkStyles.json';
 import { ANIMATION_WALK_SPEEDS } from '../ai/agent/agentWalkAnimations';
+import type { AgentInstruction } from '../ai/aiTypes';
 
 const speeds = new WeakMap<THREE.AnimationClip, number>();
 
@@ -52,22 +53,32 @@ export function measureWalkCycleSpeed(clip: THREE.AnimationClip, scene: THREE.Ob
   return speed;
 }
 
+export const SIMS_WALK_STYLE_SHORT_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(walkStyles).map(([clip, { label }]) => [clip, label]),
+);
 export const SIMS_WALK_STYLE_LABELS = Object.fromEntries(Object.entries(walkStyles)
   .map(([clip, { label }]) => [clip, `Marche — ${label}`]));
 export const SIMS_WALK_STYLES = Object.keys(SIMS_WALK_STYLE_LABELS);
+export const SIMS_PEE_WALK = 'walk-cycle-pee';
 
 export function bindSimsWalkStyles(
   mixer: THREE.AnimationMixer, rig: THREE.Object3D, clips: THREE.AnimationClip[], defaultWalk: THREE.AnimationAction,
 ) {
   const actions = [defaultWalk, ...clips.map(clip => mixer.clipAction(clip))];
+  const peeAction = actions.find(candidate => candidate.getClip().name === SIMS_PEE_WALK);
+  const normalActions = actions.filter(candidate => candidate !== peeAction);
   const root = rig.getObjectByName('b__ROOT_bind__');
   if (!root) throw new Error('Repère de locomotion auRig introuvable');
   let action = defaultWalk;
-  let previousStep: object | undefined;
-  return (step: object | undefined, distance: number, delta: number) => {
-    if (distance > 0 && step !== previousStep) {
+  let previousStep: AgentInstruction | undefined;
+  return (step: AgentInstruction | undefined, distance: number, delta: number) => {
+    const goingToToilet = step?.smartObjectId === 'toilet' && (step.slotId === 'use' || step.slotId === 'use-standing');
+    if (goingToToilet && peeAction) {
       previousStep = step;
-      const choices = actions.filter(candidate => candidate !== action);
+      action = peeAction;
+    } else if (distance > 0 && step !== previousStep) {
+      previousStep = step;
+      const choices = normalActions.filter(candidate => candidate !== action);
       action = choices[Math.floor(Math.random() * choices.length)];
     }
     action.setEffectiveTimeScale(walkTimeScale(distance, delta, measureWalkCycleSpeed(action.getClip(), rig)));
