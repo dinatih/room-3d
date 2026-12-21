@@ -67,8 +67,8 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['daily_life', 'Vie quotidienne', 'Quot.', 'bi-house', 'secondary', true, 'Vie de tous les jours (hygiène, cuisine, repas, ménage, sommeil, lecture, TV, PC, téléphone, jardinage)'],
   ['succeed', 'Succès', 'Succès', 'bi-check-circle', 'success', false, 'Variantes réussies (succeed, success, win, riskySuccess, safeSuccess…)'],
   ['fail', 'Échec', 'Échec', 'bi-x-circle', 'danger', false, 'Variantes échouées (fail, failed, failure, criticalFail, epicFail, hairFail…)'],
-  ['pet', 'Chien / Chat', 'Animaux', 'bi-hearts', 'warning', true, 'Interactions avec chiens, chats et petits animaux (laisse, jouet, friandise, examen…)'],
-  ['bird', 'Oiseaux', 'Oiseau', 'bi-feather', 'info', true, 'Oiseaux, corbeaux, poules, poussins, mangeoires'],
+  ['pet', 'Chien / Chat', 'Animaux', 'bi-hearts', 'warning', true, 'Interactions avec chiens et chats (laisse, jouet, friandise, examen…)'],
+  ['bird', 'Oiseaux', 'Oiseau', 'bi-feather', 'info', true, 'Oiseaux, corbeaux, mangeoires'],
   ['shower', 'Douche', 'Douche', 'bi-droplet', 'info', false, 'Douche, douche-baignoire, pommeau, scènes sous la douche'],
   ['bathtub', 'Baignoire', 'Bain', 'bi-water', 'primary', true, 'Baignoire, bain moussant, jacuzzi / spa, douche-baignoire'],
   ['toilet', 'Toilettes / WC', 'WC', 'bi-droplet-half', 'secondary', true, 'Toilettes, cabine WC, toilettes parlantes, réparation WC'],
@@ -120,7 +120,7 @@ const LYING_LOCATIONS = wordSet('double_bed single_bed bunk_bed murphy_double_be
 const LYING_NAME_RE = /(?:^|[_\s-])(?:lay|laying|lie|lying|liedown|sleep|sleeping|asleep|nap|napping|slumber|snooze|snore|doze|passout|pass_out|faint|fainting|collapse|sunbathe|tanning|lounging|lounge|relax_bed|bed_relax|rest_bed|stargaze|cloudgaze|snowangel|backfloat|float_back|cuddle_asleep|inbed|allonge|allongé|couche|couché)(?:[_\s-\d]|$)/i;
 const LYING_CATEGORY_EXCLUDE_RE = /(?:^|_)(?:clean|repair|upgrade|salvage|sabotage|sit_idle|seated|discuss|talk|inspect|break)(?:_|$)/i;
 
-const CLEANING_CATEGORIES = wordSet('cleanup cleaning vacuumcleaner dustbunny broom mop vacuum laundry laundrybag washingmachine dryer washline washtub hamper ironingboard dishwasher dirtydish dirtydishes trash trashupdate trashcan trashcanindoor trashcanoutdoor trashchute clean puddle litter litterbox');
+const CLEANING_CATEGORIES = wordSet('cleanup cleaning vacuumcleaner broom mop vacuum laundry laundrybag washingmachine dryer washline washtub hamper ironingboard dishwasher dirtydish dirtydishes trash trashupdate trashcan trashcanindoor trashcanoutdoor trashchute clean puddle litter litterbox');
 const CLEANING_NAME_RE = /(?:^|[_\s-])(?:clean|cleanup|cleaning|mop|mopping|sweep|sweeping|broom|vacuum|vacuuming|dust|dusting|wipe|wiping|scrub|scrubbing|polish|tidy|tidying|washdishes|wash_dishes|rinse_dish|load_dishwasher|unload_dishwasher|laundry|wash_clothes|fold_clothes|trash|garbage|litter|empty_trash|takeout_trash|scoop|rake|raking|leafblower|pressurewash|bleach|disinfect|sanitize|stain|unclog|plunge|plunger|makebed|make_bed|change_sheets|spruce|emptyoutdoortrash)(?:[_\s-\d]|$)/i;
 
 const OBJECT_CATEGORIES = wordSet('genericswipe');
@@ -172,11 +172,11 @@ const SUCCEED_CAMEL_RE = /(?:Success|Succeed)(?:[A-Z_\d]|$)/;
 const FAIL_NAME_RE = /(?:^|[_\s-])(?:fail|fails|failed|failure|epicfail|criticalfail|riskyfail|safefail|lose|loss)(?:[_\s-\d]|$)/i;
 const FAIL_CAMEL_RE = /Fail(?:ed|ure)?(?:[A-Z_\d]|$)/;
 
-const PET_CATEGORIES = wordSet('catwand catwandfuzz pettreat petfoodbowl petleash petexam petscan minorpet minorpetcage encouragepet litterbox');
+const PET_CATEGORIES = wordSet('catwand catwandfuzz pettreat petfoodbowl petleash petexam petscan encouragepet litterbox');
 const PET_NAME_RE = /(?:^|[_\s-])(?:dog|dogs|cat|cats|pet|pets|puppy|kitten|smalldog|largedog|catwand|petbowl|petbed|petleash|petfoodbowl|litterbox|scratchpost|chien)(?:[_\s-\d]|$)/i;
 
-const BIRD_CATEGORIES = wordSet('bird birdfeeder chicken chick chickencoop crow');
-const BIRD_NAME_RE = /(?:^|[_\s-])(?:bird|birds|crow|parrot|chicken|rooster|chick|owl|duck|swan|pigeon|raven|eagle|flamingo|birdhouse|birdfeeder|singtobirds|oiseau|oiseaux)(?:[_\s-\d]|$)/i;
+const BIRD_CATEGORIES = wordSet('bird birdfeeder crow');
+const BIRD_NAME_RE = /(?:^|[_\s-])(?:bird|birds|crow|parrot|owl|duck|swan|pigeon|raven|eagle|flamingo|birdhouse|birdfeeder|singtobirds|oiseau|oiseaux)(?:[_\s-\d]|$)/i;
 
 const SHOWER_CATEGORIES = wordSet('shower showertub showerhead');
 const SHOWER_LOCATIONS = wordSet('shower shower_tub open_shower');
@@ -206,7 +206,7 @@ const LAPTOP_NAME_RE = /(?:^|[_\s-])(?:laptop|portablecomputer|computer|computer
 const PHONE_CATEGORIES = wordSet('phone frontdeskphone matchmakingapp');
 const PHONE_NAME_RE = /(?:^|[_\s-])(?:phone|cellphone|selfie|texting|takeselfiewith|telephone|téléphone)(?:[_\s-\d]|$)/i;
 
-const DAILY_LIFE_CATEGORIES = wordSet('bed bedsleep bunkbed bathtub shower showertub sink toilet talkingtoilet book bookthin phone computer computerstand tv television gardening pottedplants verticalgarden cook cleanup cleaning vacuumcleaner dustbunny trash trashupdate laundry laundrybag washingmachine dryer washtub hamper plate bowl mixingbowl coffeemaker espressomachine espressocup drinkcuptea drinkcupteahandle repair mirror vanitytable clotheschange');
+const DAILY_LIFE_CATEGORIES = wordSet('bed bedsleep bunkbed bathtub shower showertub sink toilet talkingtoilet book bookthin phone computer computerstand tv television gardening pottedplants verticalgarden cook cleanup cleaning vacuumcleaner trash trashupdate laundry laundrybag washingmachine dryer washtub hamper plate bowl mixingbowl coffeemaker espressomachine espressocup drinkcuptea drinkcupteahandle repair mirror vanitytable clotheschange');
 
 export type Sims4TaggableClip = Pick<
   Sims4CatalogClip,

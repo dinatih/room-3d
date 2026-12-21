@@ -57,7 +57,41 @@ EXCLUDED_NONHUMAN_RE = re.compile(
     r"werewolf|mermaid|gnome|vampire|baby|bassinet|toddler|child|children|scarecrow|fairy|ghost|reaper|alien|plantsim|spellsystem|magic|_animal[a-z]*$",
     re.IGNORECASE,
 )
-EXCLUDED_CATEGORIES = frozenset({"restaurantbooth"})
+EXCLUDED_CATEGORIES = frozenset({
+    "restaurantbooth",
+    # Non-dog/cat/bird animals (keep dog, cat, bird)
+    "animalpen",
+    "beebox",
+    "beeswarm",
+    "chick",
+    "chicken",
+    "chickencoop",
+    "collectinsect",
+    "cow",
+    "cowplant",
+    "denizenpond",
+    "dolphin",
+    "dustbunny",
+    "goatmini",
+    "horseriding",
+    "insectfarm",
+    "llama",
+    "mice",
+    "minorpet",
+    "minorpetcage",
+    "mousehole",
+    "rabbit",
+    "reactmice",
+    "roaches",
+    "rodentdisease",
+    "rodentmedicine",
+    "sheep",
+    "wildlifeencounters",
+})
+EXCLUDED_OTHER_ANIMALS_RE = re.compile(
+    r"cowplant|denizenpond|naturaldangers_(?:bees|bloodbats|fireflies|lightningbugs|spider)",
+    re.IGNORECASE,
+)
 EXCLUDED_PACK_RE = re.compile(r"(?:^|/)(?:EP15|SP04)(?:/|$)", re.IGNORECASE)
 ASM_CLIP_RE = re.compile(r"@ClipController\(clip=([^,\)]+)")
 TRIVIAL_ROLE_SWAPS = (
@@ -204,7 +238,7 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                     continue
                 if info.tick_count < MIN_ANIMATED_TICKS:
                     continue
-                if EXCLUDED_NONHUMAN_RE.search(info.name):
+                if EXCLUDED_NONHUMAN_RE.search(info.name) or EXCLUDED_OTHER_ANIMALS_RE.search(info.name):
                     continue
                 parts = info.name.split("_")
                 pref = parts[0]
