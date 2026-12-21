@@ -591,7 +591,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const activeObjectCategories = useMemo(
     () => importedScene
       ? importedScene.locations
-          .map(location => location === 'DOUBLE_BED' ? 'bed' : location === 'CHAIR_LOUNGE_SOFA' ? 'sofa' : location.toLowerCase())
+          .map(location => location === 'DOUBLE_BED' ? 'bed' : location.toUpperCase() === 'CHAIR_LOUNGE_SOFA' ? 'sofa' : location.toLowerCase())
           .filter(name => Boolean(objectsIndex?.categories[name]))
       : resolveSims4ObjectCategories(simsAnim, catalogClip, objectsIndex, catalogState.clipObjects),
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects]
@@ -803,10 +803,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     : objectPlacementIssue
       ? `Position objet absente · ${objectPlacementIssue}`
       : bedIntimateFallbackWarning ?? cuddlePreviewWarning;
-  const isChairLoungeSofa = Boolean(importedScene?.locations.includes('CHAIR_LOUNGE_SOFA'));
+  const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
+  const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair';
   const studioKey = (category: string | null) => {
     if (!useStudioFurniture) return null;
-    if (isChairLoungeSofa && category === 'sofa') return loungeSofaFurniture;
+    if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) return loungeSofaFurniture;
     return getStudioFurnitureKey(category, simsAnim);
   };
   const activeStudioKey = studioKey(activeObjectCategory);
@@ -1848,7 +1849,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     checked={useStudioFurniture} disabled={!showObjects} onChange={() => setUseStudioFurniture(true)} />
                   <label className="btn btn-outline-secondary" htmlFor="furniture-studio">Studio</label>
                 </div>
-                {useStudioFurniture && isChairLoungeSofa && (
+                {useStudioFurniture && usesLoungeOrSofa && (
                   <div className="btn-group btn-group-sm" role="group" aria-label="Meuble studio pour canapé méridienne">
                     <input type="radio" className="btn-check" name="lounge-sofa-furniture" id="lounge-sofa-single-bed"
                       checked={loungeSofaFurniture === 'singleBed'} disabled={!showObjects} onChange={() => setLoungeSofaFurniture('singleBed')} />

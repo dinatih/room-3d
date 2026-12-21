@@ -114,7 +114,7 @@ export function getStudioFurnitureLabel(key: string) {
 }
 
 export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4ObjectMeta) {
-  const seat = meta?.rigAnchors?.[key === 'loungechair' ? '_IKtarget_butt_0' : '_IKtarget_butt_'];
+  const seat = meta?.rigAnchors?.[key === 'loungechair' ? '_IKtarget_butt_0' : '_IKtarget_butt_'] ?? meta?.rigAnchors?.['_IKtarget_butt_0'];
   switch (key) {
     case 'bed': {
       const blanket = meta?.rigAnchors?.['_bind_DB_blanket_Mid_L_'];
