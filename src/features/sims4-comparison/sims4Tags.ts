@@ -1,7 +1,7 @@
 import type { Sims4CatalogClip } from './sims4Types';
 
 export type Sims4TagId =
-  | 'seated' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
+  | 'seated' | 'standing' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
   | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'yoga' | 'football' | 'combat' | 'massage'
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
   | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'toilet'
@@ -42,6 +42,7 @@ function buildTagMeta([id, label, shortLabel, icon, tone, subtle, description]: 
 
 const TAG_SPECS: readonly TagSpec[] = [
   ['seated', 'Assise', 'Assise', 'bi-person-workspace', 'primary', false, 'Postures et actions assises (chaise, canapé, tabouret, banc, table…)'],
+  ['standing', 'Debout', 'Debout', 'bi-person-standing', 'primary', true, 'Postures et actions debout (hors assis, couché, nage, bain, WC, à genoux…)'],
   ['discussion', 'Discussion', 'Disc.', 'bi-chat-dots', 'info', false, 'Conversations, écoute, interactions sociales, discours, téléphone'],
   ['hug', 'Câlin', 'Câlin', 'bi-person-heart', 'danger', true, 'Câlins, étreintes, embraces, cuddles'],
   ['kiss', 'Bisou', 'Bisou', 'bi-emoji-kiss', 'warning', true, 'Bisous, baisers, smooch, make out'],
@@ -100,6 +101,10 @@ const SEATED_CATEGORIES = wordSet('seated sit chair chairdining diningchair sofa
 const SEATED_LOCATIONS = wordSet('sofa loveseat love_seat chair_living chair_desk chair_dining chair_stool chair_lounge_sofa bench_outdoor ottoman table_dining_long table_dining_short table_dining_2x table_dining_3x dinning_table table_picnic murphy_loveseat toilet toilet_stall hottub sauna desk');
 const SEATED_NAME_RE = /(?:^|[_\s-])(?:seated|sit|sitting|sitdown|stool|sofa|couch|loveseat|chair|bench|assis|assise|assises)(?:[_\s-\d]|$)/i;
 const SEATED_EXCLUDE_RE = /(?:^|[_\s-])(?:situps|sit_up|situp)(?:[_\s-\d]|$)/i;
+
+const STANDING_NAME_RE = /(?:^|[_\s-])(?:stand|standing|debout)(?:[_\s-\d]|$)/i;
+const STANDING_EXCLUDE_CATEGORIES = wordSet('swim oceanswimming freediving scubafreedivingsnorkeling kneel jointummytime');
+const STANDING_EXCLUDE_NAME_RE = /(?:^|[_\s-])(?:swim|swimming|freediving|scuba|oceanswimming|kneel|kneeling|crouch|crouching|crawl|crawling|squat|squats|tummytime|jointummytime|passout|faint)(?:[_\s-\d]|$)/i;
 
 const DISCUSSION_CATEGORIES = wordSet('soc friendly mischief funny mean romantic asymcelebsocial podium microphone phone interview debate argument chat talk gossip social speech lecture call weddingceremony');
 const DISCUSSION_NAME_RE = /(?:^|[_\s-])(?:chat|talk|talking|listen|listening|speak|speaking|gossip|discuss|discussion|converse|conversation|debate|argue|arguing|argument|ask|tell|joke|compliment|flirt|rant|confess|yell|shout|whisper|lecture|speech|interview|social|greet|greeting|goodbye|farewell|apologize|brag|boast|congratulate|encourage|explain|inquire|invite|mock|insult|scold|soothe|sympathize|thank|warn|introduce|callover|talkto)(?:[_\s-\d]|$)/i;
@@ -263,6 +268,18 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   if (!isWickedWhims && (DIY_CATEGORIES.has(category) || DIY_NAME_RE.test(rawNames))) tags.push('diy');
   if (!isWickedWhims && (LAPTOP_CATEGORIES.has(category) || LAPTOP_NAME_RE.test(rawNames))) tags.push('laptop');
   if (!isWickedWhims && (PHONE_CATEGORIES.has(category) || PHONE_NAME_RE.test(rawNames))) tags.push('phone');
+
+  const isSeated = tags.includes('seated');
+  const isLying = tags.includes('lying');
+  const isBathOrToilet = tags.includes('bathtub') || tags.includes('toilet');
+  const isStanding =
+    (!isSeated &&
+      !isLying &&
+      !(isBathOrToilet && !LYING_CATEGORY_EXCLUDE_RE.test(rawNames)) &&
+      !STANDING_EXCLUDE_CATEGORIES.has(category) &&
+      !STANDING_EXCLUDE_NAME_RE.test(rawNames)) ||
+    (!isSeated && !isLying && STANDING_NAME_RE.test(labelText));
+  if (isStanding) tags.unshift('standing');
 
   return tags;
 }
