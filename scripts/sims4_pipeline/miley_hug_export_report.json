@@ -756,7 +756,7 @@
       "stem": "anim_blow_a_kiss",
       "category": "emotes_gestures",
       "label": "Blow A Kiss (138f / 4.6s, 166KB)",
-      "path": "animations/aurig/miley/anim_blow_a_kiss.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_blow_a_kiss.aurig.glb",
       "tags": [
         "emotes",
         "gesture"
@@ -781,7 +781,7 @@
       "stem": "anim_kiss",
       "category": "emotes_gestures",
       "label": "Kiss (113f / 3.8s, 158KB)",
-      "path": "animations/aurig/miley/anim_kiss.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_kiss.aurig.glb",
       "tags": [
         "emotes",
         "gesture"
@@ -806,7 +806,7 @@
       "stem": "anim_kiss_1",
       "category": "emotes_gestures",
       "label": "Kiss (113f / 3.8s, 158KB)",
-      "path": "animations/aurig/miley/anim_kiss_1.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_kiss_1.aurig.glb",
       "tags": [
         "emotes",
         "gesture"
@@ -831,7 +831,7 @@
       "stem": "anim_kiss_from_man",
       "category": "emotes_gestures",
       "label": "Kiss from man (213f / 7.1s, 241KB)",
-      "path": "animations/aurig/miley/anim_kiss_from_man.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_kiss_from_man.aurig.glb",
       "tags": [
         "emotes",
         "gesture"
@@ -856,7 +856,7 @@
       "stem": "anim_kiss_from_woman",
       "category": "emotes_gestures",
       "label": "Kiss from woman (213f / 7.1s, 241KB)",
-      "path": "animations/aurig/miley/anim_kiss_from_woman.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_kiss_from_woman.aurig.glb",
       "tags": [
         "emotes",
         "gesture"
@@ -1897,7 +1897,7 @@
       "stem": "anim_best_double_leg_takedown_attacker",
       "category": "combat",
       "label": "Best Double Leg Takedown - Attacker (218f / 7.3s, 393KB)",
-      "path": "animations/aurig/miley/anim_best_double_leg_takedown_attacker.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_best_double_leg_takedown_attacker.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -1921,7 +1921,7 @@
       "stem": "anim_best_double_leg_takedown_victim",
       "category": "combat",
       "label": "Best Double Leg Takedown - Victim (218f / 7.3s, 248KB)",
-      "path": "animations/aurig/miley/anim_best_double_leg_takedown_victim.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_best_double_leg_takedown_victim.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -1945,7 +1945,7 @@
       "stem": "anim_double_leg_takedown_attacker",
       "category": "combat",
       "label": "Double Leg Takedown - Attacker (106f / 3.5s, 155KB)",
-      "path": "animations/aurig/miley/anim_double_leg_takedown_attacker.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_double_leg_takedown_attacker.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -1969,7 +1969,7 @@
       "stem": "anim_double_leg_takedown_victim",
       "category": "combat",
       "label": "Double Leg Takedown - Victim (218f / 7.3s, 248KB)",
-      "path": "animations/aurig/miley/anim_double_leg_takedown_victim.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_double_leg_takedown_victim.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -1993,7 +1993,7 @@
       "stem": "anim_release_hostage_villain",
       "category": "interactions",
       "label": "Release Hostage - Villain (93f / 3.1s, 121KB)",
-      "path": "animations/aurig/miley/anim_release_hostage_villain.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_release_hostage_villain.aurig.glb",
       "tags": [
         "interaction"
       ],
@@ -2017,7 +2017,7 @@
       "stem": "anim_release_hostage_hostage",
       "category": "interactions",
       "label": "Release Hostage - Hostage (93f / 3.1s, 142KB)",
-      "path": "animations/aurig/miley/anim_release_hostage_hostage.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_release_hostage_hostage.aurig.glb",
       "tags": [
         "interaction"
       ],
@@ -2041,7 +2041,7 @@
       "stem": "anim_fist_fight_b",
       "category": "combat",
       "label": "Fist Fight B (141f / 4.7s, 182KB)",
-      "path": "animations/aurig/miley/anim_fist_fight_b.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_fist_fight_b.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -2065,7 +2065,7 @@
       "stem": "anim_fist_fight_a",
       "category": "combat",
       "label": "Fist Fight A (141f / 4.7s, 182KB)",
-      "path": "animations/aurig/miley/anim_fist_fight_a.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_fist_fight_a.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -2089,7 +2089,7 @@
       "stem": "anim_taken_hostage_victim",
       "category": "interactions",
       "label": "Taken Hostage - Victim (66f / 2.2s, 116KB)",
-      "path": "animations/aurig/miley/anim_taken_hostage_victim.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_taken_hostage_victim.aurig.glb",
       "tags": [
         "interaction"
       ],
@@ -2113,7 +2113,7 @@
       "stem": "anim_taken_hostage_villain",
       "category": "interactions",
       "label": "Taken Hostage - Villain (66f / 2.2s, 104KB)",
-      "path": "animations/aurig/miley/anim_taken_hostage_villain.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_taken_hostage_villain.aurig.glb",
       "tags": [
         "interaction"
       ],
@@ -2137,7 +2137,7 @@
       "stem": "anim_shoulder_throw_victim",
       "category": "interactions",
       "label": "Shoulder Throw, Victim (201f / 6.7s, 241KB)",
-      "path": "animations/aurig/miley/anim_shoulder_throw_victim.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_shoulder_throw_victim.aurig.glb",
       "tags": [
         "interaction"
       ],
@@ -2161,7 +2161,7 @@
       "stem": "anim_shoulder_throw_aggressor",
       "category": "interactions",
       "label": "Shoulder Throw, Aggressor (201f / 6.7s, 243KB)",
-      "path": "animations/aurig/miley/anim_shoulder_throw_aggressor.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_shoulder_throw_aggressor.aurig.glb",
       "tags": [
         "interaction"
       ],
@@ -2185,7 +2185,7 @@
       "stem": "anim_hell_slammer_a",
       "category": "combat",
       "label": "Hell Slammer A (228f / 7.6s, 260KB)",
-      "path": "animations/aurig/miley/anim_hell_slammer_a.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_hell_slammer_a.aurig.glb",
       "tags": [
         "combat",
         "slam",
@@ -2216,7 +2216,7 @@
       "stem": "anim_hell_slammer_b",
       "category": "combat",
       "label": "Hell Slammer B (228f / 7.6s, 260KB)",
-      "path": "animations/aurig/miley/anim_hell_slammer_b.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_hell_slammer_b.aurig.glb",
       "tags": [
         "combat",
         "slam",
@@ -2248,7 +2248,7 @@
       "stem": "anim_brutal_assassination",
       "category": "combat",
       "label": "Brutal Assassination (149f / 5.0s, 182KB)",
-      "path": "animations/aurig/miley/anim_brutal_assassination.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_brutal_assassination.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -2272,7 +2272,7 @@
       "stem": "anim_brutal_assassination_1",
       "category": "combat",
       "label": "Brutal Assassination (149f / 5.0s, 156KB)",
-      "path": "animations/aurig/miley/anim_brutal_assassination_1.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_brutal_assassination_1.aurig.glb",
       "tags": [
         "combat"
       ],
@@ -4756,7 +4756,7 @@
       "stem": "anim_administering_cpr",
       "category": "interactions",
       "label": "Administering CPR",
-      "path": "animations/aurig/miley/anim_administering_cpr.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_administering_cpr.aurig.glb",
       "tags": [
         "interaction",
         "cpr",
@@ -4783,7 +4783,7 @@
       "stem": "anim_receiving_cpr",
       "category": "interactions",
       "label": "Receiving CPR",
-      "path": "animations/aurig/miley/anim_receiving_cpr.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_receiving_cpr.aurig.glb",
       "tags": [
         "interaction",
         "cpr",
@@ -4810,7 +4810,7 @@
       "stem": "anim_hostage_situation_idle_villain",
       "category": "combat",
       "label": "Hostage Situation Idle - Villain",
-      "path": "animations/aurig/miley/anim_hostage_situation_idle_villain.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_hostage_situation_idle_villain.aurig.glb",
       "tags": [
         "combat",
         "duo",
@@ -4836,7 +4836,7 @@
       "stem": "anim_hostage_situation_idle_hostage",
       "category": "combat",
       "label": "Hostage Situation Idle - Hostage",
-      "path": "animations/aurig/miley/anim_hostage_situation_idle_hostage.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_hostage_situation_idle_hostage.aurig.glb",
       "tags": [
         "combat",
         "duo",
@@ -4862,7 +4862,7 @@
       "stem": "anim_pull_pilot_from_seat",
       "category": "combat",
       "label": "Pull Pilot From Seat",
-      "path": "animations/aurig/miley/anim_pull_pilot_from_seat.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_pull_pilot_from_seat.aurig.glb",
       "tags": [
         "combat",
         "duo",
@@ -4888,7 +4888,7 @@
       "stem": "anim_pulled_from_seat",
       "category": "combat",
       "label": "Pulled From Seat",
-      "path": "animations/aurig/miley/anim_pulled_from_seat.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_pulled_from_seat.aurig.glb",
       "tags": [
         "combat",
         "duo",
@@ -4914,7 +4914,7 @@
       "stem": "anim_carrying",
       "category": "interactions",
       "label": "Carrying",
-      "path": "animations/aurig/miley/anim_carrying.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_carrying.aurig.glb",
       "tags": [
         "interaction",
         "duo",
@@ -4940,7 +4940,7 @@
       "stem": "anim_being_carried",
       "category": "interactions",
       "label": "Being Carried",
-      "path": "animations/aurig/miley/anim_being_carried.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_being_carried.aurig.glb",
       "tags": [
         "interaction",
         "duo",
@@ -4966,7 +4966,7 @@
       "stem": "anim_hokey_pokey",
       "category": "dances",
       "label": "Hokey Pokey",
-      "path": "animations/aurig/miley/anim_hokey_pokey.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_hokey_pokey.aurig.glb",
       "tags": [
         "dance",
         "duo",
@@ -4992,7 +4992,7 @@
       "stem": "anim_talking",
       "category": "emotes_gestures",
       "label": "Talking (A)",
-      "path": "animations/aurig/miley/anim_talking.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_talking.aurig.glb",
       "tags": [
         "discussion",
         "duo",
@@ -5018,7 +5018,7 @@
       "stem": "anim_talking_1",
       "category": "emotes_gestures",
       "label": "Talking (B)",
-      "path": "animations/aurig/miley/anim_talking_1.aurig.glb",
+      "path": "animations/aurig/mixamo/anim_talking_1.aurig.glb",
       "tags": [
         "discussion",
         "duo",

@@ -39,6 +39,7 @@ from export_yoga_to_aurig import (
 
 CATALOG_PATH = SCRIPT_DIR / "miley_hug_catalog.json"
 OUT_DIR = ROOT_DIR / "public/animations/aurig/miley"
+MIXAMO_OUT_DIR = ROOT_DIR / "public/animations/aurig/mixamo"
 REPORT_PATH = SCRIPT_DIR / "miley_hug_export_report.json"
 MANIFEST_JSON_PATH = ROOT_DIR / "src/features/scene/animations/mileyHugManifest.json"
 RENDER_DIR = Path("/tmp/miley_batches")
@@ -85,7 +86,10 @@ def export_clip_entry(entry: Dict, tpl: AuRigTemplate) -> Dict:
     max_head_y = max(wp[head][1] for wp in frames_wp)
     start_wp = frames_wp[0][tpl.root_bind_idx]
 
-    out_path = OUT_DIR / f"{entry['stem']}.aurig.glb"
+    is_mixamo = not entry["stem"].startswith("miley_armature_")
+    target_dir = MIXAMO_OUT_DIR if is_mixamo else OUT_DIR
+    rel_dir = "animations/aurig/mixamo" if is_mixamo else "animations/aurig/miley"
+    out_path = target_dir / f"{entry['stem']}.aurig.glb"
     nbytes = write_aurig_glb(out_path, entry["id"], tpl, times, trans_tracks, rot_tracks)
 
     return {
@@ -93,7 +97,7 @@ def export_clip_entry(entry: Dict, tpl: AuRigTemplate) -> Dict:
         "stem": entry["stem"],
         "category": entry["category"],
         "label": entry["label"],
-        "path": f"animations/aurig/miley/{entry['stem']}.aurig.glb",
+        "path": f"{rel_dir}/{entry['stem']}.aurig.glb",
         "tags": entry["tags"],
         **({"aliases": entry["aliases"]} if "aliases" in entry else {}),
         **({"defaultRotYOffset": entry["defaultRotYOffset"]} if "defaultRotYOffset" in entry else {}),
@@ -373,7 +377,8 @@ def main() -> None:
                 report_map[item["id"]] = item
 
         for idx, entry in enumerate(batch_clips, start=1):
-            out_path = OUT_DIR / f"{entry['stem']}.aurig.glb"
+            target_dir = MIXAMO_OUT_DIR if not entry["stem"].startswith("miley_armature_") else OUT_DIR
+            out_path = target_dir / f"{entry['stem']}.aurig.glb"
             if args.only_missing and entry["id"] in report_map and out_path.exists():
                 continue
             res = export_clip_entry(entry, tpl)

@@ -68,7 +68,8 @@ function soloLoop(def: AnimationDefinition, category: string, source: string): S
 
 function duoLoop(duo: DuoAnimationDef): Sims4MultiActorLoop {
   const category = duo.isCombat ? 'Combat' : duo.tags?.includes('dance') ? 'Dance' : 'Romance';
-  const source = 'Miley & Mixamo · Duos';
+  const isMixamo = duo.tags?.includes('mixamo') || (!duo.animA.startsWith('miley-armature-') && !duo.animB.startsWith('miley-armature-'));
+  const source = isMixamo ? 'Mixamo · Duos' : 'Miley · Duos';
   const ticks = Math.max(1, Math.round(duo.duration * TARGET_FPS));
   const offsetB = duo.offsetB ?? [0, 0, 0];
   const rotB = duo.rotB ?? 0;
