@@ -130,7 +130,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
       return STUDIO_BED_MATTRESS_Y - (blanket ? 100 * blanket.pos[1] : SIMS_BED_MATTRESS_Y);
     }
     case 'singleBed':
-    case 'singleBedLounge': return seat ? utakerMattressTop('west', true) - 100 * seat.pos[1] : 0;
+    case 'singleBedLounge': return 0;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
     case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
