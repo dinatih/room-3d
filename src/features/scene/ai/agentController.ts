@@ -753,7 +753,7 @@ export function createAgentController(
         }
         return state;
       }
-      if (route.waitReason?.startsWith('Laisse passer ')) {
+      if (route.waitReason?.startsWith('Laisse passer ') || route.waitReason === 'Calcul de navigation en cours') {
         reportNavigationStop(route.waitReason, target.label, goal, undefined, true);
       } else if (moved === 0 && dt > 0 && distance(position, { x: target.tx, z: target.tz }) >= 1e-6) {
         reportNavigationStop(route.waitReason ?? 'Aucun déplacement produit par le suivi du trajet (cause non identifiée)', target.label, { x: target.tx, z: target.tz });

@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
 import type { createAgentController } from '../ai/agentController';
+import { getContainingObjectOwner } from '../ai/navigation/service';
 import type { SimsMorningProgress } from './simsMorning';
 import { type StudioSimId } from './simsProfiles';
 import type { MealProgress, Needs } from './simsaLife';
@@ -153,6 +154,7 @@ export function restoreSimsActor(checkpoint: SimsDayCheckpoint, id: StudioSimId,
   if (!saved) return;
   if (saved.bowelDueIn !== undefined) restoreToiletSchedule(id, saved.bowelDueIn);
   const { x, y, z, rotY } = saved.position;
+  if (getContainingObjectOwner(id, { x, z })) return;
   body.position.set(x, y, z);
   body.rotation.y = rotY;
   body.visible = true;
