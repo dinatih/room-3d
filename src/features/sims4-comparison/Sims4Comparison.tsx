@@ -40,7 +40,6 @@ import {
   type SyncedCameraPose,
 } from './SyncedCardCamera';
 import {
-  SIMS4_CATEGORY_LABELS,
   buildNudeSims4Outfit,
   loadSims4ClothingIndex,
   pickRandomSims4Outfit,
@@ -392,10 +391,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [missingUrlClip, setMissingUrlClip] = useState<string | null>(null);
   const didExplicitClipSelectRef = useRef<boolean>(Boolean(initialUrlClip));
 
-  const [sourceMode, setSourceMode] = useState<'preset' | 'catalog'>('catalog');
-  const [categoryFilter, setCategoryFilter] = useState<Sims4Category | 'all'>('all');
-  const [presetFavoritesOnly, setPresetFavoritesOnly] = useState(false);
-  const [presetToDeleteOnly, setPresetToDeleteOnly] = useState(false);
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
   const [simsAnim, setSimsAnim] = useState(duoPage && !initialUrlClip ? DEFAULT_BED_DUO : DEFAULT_SOLO_CLIP);
@@ -547,38 +542,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }));
   }, [meta, loadedInfo]);
 
-  const filteredClips = useMemo(
-    () =>
-      allClips.filter(
-        (c) =>
-          (categoryFilter === 'all' || c.category === categoryFilter) &&
-          (!presetFavoritesOnly || favorites.has(c.name)) &&
-          (!presetToDeleteOnly || toDelete.has(c.name))
-      ),
-    [allClips, categoryFilter, presetFavoritesOnly, favorites, presetToDeleteOnly, toDelete]
-  );
-
-  const presetFavoriteCount = useMemo(
-    () => allClips.reduce((count, clip) => count + (favorites.has(clip.name) ? 1 : 0), 0),
-    [allClips, favorites]
-  );
-  const presetToDeleteCount = useMemo(
-    () => allClips.reduce((count, clip) => count + (toDelete.has(clip.name) ? 1 : 0), 0),
-    [allClips, toDelete]
-  );
-
   const activeClipMeta = useMemo(
     () => allClips.find((c) => c.name === simsAnim) ?? null,
     [allClips, simsAnim]
   );
-
-  const availableCategories = useMemo(() => {
-    const set = new Set<Sims4Category>();
-    for (const c of allClips) set.add(c.category);
-    return (['all', 'idle', 'walk', 'run', 'dance', 'wave', 'talk', 'custom'] as const).filter(
-      (cat) => cat === 'all' || set.has(cat)
-    );
-  }, [allClips]);
 
   const partnerSimsAnim = useMemo(() => {
     if (selectedLoop) return duoPage || showDuoPartner ? selectedLoop.y?.name ?? null : null;
@@ -1010,16 +977,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       setPendingUrlClip(null);
       setMissingUrlClip(null);
       if (match.kind === 'catalog') {
-        setSourceMode('catalog');
         if (duoPage) {
           setDuoSource((prev) => (prev !== 'all' && match.clip.source !== prev ? 'all' : prev));
         }
         handleSelectCatalogClip(match.clip);
       } else {
-        setSourceMode('preset');
-        setCategoryFilter('all');
-        setPresetFavoritesOnly(false);
-        setPresetToDeleteOnly(false);
         handleSelectSimsAnim(match.clip.name);
       }
       return;
@@ -1097,21 +1059,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         }
         return;
       }
-      if (sourceMode === 'catalog') {
-        if (filteredCatalogClips.length === 0) return;
-        const index = filteredCatalogClips.findIndex(clip => sims4CatalogClipKey(clip) === activeClipKey);
-        const next = index < 0 ? (delta > 0 ? 0 : filteredCatalogClips.length - 1)
-          : (index + delta + filteredCatalogClips.length) % filteredCatalogClips.length;
-        handleSelectCatalogClip(filteredCatalogClips[next]);
-        return;
-      }
-      const list = filteredClips.length > 0 ? filteredClips : allClips;
-      if (list.length === 0) return;
-      const idx = list.findIndex((c) => c.name === simsAnim);
-      const nextIdx = (idx + delta + list.length) % list.length;
-      handleSelectSimsAnim(list[nextIdx].name);
+      if (filteredCatalogClips.length === 0) return;
+      const index = filteredCatalogClips.findIndex(clip => sims4CatalogClipKey(clip) === activeClipKey);
+      const next = index < 0 ? (delta > 0 ? 0 : filteredCatalogClips.length - 1)
+        : (index + delta + filteredCatalogClips.length) % filteredCatalogClips.length;
+      handleSelectCatalogClip(filteredCatalogClips[next]);
     },
-    [duoPage, selectedLoop, duoLoops, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, activeClipKey, simsAnim, handleSelectCatalogClip, handleSelectSimsAnim]
+    [duoPage, selectedLoop, duoLoops, handleDuoSelect, filteredCatalogClips, activeClipKey, handleSelectCatalogClip]
   );
 
   const handleSeek = useCallback(
@@ -1192,17 +1146,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       if (duoLoops.length) handleDuoSelect(duoLoops[Math.floor(Math.random() * duoLoops.length)]);
       return;
     }
-    if (sourceMode === 'catalog') {
-      if (filteredCatalogClips.length > 0) {
-        handleSelectCatalogClip(filteredCatalogClips[Math.floor(Math.random() * filteredCatalogClips.length)]);
-      }
-      return;
+    if (filteredCatalogClips.length > 0) {
+      handleSelectCatalogClip(filteredCatalogClips[Math.floor(Math.random() * filteredCatalogClips.length)]);
     }
-    const list = filteredClips.length > 0 ? filteredClips : allClips;
-    if (list.length === 0) return;
-    const pick = list[Math.floor(Math.random() * list.length)];
-    handleSelectSimsAnim(pick.name);
-  }, [duoPage, duoLoops, handleDuoSelect, sourceMode, filteredCatalogClips, filteredClips, allClips, handleSelectCatalogClip, handleSelectSimsAnim]);
+  }, [duoPage, duoLoops, handleDuoSelect, filteredCatalogClips, handleSelectCatalogClip]);
 
   // Raccourcis clavier alignés avec room-3d (Studio / LaraOutfitComparison)
   useEffect(() => {
@@ -1496,165 +1443,26 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                       onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
                   </>
               ) : <>
-              <div className="btn-group btn-group-sm w-100" role="group" aria-label="Source Sims 4">
-                <button
-                  type="button"
-                  className={`btn ${sourceMode === 'preset' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => {
-                    setSourceMode('preset');
-                    if (sourceMode === 'catalog') handleSelectSimsAnim(allClips[0]?.name ?? 'idle_standing');
-                  }}
-                >
-                  Lot essentiel ({allClips.length || 15})
-                </button>
-                <button
-                  type="button"
-                  className={`btn ${sourceMode === 'catalog' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => setSourceMode('catalog')}
-                >
-                  Catalogue complet ({(groupedEaClipCount + importedClips.length).toLocaleString('fr-FR')} clips adultes)
-                </button>
+              <div className="small text-muted">
+                {(groupedEaClipCount + importedClips.length).toLocaleString('fr-FR')} clips adultes ·{' '}
+                {groupedEaClipCount.toLocaleString('fr-FR')} clips du jeu + {importedClips.length.toLocaleString('fr-FR')} importés
               </div>
-              {sourceMode === 'catalog' && (
-                <div className="small text-muted">
-                  {groupedEaClipCount.toLocaleString('fr-FR')} clips du jeu + {importedClips.length.toLocaleString('fr-FR')} importés
-                </div>
-              )}
-
-              {sourceMode === 'preset' ? (
-                <>
-                  <div className="d-flex flex-wrap gap-1 align-items-center">
-                    {availableCategories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`btn btn-sm ${categoryFilter === cat ? 'btn-success' : 'btn-outline-secondary'}`}
-                        onClick={() => {
-                          setCategoryFilter(cat);
-                          if (cat !== 'all') {
-                            const firstInCat = allClips.find(
-                              (c) =>
-                                c.category === cat &&
-                                (!presetFavoritesOnly || favorites.has(c.name)) &&
-                                (!presetToDeleteOnly || toDelete.has(c.name))
-                            );
-                            if (firstInCat) handleSelectSimsAnim(firstInCat.name);
-                          }
-                        }}
-                      >
-                        {SIMS4_CATEGORY_LABELS[cat]}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${presetFavoritesOnly ? 'btn-warning text-dark' : 'btn-outline-secondary'}`}
-                      aria-pressed={presetFavoritesOnly}
-                      onClick={() => {
-                        const next = !presetFavoritesOnly;
-                        setPresetFavoritesOnly(next);
-                        if (next) {
-                          const firstFav = allClips.find(
-                            (c) =>
-                              (categoryFilter === 'all' || c.category === categoryFilter) &&
-                              favorites.has(c.name) &&
-                              (!presetToDeleteOnly || toDelete.has(c.name))
-                          );
-                          if (firstFav) handleSelectSimsAnim(firstFav.name);
-                        }
-                      }}
-                      title="Afficher uniquement les clips favoris"
-                    >
-                      <i
-                        className={`bi ${presetFavoritesOnly ? 'bi-star-fill' : 'bi-star text-warning'} me-1`}
-                        aria-hidden="true"
-                      />
-                      Favoris ({presetFavoriteCount})
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${presetToDeleteOnly ? 'btn-danger' : 'btn-outline-secondary'}`}
-                      aria-pressed={presetToDeleteOnly}
-                      onClick={() => {
-                        const next = !presetToDeleteOnly;
-                        setPresetToDeleteOnly(next);
-                        if (next) {
-                          const firstMatch = allClips.find(
-                            (c) =>
-                              (categoryFilter === 'all' || c.category === categoryFilter) &&
-                              (!presetFavoritesOnly || favorites.has(c.name)) &&
-                              toDelete.has(c.name)
-                          );
-                          if (firstMatch) handleSelectSimsAnim(firstMatch.name);
-                        }
-                      }}
-                      title="Afficher uniquement les clips marqués « To delete »"
-                    >
-                      <i
-                        className={`bi ${presetToDeleteOnly ? 'bi-trash-fill' : 'bi-trash text-danger'} me-1`}
-                        aria-hidden="true"
-                      />
-                      To delete ({presetToDeleteCount})
-                    </button>
-                  </div>
-                  <div className="input-group input-group-sm">
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary"
-                      onClick={() => stepSimsAnim(-1)}
-                      title="Animation précédente (←)"
-                    >
-                      <i className="bi bi-chevron-left" aria-hidden="true" />
-                    </button>
-                    <select
-                      aria-label="Animation Sims 4"
-                      className="form-select form-select-sm"
-                      value={filteredClips.some((c) => c.name === simsAnim) ? simsAnim : ''}
-                      disabled={filteredClips.length === 0}
-                      onChange={(e) => handleSelectSimsAnim(e.target.value)}
-                    >
-                      {filteredClips.length === 0 && (
-                        <option value="" disabled>
-                          {presetToDeleteOnly && !presetFavoritesOnly
-                            ? 'Aucun clip « To delete »'
-                            : presetFavoritesOnly && !presetToDeleteOnly
-                              ? 'Aucun clip favori'
-                              : 'Aucun clip correspondant'}
-                        </option>
-                      )}
-                      {filteredClips.map((c) => (
-                        <option key={c.name} value={c.name}>
-                          {`${favorites.has(c.name) ? '★ ' : ''}${toDelete.has(c.name) ? '🗑️ ' : ''}${c.label}`} ({c.duration.toFixed(2)} s)
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary"
-                      onClick={() => stepSimsAnim(1)}
-                      title="Animation suivante (→)"
-                    >
-                      <i className="bi bi-chevron-right" aria-hidden="true" />
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <Sims4CatalogPanel
-                  compact
-                  initialPrefix="all"
-                  source={catalogSource}
-                  onSourceChange={setCatalogSource}
-                  category={catalogCategory}
-                  onCategoryChange={setCatalogCategory}
-                  tags={catalogTags}
-                  onTagsChange={setCatalogTags}
-                  importedClips={importedClips}
-                  listMaxHeight="32vh"
-                  activeClipKey={activeClipKey}
-                  hasObjectForClip={hasObjectForCatalogClip}
-                  onSelectClip={handleSelectCatalogClip}
-                  onFilteredClipsChange={setFilteredCatalogClips}
-                />
-              )}
+              <Sims4CatalogPanel
+                compact
+                initialPrefix="all"
+                source={catalogSource}
+                onSourceChange={setCatalogSource}
+                category={catalogCategory}
+                onCategoryChange={setCatalogCategory}
+                tags={catalogTags}
+                onTagsChange={setCatalogTags}
+                importedClips={importedClips}
+                listMaxHeight="32vh"
+                activeClipKey={activeClipKey}
+                hasObjectForClip={hasObjectForCatalogClip}
+                onSelectClip={handleSelectCatalogClip}
+                onFilteredClipsChange={setFilteredCatalogClips}
+              />
               </>}
             </div>
           </section>
@@ -1720,7 +1528,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     )}
                     {!catalogClip && activeClipMeta && (
                       <>
-                        <span className="badge text-bg-secondary">Lot essentiel</span>
                         <span className="badge text-bg-secondary">{activeClipMeta.category}</span>
                         <span className="badge text-bg-dark font-monospace">
                           {activeClipMeta.duration.toFixed(2)} s · {activeClipMeta.ticks} ticks · {activeClipMeta.fps} fps · {activeClipMeta.animatedBones} os

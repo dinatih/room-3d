@@ -27,7 +27,7 @@ python3 scripts/sims4_pipeline/run_sims4_pipeline.py
 
 ## Visualisation dans l'application Three.js
 
-- **Comparateur dédié côte à côte** : `http://localhost:5173/sims4-comparison.html` (onglet **Lot essentiel** ou **Catalogue complet 23 080 adultes**, Sims 4 `auRig` à gauche, personnage du studio au choix à droite, toise cm, squelettes touche `K`, lecture/pause `Espace`).
+- **Comparateur dédié côte à côte** : `http://localhost:5173/sims4-comparison.html` (catalogue complet des clips adultes, Sims 4 `auRig` à gauche, personnage du studio au choix à droite, toise cm, squelettes touche `K`, lecture/pause `Espace`).
 - **Dans le Studio principal** : ouvrir `http://localhost:5173/?sims4=1` ou le menu `+` → **Catalogue Sims 4 (23 080)** / **Sims 4 (`auRig`) en scène**.
 
 **Lara Sim** forme un duo avec Simsa. Dans le Studio, **Personnaliser Lara Sim** permet de choisir une morphologie, des vêtements, une coiffure et les accessoires. Le serveur Vite génère les variantes à partir du catalogue CAS local. Le comparateur présente les tenues par défaut de **Lara Sim** et **Lucia Sim**. Pour les régénérer depuis l’installation locale du jeu, exécuter `python3 scripts/sims4_pipeline/build_sims4_lara.py` et `python3 scripts/sims4_pipeline/build_sims4_lucia.py`.
