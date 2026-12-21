@@ -478,6 +478,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
   const [useStudioFurniture, setUseStudioFurniture] = useState(false);
+  const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [breastPhysics, setBreastPhysics] = useState<boolean>(true);
   const [showDuoPartner, setShowDuoPartner] = useState(true);
@@ -802,7 +803,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     : objectPlacementIssue
       ? `Position objet absente · ${objectPlacementIssue}`
       : bedIntimateFallbackWarning ?? cuddlePreviewWarning;
-  const studioKey = (category: string | null) => useStudioFurniture ? getStudioFurnitureKey(category, simsAnim) : null;
+  const isChairLoungeSofa = Boolean(importedScene?.locations.includes('CHAIR_LOUNGE_SOFA'));
+  const studioKey = (category: string | null) => {
+    if (!useStudioFurniture) return null;
+    if (isChairLoungeSofa && category === 'sofa') return loungeSofaFurniture;
+    return getStudioFurnitureKey(category, simsAnim);
+  };
   const activeStudioKey = studioKey(activeObjectCategory);
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
   const studioSupportKey = studioKey(studioSupportCategory);
@@ -1842,6 +1848,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     checked={useStudioFurniture} disabled={!showObjects} onChange={() => setUseStudioFurniture(true)} />
                   <label className="btn btn-outline-secondary" htmlFor="furniture-studio">Studio</label>
                 </div>
+                {useStudioFurniture && isChairLoungeSofa && (
+                  <div className="btn-group btn-group-sm" role="group" aria-label="Meuble studio pour canapé méridienne">
+                    <input type="radio" className="btn-check" name="lounge-sofa-furniture" id="lounge-sofa-single-bed"
+                      checked={loungeSofaFurniture === 'singleBed'} disabled={!showObjects} onChange={() => setLoungeSofaFurniture('singleBed')} />
+                    <label className="btn btn-outline-secondary" htmlFor="lounge-sofa-single-bed">Lit 1 place</label>
+                    <input type="radio" className="btn-check" name="lounge-sofa-furniture" id="lounge-sofa-east"
+                      checked={loungeSofaFurniture === 'sofa'} disabled={!showObjects} onChange={() => setLoungeSofaFurniture('sofa')} />
+                    <label className="btn btn-outline-secondary" htmlFor="lounge-sofa-east">Canapé Est</label>
+                  </div>
+                )}
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
                   title="Afficher le nuage de poussière cartoon des animations de bagarre (actingGig, fisticuffs, vampire, loup-garou)"

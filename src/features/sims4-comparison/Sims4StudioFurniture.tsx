@@ -15,6 +15,7 @@ import { Shower } from '../scene/items/Shower';
 import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { Counter, Nasfjallet10558045 } from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
+import { UtakerFrame } from '../scene/items/UtakerFrame';
 import { UtakerStack } from '../scene/items/UtakerStack';
 import { utakerMattressTop } from '../scene/items/utakerBedRig';
 import type { Sims4ObjectMeta } from './sims4Types';
@@ -42,6 +43,15 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
           <UtakerStack actionState={STUDIO_BED_STATE} />
           <group position-y={utakerMattressTop('east', false)} rotation-y={-Math.PI / 2}><Nasfjallet10558045 /></group>
         </group>
+      </group>
+    ),
+  }],
+  ['singleBed', {
+    label: 'Lit simple UTÅKER',
+    render: () => (
+      <group rotation-y={Math.PI / 2}>
+        <UtakerFrame side="west" />
+        <group position-y={utakerMattressTop('west', false)} rotation-y={-Math.PI / 2}><Nasfjallet10558045 /></group>
       </group>
     ),
   }],
@@ -110,6 +120,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
       const blanket = meta?.rigAnchors?.['_bind_DB_blanket_Mid_L_'];
       return STUDIO_BED_MATTRESS_Y - (blanket ? 100 * blanket.pos[1] : SIMS_BED_MATTRESS_Y);
     }
+    case 'singleBed': return seat ? utakerMattressTop('west', true) - 100 * seat.pos[1] : 0;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
     case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
