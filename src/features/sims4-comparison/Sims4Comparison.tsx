@@ -16,7 +16,7 @@ import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
-import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
+import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4DuoSeparation } from './sims4ObjectPlacement';
@@ -798,11 +798,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const bedIntimateFallbackWarning = solvedPlacement?.bedIntimateFallback
     ? `Placement déduit sur les slots du lit · Aucun IK croisé entre les acteurs (${simsAnim}), alignement appliqué via Bed_Intimate_Posture (b__subroot__0 / b__subroot__1).`
     : null;
-  const placementWarning = placementIssue
-    ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
-    : objectPlacementIssue
-      ? `Position objet absente · ${objectPlacementIssue}`
-      : bedIntimateFallbackWarning ?? cuddlePreviewWarning;
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
@@ -813,6 +808,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return getStudioFurnitureKey(category, simsAnim);
   };
   const activeStudioKey = studioKey(activeObjectCategory);
+  const singleBedSofaMeta = activeStudioKey === 'singleBed' && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
+  const singleBedSofaZOffset = showObjects && activeStudioKey === 'singleBed' ? singleBedSofaZOffsetCm(singleBedSofaMeta) : 0;
+  const singleBedSofaOffsetWarning = singleBedSofaZOffset !== 0
+    ? `Lit simple décalé de ${singleBedSofaZOffset.toFixed(1)} cm en Z · Bord avant aligné sur le canapé Sims 4.`
+    : null;
+  const placementWarning = placementIssue
+    ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
+    : objectPlacementIssue
+      ? `Position objet absente · ${objectPlacementIssue}`
+      : bedIntimateFallbackWarning ?? cuddlePreviewWarning ?? singleBedSofaOffsetWarning;
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
   const studioSupportKey = studioKey(studioSupportCategory);
   const rootIkBone = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead.rootIk?.bone : undefined;
@@ -2228,7 +2233,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : 'Placement incomplet'}
+                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : singleBedSofaOffsetWarning ? 'Lit décalé' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (

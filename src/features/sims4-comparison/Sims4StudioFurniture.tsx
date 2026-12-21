@@ -48,8 +48,8 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['singleBed', {
     label: 'Lit simple UTÅKER',
-    render: () => (
-      <group>
+    render: (_y, _clip, meta) => (
+      <group position-z={singleBedSofaZOffsetCm(meta)}>
         <UtakerFrame side="west" />
         <group position-y={utakerMattressTop('west', false)} rotation-y={Math.PI / 2}><Nasfjallet10558045 /></group>
       </group>
@@ -120,6 +120,11 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
 
 export function getStudioFurnitureLabel(key: string) {
   return studioFurniture.get(key)!.label;
+}
+
+export function singleBedSofaZOffsetCm(meta?: Sims4ObjectMeta): number {
+  const sofaFrontZ = meta?.bbox ? meta.bbox.max[2] * 100 : null;
+  return sofaFrontZ !== null ? sofaFrontZ - BED_FRAME_WIDTH / 2 : 0;
 }
 
 export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4ObjectMeta) {
