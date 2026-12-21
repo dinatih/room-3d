@@ -22,6 +22,36 @@ export const UTAKER_FOOT_TARGETS = ['_IKtarget_L_foot_', '_IKtarget_R_foot_'] as
 export const UTAKER_FOOT_HALF_SPACING = 9.9;
 export const UTAKER_FOOT_FORWARD = 51.5;
 
+// Universal transition slots matching the Sims 4 sofa rig layout (indices 3..12),
+// scaled horizontally to the UTÅKER seat spacing and seated on topY.
+const TRANSITION_SLOT_SPECS = [
+  { index: 3,  x: -30.2, z:  6.2 },
+  { index: 4,  x:  30.2, z:  6.2 },
+  { index: 5,  x: -75.0, z: 10.5 },
+  { index: 6,  x:   0.0, z: 10.5 },
+  { index: 7,  x:   0.0, z: 10.5 },
+  { index: 8,  x:  75.0, z: 10.5 },
+  { index: 9,  x: -64.0, z:  8.9 },
+  { index: 10, x: -11.0, z:  8.9 },
+  { index: 11, x:  11.0, z:  8.9 },
+  { index: 12, x:  64.0, z:  8.9 },
+] as const;
+const SOFA_OUTER_SEAT_X = 75.0;
+
+export function utakerTransitionSlots(side: UtakerSide, doubleWall?: UtakerSide) {
+  if (doubleWall && side !== utakerFreeSide(doubleWall)) return [];
+  const facing = (doubleWall ? side === 'east' : side === 'west') ? 1 : -1;
+  const objectId = doubleWall ? 'bed-double' : `bed-${side}`;
+  const seatY = utakerMattressTop(side, utakerHasTopper(side, Boolean(doubleWall)));
+  const xScale = (BED_FRAME_LENGTH / 3) / SOFA_OUTER_SEAT_X;
+  return TRANSITION_SLOT_SPECS.map(({ index, x, z }) => ({
+    index,
+    subrootName: `${objectId}:b__subroot__${index}`,
+    slotName: `${objectId}:_universalTransition_slot_${index}`,
+    position: [x * xScale, seatY, facing * z] as [number, number, number],
+  }));
+}
+
 export const utakerFreeSide = (wall: UtakerSide): UtakerSide => wall === 'west' ? 'east' : 'west';
 export const utakerHasTopper = (side: UtakerSide, isDouble: boolean) => side === (isDouble ? 'east' : 'west');
 export const utakerSleepSurfaceName = (side: UtakerSide) => side === 'west' ? 'BedWestSleepSurface' : 'BedEastSleepSurface';

@@ -13,7 +13,7 @@ import type { SceneModelProps } from '@shared/types';
 import { Anneland70481722, Vestmarka90470195 } from './staticGlbCatalog';
 import { redFabricMat } from '@features/scene/utils/redFabricMaterial';
 import { BED_FRAME_WIDTH } from '../furniturePositions';
-import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, type UtakerSide } from './utakerBedRig';
+import { UTAKER_FOOT_FORWARD, UTAKER_FOOT_HALF_SPACING, UTAKER_FOOT_TARGETS, utakerHasTopper, utakerMattressTop, utakerSeatAnchors, utakerSleepSurfaceName, utakerTransitionSlots, type UtakerSide } from './utakerBedRig';
 
 const BAS_GLB   = 'items/utaker00360484/Utaker00360484-1.glb';
 const HAUT_GLB  = 'items/utaker00360484/Utaker00360484-2.glb';
@@ -117,6 +117,11 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
                   position={[index === 0 ? UTAKER_FOOT_HALF_SPACING : -UTAKER_FOOT_HALF_SPACING, -seatY, UTAKER_FOOT_FORWARD]} />
               ))}
             </bone>
+          </bone>
+        ))}
+        {utakerTransitionSlots(side, doubleWall).map(({ index, subrootName, slotName, position }) => (
+          <bone key={index} name={subrootName} position={position}>
+            <bone name={slotName} />
           </bone>
         ))}
       </bone>
