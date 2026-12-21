@@ -1,3 +1,5 @@
+import { ACTORCORE_AURIG_DEFINITIONS } from './actorcoreAurigManifest';
+import { DANCEDB_AURIG_DEFINITIONS } from './dancedbAurigManifest';
 import { INTERX_AURIG_DEFINITIONS } from './interxAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 import { MOYO_YOGA_DEFINITIONS } from './moyoYogaManifest';
@@ -52,4 +54,6 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...MOYO_YOGA_DEFINITIONS,
   ...MILEY_HUG_DEFINITIONS,
   ...INTERX_AURIG_DEFINITIONS,
+  ...ACTORCORE_AURIG_DEFINITIONS,
+  ...DANCEDB_AURIG_DEFINITIONS,
 ];

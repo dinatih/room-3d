@@ -1,3 +1,5 @@
+import { ACTORCORE_AURIG_DEFINITIONS } from '../scene/animations/actorcoreAurigManifest';
+import { DANCEDB_AURIG_DEFINITIONS } from '../scene/animations/dancedbAurigManifest';
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '../scene/animations/duoAnimations';
 import {
   INTERX_AURIG_DUOS,
@@ -162,9 +164,15 @@ function interxDuoLoop(duo: InterXAurigDuoEntry): Sims4MultiActorLoop {
   return { x, y, label, scene };
 }
 
+function dancedbCategory(def: AnimationDefinition): string {
+  if (def.category === 'combat') return 'Combat';
+  if (def.category === 'emotes_gestures') return 'Romance';
+  return 'Dance';
+}
+
 /**
- * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo duos, and Inter-X duos)
- * in the Sims 4 comparison catalog and Astra Duo page.
+ * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo duos,
+ * Inter-X duos, ActorCore, and DanceDB) in the Sims 4 comparison catalog and Astra Duo page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const duos = DUO_ANIMATIONS.map(duoLoop);
@@ -175,5 +183,7 @@ export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   });
   const yoga = MOYO_YOGA_DEFINITIONS.map(def => soloLoop(def, 'Yoga', 'MOYO · Yoga mocap'));
   const interx = INTERX_AURIG_DUOS.map(interxDuoLoop);
-  return [...duos, ...miley, ...yoga, ...interx];
+  const actorcore = ACTORCORE_AURIG_DEFINITIONS.map(def => soloLoop(def, 'Combat', 'ActorCore · FAB'));
+  const dancedb = DANCEDB_AURIG_DEFINITIONS.map(def => soloLoop(def, dancedbCategory(def), 'DanceDB · Mocap'));
+  return [...duos, ...miley, ...yoga, ...interx, ...actorcore, ...dancedb];
 }
