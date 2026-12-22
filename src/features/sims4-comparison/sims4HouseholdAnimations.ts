@@ -51,6 +51,13 @@ export const SIMS4_TEETH_LOOPS = [
   'a2o_sink_brushTeeth_loop_vigorous_x',
 ] as const;
 
+export const SIMS4_CLEAN_SINK_START = 'a2o_sink_clean_start_x';
+export const SIMS4_CLEAN_SINK_STOP = 'a2o_sink_clean_stop_x';
+export const SIMS4_CLEAN_SINK_LOOPS = [
+  'a2o_sink_clean_scrubLoop01_x',
+  'a2o_sink_clean_scrubLoop02_x',
+] as const;
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],
@@ -61,7 +68,7 @@ export const SIMS4_HOUSEHOLD = {
   visitDrink: ['a2a_bar_giveDrink_drinkStemmed_seated_y'],
   bath: ['a2o_bathtub_takeBath_getIn_x', 'a2o_bathtub_takeBath_soak_x', 'a2o_bathtub_takeBath_washLeftArm_x',
     'a2o_bathtub_takeBath_washRightArm_x', 'a2o_bathtub_takeBath_getOut_x'],
-  cleanSink: ['a2o_sink_clean_start_x', 'a2o_sink_clean_scrubLoop01_x', 'a2o_sink_clean_stop_x'],
+  cleanSink: [SIMS4_CLEAN_SINK_START, ...SIMS4_CLEAN_SINK_LOOPS, SIMS4_CLEAN_SINK_STOP],
   cleanCounter: ['a2o_counter_clean_start_x', 'a2o_counter_clean_scrubStrokes_x', 'a2o_counter_clean_stop_x'],
   oven: ['a2o_ovenCounterTop_sprayClean_loopInspect_x'],
   ovenOpen: ['a2o_ovenCounterTop_open_x'],

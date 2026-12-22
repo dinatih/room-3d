@@ -3,6 +3,9 @@ import { getDuoAnimationForClip, type DuoAnimationDef } from '@features/scene/an
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import {
+  SIMS4_CLEAN_SINK_LOOPS,
+  SIMS4_CLEAN_SINK_START,
+  SIMS4_CLEAN_SINK_STOP,
   SIMS4_HOUSEHOLD,
   SIMS4_TEETH_LOOPS,
   SIMS4_TEETH_START,
@@ -68,9 +71,10 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS4_HOUSEHOLD.cleanCounter[0]]: { label: 'Nettoyer plan de travail — Début', category: 'kitchen', usage: 'Simsa / Foyer · Plan de travail' },
   [SIMS4_HOUSEHOLD.cleanCounter[1]]: { label: 'Nettoyer plan de travail — Frottement', category: 'kitchen', usage: 'Simsa / Foyer · Plan de travail' },
   [SIMS4_HOUSEHOLD.cleanCounter[2]]: { label: 'Nettoyer plan de travail — Fin', category: 'kitchen', usage: 'Simsa / Foyer · Plan de travail' },
-  [SIMS4_HOUSEHOLD.cleanSink[0]]: { label: 'Nettoyer évier / lavabo — Début', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
-  [SIMS4_HOUSEHOLD.cleanSink[1]]: { label: 'Nettoyer évier / lavabo — Frottement', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
-  [SIMS4_HOUSEHOLD.cleanSink[2]]: { label: 'Nettoyer évier / lavabo — Fin', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
+  [SIMS4_CLEAN_SINK_START]: { label: 'Nettoyer évier / lavabo — Début', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
+  [SIMS4_CLEAN_SINK_LOOPS[0]]: { label: 'Nettoyer évier / lavabo — Frottement 1', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
+  [SIMS4_CLEAN_SINK_LOOPS[1]]: { label: 'Nettoyer évier / lavabo — Frottement 2', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
+  [SIMS4_CLEAN_SINK_STOP]: { label: 'Nettoyer évier / lavabo — Fin', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
 
   // Salle de bain & Hygiène
   [SIMS4_HOUSEHOLD.bath[0]]: { label: 'Bain — Entrer dans la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },

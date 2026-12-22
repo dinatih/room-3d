@@ -5,6 +5,9 @@ import { OccupancyManager } from '../ai/occupancyManager';
 import { buildSmartObjectInstructionSequence, getSmartObject } from '../ai/smartObjectRegistry';
 import { fitBathClip } from '../animations/postureTransition';
 import {
+  SIMS4_CLEAN_SINK_LOOPS,
+  SIMS4_CLEAN_SINK_START,
+  SIMS4_CLEAN_SINK_STOP,
   SIMS4_COMPUTER_STAND_POOL,
   SIMS4_COMPUTER_STAND_START,
   SIMS4_COMPUTER_STAND_STOP,
@@ -200,6 +203,9 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const teethStartAction = makeAction(SIMS4_TEETH_START);
   const teethStopAction = makeAction(SIMS4_TEETH_STOP);
   const teethLoopActions = SIMS4_TEETH_LOOPS.map(clip => makeAction(clip));
+  const cleanSinkStartAction = makeAction(SIMS4_CLEAN_SINK_START);
+  const cleanSinkStopAction = makeAction(SIMS4_CLEAN_SINK_STOP);
+  const cleanSinkLoopActions = SIMS4_CLEAN_SINK_LOOPS.map(clip => makeAction(clip));
   let computerDeck: string[] = [];
   let lastComputerClip: string | undefined;
   const nextComputerSequence = () => {
@@ -241,6 +247,10 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         if (sequence && animation === SIMS4_TEETH_START) {
           const loopAction = teethLoopActions[Math.floor(Math.random() * teethLoopActions.length)];
           sequence.actions = [teethStartAction, loopAction, teethStopAction];
+        }
+        if (sequence && animation === SIMS4_CLEAN_SINK_START) {
+          const loopAction = cleanSinkLoopActions[Math.floor(Math.random() * cleanSinkLoopActions.length)];
+          sequence.actions = [cleanSinkStartAction, loopAction, cleanSinkStopAction];
         }
         if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: sequence.actions.length === 1 };
       }
