@@ -872,11 +872,13 @@ def main() -> int:
                 nbytes = write_aurig_animation_glb(out_path, obj_rig, obj_clip_obj)
             elif mode == "wwprop":
                 guid = req["object"]
-                nbytes = export_ww_prop_object(guid, out_path, sims4_dir)
+                if object_asset_lookup is None:
+                    object_asset_lookup = build_asset_lookup(sims4_dir, (TYPE_MLOD, TYPE_DST))
+                nbytes = export_ww_prop_object(guid, out_path, sims4_dir, pkg_handles, object_asset_lookup)
             elif mode == "wwpropanim":
                 guid = req["object"]
                 clip_name = req["clip"]
-                nbytes = export_ww_prop_anim(guid, clip_name, out_path, write_aurig_animation_glb)
+                nbytes = export_ww_prop_anim(guid, clip_name, out_path, write_aurig_animation_glb, sims4_dir, pkg_handles)
             elif mode in ("style-catalog", "style-thumbnail", "style-preview"):
                 if styles is None:
                     styles = StyleCatalog(sims4_dir)

@@ -32,6 +32,10 @@ const SIMS_BED_MATTRESS_Y = 56;
 export const STUDIO_BED_MATTRESS_Y = (utakerMattressTop('east', true) + utakerMattressTop('west', false)) / 2;
 const DESK_SEATED_HEIGHT = 70;
 const DESK_STANDING_HEIGHT = 103;
+const DINING_TABLE_HEIGHT = 78;
+// Bollsidan30574370 real dimensions: 68 cm (X) × 36 cm (Z).
+const BOLLSIDAN_WIDTH_CM = 68;
+const BOLLSIDAN_DEPTH_CM = 36;
 
 const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta) => ReactNode }>([
   ['sit', { label: 'Chaise de bureau SMÖRKULL', render: () => <Smorkull /> }],
@@ -109,6 +113,36 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['shower', { label: 'Cabine de douche', render: () => <group rotation-y={Math.PI}><Shower isPreview /></group> }],
   ['bathtub', { label: 'Baignoire balnéo', render: () => <group rotation-y={Math.PI / 2}><Bathtub /></group> }],
   ['fridge', { label: 'Réfrigérateur LAGAN', render: () => <Fridge isPreview /> }],
+  ['tableDesk', {
+    label: 'Bureau BOLLSIDAN (1×)',
+    render: (anchorY) => <Bollsidan30574370 height={anchorY > 0 ? anchorY : DESK_SEATED_HEIGHT} />,
+  }],
+  ['table2Z', {
+    label: 'Table BOLLSIDAN (2× en Z · 2 pers.)',
+    render: (anchorY) => {
+      const h = anchorY > 0 ? anchorY : DINING_TABLE_HEIGHT;
+      const dz = BOLLSIDAN_DEPTH_CM / 2;
+      return (
+        <>
+          <group position-z={-dz}><Bollsidan30574370 height={h} /></group>
+          <group position-z={dz} rotation-y={Math.PI}><Bollsidan30574370 height={h} /></group>
+        </>
+      );
+    },
+  }],
+  ['table4X', {
+    label: 'Table BOLLSIDAN (2× en X · 4 pers.)',
+    render: (anchorY) => {
+      const h = anchorY > 0 ? anchorY : DINING_TABLE_HEIGHT;
+      const dx = BOLLSIDAN_WIDTH_CM / 2;
+      return (
+        <>
+          <group position-x={-dx}><Bollsidan30574370 height={h} /></group>
+          <group position-x={dx}><Bollsidan30574370 height={h} /></group>
+        </>
+      );
+    },
+  }],
 ]);
 
 export function getStudioFurnitureKey(category: string | null, clip: string) {
@@ -116,6 +150,7 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'showertub') return 'bathtub';
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
+  if (category === 'surface') return 'table2Z';
   return category && studioFurniture.has(category) ? category : null;
 }
 

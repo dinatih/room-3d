@@ -776,6 +776,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
     if (!useStudioFurniture) return null;
+    if (category === 'surface') {
+      const locs = (importedScene?.locations ?? catalogClip?.locations ?? []).map(loc => loc.toUpperCase());
+      const isLongTable = totalActors >= 3 || locs.some(loc =>
+        loc === 'TABLE_DINING_LONG' || loc === 'TABLE_DINING_2X' || loc === 'TABLE_DINING_3X' || loc === 'TABLE_PICNIC'
+      );
+      const isShortTable = locs.some(loc => loc === 'TABLE_DINING_SHORT' || loc === 'TABLE_COFFEE' || loc === 'DINNING_TABLE');
+      if (isLongTable && !isShortTable) return 'table4X';
+      if (locs.includes('DESK') && !isShortTable && !isLongTable) return 'tableDesk';
+      return 'table2Z';
+    }
     if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) {
       return loungeSofaFurniture === 'singleBed' && category === 'loungechair' ? 'singleBedLounge' : loungeSofaFurniture;
     }
