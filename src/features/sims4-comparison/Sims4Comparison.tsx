@@ -778,7 +778,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     if (!useStudioFurniture) return null;
     if (category === 'surface') {
       const locs = (importedScene?.locations ?? catalogClip?.locations ?? []).map(loc => loc.toUpperCase());
-      const isLongTable = totalActors >= 3 || locs.some(loc =>
+      const actorCount = importedScene?.actors.length ?? (partnerSimsAnim ? 2 : 1);
+      const isLongTable = actorCount >= 3 || locs.some(loc =>
         loc === 'TABLE_DINING_LONG' || loc === 'TABLE_DINING_2X' || loc === 'TABLE_DINING_3X' || loc === 'TABLE_PICNIC'
       );
       const isShortTable = locs.some(loc => loc === 'TABLE_DINING_SHORT' || loc === 'TABLE_COFFEE' || loc === 'DINNING_TABLE');
