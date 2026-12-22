@@ -19,7 +19,6 @@ import { Sims4PhysicsControls } from '../scene/character/Sims4PhysicsControls';
 import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
-import { Sims4WwProps } from './Sims4WwProps';
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
@@ -53,6 +52,8 @@ import {
   SIMS4_OBJECTS_INDEX_PATH,
   getSims4CacheOutfitUrl,
   getSims4ClipPlacementUrl,
+  getSims4WwPropAnimUrl,
+  getSims4WwPropObjectUrl,
   resolveSims4PartnerClip,
   resolveSims4ObjectCategories,
   sims4CatalogClipKey,
@@ -871,20 +872,39 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return key ? getStudioFurnitureLabel(key) : objectsIndex?.categories[category]?.name ?? category;
   };
   const renderObjects = (referenceCard: boolean) => {
-    const wwProps = showObjects && !cuddle.active && importedScene?.props?.length
-      ? (
-        <Sims4WwProps
-          propsList={importedScene.props}
-          previewPlayback={projectPlayback}
-          wireframe={wireframe}
-        />
-      )
+    const propElements = showObjects && !cuddle.active && importedScene?.props?.length
+      ? importedScene.props.map((prop, index) => {
+        const guid = (prop.prop_guids ?? '').split(',').map((s) => s.trim()).find((s) => /^\d+$/.test(s));
+        if (!guid) return null;
+        const clipName = (prop.prop_animation_clip_name ?? '').trim();
+        const yaw = (Number(prop.prop_angle_offset || 0) * Math.PI) / 180;
+        const propScale = 100 * (Number(prop.prop_scale || 1) || 1);
+        const worldPosition: [number, number, number] = [
+          100 * Number(prop.prop_z_offset || 0),
+          100 * Number(prop.prop_y_offset || 0),
+          100 * Number(prop.prop_x_offset || 0),
+        ];
+        const worldQuaternion: [number, number, number, number] = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+        return (
+          <Sims4ObjectProp
+            key={`prop-${prop.prop_id ?? index}-${guid}-${clipName}`}
+            objectKey={`prop_${guid}`}
+            objectUrl={getSims4WwPropObjectUrl(guid)}
+            animUrl={clipName ? getSims4WwPropAnimUrl(guid, clipName) : undefined}
+            previewPlayback={projectPlayback}
+            scale={propScale}
+            worldPosition={worldPosition}
+            worldQuaternion={worldQuaternion}
+            wireframe={wireframe}
+          />
+        );
+      })
       : null;
-    if (!visibleObjectKey) return wwProps;
+    if (!visibleObjectKey) return propElements;
     const actorIndex = (simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0;
     return (
       <>
-        {wwProps}
+        {propElements}
         {[visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
           const main = index === 0;
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);

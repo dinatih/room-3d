@@ -266,7 +266,9 @@ function sampleSoccerBallPos(clip: SoccerBallClipData, t: number): [number, numb
 
 export interface Sims4ObjectPropProps {
   objectKey: string | null;
+  objectUrl?: string;
   objectClip?: string | null;
+  animUrl?: string;
   simClipName?: string;
   targetActorIndex?: number;
   propAttachment?: Sims4PropAttachment | null;
@@ -283,7 +285,9 @@ export interface Sims4ObjectPropProps {
 
 export function Sims4ObjectProp({
   objectKey,
+  objectUrl,
   objectClip = null,
+  animUrl,
   simClipName,
   targetActorIndex = 0,
   propAttachment = null,
@@ -345,8 +349,11 @@ export function Sims4ObjectProp({
     }
   }, [objectKey, group, attachMode, worldPosition, worldQuaternion, loadReference, invalidate]);
 
+  const resolvedObjectUrl = objectUrl ?? (objectKey ? getSims4CacheObjectUrl(objectKey) : null);
+  const resolvedAnimUrl = animUrl ?? (objectKey && animatedReference ? getSims4ObjectAnimUrl(objectKey, animatedReference) : null);
+
   useEffect(() => {
-    if (!objectKey || !loadReference) {
+    if (!resolvedObjectUrl || !loadReference) {
       restBonesRef.current = [];
       setGroup(null);
       onStatusRef.current?.({ loading: false, error: null });
@@ -359,7 +366,7 @@ export function Sims4ObjectProp({
 
     const loader = new GLTFLoader();
     loader.load(
-      getSims4CacheObjectUrl(objectKey),
+      resolvedObjectUrl,
       (gltf) => {
         if (cancelled) return;
         loaded = gltf.scene;
@@ -428,10 +435,10 @@ export function Sims4ObjectProp({
       }
       setGroup(null);
     };
-  }, [objectKey, loadReference, invalidate]);
+  }, [objectKey, resolvedObjectUrl, loadReference, invalidate]);
 
   useEffect(() => {
-    if (!objectKey || !animatedReference || (!referenceAnimationTarget && !transfersMotion)) return;
+    if (!resolvedAnimUrl || (!referenceAnimationTarget && !transfersMotion)) return;
     const replacementGroup = replacementRef.current;
     const restBones = referenceAnimationTarget ? restBonesRef.current : [];
     function restoreRestPose() {
@@ -449,7 +456,7 @@ export function Sims4ObjectProp({
     let mixer: THREE.AnimationMixer | null = null;
     const loader = new GLTFLoader();
     loader.load(
-      getSims4ObjectAnimUrl(objectKey, animatedReference),
+      resolvedAnimUrl,
       (gltf) => {
         if (cancelled) return;
         const clip = gltf.animations[0];
@@ -491,7 +498,7 @@ export function Sims4ObjectProp({
       restoreRestPose();
       invalidate();
     };
-  }, [referenceAnimationTarget, objectKey, animatedReference, transfersMotion, invalidate]);
+  }, [referenceAnimationTarget, resolvedAnimUrl, transfersMotion, invalidate]);
 
   useEffect(() => {
     if (!group) return;

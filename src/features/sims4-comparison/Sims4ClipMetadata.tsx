@@ -11,6 +11,16 @@ export interface Sims4ClipMetadataProps {
   activeObjectClip: string | null;
 }
 
+interface UnifiedActor {
+  id: number | string;
+  asset: string;
+  clip?: string;
+  position?: [number, number, number];
+  yaw?: number;
+  duration?: number;
+  ticks?: number;
+}
+
 export function Sims4ClipMetadata({
   clipName,
   catalogClip,
@@ -20,11 +30,20 @@ export function Sims4ClipMetadata({
   secondaryObjectCategories,
   activeObjectClip,
 }: Sims4ClipMetadataProps) {
+  const actors: UnifiedActor[] = scene?.actors?.length
+    ? scene.actors
+    : [clipName, ...partnerClipNames].map((asset, index) => ({
+      id: index,
+      asset,
+      duration: index === 0 ? catalogClip?.duration : undefined,
+      ticks: index === 0 ? catalogClip?.ticks : undefined,
+    }));
+
   const rawMeta = {
     clipName,
     catalogClip,
     scene: scene ?? null,
-    partnerClipNames,
+    actors,
     detectedObjects: {
       main: activeObjectCategory,
       secondary: secondaryObjectCategories,
@@ -114,31 +133,26 @@ export function Sims4ClipMetadata({
               </dd>
             </>
           )}
-
-          {!scene && partnerClipNames.length > 0 && (
-            <>
-              <dt className="col-4 text-secondary">Partenaires</dt>
-              <dd className="col-8 mb-0 font-monospace text-break">{partnerClipNames.join(', ')}</dd>
-            </>
-          )}
         </dl>
 
-        {scene && scene.actors.length > 0 && (
-          <div>
-            <div className="fw-semibold text-secondary mb-1">Acteurs ({scene.actors.length})</div>
-            <div className="d-flex flex-column gap-1">
-              {scene.actors.map((actor) => (
-                <div key={`${actor.id}-${actor.asset}`} className="bg-light border rounded p-2 font-monospace text-break">
-                  <div className="fw-semibold">#{actor.id} · {actor.asset}</div>
-                  <div className="text-secondary">{actor.clip}</div>
+        <div>
+          <div className="fw-semibold text-secondary mb-1">Acteurs ({actors.length})</div>
+          <div className="d-flex flex-column gap-1">
+            {actors.map((actor) => (
+              <div key={`${actor.id}-${actor.asset}`} className="bg-light border rounded p-2 font-monospace text-break">
+                <div className="fw-semibold">#{actor.id} · {actor.asset}</div>
+                {actor.clip && <div className="text-secondary">{actor.clip}</div>}
+                {(actor.position || actor.duration !== undefined) && (
                   <div className="text-secondary">
-                    pos [{actor.position.map((v) => v.toFixed(1)).join(', ')}] · yaw {actor.yaw.toFixed(3)} · {actor.duration.toFixed(2)} s ({actor.ticks} ticks)
+                    {actor.position && `pos [${actor.position.map((v) => v.toFixed(1)).join(', ')}] · yaw ${(actor.yaw ?? 0).toFixed(3)}`}
+                    {actor.position && actor.duration !== undefined ? ' · ' : ''}
+                    {actor.duration !== undefined && `${actor.duration.toFixed(2)} s${actor.ticks !== undefined ? ` (${actor.ticks} ticks)` : ''}`}
                   </div>
-                </div>
-              ))}
-            </div>
+                )}
+              </div>
+            ))}
           </div>
-        )}
+        </div>
 
         {scene && scene.props.length > 0 && (
           <div>
