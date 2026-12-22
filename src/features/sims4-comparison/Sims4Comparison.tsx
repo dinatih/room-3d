@@ -69,7 +69,7 @@ import {
   type Sims4OutfitSelection,
   type Sims4ReferenceMeta,
 } from './sims4Types';
-import { buildClipUrl, parseCatalogFilterParams, parseClipParam, resolveClipParam } from './sims4UrlClip';
+import { buildClipUrl, DEFAULT_PARTNER_CHOICE, parseCatalogFilterParams, parseClipParam, resolveClipParam } from './sims4UrlClip';
 import { SIMS4_TAG_META, getSims4ClipTags, type Sims4TagId } from './sims4Tags';
 import './sims4Comparison.css';
 
@@ -360,6 +360,12 @@ interface ComparisonPartner {
   yaw: number;
 }
 
+const PARTNER_IDS: string[] = [
+  ...Object.keys(SIMS_PRESETS),
+  ...SIMS4_REAL_VARIANTS.filter(v => v.id !== 'curvy').map(v => v.id),
+  ...SIMS4_REAL_VARIANTS.filter(v => v.id === 'curvy').map(v => v.id),
+];
+
 export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControls }: { duoPage?: boolean; autoPlay?: boolean; debugControls?: ReactNode }) {
   const [meta, setMeta] = useState<Sims4ReferenceMeta | null>(null);
   const [objectsIndex, setObjectsIndex] = useState<Sims4ObjectsIndexJson | null>(null);
@@ -368,7 +374,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [customOutfit, setCustomOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [customPartnerOutfit, setCustomPartnerOutfit] = useState<Sims4OutfitSelection | null>(null);
   const [nudeMode, setNudeMode] = useState<boolean>(false);
-  const [partnerChoice, setPartnerChoice] = useState<string>('cha');
+  const initialUrlClip = useMemo(() => parseClipParam(window.location.search), []);
+  const initialUrlFilters = useMemo(() => parseCatalogFilterParams(window.location.search), []);
+  const [partnerChoice, setPartnerChoice] = useState<string>(() => {
+    const fromUrl = initialUrlFilters.partner;
+    return fromUrl && PARTNER_IDS.includes(fromUrl) ? fromUrl : DEFAULT_PARTNER_CHOICE;
+  });
   const [loadedInfo, setLoadedInfo] = useState<Sims4LoadedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clipLoading, setClipLoading] = useState<boolean>(false);
@@ -389,8 +400,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   } | null>(null);
   const [objectMetas, setObjectMetas] = useState<Record<string, Sims4ObjectMeta>>({});
 
-  const initialUrlClip = useMemo(() => parseClipParam(window.location.search), []);
-  const initialUrlFilters = useMemo(() => parseCatalogFilterParams(window.location.search), []);
   const [catalogSource, setCatalogSource] = useState<string>(initialUrlFilters.source);
   const [catalogCategory, setCatalogCategory] = useState<string>(initialUrlFilters.category);
   const [catalogTags, setCatalogTags] = useState<Sims4TagId[]>(initialUrlFilters.tags);
@@ -599,6 +608,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         source: catalogSource,
         category: catalogCategory,
         tags: catalogTags,
+        partner: partnerChoice,
       }),
       window.location.origin
     ).toString();
@@ -1079,6 +1089,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       category: catalogCategory,
       tags: catalogTags,
       objectsMode: useStudioFurniture ? 'studio' : 'sims4',
+      partner: partnerChoice,
     });
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (nextUrl !== currentUrl) {
@@ -1089,7 +1100,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         window.history.replaceState(null, '', nextUrl);
       }
     }
-  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags, useStudioFurniture]);
+  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags, useStudioFurniture, partnerChoice]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -1098,6 +1109,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       setCatalogCategory(filters.category);
       setCatalogTags(filters.tags);
       setUseStudioFurniture(filters.objectsMode === 'studio');
+      setPartnerChoice(
+        filters.partner && PARTNER_IDS.includes(filters.partner)
+          ? filters.partner
+          : DEFAULT_PARTNER_CHOICE
+      );
       const next = parseClipParam(window.location.search);
       if (next) {
         didExplicitClipSelectRef.current = true;
@@ -1223,20 +1239,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }
   }, [duoPage, duoLoops, handleDuoSelect, filteredCatalogClips, handleSelectCatalogClip]);
 
-  const partnerIds = useMemo(
-    () => [
-      ...Object.keys(SIMS_PRESETS),
-      ...SIMS4_REAL_VARIANTS.filter(v => v.id !== 'curvy').map(v => v.id),
-      ...SIMS4_REAL_VARIANTS.filter(v => v.id === 'curvy').map(v => v.id),
-    ],
-    []
-  );
-  const cyclePartnerChoice = useCallback(() => {
+  const cyclePartnerChoice = useCallback((delta: 1 | -1) => {
     setPartnerChoice((prev) => {
-      const idx = partnerIds.indexOf(prev);
-      return partnerIds[(idx + 1) % partnerIds.length];
+      const idx = PARTNER_IDS.indexOf(prev);
+      if (idx === -1) return PARTNER_IDS[0];
+      return PARTNER_IDS[(idx + delta + PARTNER_IDS.length) % PARTNER_IDS.length];
     });
-  }, [partnerIds]);
+  }, []);
 
   // Raccourcis clavier alignés avec room-3d (Studio / LaraOutfitComparison)
   useEffect(() => {
@@ -1338,9 +1347,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         setUniformDefaultHeight((v) => !v);
         return;
       }
+      if (k === 'k') {
+        event.preventDefault();
+        cyclePartnerChoice(-1);
+        return;
+      }
       if (k === 'l') {
         event.preventDefault();
-        cyclePartnerChoice();
+        cyclePartnerChoice(1);
         return;
       }
       if (k === 'p' || event.code === 'Numpad5') {
@@ -1351,14 +1365,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       if (k === 'a') {
         event.preventDefault();
         setFpv((v) => !v);
-        return;
-      }
-      if (k === 'k') {
-        event.preventDefault();
-        setShowSkeleton((s) => {
-          if (s) setSelectedBone(null);
-          return !s;
-        });
         return;
       }
       if (k === 'w') {
@@ -1665,7 +1671,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               </div>
               <div className="row g-2">
                 <div className="col-8">
-                  <label className="form-label small mb-1 fw-semibold">Perso secondaire <kbd className="small">L</kbd></label>
+                  <label className="form-label small mb-1 fw-semibold">Perso secondaire <kbd className="small">K</kbd>/<kbd className="small">L</kbd></label>
                   <select
                     className="form-select form-select-sm"
                     value={partnerChoice}
@@ -1812,14 +1818,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     Multi-acteurs (a2a_)
                   </label>
                 </>}
-                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (K)">
+                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes">
                   <input
                     type="checkbox"
                     className="form-check-input mt-0"
                     checked={showSkeleton}
                     onChange={(e) => setShowSkeleton(e.target.checked)}
                   />
-                  Squelettes (K)
+                  Squelettes
                 </label>
                 <label className="form-check-label d-inline-flex align-items-center gap-1">
                   <input
@@ -1920,7 +1926,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>A</kbd> FPV · <kbd>P</kbd> Ortho/Persp · <kbd>O</kbd> objets · <kbd>Z</kbd> Sims 4/Studio · <kbd>I</kbd> intervertir · <kbd>L</kbd> perso sec. · <kbd>T</kbd> taille · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>Suppr</kbd> to delete · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>A</kbd> FPV · <kbd>P</kbd> Ortho/Persp · <kbd>O</kbd> objets · <kbd>Z</kbd> Sims 4/Studio · <kbd>I</kbd> intervertir · <kbd>K</kbd>/<kbd>L</kbd> perso sec. · <kbd>T</kbd> taille · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>Suppr</kbd> to delete · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 

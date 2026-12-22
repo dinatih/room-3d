@@ -17,12 +17,15 @@ export function parseClipParam(search: string): string | null {
 
 export type ObjectsDisplayMode = 'sims4' | 'studio';
 
-/** Extract catalog filter params (`source`, `category`, `tags`, and `objects`) from URL search params. */
+export const DEFAULT_PARTNER_CHOICE = 'cha';
+
+/** Extract catalog filter params (`source`, `category`, `tags`, `objects`, and `partner`) from URL search params. */
 export function parseCatalogFilterParams(search: string): {
   source: string;
   category: string;
   tags: Sims4TagId[];
   objectsMode: ObjectsDisplayMode;
+  partner: string | null;
 } {
   const params = new URLSearchParams(search);
   const rawTags = params.get('tags')?.split(',') ?? [];
@@ -36,14 +39,15 @@ export function parseCatalogFilterParams(search: string): {
     category: params.get('category')?.trim() || 'all',
     tags,
     objectsMode: params.get('objects')?.trim().toLowerCase() === 'studio' ? 'studio' : 'sims4',
+    partner: params.get('partner')?.trim() || null,
   };
 }
 
-/** Build a relative URL with `clip`, `source`, `category`, `tags`, and `objects` query params updated while keeping all other params. */
+/** Build a relative URL with `clip`, `source`, `category`, `tags`, `objects`, and `partner` query params updated while keeping all other params. */
 export function buildClipUrl(
   href: string,
   clipKey: string | null,
-  filters?: { source?: string; category?: string; tags?: readonly Sims4TagId[]; objectsMode?: ObjectsDisplayMode }
+  filters?: { source?: string; category?: string; tags?: readonly Sims4TagId[]; objectsMode?: ObjectsDisplayMode; partner?: string }
 ): string {
   const url = new URL(href);
   if (clipKey && clipKey.trim()) {
@@ -73,6 +77,13 @@ export function buildClipUrl(
       url.searchParams.set('objects', 'studio');
     } else if (filters.objectsMode === 'sims4') {
       url.searchParams.delete('objects');
+    }
+    if (filters.partner !== undefined) {
+      if (filters.partner && filters.partner !== DEFAULT_PARTNER_CHOICE) {
+        url.searchParams.set('partner', filters.partner);
+      } else {
+        url.searchParams.delete('partner');
+      }
     }
   }
   return `${url.pathname}${url.search}${url.hash}`;
