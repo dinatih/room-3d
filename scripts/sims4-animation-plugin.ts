@@ -19,6 +19,8 @@ const SAFE_WW_FILE_RE = /^ww\/(ww-[a-f0-9]{24})(\.aurig)?\.glb$/;
 const SAFE_WW_PLACEMENT_FILE_RE = /^ww\/(ww-[a-f0-9]{24})\.placement\.json$/;
 const SAFE_OBJECT_FILE_RE = /^obj_([a-zA-Z0-9_.-]+?)\.glb$/;
 const SAFE_OBJANIM_FILE_RE = /^objanim\/([a-zA-Z0-9_.-]+?)\/([a-zA-Z0-9_.-]+?)\.glb$/;
+const SAFE_WW_PROP_OBJ_RE = /^ww\/props\/obj_(\d+)\.glb$/;
+const SAFE_WW_PROP_ANIM_RE = /^ww\/props\/anim_(\d+)\/([^/]+)\.glb$/;
 const SAFE_OUTFIT_FILE_RE = /^outfit_((?:standard|curvy|thin|fit|petite)_(?:[tf]\d+|n)_-?\d+_-?\d+_\d+)\.glb$/;
 const SAFE_LARA_OUTFIT_FILE_RE = /^outfit_(lara_(?:standard|curvy|thin|fit)_(?:t\d+_\d+|f\d+_-1)_\d+_\d+_[01]_[01])\.glb$/;
 const OUTFIT_CACHE_PATH_RE = /^outfits\/(\d+-\d+)\/(outfit_[^/]+\.glb)$/;
@@ -30,7 +32,7 @@ const STYLE_PREVIEW_CACHE_BYTES = 64 * 1024 * 1024;
 const clothingRevision = ({ ino, mtimeNs }: BigIntStats) => `${ino}-${mtimeNs}`;
 
 type StyleMode = 'style-catalog' | 'style-thumbnail' | 'style-preview';
-type ConversionMode = 'mixamo' | 'aurig' | 'alrig' | 'placement' | 'object' | 'objanim' | 'outfit' | 'cuddle' | 'hug' | 'domestic' | StyleMode;
+type ConversionMode = 'mixamo' | 'aurig' | 'alrig' | 'placement' | 'object' | 'objanim' | 'wwprop' | 'wwpropanim' | 'outfit' | 'cuddle' | 'hug' | 'domestic' | StyleMode;
 
 interface WorkerJob {
   resolve: (bytes: number) => void;
@@ -191,8 +193,15 @@ export function sims4AnimationPlugin(): Plugin {
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_textures.py'),
         path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
       ];
+      const wwPropSources = [
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ww_props.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_objects.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_textures.py'),
+        path.join(server.config.root, 'scripts/sims4_pipeline/sims4_ondemand_worker.py'),
+      ];
       const maxMtimeMs = async (files: string[]) => Math.max(...(await Promise.all(files.map(file => stat(file)))).map(s => s.mtimeMs));
       const getObjectVersion = () => maxMtimeMs(objectSources);
+      const getWwPropVersion = () => maxMtimeMs(wwPropSources);
       const getPlacementVersion = () => maxMtimeMs(placementSources);
       const getComparisonClipVersion = () => maxMtimeMs(comparisonClipSources);
 
@@ -241,34 +250,45 @@ export function sims4AnimationPlugin(): Plugin {
         const isManifest = isCuddleManifest || isHugManifest || isDomesticManifest;
         const objMatch = SAFE_OBJECT_FILE_RE.exec(urlPath);
         const objAnimMatch = SAFE_OBJANIM_FILE_RE.exec(urlPath);
+        const wwPropObjMatch = SAFE_WW_PROP_OBJ_RE.exec(urlPath);
+        const wwPropAnimMatch = SAFE_WW_PROP_ANIM_RE.exec(urlPath);
         const outfitPath = OUTFIT_CACHE_PATH_RE.exec(urlPath);
         const outfitMatch = outfitPath && (SAFE_OUTFIT_FILE_RE.exec(outfitPath[2]) ?? SAFE_LARA_OUTFIT_FILE_RE.exec(outfitPath[2]));
         const wwMatch = SAFE_WW_FILE_RE.exec(urlPath);
         const wwPlacementMatch = SAFE_WW_PLACEMENT_FILE_RE.exec(urlPath);
-        const placementMatch = objMatch || objAnimMatch || urlPath.startsWith('outfit_') ? null : wwPlacementMatch ?? SAFE_PLACEMENT_FILE_RE.exec(urlPath);
-        const clipMatch = objMatch || objAnimMatch || placementMatch || urlPath.startsWith('outfit_') ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
+        const placementMatch = objMatch || objAnimMatch || wwPropObjMatch || wwPropAnimMatch || urlPath.startsWith('outfit_') ? null : wwPlacementMatch ?? SAFE_PLACEMENT_FILE_RE.exec(urlPath);
+        const clipMatch = objMatch || objAnimMatch || wwPropObjMatch || wwPropAnimMatch || placementMatch || urlPath.startsWith('outfit_') ? null : wwMatch ?? SAFE_CLIP_FILE_RE.exec(urlPath);
         if (comparison && (isManifest || (!clipMatch && !placementMatch) || wwMatch || wwPlacementMatch)) return next();
-        if (!isManifest && !objMatch && !objAnimMatch && !outfitMatch && !clipMatch && !placementMatch) return next();
+        if (!isManifest && !objMatch && !objAnimMatch && !wwPropObjMatch && !wwPropAnimMatch && !outfitMatch && !clipMatch && !placementMatch) return next();
 
-        const targetKey = objAnimMatch?.[2] ?? objMatch?.[1] ?? outfitMatch?.[1] ?? placementMatch?.[1] ?? clipMatch?.[1] ?? urlPath;
-        const objectKey = objAnimMatch?.[1];
-        const mode: ConversionMode = isDomesticManifest ? 'domestic' : isHugManifest ? 'hug' : isCuddleManifest ? 'cuddle' : objAnimMatch
-          ? 'objanim'
-          : objMatch
-            ? 'object'
-            : outfitMatch
-              ? 'outfit'
-              : placementMatch
-                ? 'placement'
-                : clipMatch![2] === '.aurig'
-                  ? 'aurig'
-                  : clipMatch![2] === '.alrig'
-                    ? 'alrig'
-                    : 'mixamo';
+        const targetKey = wwPropAnimMatch
+          ? decodeURIComponent(wwPropAnimMatch[2])
+          : wwPropObjMatch?.[1] ?? objAnimMatch?.[2] ?? objMatch?.[1] ?? outfitMatch?.[1] ?? placementMatch?.[1] ?? clipMatch?.[1] ?? urlPath;
+        const objectKey = wwPropAnimMatch?.[1] ?? wwPropObjMatch?.[1] ?? objAnimMatch?.[1];
+        const mode: ConversionMode = isDomesticManifest ? 'domestic' : isHugManifest ? 'hug' : isCuddleManifest ? 'cuddle' : wwPropAnimMatch
+          ? 'wwpropanim'
+          : wwPropObjMatch
+            ? 'wwprop'
+            : objAnimMatch
+              ? 'objanim'
+              : objMatch
+                ? 'object'
+                : outfitMatch
+                  ? 'outfit'
+                  : placementMatch
+                    ? 'placement'
+                    : clipMatch![2] === '.aurig'
+                      ? 'aurig'
+                      : clipMatch![2] === '.alrig'
+                        ? 'alrig'
+                        : 'mixamo';
         const mixamoCache = targetKey.startsWith('a2a_bed_') ? BED_DUO_CACHE_VERSION : MIXAMO_CACHE_VERSION;
         const baseDir = comparison ? path.join(cacheDir, 'comparison') : cacheDir;
         const outputDir = mode === 'mixamo' && !wwMatch ? path.join(baseDir, mixamoCache) : baseDir;
-        const outPath = path.join(outputDir, urlPath);
+        const safeRelPath = wwPropAnimMatch
+          ? `ww/props/anim_${wwPropAnimMatch[1]}/${encodeURIComponent(decodeURIComponent(wwPropAnimMatch[2]))}.glb`
+          : urlPath;
+        const outPath = path.join(outputDir, safeRelPath);
 
         let cacheHit = false;
         try {
@@ -277,6 +297,8 @@ export function sims4AnimationPlugin(): Plugin {
               animationManifestSources[mode].map(file => path.join(server.config.root, file)));
           } else if (mode === 'object' || mode === 'objanim') {
             cacheHit = (await stat(outPath)).mtimeMs >= await getObjectVersion();
+          } else if (mode === 'wwprop' || mode === 'wwpropanim') {
+            cacheHit = (await stat(outPath)).mtimeMs >= await getWwPropVersion();
           } else if (mode === 'placement') {
             cacheHit = (await stat(outPath)).mtimeMs >= await getPlacementVersion();
           } else if (mode === 'outfit') {
@@ -312,7 +334,10 @@ export function sims4AnimationPlugin(): Plugin {
             await job;
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            const isMissing = message.includes('Unknown Sims 4 clip') || message.includes('No Sims 4 object indexed');
+            const isMissing = message.includes('Unknown Sims 4 clip')
+              || message.includes('No Sims 4 object indexed')
+              || message.includes('No MODL resource in WW prop package')
+              || message.includes('No RIG resource in WW prop package');
             const status = isMissing ? 404 : message === STALE_OUTFIT ? 409 : 500;
             res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify({ error: message }));

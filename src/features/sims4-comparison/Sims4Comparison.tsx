@@ -19,6 +19,7 @@ import { Sims4PhysicsControls } from '../scene/character/Sims4PhysicsControls';
 import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
+import { Sims4WwProps } from './Sims4WwProps';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
@@ -869,40 +870,54 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return key ? getStudioFurnitureLabel(key) : objectsIndex?.categories[category]?.name ?? category;
   };
   const renderObjects = (referenceCard: boolean) => {
-    if (!visibleObjectKey) return null;
-    const actorIndex = (simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0;
-    return [visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
-      const main = index === 0;
-      const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
-      if (!main && category !== 'phone' && !placement) return null;
-      const furnitureKey = studioKey(category);
-      const position = placement?.objectPosition;
-      const worldPosition = position && position[1] > 0 && furnitureKey === 'computer' ? onStudioSupport(position) : position;
-      return (
-        <Sims4ObjectProp
-          key={category}
-          objectKey={category}
-          objectClip={main ? activeObjectClip : null}
-          simClipName={simsAnim}
-          targetActorIndex={main ? actorIndex : 0}
-          propAttachment={main || category === 'phone' ? activePropAttachment : null}
+    const wwProps = showObjects && !cuddle.active && importedScene?.props?.length
+      ? (
+        <Sims4WwProps
+          propsList={importedScene.props}
           previewPlayback={projectPlayback}
-          worldPosition={worldPosition}
-          worldQuaternion={placement?.objectQuaternion}
           wireframe={wireframe}
-          replacement={furnitureKey ? (
-            <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
-              anchorY={worldPosition?.[1]} meta={objectMetas[category]} wireframe={wireframe} />
-          ) : undefined}
-          animateReplacement={furnitureKey === 'sit'}
-          onStatus={referenceCard && main ? setObjectStatus : undefined}
-          onLoaded={referenceCard ? (group) => {
-            const meta = group.userData as Sims4ObjectMeta;
-            setObjectMetas(prev => ({ ...prev, [category]: meta }));
-          } : undefined}
         />
-      );
-    });
+      )
+      : null;
+    if (!visibleObjectKey) return wwProps;
+    const actorIndex = (simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0;
+    return (
+      <>
+        {wwProps}
+        {[visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
+          const main = index === 0;
+          const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
+          if (!main && category !== 'phone' && !placement) return null;
+          const furnitureKey = studioKey(category);
+          const position = placement?.objectPosition;
+          const worldPosition = position && position[1] > 0 && furnitureKey === 'computer' ? onStudioSupport(position) : position;
+          return (
+            <Sims4ObjectProp
+              key={category}
+              objectKey={category}
+              objectClip={main ? activeObjectClip : null}
+              simClipName={simsAnim}
+              targetActorIndex={main ? actorIndex : 0}
+              propAttachment={main || category === 'phone' ? activePropAttachment : null}
+              previewPlayback={projectPlayback}
+              worldPosition={worldPosition}
+              worldQuaternion={placement?.objectQuaternion}
+              wireframe={wireframe}
+              replacement={furnitureKey ? (
+                <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
+                  anchorY={worldPosition?.[1]} meta={objectMetas[category]} wireframe={wireframe} />
+              ) : undefined}
+              animateReplacement={furnitureKey === 'sit'}
+              onStatus={referenceCard && main ? setObjectStatus : undefined}
+              onLoaded={referenceCard ? (group) => {
+                const meta = group.userData as Sims4ObjectMeta;
+                setObjectMetas(prev => ({ ...prev, [category]: meta }));
+              } : undefined}
+            />
+          );
+        })}
+      </>
+    );
   };
   const fightCloudClipStyle = useMemo(() => getSims4FightCloudStyle(simsAnim), [simsAnim]);
   const activeFightCloudStyle = showFightCloud ? fightCloudClipStyle : null;

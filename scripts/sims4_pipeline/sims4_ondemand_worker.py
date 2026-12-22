@@ -37,6 +37,7 @@ from sims4_styles import StyleCatalog
 from sims4_objects import TYPE_DST, TYPE_MLOD, build_asset_lookup, export_modl_to_glb
 from sims4_asm import BED_NAME, extract_cuddle, extract_friendly_hug, load_bed_rig
 from sims4_domestic import extract_domestic
+from sims4_ww_props import export_ww_prop_anim, export_ww_prop_object
 from export_sims4_mixamo_clips import (
     build_canonical_mixamo_rest,
     compute_s4_fk,
@@ -869,6 +870,13 @@ def main() -> int:
                 raw_obj_clip = read_dbpf_blob(pkg_handles, sims4_dir, idx["packages"][pkg_i], off, sz, comp)
                 obj_clip_obj = parse_clip(raw_obj_clip)
                 nbytes = write_aurig_animation_glb(out_path, obj_rig, obj_clip_obj)
+            elif mode == "wwprop":
+                guid = req["object"]
+                nbytes = export_ww_prop_object(guid, out_path, sims4_dir)
+            elif mode == "wwpropanim":
+                guid = req["object"]
+                clip_name = req["clip"]
+                nbytes = export_ww_prop_anim(guid, clip_name, out_path, write_aurig_animation_glb)
             elif mode in ("style-catalog", "style-thumbnail", "style-preview"):
                 if styles is None:
                     styles = StyleCatalog(sims4_dir)

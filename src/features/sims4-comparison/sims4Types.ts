@@ -168,6 +168,14 @@ export function getSims4ObjectAnimUrl(objectKey: string, objectClip: string): st
   return `/animations/sims4/cache/objanim/${encodeURIComponent(objectKey)}/${encodeURIComponent(objectClip)}.glb`;
 }
 
+export function getSims4WwPropObjectUrl(guid: string): string {
+  return `/animations/sims4/cache/ww/props/obj_${encodeURIComponent(guid)}.glb`;
+}
+
+export function getSims4WwPropAnimUrl(guid: string, clipName: string): string {
+  return `/animations/sims4/cache/ww/props/anim_${encodeURIComponent(guid)}/${encodeURIComponent(clipName)}.glb`;
+}
+
 export type Sims4ActorPrefix = 'a' | 'a2a' | 'a2o';
 
 export interface Sims4CatalogClip {
