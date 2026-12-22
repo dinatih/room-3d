@@ -1,3 +1,4 @@
+import { CMU_AURIG_DEFINITIONS } from './cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from './dancedbAurigManifest';
 import { FAB_AURIG_DEFINITIONS } from './fabAurigManifest';
 import { INTERX_AURIG_DEFINITIONS } from './interxAurigManifest';
@@ -56,4 +57,5 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...INTERX_AURIG_DEFINITIONS,
   ...FAB_AURIG_DEFINITIONS,
   ...DANCEDB_AURIG_DEFINITIONS,
+  ...CMU_AURIG_DEFINITIONS,
 ];
