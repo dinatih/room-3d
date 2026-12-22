@@ -5,7 +5,7 @@ import { NAVIGATION_COMFORT_CM } from '@features/scene/ai/navigation/comfort';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/ai/navigation/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/ai/navigation/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
-import { utakerPreviewWestZ } from '@features/scene/items/utakerBedRig';
+import { utakerPreviewWestX } from '@features/scene/items/utakerBedRig';
 
 /** Inventory items supporting isolated SmartObject character simulation in preview. */
 const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
@@ -47,9 +47,9 @@ export function getPreviewSmartObject(itemId: string, actionState?: Record<strin
   if (itemId === 'utaker-stack') {
     if (actionState?.['bed-double']) return SMART_OBJECTS['bed-double'];
     const bed = SMART_OBJECTS['bed-west'];
-    const westZ = utakerPreviewWestZ(false);
+    const westX = utakerPreviewWestX(false);
     const toStack = ([x, y, z]: [number, number, number]): [number, number, number] =>
-      [x, y, z + westZ];
+      [x + westX, y, z];
     return {
       ...bed,
       slots: bed.slots.map(slot => slot.seatAnchor
@@ -96,8 +96,8 @@ export function resolvePreviewSmartObjectSlot(
   let { localOffset: [localX, localY, localZ], localRotY } = smartObjectSlotLocalTransform(smartObject, slot);
   localRotY = normalizeAngle(localRotY);
 
-  if (!slot.seatAnchor && smartObject.id === 'bed-west' && furnitureBox && furnitureBox.max.z - furnitureBox.min.z > BED_FRAME_WIDTH + 10) {
-    localZ += furnitureBox.min.z + BED_FRAME_WIDTH / 2;
+  if (!slot.seatAnchor && smartObject.id === 'bed-west' && furnitureBox && furnitureBox.max.x - furnitureBox.min.x > BED_FRAME_WIDTH + 10) {
+    localX += furnitureBox.min.x + BED_FRAME_WIDTH / 2;
   }
 
   const isLieDown = slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-');
@@ -111,18 +111,18 @@ export function resolvePreviewSmartObjectSlot(
     const isDouble = smartObject.id === 'bed-double';
     const isEast = smartObject.id === 'bed-east' || (isDouble && (slot.slotId.endsWith('east') || slot.slotId.endsWith('-3')));
     const hasTopper = isDouble ? isEast : !isEast;
-    const surfaceX = hasTopper ? 22 : -22;
-    const bedYaw = hasTopper ? Math.PI / 2 : -Math.PI / 2;
-    const bedCenterZ = isDouble && furnitureBox
-      ? (isEast ? furnitureBox.max.z - BED_FRAME_WIDTH / 2 : furnitureBox.min.z + BED_FRAME_WIDTH / 2)
-      : (!isDouble && !isEast && furnitureBox && furnitureBox.max.z - furnitureBox.min.z > BED_FRAME_WIDTH + 10
-        ? furnitureBox.min.z + BED_FRAME_WIDTH / 2
+    const surfaceZ = hasTopper ? 22 : -22;
+    const bedYaw = hasTopper ? Math.PI : 0;
+    const bedCenterX = isDouble && furnitureBox
+      ? (isEast ? furnitureBox.max.x - BED_FRAME_WIDTH / 2 : furnitureBox.min.x + BED_FRAME_WIDTH / 2)
+      : (!isDouble && !isEast && furnitureBox && furnitureBox.max.x - furnitureBox.min.x > BED_FRAME_WIDTH + 10
+        ? furnitureBox.min.x + BED_FRAME_WIDTH / 2
         : 0);
     const cos = Math.cos(bedYaw);
     const sin = Math.sin(bedYaw);
     approach = {
-      x: surfaceX + (-80.58) * cos + (-35) * sin,
-      z: bedCenterZ - (-80.58) * sin + (-35) * cos,
+      x: bedCenterX + (-80.58) * cos + (-35) * sin,
+      z: surfaceZ - (-80.58) * sin + (-35) * cos,
     };
     localRotY = normalizeAngle(bedYaw + Math.PI / 2);
   } else if (isBath) {

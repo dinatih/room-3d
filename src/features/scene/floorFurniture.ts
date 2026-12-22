@@ -27,16 +27,16 @@ export function drawFurniture(ctx: CanvasRenderingContext2D) {
   const pose = (key: string, positions: readonly FurnitureTransform[]) =>
     currentFurnitureTransforms[key] ?? positions[positionState[key]?.idx ?? 0];
 
-  // UTÅKER : longueur locale X=205, largeur Z=83 ; deux cadres même en lit double.
+  // UTÅKER : largeur locale X=83, longueur Z=205 (tête en -Z, pied en +Z) ; deux cadres même en lit double.
   const isDouble = useSceneStore.getState().furniture.bedDouble;
   const doublePosition = DOUBLE_BED_POSITIONS[positionState['bed-position']?.idx ?? 0];
   const west = isDouble ? doublePosition.west : SINGLE_BED_POSITIONS.west;
   const east = isDouble ? doublePosition.east : SINGLE_BED_POSITIONS.east;
   for (const [key, fallback] of [['bed-west-position', west], ['bed-east-position', east]] as const) {
-    at(currentFurnitureTransforms[key] ?? { ...fallback, ry: Math.PI / 2 }, () => {
-      rect(0, 0, 205, 83, 2);
-      rect(-76, 0, 38, 67, 5);
-      line(-50, -83 / 2, -50, 83 / 2);
+    at(currentFurnitureTransforms[key] ?? { ...fallback, ry: 0 }, () => {
+      rect(0, 0, 83, 205, 2);
+      rect(0, -76, 67, 38, 5);
+      line(-83 / 2, -50, 83 / 2, -50);
     });
   }
   // Bureaux BOLLSIDAN 68×36 et fauteuil SMÖRKULL 65×66.

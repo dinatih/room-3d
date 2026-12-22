@@ -2,7 +2,7 @@
  * UtakerFrame.tsx — Cadre lit IKEA Utåker (GLB) + matelas et housses procéduraux.
  * upper=false → cadre bas GLB, matelas Vestmarka
  * upper=true → cadre haut GLB, matelas Anneland + surmatelas Nasfjallet
- * Coordonnées locales : centré XZ (longueur sur X), Y=0 = sol.
+ * Coordonnées locales : centré XZ (longueur sur Z, tête en -Z, pied en +Z), Y=0 = sol.
  */
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
@@ -21,18 +21,18 @@ const DUVET_GLB = 'models/bed-duvet.glb';
 
 import { Blaskata50569513 } from './Blaskata50569513';
 
-function RealisticBolsters({ topY, zOffset = -26 }: { topY: number; zOffset?: number }) {
+function RealisticBolsters({ topY, xOffset = -26 }: { topY: number; xOffset?: number }) {
   const jitter = useMemo(() => ([
     { dx: (Math.random() * 2 - 1) * 1.5, dz: (Math.random() * 2 - 1) * 1.5, rotY: (Math.random() * 2 - 1) * 0.07 },
     { dx: (Math.random() * 2 - 1) * 1.5, dz: (Math.random() * 2 - 1) * 1.5, rotY: (Math.random() * 2 - 1) * 0.07 },
   ]), []);
 
   return (
-    <group position={[0, topY + 5, zOffset]}>
-      <group position={[-50 + jitter[0].dx, 0, jitter[0].dz]} rotation={[0, jitter[0].rotY, 0]}>
+    <group position={[xOffset, topY + 5, 0]}>
+      <group position={[jitter[0].dx, 0, -50 + jitter[0].dz]} rotation={[0, Math.PI / 2 + jitter[0].rotY, 0]}>
         <Blaskata50569513 />
       </group>
-      <group position={[50 + jitter[1].dx, 0, jitter[1].dz]} rotation={[0, jitter[1].rotY, 0]}>
+      <group position={[jitter[1].dx, 0, 50 + jitter[1].dz]} rotation={[0, Math.PI / 2 + jitter[1].rotY, 0]}>
         <Blaskata50569513 />
       </group>
     </group>
@@ -55,7 +55,7 @@ function RealisticDuvet({ topY, drop }: { topY: number; drop: number }) {
   }, [scene]);
 
   return (
-    <group position={[25, topY, 0]} scale={[100, 100 * (drop / 20), 100]}>
+    <group position={[0, topY, 25]} rotation={[0, -Math.PI / 2, 0]} scale={[100, 100 * (drop / 20), 100]}>
       <primitive object={scene} />
     </group>
   );
@@ -68,7 +68,6 @@ function Cadre({ glbPath }: { glbPath: string }) {
     scene.rotation.set(0, 0, 0);
     removeGlbLines(scene);
     scene.scale.setScalar(100);
-    scene.rotation.y = Math.PI / 2;
     mergeGlbByMaterial(scene);
   }, [scene]);
   return <primitive object={scene} />;
@@ -94,23 +93,23 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
     ? (hasTopper ? 20 : 16)
     : (hasTopper ? 17 : 14);
   const sleepSurface = utakerSleepSurfaceName(side);
-  const sleepZ = !doubleWall || doubleWall === side ? (isUpper ? -BED_FRAME_WIDTH / 6 : BED_FRAME_WIDTH / 6) : 0;
+  const sleepX = !doubleWall || doubleWall === side ? (isUpper ? -BED_FRAME_WIDTH / 6 : BED_FRAME_WIDTH / 6) : 0;
 
   return (
     <group ref={groupRef}>
       <Cadre glbPath={glbPath} />
-      <group position={[0, 11, 0]} rotation-y={Math.PI / 2}>
+      <group position={[0, 11, 0]}>
         {isUpper ? <Anneland70481722 /> : <Vestmarka90470195 />}
       </group>
       <RealisticDuvet topY={topY} drop={drop} />
-      <RealisticBolsters topY={topY} zOffset={isUpper ? -26 : 26} />
+      <RealisticBolsters topY={topY} xOffset={isUpper ? -26 : 26} />
       <bone name={`Utaker-${side}-b__ROOT__`}>
-        <bone name={sleepSurface} position={[hasTopper ? 22 : -22, topY, sleepZ]} rotation-y={hasTopper ? Math.PI / 2 : -Math.PI / 2}>
+        <bone name={sleepSurface} position={[sleepX, topY, hasTopper ? 22 : -22]} rotation-y={hasTopper ? Math.PI : 0}>
           <bone name={`${sleepSurface}Standing`} position={[-80.58, -topY, -35]} />
         </bone>
         {utakerSeatAnchors(side, doubleWall).map(({ seatAnchor, slotId, offset, approachOffset, rotY, seatY }) => (
           <bone key={slotId} name={`${seatAnchor}:b__subroot__`} position={offset} rotation-y={rotY}>
-            <bone name={`${seatAnchor}:Standing`} position={[0, 0, Math.abs(approachOffset[2] - offset[2])]} />
+            <bone name={`${seatAnchor}:Standing`} position={[0, 0, Math.abs(approachOffset[0] - offset[0])]} />
             <bone name={seatAnchor} position={[0, seatY, 0]}>
               {UTAKER_FOOT_TARGETS.map((target, index) => (
                 <bone key={target} name={`${seatAnchor}:${target}`}

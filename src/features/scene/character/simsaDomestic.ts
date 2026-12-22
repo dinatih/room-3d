@@ -126,10 +126,10 @@ export function computeSleepPlacement(
     const idx = Number(slotId.slice('lie-down-length-'.length)) - 1;
     if (idx >= 0 && idx <= 2) {
       const bedPosEast = Boolean(useSceneStore.getState().extraStates?.['bed-position']);
-      const surfaceDoubleZ = bedPosEast ? -83 / 2 : 83 / 2;
-      const targetDoubleZ = 2 * 83 * (idx - 1) / 3;
-      const frameQuat = surface.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion().setFromAxisAngle(up, Math.PI / 2);
-      const bedWorld = surfacePosition.clone().add(new Vector3(0, 0, targetDoubleZ - surfaceDoubleZ).applyQuaternion(frameQuat));
+      const surfaceDoubleX = bedPosEast ? -83 / 2 : 83 / 2;
+      const targetDoubleX = 2 * 83 * (idx - 1) / 3;
+      const frameQuat = surface.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion();
+      const bedWorld = surfacePosition.clone().add(new Vector3(targetDoubleX - surfaceDoubleX, 0, 0).applyQuaternion(frameQuat));
       bedPosition = [bedWorld.x, bedWorld.y, bedWorld.z];
     }
   }

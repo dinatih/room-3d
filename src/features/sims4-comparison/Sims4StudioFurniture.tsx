@@ -42,29 +42,27 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['bed', {
     label: 'Lit double UTÅKER',
     render: () => (
-      <group rotation-y={-Math.PI / 2}>
-        <group position-z={BED_FRAME_WIDTH / 2}>
-          <UtakerStack actionState={STUDIO_BED_STATE} />
-          <group position-y={utakerMattressTop('east', false)} rotation-y={-Math.PI / 2}><Nasfjallet10558045 /></group>
-        </group>
+      <group>
+        <UtakerStack actionState={STUDIO_BED_STATE} />
+        <group position={[BED_FRAME_WIDTH / 2, utakerMattressTop('east', false), 0]}><Nasfjallet10558045 /></group>
       </group>
     ),
   }],
   ['singleBed', {
     label: 'Lit simple UTÅKER',
     render: (_y, _clip, meta) => (
-      <group position-z={singleBedSofaZOffsetCm(meta)}>
+      <group position-z={singleBedSofaZOffsetCm(meta)} rotation-y={Math.PI / 2}>
         <UtakerFrame side="west" />
-        <group position-y={utakerMattressTop('west', false)} rotation-y={Math.PI / 2}><Nasfjallet10558045 /></group>
+        <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
       </group>
     ),
   }],
   ['singleBedLounge', {
     label: 'Lit simple UTÅKER',
     render: () => (
-      <group rotation-y={Math.PI / 2}>
+      <group>
         <UtakerFrame side="west" />
-        <group position-y={utakerMattressTop('west', false)} rotation-y={Math.PI / 2}><Nasfjallet10558045 /></group>
+        <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
       </group>
     ),
   }],

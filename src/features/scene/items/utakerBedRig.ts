@@ -12,10 +12,10 @@ const SEAT_ROWS = [
 
 export const UTAKER_SEAT_IDS = SEAT_ROWS.map(row => row.slotId);
 export const UTAKER_FOOTPRINT = [
-  { x: -BED_FRAME_LENGTH / 2, z: -BED_FRAME_WIDTH / 2 },
-  { x:  BED_FRAME_LENGTH / 2, z: -BED_FRAME_WIDTH / 2 },
-  { x:  BED_FRAME_LENGTH / 2, z:  BED_FRAME_WIDTH / 2 },
-  { x: -BED_FRAME_LENGTH / 2, z:  BED_FRAME_WIDTH / 2 },
+  { x: -BED_FRAME_WIDTH / 2,  z: -BED_FRAME_LENGTH / 2 },
+  { x:  BED_FRAME_WIDTH / 2,  z: -BED_FRAME_LENGTH / 2 },
+  { x:  BED_FRAME_WIDTH / 2,  z:  BED_FRAME_LENGTH / 2 },
+  { x: -BED_FRAME_WIDTH / 2,  z:  BED_FRAME_LENGTH / 2 },
 ];
 export const UTAKER_FOOT_TARGETS = ['_IKtarget_L_foot_', '_IKtarget_R_foot_'] as const;
 // Stance measured from the adult seat targets of the Sims 4 double bed, in cm.
@@ -48,14 +48,15 @@ export function utakerTransitionSlots(side: UtakerSide, doubleWall?: UtakerSide)
     index,
     subrootName: `${objectId}:b__subroot__${index}`,
     slotName: `${objectId}:_universalTransition_slot_${index}`,
-    position: [x * xScale, seatY, facing * z] as [number, number, number],
+    position: [facing * z, seatY, x * xScale] as [number, number, number],
   }));
 }
 
 export const utakerFreeSide = (wall: UtakerSide): UtakerSide => wall === 'west' ? 'east' : 'west';
 export const utakerHasTopper = (side: UtakerSide, isDouble: boolean) => side === (isDouble ? 'east' : 'west');
 export const utakerSleepSurfaceName = (side: UtakerSide) => side === 'west' ? 'BedWestSleepSurface' : 'BedEastSleepSurface';
-export const utakerPreviewWestZ = (isDouble: boolean) => -BED_FRAME_WIDTH - (isDouble ? 0 : PREVIEW_AISLE_WIDTH);
+export const utakerPreviewEastX = (isDouble: boolean) => isDouble ? BED_FRAME_WIDTH / 2 : (BED_FRAME_WIDTH + PREVIEW_AISLE_WIDTH) / 2;
+export const utakerPreviewWestX = (isDouble: boolean) => -utakerPreviewEastX(isDouble);
 
 export function utakerMattressTop(side: UtakerSide, hasTopper: boolean) {
   const base = side === 'west' ? 35 : 29;
@@ -75,14 +76,14 @@ export function utakerSeatAnchors(side: UtakerSide, doubleWall?: UtakerSide) {
   const objectId = doubleWall ? 'bed-double' : `bed-${side}`;
   const seatY = utakerMattressTop(side, utakerHasTopper(side, Boolean(doubleWall)));
   return SEAT_ROWS.map(({ slotId, label }, index) => {
-    const x = doubleWall ? (1 - index) * BED_FRAME_LENGTH / 3 : SINGLE_BED_POSITIONS[side].z - aisleRows[index];
+    const z = doubleWall ? (index - 1) * BED_FRAME_LENGTH / 3 : aisleRows[index] - SINGLE_BED_POSITIONS[side].z;
     return {
       slotId,
       label,
       seatAnchor: `${objectId}:${slotId}:_IKtarget_butt_`,
-      offset: [x, 0, facing * (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2] as [number, number, number],
-      approachOffset: [x, 0, facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS)] as [number, number, number],
-      rotY: facing === 1 ? 0 : Math.PI,
+      offset: [facing * (BED_FRAME_WIDTH - HUMAN_BODY_RADIUS) / 2, 0, z] as [number, number, number],
+      approachOffset: [facing * (BED_FRAME_WIDTH / 2 + HUMAN_BODY_RADIUS), 0, z] as [number, number, number],
+      rotY: facing === 1 ? Math.PI / 2 : -Math.PI / 2,
       seatY,
     };
   });

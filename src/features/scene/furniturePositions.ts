@@ -86,8 +86,8 @@ export interface DoubleBedConfig {
 }
 
 export const SINGLE_BED_POSITIONS = {
-  west: { x: 77, z: WEST_BED_Z, ry: Math.PI / 2 },
-  east: { x: ROOM_W - 45.5, z: 190, ry: Math.PI / 2 },
+  west: { x: 77, z: WEST_BED_Z, ry: 0 },
+  east: { x: ROOM_W - 45.5, z: 190, ry: 0 },
 } as const;
 
 export const DOUBLE_BED_POSITIONS: readonly DoubleBedConfig[] = [
@@ -99,21 +99,21 @@ export const DOUBLE_BED_POSITIONS: readonly DoubleBedConfig[] = [
 export const BED_WEST_POSITIONS: readonly FurnitureTransform[] = DOUBLE_BED_POSITIONS.map(p => ({
   x: p.west.x,
   z: p.west.z,
-  ry: Math.PI / 2,
+  ry: 0,
 }));
 
 // Positions du lit Est (Utåker frame Est / 'bed-east')
 export const BED_EAST_POSITIONS: readonly FurnitureTransform[] = DOUBLE_BED_POSITIONS.map(p => ({
   x: p.east.x,
   z: p.east.z,
-  ry: Math.PI / 2,
+  ry: 0,
 }));
 
 // Centre global du lit double (Utåker double / 'bed-double')
 export const BED_DOUBLE_CENTER_POSITIONS: readonly FurnitureTransform[] = DOUBLE_BED_POSITIONS.map(p => ({
   x: (p.west.x + p.east.x) / 2,
   z: (p.west.z + p.east.z) / 2,
-  ry: Math.PI / 2,
+  ry: 0,
 }));
 
 export const SOFA_EAST_TRANSFORM: FurnitureTransform = { x: 270, z: -110, ry: -Math.PI / 2 };

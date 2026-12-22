@@ -36,8 +36,8 @@ export function bedLayoutBlock(double: boolean, index = positionState['bed-posit
   if (Object.keys(BED_LAYOUT_OBJECTS).some(key => movingFurniture.has(key))) return 'Mobilier en déplacement';
   const bed = DOUBLE_BED_POSITIONS[index], east = index === 1;
   const targets: Record<string, FurnitureTransform> = {
-    'bed-west-position': double ? { ...bed.west, ry: Math.PI / 2 } : SINGLE_BED_POSITIONS.west,
-    'bed-east-position': double ? { ...bed.east, ry: Math.PI / 2 } : SINGLE_BED_POSITIONS.east,
+    'bed-west-position': double ? { ...bed.west, ry: 0 } : SINGLE_BED_POSITIONS.west,
+    'bed-east-position': double ? { ...bed.east, ry: 0 } : SINGLE_BED_POSITIONS.east,
     'desk1-position': DESK1_POSITIONS[double ? east ? DESK1_POSITIONS.length - 1 : 1 : bedDaytimePositions['desk1-position'] ?? 0],
     'desk2-position': DESK2_POSITIONS[double ? east ? DESK2_POSITIONS.length - 1 : 1 : bedDaytimePositions['desk2-position'] ?? 0],
     'smorkull-position': SMORKULL_POSITIONS[double ? east ? SMORKULL_POSITIONS.length - 1 : 0 : bedDaytimePositions['smorkull-position'] ?? 0],

@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { UtakerFrame } from './UtakerFrame';
 import { glbLocalBBox } from '../glbUtils';
-import { utakerPreviewWestZ } from './utakerBedRig';
+import { utakerPreviewEastX, utakerPreviewWestX } from './utakerBedRig';
 import type { SceneItemProps } from '@shared/types';
 
 export function UtakerStack({ item, actionState = {}, onSize }: Partial<SceneItemProps>) {
@@ -38,8 +38,10 @@ export function UtakerStack({ item, actionState = {}, onSize }: Partial<SceneIte
 
   return (
     <group ref={groupRef}>
-      <UtakerFrame side="east" doubleWall={doubleWall} />
-      <group position-z={utakerPreviewWestZ(isDouble)}>
+      <group position-x={utakerPreviewEastX(isDouble)}>
+        <UtakerFrame side="east" doubleWall={doubleWall} />
+      </group>
+      <group position-x={utakerPreviewWestX(isDouble)}>
         <UtakerFrame side="west" doubleWall={doubleWall} />
       </group>
     </group>
