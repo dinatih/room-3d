@@ -1,3 +1,4 @@
+import { ALONEIMATION_AURIG_DEFINITIONS } from '../scene/animations/aloneimationAurigManifest';
 import { CMU_AURIG_DEFINITIONS } from '../scene/animations/cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from '../scene/animations/dancedbAurigManifest';
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '../scene/animations/duoAnimations';
@@ -8,7 +9,9 @@ import {
   type InterXAurigDuoEntry,
 } from '../scene/animations/interxAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '../scene/animations/mileyHugManifest';
+import { MIXAMO_ALL_AURIG_DEFINITIONS } from '../scene/animations/mixamoAllAurigManifest';
 import { MOYO_YOGA_DEFINITIONS } from '../scene/animations/moyoYogaManifest';
+import { OTHERS_AURIG_DEFINITIONS } from '../scene/animations/othersAurigManifest';
 import type { AnimationDefinition } from '../scene/animations/animationRegistry';
 import type { Sims4MultiActorLoop } from './sims4MultiActors';
 import type { Sims4CatalogClip } from './sims4Types';
@@ -185,9 +188,17 @@ function cmuCategory(def: AnimationDefinition): string {
   return 'Social';
 }
 
+function extraPackCategory(def: AnimationDefinition): string {
+  if (def.category === 'combat') return 'Combat';
+  if (def.category === 'dances') return 'Dance';
+  if (def.category === 'sports_fitness') return 'Sport';
+  if (def.category === 'emotes_gestures') return 'Romance';
+  return 'Social';
+}
+
 /**
- * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo duos,
- * Inter-X duos, Fab / ActorCore, DanceDB, and CMU) in the Sims 4 comparison catalog and Astra Duo page.
+ * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo duos & catalog,
+ * Inter-X duos, Fab / ActorCore, DanceDB, CMU, and Aloneimation) in the Sims 4 comparison catalog and Astra Duo page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const duos = DUO_ANIMATIONS.map(duoLoop);
@@ -201,5 +212,8 @@ export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const fab = FAB_AURIG_DEFINITIONS.map(def => soloLoop(def, fabCategory(def), 'Fab / ActorCore'));
   const dancedb = DANCEDB_AURIG_DEFINITIONS.map(def => soloLoop(def, dancedbCategory(def), 'DanceDB · Mocap'));
   const cmu = CMU_AURIG_DEFINITIONS.map(def => soloLoop(def, cmuCategory(def), 'CMU · Mocap'));
-  return [...duos, ...miley, ...yoga, ...interx, ...fab, ...dancedb, ...cmu];
+  const aloneimation = ALONEIMATION_AURIG_DEFINITIONS.map(def => soloLoop(def, extraPackCategory(def), 'Aloneimation · Free Fire'));
+  const mixamoAll = MIXAMO_ALL_AURIG_DEFINITIONS.map(def => soloLoop(def, extraPackCategory(def), 'Mixamo · Solo'));
+  const others = OTHERS_AURIG_DEFINITIONS.map(def => soloLoop(def, extraPackCategory(def), 'Autres · Signatures'));
+  return [...duos, ...miley, ...yoga, ...interx, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others];
 }

@@ -1,0 +1,8 @@
+[
+  {"id":"inyeong-nitro-intro","category":"emotes_gestures","path":"animations/aurig/others/anim_inyeong_nitro_intro.aurig.glb","label":"Inyeong Nitro Signature Intro","tags":["signature","inyeong","nitro","intro","others"],"duration":5.967},
+  {"id":"sophia-victory-dance","category":"dances","path":"animations/aurig/others/anim_sophia_victory_dance.aurig.glb","label":"Sophia Victory Dance","tags":["signature","sophia","dance","victory","others"],"duration":33.333},
+  {"id":"valby-signature","category":"emotes_gestures","path":"animations/aurig/others/anim_valby_signature.aurig.glb","label":"Valby Signature Emote & Pose","tags":["signature","valby","intro","pose","others"],"duration":13.033},
+  {"id":"zoe-intro","category":"emotes_gestures","path":"animations/aurig/others/anim_zoe_intro.aurig.glb","label":"Zoe Signature Pose & Motion","tags":["signature","zoe","intro","pose","others"],"duration":18.0},
+  {"id":"high-five-a","category":"emotes_gestures","path":"animations/aurig/others/anim_high_five_a.aurig.glb","label":"High Five A","tags":["emotes","gesture","duo","high-five","others"],"duration":8.133},
+  {"id":"high-five-b","category":"emotes_gestures","path":"animations/aurig/others/anim_high_five_b.aurig.glb","label":"High Five B","tags":["emotes","gesture","duo","high-five","others"],"duration":8.133}
+]
