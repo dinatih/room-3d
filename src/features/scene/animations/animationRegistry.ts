@@ -1,3 +1,4 @@
+import { ACCAD_SSM_AURIG_DEFINITIONS } from './accadSsmAurigManifest';
 import { ALONEIMATION_AURIG_DEFINITIONS } from './aloneimationAurigManifest';
 import { CMU_AURIG_DEFINITIONS } from './cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from './dancedbAurigManifest';
@@ -64,4 +65,5 @@ export const ANIMATION_DEFINITIONS: AnimationDefinition[] = [
   ...ALONEIMATION_AURIG_DEFINITIONS,
   ...MIXAMO_ALL_AURIG_DEFINITIONS,
   ...OTHERS_AURIG_DEFINITIONS,
+  ...ACCAD_SSM_AURIG_DEFINITIONS,
 ];

@@ -1,3 +1,4 @@
+import { ACCAD_SSM_AURIG_DEFINITIONS } from '../scene/animations/accadSsmAurigManifest';
 import { ALONEIMATION_AURIG_DEFINITIONS } from '../scene/animations/aloneimationAurigManifest';
 import { CMU_AURIG_DEFINITIONS } from '../scene/animations/cmuAurigManifest';
 import { DANCEDB_AURIG_DEFINITIONS } from '../scene/animations/dancedbAurigManifest';
@@ -215,5 +216,8 @@ export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const aloneimation = ALONEIMATION_AURIG_DEFINITIONS.map(def => soloLoop(def, extraPackCategory(def), 'Aloneimation · Free Fire'));
   const mixamoAll = MIXAMO_ALL_AURIG_DEFINITIONS.map(def => soloLoop(def, extraPackCategory(def), 'Mixamo · Solo'));
   const others = OTHERS_AURIG_DEFINITIONS.map(def => soloLoop(def, extraPackCategory(def), 'Autres · Signatures'));
-  return [...duos, ...miley, ...yoga, ...interx, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others];
+  const accadSsm = ACCAD_SSM_AURIG_DEFINITIONS.map(def =>
+    soloLoop(def, extraPackCategory(def), def.id === 'soccer-dribble-kick' ? 'SSM · Mocap' : 'ACCAD · Mocap'),
+  );
+  return [...duos, ...miley, ...yoga, ...interx, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others, ...accadSsm];
 }
