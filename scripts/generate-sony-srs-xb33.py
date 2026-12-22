@@ -361,88 +361,130 @@ def generate_textures() -> dict[str, Path]:
     height_to_normal_png(flutes, strength=6.5, out_path=TEX_DIR / "led_rib_normal.png")
     paths["led_rib_normal"] = TEX_DIR / "led_rib_normal.png"
 
-    # 5. Top Control Panel (exact physical aspect ratio 12.50 : 2.30 cm -> 2048 : 377 -> ZERO icon stretch!)
-    pw = 2048
-    ph = int(round(pw * (TOP_PAD_HALF_D / TOP_PAD_HALF_W)))
+    # 5. Top Control Panel (exact physical aspect ratio measured from curved top surface -> 1.000x!)
+    # Draw at 2x supersampling for razor-sharp anti-aliased curves, rounded stroke ends & crisp text.
+    theta_top_samples = [math.pi * 0.5 + (k / 200.0 - 0.5) * 0.90 for k in range(201)]
+    def _top_pt(x_abs: float, y_target: float, radial_offset: float) -> tuple[float, float]:
+        best_th = math.pi * 0.5
+        best_err = 999.0
+        for th in theta_top_samples:
+            yy, _ = cross_section_yz(th, x_abs=x_abs)
+            err = abs(yy - y_target)
+            if err < best_err:
+                best_err = err
+                best_th = th
+        return cross_section_yz(best_th, x_abs=x_abs, radial_offset=radial_offset)
+
+    # Measure true curved arc depth along center (x=0) so texture matches curved surface 1:1
+    arc_d = 0.0
+    prev_yz = _top_pt(0.0, -TOP_PAD_HALF_D, 0.0010)
+    for k in range(1, 33):
+        yt = -TOP_PAD_HALF_D + (2.0 * TOP_PAD_HALF_D) * (k / 32.0)
+        cur_yz = _top_pt(0.0, yt, 0.0010)
+        arc_d += math.hypot(cur_yz[0] - prev_yz[0], cur_yz[1] - prev_yz[1])
+        prev_yz = cur_yz
+
+    ss = 2
+    pw_out = 2048
+    ph_out = int(round(pw_out * (arc_d / (2.0 * TOP_PAD_HALF_W))))
+    pw, ph = pw_out * ss, ph_out * ss
     pad_im = Image.new("RGB", (pw, ph), (198, 18, 20))
     pad_h = Image.new("L", (pw, ph), 170)
     pd = ImageDraw.Draw(pad_im)
     phd = ImageDraw.Draw(pad_h)
-    ink = (112, 10, 12)
-    h_ink = 245  # subtly embossed
+    ink = (118, 12, 14)
+    h_ink = 235
+
+    def rline(dr, p0, p1, width, color):
+        """Draw a line with crisp rounded end-caps (zero jagged corners)."""
+        dr.line([p0, p1], fill=color, width=width)
+        r = width * 0.5
+        for px, py in (p0, p1):
+            dr.ellipse([px - r, py - r, px + r, py + r], fill=color)
 
     # Pad icon centers from left (-X) to right (+X) when viewing speaker from front (-Y)
-    # Power, Bluetooth, Play/Pause, Minus, Plus, LIVE/STAMINA, NFC
-    xs = [215, 495, 775, 1030, 1280, 1560, 1840]
+    xs = [int(v * ss) for v in (225, 500, 775, 1030, 1280, 1555, 1825)]
     cy_i = int(ph * 0.56)
-    sw_i = 10
+    sw_i = 10 * ss
 
     def draw_dual(fn):
         fn(pd, ink)
         fn(phd, h_ink)
 
-    # 1. Power icon (true circle!) + "CHARGE" label above
-    f_tiny = load_font(FONT_SANS_BOLD, 28)
+    # 1. Power icon (true mathematical circle!) + "CHARGE" label above
+    f_tiny = load_font(FONT_SANS_BOLD, 28 * ss)
     def d_power(dr, c):
         cx0 = xs[0]
-        r_p = 36
-        dr.arc([cx0 - r_p, cy_i - r_p, cx0 + r_p, cy_i + r_p], start=-52, end=232, fill=c, width=sw_i)
-        dr.line([cx0, cy_i - r_p - 12, cx0, cy_i - 4], fill=c, width=sw_i)
-        dr.text((cx0 - 58, 36), "CHARGE", font=f_tiny, fill=c)
+        r_p = 36 * ss
+        # Draw crisp true circular arc with rounded end-caps
+        dr.arc([cx0 - r_p, cy_i - r_p, cx0 + r_p, cy_i + r_p], start=-50, end=230, fill=c, width=sw_i)
+        for ang_deg in (-50, 230):
+            ang = math.radians(ang_deg)
+            rc = r_p - sw_i * 0.5
+            ex = cx0 + rc * math.cos(ang)
+            ey = cy_i + rc * math.sin(ang)
+            er = sw_i * 0.5
+            dr.ellipse([ex - er, ey - er, ex + er, ey + er], fill=c)
+        rline(dr, (cx0, cy_i - r_p - 10 * ss), (cx0, cy_i - 4 * ss), sw_i, c)
+        dr.text((cx0 - 58 * ss, 36 * ss), "CHARGE", font=f_tiny, fill=c)
     draw_dual(d_power)
 
-    # 2. Bluetooth icon
+    # 2. Bluetooth icon (crisp rounded strokes)
     def d_bt(dr, c):
         cx0 = xs[1]
-        dr.line([cx0, cy_i - 42, cx0, cy_i + 42], fill=c, width=sw_i)
-        dr.line([cx0, cy_i - 42, cx0 + 24, cy_i - 20], fill=c, width=sw_i)
-        dr.line([cx0 + 24, cy_i - 20, cx0 - 22, cy_i + 20], fill=c, width=sw_i)
-        dr.line([cx0, cy_i + 42, cx0 + 24, cy_i + 20], fill=c, width=sw_i)
-        dr.line([cx0 + 24, cy_i + 20, cx0 - 22, cy_i - 20], fill=c, width=sw_i)
+        rline(dr, (cx0, cy_i - 40 * ss), (cx0, cy_i + 40 * ss), sw_i, c)
+        rline(dr, (cx0, cy_i - 40 * ss), (cx0 + 23 * ss, cy_i - 19 * ss), sw_i, c)
+        rline(dr, (cx0 + 23 * ss, cy_i - 19 * ss), (cx0 - 21 * ss, cy_i + 19 * ss), sw_i, c)
+        rline(dr, (cx0, cy_i + 40 * ss), (cx0 + 23 * ss, cy_i + 19 * ss), sw_i, c)
+        rline(dr, (cx0 + 23 * ss, cy_i + 19 * ss), (cx0 - 21 * ss, cy_i - 19 * ss), sw_i, c)
     draw_dual(d_bt)
 
-    # 3. Play / Pause icon (clean triangle + crisp parallel bars)
+    # 3. Play / Pause icon (balanced triangle + rounded pause bars)
     def d_play(dr, c):
         cx0 = xs[2]
-        dr.polygon([(cx0 - 40, cy_i - 28), (cx0 - 40, cy_i + 28), (cx0 - 4, cy_i)], fill=c)
-        dr.rectangle([cx0 + 10, cy_i - 26, cx0 + 22, cy_i + 26], fill=c)
-        dr.rectangle([cx0 + 32, cy_i - 26, cx0 + 44, cy_i + 26], fill=c)
+        dr.polygon([(cx0 - 40 * ss, cy_i - 28 * ss), (cx0 - 40 * ss, cy_i + 28 * ss), (cx0 - 4 * ss, cy_i)], fill=c)
+        dr.rounded_rectangle([cx0 + 10 * ss, cy_i - 26 * ss, cx0 + 22 * ss, cy_i + 26 * ss], radius=3 * ss, fill=c)
+        dr.rounded_rectangle([cx0 + 32 * ss, cy_i - 26 * ss, cx0 + 44 * ss, cy_i + 26 * ss], radius=3 * ss, fill=c)
     draw_dual(d_play)
 
     # 4. Volume Down (−)
     def d_minus(dr, c):
         cx0 = xs[3]
-        dr.line([cx0 - 36, cy_i, cx0 + 36, cy_i], fill=c, width=sw_i + 3)
+        rline(dr, (cx0 - 34 * ss, cy_i), (cx0 + 34 * ss, cy_i), sw_i + 2 * ss, c)
     draw_dual(d_minus)
 
-    # 5. Volume Up (+) — true symmetric cross!
+    # 5. Volume Up (+) — true symmetric cross with rounded caps!
     def d_plus(dr, c):
         cx0 = xs[4]
-        dr.line([cx0 - 36, cy_i, cx0 + 36, cy_i], fill=c, width=sw_i + 3)
-        dr.line([cx0, cy_i - 36, cx0, cy_i + 36], fill=c, width=sw_i + 3)
+        arm = 34 * ss
+        rline(dr, (cx0 - arm, cy_i), (cx0 + arm, cy_i), sw_i + 2 * ss, c)
+        rline(dr, (cx0, cy_i - arm), (cx0, cy_i + arm), sw_i + 2 * ss, c)
     draw_dual(d_plus)
 
     # 6. LIVE / STAMINA
-    f_live = load_font(FONT_SANS_BOLD, 48)
-    f_stam = load_font(FONT_SANS_BOLD, 24)
+    f_live = load_font(FONT_SANS_BOLD, 48 * ss)
+    f_stam = load_font(FONT_SANS_BOLD, 24 * ss)
     def d_live(dr, c):
         cx0 = xs[5]
-        dr.text((cx0 - 54, cy_i - 27), "LIVE", font=f_live, fill=c)
-        dr.text((cx0 - 62, 38), "— STAMINA", font=f_stam, fill=c)
+        dr.text((cx0 - 54 * ss, cy_i - 27 * ss), "LIVE", font=f_live, fill=c)
+        dr.text((cx0 - 62 * ss, 38 * ss), "— STAMINA", font=f_stam, fill=c)
     draw_dual(d_live)
 
-    # 7. NFC N-mark (true rounded square!)
+    # 7. NFC N-mark (clean inner N separated clearly from outer rounded square!)
     def d_nfc(dr, c):
         cx0 = xs[6]
-        dr.rounded_rectangle([cx0 - 34, cy_i - 34, cx0 + 34, cy_i + 34], radius=10, outline=c, width=sw_i - 1)
-        dr.line([cx0 - 15, cy_i + 17, cx0 - 15, cy_i - 17], fill=c, width=sw_i - 1)
-        dr.line([cx0 - 15, cy_i - 17, cx0 + 15, cy_i + 17], fill=c, width=sw_i - 1)
-        dr.line([cx0 + 15, cy_i + 17, cx0 + 15, cy_i - 17], fill=c, width=sw_i - 1)
+        bs = 36 * ss
+        ns = 15 * ss
+        dr.rounded_rectangle([cx0 - bs, cy_i - bs, cx0 + bs, cy_i + bs], radius=10 * ss, outline=c, width=8 * ss)
+        rline(dr, (cx0 - ns, cy_i + ns), (cx0 - ns, cy_i - ns), 7 * ss, c)
+        rline(dr, (cx0 - ns, cy_i - ns), (cx0 + ns, cy_i + ns), 7 * ss, c)
+        rline(dr, (cx0 + ns, cy_i + ns), (cx0 + ns, cy_i - ns), 7 * ss, c)
     draw_dual(d_nfc)
 
-    pad_h = pad_h.filter(ImageFilter.GaussianBlur(radius=1.8))
+    pad_im = pad_im.resize((pw_out, ph_out), Image.Resampling.LANCZOS)
+    pad_h = pad_h.resize((pw_out, ph_out), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(radius=1.0))
     pad_im.save(TEX_DIR / "top_panel_albedo.png")
-    height_to_normal_png(np.array(pad_h, dtype=np.float32) / 255.0, strength=4.5, out_path=TEX_DIR / "top_panel_normal.png")
+    height_to_normal_png(np.array(pad_h, dtype=np.float32) / 255.0, strength=2.6, out_path=TEX_DIR / "top_panel_normal.png")
     paths["top_panel_albedo"] = TEX_DIR / "top_panel_albedo.png"
     paths["top_panel_normal"] = TEX_DIR / "top_panel_normal.png"
 
@@ -1074,98 +1116,156 @@ def build_internal_drivers_and_lights(tex: dict[str, Path], parent) -> tuple[
 
 
 def build_top_control_panel(tex: dict[str, Path], parent) -> None:
-    """Flush pill-shaped red rubber button pad seated along the top curved spine.
-
-    Uses exact physical (x, y_target) -> theta mapping and proportional UVs matching
-    TOP_PAD_HALF_W : TOP_PAD_HALF_D so every embossed icon is 1:1 unstretched.
+    """Flush pill-shaped red rubber button pad with clean stadium topology:
+    - Exact binary-search projection onto the curved top spine (zero LUT stepping)
+    - Pure-quad straight center strip (100% linear UV interpolation across all 7 icons!)
+    - Clean centered semicircle fans at both ends (zero n-gons, zero dimples!)
+    - Smooth 4-step rounded bevel skirt (zero corner pinching, zero grey specular streaks!)
     """
     mat_pad = make_pbr_mat(
         "Mat_Top_Panel_Red",
         COL_PAD_RED,
-        roughness=0.45,
-        coat_weight=0.14,
+        roughness=0.50,
+        coat_weight=0.04,
         albedo_path=tex["top_panel_albedo"],
         normal_path=tex["top_panel_normal"],
-        normal_strength=1.0,
+        normal_strength=0.65,
     )
-    pad_half_w = TOP_PAD_HALF_W   # 6.25 cm -> 12.50 cm wide
-    pad_half_d = TOP_PAD_HALF_D   # 1.15 cm ->  2.30 cm deep
+    pad_half_w = TOP_PAD_HALF_W         # 6.25 cm -> 12.50 cm wide
+    pad_half_d = TOP_PAD_HALF_D         # 1.15 cm ->  2.30 cm deep
+    lim_x = pad_half_w - pad_half_d     # straight center half-length (5.10 cm)
 
-    # Precompute dense lookup table along top ridge so y_target maps directly to exact physical Y!
-    theta_samples = [math.pi * 0.5 + (k / 200.0 - 0.5) * 0.90 for k in range(201)]
     def top_point_at_y(x_abs: float, y_target: float, radial_offset: float) -> tuple[float, float]:
-        best_th = math.pi * 0.5
-        best_err = 999.0
-        for th in theta_samples:
-            yy, _ = cross_section_yz(th, x_abs=x_abs)
-            err = abs(yy - y_target)
-            if err < best_err:
-                best_err = err
-                best_th = th
-        return cross_section_yz(best_th, x_abs=x_abs, radial_offset=radial_offset)
+        """Exact bisection lookup: cross_section_yz(theta).y decreases monotonically with theta near pi/2."""
+        lo = math.pi * 0.5 - 0.45
+        hi = math.pi * 0.5 + 0.45
+        for _ in range(28):
+            mid = 0.5 * (lo + hi)
+            yy, _ = cross_section_yz(mid, x_abs=x_abs)
+            # y = -cos(theta) INCREASES monotonically with theta near pi/2
+            if yy < y_target:
+                lo = mid
+            else:
+                hi = mid
+        return cross_section_yz(0.5 * (lo + hi), x_abs=x_abs, radial_offset=radial_offset)
 
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-    nx, ny = 40, 14
 
-    top_grid = []
-    bot_grid = []
-    uv_grid = []
-    for j in range(ny + 1):
-        vf = j / ny  # 0 front (-Y) -> 1 rear (+Y)
-        row_t = []
-        row_b = []
-        row_uv = []
-        for i in range(nx + 1):
-            uf = i / nx  # 0 left (-X) -> 1 right (+X)
-            x_raw = (uf - 0.5) * 2.0 * pad_half_w
-            y_raw = (vf - 0.5) * 2.0 * pad_half_d
-            # Round corners smoothly into a stadium pill shape
-            lim_x = pad_half_w - pad_half_d
-            dx_c = max(0.0, abs(x_raw) - lim_x)
-            r_c = math.hypot(dx_c, y_raw)
-            if abs(x_raw) > lim_x and r_c > pad_half_d:
-                scale = pad_half_d / r_c
-                x_raw = math.copysign(lim_x + dx_c * scale, x_raw)
-                y_raw = y_raw * scale
-            y_s, z_s = top_point_at_y(abs(x_raw), y_raw, 0.0010)
-            y_b, z_b = top_point_at_y(abs(x_raw), y_raw, -0.0008)
-            row_t.append(bm.verts.new((x_raw, y_s, z_s)))
-            row_b.append(bm.verts.new((x_raw, y_b, z_b)))
-            # Proportional UVs from actual physical coordinates (zero stretch anywhere!)
-            u_p = 0.5 + x_raw / (2.0 * pad_half_w)
-            v_p = 0.5 + y_raw / (2.0 * pad_half_d)
-            row_uv.append((u_p, v_p))
-        top_grid.append(row_t)
-        bot_grid.append(row_b)
-        uv_grid.append(row_uv)
+    def make_v(ix: float, iy: float, h_off: float):
+        ys, zs = top_point_at_y(abs(ix), iy, h_off)
+        uv = (0.5 + ix / (2.0 * pad_half_w), 0.5 + iy / (2.0 * pad_half_d))
+        return bm.verts.new((ix, ys, zs)), uv
 
-    for j in range(ny):
-        for i in range(nx):
-            f = bm.faces.new((top_grid[j][i], top_grid[j][i + 1], top_grid[j + 1][i + 1], top_grid[j + 1][i]))
-            f.smooth = True
-            uvs = (uv_grid[j][i], uv_grid[j][i + 1], uv_grid[j + 1][i + 1], uv_grid[j + 1][i])
-            for loop, uv_co in zip(f.loops, uvs):
-                loop[uv_layer].uv = uv_co
+    def add_face(items, smooth=True):
+        f = bm.faces.new([v for v, _ in items])
+        f.smooth = smooth
+        for loop, (_, uv_co) in zip(f.loops, items):
+            loop[uv_layer].uv = uv_co
+        return f
 
-    # Side skirt tucking pad neatly into woven mesh
-    for i in range(nx):
-        bm.faces.new((bot_grid[0][i], bot_grid[0][i + 1], top_grid[0][i + 1], top_grid[0][i])).smooth = True
-        bm.faces.new((top_grid[ny][i], top_grid[ny][i + 1], bot_grid[ny][i + 1], bot_grid[ny][i])).smooth = True
-    for j in range(ny):
-        bm.faces.new((top_grid[j][0], bot_grid[j][0], bot_grid[j + 1][0], top_grid[j + 1][0])).smooth = True
-        bm.faces.new((bot_grid[j][nx], top_grid[j][nx], top_grid[j + 1][nx], bot_grid[j + 1][nx])).smooth = True
+    # Build stadium perimeter ordered CCW as exact matching points:
+    # Top straight (+y): right->left (n_str+1 verts, indices 0..n_str)
+    # Left semicircle:   top->bottom (n_arc-1 interior verts + bottom endpoint)
+    # Bottom straight:   left->right
+    # Right semicircle:  bottom->top
+    n_str = 24
+    n_arc = 24
+    flat_s = 0.86
+    flat_h = 0.00105
 
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # 1. Pure-quad center strip across [-lim_x, +lim_x] x [-r_flat, +r_flat] (ny_c = 2 -> exact manifold join!)
+    r_flat = flat_s * pad_half_d
+    ny_c = 2
+    grid_c = []
+    for j in range(ny_c + 1):
+        iy = (-1.0 + 2.0 * j / ny_c) * r_flat
+        row = [make_v(-lim_x + (2.0 * lim_x) * i / n_str, iy, flat_h) for i in range(n_str + 1)]
+        grid_c.append(row)
+    # Build faces with guaranteed outward/upward normals (no fragile recalc on open shell!)
+    flat_faces = []
+    for j in range(ny_c):
+        for i in range(n_str):
+            flat_faces.append(add_face((grid_c[j][i], grid_c[j][i + 1], grid_c[j + 1][i + 1], grid_c[j + 1][i])))
+
+    ctr_l = grid_c[1][0]
+    ctr_r = grid_c[1][n_str]
+
+    left_arc = [grid_c[2][0]]
+    for k in range(1, n_arc):
+        ang = math.pi * 0.5 + math.pi * (k / n_arc)
+        left_arc.append(make_v(-lim_x + r_flat * math.cos(ang), r_flat * math.sin(ang), flat_h))
+    left_arc.append(grid_c[0][0])
+    for k in range(n_arc):
+        flat_faces.append(add_face((ctr_l, left_arc[k], left_arc[k + 1])))
+
+    right_arc = [grid_c[0][n_str]]
+    for k in range(1, n_arc):
+        ang = -math.pi * 0.5 + math.pi * (k / n_arc)
+        right_arc.append(make_v(+lim_x + r_flat * math.cos(ang), r_flat * math.sin(ang), flat_h))
+    right_arc.append(grid_c[2][n_str])
+    for k in range(n_arc):
+        flat_faces.append(add_face((ctr_r, right_arc[k], right_arc[k + 1])))
+
+    top_loop_pts = []
+    for i in range(n_str, -1, -1):
+        top_loop_pts.append((grid_c[ny_c][i], -lim_x + (2.0 * lim_x) * i / n_str, r_flat))
+    for k in range(1, n_arc):
+        ang = math.pi * 0.5 + math.pi * (k / n_arc)
+        top_loop_pts.append((left_arc[k], -lim_x + r_flat * math.cos(ang), r_flat * math.sin(ang)))
+    for i in range(n_str + 1):
+        top_loop_pts.append((grid_c[0][i], -lim_x + (2.0 * lim_x) * i / n_str, -r_flat))
+    for k in range(1, n_arc):
+        ang = -math.pi * 0.5 + math.pi * (k / n_arc)
+        top_loop_pts.append((right_arc[k], +lim_x + r_flat * math.cos(ang), r_flat * math.sin(ang)))
+
+    def expand_pt(ix: float, iy: float, s: float) -> tuple[float, float]:
+        ratio = s / flat_s
+        if abs(ix) <= lim_x + 1e-6:
+            return (ix, iy * ratio)
+        cx = math.copysign(lim_x, ix)
+        return (cx + (ix - cx) * ratio, iy * ratio)
+
+    bevel_specs = [
+        (0.92, 0.00095),
+        (0.96, 0.00072),
+        (0.99, 0.00040),
+        (1.00, 0.00005),
+        (1.00, -0.00075),
+    ]
+    prev_ring = [item for item, _, _ in top_loop_pts]
+    n_p = len(top_loop_pts)
+    bevel_faces = []
+    for s, h_off in bevel_specs:
+        cur_ring = []
+        for _, ix, iy in top_loop_pts:
+            ex, ey = expand_pt(ix, iy, s)
+            cur_ring.append(make_v(ex, ey, h_off))
+        for k in range(n_p):
+            kn = (k + 1) % n_p
+            bevel_faces.append(add_face((prev_ring[k], cur_ring[k], cur_ring[kn], prev_ring[kn])))
+        prev_ring = cur_ring
+
+    bm.normal_update()
+    for f in flat_faces:
+        if f.normal.z < 0:
+            f.normal_flip()
+    for f in bevel_faces:
+        c = f.calc_center_median()
+        out_x = 0.0 if abs(c.x) <= lim_x else (c.x - math.copysign(lim_x, c.x))
+        out_v = Vector((out_x, c.y, 0.001))
+        if f.normal.dot(out_v) < 0:
+            f.normal_flip()
+
     finalize_mesh("Top_Control_Panel", bm, mat_pad, parent=parent, smooth=True)
 
-    # Tiny Power LED indicator dot aligned cleanly with the Power icon & CHARGE label (x = 215/2048)
+    # Tiny Power LED indicator dot aligned cleanly with the Power icon & CHARGE label (x = 225/2048)
     mat_pwr = make_emissive_led_mat("LED_Status_Power", (0.12, 0.90, 0.25), (0.10, 0.95, 0.25), 1.8, roughness=0.2)
     bm_led = bmesh.new()
     bmesh.ops.create_uvsphere(bm_led, u_segments=10, v_segments=8, radius=0.00080)
-    px = (215 / 2048.0 - 0.5) * 2.0 * pad_half_w
-    py_target = (0.73 - 0.5) * 2.0 * pad_half_d  # right below CHARGE label, above power arc
-    py, pz = top_point_at_y(abs(px), py_target, 0.0011)
+    px = (225 / 2048.0 - 0.5) * 2.0 * pad_half_w
+    py_target = (0.74 - 0.5) * 2.0 * pad_half_d  # centered cleanly between CHARGE and power circle
+    py, pz = top_point_at_y(abs(px), py_target, 0.00112)
     led_obj = finalize_mesh("LED_Status_Power", bm_led, mat_pwr, parent=parent, smooth=True)
     led_obj.location = (px, py, pz)
 
