@@ -18,6 +18,10 @@ export type Sims4PhysicsSettings = typeof DEFAULT_SIMS4_PHYSICS;
 const MAX_PHYSICS_STEP = 0.1;
 const BUST_TRAVEL_M = 0.035;
 const HAIR_MAX_DEFLECTION = 0.25;
+// The skinning already follows the animated anchors. These gains apply only
+// the extra motion of the compliant tissue and free hair.
+const BUST_INERTIA = 0.4;
+const HAIR_INERTIA = 0.45;
 
 function motionSpring(anchor: THREE.Object3D, anchorOffset = new THREE.Vector3()) {
   const position = new THREE.Vector3();
@@ -30,18 +34,27 @@ function motionSpring(anchor: THREE.Object3D, anchorOffset = new THREE.Vector3()
   let hasSpeed = false;
 
   return {
-    step(dt: number, stiffness: number, damping: number, response: number, travel: number) {
-      if (!(dt > 0 && dt <= MAX_PHYSICS_STEP)) {
+    step(delta: number, stiffness: number, damping: number, response: number, travel: number) {
+      if (delta <= 0) {
         hasPosition = false;
         hasSpeed = false;
         return displacement;
       }
+      // The animation clocks also cap their step on slow frames.
+      const dt = Math.min(delta, MAX_PHYSICS_STEP);
       anchor.localToWorld(position.copy(anchorOffset));
       speed.subVectors(position, previous).divideScalar(dt);
       if (hasSpeed) velocity.addScaledVector(speed, -response).addScaledVector(previousSpeed, response);
       // Backward Euler keeps the spring stable with varying frame rates and firmness.
       velocity.addScaledVector(displacement, -stiffness * dt).divideScalar(1 + damping * dt + stiffness * dt * dt);
-      displacement.addScaledVector(velocity, dt).clampLength(0, travel);
+      displacement.addScaledVector(velocity, dt);
+      const length = displacement.length();
+      if (length > travel) {
+        // Keep tangential motion at the limit and release immediately on reversal.
+        const outwardSpeed = velocity.dot(displacement) / (length * length);
+        if (outwardSpeed > 0) velocity.addScaledVector(displacement, -outwardSpeed);
+        displacement.multiplyScalar(travel / length);
+      }
       previous.copy(position);
       previousSpeed.copy(speed);
       hasSpeed = hasPosition;
@@ -84,8 +97,11 @@ function bindHair(mesh: THREE.SkinnedMesh, head: THREE.Object3D) {
   const local = new THREE.Vector3();
 
   return {
-    apply(offset: THREE.Vector3, worldToHead: THREE.Matrix3, scale: number) {
-      local.copy(offset).applyMatrix3(worldToHead).applyMatrix3(restHeadToMesh).multiplyScalar(scale);
+    travel: freeLength * HAIR_MAX_DEFLECTION,
+    apply(offset: THREE.Vector3, worldToHead: THREE.Matrix3) {
+      // Convert the spring's translation to a fraction of the hanging length.
+      local.copy(offset).applyMatrix3(worldToHead).applyMatrix3(restHeadToMesh)
+        .clampLength(0, freeLength * HAIR_MAX_DEFLECTION).divideScalar(freeLength);
       local.toArray(mesh.morphTargetInfluences!);
     },
     dispose() {
@@ -124,6 +140,7 @@ export function bindSims4Physics(rig: THREE.Object3D, enableBust = true) {
     head.worldToLocal(rig.localToWorld(headOffset));
   }
   const hairSpring = hair.length && head ? motionSpring(head, headOffset) : null;
+  const hairTravel = Math.max(0, ...hair.map(binding => binding.travel));
 
   const inverse = new THREE.Matrix3();
   const local = new THREE.Vector3();
@@ -157,15 +174,16 @@ export function bindSims4Physics(rig: THREE.Object3D, enableBust = true) {
       if (bustSpring && settings.breastPhysics && intensity > 0) {
         const mass = settings.breastMass;
         const offset = bustSpring.step(delta, 68 * settings.breastFirmness / DEFAULT_SIMS4_PHYSICS.breastFirmness / mass,
-          9 / mass, 0.012 * intensity / mass, BUST_TRAVEL_M * worldScale * intensity);
+          9 / mass, BUST_INERTIA * intensity, BUST_TRAVEL_M * worldScale);
         for (const { bone, parent, position, rotation: baseRotation } of bust) {
           position.copy(bone.position);
           baseRotation.copy(bone.quaternion);
           parent.updateWorldMatrix(true, false);
           inverse.setFromMatrix4(parent.matrixWorld).invert();
           gravity.set(0, -1, 0).applyMatrix3(inverse).normalize();
-          local.copy(offset).applyMatrix3(inverse).addScaledVector(gravity, 0.01 * settings.breastGravity * intensity);
-          bone.position.add(local.clampLength(0, BUST_TRAVEL_M * intensity));
+          // Static sag is independent of inertial gain, so the two sliders can be tuned separately.
+          local.copy(offset).applyMatrix3(inverse).addScaledVector(gravity, 0.003 * settings.breastGravity);
+          bone.position.add(local.clampLength(0, BUST_TRAVEL_M));
           bone.quaternion.multiply(rotation.setFromEuler(euler.set(local.z * 6, local.x * 4, local.y * 5)));
         }
         bustApplied = true;
@@ -176,10 +194,10 @@ export function bindSims4Physics(rig: THREE.Object3D, enableBust = true) {
         const enabled = settings.hairPhysics && settings.hairIntensity > 0;
         if (!enabled) hairSpring.reset();
         const offset = hairSpring.step(enabled ? delta : 0,
-          45 * settings.hairStiffness, 8 * settings.hairDamping, 0.022, HAIR_MAX_DEFLECTION * worldScale);
+          45 * settings.hairStiffness, 8 * settings.hairDamping, HAIR_INERTIA * settings.hairIntensity, hairTravel * worldScale);
         head.updateWorldMatrix(true, false);
         inverse.setFromMatrix4(head.matrixWorld).invert();
-        for (const binding of hair) binding.apply(offset, inverse, settings.hairIntensity);
+        for (const binding of hair) binding.apply(offset, inverse);
       }
     },
     dispose() {

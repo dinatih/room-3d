@@ -69,3 +69,31 @@ it('anime les pointes des cheveux dans les deux échelles et les remet à zéro 
   assert.equal(hair.geometry, geometry);
   other.physics.dispose();
 });
+
+it('conserve le rebond sous 10 images par seconde et amplifie le mouvement avec les curseurs', () => {
+  function sample(intensity) {
+    const { rig, bust, hair, physics } = makeSim(100);
+    const initialBust = bust.position.clone();
+    for (const x of [0, 1, 3]) {
+      rig.position.x = x;
+      physics.restore();
+      physics.step(1 / 8, {
+        ...DEFAULT_SIMS4_PHYSICS,
+        breastGravity: 0,
+        breastIntensity: intensity,
+        hairIntensity: intensity,
+      });
+    }
+    const motion = {
+      bust: bust.position.distanceTo(initialBust),
+      hair: Math.abs(hair.morphTargetInfluences[0]),
+    };
+    physics.dispose();
+    return motion;
+  }
+
+  const normal = sample(1);
+  const strong = sample(3);
+  assert.ok(normal.bust > 0 && normal.hair > 0);
+  assert.ok(strong.bust > normal.bust && strong.hair > normal.hair);
+});
