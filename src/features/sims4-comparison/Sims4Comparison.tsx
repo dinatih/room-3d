@@ -1025,9 +1025,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   ]);
 
   useEffect(() => {
+    const currentClip = parseClipParam(window.location.search);
     const clipForUrl = !pendingUrlClip && !missingUrlClip && didExplicitClipSelectRef.current
       ? activeClipKey
-      : parseClipParam(window.location.search);
+      : currentClip;
     const nextUrl = buildClipUrl(window.location.href, clipForUrl, {
       source: catalogSource,
       category: catalogCategory,
@@ -1035,7 +1036,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     });
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (nextUrl !== currentUrl) {
-      window.history.replaceState(null, '', nextUrl);
+      const clipChanged = Boolean(clipForUrl && currentClip && clipForUrl !== currentClip);
+      if (clipChanged) {
+        window.history.pushState(null, '', nextUrl);
+      } else {
+        window.history.replaceState(null, '', nextUrl);
+      }
     }
   }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags]);
 
