@@ -438,6 +438,7 @@ export interface Sims4ClipSceneInfo {
   objectCount: number;
   objectKeys?: readonly string[];
   hasSceneProps?: boolean;
+  hasAudio?: boolean;
 }
 
 function appendObjectTags(
@@ -480,6 +481,7 @@ export function buildSims4ClipTagMap(
       else if (!hasPartner && objectCount >= 2) tags.push('sim1_obj2');
       else if (hasPartner && objectCount === 0) tags.push('sim2');
       else if (hasPartner && objectCount >= 1) tags.push('sim2_obj1');
+      if (sceneInfo.hasAudio && !tags.includes('audio')) tags.push('audio');
     }
     appendObjectTags(tags, clip, sceneInfo);
     map.set(clip, tags);

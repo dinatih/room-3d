@@ -672,8 +672,12 @@ def parse_clip(data: bytes, *, include_ik: bool = False, include_events: bool = 
                 elif event_type == 3:
                     if size >= 16:
                         time, name_len = struct.unpack_from("<fI", data, pos + 8)
-                        if 16 + name_len <= size:
+                        if 0 < name_len and 16 + name_len <= size:
                             sound_name = data[pos + 16:pos + 16 + name_len].decode("utf-8", errors="replace").rstrip("\x00")
+                        else:
+                            # Fixed-size null-terminated C string (Sims 4 Studio / WickedWhims).
+                            sound_name = data[pos + 12:pos + size].split(b"\x00", 1)[0].decode("utf-8", errors="replace")
+                        if sound_name:
                             sound_events.append((time, sound_name))
                 elif event_type == 12:
                     if size < 44:

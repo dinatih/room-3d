@@ -17,6 +17,7 @@ import { Sims4ClipRowContent, Sims4TagFilter } from './Sims4TagFilter';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
+import { loadSims4AudioManifest } from './sims4Audio';
 
 const PAGE_SIZE = 60;
 const NO_IMPORTED_CLIPS: Sims4CatalogClip[] = [];
@@ -125,8 +126,18 @@ export function Sims4CatalogPanel({
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
   const [page, setPage] = useState<number>(0);
+  const [audioClipSet, setAudioClipSet] = useState<ReadonlySet<string>>(() => new Set());
   const listRef = useRef<HTMLDivElement>(null);
   const activeRowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadSims4AudioManifest().then(manifest => {
+      if (!active || !manifest) return;
+      setAudioClipSet(new Set(Object.keys(manifest.clips)));
+    });
+    return () => { active = false; };
+  }, []);
 
   const clipTagsMap = useMemo(
     () =>
@@ -137,9 +148,10 @@ export function Sims4CatalogPanel({
         const objectKeys = clipObjects[clip.name];
         const propCount = clip.propCount ?? 0;
         const objectCount = (objectKeys?.length ?? (hasObjectForClip?.(clip) ? 1 : 0)) + propCount;
-        return { hasPartner, objectCount, objectKeys, hasSceneProps: propCount > 0 };
+        const hasAudio = audioClipSet.has(clip.name) || Boolean(clip.actorClipNames?.some(name => audioClipSet.has(name)));
+        return { hasPartner, objectCount, objectKeys, hasSceneProps: propCount > 0, hasAudio };
       }),
-    [clips, partnerByLead, clipObjects, hasObjectForClip]
+    [clips, partnerByLead, clipObjects, hasObjectForClip, audioClipSet]
   );
 
   const toggleTag = (tag: Sims4TagId) => {
