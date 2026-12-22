@@ -2,7 +2,13 @@ import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManife
 import { getDuoAnimationForClip, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
-import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
+import {
+  SIMS4_HOUSEHOLD,
+  SIMS4_TEETH_LOOPS,
+  SIMS4_TEETH_START,
+  SIMS4_TEETH_STOP,
+  SIMS4_TOILET_TRANSITIONS,
+} from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import domesticClips from '@features/sims4-comparison/sims4DomesticClips.json';
 import { SIMS_SEATED_DRINKS } from '@features/scene/character/simsSeatedDrinks';
@@ -74,9 +80,10 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS4_HOUSEHOLD.bath[4]]: { label: 'Bain — Sortir de la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
   [SIMS4_HOUSEHOLD.shower[0]]: { label: 'Douche — Laver le corps', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
   [SIMS4_HOUSEHOLD.shower[1]]: { label: 'Douche — Laver les cheveux', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_HOUSEHOLD.teeth[0]]: { label: 'Brosser les dents — Début', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_HOUSEHOLD.teeth[1]]: { label: 'Brosser les dents — Boucle', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_HOUSEHOLD.teeth[2]]: { label: 'Brosser les dents — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
+  [SIMS4_TEETH_START]: { label: 'Brosser les dents — Début', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
+  [SIMS4_TEETH_LOOPS[0]]: { label: 'Brosser les dents — Boucle (douce)', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
+  [SIMS4_TEETH_LOOPS[1]]: { label: 'Brosser les dents — Boucle (vigoureuse)', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
+  [SIMS4_TEETH_STOP]: { label: 'Brosser les dents — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
   [SIMS4_HOUSEHOLD.hands[0]]: { label: 'Laver les mains — Début', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
   [SIMS4_HOUSEHOLD.hands[1]]: { label: 'Laver les mains — Boucle', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
   [SIMS4_HOUSEHOLD.hands[2]]: { label: 'Laver les mains — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },

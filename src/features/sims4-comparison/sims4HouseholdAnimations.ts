@@ -44,6 +44,13 @@ export const SIMS4_LOUNGE_VARIATIONS = [
   ['lounge', ['a2o_loungeChair_transRelax2Sit_x', 'a2o_loungeChair_transSit2Relax_x']],
 ] as const;
 
+export const SIMS4_TEETH_START = 'a2o_sink_brushTeeth_start_x';
+export const SIMS4_TEETH_STOP = 'a2o_sink_brushTeeth_stop_x';
+export const SIMS4_TEETH_LOOPS = [
+  'a2o_sink_brushTeeth_loop_mild_x',
+  'a2o_sink_brushTeeth_loop_vigorous_x',
+] as const;
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],
@@ -72,7 +79,7 @@ export const SIMS4_HOUSEHOLD = {
     'a2o_loungeChair_sunbathe_loop02_x', 'a2o_loungeChair_sunbathe_stop_x'],
   sunbatheLegUp: ['a2o_loungeChair_sunbathe_legUp_start_x', 'a2o_loungeChair_sunbathe_legUp_loop01_x',
     'a2o_loungeChair_sunbathe_legUp_loop02_x', 'a2o_loungeChair_sunbathe_legUp_stop_x'],
-  teeth: ['a2o_sink_brushTeeth_start_x', 'a2o_sink_brushTeeth_loop_mild_x', 'a2o_sink_brushTeeth_stop_x'],
+  teeth: [SIMS4_TEETH_START, ...SIMS4_TEETH_LOOPS, SIMS4_TEETH_STOP],
   toilet: ['a2o_toilet_seated_posture_x'],
   toiletStanding: ['a2o_toilet_useStanding_loop_x'],
   flush: ['a2o_toilet_flush_x'],

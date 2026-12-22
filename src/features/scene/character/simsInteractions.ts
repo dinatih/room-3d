@@ -10,6 +10,9 @@ import {
   SIMS4_COMPUTER_STAND_STOP,
   SIMS4_HOUSEHOLD,
   SIMS4_LOUNGE_VARIATIONS,
+  SIMS4_TEETH_LOOPS,
+  SIMS4_TEETH_START,
+  SIMS4_TEETH_STOP,
   SIMS4_TOILET_TRANSITIONS,
 } from '../../sims4-comparison/sims4HouseholdAnimations';
 
@@ -194,6 +197,9 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const computerStartAction = makeAction(SIMS4_COMPUTER_STAND_START);
   const computerStopAction = makeAction(SIMS4_COMPUTER_STAND_STOP);
   const computerPoolActions = new Map<string, AnimationAction>(SIMS4_COMPUTER_STAND_POOL.map(clip => [clip, makeAction(clip)] as const));
+  const teethStartAction = makeAction(SIMS4_TEETH_START);
+  const teethStopAction = makeAction(SIMS4_TEETH_STOP);
+  const teethLoopActions = SIMS4_TEETH_LOOPS.map(clip => makeAction(clip));
   let computerDeck: string[] = [];
   let lastComputerClip: string | undefined;
   const nextComputerSequence = () => {
@@ -231,6 +237,10 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         doorEventPhase = -1;
         if (sequence && animation === SIMS4_COMPUTER_STAND_START) {
           sequence.actions = nextComputerSequence();
+        }
+        if (sequence && animation === SIMS4_TEETH_START) {
+          const loopAction = teethLoopActions[Math.floor(Math.random() * teethLoopActions.length)];
+          sequence.actions = [teethStartAction, loopAction, teethStopAction];
         }
         if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: sequence.actions.length === 1 };
       }
