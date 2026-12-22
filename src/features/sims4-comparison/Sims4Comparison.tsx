@@ -18,7 +18,7 @@ import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
 import { Sims4PhysicsControls } from '../scene/character/Sims4PhysicsControls';
 import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
-import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
+import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4OpenShower } from './Sims4OpenShower';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
@@ -55,6 +55,7 @@ import {
   getSims4ClipPlacementUrl,
   getSims4WwPropAnimUrl,
   getSims4WwPropObjectUrl,
+  resolveMissingSims4ObjectCategories,
   resolveSims4PartnerClip,
   resolveSims4ObjectCategories,
   sims4CatalogClipKey,
@@ -387,6 +388,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     loading: false,
     error: null,
   });
+  const [secondaryObjectErrors, setSecondaryObjectErrors] = useState<Record<string, string>>({});
   const [clipPlacementState, setClipPlacementState] = useState<{
     leadClip: string;
     partnerClip: string | null;
@@ -582,9 +584,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
   const secondaryObjectCategories = useMemo(
-    () => activeObjectCategories.slice(1).filter((cat) => cat === 'phone' || isSims4WorldObject(cat)),
+    () => activeObjectCategories.slice(1),
     [activeObjectCategories]
   );
+  const missingObjectCategories = useMemo(
+    () => resolveMissingSims4ObjectCategories(simsAnim, objectsIndex, catalogState.clipObjects),
+    [simsAnim, objectsIndex, catalogState.clipObjects]
+  );
+  useEffect(() => {
+    setSecondaryObjectErrors({});
+  }, [simsAnim, useStudioFurniture, showObjects]);
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const presetScaleFor = useCallback(
@@ -942,8 +951,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         {propElements}
         {[visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
           const main = index === 0;
+          const attached = isSims4AttachedObject(category);
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
-          if (!main && category !== 'phone' && !placement) return null;
+          if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
           const position = placement?.objectPosition;
           const worldPosition = position && position[1] > 0 && furnitureKey === 'computer' ? onStudioSupport(position) : position;
@@ -954,7 +964,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               objectClip={main ? activeObjectClip : null}
               simClipName={simsAnim}
               targetActorIndex={main ? actorIndex : 0}
-              propAttachment={main || category === 'phone' ? activePropAttachment : null}
+              propAttachment={main || attached ? activePropAttachment : null}
               previewPlayback={projectPlayback}
               worldPosition={worldPosition}
               worldQuaternion={placement?.objectQuaternion}
@@ -964,7 +974,17 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   anchorY={worldPosition?.[1]} meta={objectMetas[category]} wireframe={wireframe} />
               ) : undefined}
               animateReplacement={furnitureKey === 'sit'}
-              onStatus={referenceCard && main ? setObjectStatus : undefined}
+              onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
+                setSecondaryObjectErrors(prev => {
+                  if (!status.error) {
+                    if (!(category in prev)) return prev;
+                    const next = { ...prev };
+                    delete next[category];
+                    return next;
+                  }
+                  return prev[category] === status.error ? prev : { ...prev, [category]: status.error };
+                });
+              }) : undefined}
               onLoaded={referenceCard ? (group) => {
                 const meta = group.userData as Sims4ObjectMeta;
                 setObjectMetas(prev => ({ ...prev, [category]: meta }));
@@ -1946,6 +1966,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               {activeStudioKey ? 'Repères de placement Sims 4 indisponibles' : 'Objet Sims 4 indisponible'} · {objectStatus.error}
             </div>
           )}
+          {showObjects && missingObjectCategories.length > 0 && (
+            <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
+              Objet(s) référencé(s) manquant(s) dans l’index 3D : {missingObjectCategories.join(', ')}
+            </div>
+          )}
+          {showObjects && Object.entries(secondaryObjectErrors).map(([cat, err]) => (
+            <div key={cat} className="alert alert-warning py-1 px-2 small mb-0" role="alert">
+              Objet secondaire manquant ({cat}) · {err}
+            </div>
+          ))}
           {placementWarning && (
             <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
               {placementWarning}

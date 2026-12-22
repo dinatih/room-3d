@@ -1,5 +1,5 @@
 import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Mesh, type Group, type Material, type MeshStandardMaterial } from 'three';
+import { Mesh, Quaternion, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
 import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
@@ -13,7 +13,7 @@ import { Laptop } from '../scene/items/Laptop';
 import { Phone } from '../scene/items/Phone';
 import { Shower } from '../scene/items/Shower';
 import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
-import { Counter, Nasfjallet10558045 } from '../scene/items/staticGlbCatalog';
+import { Counter, Nasfjallet10558045, OralBToothbrush } from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
 import { UtakerStack } from '../scene/items/UtakerStack';
@@ -27,6 +27,19 @@ const EAST_SOFA_STATE = { 'sofa-arm-left': true };
 const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
 const SHOWER_FLOOR_Y = SMART_OBJECTS.shower.slots[0].offset![1];
 const TOILET_SEAT_Y = SMART_OBJECTS.toilet.slots[0].seatY!;
+const BRUSH_REACH = 9;
+const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
+
+function StudioToothbrush() {
+  const handle = useRef<Group>(null!);
+  return (
+    <group quaternion={BRUSH_TILT}>
+      <group ref={handle}>
+        <OralBToothbrush onSize={size => { handle.current.position.y = BRUSH_REACH - size.y; }} />
+      </group>
+    </group>
+  );
+}
 // Height of the cover at the center of the unanimated Sims double bed.
 const SIMS_BED_MATTRESS_Y = 56;
 export const STUDIO_BED_MATTRESS_Y = (utakerMattressTop('east', true) + utakerMattressTop('west', false)) / 2;
@@ -99,6 +112,10 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['phone', {
     label: 'Smartphone Xiaomi 17 Pro Max',
     render: () => <group rotation-y={Math.PI / 2}><Phone /></group>,
+  }],
+  ['toothbrush', {
+    label: 'Brosse à dents électrique Oral-B',
+    render: () => <StudioToothbrush />,
   }],
   ['toilet', {
     label: 'WC President',

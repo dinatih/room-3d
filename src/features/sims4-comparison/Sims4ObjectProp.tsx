@@ -32,6 +32,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   dirtydish: 'attached',
   dirtydishes: 'attached',
   phone: 'attached',
+  toothbrush: 'attached',
   drinkstemmed: 'attached',
   drinktumbler: 'attached',
   drinksippycup: 'attached',
@@ -201,6 +202,10 @@ const _rotLocal = new THREE.Quaternion();
 
 export function isSims4WorldObject(objectKey: string | null): boolean {
   return !objectKey || !PROP_MODES[objectKey.toLowerCase()];
+}
+
+export function isSims4AttachedObject(objectKey: string | null): boolean {
+  return Boolean(objectKey && PROP_MODES[objectKey.toLowerCase()] === 'attached');
 }
 
 function previewTime(playback: PreviewPlayback, duration: number) {

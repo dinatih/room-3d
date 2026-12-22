@@ -470,6 +470,16 @@ export const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
   DINNING_TABLE: 'surface',
 };
 
+export function resolveMissingSims4ObjectCategories(
+  clipName: string,
+  objectsIndex: Sims4ObjectsIndexJson | null,
+  clipObjects?: Record<string, string[]>
+): string[] {
+  if (!objectsIndex) return [];
+  const declared = clipObjects?.[clipName] ?? [];
+  return declared.filter(cat => !objectsIndex.categories[cat]);
+}
+
 export function resolveSims4ObjectCategories(
   clipName: string,
   catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category' | 'locations'> | null,
@@ -480,18 +490,19 @@ export function resolveSims4ObjectCategories(
   const declared = clipObjects?.[clipName] ?? [];
   const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]));
   const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
+  const extraProps = /brushteeth/i.test(clipName) ? ['toothbrush'] : [];
   // sitTemplate describes the pose. Use the actual object's slots when the clip names the furniture.
   if (named && ['hottub', 'loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {
-    return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
+    return [...new Set([named, ...indexed.filter(cat => cat !== 'sit'), ...extraProps])];
   }
-  if (named === 'phone') return [...new Set([...indexed, named])];
-  if (declared.length > 0) return indexed;
-  if (named) return [named];
+  if (named === 'phone') return [...new Set([...indexed, named, ...extraProps])];
+  if (declared.length > 0) return [...new Set([...indexed, ...extraProps])];
+  if (named) return [...new Set([named, ...extraProps])];
   for (const loc of catalogClip?.locations ?? []) {
     const mapped = LOCATION_TO_OBJECT_CATEGORY[loc.trim().toUpperCase()];
-    if (mapped && objectsIndex.categories[mapped]) return [mapped];
+    if (mapped && objectsIndex.categories[mapped]) return [...new Set([mapped, ...extraProps])];
   }
-  return [];
+  return extraProps;
 }
 
 /** Resolve an indexed Sims 4 3D object category for `a2o_` and object-based `a2a_` (e.g. `a2a_bed_*`) clips. */
