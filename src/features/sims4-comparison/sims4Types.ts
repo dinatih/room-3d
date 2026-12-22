@@ -446,7 +446,6 @@ export const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
   CHAIR_LOUNGE_FLOAT: 'loungechair',
   HOTTUB: 'hottub',
   SHOWER: 'shower',
-  OPEN_SHOWER: 'shower',
   SHOWER_TUB: 'showertub',
   BATHTUB: 'bathtub',
   CORNER_BATHTUB: 'bathtub',

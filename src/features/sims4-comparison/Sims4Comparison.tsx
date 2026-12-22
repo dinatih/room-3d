@@ -478,7 +478,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const [fpv, setFpv] = useState(false);
   const [showExtraCards, setShowExtraCards] = useState(false);
   const [showObjects, setShowObjects] = useState(true);
-  const [useStudioFurniture, setUseStudioFurniture] = useState(false);
+  const [useStudioFurniture, setUseStudioFurniture] = useState(initialUrlFilters.objectsMode === 'studio');
   const [loungeSofaFurniture, setLoungeSofaFurniture] = useState<'singleBed' | 'sofa'>('singleBed');
   const [showFightCloud, setShowFightCloud] = useState(true);
   const [physicsSettings, setPhysicsSettings] = useState(DEFAULT_SIMS4_PHYSICS);
@@ -1066,6 +1066,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       source: catalogSource,
       category: catalogCategory,
       tags: catalogTags,
+      objectsMode: useStudioFurniture ? 'studio' : 'sims4',
     });
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (nextUrl !== currentUrl) {
@@ -1076,7 +1077,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         window.history.replaceState(null, '', nextUrl);
       }
     }
-  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags]);
+  }, [pendingUrlClip, missingUrlClip, activeClipKey, catalogSource, catalogCategory, catalogTags, useStudioFurniture]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -1084,6 +1085,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       setCatalogSource(filters.source);
       setCatalogCategory(filters.category);
       setCatalogTags(filters.tags);
+      setUseStudioFurniture(filters.objectsMode === 'studio');
       const next = parseClipParam(window.location.search);
       if (next) {
         didExplicitClipSelectRef.current = true;

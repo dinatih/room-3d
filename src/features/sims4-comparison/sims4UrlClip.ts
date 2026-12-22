@@ -15,11 +15,14 @@ export function parseClipParam(search: string): string | null {
   return raw ? raw : null;
 }
 
-/** Extract catalog filter params (`source`, `category`, and `tags`) from URL search params. */
+export type ObjectsDisplayMode = 'sims4' | 'studio';
+
+/** Extract catalog filter params (`source`, `category`, `tags`, and `objects`) from URL search params. */
 export function parseCatalogFilterParams(search: string): {
   source: string;
   category: string;
   tags: Sims4TagId[];
+  objectsMode: ObjectsDisplayMode;
 } {
   const params = new URLSearchParams(search);
   const rawTags = params.get('tags')?.split(',') ?? [];
@@ -32,14 +35,15 @@ export function parseCatalogFilterParams(search: string): {
     source: params.get('source')?.trim() || 'all',
     category: params.get('category')?.trim() || 'all',
     tags,
+    objectsMode: params.get('objects')?.trim().toLowerCase() === 'studio' ? 'studio' : 'sims4',
   };
 }
 
-/** Build a relative URL with `clip`, `source`, `category`, and `tags` query params updated while keeping all other params. */
+/** Build a relative URL with `clip`, `source`, `category`, `tags`, and `objects` query params updated while keeping all other params. */
 export function buildClipUrl(
   href: string,
   clipKey: string | null,
-  filters?: { source?: string; category?: string; tags?: readonly Sims4TagId[] }
+  filters?: { source?: string; category?: string; tags?: readonly Sims4TagId[]; objectsMode?: ObjectsDisplayMode }
 ): string {
   const url = new URL(href);
   if (clipKey && clipKey.trim()) {
@@ -64,6 +68,11 @@ export function buildClipUrl(
       } else {
         url.searchParams.delete('tags');
       }
+    }
+    if (filters.objectsMode === 'studio') {
+      url.searchParams.set('objects', 'studio');
+    } else if (filters.objectsMode === 'sims4') {
+      url.searchParams.delete('objects');
     }
   }
   return `${url.pathname}${url.search}${url.hash}`;
