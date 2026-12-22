@@ -892,6 +892,7 @@ def build_end_caps_and_radiators(tex: dict[str, Path], parent) -> tuple[bpy.type
                     loop[uv_dim].uv = (0.5 + vy * 0.44, 0.5 + vz * 0.40)
 
         # Ensure funnel normals point outward toward the camera viewing the end cap
+        bm_dim.normal_update()
         for f in bm_dim.faces:
             c = f.calc_center_median()
             radial = Vector((0.0, c.y, c.z - BODY_Z_MID)).normalized()
@@ -922,6 +923,7 @@ def build_end_caps_and_radiators(tex: dict[str, Path], parent) -> tuple[bpy.type
                 jn = (j + 1) % n_theta
                 f = bm_sur.faces.new((sur_rings[s][j], sur_rings[s][jn], sur_rings[s + 1][jn], sur_rings[s + 1][j]))
                 f.smooth = True
+        bm_sur.normal_update()
         for f in bm_sur.faces:
             if f.normal.dot(Vector((side, 0, 0))) < 0:
                 f.normal_flip()
@@ -946,13 +948,15 @@ def build_end_caps_and_radiators(tex: dict[str, Path], parent) -> tuple[bpy.type
             f2 = bm_rad.faces.new((mid_v[j], mid_v[jn], center_v))
             for f in (f1, f2):
                 f.smooth = True
-                if f.normal.dot(Vector((side, 0, 0))) < 0:
-                    f.normal_flip()
-                for loop in f.loops:
-                    # Orient SONY text upright, centered, and strictly within [0.06, 0.94] (ZERO tiling wrap!)
-                    uy = loop.vert.co.y * (1.0 if side > 0 else -1.0)
-                    uz = loop.vert.co.z
-                    loop[uv_rad].uv = (0.5 + uy / (HALF_D * 1.15), 0.5 + uz / (HALF_H * 1.15))
+        bm_rad.normal_update()
+        for f in bm_rad.faces:
+            if f.normal.dot(Vector((side, 0, 0))) < 0:
+                f.normal_flip()
+            for loop in f.loops:
+                # Orient SONY text upright, centered, and strictly within [0.06, 0.94] (ZERO tiling wrap!)
+                uy = loop.vert.co.y * (1.0 if side > 0 else -1.0)
+                uz = loop.vert.co.z
+                loop[uv_rad].uv = (0.5 + uy / (HALF_D * 1.15), 0.5 + uz / (HALF_H * 1.15))
 
         rad_obj = finalize_mesh(f"Radiator_{label}", bm_rad, mat_radiator, parent=parent, smooth=True)
         rad_obj.location = (rad_x, 0.0, BODY_Z_MID)
@@ -1019,6 +1023,7 @@ def build_internal_drivers_and_lights(tex: dict[str, Path], parent) -> tuple[
             bm_c.faces.new((r_mid[k], r_cap[k], r_cap[kn], r_mid[kn])).smooth = True
             bm_c.faces.new((r_cap[k], v_ctr, r_cap[kn])).smooth = True
 
+        bm_c.normal_update()
         for f in bm_c.faces:
             if f.normal.dot(Vector((0, -1, 0))) < 0:
                 f.normal_flip()
@@ -1035,6 +1040,7 @@ def build_internal_drivers_and_lights(tex: dict[str, Path], parent) -> tuple[
         v2 = bm_led.verts.new((x_drv + hw_l, front_y - 0.0020, BODY_Z_MID + 0.001 + hh_l))
         v3 = bm_led.verts.new((x_drv - hw_l, front_y - 0.0020, BODY_Z_MID + 0.001 + hh_l))
         f = bm_led.faces.new((v0, v1, v2, v3))
+        bm_led.normal_update()
         if f.normal.dot(Vector((0, -1, 0))) < 0:
             f.normal_flip()
         for loop, uvc in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
@@ -1050,6 +1056,7 @@ def build_internal_drivers_and_lights(tex: dict[str, Path], parent) -> tuple[
     v2 = bm_st.verts.new((+sw_q, 0.0, +sh_q))
     v3 = bm_st.verts.new((-sw_q, 0.0, +sh_q))
     fs = bm_st.faces.new((v0, v1, v2, v3))
+    bm_st.normal_update()
     if fs.normal.dot(Vector((0, -1, 0))) < 0:
         fs.normal_flip()
     for loop, uvc in zip(fs.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
@@ -1222,13 +1229,15 @@ def build_rear_port_bay_and_flap(tex: dict[str, Path], parent) -> bpy.types.Obje
         for i in range(nx):
             f = bm_plate.faces.new((front_v[j][i], front_v[j + 1][i], front_v[j + 1][i + 1], front_v[j][i + 1]))
             f.smooth = True
-            if f.normal.dot(Vector((0, 1, 0))) < 0:
-                f.normal_flip()
-            for loop in f.loops:
-                # Viewed from +Y looking toward -Y: left = +X, right = -X!
-                u_l = 0.5 - loop.vert.co.x / bw
-                v_l = 0.5 + loop.vert.co.z / bh
-                loop[uv_p].uv = (u_l, v_l)
+    bm_plate.normal_update()
+    for f in bm_plate.faces:
+        if f.normal.dot(Vector((0, 1, 0))) < 0:
+            f.normal_flip()
+        for loop in f.loops:
+            # Viewed from +Y looking toward -Y: left = +X, right = -X!
+            u_l = 0.5 - loop.vert.co.x / bw
+            v_l = 0.5 + loop.vert.co.z / bh
+            loop[uv_p].uv = (u_l, v_l)
     # Bezel side frame
     for i in range(nx):
         bm_plate.faces.new((back_v[0][i], back_v[0][i + 1], front_v[0][i + 1], front_v[0][i])).smooth = True
