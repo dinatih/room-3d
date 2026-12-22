@@ -20,6 +20,7 @@ import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4WwProps } from './Sims4WwProps';
+import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
@@ -1816,6 +1817,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   </span>
                 )}
               </div>
+
+              <Sims4ClipMetadata
+                clipName={simsAnim}
+                catalogClip={catalogClip}
+                scene={importedScene}
+                partnerClipNames={simsPartners.map((partner) => partner.asset)}
+                activeObjectCategory={activeObjectCategory}
+                secondaryObjectCategories={secondaryObjectCategories}
+                activeObjectClip={activeObjectClip}
+              />
 
             </div>
           </section>
