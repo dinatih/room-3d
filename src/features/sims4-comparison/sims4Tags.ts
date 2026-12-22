@@ -416,7 +416,7 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   if (!isWickedWhims && (DIY_CATEGORIES.has(category) || DIY_NAME_RE.test(rawNames))) tags.push('diy');
   if (!isWickedWhims && (LAPTOP_CATEGORIES.has(category) || LAPTOP_NAME_RE.test(rawNames))) tags.push('laptop');
   if (!isWickedWhims && (PHONE_CATEGORIES.has(category) || PHONE_NAME_RE.test(rawNames))) tags.push('phone');
-  if (!isWickedWhims && AUDIO_NAME_RE.test(rawNames)) tags.push('audio');
+  if (AUDIO_NAME_RE.test(rawNames)) tags.push('audio');
 
   const isSeated = tags.includes('seated');
   const isLying = tags.includes('lying');
