@@ -42,7 +42,7 @@ import { KallaxSE, KallaxSEDrona } from '../items/KallaxSE';
 import { getObjectTransform } from '../objectTransforms';
 import { KallaxNW, KallaxNWDrona, KallaxNWMannequins } from '../items/KallaxNW';
 import { KALLAX_NW_POSITION, KALLAX_NW_ROTATION } from '../items/dronaStorage';
-import { JblCharge3 } from '../items/JblCharge3';
+import { SonySrsXb33 } from '../items/SonySrsXb33';
 import { MackaparGroup, MackaparDrona, MackaparHangers } from '../items/MackaparGroup';
 import { MannequinHead } from '../items/MannequinHead';
 import { GoogleNestMini } from '../items/GoogleNestMini';
@@ -625,9 +625,9 @@ export function LivingRoomFurnishings() {
       {/* Objets et accessoires de travail posés sur les bureaux (Stackstod, Laptop, Phone, Mug) */}
       <DeskDecor />
 
-      {/* Enceinte JBL Charge 3 sur Kallax NE (décalée vers le sud pour laisser place à l'organiseur TJENA) */}
-      <group position={[KALLAX_NE_POSITION[0] - 15, 118, KALLAX_NE_POSITION[2] + w2 / 2 - 6]} userData={{ sceneItemRoot: true, itemName: 'Enceinte JBL Charge 3' }}>
-        <JblCharge3 />
+      {/* Enceinte Sony SRS-XB33 sur Kallax NE (décalée vers le sud pour laisser place à l'organiseur TJENA) */}
+      <group position={[KALLAX_NE_POSITION[0] - 6.5, 117.5, KALLAX_NE_POSITION[2] + w2 / 2 - 6]} userData={{ sceneItemRoot: true, itemName: 'Enceinte Sony SRS-XB33' }}>
+        <SonySrsXb33 />
       </group>
 
       {/* Organiseur TJENA noir sur Kallax NE, au bord avant entre Variera et l'enceinte */}

@@ -104,7 +104,7 @@ import { MannequinHead, LaraWigBust }                 from '@features/scene/item
 import { BaseballCap }                                from '@features/scene/items/BaseballCap';
 import { NissedalMirror }                             from '@features/scene/items/NissedalMirror';
 import { NinjaSP101 }                                 from '@features/scene/items/NinjaSP101';
-import { JblCharge3 }                                 from '@features/scene/items/JblCharge3';
+import { SonySrsXb33 }                              from '@features/scene/items/SonySrsXb33';
 import { TrashBin }                                   from '@features/scene/items/TrashBin';
 import { VacuumCleaner }                              from '@features/scene/items/VacuumCleaner';
 import { Vihals }                                     from '@features/scene/items/Vihals';
@@ -251,7 +251,7 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'linky':                  Linky,
   'laser-distancemaster':   LaserDistanceMaster,
   'electric-racket':        ElectricRacket,
-  'sony-srs-xb33':          JblCharge3,
+  'sony-srs-xb33':          SonySrsXb33,
   'trash-bin':              TrashBin,
   'vacuum-cleaner':         VacuumCleaner,
   'vihals-chair':           Vihals,
