@@ -427,7 +427,7 @@ const A2A_NON_OBJECT_CATEGORIES = new Set([
 /** Resolve all indexed Sims 4 3D object categories referenced by a clip (preferring catalog clipObjects metadata over filename heuristics). */
 const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
   DOUBLE_BED: 'bed',
-  SINGLE_BED: 'bed',
+  SINGLE_BED: 'singlebed',
   BUNK_BED: 'bunkbed',
   MURPHY_DOUBLE_BED: 'murphybed',
   SOFA: 'sofa',

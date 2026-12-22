@@ -115,6 +115,7 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'sink' && /washdish/i.test(clip)) return 'kitchenSink';
   if (category === 'showertub') return 'bathtub';
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
+  if (category === 'singlebed') return 'singleBed';
   return category && studioFurniture.has(category) ? category : null;
 }
 

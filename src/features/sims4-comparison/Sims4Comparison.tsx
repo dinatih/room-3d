@@ -774,13 +774,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     : null;
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
-  const isSingleBedOnly = Boolean(
-    importedScene?.locations.some(loc => loc.toUpperCase() === 'SINGLE_BED') &&
-    !importedScene?.locations.some(loc => loc.toUpperCase() === 'DOUBLE_BED')
-  );
   const studioKey = (category: string | null) => {
     if (!useStudioFurniture) return null;
-    if (category === 'bed' && isSingleBedOnly) return 'singleBed';
     if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) {
       return loungeSofaFurniture === 'singleBed' && category === 'loungechair' ? 'singleBedLounge' : loungeSofaFurniture;
     }
@@ -970,7 +965,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
 
   const resetSyncedCamera = useCallback(() => {
-    if (cuddle.active || activeObjectCategory === 'bed' || importedScene?.locations.includes('DOUBLE_BED')) {
+    if (cuddle.active || activeObjectCategory === 'bed' || activeObjectCategory === 'singlebed' || importedScene?.locations.includes('DOUBLE_BED')) {
       setActiveAngle(Math.PI / 4);
       cameraBus.broadcast(BED_CAMERA_POSE);
       return;

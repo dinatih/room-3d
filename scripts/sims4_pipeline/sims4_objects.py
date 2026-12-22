@@ -43,6 +43,7 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "showertub": ("showertub", "bathtub", "shower"),
     "shower": ("shower",),
     "bed": ("beddouble", "bedsingle", "bed"),
+    "singlebed": ("bedsingle",),
     "bedsleep": ("beddouble", "bed"),
     "book": ("bookthin", "book", "bookshelf"),
     "bookthin": ("bookthin", "book"),
@@ -234,6 +235,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     # Seated CLIPs can reference the generic sitTemplate without a sit category.
     if any("sit" in objects for objects in cat.get("clipObjects", {}).values()):
         a2o_categories.add("sit")
+    a2o_categories.add("singlebed")
 
     client_dir = s4_dir / "Data" / "Client"
     sim_dir = s4_dir / "Data" / "Simulation"
