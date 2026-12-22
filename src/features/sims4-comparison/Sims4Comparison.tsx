@@ -865,6 +865,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
 
   const hasObjectForCatalogClip = useCallback(
     (clip: Sims4CatalogClip) =>
+      Boolean(clip.propCount && clip.propCount > 0) ||
       resolveSims4ObjectCategories(clip.name, clip, objectsIndex, catalogState.clipObjects).length > 0,
     [objectsIndex, catalogState.clipObjects]
   );

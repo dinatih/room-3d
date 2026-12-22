@@ -47,7 +47,7 @@ export function groupSims4CatalogClips(
   const grouped: Sims4CatalogClip[] = [];
   const partners = new Map<string, string>();
   for (const clip of allClips) {
-    if (clip.source.startsWith('WickedWhims') || (clip.actorClipNames && clip.actorClipNames.length >= 2)) {
+    if (clip.sceneId || (clip.actorClipNames && clip.actorClipNames.length >= 2)) {
       grouped.push(clip);
       continue;
     }
@@ -135,8 +135,9 @@ export function Sims4CatalogPanel({
           partnerByLead.has(clip.name) ||
           Boolean(clip.actorClipNames && clip.actorClipNames.length >= 2);
         const objectKeys = clipObjects[clip.name];
-        const objectCount = objectKeys?.length ?? (hasObjectForClip?.(clip) ? 1 : 0);
-        return { hasPartner, objectCount, objectKeys };
+        const propCount = clip.propCount ?? 0;
+        const objectCount = (objectKeys?.length ?? (hasObjectForClip?.(clip) ? 1 : 0)) + propCount;
+        return { hasPartner, objectCount, objectKeys, hasSceneProps: propCount > 0 };
       }),
     [clips, partnerByLead, clipObjects, hasObjectForClip]
   );

@@ -193,7 +193,7 @@ const OBJECT_TAG_SPECS: readonly ObjectTagSpec[] = [
   { id: 'obj_slide', label: 'Toboggan', shortLabel: 'Toboggan', icon: 'bi-water', tone: 'info', objects: ['slide'] },
   { id: 'obj_cave', label: 'Grotte', shortLabel: 'Grotte', icon: 'bi-triangle-fill', tone: 'dark', objects: ['cave'] },
   { id: 'obj_llama', label: 'Lama', shortLabel: 'Lama', icon: 'bi-emoji-sunglasses', tone: 'warning', objects: ['llama'] },
-  { id: 'obj_scene_prop', label: 'Prop scène (WW)', shortLabel: 'Prop WW', icon: 'bi-box2', tone: 'warning', objects: [] },
+  { id: 'obj_scene_prop', label: 'Prop scène', shortLabel: 'Prop', icon: 'bi-box2', tone: 'warning', objects: [] },
 ];
 
 const ALL_TAG_SPECS: readonly TagSpec[] = [

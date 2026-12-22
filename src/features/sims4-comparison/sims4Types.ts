@@ -184,6 +184,7 @@ export interface Sims4CatalogClip {
   sceneId?: string;
   actorClipNames?: string[];
   locations?: string[];
+  propCount?: number;
   name: string;
   prefix: Sims4ActorPrefix;
   category: string;

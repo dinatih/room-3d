@@ -23,7 +23,6 @@ from sims4_objects import (
 ROOT = Path(__file__).resolve().parents[2]
 WW_DIR = ROOT / "public/animations/sims4/cache/ww"
 COMMUNITY_DIR = ROOT / "sources_backup/wickedwhims/community"
-SCENES_PATH = WW_DIR / "scenes.json"
 INDEX_PATH = WW_DIR / "props_index.json"
 
 
@@ -141,18 +140,25 @@ def _scan_base_game_objects(
 
 
 def build_props_index(out_path: Path = INDEX_PATH, sims4_dir: Optional[Path] = None) -> Dict:
-    scenes = json.loads(SCENES_PATH.read_text(encoding="utf-8"))
     needed_guids = set()
     needed_clips = set()
-    for scene in scenes:
-        for prop in scene.get("props") or []:
-            for g in (prop.get("prop_guids") or "").split(","):
-                g = g.strip()
-                if g.isdigit():
-                    needed_guids.add(g)
-            clip_name = (prop.get("prop_animation_clip_name") or "").strip()
-            if clip_name:
-                needed_clips.add(clip_name)
+    for catalog_path in sorted(WW_DIR.glob("*.json")):
+        if catalog_path.name == out_path.name:
+            continue
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            continue
+        for scene in data:
+            if not isinstance(scene, dict):
+                continue
+            for prop in scene.get("props") or []:
+                for g in (prop.get("prop_guids") or "").split(","):
+                    g = g.strip()
+                    if g.isdigit():
+                        needed_guids.add(g)
+                clip_name = (prop.get("prop_animation_clip_name") or "").strip()
+                if clip_name:
+                    needed_clips.add(clip_name)
 
     objects: Dict[str, Dict] = {}
     clips: Dict[str, Dict] = {}

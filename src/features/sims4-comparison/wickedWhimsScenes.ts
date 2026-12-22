@@ -59,6 +59,7 @@ export function listImportedSims4Loops(scenes: LocalDuoScene[], category: string
         ...clip(lead, partner ? 'a2a' : 'a'),
         sceneId: scene.id,
         actorClipNames: scene.actors.map(actor => actor.clip),
+        propCount: scene.props?.length ?? 0,
       },
       y: partner && clip(partner, 'a2a'),
     };

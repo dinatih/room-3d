@@ -47,11 +47,11 @@ export function Sims4DuoPicker({
     const loopByClip = new Map(loops.map(loop => [loop.x, loop]));
     return buildSims4ClipTagMap(loops.map(loop => loop.x), (clip) => {
       const loop = loopByClip.get(clip);
-      const hasSceneProps = Boolean(loop?.scene?.props?.length);
+      const propCount = clip.propCount ?? loop?.scene?.props?.length ?? 0;
       return {
         hasPartner: Boolean(loop?.y || (loop?.scene?.actors?.length ?? 0) >= 2),
-        objectCount: loop?.scene?.props?.length ?? 0,
-        hasSceneProps,
+        objectCount: propCount,
+        hasSceneProps: propCount > 0,
       };
     });
   }, [loops]);
