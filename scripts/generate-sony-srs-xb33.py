@@ -67,7 +67,6 @@ COL_PAD_RED = 0xC41214
 COL_FOOT_RED = 0x7A0F11
 COL_MESH_RED = 0xD81616
 COL_PORT_GREY = 0x626C70
-COL_RING_REAR_DARK = 0x16171A
 COL_SURROUND_BLACK = 0x0F1012
 COL_BAFFLE_DARK = 0x0A0A0C
 COL_WOOFER_CONE = 0x222428
@@ -761,11 +760,7 @@ def build_inner_acoustic_core(parent) -> bpy.types.Object:
 
 
 def build_led_rings(tex: dict[str, Path], parent) -> tuple[bpy.types.Material, bpy.types.Material]:
-    """Build Left & Right wrap-around LED line light strips.
-
-    Front/top/bottom segment: fluted translucent glowing diffuser (animated RGB!).
-    Rear segment: glossy smoked dark charcoal strip matching sony-srs-xb33-3.jpg!
-    """
+    """Build Left & Right full 360° wrap-around fluted LED line light strips."""
     mat_left = make_emissive_led_mat(
         "LED_Line_Left",
         base_rgb=(1.0, 0.72, 0.0),
@@ -784,53 +779,49 @@ def build_led_rings(tex: dict[str, Path], parent) -> tuple[bpy.types.Material, b
         normal_path=tex["led_rib_normal"],
         normal_strength=1.25,
     )
-    mat_rear = make_pbr_mat("Mat_LED_Rear_Smoked", COL_RING_REAR_DARK, roughness=0.14, metallic=0.18, coat_weight=0.7)
-
     for side, name, mat_glow in ((-1, "LED_Line_Left", mat_left), (1, "LED_Line_Right", mat_right)):
         bm_glow = bmesh.new()
         uv_g = bm_glow.loops.layers.uv.new("UVMap")
-        bm_dark = bmesh.new()
-        uv_d = bm_dark.loops.layers.uv.new("UVMap")
 
         n_theta = 128
-        # Active diffuser spans front + top + bottom (theta in [-1.96, +1.96] rad, ~225°!)
-        # Rear smoked plastic spans the back (matching img 3 cleanly!).
-        def make_arc(bm, uvl, theta_list, r_off):
-            rows = []
-            for k, theta in enumerate(theta_list):
-                xc = ring_center_x(side, theta)
-                x0 = xc - RING_HALF_WIDTH - 0.00015
-                x1 = xc + RING_HALF_WIDTH + 0.00015
-                # Slight chamfered protrusion for authentic flush diffuser look
-                y0, z0 = cross_section_yz(theta, x_abs=abs(x0), radial_offset=r_off - 0.0003)
-                ym, zm = cross_section_yz(theta, x_abs=abs(xc), radial_offset=r_off + 0.00035)
-                y1, z1 = cross_section_yz(theta, x_abs=abs(x1), radial_offset=r_off - 0.0003)
-                rows.append((
-                    bm.verts.new((x0, y0, z0)),
-                    bm.verts.new((xc, ym, zm)),
-                    bm.verts.new((x1, y1, z1)),
-                ))
-            for k in range(len(theta_list) - 1):
-                v0 = k / max(1, len(theta_list) - 1)
-                v1 = (k + 1) / max(1, len(theta_list) - 1)
-                for c in range(2):
-                    f = bm.faces.new((rows[k][c], rows[k][c + 1], rows[k + 1][c + 1], rows[k + 1][c]))
-                    f.smooth = True
-                    u0 = c * 0.5
-                    u1 = (c + 1) * 0.5
-                    for loop, uv_co in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
-                        loop[uvl].uv = uv_co
-            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        r_off = 0.00055
+        rows = []
+        for k in range(n_theta):
+            theta = (k / n_theta) * 2.0 * math.pi
+            xc = ring_center_x(side, theta)
+            x0 = xc - RING_HALF_WIDTH - 0.00015
+            x1 = xc + RING_HALF_WIDTH + 0.00015
+            # Slight chamfered protrusion for authentic flush diffuser look all 360° around
+            y0, z0 = cross_section_yz(theta, x_abs=abs(x0), radial_offset=r_off - 0.0003)
+            ym, zm = cross_section_yz(theta, x_abs=abs(xc), radial_offset=r_off + 0.00035)
+            y1, z1 = cross_section_yz(theta, x_abs=abs(x1), radial_offset=r_off - 0.0003)
+            rows.append((
+                bm_glow.verts.new((x0, y0, z0)),
+                bm_glow.verts.new((xc, ym, zm)),
+                bm_glow.verts.new((x1, y1, z1)),
+            ))
 
-        glow_lim = 1.80  # rad from front center (-Y) -> clean front/top/bottom diffuser, clean dark rear!
-        thetas_glow = [-glow_lim + (2.0 * glow_lim) * k / 80 for k in range(81)]
-        thetas_rear = [glow_lim + (2.0 * math.pi - 2.0 * glow_lim) * k / 48 for k in range(49)]
+        for k in range(n_theta):
+            kn = (k + 1) % n_theta
+            v0 = k / n_theta
+            v1 = (k + 1) / n_theta
+            for c in range(2):
+                f = bm_glow.faces.new((rows[k][c], rows[k][c + 1], rows[kn][c + 1], rows[kn][c]))
+                f.smooth = True
+                u0 = c * 0.5
+                u1 = (c + 1) * 0.5
+                for loop, uv_co in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+                    loop[uv_g].uv = uv_co
 
-        make_arc(bm_glow, uv_g, thetas_glow, 0.00055)
-        make_arc(bm_dark, uv_d, thetas_rear, 0.00025)
+        # Guarantee outward-facing normals around the entire 360° loop
+        bm_glow.normal_update()
+        for f in bm_glow.faces:
+            fc = f.calc_center_median()
+            radial = Vector((0.0, fc.y, fc.z - BODY_Z_MID))
+            if f.normal.dot(radial) < 0:
+                f.normal_flip()
 
         finalize_mesh(name, bm_glow, mat_glow, parent=parent, smooth=True)
-        finalize_mesh(f"LED_Rear_Strip_{'Left' if side < 0 else 'Right'}", bm_dark, mat_rear, parent=parent, smooth=True)
 
     return mat_left, mat_right
 
