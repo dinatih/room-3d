@@ -1367,6 +1367,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         setFpv((v) => !v);
         return;
       }
+      if (k === 'y') {
+        event.preventDefault();
+        setShowSkeleton((s) => {
+          if (s) setSelectedBone(null);
+          return !s;
+        });
+        return;
+      }
       if (k === 'w') {
         event.preventDefault();
         setWireframe((w) => !w);
@@ -1818,14 +1826,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     Multi-acteurs (a2a_)
                   </label>
                 </>}
-                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes">
+                <label className="form-check-label d-inline-flex align-items-center gap-1" title="Afficher les squelettes (Y)">
                   <input
                     type="checkbox"
                     className="form-check-input mt-0"
                     checked={showSkeleton}
                     onChange={(e) => setShowSkeleton(e.target.checked)}
                   />
-                  Squelettes
+                  Squelettes <kbd className="small">Y</kbd>
                 </label>
                 <label className="form-check-label d-inline-flex align-items-center gap-1">
                   <input
@@ -1926,7 +1934,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>A</kbd> FPV · <kbd>P</kbd> Ortho/Persp · <kbd>O</kbd> objets · <kbd>Z</kbd> Sims 4/Studio · <kbd>I</kbd> intervertir · <kbd>K</kbd>/<kbd>L</kbd> perso sec. · <kbd>T</kbd> taille · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>Suppr</kbd> to delete · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>A</kbd> FPV · <kbd>P</kbd> Ortho/Persp · <kbd>O</kbd> objets · <kbd>Z</kbd> Sims 4/Studio · <kbd>I</kbd> intervertir · <kbd>K</kbd>/<kbd>L</kbd> perso sec. · <kbd>T</kbd> taille · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>Suppr</kbd> to delete · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>Y</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
