@@ -42,7 +42,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['bed', {
     label: 'Lit double UTÅKER',
     render: () => (
-      <group rotation-y={Math.PI / 2}>
+      <group rotation-y={-Math.PI / 2}>
         <group position-z={BED_FRAME_WIDTH / 2}>
           <UtakerStack actionState={STUDIO_BED_STATE} />
           <group position-y={utakerMattressTop('east', false)} rotation-y={-Math.PI / 2}><Nasfjallet10558045 /></group>
