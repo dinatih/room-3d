@@ -12,7 +12,7 @@ import type { NavigationGraph } from '../ai/navigation/pathfindingClient';
 import { KITCHEN_CABINET_HINGE, KITCHEN_CABINET_OPEN_ANGLE, KITCHEN_CUP, KITCHEN_CUP_SHELF } from '../items/KitchenCabinet';
 import { lifeClock, lifeNightDay, simulationClock, sleepDurationMinutes } from '../simulationTime';
 import { useSceneStore } from '../store/useSceneStore';
-import type { Needs } from './simsaLife';
+import type { Needs } from './simsLife';
 import { pickSimsVariant } from './simsSeatedAnimations';
 
 export const DOMESTIC_MANIFEST = '/animations/sims4/cache/domestic-interactions-v4.json';

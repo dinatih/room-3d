@@ -2,7 +2,7 @@ import { SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import { lateralObstacleApproach } from '../ai/navigation/obstacles';
 import type { AgentInstruction } from '../ai/aiTypes';
 import type { StudioSimId } from './simsProfiles';
-import type { TableSeat } from './simsaLife';
+import type { TableSeat } from './simsLife';
 
 export type ServicePlace = { table: SimsTableId; seat: TableSeat };
 export type ServicePlate = ServicePlace & { dirty: boolean };

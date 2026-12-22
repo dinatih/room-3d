@@ -77,7 +77,7 @@ import { SimsCharacters, SimsHoverOverlay, SimsHudHost } from './character/SimsS
 import { createSimsUi } from './character/simsUiStore';
 import { createSimsMoods } from './character/simsMoods';
 import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
-import type { Needs } from './character/simsaLife';
+import type { Needs } from './character/simsLife';
 import { SIMS_LABELS, STUDIO_SIMS, type StudioSimId } from './character/simsProfiles';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsDuoScenes, defaultSimsPartner, requestedGuests } from './character/simsDuoScenes';

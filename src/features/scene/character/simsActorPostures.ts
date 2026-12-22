@@ -8,7 +8,7 @@ import { cameraState } from '../cameraState';
 import { isSimsTable } from '../simsDining';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
 import type { createInteractionPlayback, InteractionStatus } from './simsInteractions';
-import { preferredTableSeat, tableTurnDelta, type TableSeat } from './simsaLife';
+import { preferredTableSeat, tableTurnDelta, type TableSeat } from './simsLife';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight } from './simsFurnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
 import type { createSeatedIdlePlayback } from './simsSeatedAnimations';

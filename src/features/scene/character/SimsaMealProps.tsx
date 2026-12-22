@@ -5,7 +5,7 @@ import { RedPlate, Kejserlig90511501 } from '../items/staticGlbCatalog';
 import { SIMS_TABLE, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { PLATE_RADIUS, PLATE_TILT } from './simsaObjectContacts';
-import { preferredTableSeat, tableSide, type TableSeat } from './simsaLife';
+import { preferredTableSeat, tableSide, type TableSeat } from './simsLife';
 import type { StudioSimId } from './simsProfiles';
 import { FURNITURE_ANCHORS } from './simsFurnitureContacts';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';

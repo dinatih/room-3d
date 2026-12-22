@@ -15,7 +15,7 @@ import { activeSimsMood } from '../scene/character/simsMoods';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
-import { NEEDS, type Need, type Needs } from '../scene/character/simsaLife';
+import { NEEDS, type Need, type Needs } from '../scene/character/simsLife';
 import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/character/simsFurnitureContacts';
 import type { createSimsDuoScenes } from '../scene/character/simsDuoScenes';

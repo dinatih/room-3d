@@ -8,7 +8,7 @@ import { isSimsTable, SIMS_TABLES } from '../simsDining';
 import type { SimsSmartObjectTarget } from './simsaCommands';
 import type { DomesticPlan } from './simsaDomestic';
 import { interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget } from './simsInteractions';
-import { tableRoute, type TableSeat } from './simsaLife';
+import { tableRoute, type TableSeat } from './simsLife';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { StudioSimId } from './simsProfiles';
 import { isRestSeat, SIMS_SEAT_IDLE } from './simsSeating';

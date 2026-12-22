@@ -2,7 +2,7 @@ import { MathUtils, type Object3D, Quaternion, Vector3 } from 'three';
 import { solveLimb } from '../../sims4-comparison/sims4CuddlePose';
 import type { SimsActivityStatus } from './simsActivity';
 import type { SimsMoodState } from './simsMoods';
-import type { Needs } from './simsaLife';
+import type { Needs } from './simsLife';
 import { isSimsExercise, isSimsMassage, type SimsDuoKind, type SimsExercise, type SimsMassage } from './simsaCommands';
 import type { StudioSimId } from './simsProfiles';
 

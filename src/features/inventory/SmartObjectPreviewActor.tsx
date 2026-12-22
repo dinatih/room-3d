@@ -7,7 +7,7 @@ import { computeRotYStep } from '@features/scene/ai/agent/agentAvoidance';
 import { GroundPoint } from '@features/scene/character/GroundPoint';
 import { SimsInteractionProps, type InteractionPose } from '@features/scene/character/SimsInteractionProps';
 import type { MealProps } from '@features/scene/character/SimsaMealProps';
-import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
+import { CHAIR_CLIPS } from '@features/scene/character/simsLife';
 import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, transitionPostureAction } from '@features/scene/character/simsActorPostures';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';

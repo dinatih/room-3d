@@ -7,7 +7,7 @@ import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { useGLTFClone } from '../useGLTFClone';
 import { SIMS_WALK_STYLES } from './walkCadence';
 import { INTERACTION_CLIPS } from './simsInteractions';
-import { CHAIR_CLIPS } from './simsaLife';
+import { CHAIR_CLIPS } from './simsLife';
 import { SIMS_EXERCISE_CLIP } from './simsCare';
 import { DOMESTIC_MANIFEST, domesticClipNames, type DomesticManifest } from './simsaDomestic';
 import { LOCAL_HUG_URLS } from './simsHugClips';

@@ -15,7 +15,7 @@ import {
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import domesticClips from '@features/sims4-comparison/sims4DomesticClips.json';
 import { SIMS_SEATED_DRINKS } from '@features/scene/character/simsSeatedDrinks';
-import { CHAIR_CLIPS } from '@features/scene/character/simsaLife';
+import { CHAIR_CLIPS } from '@features/scene/character/simsLife';
 import { INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
 import { SIMS_WALK_STYLE_LABELS } from '@features/scene/character/walkCadence';
 import { SEATED_HUG_PAIRS, STANDING_HUG_PAIRS } from '@features/sims4-comparison/sims4Hug';

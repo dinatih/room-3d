@@ -14,7 +14,7 @@ import { hugPartnerTransform, type Sims4Hug, type Sims4HugManifest } from '../..
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type SimsVenue } from './simsaCommands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './simsCare';
-import { preferredSimsTables, preferredTableSeat, startSimsMeal, tableRoute, type MealProgress, type TableSeat } from './simsaLife';
+import { preferredSimsTables, preferredTableSeat, startSimsMeal, tableRoute, type MealProgress, type TableSeat } from './simsLife';
 import type { MealProps } from './SimsaMealProps';
 import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from './simsProfiles';
 import type { SimsHousehold } from './simsHousehold';

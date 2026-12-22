@@ -4,7 +4,7 @@ import type { createAgentController } from '../ai/agentController';
 import { getContainingObjectOwner } from '../ai/navigation/service';
 import type { SimsMorningProgress } from './simsMorning';
 import { type StudioSimId } from './simsProfiles';
-import type { MealProgress, Needs } from './simsaLife';
+import type { MealProgress, Needs } from './simsLife';
 import { bowelTimeRemaining, restoreToiletSchedule } from './simsToilet';
 
 type Agent = ReturnType<typeof createAgentController>;

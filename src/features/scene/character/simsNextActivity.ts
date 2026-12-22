@@ -1,6 +1,6 @@
 import { SIMS_ACTIVITY_LABELS, type SimsActivityStatus, type SimsNextActivity } from './simsActivity';
 import { SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest } from './simsaCommands';
-import type { MealProgress, MealStep } from './simsaLife';
+import type { MealProgress, MealStep } from './simsLife';
 import type { SimsDuoScene } from './simsDuoScenes';
 import type { StudioSimId } from './simsProfiles';
 
