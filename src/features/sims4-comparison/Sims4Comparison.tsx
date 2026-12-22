@@ -20,6 +20,7 @@ import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
+import { Sims4OpenShower } from './Sims4OpenShower';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
@@ -884,7 +885,17 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const key = studioKey(category);
     return key ? getStudioFurnitureLabel(key) : objectsIndex?.categories[category]?.name ?? category;
   };
+  const isOpenShowerOnly = Boolean(
+    importedScene?.locations.some(loc => loc.toUpperCase() === 'OPEN_SHOWER') &&
+    !importedScene?.locations.some(loc => {
+      const upper = loc.toUpperCase();
+      return upper === 'SHOWER' || upper === 'SHOWER_TUB';
+    })
+  );
   const renderObjects = (referenceCard: boolean) => {
+    const openShowerElement = showObjects && !cuddle.active && isOpenShowerOnly
+      ? <Sims4OpenShower wireframe={wireframe} />
+      : null;
     const propElements = showObjects && !cuddle.active && importedScene?.props?.length
       ? importedScene.props.map((prop, index) => {
         const guid = (prop.prop_guids ?? '').split(',').map((s) => s.trim()).find((s) => /^\d+$/.test(s));
@@ -913,10 +924,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         );
       })
       : null;
-    if (!visibleObjectKey) return propElements;
+    if (!visibleObjectKey) return (openShowerElement || propElements) ? <>{openShowerElement}{propElements}</> : null;
     const actorIndex = (simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0;
     return (
       <>
+        {openShowerElement}
         {propElements}
         {[visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
           const main = index === 0;
