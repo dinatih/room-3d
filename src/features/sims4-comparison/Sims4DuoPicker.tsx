@@ -43,7 +43,18 @@ export function Sims4DuoPicker({
   const { favorites, toggleFavorite } = useSims4Favorites();
   const { toDelete, toggleToDelete } = useSims4ToDelete();
   const search = query.trim().toLowerCase();
-  const clipTagsMap = useMemo(() => buildSims4ClipTagMap(loops.map(loop => loop.x)), [loops]);
+  const clipTagsMap = useMemo(() => {
+    const loopByClip = new Map(loops.map(loop => [loop.x, loop]));
+    return buildSims4ClipTagMap(loops.map(loop => loop.x), (clip) => {
+      const loop = loopByClip.get(clip);
+      const hasSceneProps = Boolean(loop?.scene?.props?.length);
+      return {
+        hasPartner: Boolean(loop?.y || (loop?.scene?.actors?.length ?? 0) >= 2),
+        objectCount: loop?.scene?.props?.length ?? 0,
+        hasSceneProps,
+      };
+    });
+  }, [loops]);
   const actorCounts = Array.from(new Set(loops.map(getLoopActorCount))).sort((a, b) => a - b);
   const favoriteCount = loops.reduce((count, loop) => count + (favorites.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);
   const toDeleteCount = loops.reduce((count, loop) => count + (toDelete.has(sims4CatalogClipKey(loop.x)) ? 1 : 0), 0);

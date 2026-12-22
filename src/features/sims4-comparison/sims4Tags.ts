@@ -1,4 +1,17 @@
-import type { Sims4CatalogClip } from './sims4Types';
+import { LOCATION_TO_OBJECT_CATEGORY, type Sims4CatalogClip } from './sims4Types';
+
+export type Sims4ObjectTagId =
+  | 'obj_plate' | 'obj_bowl' | 'obj_cup' | 'obj_bottle' | 'obj_shaker' | 'obj_pizzabox' | 'obj_cake' | 'obj_egg'
+  | 'obj_potion' | 'obj_knife' | 'obj_counter' | 'obj_bar' | 'obj_microwave' | 'obj_fridge' | 'obj_coffeemaker'
+  | 'obj_cuttingboard' | 'obj_toothbrush' | 'obj_sink' | 'obj_mirror' | 'obj_shower' | 'obj_bathtub' | 'obj_toilet'
+  | 'obj_chair' | 'obj_sofa' | 'obj_loungechair' | 'obj_bed' | 'obj_singlebed' | 'obj_crib' | 'obj_table'
+  | 'obj_pillow' | 'obj_door' | 'obj_fireplace' | 'obj_coffin' | 'obj_tent' | 'obj_broom' | 'obj_mop'
+  | 'obj_trash' | 'obj_hamper' | 'obj_puddle' | 'obj_computer' | 'obj_tablet' | 'obj_phone' | 'obj_camera'
+  | 'obj_tv' | 'obj_stereo' | 'obj_microphone' | 'obj_guitar' | 'obj_violin' | 'obj_piano' | 'obj_book'
+  | 'obj_magazine' | 'obj_toy' | 'obj_chess' | 'obj_dartboard' | 'obj_dancefloor' | 'obj_bicycle' | 'obj_treadmill'
+  | 'obj_workoutmachine' | 'obj_punchingbag' | 'obj_fishing' | 'obj_bonfire' | 'obj_grill' | 'obj_umbrella'
+  | 'obj_mailbox' | 'obj_vendingmachine' | 'obj_microscope' | 'obj_observatory' | 'obj_rocketship' | 'obj_bonsai'
+  | 'obj_bush' | 'obj_snow' | 'obj_slide' | 'obj_cave' | 'obj_llama' | 'obj_scene_prop';
 
 export type Sims4TagId =
   | 'seated' | 'standing' | 'walk' | 'locomotion' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
@@ -6,7 +19,8 @@ export type Sims4TagId =
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
   | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'toilet'
   | 'bathroom_sink' | 'kitchen_sink' | 'cooking' | 'diy' | 'laptop' | 'phone' | 'audio'
-  | 'sim1_obj1' | 'sim1_obj2' | 'sim2' | 'sim2_obj1';
+  | 'sim1_obj1' | 'sim1_obj2' | 'sim2' | 'sim2_obj1'
+  | Sims4ObjectTagId;
 
 export interface Sims4TagMeta {
   id: Sims4TagId;
@@ -88,14 +102,135 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['sim2_obj1', '2 Sims + 1 objet', '2S+1O', 'bi-people-fill', 'danger', false, 'Clips multi-acteurs (2 Sims) référençant 1 objet 3D natif ou plus'],
 ];
 
+type ObjectTagSpec = {
+  id: Sims4ObjectTagId;
+  label: string;
+  shortLabel: string;
+  icon: string;
+  tone: TagTone;
+  objects: readonly string[];
+  pattern?: RegExp;
+};
+
+const OBJECT_TAG_SPECS: readonly ObjectTagSpec[] = [
+  // Vaisselle / Cuisine / Boisson
+  { id: 'obj_plate', label: 'Assiette', shortLabel: 'Assiette', icon: 'bi-circle', tone: 'success', objects: ['plate', 'dirtydishes'], pattern: /(?:^|[_\s-])(?:plate|plates|dish|dishes|dirtydish|dirtydishes|assiette)(?:[_\s-\d]|$)/i },
+  { id: 'obj_bowl', label: 'Bol', shortLabel: 'Bol', icon: 'bi-cup', tone: 'success', objects: ['bowl', 'mixingbowl'], pattern: /(?:^|[_\s-])(?:bowl|bowls|mixingbowl|petfoodbowl|bol)(?:[_\s-\d]|$)/i },
+  { id: 'obj_cup', label: 'Verre / Tasse', shortLabel: 'Verre', icon: 'bi-cup-straw', tone: 'info', objects: ['drinktumbler', 'drinktumblershort', 'drinkstemmed', 'drinkstemmedlarge', 'drinkcuptea', 'drinkcupteahandle', 'espressocup', 'drinksippycup'], pattern: /(?:^|[_\s-])(?:glass|mug|cup|teacup|drinktumbler|drinkstemmed|espressocup|verre|tasse|gobelet)(?:[_\s-\d]|$)/i },
+  { id: 'obj_bottle', label: 'Bouteille', shortLabel: 'Bouteille', icon: 'bi-droplet', tone: 'info', objects: ['bottle', 'drinkbottle', 'drinknectarbottle'], pattern: /(?:^|[_\s-])(?:bottle|drinkbottle|nectarbottle|pourbottle|bouteille)(?:[_\s-\d]|$)/i },
+  { id: 'obj_shaker', label: 'Shaker', shortLabel: 'Shaker', icon: 'bi-cup-hot', tone: 'info', objects: ['shaker'], pattern: /(?:^|[_\s-])shaker(?:[_\s-\d]|$)/i },
+  { id: 'obj_pizzabox', label: 'Boîte à pizza', shortLabel: 'Pizza', icon: 'bi-box', tone: 'warning', objects: ['pizzabox'], pattern: /(?:^|[_\s-])pizzabox(?:[_\s-\d]|$)/i },
+  { id: 'obj_cake', label: 'Gâteau / Cupcake', shortLabel: 'Gâteau', icon: 'bi-cake2', tone: 'warning', objects: ['weddingcake', 'surprisecake', 'cupcakefactory'], pattern: /(?:^|[_\s-])(?:weddingcake|surprisecake|birthdaycake|cupcake|cupcakefactory)(?:[_\s-\d]|$)/i },
+  { id: 'obj_egg', label: 'Œuf', shortLabel: 'Œuf', icon: 'bi-egg', tone: 'warning', objects: ['egg'], pattern: /(?:^|[_\s-])egg(?:[_\s-\d]|$)/i },
+  { id: 'obj_potion', label: 'Potion', shortLabel: 'Potion', icon: 'bi-flask', tone: 'danger', objects: ['potion'], pattern: /(?:^|[_\s-])potion(?:[_\s-\d]|$)/i },
+  { id: 'obj_knife', label: 'Couteau', shortLabel: 'Couteau', icon: 'bi-slash-lg', tone: 'secondary', objects: ['knife'], pattern: /(?:^|[_\s-])(?:knife|couteau)(?:[_\s-\d]|$)/i },
+  { id: 'obj_counter', label: 'Comptoir', shortLabel: 'Comptoir', icon: 'bi-border-top', tone: 'warning', objects: ['counter'] },
+  { id: 'obj_bar', label: 'Bar', shortLabel: 'Bar', icon: 'bi-shop', tone: 'info', objects: ['bar'] },
+  { id: 'obj_microwave', label: 'Micro-ondes', shortLabel: 'Micro-ondes', icon: 'bi-square', tone: 'warning', objects: ['microwave'] },
+  { id: 'obj_fridge', label: 'Réfrigérateur', shortLabel: 'Frigo', icon: 'bi-snow', tone: 'info', objects: ['fridge'], pattern: /(?:^|[_\s-])(?:fridge|minifridge|refrigerator|frigo)(?:[_\s-\d]|$)/i },
+  { id: 'obj_coffeemaker', label: 'Cafetière', shortLabel: 'Cafetière', icon: 'bi-cup-hot-fill', tone: 'dark', objects: ['coffeemaker', 'espressomachine'] },
+  { id: 'obj_cuttingboard', label: 'Planche à découper', shortLabel: 'Planche', icon: 'bi-layout-sidebar', tone: 'warning', objects: ['cuttingboard'] },
+  // Hygiène / Salle de bain
+  { id: 'obj_toothbrush', label: 'Brosse à dents', shortLabel: 'Brosse dents', icon: 'bi-brush', tone: 'info', objects: ['toothbrush'], pattern: /(?:brushteeth|brush_teeth|toothbrush|brosse.*dent)/i },
+  { id: 'obj_sink', label: 'Lavabo / Évier', shortLabel: 'Lavabo', icon: 'bi-droplet-fill', tone: 'info', objects: ['sink'] },
+  { id: 'obj_mirror', label: 'Miroir', shortLabel: 'Miroir', icon: 'bi-window', tone: 'info', objects: ['mirror'], pattern: /(?:^|[_\s-])(?:mirror|miroir)(?:[_\s-\d]|$)/i },
+  { id: 'obj_shower', label: 'Douche', shortLabel: 'Douche', icon: 'bi-cloud-rain', tone: 'info', objects: ['shower', 'showertub'] },
+  { id: 'obj_bathtub', label: 'Baignoire / Spa', shortLabel: 'Baignoire', icon: 'bi-water', tone: 'primary', objects: ['bathtub', 'hottub'] },
+  { id: 'obj_toilet', label: 'Toilettes', shortLabel: 'WC', icon: 'bi-droplet-half', tone: 'secondary', objects: ['toilet', 'bathroomouthouse'] },
+  // Mobilier
+  { id: 'obj_chair', label: 'Chaise / Tabouret', shortLabel: 'Chaise', icon: 'bi-person-workspace', tone: 'primary', objects: ['sit', 'barstool'] },
+  { id: 'obj_sofa', label: 'Canapé', shortLabel: 'Canapé', icon: 'bi-columns-gap', tone: 'primary', objects: ['sofa'] },
+  { id: 'obj_loungechair', label: 'Transat', shortLabel: 'Transat', icon: 'bi-sun', tone: 'warning', objects: ['loungechair'] },
+  { id: 'obj_bed', label: 'Lit 2 places', shortLabel: 'Lit 2P', icon: 'bi-moon-stars', tone: 'dark', objects: ['bed', 'bunkbed', 'murphybed'] },
+  { id: 'obj_singlebed', label: 'Lit 1 place', shortLabel: 'Lit 1P', icon: 'bi-moon', tone: 'dark', objects: ['singlebed'] },
+  { id: 'obj_crib', label: 'Berceau', shortLabel: 'Berceau', icon: 'bi-basket', tone: 'secondary', objects: ['crib'] },
+  { id: 'obj_table', label: 'Table / Bureau', shortLabel: 'Table', icon: 'bi-table', tone: 'secondary', objects: ['surface'] },
+  { id: 'obj_pillow', label: 'Oreiller', shortLabel: 'Oreiller', icon: 'bi-cloud', tone: 'secondary', objects: ['pillow'], pattern: /(?:^|[_\s-])(?:pillow|pillowfight|oreiller)(?:[_\s-\d]|$)/i },
+  { id: 'obj_door', label: 'Porte', shortLabel: 'Porte', icon: 'bi-door-open', tone: 'secondary', objects: ['door', 'vipropedoor'] },
+  { id: 'obj_fireplace', label: 'Cheminée', shortLabel: 'Cheminée', icon: 'bi-fire', tone: 'danger', objects: ['fireplace'] },
+  { id: 'obj_coffin', label: 'Cercueil', shortLabel: 'Cercueil', icon: 'bi-box-fill', tone: 'dark', objects: ['coffin'] },
+  { id: 'obj_tent', label: 'Tente', shortLabel: 'Tente', icon: 'bi-triangle', tone: 'success', objects: ['tent'] },
+  // Ménage / Bricolage
+  { id: 'obj_broom', label: 'Balai', shortLabel: 'Balai', icon: 'bi-bucket', tone: 'success', objects: ['broom'], pattern: /(?:^|[_\s-])(?:broom|balai)(?:[_\s-\d]|$)/i },
+  { id: 'obj_mop', label: 'Serpillière', shortLabel: 'Serpillière', icon: 'bi-moisture', tone: 'success', objects: ['mop'], pattern: /(?:^|[_\s-])(?:mop|mopping|serpilliere|serpillière)(?:[_\s-\d]|$)/i },
+  { id: 'obj_trash', label: 'Poubelle / Déchets', shortLabel: 'Poubelle', icon: 'bi-trash', tone: 'secondary', objects: ['trash', 'trashchute', 'dumpster'] },
+  { id: 'obj_hamper', label: 'Panier / Sèche-linge', shortLabel: 'Linge', icon: 'bi-basket2', tone: 'secondary', objects: ['hamper', 'dryer'] },
+  { id: 'obj_puddle', label: 'Flaque', shortLabel: 'Flaque', icon: 'bi-water', tone: 'info', objects: ['puddle'] },
+  // Tech / Loisirs / Musique
+  { id: 'obj_computer', label: 'Ordinateur', shortLabel: 'Ordi', icon: 'bi-laptop', tone: 'dark', objects: ['computer'] },
+  { id: 'obj_tablet', label: 'Tablette', shortLabel: 'Tablette', icon: 'bi-tablet', tone: 'dark', objects: ['tablet'] },
+  { id: 'obj_phone', label: 'Téléphone', shortLabel: 'Tél.', icon: 'bi-phone', tone: 'success', objects: ['phone'] },
+  { id: 'obj_camera', label: 'Caméra / Appareil photo', shortLabel: 'Caméra', icon: 'bi-camera', tone: 'dark', objects: ['camera'], pattern: /(?:^|[_\s-])(?:camera|camcorder|photo|camera_)(?:[_\s-\d]|$)/i },
+  { id: 'obj_tv', label: 'Télévision', shortLabel: 'TV', icon: 'bi-tv', tone: 'dark', objects: ['tv'] },
+  { id: 'obj_stereo', label: 'Enceinte / Hi-Fi', shortLabel: 'Enceinte', icon: 'bi-speaker', tone: 'secondary', objects: ['stereo', 'smartspeaker'] },
+  { id: 'obj_microphone', label: 'Micro', shortLabel: 'Micro', icon: 'bi-mic', tone: 'info', objects: ['microphone'] },
+  { id: 'obj_guitar', label: 'Guitare', shortLabel: 'Guitare', icon: 'bi-music-note', tone: 'warning', objects: ['guitar'], pattern: /(?:^|[_\s-])(?:guitar|guitare)(?:[_\s-\d]|$)/i },
+  { id: 'obj_violin', label: 'Violon', shortLabel: 'Violon', icon: 'bi-music-note-beamed', tone: 'warning', objects: ['violin'], pattern: /(?:^|[_\s-])(?:violin|violon)(?:[_\s-\d]|$)/i },
+  { id: 'obj_piano', label: 'Piano', shortLabel: 'Piano', icon: 'bi-music-player', tone: 'dark', objects: ['piano'], pattern: /(?:^|[_\s-])(?:piano|musicpiano)(?:[_\s-\d]|$)/i },
+  { id: 'obj_book', label: 'Livre / Devoirs', shortLabel: 'Livre', icon: 'bi-book', tone: 'primary', objects: ['book', 'bookthin', 'homework'], pattern: /(?:^|[_\s-])(?:book|books|bookthin|homework|livre)(?:[_\s-\d]|$)/i },
+  { id: 'obj_magazine', label: 'Magazine', shortLabel: 'Magazine', icon: 'bi-journal-richtext', tone: 'secondary', objects: ['magazine'] },
+  { id: 'obj_toy', label: 'Jouet / Peluche / Pâte', shortLabel: 'Jouet', icon: 'bi-dice-5', tone: 'warning', objects: ['toy', 'toybox', 'dollhouse', 'stuffedanimal', 'nestingblocks', 'voodoodoll', 'clayblob'] },
+  { id: 'obj_chess', label: 'Échecs', shortLabel: 'Échecs', icon: 'bi-grid-3x3', tone: 'dark', objects: ['chess'] },
+  { id: 'obj_dartboard', label: 'Fléchettes', shortLabel: 'Fléchettes', icon: 'bi-bullseye', tone: 'danger', objects: ['dartboard'] },
+  { id: 'obj_dancefloor', label: 'Piste de danse', shortLabel: 'Piste', icon: 'bi-stars', tone: 'info', objects: ['dancefloor'] },
+  // Sport / Extérieur / Science / Divers
+  { id: 'obj_bicycle', label: 'Vélo', shortLabel: 'Vélo', icon: 'bi-bicycle', tone: 'primary', objects: ['bicycle'] },
+  { id: 'obj_treadmill', label: 'Tapis de course', shortLabel: 'Tapis', icon: 'bi-speedometer2', tone: 'success', objects: ['treadmill'] },
+  { id: 'obj_workoutmachine', label: 'Appareil de muscu', shortLabel: 'Muscu', icon: 'bi-heart-pulse', tone: 'success', objects: ['workoutmachine'] },
+  { id: 'obj_punchingbag', label: 'Sac de frappe', shortLabel: 'Sac frappe', icon: 'bi-shield', tone: 'danger', objects: ['punchingbag'] },
+  { id: 'obj_fishing', label: 'Pêche', shortLabel: 'Pêche', icon: 'bi-tsunami', tone: 'info', objects: ['fishingspot', 'fishinghole'] },
+  { id: 'obj_bonfire', label: 'Feu de camp', shortLabel: 'Feu', icon: 'bi-fire', tone: 'danger', objects: ['bonfire', 'campfire'] },
+  { id: 'obj_grill', label: 'Barbecue', shortLabel: 'BBQ', icon: 'bi-egg-fried', tone: 'warning', objects: ['grill'] },
+  { id: 'obj_umbrella', label: 'Parapluie', shortLabel: 'Parapluie', icon: 'bi-umbrella', tone: 'info', objects: ['umbrella'] },
+  { id: 'obj_mailbox', label: 'Boîte aux lettres', shortLabel: 'Courrier', icon: 'bi-mailbox', tone: 'secondary', objects: ['mailbox', 'mailboxwall'] },
+  { id: 'obj_vendingmachine', label: 'Distributeur', shortLabel: 'Distributeur', icon: 'bi-box-seam', tone: 'warning', objects: ['vendingmachine'] },
+  { id: 'obj_microscope', label: 'Microscope', shortLabel: 'Microscope', icon: 'bi-search', tone: 'info', objects: ['microscope', 'microscopestation'] },
+  { id: 'obj_observatory', label: 'Observatoire', shortLabel: 'Observatoire', icon: 'bi-binoculars', tone: 'dark', objects: ['observatory'] },
+  { id: 'obj_rocketship', label: 'Fusée', shortLabel: 'Fusée', icon: 'bi-rocket', tone: 'danger', objects: ['rocketship'] },
+  { id: 'obj_bonsai', label: 'Bonsaï', shortLabel: 'Bonsaï', icon: 'bi-tree', tone: 'success', objects: ['bonsai'] },
+  { id: 'obj_bush', label: 'Buisson', shortLabel: 'Buisson', icon: 'bi-flower1', tone: 'success', objects: ['bush'] },
+  { id: 'obj_snow', label: 'Neige / Bonhomme', shortLabel: 'Neige', icon: 'bi-snow2', tone: 'info', objects: ['snowpal', 'snowangel', 'snowdrift'] },
+  { id: 'obj_slide', label: 'Toboggan', shortLabel: 'Toboggan', icon: 'bi-water', tone: 'info', objects: ['slide'] },
+  { id: 'obj_cave', label: 'Grotte', shortLabel: 'Grotte', icon: 'bi-triangle-fill', tone: 'dark', objects: ['cave'] },
+  { id: 'obj_llama', label: 'Lama', shortLabel: 'Lama', icon: 'bi-emoji-sunglasses', tone: 'warning', objects: ['llama'] },
+  { id: 'obj_scene_prop', label: 'Prop scène (WW)', shortLabel: 'Prop WW', icon: 'bi-box2', tone: 'warning', objects: [] },
+];
+
+const ALL_TAG_SPECS: readonly TagSpec[] = [
+  ...TAG_SPECS,
+  ...OBJECT_TAG_SPECS.map((spec): TagSpec => [
+    spec.id,
+    spec.label,
+    spec.shortLabel,
+    spec.icon,
+    spec.tone,
+    true,
+    spec.objects.length > 0
+      ? `Clips utilisant l’objet : ${spec.label} (${spec.objects.join(', ')})`
+      : `Clips utilisant un prop de scène (ex. verre, bouteille, jouet…)`,
+  ]),
+];
+
 export const SIMS4_TAG_ORDER: readonly Sims4TagId[] = TAG_SPECS.map(([id]) => id);
+export const SIMS4_OBJECT_TAG_ORDER: readonly Sims4ObjectTagId[] = OBJECT_TAG_SPECS.map((spec) => spec.id);
+export const SIMS4_ALL_TAG_ORDER: readonly Sims4TagId[] = [...SIMS4_TAG_ORDER, ...SIMS4_OBJECT_TAG_ORDER];
 export const SIMS4_TAG_META = Object.fromEntries(
-  TAG_SPECS.map((spec) => [spec[0], buildTagMeta(spec)]),
+  ALL_TAG_SPECS.map((spec) => [spec[0], buildTagMeta(spec)]),
 ) as Record<Sims4TagId, Sims4TagMeta>;
 
-const SIMS4_TAG_SET = new Set<string>(SIMS4_TAG_ORDER);
+const SIMS4_TAG_SET = new Set<string>(SIMS4_ALL_TAG_ORDER);
 export function isSims4TagId(value: string): value is Sims4TagId {
   return SIMS4_TAG_SET.has(value);
+}
+
+const OBJECT_TAG_BY_KEY = new Map<string, Sims4ObjectTagId[]>();
+for (const spec of OBJECT_TAG_SPECS) {
+  for (const key of spec.objects) {
+    const low = key.toLowerCase();
+    const list = OBJECT_TAG_BY_KEY.get(low);
+    if (list) list.push(spec.id);
+    else OBJECT_TAG_BY_KEY.set(low, [spec.id]);
+  }
 }
 
 const wordSet = (words: string) => new Set(words.split(' '));
@@ -301,6 +436,34 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
 export interface Sims4ClipSceneInfo {
   hasPartner: boolean;
   objectCount: number;
+  objectKeys?: readonly string[];
+  hasSceneProps?: boolean;
+}
+
+function appendObjectTags(
+  tags: Sims4TagId[],
+  clip: Sims4TaggableClip,
+  sceneInfo?: Sims4ClipSceneInfo,
+) {
+  const matched = new Set<Sims4ObjectTagId>();
+  const addKey = (key: string) => {
+    const ids = OBJECT_TAG_BY_KEY.get(key.toLowerCase());
+    if (ids) for (const id of ids) matched.add(id);
+  };
+  for (const key of sceneInfo?.objectKeys ?? []) addKey(key);
+  addKey(clip.category);
+  for (const loc of clip.locations ?? []) {
+    const mapped = LOCATION_TO_OBJECT_CATEGORY[loc.trim().toUpperCase()];
+    if (mapped) addKey(mapped);
+  }
+  const rawNames = [clip.name, ...(clip.actorClipNames ?? [])].join(' ');
+  for (const spec of OBJECT_TAG_SPECS) {
+    if (spec.pattern?.test(rawNames)) matched.add(spec.id);
+  }
+  if (sceneInfo?.hasSceneProps) matched.add('obj_scene_prop');
+  for (const id of matched) {
+    if (!tags.includes(id)) tags.push(id);
+  }
 }
 
 export function buildSims4ClipTagMap(
@@ -310,13 +473,15 @@ export function buildSims4ClipTagMap(
   const map = new Map<Sims4CatalogClip, Sims4TagId[]>();
   for (const clip of clips) {
     const tags = getSims4ClipTags(clip);
-    if (getSceneInfo) {
-      const { hasPartner, objectCount } = getSceneInfo(clip);
+    const sceneInfo = getSceneInfo?.(clip);
+    if (sceneInfo) {
+      const { hasPartner, objectCount } = sceneInfo;
       if (!hasPartner && objectCount === 1) tags.push('sim1_obj1');
       else if (!hasPartner && objectCount >= 2) tags.push('sim1_obj2');
       else if (hasPartner && objectCount === 0) tags.push('sim2');
       else if (hasPartner && objectCount >= 1) tags.push('sim2_obj1');
     }
+    appendObjectTags(tags, clip, sceneInfo);
     map.set(clip, tags);
   }
   return map;
@@ -327,7 +492,7 @@ export function countSims4Tags(
   tagMap: Map<Sims4CatalogClip, Sims4TagId[]>,
   selectedTags: readonly Sims4TagId[],
 ): Record<Sims4TagId, number> {
-  const counts = Object.fromEntries(SIMS4_TAG_ORDER.map((tag) => [tag, 0])) as Record<Sims4TagId, number>;
+  const counts = Object.fromEntries(SIMS4_ALL_TAG_ORDER.map((tag) => [tag, 0])) as Record<Sims4TagId, number>;
   for (const clip of clips) {
     const tags = tagMap.get(clip) ?? [];
     if (selectedTags.length > 0 && !selectedTags.every((t) => tags.includes(t))) continue;

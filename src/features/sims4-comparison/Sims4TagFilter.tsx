@@ -1,4 +1,5 @@
-import { SIMS4_TAG_META, SIMS4_TAG_ORDER, type Sims4TagId } from './sims4Tags';
+import { useMemo, useState } from 'react';
+import { SIMS4_OBJECT_TAG_ORDER, SIMS4_TAG_META, SIMS4_TAG_ORDER, type Sims4TagId } from './sims4Tags';
 
 export interface Sims4TagFilterProps {
   selectedTags: readonly Sims4TagId[];
@@ -7,46 +8,135 @@ export interface Sims4TagFilterProps {
   onClear: () => void;
 }
 
+function TagButton({
+  tagId,
+  isSelected,
+  count,
+  onToggle,
+}: {
+  tagId: Sims4TagId;
+  isSelected: boolean;
+  count: number;
+  onToggle: (tag: Sims4TagId) => void;
+}) {
+  const meta = SIMS4_TAG_META[tagId];
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      title={`${meta.label} — ${meta.description}`}
+      disabled={!isSelected && count === 0}
+      className={`btn btn-sm py-0 px-1 d-inline-flex align-items-center gap-1 ${
+        isSelected ? meta.activeButtonClass : meta.inactiveButtonClass
+      }`}
+      onClick={() => onToggle(tagId)}
+    >
+      <i className={`bi ${meta.icon}`} aria-hidden="true" />
+      <span>{meta.shortLabel}</span>
+      <span className={`badge rounded-pill px-1 ${isSelected ? 'text-bg-light text-dark' : 'bg-secondary-subtle text-dark'}`}>
+        {count}
+      </span>
+    </button>
+  );
+}
+
 export function Sims4TagFilter({
   selectedTags,
   counts,
   onToggleTag,
   onClear,
 }: Sims4TagFilterProps) {
-  return (
-    <div className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label="Tags de clips">
-      {SIMS4_TAG_ORDER.map((tagId) => {
-        const meta = SIMS4_TAG_META[tagId];
+  const [objectQuery, setObjectQuery] = useState('');
+  const selectedObjectTags = selectedTags.filter((tagId) => tagId.startsWith('obj_'));
+  const normalizedQuery = objectQuery.trim().toLowerCase();
+
+  const visibleObjectTags = useMemo(() => {
+    return SIMS4_OBJECT_TAG_ORDER
+      .filter((tagId) => {
         const isSelected = selectedTags.includes(tagId);
-        const count = counts[tagId];
+        const count = counts[tagId] ?? 0;
+        if (!isSelected && count === 0) return false;
+        if (!normalizedQuery) return true;
+        const meta = SIMS4_TAG_META[tagId];
         return (
-          <button
-            key={tagId}
-            type="button"
-            aria-pressed={isSelected}
-            title={`${meta.label} — ${meta.description}`}
-            disabled={!isSelected && count === 0}
-            className={`btn btn-sm py-0 px-1 d-inline-flex align-items-center gap-1 ${
-              isSelected ? meta.activeButtonClass : meta.inactiveButtonClass
-            }`}
-            onClick={() => onToggleTag(tagId)}
-          >
-            <i className={`bi ${meta.icon}`} aria-hidden="true" />
-            <span>{meta.shortLabel}</span>
-            <span className={`badge rounded-pill px-1 ${isSelected ? 'text-bg-light text-dark' : 'bg-secondary-subtle text-dark'}`}>
-              {count}
-            </span>
-          </button>
+          meta.label.toLowerCase().includes(normalizedQuery) ||
+          meta.shortLabel.toLowerCase().includes(normalizedQuery) ||
+          meta.description.toLowerCase().includes(normalizedQuery) ||
+          tagId.toLowerCase().includes(normalizedQuery)
         );
-      })}
-      {selectedTags.length > 0 && (
-        <button
-          type="button"
-          className="btn btn-sm btn-link text-decoration-none py-0 px-1 small"
-          onClick={onClear}
-        >
-          Réinitialiser
-        </button>
+      })
+      .sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0));
+  }, [counts, normalizedQuery, selectedTags]);
+
+  const availableObjectCount = useMemo(
+    () => SIMS4_OBJECT_TAG_ORDER.filter((tagId) => (counts[tagId] ?? 0) > 0 || selectedTags.includes(tagId)).length,
+    [counts, selectedTags],
+  );
+
+  return (
+    <div className="d-flex flex-column gap-1">
+      <div className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label="Tags de clips">
+        {SIMS4_TAG_ORDER.map((tagId) => (
+          <TagButton
+            key={tagId}
+            tagId={tagId}
+            isSelected={selectedTags.includes(tagId)}
+            count={counts[tagId]}
+            onToggle={onToggleTag}
+          />
+        ))}
+        {selectedObjectTags.map((tagId) => (
+          <TagButton
+            key={`sel-${tagId}`}
+            tagId={tagId}
+            isSelected
+            count={counts[tagId]}
+            onToggle={onToggleTag}
+          />
+        ))}
+        {selectedTags.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-sm btn-link text-decoration-none py-0 px-1 small"
+            onClick={onClear}
+          >
+            Réinitialiser
+          </button>
+        )}
+      </div>
+
+      {availableObjectCount > 0 && (
+        <details className="small border rounded p-2 bg-light">
+          <summary className="fw-semibold text-secondary">
+            Tags d’objets ({availableObjectCount})
+            {selectedObjectTags.length > 0 && (
+              <span className="badge text-bg-primary ms-1">{selectedObjectTags.length} actif(s)</span>
+            )}
+          </summary>
+          <div className="d-flex flex-column gap-2 mt-2">
+            <input
+              type="search"
+              className="form-control form-control-sm"
+              placeholder="Filtrer un objet (assiette, bol, brosse, verre…)"
+              value={objectQuery}
+              onChange={(event) => setObjectQuery(event.target.value)}
+            />
+            <div className="d-flex flex-wrap gap-1 align-items-center" role="group" aria-label="Tags d’objets">
+              {visibleObjectTags.map((tagId) => (
+                <TagButton
+                  key={tagId}
+                  tagId={tagId}
+                  isSelected={selectedTags.includes(tagId)}
+                  count={counts[tagId]}
+                  onToggle={onToggleTag}
+                />
+              ))}
+              {visibleObjectTags.length === 0 && (
+                <span className="text-secondary small">Aucun objet correspondant.</span>
+              )}
+            </div>
+          </div>
+        </details>
       )}
     </div>
   );

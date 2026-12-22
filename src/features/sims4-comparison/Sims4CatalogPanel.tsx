@@ -134,8 +134,9 @@ export function Sims4CatalogPanel({
         const hasPartner =
           partnerByLead.has(clip.name) ||
           Boolean(clip.actorClipNames && clip.actorClipNames.length >= 2);
-        const objectCount = clipObjects[clip.name]?.length ?? (hasObjectForClip?.(clip) ? 1 : 0);
-        return { hasPartner, objectCount };
+        const objectKeys = clipObjects[clip.name];
+        const objectCount = objectKeys?.length ?? (hasObjectForClip?.(clip) ? 1 : 0);
+        return { hasPartner, objectCount, objectKeys };
       }),
     [clips, partnerByLead, clipObjects, hasObjectForClip]
   );
