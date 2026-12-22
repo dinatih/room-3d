@@ -172,16 +172,19 @@ function resolveTargetAttachBone(
   propAttachment: Sims4PropAttachment | null | undefined,
   time: number,
 ): Sims4PropAttachBone {
-  if (propAttachment?.events && propAttachment.events.length > 0) {
-    let active = propAttachment.events[0].bone;
-    for (const ev of propAttachment.events) {
+  const key = objectKey?.toLowerCase() ?? '';
+  const allEvents = propAttachment?.events ?? [];
+  if (allEvents.length > 0) {
+    const matching = key ? allEvents.filter(ev => ev.child.toLowerCase() === key) : allEvents;
+    const events = matching.length > 0 ? matching : allEvents;
+    let active = events[0].bone;
+    for (const ev of events) {
       if (ev.time <= time) active = ev.bone;
       else break;
     }
     return active;
   }
   if (propAttachment?.bone) return propAttachment.bone;
-  const key = objectKey?.toLowerCase() ?? '';
   return LEFT_DEFAULT_CATEGORIES.has(key) ? 'b__L_Stigmata' : 'b__R_Stigmata';
 }
 
@@ -200,12 +203,38 @@ const _pPnk = new THREE.Vector3();
 const _posLocal = new THREE.Vector3();
 const _rotLocal = new THREE.Quaternion();
 
-export function isSims4WorldObject(objectKey: string | null): boolean {
-  return !objectKey || !PROP_MODES[objectKey.toLowerCase()];
+function hasAttachmentEventForObject(
+  objectKey: string | null,
+  propAttachment: Sims4PropAttachment | null | undefined,
+): boolean {
+  if (!objectKey || !propAttachment?.events?.length) return false;
+  const key = objectKey.toLowerCase();
+  return propAttachment.events.some(ev => ev.child.toLowerCase() === key);
 }
 
-export function isSims4AttachedObject(objectKey: string | null): boolean {
-  return Boolean(objectKey && PROP_MODES[objectKey.toLowerCase()] === 'attached');
+export function resolveSims4PropAttachMode(
+  objectKey: string | null,
+  propAttachment?: Sims4PropAttachment | null,
+): PropAttachMode {
+  if (!objectKey) return 'world';
+  const key = objectKey.toLowerCase();
+  // Prefer the clip's own native parent-event data over static category hints.
+  if (hasAttachmentEventForObject(key, propAttachment)) return 'attached';
+  return PROP_MODES[key] ?? 'world';
+}
+
+export function isSims4WorldObject(
+  objectKey: string | null,
+  propAttachment?: Sims4PropAttachment | null,
+): boolean {
+  return resolveSims4PropAttachMode(objectKey, propAttachment) === 'world';
+}
+
+export function isSims4AttachedObject(
+  objectKey: string | null,
+  propAttachment?: Sims4PropAttachment | null,
+): boolean {
+  return resolveSims4PropAttachMode(objectKey, propAttachment) === 'attached';
 }
 
 function previewTime(playback: PreviewPlayback, duration: number) {
@@ -332,7 +361,7 @@ export function Sims4ObjectProp({
   const onLoadedRef = useRef(onLoaded);
   onLoadedRef.current = onLoaded;
 
-  const attachMode: PropAttachMode = (objectKey && PROP_MODES[objectKey.toLowerCase()]) || 'world';
+  const attachMode: PropAttachMode = resolveSims4PropAttachMode(objectKey, propAttachment);
   const loadReference = !replacement || (attachMode === 'world' && Boolean(onLoaded));
   const transfersMotion = Boolean(replacement && animateReplacement);
   const animatedReference = !replacement || transfersMotion ? objectClip : null;

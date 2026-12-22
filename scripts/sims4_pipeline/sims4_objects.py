@@ -124,14 +124,28 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
 }
 
 
+def _package_priority_key(rel_path: str) -> Tuple[int, str]:
+    """Order packages from lowest precedence (base FullBuild) to highest (pack DeltaBuild)."""
+    low = rel_path.lower()
+    if low.startswith("data/") and "fullbuild" in low:
+        return (0, low)
+    if low.startswith("data/") and "deltabuild" in low:
+        return (1, low)
+    if "fullbuild" in low:
+        return (2, low)
+    return (3, low)
+
+
+def _iter_all_packages(s4_dir: Path) -> List[Path]:
+    """Return every `.package` across base game and all EP/GP/SP/FP packs in precedence order."""
+    return sorted(s4_dir.rglob("*.package"), key=lambda p: _package_priority_key(p.relative_to(s4_dir).as_posix()))
+
+
 def build_asset_lookup(s4_dir: Path, types: Sequence[int]) -> Dict[Tuple[int, int], Tuple[str, int, int, int]]:
-    """Scan ClientFullBuild + ClientDeltaBuild DBPF headers for `(type_id, instance_id) -> (rel_pkg, off, sz, comp)`."""
+    """Scan all base + EP/GP/SP/FP DBPF headers for `(type_id, instance_id) -> (rel_pkg, off, sz, comp)`."""
     want_types = set(types)
-    client_dir = s4_dir / "Data" / "Client"
-    # Process Full first, Delta second so updates overwrite base resources
-    pkgs = sorted(client_dir.glob("ClientFullBuild*.package")) + sorted(client_dir.glob("ClientDeltaBuild*.package"))
     lookup: Dict[Tuple[int, int], Tuple[str, int, int, int]] = {}
-    for p in pkgs:
+    for p in _iter_all_packages(s4_dir):
         rel = p.relative_to(s4_dir).as_posix()
         with DBPFArchive(p) as arc:
             for e in arc.entries:
@@ -186,19 +200,12 @@ def _match_hint_tokens(tokens: Tuple[str, ...], hint: str, hint_tokens: Tuple[st
     return None
 
 
-def _extract_asm_actor_subroots(sim_dir: Path) -> Dict[str, int]:
-    """Read default non-zero `x:subroot` slot indices per Object actor from Sims 4 ASM XML."""
+def _extract_asm_actor_subroots(s4_dir: Path) -> Dict[str, int]:
+    """Read default non-zero `x:subroot` slot indices per Object actor from Sims 4 ASM XML across all packs."""
     from sims4_asm import TYPE_ASM, decode_packed_xml
 
-    asm_pkgs = [
-        sim_dir / "SimulationFullBuild0.package",
-        sim_dir / "SimulationPreload.package",
-        sim_dir / "SimulationDeltaBuild0.package",
-    ]
     asms: Dict[int, object] = {}
-    for p in asm_pkgs:
-        if not p.is_file():
-            continue
+    for p in _iter_all_packages(s4_dir):
         with DBPFArchive(p) as arc:
             for e in arc.entries:
                 if e.type_id != TYPE_ASM:
@@ -239,18 +246,10 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
         a2o_categories.update(objects)
     a2o_categories.add("singlebed")
 
-    client_dir = s4_dir / "Data" / "Client"
-    sim_dir = s4_dir / "Data" / "Simulation"
     asset_lookup = build_asset_lookup(s4_dir, (TYPE_MODL, TYPE_RIG))
 
-    # Collect OBJD -> (MODL, optional RIG) from Client + Simulation Base/Delta packages
-    objd_pkgs = [
-        client_dir / "ClientFullBuild0.package",
-        client_dir / "ClientDeltaBuild0.package",
-        sim_dir / "SimulationFullBuild0.package",
-        sim_dir / "SimulationPreload.package",
-        sim_dir / "SimulationDeltaBuild0.package",
-    ]
+    # Collect OBJD -> (MODL, optional RIG) from all base + EP/GP/SP/FP packages in precedence order
+    objd_pkgs = _iter_all_packages(s4_dir)
     objds_by_name: Dict[str, Tuple[str, int, Optional[int], Tuple[str, ...], Tuple[int, int, int, str]]] = {}
     for p in objd_pkgs:
         if not p.is_file():
@@ -321,7 +320,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
                 }
             cat_map[c] = entry
 
-    actor_subroots = _extract_asm_actor_subroots(sim_dir)
+    actor_subroots = _extract_asm_actor_subroots(s4_dir)
     payload = {
         "totalA2oCategories": len(a2o_categories),
         "matchedCategories": len(cat_map),

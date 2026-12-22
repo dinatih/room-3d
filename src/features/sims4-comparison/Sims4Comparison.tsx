@@ -682,7 +682,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const secondaryObjectPlacements = useMemo(() => {
     if (!clipPlacementState || !solvedPlacement || secondaryObjectCategories.length === 0) return [];
     if (clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) return [];
-    return secondaryObjectCategories.filter(isSims4WorldObject).map((category) => {
+    return secondaryObjectCategories.filter(cat => isSims4WorldObject(cat, clipPlacementState.lead.propAttachment ?? null)).map((category) => {
       const solved = computeSims4ObjectPlacement(
         clipPlacementState.lead,
         objectMetas[category] ?? null,
@@ -708,7 +708,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     if (!clipPlacementState || clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) {
       return null;
     }
-    if (activeObjectCategory && isSims4WorldObject(activeObjectCategory) && !objectMetas[activeObjectCategory]) {
+    if (activeObjectCategory && isSims4WorldObject(activeObjectCategory, clipPlacementState.lead.propAttachment ?? null) && !objectMetas[activeObjectCategory]) {
       if (showObjects && !objectStatus.error) return null;
       return `Les repères de « ${activeObjectCategory} » sont indisponibles.`;
     }
@@ -755,7 +755,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   ]);
   const objectPlacementIssue = useMemo(() => {
     if (partnerSimsAnim || importedScene || cuddle.active) return null;
-    if (!activeObjectCategory || !isSims4WorldObject(activeObjectCategory)) return null;
+    if (!activeObjectCategory || !isSims4WorldObject(activeObjectCategory, clipPlacementState?.leadClip === simsAnim ? (clipPlacementState.lead.propAttachment ?? null) : null)) return null;
     if (clipPlacementError && clipPlacementError.leadClip === simsAnim && clipPlacementError.partnerClip === partnerSimsAnim) {
       return `Données de placement indisponibles pour « ${activeObjectCategory} » (${clipPlacementError.message}).`;
     }
@@ -951,7 +951,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         {propElements}
         {[visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
           const main = index === 0;
-          const attached = isSims4AttachedObject(category);
+          const attached = isSims4AttachedObject(category, activePropAttachment);
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
