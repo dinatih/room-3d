@@ -1223,6 +1223,21 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     }
   }, [duoPage, duoLoops, handleDuoSelect, filteredCatalogClips, handleSelectCatalogClip]);
 
+  const partnerIds = useMemo(
+    () => [
+      ...Object.keys(SIMS_PRESETS),
+      ...SIMS4_REAL_VARIANTS.filter(v => v.id !== 'curvy').map(v => v.id),
+      ...SIMS4_REAL_VARIANTS.filter(v => v.id === 'curvy').map(v => v.id),
+    ],
+    []
+  );
+  const cyclePartnerChoice = useCallback(() => {
+    setPartnerChoice((prev) => {
+      const idx = partnerIds.indexOf(prev);
+      return partnerIds[(idx + 1) % partnerIds.length];
+    });
+  }, [partnerIds]);
+
   // Raccourcis clavier alignés avec room-3d (Studio / LaraOutfitComparison)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1303,14 +1318,34 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         setNudeMode((n) => !n);
         return;
       }
-      if (k === 'o' || k === 'p' || event.code === 'Numpad5') {
+      if (k === 'i') {
         event.preventDefault();
-        if (event.code === 'Numpad5') {
-          setProjection((prev) => (prev === 'ortho' ? 'persp' : 'ortho'));
-        } else {
-          const requested: CameraProjection = k === 'o' ? 'ortho' : 'persp';
-          setProjection((prev) => (prev === requested ? (requested === 'ortho' ? 'persp' : 'ortho') : requested));
-        }
+        swapOrShuffleRoles();
+        return;
+      }
+      if (k === 'o') {
+        event.preventDefault();
+        setShowObjects((v) => !v);
+        return;
+      }
+      if (k === 'z') {
+        event.preventDefault();
+        setUseStudioFurniture((v) => !v);
+        return;
+      }
+      if (k === 't') {
+        event.preventDefault();
+        setUniformDefaultHeight((v) => !v);
+        return;
+      }
+      if (k === 'l') {
+        event.preventDefault();
+        cyclePartnerChoice();
+        return;
+      }
+      if (k === 'p' || event.code === 'Numpad5') {
+        event.preventDefault();
+        setProjection((prev) => (prev === 'ortho' ? 'persp' : 'ortho'));
         return;
       }
       if (k === 'a') {
@@ -1344,7 +1379,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleCurrentFavorite, toggleCurrentToDelete, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle]);
+  }, [duoPage, stepSimsAnim, handleSeek, pickRandomSimsAnim, toggleCurrentFavorite, toggleCurrentToDelete, randomizeSims4Outfit, resetSyncedCamera, setSyncedViewAngle, swapOrShuffleRoles, cyclePartnerChoice]);
 
   const renderRealVariant = (selection: (typeof SIMS4_REAL_VARIANTS)[number] | SimsPresetId) => {
     const preset = typeof selection === 'string' && isSimsPresetId(selection) ? SIMS_PRESETS[selection] : undefined;
@@ -1630,7 +1665,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               </div>
               <div className="row g-2">
                 <div className="col-8">
-                  <label className="form-label small mb-1 fw-semibold">Perso secondaire</label>
+                  <label className="form-label small mb-1 fw-semibold">Perso secondaire <kbd className="small">L</kbd></label>
                   <select
                     className="form-select form-select-sm"
                     value={partnerChoice}
@@ -1724,7 +1759,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               <div className="d-flex flex-wrap align-items-center gap-3 small pt-1 border-top">
                 <label
                   className="form-check-label d-inline-flex align-items-center gap-1"
-                  title="Afficher les objets associés à l’animation"
+                  title="Afficher les objets associés à l’animation (O)"
                 >
                   <input
                     type="checkbox"
@@ -1732,15 +1767,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     checked={showObjects}
                     onChange={(e) => setShowObjects(e.target.checked)}
                   />
-                  Afficher les objets
+                  Afficher les objets <kbd className="small">O</kbd>
                 </label>
-                <div className="btn-group btn-group-sm" role="group" aria-label="Source des meubles">
+                <div className="btn-group btn-group-sm" role="group" aria-label="Source des meubles" title="Basculer Sims 4 / Studio (Z)">
                   <input type="radio" className="btn-check" name="furniture-source" id="furniture-sims4"
                     checked={!useStudioFurniture} disabled={!showObjects} onChange={() => setUseStudioFurniture(false)} />
                   <label className="btn btn-outline-secondary" htmlFor="furniture-sims4">Sims 4</label>
                   <input type="radio" className="btn-check" name="furniture-source" id="furniture-studio"
                     checked={useStudioFurniture} disabled={!showObjects} onChange={() => setUseStudioFurniture(true)} />
-                  <label className="btn btn-outline-secondary" htmlFor="furniture-studio">Studio</label>
+                  <label className="btn btn-outline-secondary" htmlFor="furniture-studio">Studio <kbd className="small">Z</kbd></label>
                 </div>
                 {useStudioFurniture && usesLoungeOrSofa && (
                   <div className="btn-group btn-group-sm" role="group" aria-label="Meuble studio pour canapé méridienne">
@@ -1793,7 +1828,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     checked={wireframe}
                     onChange={(e) => setWireframe(e.target.checked)}
                   />
-                  Filaire
+                  Filaire <kbd className="small">W</kbd>
                 </label>
                 <label className="form-check-label d-inline-flex align-items-center gap-1">
                   <input
@@ -1802,7 +1837,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     checked={uniformDefaultHeight}
                     onChange={(e) => setUniformDefaultHeight(e.target.checked)}
                   />
-                  Taille par défaut (1,84 m)
+                  Taille par défaut (1,84 m) <kbd className="small">T</kbd>
                 </label>
                 <label className="form-check-label d-inline-flex align-items-center gap-1">
                   <input
@@ -1885,7 +1920,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           </section>
 
           <footer className="small text-secondary d-none d-lg-block">
-            Raccourcis : <kbd>A</kbd> FPV · <kbd>O</kbd>/<kbd>P</kbd> Ortho/Persp · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>Suppr</kbd> to delete · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
+            Raccourcis : <kbd>A</kbd> FPV · <kbd>P</kbd> Ortho/Persp · <kbd>O</kbd> objets · <kbd>Z</kbd> Sims 4/Studio · <kbd>I</kbd> intervertir · <kbd>L</kbd> perso sec. · <kbd>T</kbd> taille · <kbd>D</kbd> anim aléat. · <kbd>F</kbd> favori · <kbd>Suppr</kbd> to delete · <kbd>R</kbd>/<kbd>Alt+R</kbd> tenue · <kbd>X</kbd>/<kbd>Alt+X</kbd> nu · <kbd>Espace</kbd> pause · <kbd>←</kbd>/<kbd>→</kbd> clip · <kbd>0</kbd> début · <kbd>K</kbd> os · <kbd>W</kbd> filaire · <kbd>1</kbd>–<kbd>4</kbd> vues · <kbd>H</kbd> recadrer
           </footer>
         </aside>
 
@@ -2015,11 +2050,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   title={`${label} (${idx + 1})`}
                   onClick={() => setSyncedViewAngle(val)}
                 >
-                  {label}
+                  {label} <kbd className="small">{idx + 1}</kbd>
                 </button>
               ))}
               <button type="button" className="btn btn-sm btn-outline-secondary" title="Recadrer (H)" onClick={resetSyncedCamera}>
-                Recadrer
+                Recadrer <kbd className="small">H</kbd>
               </button>
             </div>
             <div className="btn-group btn-group-sm w-100" role="group" aria-label="Projection caméra">
@@ -2036,7 +2071,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 type="button"
                 className={`btn ${projection === 'ortho' ? 'btn-primary' : 'btn-outline-secondary'}`}
                 aria-pressed={projection === 'ortho'}
-                title="Orthographique (O)"
+                title="Orthographique (P)"
                 onClick={() => setProjection('ortho')}
               >
                 Ortho
@@ -2051,11 +2086,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-primary"
-                  title={totalActors === 2 ? 'Intervertir les rôles du duo' : 'Mélanger aléatoirement les rôles des acteurs'}
+                  title={totalActors === 2 ? 'Intervertir les rôles du duo (I)' : 'Mélanger aléatoirement les rôles des acteurs (I)'}
                   onClick={swapOrShuffleRoles}
                 >
                   <i className={`bi ${totalActors === 2 ? 'bi-arrow-left-right' : 'bi-shuffle'} me-1`} aria-hidden="true" />
-                  {totalActors === 2 ? 'Intervertir' : 'Mélanger rôles'}
+                  {totalActors === 2 ? 'Intervertir' : 'Mélanger rôles'} <kbd className="small">I</kbd>
                 </button>
               )}
               <button
