@@ -91,6 +91,7 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "floatlounger": ("floatlounger", "poolfloat"),
     "chess": ("tablechess", "chess"),
     "phone": ("cellphone", "phone"),
+    "toothbrush": ("toothbrush",),
     "plate": ("foodplate", "plate"),
     "pottedplants": ("sculptplant", "plant"),
     "gardening": ("gardenplanter", "planter", "plant"),
@@ -237,6 +238,7 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     if any("sit" in objects for objects in cat.get("clipObjects", {}).values()):
         a2o_categories.add("sit")
     a2o_categories.add("singlebed")
+    a2o_categories.add("toothbrush")
 
     client_dir = s4_dir / "Data" / "Client"
     sim_dir = s4_dir / "Data" / "Simulation"

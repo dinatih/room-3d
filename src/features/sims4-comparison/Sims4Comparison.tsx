@@ -588,13 +588,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     [activeObjectCategories]
   );
   const missingObjectCategories = useMemo(
-    () => resolveMissingSims4ObjectCategories(
-      simsAnim,
-      importedScene ? { prefix: catalogClip?.prefix ?? 'a2a', category: catalogClip?.category ?? '' } : catalogClip,
-      objectsIndex,
-      catalogState.clipObjects
-    ),
-    [simsAnim, importedScene, catalogClip, objectsIndex, catalogState.clipObjects]
+    () => resolveMissingSims4ObjectCategories(simsAnim, objectsIndex, catalogState.clipObjects),
+    [simsAnim, objectsIndex, catalogState.clipObjects]
   );
   useEffect(() => {
     setSecondaryObjectErrors({});
