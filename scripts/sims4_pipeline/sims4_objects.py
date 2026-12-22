@@ -234,11 +234,10 @@ def build_objects_index(s4_dir: Path, catalog_path: Path, out_path: Path) -> Dic
     cats: List[str] = cat["categories"]
     a2o_cat_indices = {row[2] for row in cat["clips"] if row[1] == 2}
     a2o_categories = {cats[i] for i in a2o_cat_indices}
-    # Seated CLIPs can reference the generic sitTemplate without a sit category.
-    if any("sit" in objects for objects in cat.get("clipObjects", {}).values()):
-        a2o_categories.add("sit")
+    # Dynamically include every object namespace declared in CLIP metadata (not just a2o clip categories).
+    for objects in cat.get("clipObjects", {}).values():
+        a2o_categories.update(objects)
     a2o_categories.add("singlebed")
-    a2o_categories.add("toothbrush")
 
     client_dir = s4_dir / "Data" / "Client"
     sim_dir = s4_dir / "Data" / "Simulation"

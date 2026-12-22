@@ -172,25 +172,19 @@ def package_priority_key(rel_path: str) -> Tuple[int, str]:
     return (3, low)
 
 
-def resolve_clip_objects(namespaces: List[str], available_categories: set[str]) -> List[str]:
-    """Map native Sims 4 CLIP object namespaces to indexed objects_index.json category keys."""
+def resolve_clip_objects(namespaces: List[str]) -> List[str]:
+    """Map native Sims 4 CLIP object namespaces to canonical category keys, preserving unindexed namespaces."""
     resolved: List[str] = []
     for ns in namespaces:
         base = re.sub(r"\d+$", "", ns.lower())
         cat = TEMPLATE_OBJECT_ALIASES.get(base, base)
-        if cat in available_categories and cat not in resolved:
+        if cat and cat not in resolved:
             resolved.append(cat)
     return resolved
 
 
 def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
     t0 = time.monotonic()
-    objs_idx_path = out_path.parent / "objects_index.json"
-    available_object_categories: set[str] = set()
-    if objs_idx_path.is_file():
-        available_object_categories = set(
-            json.loads(objs_idx_path.read_text(encoding="utf-8")).get("categories", {}).keys()
-        )
     pkgs = sorted(sims4_dir.rglob("*.package"), key=lambda p: package_priority_key(p.relative_to(sims4_dir).as_posix()))
 
     clip_by_inst: Dict[int, DBPFEntry] = {}
@@ -291,10 +285,9 @@ def build_catalog(sims4_dir: Path, out_path: Path) -> Dict:
                 if is_static:
                     skipped_static += 1
                     continue
-                if available_object_categories:
-                    objs = resolve_clip_objects(peek_s3clip_object_namespaces(clip_bytes), available_object_categories)
-                    if objs:
-                        clip_objects[row[0]] = objs
+                objs = resolve_clip_objects(peek_s3clip_object_namespaces(clip_bytes))
+                if objs:
+                    clip_objects[row[0]] = objs
                 raw_items.append(row)
 
     raw_items.sort(key=lambda r: r[0].lower())

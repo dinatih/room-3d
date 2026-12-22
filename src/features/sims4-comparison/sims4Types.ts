@@ -490,19 +490,18 @@ export function resolveSims4ObjectCategories(
   const declared = clipObjects?.[clipName] ?? [];
   const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]));
   const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
-  const extraProps = /brushteeth/i.test(clipName) ? ['toothbrush'] : [];
   // sitTemplate describes the pose. Use the actual object's slots when the clip names the furniture.
   if (named && ['hottub', 'loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {
-    return [...new Set([named, ...indexed.filter(cat => cat !== 'sit'), ...extraProps])];
+    return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
   }
-  if (named === 'phone') return [...new Set([...indexed, named, ...extraProps])];
-  if (declared.length > 0) return [...new Set([...indexed, ...extraProps])];
-  if (named) return [...new Set([named, ...extraProps])];
+  if (named === 'phone') return [...new Set([...indexed, named])];
+  if (declared.length > 0) return indexed;
+  if (named) return [named];
   for (const loc of catalogClip?.locations ?? []) {
     const mapped = LOCATION_TO_OBJECT_CATEGORY[loc.trim().toUpperCase()];
-    if (mapped && objectsIndex.categories[mapped]) return [...new Set([mapped, ...extraProps])];
+    if (mapped && objectsIndex.categories[mapped]) return [mapped];
   }
-  return extraProps;
+  return [];
 }
 
 /** Resolve an indexed Sims 4 3D object category for `a2o_` and object-based `a2a_` (e.g. `a2a_bed_*`) clips. */
