@@ -472,12 +472,22 @@ export const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
 
 export function resolveMissingSims4ObjectCategories(
   clipName: string,
+  catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category'> | null,
   objectsIndex: Sims4ObjectsIndexJson | null,
   clipObjects?: Record<string, string[]>
 ): string[] {
   if (!objectsIndex) return [];
   const declared = clipObjects?.[clipName] ?? [];
-  return declared.filter(cat => !objectsIndex.categories[cat]);
+  const missing = declared.filter(cat => !objectsIndex.categories[cat]);
+  const isA2o = catalogClip?.prefix === 'a2o' || clipName.startsWith('a2o_');
+  if (isA2o && declared.length === 0) {
+    const rawCat = (catalogClip?.category || clipName.split('_')[1] || '').toLowerCase();
+    const mapped = OBJECT_CATEGORY_ALIASES[rawCat] ?? rawCat;
+    if (mapped && mapped !== 'soccerball' && !objectsIndex.categories[mapped] && !missing.includes(mapped)) {
+      missing.push(mapped);
+    }
+  }
+  return missing;
 }
 
 export function resolveSims4ObjectCategories(

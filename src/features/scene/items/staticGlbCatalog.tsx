@@ -72,6 +72,7 @@ export const Raskog30586783 = createStaticGlbItem('/items/raskog30586783/Raskog3
 export const RedPlate = createStaticGlbItem('/items/red-plate/red-plate.glb');
 export const Rinnig30407814 = createStaticGlbItem('/items/rinnig30407814/Rinnig30407814.glb');
 export const RowentaDR8250 = createStaticGlbItem('/items/rowenta-dr8250/RowentaDR8250.glb');
+export const SaladierRouge = createStaticGlbItem('/items/saladier-rouge/SaladierRouge.glb');
 export const Sekiner60498110 = createStaticGlbItem('/items/sekiner60498110/Sekiner60498110.glb');
 export const SevenProngHook = createStaticGlbItem('/items/temu-seven-hook/SevenProngHook.glb', { origin: 'top' });
 export const SignalCocoToothpaste = createStaticGlbItem('/items/signal-nature-elements-coco/signal-nature-elements-coco.glb');

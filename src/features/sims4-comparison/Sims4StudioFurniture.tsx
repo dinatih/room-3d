@@ -6,15 +6,25 @@ import { ArmrestSofa } from '../scene/items/ArmrestSofa';
 import { Bathtub } from '../scene/items/Bathtub';
 import { Boholmen99157501 } from '../scene/items/Boholmen99157501';
 import { Bollsidan30574370 } from '../scene/items/Bollsidan30574370';
+import { W5Bleach } from '../scene/items/CleaningProducts';
+import { CuisineGroup } from '../scene/items/CuisineGroup';
 import { Fridge } from '../scene/items/Fridge';
+import { GoogleNestMini } from '../scene/items/GoogleNestMini';
 import { Havback49514017 } from '../scene/items/Havback49514017';
+import { KabbaLaundryBag } from '../scene/items/KabbaLaundryBag';
 import { KitchenCabinet } from '../scene/items/KitchenCabinet';
 import { Laptop } from '../scene/items/Laptop';
+import { NinjaSP101 } from '../scene/items/NinjaSP101';
+import { GLB_65x65, NissedalGlbFrame } from '../scene/items/NissedalMirror';
 import { Phone } from '../scene/items/Phone';
+import { Scooter } from '../scene/items/Scooter';
 import { Shower } from '../scene/items/Shower';
 import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
-import { Counter, Nasfjallet10558045, OralBToothbrush } from '../scene/items/staticGlbCatalog';
+import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
+import { Counter, Kejserlig90511501, Nasfjallet10558045, OralBToothbrush, PottedYucca, RedPlate, SaladierRouge } from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
+import { TrashBin } from '../scene/items/TrashBin';
+import { TV } from '../scene/items/TV';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
 import { UtakerStack } from '../scene/items/UtakerStack';
 import { utakerMattressTop } from '../scene/items/utakerBedRig';
@@ -117,6 +127,31 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     label: 'Brosse à dents électrique Oral-B',
     render: () => <StudioToothbrush />,
   }],
+  ['mirror', {
+    label: '3 miroirs NISSEDAL (mur séjour Sud)',
+    render: () => (
+      <group>
+        {([0, 1, 2] as const).map(i => (
+          <group key={i} position-y={i * 65.5}>
+            <NissedalGlbFrame glb={GLB_65x65} />
+          </group>
+        ))}
+      </group>
+    ),
+  }],
+  ['tv', { label: 'TV CHiQ L32H7A', render: () => <TV isPreview /> }],
+  ['smartspeaker', { label: 'Google Nest Mini', render: () => <GoogleNestMini isPreview /> }],
+  ['counter', { label: 'Espace cuisine complet', render: () => <CuisineGroup noDrona isPreview /> }],
+  ['plate', { label: 'Assiette rouge', render: () => <RedPlate /> }],
+  ['bowl', { label: 'Saladier rouge', render: () => <SaladierRouge /> }],
+  ['drinktumbler', { label: 'Tasse KEJSERLIG rouge', render: () => <Kejserlig90511501 /> }],
+  ['trash', { label: 'Poubelle TATAY', render: () => <TrashBin /> }],
+  ['hamper', { label: 'Sac à linge KABBA', render: () => <KabbaLaundryBag /> }],
+  ['bake', { label: 'Four Ninja SP101', render: () => <NinjaSP101 isPreview /> }],
+  ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
+  ['pottedplants', { label: 'Yucca en pot', render: () => <PottedYucca /> }],
+  ['bicycle', { label: 'Trottinette Xiaomi 4', render: () => <Scooter /> }],
+  ['stereo', { label: 'Enceinte Sony SRS-XB33', render: () => <SonySrsXb33 onSize={() => {}} /> }],
   ['toilet', {
     label: 'WC President',
     render: (_y, _clip, meta) => (
@@ -166,6 +201,8 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
   if (category === 'surface') return 'table2Z';
+  if (category === 'mixingbowl') return 'bowl';
+  if (category === 'pot') return 'bake';
   return category && studioFurniture.has(category) ? category : null;
 }
 
