@@ -206,21 +206,34 @@ function yawFromQuat(q: THREE.Quaternion): number {
   return Math.atan2(fwd.x, fwd.z);
 }
 
-/** Compare the animated roots, including the root offsets already baked into the clips. */
-export function hasSims4DuoSeparation(
+/** Check whether all animated actor roots in XZ are separated by at least one body radius. */
+export function hasSims4ActorsSeparation(
   lead: Sims4ClipPlacement,
-  partner: Sims4ClipPlacement,
+  partners: ReadonlyArray<Sims4ClipPlacement>,
   placement: SolvedSims4Placement,
 ): boolean {
-  const solvedPartner = placement.partners[0];
-  if (!solvedPartner || placement.unresolvedSeat || placement.actorReferenceIssue) return false;
-  const leadRoot = new THREE.Vector3(...placement.leadPosition);
-  const partnerRoot = new THREE.Vector3(...solvedPartner.position);
-  if (lead.referenceNamespace === partner.referenceNamespace) {
-    leadRoot.add(new THREE.Vector3(...lead.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, placement.leadYaw));
-    partnerRoot.add(new THREE.Vector3(...partner.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, solvedPartner.yaw));
+  if (partners.length === 0 || placement.partners.length !== partners.length) return false;
+  if (placement.unresolvedSeat || placement.actorReferenceIssue) return false;
+  const actors = [
+    { clip: lead, position: placement.leadPosition, yaw: placement.leadYaw },
+    ...partners.map((clip, i) => ({ clip, position: placement.partners[i].position, yaw: placement.partners[i].yaw })),
+  ];
+  for (let i = 0; i < actors.length; i++) {
+    for (let j = i + 1; j < actors.length; j++) {
+      const a = actors[i];
+      const b = actors[j];
+      const aRoot = new THREE.Vector3(...a.position);
+      const bRoot = new THREE.Vector3(...b.position);
+      if (a.clip.referenceNamespace === b.clip.referenceNamespace) {
+        aRoot.add(new THREE.Vector3(...a.clip.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, a.yaw));
+        bRoot.add(new THREE.Vector3(...b.clip.rootBindStartPos).multiplyScalar(CM_PER_METER).applyAxisAngle(UP, b.yaw));
+      }
+      if (Math.hypot(bRoot.x - aRoot.x, bRoot.z - aRoot.z) <= HUMAN_BODY_RADIUS) {
+        return false;
+      }
+    }
   }
-  return Math.hypot(partnerRoot.x - leadRoot.x, partnerRoot.z - leadRoot.z) > PLACEMENT_TOLERANCE_CM;
+  return true;
 }
 
 /** Preview only. Seat anchors can suggest a position even when the CLIP omits its seat assignment. */
@@ -484,7 +497,8 @@ export function computeSims4ObjectPlacement(
     unresolvedSeat ||= Boolean(unresolvedPartnerSeat);
     const pWorld = mulTransform(objWorldTransform, pSimInObj);
 
-    if (index === 0 && !unresolvedSeat && pWorld.pos.distanceTo(leadPosMeters) < 0.01) {
+    const sameAnchorXZ = Math.hypot(pWorld.pos.x - leadPosMeters.x, pWorld.pos.z - leadPosMeters.z) < PLACEMENT_TOLERANCE_CM / CM_PER_METER;
+    if (index === 0 && !unresolvedSeat && sameAnchorXZ) {
       const ikOffset = leadClip.partnerIkOffset
         ? new THREE.Vector3(...leadClip.partnerIkOffset)
         : solvePartnerOffsetFromActorIks(leadClip, pClip);

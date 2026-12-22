@@ -22,7 +22,7 @@ import { isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
-import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4DuoSeparation } from './sims4ObjectPlacement';
+import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
@@ -702,7 +702,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       case 'frameChange':
         return 'Le repère entre acteurs change pendant le clip. Seul le placement initial est appliqué.';
     }
-    if (partnerClip && solvedPlacement && hasSims4DuoSeparation(leadClip, partnerClip, solvedPlacement)) return null;
+    if (partnerClip && solvedPlacement && hasSims4ActorsSeparation(leadClip, clipPlacementState.partners, solvedPlacement)) return null;
 
     const leadRef = leadClip.referenceName ?? `ns:${leadClip.referenceNamespace}`;
     const partnerRef = partnerClip ? (partnerClip.referenceName ?? `ns:${partnerClip.referenceNamespace}`) : null;
