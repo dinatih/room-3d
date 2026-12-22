@@ -55,6 +55,10 @@ RING_X_BASE = 0.0842
 RING_HALF_WIDTH = 0.00235     # total band width = 4.7 mm
 RING_TOP_FLARE = 0.0052       # gentle outward curve at top matching rear ortho photo
 
+# Top control pad exact physical dimensions (12.50 x 2.30 cm sleek pill strip)
+TOP_PAD_HALF_W = 0.0625
+TOP_PAD_HALF_D = 0.0115
+
 # Colors (sRGB hex tuned for rich Fusion Red under AgX & Three.js ACESFilmic)
 COL_CAP_RED = 0xC61214
 COL_RAD_RED = 0xB81012
@@ -357,8 +361,9 @@ def generate_textures() -> dict[str, Path]:
     height_to_normal_png(flutes, strength=6.5, out_path=TEX_DIR / "led_rib_normal.png")
     paths["led_rib_normal"] = TEX_DIR / "led_rib_normal.png"
 
-    # 5. Top Control Panel (raised rubber pad with embossed icons, left->right = front view -X -> +X)
-    pw, ph = 2048, 384
+    # 5. Top Control Panel (exact physical aspect ratio 12.50 : 2.30 cm -> 2048 : 377 -> ZERO icon stretch!)
+    pw = 2048
+    ph = int(round(pw * (TOP_PAD_HALF_D / TOP_PAD_HALF_W)))
     pad_im = Image.new("RGB", (pw, ph), (198, 18, 20))
     pad_h = Image.new("L", (pw, ph), 170)
     pd = ImageDraw.Draw(pad_im)
@@ -367,71 +372,72 @@ def generate_textures() -> dict[str, Path]:
     h_ink = 245  # subtly embossed
 
     # Pad icon centers from left (-X) to right (+X) when viewing speaker from front (-Y)
-    # Power, Bluetooth, Play/Call, Minus, Plus, LIVE/STAMINA, NFC
-    xs = [210, 490, 770, 1030, 1280, 1560, 1845]
-    cy_i = int(ph * 0.54)
-    sw_i = 9
+    # Power, Bluetooth, Play/Pause, Minus, Plus, LIVE/STAMINA, NFC
+    xs = [215, 495, 775, 1030, 1280, 1560, 1840]
+    cy_i = int(ph * 0.56)
+    sw_i = 10
 
     def draw_dual(fn):
         fn(pd, ink)
         fn(phd, h_ink)
 
-    # 1. Power icon + "CHARGE" label above
+    # 1. Power icon (true circle!) + "CHARGE" label above
     f_tiny = load_font(FONT_SANS_BOLD, 28)
     def d_power(dr, c):
         cx0 = xs[0]
-        dr.arc([cx0 - 30, cy_i - 28, cx0 + 30, cy_i + 32], start=-55, end=235, fill=c, width=sw_i)
-        dr.line([cx0, cy_i - 40, cx0, cy_i - 2], fill=c, width=sw_i)
-        dr.text((cx0 - 58, 48), "CHARGE", font=f_tiny, fill=c)
+        r_p = 36
+        dr.arc([cx0 - r_p, cy_i - r_p, cx0 + r_p, cy_i + r_p], start=-52, end=232, fill=c, width=sw_i)
+        dr.line([cx0, cy_i - r_p - 12, cx0, cy_i - 4], fill=c, width=sw_i)
+        dr.text((cx0 - 58, 36), "CHARGE", font=f_tiny, fill=c)
     draw_dual(d_power)
 
     # 2. Bluetooth icon
     def d_bt(dr, c):
         cx0 = xs[1]
-        dr.line([cx0, cy_i - 38, cx0, cy_i + 38], fill=c, width=sw_i)
-        dr.line([cx0, cy_i - 38, cx0 + 22, cy_i - 18], fill=c, width=sw_i)
-        dr.line([cx0 + 22, cy_i - 18, cx0 - 20, cy_i + 18], fill=c, width=sw_i)
-        dr.line([cx0, cy_i + 38, cx0 + 22, cy_i + 18], fill=c, width=sw_i)
-        dr.line([cx0 + 22, cy_i + 18, cx0 - 20, cy_i - 18], fill=c, width=sw_i)
+        dr.line([cx0, cy_i - 42, cx0, cy_i + 42], fill=c, width=sw_i)
+        dr.line([cx0, cy_i - 42, cx0 + 24, cy_i - 20], fill=c, width=sw_i)
+        dr.line([cx0 + 24, cy_i - 20, cx0 - 22, cy_i + 20], fill=c, width=sw_i)
+        dr.line([cx0, cy_i + 42, cx0 + 24, cy_i + 20], fill=c, width=sw_i)
+        dr.line([cx0 + 24, cy_i + 20, cx0 - 22, cy_i - 20], fill=c, width=sw_i)
     draw_dual(d_bt)
 
-    # 3. Play / Pause / Call icon (clean Sony layout: play triangle + pause bars)
+    # 3. Play / Pause icon (clean triangle + crisp parallel bars)
     def d_play(dr, c):
         cx0 = xs[2]
-        dr.polygon([(cx0 - 38, cy_i - 24), (cx0 - 38, cy_i + 24), (cx0 - 8, cy_i)], fill=c)
-        dr.rectangle([cx0 + 8, cy_i - 22, cx0 + 18, cy_i + 22], fill=c)
-        dr.rectangle([cx0 + 28, cy_i - 22, cx0 + 38, cy_i + 22], fill=c)
+        dr.polygon([(cx0 - 40, cy_i - 28), (cx0 - 40, cy_i + 28), (cx0 - 4, cy_i)], fill=c)
+        dr.rectangle([cx0 + 10, cy_i - 26, cx0 + 22, cy_i + 26], fill=c)
+        dr.rectangle([cx0 + 32, cy_i - 26, cx0 + 44, cy_i + 26], fill=c)
     draw_dual(d_play)
 
     # 4. Volume Down (−)
     def d_minus(dr, c):
         cx0 = xs[3]
-        dr.line([cx0 - 34, cy_i, cx0 + 34, cy_i], fill=c, width=sw_i + 3)
+        dr.line([cx0 - 36, cy_i, cx0 + 36, cy_i], fill=c, width=sw_i + 3)
     draw_dual(d_minus)
 
-    # 5. Volume Up (+)
+    # 5. Volume Up (+) — true symmetric cross!
     def d_plus(dr, c):
         cx0 = xs[4]
-        dr.line([cx0 - 34, cy_i, cx0 + 34, cy_i], fill=c, width=sw_i + 3)
-        dr.line([cx0, cy_i - 34, cx0, cy_i + 34], fill=c, width=sw_i + 3)
+        dr.line([cx0 - 36, cy_i, cx0 + 36, cy_i], fill=c, width=sw_i + 3)
+        dr.line([cx0, cy_i - 36, cx0, cy_i + 36], fill=c, width=sw_i + 3)
     draw_dual(d_plus)
 
     # 6. LIVE / STAMINA
-    f_live = load_font(FONT_SANS_BOLD, 44)
+    f_live = load_font(FONT_SANS_BOLD, 48)
     f_stam = load_font(FONT_SANS_BOLD, 24)
     def d_live(dr, c):
         cx0 = xs[5]
-        dr.text((cx0 - 52, cy_i - 26), "LIVE", font=f_live, fill=c)
-        dr.text((cx0 - 62, 50), "— STAMINA", font=f_stam, fill=c)
+        dr.text((cx0 - 54, cy_i - 27), "LIVE", font=f_live, fill=c)
+        dr.text((cx0 - 62, 38), "— STAMINA", font=f_stam, fill=c)
     draw_dual(d_live)
 
-    # 7. NFC N-mark
+    # 7. NFC N-mark (true rounded square!)
     def d_nfc(dr, c):
         cx0 = xs[6]
-        dr.rounded_rectangle([cx0 - 30, cy_i - 30, cx0 + 30, cy_i + 30], radius=10, outline=c, width=sw_i - 2)
-        dr.line([cx0 - 13, cy_i + 15, cx0 - 13, cy_i - 15], fill=c, width=sw_i - 2)
-        dr.line([cx0 - 13, cy_i - 15, cx0 + 13, cy_i + 15], fill=c, width=sw_i - 2)
-        dr.line([cx0 + 13, cy_i + 15, cx0 + 13, cy_i - 15], fill=c, width=sw_i - 2)
+        dr.rounded_rectangle([cx0 - 34, cy_i - 34, cx0 + 34, cy_i + 34], radius=10, outline=c, width=sw_i - 1)
+        dr.line([cx0 - 15, cy_i + 17, cx0 - 15, cy_i - 17], fill=c, width=sw_i - 1)
+        dr.line([cx0 - 15, cy_i - 17, cx0 + 15, cy_i + 17], fill=c, width=sw_i - 1)
+        dr.line([cx0 + 15, cy_i + 17, cx0 + 15, cy_i - 17], fill=c, width=sw_i - 1)
     draw_dual(d_nfc)
 
     pad_h = pad_h.filter(ImageFilter.GaussianBlur(radius=1.8))
@@ -1068,7 +1074,11 @@ def build_internal_drivers_and_lights(tex: dict[str, Path], parent) -> tuple[
 
 
 def build_top_control_panel(tex: dict[str, Path], parent) -> None:
-    """Flush pill-shaped red rubber button pad seated along the top curved spine."""
+    """Flush pill-shaped red rubber button pad seated along the top curved spine.
+
+    Uses exact physical (x, y_target) -> theta mapping and proportional UVs matching
+    TOP_PAD_HALF_W : TOP_PAD_HALF_D so every embossed icon is 1:1 unstretched.
+    """
     mat_pad = make_pbr_mat(
         "Mat_Top_Panel_Red",
         COL_PAD_RED,
@@ -1076,21 +1086,36 @@ def build_top_control_panel(tex: dict[str, Path], parent) -> None:
         coat_weight=0.14,
         albedo_path=tex["top_panel_albedo"],
         normal_path=tex["top_panel_normal"],
-        normal_strength=1.1,
+        normal_strength=1.0,
     )
-    pad_half_w = 0.0625   # 12.5 cm wide pill
-    pad_half_d = 0.0098   # 1.96 cm deep pill
+    pad_half_w = TOP_PAD_HALF_W   # 6.25 cm -> 12.50 cm wide
+    pad_half_d = TOP_PAD_HALF_D   # 1.15 cm ->  2.30 cm deep
+
+    # Precompute dense lookup table along top ridge so y_target maps directly to exact physical Y!
+    theta_samples = [math.pi * 0.5 + (k / 200.0 - 0.5) * 0.90 for k in range(201)]
+    def top_point_at_y(x_abs: float, y_target: float, radial_offset: float) -> tuple[float, float]:
+        best_th = math.pi * 0.5
+        best_err = 999.0
+        for th in theta_samples:
+            yy, _ = cross_section_yz(th, x_abs=x_abs)
+            err = abs(yy - y_target)
+            if err < best_err:
+                best_err = err
+                best_th = th
+        return cross_section_yz(best_th, x_abs=x_abs, radial_offset=radial_offset)
 
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-    nx, ny = 36, 12
+    nx, ny = 40, 14
 
     top_grid = []
     bot_grid = []
+    uv_grid = []
     for j in range(ny + 1):
         vf = j / ny  # 0 front (-Y) -> 1 rear (+Y)
         row_t = []
         row_b = []
+        row_uv = []
         for i in range(nx + 1):
             uf = i / nx  # 0 left (-X) -> 1 right (+X)
             x_raw = (uf - 0.5) * 2.0 * pad_half_w
@@ -1103,25 +1128,23 @@ def build_top_control_panel(tex: dict[str, Path], parent) -> None:
                 scale = pad_half_d / r_c
                 x_raw = math.copysign(lim_x + dx_c * scale, x_raw)
                 y_raw = y_raw * scale
-            # Map onto curved top surface near theta = pi/2
-            theta = math.pi * 0.5 + (y_raw / HALF_D) * 0.92
-            y_s, z_s = cross_section_yz(theta, x_abs=abs(x_raw), radial_offset=0.0010)
-            y_b, z_b = cross_section_yz(theta, x_abs=abs(x_raw), radial_offset=-0.0008)
+            y_s, z_s = top_point_at_y(abs(x_raw), y_raw, 0.0010)
+            y_b, z_b = top_point_at_y(abs(x_raw), y_raw, -0.0008)
             row_t.append(bm.verts.new((x_raw, y_s, z_s)))
             row_b.append(bm.verts.new((x_raw, y_b, z_b)))
+            # Proportional UVs from actual physical coordinates (zero stretch anywhere!)
+            u_p = 0.5 + x_raw / (2.0 * pad_half_w)
+            v_p = 0.5 + y_raw / (2.0 * pad_half_d)
+            row_uv.append((u_p, v_p))
         top_grid.append(row_t)
         bot_grid.append(row_b)
+        uv_grid.append(row_uv)
 
     for j in range(ny):
         for i in range(nx):
             f = bm.faces.new((top_grid[j][i], top_grid[j][i + 1], top_grid[j + 1][i + 1], top_grid[j + 1][i]))
             f.smooth = True
-            uvs = (
-                (i / nx, j / ny),
-                ((i + 1) / nx, j / ny),
-                ((i + 1) / nx, (j + 1) / ny),
-                (i / nx, (j + 1) / ny),
-            )
+            uvs = (uv_grid[j][i], uv_grid[j][i + 1], uv_grid[j + 1][i + 1], uv_grid[j + 1][i])
             for loop, uv_co in zip(f.loops, uvs):
                 loop[uv_layer].uv = uv_co
 
@@ -1136,12 +1159,13 @@ def build_top_control_panel(tex: dict[str, Path], parent) -> None:
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     finalize_mesh("Top_Control_Panel", bm, mat_pad, parent=parent, smooth=True)
 
-    # Tiny Power LED indicator dot (left end of pad)
+    # Tiny Power LED indicator dot aligned cleanly with the Power icon & CHARGE label (x = 215/2048)
     mat_pwr = make_emissive_led_mat("LED_Status_Power", (0.12, 0.90, 0.25), (0.10, 0.95, 0.25), 1.8, roughness=0.2)
     bm_led = bmesh.new()
-    bmesh.ops.create_uvsphere(bm_led, u_segments=10, v_segments=8, radius=0.00085)
-    px = -pad_half_w + 0.0155
-    py, pz = cross_section_yz(math.pi * 0.5 + 0.06, x_abs=abs(px), radial_offset=0.0011)
+    bmesh.ops.create_uvsphere(bm_led, u_segments=10, v_segments=8, radius=0.00080)
+    px = (215 / 2048.0 - 0.5) * 2.0 * pad_half_w
+    py_target = (0.73 - 0.5) * 2.0 * pad_half_d  # right below CHARGE label, above power arc
+    py, pz = top_point_at_y(abs(px), py_target, 0.0011)
     led_obj = finalize_mesh("LED_Status_Power", bm_led, mat_pwr, parent=parent, smooth=True)
     led_obj.location = (px, py, pz)
 
