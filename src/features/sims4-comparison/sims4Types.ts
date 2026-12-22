@@ -425,9 +425,54 @@ const A2A_NON_OBJECT_CATEGORIES = new Set([
 ]);
 
 /** Resolve all indexed Sims 4 3D object categories referenced by a clip (preferring catalog clipObjects metadata over filename heuristics). */
+const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
+  DOUBLE_BED: 'bed',
+  SINGLE_BED: 'bed',
+  BUNK_BED: 'bunkbed',
+  MURPHY_DOUBLE_BED: 'murphybed',
+  SOFA: 'sofa',
+  LOVESEAT: 'sofa',
+  LOVE_SEAT: 'sofa',
+  MURPHY_LOVESEAT: 'sofa',
+  BENCH_OUTDOOR: 'sofa',
+  CHAIR_LIVING: 'sit',
+  CHAIR_DINING: 'sit',
+  CHAIR_DESK: 'sit',
+  OTTOMAN: 'sit',
+  CHAIR_STOOL: 'barstool',
+  CHAIR_LOUNGE: 'loungechair',
+  CHAIR_LOUNGE_SOFA: 'loungechair',
+  CHAIR_LOUNGE_FLOAT: 'loungechair',
+  HOTTUB: 'hottub',
+  SHOWER: 'shower',
+  OPEN_SHOWER: 'shower',
+  SHOWER_TUB: 'showertub',
+  BATHTUB: 'bathtub',
+  CORNER_BATHTUB: 'bathtub',
+  TOILET: 'toilet',
+  TOILET_STALL: 'toilet',
+  COUNTER: 'counter',
+  COUNTER_ISLAND: 'counter',
+  COUNTER_CORNER: 'counter',
+  BAR: 'bar',
+  MIRROR: 'mirror',
+  DOOR: 'door',
+  DANCE_FLOOR: 'dancefloor',
+  WORKOUT_MACHINE: 'workoutmachine',
+  TREADMILL: 'treadmill',
+  DESK: 'surface',
+  TABLE_DINING_LONG: 'surface',
+  TABLE_DINING_SHORT: 'surface',
+  TABLE_DINING_2X: 'surface',
+  TABLE_DINING_3X: 'surface',
+  TABLE_COFFEE: 'surface',
+  TABLE_PICNIC: 'surface',
+  DINNING_TABLE: 'surface',
+};
+
 export function resolveSims4ObjectCategories(
   clipName: string,
-  catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category'> | null,
+  catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category' | 'locations'> | null,
   objectsIndex: Sims4ObjectsIndexJson | null,
   clipObjects?: Record<string, string[]>
 ): string[] {
@@ -440,7 +485,13 @@ export function resolveSims4ObjectCategories(
     return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
   }
   if (named === 'phone') return [...new Set([...indexed, named])];
-  return declared.length > 0 ? indexed : named ? [named] : [];
+  if (declared.length > 0) return indexed;
+  if (named) return [named];
+  for (const loc of catalogClip?.locations ?? []) {
+    const mapped = LOCATION_TO_OBJECT_CATEGORY[loc.trim().toUpperCase()];
+    if (mapped && objectsIndex.categories[mapped]) return [mapped];
+  }
+  return [];
 }
 
 /** Resolve an indexed Sims 4 3D object category for `a2o_` and object-based `a2a_` (e.g. `a2a_bed_*`) clips. */

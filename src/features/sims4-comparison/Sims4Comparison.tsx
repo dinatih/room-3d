@@ -560,13 +560,14 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return resolveSims4PartnerClip(simsAnim, (name) => catalogState.clipNames.has(name), catalogState.multiActorPairs);
   }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
 
-  // Resolve all indexed Sims 4 3D objects actually referenced by the clip (from catalog clipObjects metadata)
+  // Resolve all indexed Sims 4 3D objects actually referenced by the clip or scene locations.
   const activeObjectCategories = useMemo(
-    () => importedScene
-      ? importedScene.locations
-          .map(location => location === 'DOUBLE_BED' ? 'bed' : location.toUpperCase() === 'CHAIR_LOUNGE_SOFA' ? 'sofa' : location.toLowerCase())
-          .filter(name => Boolean(objectsIndex?.categories[name]))
-      : resolveSims4ObjectCategories(simsAnim, catalogClip, objectsIndex, catalogState.clipObjects),
+    () => resolveSims4ObjectCategories(
+      simsAnim,
+      importedScene ? { prefix: catalogClip?.prefix ?? 'a2a', category: catalogClip?.category ?? '', locations: importedScene.locations } : catalogClip,
+      objectsIndex,
+      catalogState.clipObjects
+    ),
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects]
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
