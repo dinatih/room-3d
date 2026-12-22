@@ -80,6 +80,7 @@ CATEGORY_OBJD_HINTS: Dict[str, Tuple[str, ...]] = {
     "dresser": ("dresser",),
     "desk": ("desk",),
     "table": ("tabledining", "tablecoffee", "table"),
+    "surface": ("tabledining", "tablecoffee", "desk", "table"),
     "counter": ("counter",),
     "trash": ("trash", "dumpster"),
     "dumpster": ("dumpster", "trash"),
