@@ -516,15 +516,15 @@ export function LivingRoomFurniture() {
   return (
     <MergedStaticGroup name="merged-living-room-furniture">
       {/* Meubles Kallax (structure sans Drona ni Mannequins) */}
-      <group position={KALLAX_NW_POSITION} rotation={[0, KALLAX_NW_ROTATION, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NW' }}>
+      <group position={KALLAX_NW_POSITION} rotation={[0, KALLAX_NW_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NW' }}>
         <NavigationObstacle id="kallax-nw"><KallaxNW noDrona noMannequins /></NavigationObstacle>
       </group>
 
-      <group position={KALLAX_NE_POSITION} rotation={[0, KALLAX_NE_ROTATION, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NE' }}>
+      <group position={KALLAX_NE_POSITION} rotation={[0, KALLAX_NE_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NE' }}>
         <NavigationObstacle id="kallax-ne"><KallaxNE noDrona /></NavigationObstacle>
       </group>
 
-      <group position={KALLAX_SE_TRANSFORM.position} rotation={[0, KALLAX_SE_TRANSFORM.rotationY - Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax SE' }}>
+      <group position={KALLAX_SE_TRANSFORM.position} rotation={[0, KALLAX_SE_TRANSFORM.rotationY + Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax SE' }}>
         <NavigationObstacle id="kallax-se" compound><KallaxSE noDrona noCaps /></NavigationObstacle>
       </group>
 

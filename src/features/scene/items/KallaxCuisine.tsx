@@ -58,7 +58,8 @@ export function KallaxCuisine({ onSize, actionState = {}, noDrona, isPreview = f
   }, [onSize]);
 
   return (
-    <group ref={ref} rotation-y={isPreview ? Math.PI : 0}>
+    <group ref={ref}>
+      <group rotation-y={Math.PI}>
       {/* 2×2 bas — PY = h2 */}
       <group position={[0, h2, 0]} userData={{ sceneItemRoot: true }}>
         <Kallax2x2 />
@@ -82,6 +83,7 @@ export function KallaxCuisine({ onSize, actionState = {}, noDrona, isPreview = f
       {/* Bouilloire électrique GRIFEMA GC1001 — à gauche du four Ninja (poignée vers l'intérieur du studio) */}
       <group position={[24, PIZZA_Y, 0]} rotation-y={Math.PI / 2} userData={{ sceneItemRoot: true, itemName: 'Bouilloire GRIFEMA' }}>
         <GrifemaGC1001 />
+      </group>
       </group>
     </group>
   );

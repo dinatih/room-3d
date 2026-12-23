@@ -65,7 +65,8 @@ export function KallaxNE({ onSize, noDrona, isPreview = false, actionState = {} 
   }, [onSize]);
 
   return (
-    <group ref={ref} rotation-y={isPreview ? Math.PI : 0}>
+    <group ref={ref}>
+      <group rotation-y={Math.PI}>
       {/* 2×1 bas — spans Y ∈ [0, h1] */}
       <group position={[0, h1, 0]} userData={{ sceneItemRoot: true }}>
         <Kallax2x1 />
@@ -83,6 +84,7 @@ export function KallaxNE({ onSize, noDrona, isPreview = false, actionState = {} 
           Back panel (local +Z) contre mur Est. Opening face pièce (world -X). */}
       <group position={[W2_HALF - VAR2_W / 2 - 4, h1 + h2, DEP_HALF - VAR2_D / 2 - 10]} userData={{ sceneItemRoot: true }}>
         <Variera60136623 />
+      </group>
       </group>
     </group>
   );

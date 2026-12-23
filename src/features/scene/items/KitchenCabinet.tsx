@@ -112,7 +112,7 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
   });
 
   return (
-    <>
+    <group rotation-y={Math.PI}>
       <primitive object={scene} />
       <group ref={pivotRef} name={isPreview ? undefined : KITCHEN_CABINET_HINGE}>
         <primitive object={door} />
@@ -127,7 +127,7 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
           <group name={KITCHEN_CUP}><Kejserlig90511501 /></group>
         </group>
       )}
-    </>
+    </group>
   );
 }
 

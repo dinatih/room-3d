@@ -60,7 +60,8 @@ export function KallaxSE({ onSize, noDrona, noCaps, isPreview = false, actionSta
   }, [onSize]);
 
   return (
-    <group ref={ref} rotation-y={isPreview ? Math.PI : 0}>
+    <group ref={ref}>
+      <group rotation-y={Math.PI}>
       {/* Congélateur CHIQ au sol sous la tour Kallax (Y = 0, tourné de 180° pour faire face à l'appartement) */}
       <group position={[0, 0, 0]} rotation-y={Math.PI} userData={{ sceneItemRoot: true }}>
         <Freezer />
@@ -81,6 +82,7 @@ export function KallaxSE({ onSize, noDrona, noCaps, isPreview = false, actionSta
       {/* Porte-chaussures bord à bord avec le congélateur (profondeur 47,37 cm). */}
       <group position={[-47.37 / 2 - SHOE_HAT_RACK.width / 2, 0, 45 / 2 - SHOE_HAT_RACK.depth / 2]} rotation-y={-Math.PI} userData={{ sceneItemRoot: true }}>
         <ShoeHatRack noCaps={noCaps} />
+      </group>
       </group>
     </group>
   );

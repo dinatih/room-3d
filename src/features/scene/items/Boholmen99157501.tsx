@@ -50,11 +50,13 @@ export function Boholmen99157501({ onSize, isPreview }: SceneModelProps & { isPr
 
   return (
     <group ref={groupRef}>
-      <FaucetWater objectId="cuisine-group" slotIds={['wash-dishes']} position={[0, 27.8, 3.5]} basinY={0} isPreview={isPreview} />
-      {!isPreview && <group name={FURNITURE_ANCHORS.sink} />}
-      <primitive object={sinkScene} />
-      <group position={[0, 15, 16]} rotation={[0, Math.PI, 0]}>
-        <primitive object={faucetScene} />
+      <group rotation-y={Math.PI}>
+        <FaucetWater objectId="cuisine-group" slotIds={['wash-dishes']} position={[0, 27.8, 3.5]} basinY={0} isPreview={isPreview} />
+        {!isPreview && <group name={FURNITURE_ANCHORS.sink} />}
+        <primitive object={sinkScene} />
+        <group position={[0, 15, 16]} rotation={[0, Math.PI, 0]}>
+          <primitive object={faucetScene} />
+        </group>
       </group>
     </group>
   );
