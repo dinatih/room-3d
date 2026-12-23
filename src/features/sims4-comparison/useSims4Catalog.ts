@@ -29,6 +29,15 @@ function getPackageSource(path: string): string {
 
 let cachedCatalogPromise: Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> | null = null;
 
+const EXCLUDED_CLIP_PATTERNS: readonly RegExp[] = [
+  /^a2o_bathtub_takeBath_(?:getIn|getOut)_(?:bubbles|jets|mirrored)/i,
+  /^a2o_(?:bathtub|showerTub)_soakBath_(?:citrusSoak|frenchLavenderFoamBath|milkHoneyBath|muscleReleaseSoak|rosePetalSoak)_/i,
+];
+
+function isExcludedCatalogClip(name: string): boolean {
+  return EXCLUDED_CLIP_PATTERNS.some((pattern) => pattern.test(name));
+}
+
 function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> {
   if (cachedCatalogPromise) return cachedCatalogPromise;
   cachedCatalogPromise = fetch(SIMS4_CATALOG_PATH)
@@ -40,28 +49,33 @@ function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'
       }
       const raw = (await res.json()) as Sims4CatalogJson;
       const prefixCounts: Record<Sims4ActorPrefix | 'all', number> = {
-        all: raw.clips.length,
+        all: 0,
         a: 0,
         a2a: 0,
         a2o: 0,
       };
+      const categoryCounts = new Map<string, number>();
       const sources = raw.packages.map(getPackageSource);
-      const clips: Sims4CatalogClip[] = raw.clips.map((row) => {
+      const clips: Sims4CatalogClip[] = [];
+      for (const row of raw.clips) {
+        if (isExcludedCatalogClip(row[0])) continue;
         const prefix = raw.prefixes[row[1]] ?? 'a';
         const category = raw.categories[row[2]] ?? 'other';
+        prefixCounts.all += 1;
         prefixCounts[prefix] = (prefixCounts[prefix] ?? 0) + 1;
-        return {
+        categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
+        clips.push({
           name: row[0],
           source: sources[row[5]] ?? 'Source inconnue',
           prefix,
           category,
           ticks: row[3],
           duration: row[4],
-        };
-      });
-      const categories = raw.categories.map((name, idx) => ({
+        });
+      }
+      const categories = raw.categories.map((name) => ({
         name,
-        count: raw.categoryCounts[idx] ?? 0,
+        count: categoryCounts.get(name) ?? 0,
       }));
       const clipNames = new Set(clips.map((c) => c.name));
       return {
