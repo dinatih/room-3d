@@ -319,6 +319,10 @@ def _palm_frame(
 _PROP_ATTACH_BONES = ("b__R_Stigmata", "b__L_Stigmata", "b__R_Prop__", "b__L_Prop__")
 _LEFT_DEFAULT_PROP_CATS = frozenset({"guitar", "violin", "archery", "dirtydishes"})
 _SECONDARY_SUBPROP_CHILDS = frozenset({"utensil", "fork", "violinbow", "toolarrow", "0x6a34d8b6", "0x3c219f36", "0x0acf82e4"})
+_CLEANING_PROP_CATS = frozenset({"spraybottle", "bottlespray", "sponge"})
+# Compare normalized grip channels within one quantization step of the CLIP codecs.
+_GRIP_POSITION_PRECISION = 1 / 1023
+_GRIP_ROTATION_PRECISION = 1 / 4095
 
 
 def _is_track_non_rest(rig: Sims4Rig, clip: Sims4Clip, bone_name: str) -> bool:
@@ -338,6 +342,69 @@ def _is_track_non_rest(rig: Sims4Rig, clip: Sims4Clip, bone_name: str) -> bool:
     return False
 
 
+def _hand_parent_events(rig: Sims4Rig, clip: Sims4Clip):
+    ns_lookup: Dict[int, str] = {}
+    for ns in ("x", "y", *clip.explicit_namespaces):
+        ns_lookup[fnv32(ns)] = ns
+        ns_lookup[_fnv32_exact(ns)] = ns
+
+    actor_hashes = {fnv32("x"), fnv32("y"), _fnv32_exact("x"), _fnv32_exact("y")}
+    for t, child_h, parent_h, bone_h in clip.parent_events:
+        bone_name = rig.name_by_hash.get(bone_h)
+        if bone_name in _PROP_ATTACH_BONES and parent_h in actor_hashes:
+            yield t, ns_lookup.get(child_h) or f"0x{child_h:08x}", bone_name
+
+
+def _prop_grip_pose(rig: Sims4Rig, clip: Sims4Clip, bone_name: str, tick: float):
+    bone = rig.bones[rig.index_by_name[bone_name]]
+    track = clip.tracks.get(bone.name_hash)
+    if not track or not track.positions or not track.rotations:
+        return None
+    return sample_vec_track(track.positions, tick), sample_quat_track(track.rotations, tick)
+
+
+def _same_prop_grip(first, second) -> bool:
+    pos_a, rot_a = first
+    pos_b, rot_b = second
+    sign = -1 if sum(a * b for a, b in zip(rot_a, rot_b)) < 0 else 1
+    return (
+        all(abs(a - b) <= _GRIP_POSITION_PRECISION for a, b in zip(pos_a, pos_b))
+        and all(abs(a - sign * b) <= _GRIP_ROTATION_PRECISION for a, b in zip(rot_a, rot_b))
+    )
+
+
+def _cleaning_grips(rig: Sims4Rig, clips):
+    grips = {}
+    for clip in clips:
+        # A handoff can use a temporary prop bone (e.g. flipping a sponge). Only
+        # the last attachment is carried across the clip boundary.
+        final_attachments = {
+            child.lower(): bone_name for _, child, bone_name in _hand_parent_events(rig, clip)
+            if child.lower() in _CLEANING_PROP_CATS
+        }
+        for category, bone_name in final_attachments.items():
+            pose = _prop_grip_pose(rig, clip, bone_name, clip.tick_count - 1)
+            if pose is not None:
+                grips.setdefault(category, {}).setdefault(bone_name, set()).add(pose)
+    return grips
+
+
+def _inherited_cleaning_bones(rig: Sims4Rig, clip: Sims4Clip, categories, grips):
+    authored = {child.lower() for _, child, _ in _hand_parent_events(rig, clip)}
+    inherited = {}
+    for category in sorted(categories - authored):
+        # A continuation keeps the local grip transform authored in the clip that attached the prop.
+        matches = []
+        for bone_name, poses in grips.get(category, {}).items():
+            pose = _prop_grip_pose(rig, clip, bone_name, 0)
+            if pose is not None and any(_same_prop_grip(pose, known) for known in poses):
+                matches.append(bone_name)
+        if len(matches) != 1:
+            raise ValueError(f"{clip.name}: prise de {category} indéterminée ({', '.join(matches) or 'aucune correspondance'})")
+        inherited[category] = matches[0]
+    return inherited
+
+
 def _resolve_prop_attachment(
     rig: Sims4Rig,
     clip: Sims4Clip,
@@ -347,24 +414,12 @@ def _resolve_prop_attachment(
     if "b__R_Stigmata" not in rig.index_by_name or "b__L_Stigmata" not in rig.index_by_name:
         return None
 
-    ns_lookup: Dict[int, str] = {}
-    for ns in ("x", "y", *clip.explicit_namespaces):
-        ns_lookup[fnv32(ns)] = ns
-        ns_lookup[_fnv32_exact(ns)] = ns
-
-    actor_hashes = {fnv32("x"), fnv32("y"), _fnv32_exact("x"), _fnv32_exact("y")}
     parts = clip.name.split("_")
     category = parts[1].lower() if len(parts) >= 2 and parts[0].lower() == "a2o" else ""
 
     primary_events: List[Dict] = []
     secondary_bones: List[str] = []
-    for t, child_h, parent_h, bone_h in clip.parent_events:
-        bone_name = rig.name_by_hash.get(bone_h)
-        if bone_name not in _PROP_ATTACH_BONES:
-            continue
-        if parent_h not in actor_hashes:
-            continue
-        child_name = ns_lookup.get(child_h) or f"0x{child_h:08x}"
+    for t, child_name, bone_name in _hand_parent_events(rig, clip):
         if child_name.lower() in _SECONDARY_SUBPROP_CHILDS and child_name.lower() != category:
             secondary_bones.append(bone_name)
             continue
@@ -530,6 +585,7 @@ def write_clip_placement_json(
     object_clip: Optional[str] = None,
     actor_subroots: Optional[Dict[str, int]] = None,
     partner_ik_offset: Optional[List[float]] = None,
+    inherited_bones: Optional[Dict[str, str]] = None,
 ) -> int:
     """Write native Sims 4 placement metadata (CLIP header + tick-0 FK/IK) for comparison alignment."""
     wp, wr = _sample_clip_fk(rig, clip, 0)
@@ -665,6 +721,8 @@ def write_clip_placement_json(
         "partnerIkOffset": partner_ik_offset,
         "propAttachment": _resolve_prop_attachment(rig, clip, wp, wr),
     }
+    if inherited_bones:
+        payload["propAttachment"]["inheritedBones"] = inherited_bones
     raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = out_path.with_suffix(".json.tmp")
@@ -726,6 +784,16 @@ def main() -> int:
             raise KeyError(f"Unknown Sims 4 clip: {name}")
         rel_pkg, off, size, compression = clip_lookup[name]
         return read_dbpf_blob(pkg_handles, sims4_dir, rel_pkg, off, size, compression)
+
+    cleaning_props_by_clip = {
+        name: _CLEANING_PROP_CATS.intersection(categories)
+        for name, categories in catalog.get("clipObjects", {}).items()
+        if _CLEANING_PROP_CATS.intersection(categories)
+    }
+
+    @lru_cache(maxsize=1)
+    def cleaning_grips():
+        return _cleaning_grips(rig, (parse_clip(read_sim_clip(name), include_events=True) for name in cleaning_props_by_clip))
 
     local_translations, tpose_world_rot, _ = build_canonical_mixamo_rest(rig)
     bed_hips_source = "b__Pelvis__"
@@ -939,8 +1007,13 @@ def main() -> int:
                         if partner_name in clip_lookup:
                             partner_clip_obj = parse_clip(read_sim_clip(partner_name), include_ik=True)
                             partner_ik_offset = _solve_partner_ik_offset(target_rig, clip_obj, partner_clip_obj)
+                    cleaning_props = cleaning_props_by_clip.get(clip_name)
+                    inherited_bones = (
+                        _inherited_cleaning_bones(target_rig, clip_obj, cleaning_props, cleaning_grips())
+                        if cleaning_props else None
+                    )
                     nbytes = write_clip_placement_json(
-                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, partner_ik_offset
+                        out_path, target_rig, clip_obj, companion_obj_clip, actor_subroots, partner_ik_offset, inherited_bones
                     )
                 elif mode in ("aurig", "alrig"):
                     nbytes = write_aurig_animation_glb(out_path, target_rig, clip_obj)

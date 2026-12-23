@@ -7,7 +7,7 @@ import { ArmrestSofa } from '../scene/items/ArmrestSofa';
 import { Bathtub } from '../scene/items/Bathtub';
 import { BirdFeeder } from '../scene/items/BirdFeeder';
 import { Bollsidan30574370 } from '../scene/items/Bollsidan30574370';
-import { W5Bleach } from '../scene/items/CleaningProducts';
+import { HeartSponge, W5Bleach } from '../scene/items/CleaningProducts';
 import { AirPerformerRemote } from '../scene/items/AirPerformerRemote';
 import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
 import { Citronhaj40553211 } from '../scene/items/CitronhajFill';
@@ -33,7 +33,7 @@ import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
 import {
   Annons80298474, CreamBottle, DiorFahrenheit, Fornuft40428482, Fornuft90428489, Kejserlig90511501,
-  MagicSponge, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate,
+  Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate,
   SaladierRouge, TowelHangingLargeRed, Valbildad20467592,
 } from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
@@ -250,7 +250,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['bake', { label: 'Four Ninja SP101', render: () => <NinjaSP101 isPreview /> }],
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
   ['spraybottle', { label: 'Spray Javel W5', render: () => <StudioSprayBottle /> }],
-  ['sponge', { label: 'Éponge magique', render: () => <MagicSponge /> }],
+  ['sponge', { label: 'Éponge cœur', render: () => <HeartSponge /> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <ViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <VacuumCleaner isPreview /> }],
   ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" /> }],

@@ -110,6 +110,7 @@ export interface Sims4PropAttachment {
     child: string;
     bone: Sims4PropAttachBone;
   }>;
+  inheritedBones?: Record<string, Sims4PropAttachBone>;
   palmOffsets?: {
     R?: Sims4PropPalmOffset;
     L?: Sims4PropPalmOffset;
@@ -120,18 +121,18 @@ export function isSims4SprayBottle(category: string | null): boolean {
   return category === 'spraybottle' || category === 'bottlespray';
 }
 
-export function resolveSims4CleaningPropAttachment(
+export function resolveSims4PropBone(
   category: string,
-  sprayCategory: string | undefined,
-  clip: string,
-  attachment?: Sims4PropAttachment | null,
-): Sims4PropAttachment | null | undefined {
-  if (!sprayCategory || (category !== sprayCategory && category !== 'sponge')) return attachment;
+  attachment: Sims4PropAttachment | null | undefined,
+  time: number,
+): Sims4PropAttachBone | undefined {
   const events = attachment?.events.filter(event => event.child.toLowerCase() === category) ?? [];
-  // Loops inherit the hand assignment from their start clip, which carries the parent events.
-  const sprayInLeftHand = sprayCategory === 'spraybottle' || /^a2o_(massageChair|massageTable|steamRoom|washingMachine)_/i.test(clip);
-  const left = category === sprayCategory ? sprayInLeftHand : !sprayInLeftHand;
-  return { ...attachment, events, bone: events[0]?.bone ?? (left ? 'b__L_Stigmata' : 'b__R_Stigmata') };
+  let bone = attachment?.inheritedBones?.[category] ?? events[0]?.bone;
+  for (const event of events) {
+    if (event.time > time) break;
+    bone = event.bone;
+  }
+  return bone;
 }
 
 export interface Sims4ClipPlacement {

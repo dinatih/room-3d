@@ -61,7 +61,7 @@ import {
   getSims4WwPropObjectUrl,
   isSims4SprayBottle,
   resolveMissingSims4ObjectCategories,
-  resolveSims4CleaningPropAttachment,
+  resolveSims4PropBone,
   resolveSims4ObjectCategory,
   resolveSims4PartnerClip,
   resolveSims4ObjectCategories,
@@ -610,7 +610,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects, activePropAttachment, currentClipPlacement]
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
-  const sprayCategory = activeObjectCategories.find(isSims4SprayBottle);
+  const unresolvedGrips = activeObjectCategories.filter(category =>
+    (isSims4SprayBottle(category) || category === 'sponge') && !resolveSims4PropBone(category, activePropAttachment, 0)
+  );
   const secondaryObjectCategories = useMemo(
     () => activeObjectCategories.slice(1),
     [activeObjectCategories]
@@ -692,12 +694,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setClipPlacementError(null);
     const clipsToLoad = partnerSimsAnim ? [simsAnim, partnerSimsAnim] : [simsAnim];
     Promise.all(
-      clipsToLoad.map((name) =>
-        fetch(getSims4ClipPlacementUrl(name), { signal: controller.signal }).then((res) => {
-          if (!res.ok) throw new Error(`Placement indisponible (${res.status})`);
-          return res.json() as Promise<Sims4ClipPlacement>;
-        })
-      )
+      clipsToLoad.map(async (name) => {
+        const res = await fetch(getSims4ClipPlacementUrl(name), { signal: controller.signal });
+        if (res.ok) return res.json() as Promise<Sims4ClipPlacement>;
+        const details = res.headers.get('content-type')?.includes('application/json') ? await res.json() : null;
+        throw new Error(details?.error ?? `Placement indisponible (${res.status})`);
+      })
     )
       .then(([lead, ...partners]) => {
         if (!controller.signal.aborted) {
@@ -843,6 +845,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
+    if (isSims4SprayBottle(category) || category === 'sponge') return getStudioFurnitureKey(category, simsAnim);
     if (!useStudioFurniture) {
       // Fall back to the Studio item automatically when Sims 4 has no indexed model for this category.
       if (category && !objectsIndex?.categories[category]) {
@@ -957,6 +960,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
 
   const visibleObjectKey = showObjects && !cuddle.active ? activeObjectCategory : null;
+  const hasGripError = visibleObjectKey && unresolvedGrips.length > 0
+    && (currentClipPlacement || clipPlacementError?.leadClip === simsAnim);
   const activeObjectClip =
     visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
       ? (clipPlacementState.lead.objectClip ?? null)
@@ -1043,9 +1048,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           const pillowRole = category === 'pillowx' ? 'x' : category === 'pillowy' ? 'y' : null;
           const partnerProp = pillowRole !== null && pillowRole !== selectedRole;
           if (partnerProp && simsPartners.length === 0) return null;
-          const propAttachment = partnerProp
-            ? currentClipPlacement?.partners[0]?.propAttachment
-            : resolveSims4CleaningPropAttachment(category, sprayCategory, simsAnim, activePropAttachment);
+          const propAttachment = partnerProp ? currentClipPlacement?.partners[0]?.propAttachment : activePropAttachment;
+          if (unresolvedGrips.includes(category)) return null;
           const attached = isSims4AttachedObject(category, propAttachment);
           const roleIndex = partnerProp ? 1 : main ? actorIndex : 0;
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
@@ -2159,6 +2163,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           {showObjects && missingObjectCategories.length > 0 && (
             <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
               Objet(s) référencé(s) manquant(s) dans l’index 3D : {missingObjectCategories.join(', ')}
+            </div>
+          )}
+          {hasGripError && (
+            <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
+              Prise en main indisponible · {clipPlacementError?.message ?? unresolvedGrips.map(objectLabel).join(', ')}
             </div>
           )}
           {(unresolvedObjectClip || missingCustomLocations.length > 0) && (

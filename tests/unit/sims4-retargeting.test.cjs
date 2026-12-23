@@ -270,6 +270,11 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
       const name = `a2a_bed_cuddle_asleep_loop1_${role}`;
       return { name, mixamo: path.join(tmpDir, `${name}.glb`), aurig: path.join(tmpDir, `${name}.aurig.glb`) };
     });
+    const cleaningLoops = [
+      ['a2o_shower_clean_loopSpray_x', { spraybottle: 'b__L_Stigmata', sponge: 'b__R_Stigmata' }],
+      ['a2o_microwave_clean_spray_loop1_x', { bottlespray: 'b__R_Stigmata', sponge: 'b__L_Stigmata' }],
+      ['a2o_counter_clean_scrubFar_x', { sponge: 'b__R_Stigmata' }],
+    ].map(([clip, grips]) => ({ clip, grips, out: path.join(tmpDir, `${clip}.placement.json`) }));
     const clothingIdxPath = path.resolve('public/animations/sims4/clothing_index.json');
     assert.ok(fs.existsSync(clothingIdxPath), 'Missing clothing_index.json');
     const clothingIdx = JSON.parse(fs.readFileSync(clothingIdxPath, 'utf8'));
@@ -283,6 +288,7 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
         JSON.stringify({ id: 5 + i * 2, clip: role.name, mode: 'mixamo', out: role.mixamo }),
         JSON.stringify({ id: 6 + i * 2, clip: role.name, mode: 'aurig', out: role.aurig }),
       ]),
+      ...cleaningLoops.map(({ clip, out }, i) => JSON.stringify({ id: 9 + i, clip, out, mode: 'placement', comparison: true })),
     ].join('\n') + '\n';
 
     const requestPath = path.join(tmpDir, 'requests.jsonl');
@@ -299,8 +305,12 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
     }
     const lines = stdout.trim().split('\n').map(l => JSON.parse(l));
     assert.equal(lines[0].ready, true);
-    assert.equal(lines.length, 9);
+    assert.equal(lines.length, 9 + cleaningLoops.length);
     for (const result of lines.slice(1)) assert.equal(result.ok, true, result.error);
+    for (const { out, grips } of cleaningLoops) {
+      const { propAttachment } = JSON.parse(fs.readFileSync(out, 'utf8'));
+      assert.deepEqual(propAttachment.inheritedBones, grips);
+    }
     assert.ok(fs.statSync(objOut).size > 10000, 'Expected non-empty extracted bed GLB');
     assert.ok(fs.statSync(outfitOut).size > 50000, 'Expected non-empty extracted custom outfit GLB');
 

@@ -7,7 +7,7 @@ const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts
 const {
   resolveSims4ObjectCategories,
   resolveMissingSims4ObjectCategories,
-  resolveSims4CleaningPropAttachment,
+  resolveSims4PropBone,
 } = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
 
@@ -42,20 +42,19 @@ it('détecte les équivalents Studio et évite de doubler le téléphone', () =>
   assert.deepEqual(resolve('a2o_electricKettle_setDown_x'), ['electrickettle']);
 });
 
-it('hérite de la main du clip de départ pour les boucles de nettoyage', () => {
-  const shower = 'a2o_shower_clean_loopSpray_x';
-  const genericAttachment = { bone: 'b__R_Stigmata', events: [] };
-  assert.equal(resolveSims4CleaningPropAttachment('spraybottle', 'spraybottle', shower, genericAttachment).bone, 'b__L_Stigmata');
-  assert.equal(resolveSims4CleaningPropAttachment('sponge', 'spraybottle', shower, genericAttachment).bone, 'b__R_Stigmata');
-  assert.equal(resolveSims4CleaningPropAttachment('bottlespray', 'bottlespray', 'a2o_microwave_clean_spray_loop1_x').bone, 'b__R_Stigmata');
-  assert.equal(resolveSims4CleaningPropAttachment('sponge', 'bottlespray', 'a2o_microwave_clean_scrub_loop_x').bone, 'b__L_Stigmata');
-  assert.equal(resolveSims4CleaningPropAttachment('bottlespray', 'bottlespray', 'a2o_steamRoom_clean_spray1_x').bone, 'b__L_Stigmata');
-
-  const event = { time: 0.33, child: 'sprayBottle', bone: 'b__R_Prop__' };
-  const nativeAttachment = { ...genericAttachment, events: [{ time: 0, child: 'sponge', bone: 'b__R_Stigmata' }, event] };
-  const resolved = resolveSims4CleaningPropAttachment('spraybottle', 'spraybottle', shower, nativeAttachment);
-  assert.equal(resolved.bone, event.bone);
-  assert.deepEqual(resolved.events, [event]);
+it('résout chaque accessoire avec son grip hérité et ses propres événements', () => {
+  const attachment = {
+    bone: 'b__R_Stigmata',
+    inheritedBones: { spraybottle: 'b__L_Stigmata' },
+    events: [
+      { time: 0, child: 'Sponge', bone: 'b__R_Stigmata' },
+      { time: 1.5, child: 'Sponge', bone: 'b__L_Prop__' },
+    ],
+  };
+  assert.equal(resolveSims4PropBone('spraybottle', attachment, 1.5), 'b__L_Stigmata');
+  assert.equal(resolveSims4PropBone('sponge', attachment, 1), 'b__R_Stigmata');
+  assert.equal(resolveSims4PropBone('sponge', attachment, 1.5), 'b__L_Prop__');
+  assert.equal(resolveSims4PropBone('bottlespray', attachment, 1.5), undefined);
 });
 
 function approx(actual, expected, tol = 1e-2, msg = '') {

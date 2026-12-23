@@ -4,6 +4,7 @@ export const SprayCleaner = createStaticGlbItem('/items/spray-cleaner/SprayClean
 export const TransparentSprayCleaner = createStaticGlbItem('/items/transparent-spray-cleaner/TransparentSprayCleaner.glb');
 export const CifInfiniteClean = createStaticGlbItem('/items/cif-infinite-clean/CifInfiniteClean.glb');
 export const W5Bleach = createStaticGlbItem('/items/w5-bleach/W5Bleach.glb');
+export const HeartSponge = createStaticGlbItem('/items/cleaning-accessories/heart-sponge.glb');
 export const Plogsvaeng = createStaticGlbItem('/items/cleaning-accessories/plogsvaeng.glb');
 export const FormilLessive = createStaticGlbItem('/items/formil-lessive-linge-delicat/FormilLessive.glb');
 export const DoussyAdoucissant = createStaticGlbItem('/items/doussy-premium-adoucissant/DoussyAdoucissant.glb');

@@ -9,6 +9,7 @@ import {
   getSims4CacheObjectUrl,
   getSims4ObjectAnimUrl,
   isSims4SprayBottle,
+  resolveSims4PropBone,
   type Sims4PropAttachBone,
   type Sims4PropAttachment,
 } from './sims4Types';
@@ -203,18 +204,10 @@ function resolveTargetAttachBone(
 ): Sims4PropAttachBone {
   const key = objectKey?.toLowerCase() ?? '';
   const allEvents = propAttachment?.events ?? [];
-  if (allEvents.length > 0) {
-    const matching = key ? allEvents.filter(ev => ev.child.toLowerCase() === key) : allEvents;
-    const events = matching.length > 0 ? matching : allEvents;
-    let active = events[0].bone;
-    for (const ev of events) {
-      if (ev.time <= time) active = ev.bone;
-      else break;
-    }
-    return active;
-  }
-  if (propAttachment?.bone) return propAttachment.bone;
-  return LEFT_DEFAULT_CATEGORIES.has(key) ? 'b__L_Stigmata' : 'b__R_Stigmata';
+  return resolveSims4PropBone(key, propAttachment, time)
+    ?? allEvents.reduce((bone, event) => event.time <= time ? event.bone : bone, allEvents[0]?.bone)
+    ?? propAttachment?.bone
+    ?? (LEFT_DEFAULT_CATEGORIES.has(key) ? 'b__L_Stigmata' : 'b__R_Stigmata');
 }
 
 // Reusable math temporaries (zero per-frame allocations in primary auRig path)
