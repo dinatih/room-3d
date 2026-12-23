@@ -4,7 +4,11 @@ import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { getSmartObject } from '../ai/smartObjectRegistry';
 import { fitBathClip } from '../animations/postureTransition';
+import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
 import {
+  SIMS4_BATH_POOL,
+  SIMS4_BATH_START,
+  SIMS4_BATH_STOP,
   SIMS4_CLEAN_SINK_LOOPS,
   SIMS4_CLEAN_SINK_START,
   SIMS4_CLEAN_SINK_STOP,
@@ -189,6 +193,9 @@ const APPLIANCES = {
 type ApplianceAnimation = keyof typeof APPLIANCES;
 export const FRIDGE_PICKUP_TIME = Math.max(0.6, FRIDGE_DOOR_DURATION);
 
+export const BATH_MIN_MINUTES = 10;
+export const BATH_MAX_MINUTES = 60;
+
 export function createInteractionPlayback(mixer: AnimationMixer, clips: AnimationClip[]) {
   const getClip = (name: string) => {
     const clip = clips.find(clip => clip.name === name);
@@ -210,7 +217,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...SIMS4_LOUNGE_VARIATIONS, ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
-    actions: name === 'computer' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet' || name === 'toiletStanding')) },
+    actions: name === 'computer' || name === 'bath' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet' || name === 'toiletStanding')) },
   ]));
   const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
     (['tableTalk', 'tableListen'] as const).map(role => {
@@ -221,6 +228,9 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const computerStartAction = makeAction(SIMS4_COMPUTER_STAND_START);
   const computerStopAction = makeAction(SIMS4_COMPUTER_STAND_STOP);
   const computerPoolActions = new Map<string, AnimationAction>(SIMS4_COMPUTER_STAND_POOL.map(clip => [clip, makeAction(clip)] as const));
+  const bathStartAction = makeAction(SIMS4_BATH_START);
+  const bathStopAction = makeAction(SIMS4_BATH_STOP);
+  const bathPoolActions = new Map<string, AnimationAction>(SIMS4_BATH_POOL.map(clip => [clip, makeAction(clip)] as const));
   const teethStartAction = makeAction(SIMS4_TEETH_START);
   const teethStopAction = makeAction(SIMS4_TEETH_STOP);
   const teethLoopActions = SIMS4_TEETH_LOOPS.map(clip => makeAction(clip));
@@ -229,6 +239,30 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const cleanSinkLoopActions = SIMS4_CLEAN_SINK_LOOPS.map(clip => makeAction(clip));
   let computerDeck: string[] = [];
   let lastComputerClip: string | undefined;
+  let bathDeck: string[] = [];
+  let lastBathClip: string | undefined;
+  const nextBathSequence = () => {
+    const targetMinutes = BATH_MIN_MINUTES + Math.random() * (BATH_MAX_MINUTES - BATH_MIN_MINUTES);
+    const targetSeconds = targetMinutes / LIFE_MINUTES_PER_SECOND;
+    const targetPoolSeconds = Math.max(0, targetSeconds - bathStartAction.getClip().duration - bathStopAction.getClip().duration);
+    const chosen: AnimationAction[] = [bathStartAction];
+    let elapsed = 0;
+    while (chosen.length === 1 || elapsed < targetPoolSeconds) {
+      if (!bathDeck.length) {
+        bathDeck = shuffleClips(SIMS4_BATH_POOL);
+        if (lastBathClip && bathDeck[0] === lastBathClip && bathDeck.length > 1) {
+          bathDeck.push(bathDeck.shift()!);
+        }
+      }
+      const clipName = bathDeck.shift()!;
+      lastBathClip = clipName;
+      const action = bathPoolActions.get(clipName)!;
+      chosen.push(action);
+      elapsed += action.getClip().duration;
+    }
+    chosen.push(bathStopAction);
+    return chosen;
+  };
   const nextComputerSequence = () => {
     const count = 3 + Math.floor(Math.random() * 3);
     const chosen: AnimationAction[] = [computerStartAction];
@@ -264,6 +298,9 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         doorEventPhase = -1;
         if (sequence && animation === SIMS4_COMPUTER_STAND_START) {
           sequence.actions = nextComputerSequence();
+        }
+        if (sequence && animation === SIMS4_BATH_START) {
+          sequence.actions = nextBathSequence();
         }
         if (sequence && animation === SIMS4_TEETH_START) {
           const loopAction = teethLoopActions[Math.floor(Math.random() * teethLoopActions.length)];

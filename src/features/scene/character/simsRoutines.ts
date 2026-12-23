@@ -1,6 +1,12 @@
 import type { StudioSimId } from './simsProfiles';
 import type { AsmStateMachine, AsmStateNode, SuperInteraction } from './sims4Tuning';
-import { SIMS4_SHAVE_ROUTINES, SIMS4_SHAVE_VARIANTS } from '../../sims4-comparison/sims4HouseholdAnimations';
+import {
+  SIMS4_BATH_POOL,
+  SIMS4_BATH_START,
+  SIMS4_BATH_STOP,
+  SIMS4_SHAVE_ROUTINES,
+  SIMS4_SHAVE_VARIANTS,
+} from '../../sims4-comparison/sims4HouseholdAnimations';
 
 export interface RoutineBlock {
   id: string;
@@ -67,7 +73,53 @@ const SHAVE_FACE_SHOWER_ASM = buildActorAsm([
   { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.faceShower[5], durationSeconds: 1.067, loop: false },
 ]);
 
+const BATH_POOL_DURATIONS: Record<(typeof SIMS4_BATH_POOL)[number], number> = {
+  a2o_bathtub_react_cold_shake_x: 4.1,
+  a2o_bathtub_react_coldFreeze_x: 3.7,
+  a2o_bathtub_takeBath_bigSplash_playful_x: 6.433,
+  a2o_bathtub_takeBath_blowBubbles_bored_x: 8.933,
+  a2o_bathtub_takeBath_cry_sad_x: 6.667,
+  a2o_bathtub_takeBath_dumpWater_bored_x: 7.4,
+  a2o_bathtub_takeBath_hide_embarassed_x: 8.0,
+  a2o_bathtub_takeBath_nearlyCry_sad_x: 8.567,
+  a2o_bathtub_takebath_posture_x: 2.333,
+  a2o_bathTub_takeBath_relaxNeckRub_stressed_x: 6.067,
+  a2o_bathTub_takeBath_relaxShoulderRoll_stressed_x: 6.167,
+  a2o_bathtub_takeBath_soak_x: 2.067,
+  a2o_bathtub_takeBath_soakBreath_x: 2.033,
+  a2o_bathtub_takeBath_splash_playful_x: 4.3,
+  a2o_bathtub_takeBath_washLeftArm_x: 2.9,
+  a2o_bathtub_takeBath_washLegs_x: 3.767,
+  a2o_bathtub_takeBath_washRightArm_x: 2.067,
+};
+
 export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
+  bain_detente: {
+    id: 'bain_detente',
+    label: 'Bloc bain — 10 min à 1 h (19 clips Sims 4)',
+    steps: [
+      {
+        id: 'take_bath_random',
+        label: 'Prendre un bain (10 min à 1 h, animations aléatoires)',
+        smartObjectId: 'bathtub-garden',
+        slotId: 'native-bath',
+        asmState: 'bath',
+        asm: buildActorAsm([
+          { id: 'getIn', clip: SIMS4_BATH_START, durationSeconds: 3.067, loop: false },
+          ...SIMS4_BATH_POOL.map((clip, index) => ({
+            id: `pool_${index + 1}`,
+            clip,
+            durationSeconds: BATH_POOL_DURATIONS[clip],
+            loop: false,
+          })),
+          { id: 'getOut', clip: SIMS4_BATH_STOP, durationSeconds: 2.167, loop: false },
+        ]),
+        durationMinutes: 60,
+        availability: 'ready',
+        note: 'Entrée getIn_x → tirage aléatoire sans répétition immédiate parmi 2 clips a2o_bathtub_react_* et 15 clips a2o_bathtub_takeBath_* pendant 10 à 60 min simulées → sortie getOut_x.',
+      },
+    ],
+  },
   rasage_corps: {
     id: 'rasage_corps',
     label: 'Bloc rasage — Corps & visage (30 clips Sims 4)',
@@ -370,6 +422,15 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
     label: 'Routine de rasage (corps & visage)',
     steps: [
       { refBlock: 'rasage_corps' },
+    ],
+  },
+  {
+    id: 'dinatih_bath',
+    actor: 'dinatih',
+    category: 'hygiene',
+    label: 'Routine de bain (10 min à 1 h)',
+    steps: [
+      { refBlock: 'bain_detente' },
     ],
   },
 ];

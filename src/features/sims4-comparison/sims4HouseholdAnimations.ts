@@ -108,6 +108,28 @@ export const SIMS4_SHAVE_VARIANTS = {
   legNick: 'a2o_pubertyBodyChanges_shaveLeg_shower_nick_x',
 } as const;
 
+export const SIMS4_BATH_START = 'a2o_bathtub_takeBath_getIn_x';
+export const SIMS4_BATH_STOP = 'a2o_bathtub_takeBath_getOut_x';
+export const SIMS4_BATH_POOL = [
+  'a2o_bathtub_react_cold_shake_x',
+  'a2o_bathtub_react_coldFreeze_x',
+  'a2o_bathtub_takeBath_bigSplash_playful_x',
+  'a2o_bathtub_takeBath_blowBubbles_bored_x',
+  'a2o_bathtub_takeBath_cry_sad_x',
+  'a2o_bathtub_takeBath_dumpWater_bored_x',
+  'a2o_bathtub_takeBath_hide_embarassed_x',
+  'a2o_bathtub_takeBath_nearlyCry_sad_x',
+  'a2o_bathtub_takebath_posture_x',
+  'a2o_bathTub_takeBath_relaxNeckRub_stressed_x',
+  'a2o_bathTub_takeBath_relaxShoulderRoll_stressed_x',
+  'a2o_bathtub_takeBath_soak_x',
+  'a2o_bathtub_takeBath_soakBreath_x',
+  'a2o_bathtub_takeBath_splash_playful_x',
+  'a2o_bathtub_takeBath_washLeftArm_x',
+  'a2o_bathtub_takeBath_washLegs_x',
+  'a2o_bathtub_takeBath_washRightArm_x',
+] as const;
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],
@@ -116,8 +138,7 @@ export const SIMS4_HOUSEHOLD = {
   tableTalk: ['a2a_soc_chat_happy_loop1_seated_x'],
   tableListen: ['a2a_generic_GS_listen_happy_breathe_seated_x'],
   visitDrink: ['a2a_bar_giveDrink_drinkStemmed_seated_y'],
-  bath: ['a2o_bathtub_takeBath_getIn_x', 'a2o_bathtub_takeBath_soak_x', 'a2o_bathtub_takeBath_washLeftArm_x',
-    'a2o_bathtub_takeBath_washRightArm_x', 'a2o_bathtub_takeBath_getOut_x'],
+  bath: [SIMS4_BATH_START, ...SIMS4_BATH_POOL, SIMS4_BATH_STOP],
   cleanSink: [SIMS4_CLEAN_SINK_START, ...SIMS4_CLEAN_SINK_LOOPS, SIMS4_CLEAN_SINK_STOP],
   cleanCounter: ['a2o_counter_clean_start_x', 'a2o_counter_clean_scrubStrokes_x', 'a2o_counter_clean_stop_x'],
   oven: ['a2o_ovenCounterTop_sprayClean_loopInspect_x'],
