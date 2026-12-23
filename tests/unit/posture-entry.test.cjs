@@ -7,6 +7,10 @@ const { fitBathClip, fitPostureTransition, measureSims4ClipRootTravel, mirrorSim
 const { BATHTUB, BATH_CLIP_ORIGIN_Z, BATH_CLIP_STAND, BATH_STANDING_POSITION, BATH_STANDING_YAW } = require('../../src/features/scene/bathtubData.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
+const { turnInPlace } = load('src/features/scene/ai/agent/agentAvoidance.ts', {
+  '../../cameraState': {}, '../../store/useSceneStore': {}, '../navigation/obstacles': {},
+  '../navigation/geometry': {}, '../duoSessionManager': {}, '@/devLog': {},
+});
 
 it('ajuste la descente du bassin de la pose debout actuelle à la pose assise sans modifier le clip partagé', () => {
   const hips = new THREE.Object3D();
@@ -43,20 +47,26 @@ it('applique l’ancrage du siège dès la première image et attend la fin rée
     const updateEnd = source.indexOf('    const scenarioLength =', update);
     const entry = source.indexOf('\n', source.indexOf('        if (entering) {')) + 1;
     const entryEnd = source.indexOf('          return state;', entry);
+    const align = source.indexOf('        const targetYaw = currentInstruction.rotY ?? target.rotY;', updateEnd);
+    assert(align > updateEnd && align < entry);
     assert(begin > 0 && end > begin && update > end && updateEnd > update);
-    return `export function harness(exitAnimation, lounge = false) {
+    return `export function harness(exitAnimation, lounge = false, turnInPlace) {
       const state = { x: 225, y: 0, z: -80, rotY: -Math.PI / 2, animation: 'sitting-idle', seatOffset: { x: 45, z: 0 } };
       const postureDistances = new Map([['sit-to-stand', 45]]);
       const postureCurves = new Map(lounge ? [['stand-to-sit', () => 1], ['sit-to-stand', () => 0]] : []);
+      const postureYawOffsets = new Map(lounge ? [['stand-to-sit', Math.PI]] : []);
       const cachedCoords = { exitAnimation, approach: { x: 225, z: -80 }, owner: 'sofa-garden-east' };
       let agentStatus = 'INTERACTING', postureTransition = null, animationPlayback = null;
       const resolveAnimationId = id => id;
       ${source.slice(begin, end)}
       return { begin: beginSlotExit, state, status: () => agentStatus,
-        enter() {
-          const position = { x: state.x, z: state.z }, currentInstruction = {};
-          const target = { entryAnimation: 'stand-to-sit', anim: 'sitting-idle', tx: 270, tz: -80, owner: cachedCoords.owner };
-          ${source.slice(entry, entryEnd)}
+        enter(dt = 1 / 60) {
+          const position = { x: state.x, z: state.z }, currentInstruction = { type: 'USE_OBJECT' };
+          const target = { entryAnimation: 'stand-to-sit', anim: 'sitting-idle', tx: 270, tz: -80, owner: cachedCoords.owner, rotY: -Math.PI / 2 };
+          const entering = true, moved = 0, ROT_SPEED = 5, NAVIGATION_WAIT_ANIMATION = 'idle';
+          agentStatus = 'MOVING';
+          ${source.slice(align, entryEnd)}
+          }
         },
         tick(progress, finished = false) {
           animationPlayback = { animation: postureTransition.animation, progress, finished };
@@ -68,7 +78,7 @@ it('applique l’ancrage du siège dès la première image et attend la fin rée
   const plain = harness(undefined);
   assert.equal(plain.begin(), false);
   assert.equal(plain.status(), 'INTERACTING');
-  const seat = harness('sit-to-stand');
+  const seat = harness('sit-to-stand', false, turnInPlace);
   assert.equal(seat.begin(), true);
   assert.equal(seat.begin(), false, 'Do not restart a running exit');
   seat.tick(0.5);
@@ -89,10 +99,21 @@ it('applique l’ancrage du siège dès la première image et attend la fin rée
   assert.equal(seat.status(), 'MOVING', 'L’arrivée doit poursuivre USE_OBJECT sans repasser par l’attente debout');
   assert.equal(seat.state.animation, 'sitting-idle');
 
-  const lounge = harness('sit-to-stand', true);
+  const lounge = harness('sit-to-stand', true, turnInPlace);
   lounge.begin();
   lounge.tick(1, true);
-  lounge.enter();
+  const exitYaw = lounge.state.rotY;
+  const dt = 1 / 60;
+  const frames = Math.ceil(Math.PI / (5 * dt));
+  for (let frame = 1; frame < frames; frame++) {
+    lounge.enter(dt);
+    assert.equal(lounge.status(), 'MOVING');
+    assert.equal(lounge.state.animation, 'idle');
+    assert.equal(lounge.state.x, 225);
+    assert.equal(lounge.state.z, -80);
+    assert.ok(Math.abs(lounge.state.rotY - (exitYaw + frame * 5 * dt)) < 1e-10);
+  }
+  lounge.enter(dt);
   assert.equal(lounge.state.animation, 'stand-to-sit');
   assert.equal(lounge.status(), 'TRANSITIONING');
   assert.deepEqual(lounge.state.seatOffset, { x: 45, z: 0 }, 'Le clip lounge déplace déjà le corps dès sa première image');

@@ -16,7 +16,7 @@ import { AgentState, AgentStatus } from './agent/agentTypes';
 import { cameraState } from '../cameraState';
 import { resolveInstructionCoords } from './agent/agentInstructionCoords';
 import { createStallRecovery } from './agent/stallRecovery';
-import { computeSteeringVector, computeRotYStep, setAgentVelocity, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, type ActorBlockers } from './agent/agentAvoidance';
+import { computeSteeringVector, computeRotYStep, turnInPlace, setAgentVelocity, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, type ActorBlockers } from './agent/agentAvoidance';
 import { releaseAgentDoors } from './navigation/doorRequests';
 import { setDesk2SmartActionState } from '@features/scene/utils/deskScreenVideo';
 import { NavigationScope, NavigationPending, type NavigationJob } from './navigation/navigationScope';
@@ -69,6 +69,7 @@ export function createAgentController(
     releaseSlot?: boolean;
     departure: { x: number; z: number }; owner?: string;
     destination?: { x: number; z: number };
+    standingYaw?: number;
   } | null = null;
   let prevScenario: AgentInstruction[] | null | undefined = undefined;
   let startPos: { x: number; y: number; z: number; rotY: number; owner?: string } = initialPos;
@@ -144,6 +145,7 @@ export function createAgentController(
   let failedApproach: { instruction: AgentInstruction; point: { x: number; z: number } } | undefined;
   let abandonedMove: AgentInstruction | undefined;
   const postureDistances = new Map<string, number>();
+  const postureYawOffsets = new Map<string, number>();
   const postureCurves = new Map<string, (progress: number) => number>();
 
   const getResolvedCoords = (instr: AgentInstruction) => {
@@ -178,7 +180,8 @@ export function createAgentController(
   const beginSlotExit = () => {
     if (agentStatus !== 'INTERACTING' || !cachedCoords?.exitAnimation) return false;
     if (!cachedCoords.approach) throw new Error('An exit animation requires an approachOffset');
-    const travel = postureDistances.get(resolveAnimationId(cachedCoords.exitAnimation));
+    const animation = resolveAnimationId(cachedCoords.exitAnimation);
+    const travel = postureDistances.get(animation);
     if (travel === undefined) throw new Error('Exit motion must be prepared before interaction');
     const departure = state.seatOffset
       ? { x: state.x + state.seatOffset.x, z: state.z + state.seatOffset.z }
@@ -187,9 +190,10 @@ export function createAgentController(
       ? { x: state.x, z: state.z }
       : { x: state.x + Math.sin(state.rotY) * travel, z: state.z + Math.cos(state.rotY) * travel };
     postureTransition = {
-      animation: resolveAnimationId(cachedCoords.exitAnimation), targetAnimation: resolveAnimationId('idle'),
+      animation, targetAnimation: resolveAnimationId('idle'),
       nextStatus: 'IDLE',
       y: state.y, departure, destination, owner: cachedCoords.owner,
+      standingYaw: state.rotY + (postureYawOffsets.get(animation) ?? 0),
     };
     animationPlayback = null;
     state.animation = postureTransition.animation;
@@ -404,7 +408,10 @@ export function createAgentController(
       if (playback?.animation === transition.animation && playback.finished && !state.animationPaused) {
         postureTransition = null;
         if (transition.releaseSlot) releaseClaimedSlot();
-        if (transition.nextStatus === 'IDLE') state.seatOffset = undefined;
+        if (transition.nextStatus === 'IDLE') {
+          state.seatOffset = undefined;
+          if (transition.standingYaw !== undefined) state.rotY = transition.standingYaw;
+        }
         agentStatus = transition.nextStatus;
         state.animation = transition.targetAnimation;
       }
@@ -769,6 +776,16 @@ export function createAgentController(
       }
       agentStatus = 'MOVING';
       if (distance(position, goal) < 1e-6) {
+        const targetYaw = currentInstruction.rotY ?? target.rotY;
+        if (currentInstruction.type === 'USE_OBJECT' && targetYaw !== undefined && (entering || !target.entryAnimation || !target.approach)) {
+          const entry = entering ? resolveAnimationId(target.entryAnimation!) : undefined;
+          const standingYaw = targetYaw + (entry ? postureYawOffsets.get(entry) ?? 0 : 0);
+          state.rotY = turnInPlace(state.rotY, standingYaw, ROT_SPEED, moved > 0 ? 0 : dt);
+          if (state.rotY !== standingYaw) {
+            state.animation = NAVIGATION_WAIT_ANIMATION;
+            return state;
+          }
+        }
         if (entering) {
           const animation = resolveAnimationId(target.entryAnimation!);
           postureTransition = {
@@ -782,7 +799,8 @@ export function createAgentController(
           const alpha = postureCurves.get(animation)?.(0) ?? 0;
           state.seatOffset = { x: (target.tx - position.x) * alpha, z: (target.tz - position.z) * alpha };
           animationPlayback = null;
-          state.rotY = currentInstruction.rotY ?? target.rotY ?? state.rotY;
+          // From here the clip supplies the difference between the standing and slot headings.
+          state.rotY = targetYaw ?? state.rotY;
           state.animation = animation;
           agentStatus = 'TRANSITIONING';
           return state;
@@ -1136,9 +1154,10 @@ export function createAgentController(
   };
 
   const getStatus = () => agentStatus;
-  const setPostureDistance = (animation: string, distance: number, curve?: (progress: number) => number) => {
+  const setPostureDistance = (animation: string, distance: number, curve?: (progress: number) => number, standingYawOffset = 0) => {
     if (!Number.isFinite(distance) || distance === 0) throw new Error(`Invalid posture travel for ${animation}`);
     const id = resolveAnimationId(animation);
+    postureYawOffsets.set(id, standingYawOffset);
     if (curve) postureCurves.set(id, curve);
     else postureCurves.delete(id);
     if (postureDistances.get(id) !== distance) { postureDistances.set(id, distance); cachedCoordsInstruction = null; }

@@ -3,12 +3,12 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Line, useGLTF } from '@react-three/drei';
 import { AnimationMixer, FileLoader, Quaternion, Vector3, type AnimationAction, type Group } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { computeRotYStep } from '@features/scene/ai/agent/agentAvoidance';
+import { computeRotYStep, turnInPlace } from '@features/scene/ai/agent/agentAvoidance';
 import { GroundPoint } from '@features/scene/character/GroundPoint';
 import { SimsInteractionProps, type InteractionPose } from '@features/scene/character/SimsInteractionProps';
 import type { MealProps } from '@features/scene/character/SimsaMealProps';
 import { CHAIR_CLIPS } from '@features/scene/character/simsLife';
-import { bindSimsPostureActions, createSimsPostureClips, rootTrackPosition, transitionPostureAction } from '@features/scene/character/simsActorPostures';
+import { bindSimsPostureActions, createSimsPostureClips, loungeStandingYawOffsets, rootTrackPosition, transitionPostureAction } from '@features/scene/character/simsActorPostures';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
@@ -22,7 +22,7 @@ import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimat
 import { SIMS4_LOUNGE_VARIATIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
-import { normalizeAngle, type PreviewSimPlan } from './smartObjectPreviewSim';
+import type { PreviewSimPlan } from './smartObjectPreviewSim';
 
 export type PreviewSimActorId = 'simsa';
 
@@ -126,6 +126,7 @@ export function SmartObjectPreviewActor({
     const exitClip = plan.slot.isLounge ? postureClips.loungeRiseClip : postureClips.riseClip;
     const entryAction = plan.slot.isLounge ? postureActions.loungeSit : postureActions.sit;
     const exitAction = plan.slot.isLounge ? postureActions.loungeRise : postureActions.rise;
+    const standingYaw = plan.slot.isLounge ? loungeStandingYawOffsets(idleClip, entryAction.getClip(), exitAction.getClip()) : undefined;
     const entryCurve = postureMotionCurve(entryClip);
     const exitCurve = postureMotionCurve(exitClip);
     const bedSurfaceName = plan.slot.isBedSleep
@@ -218,12 +219,12 @@ export function SmartObjectPreviewActor({
         mixer.update(dt);
         yaw = rotY;
       } else if (phase === 'turning') {
-        const turnTargetRotY = plan.slot.isLounge ? normalizeAngle(plan.slot.localRotY + Math.PI) : plan.slot.localRotY;
-        rotY = computeRotYStep(rotY, turnTargetRotY, TURN_SPEED, dt);
+        const turnTargetRotY = plan.slot.localRotY + (standingYaw?.entry ?? 0);
+        rotY = turnInPlace(rotY, turnTargetRotY, TURN_SPEED, dt);
         switchTo(idle);
         mixer.update(dt);
         yaw = rotY;
-        if (Math.abs(normalizeAngle(turnTargetRotY - rotY)) <= 0.04) {
+        if (rotY === turnTargetRotY) {
           rotY = plan.slot.localRotY;
           yaw = rotY;
           if (plan.slot.hasEntryExit) {
@@ -364,6 +365,7 @@ export function SmartObjectPreviewActor({
           phaseTime = 0;
           seatOffset = undefined;
           y = 0;
+          rotY = plan.slot.localRotY + (standingYaw?.exit ?? 0);
           yaw = rotY;
           switchTo(idle);
           mixer.update(0);

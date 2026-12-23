@@ -1,4 +1,4 @@
-import { LoopOnce, Vector3, type AnimationAction, type AnimationClip, type AnimationMixer, type Object3D } from 'three';
+import { LoopOnce, Quaternion, Vector3, type AnimationAction, type AnimationClip, type AnimationMixer, type Object3D } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
 import type { createAgentController } from '../ai/agentController';
 import { getSmartObject } from '../ai/smartObjectRegistry';
@@ -25,6 +25,19 @@ export function rootTrackPosition(clip: AnimationClip, end = false) {
   const track = clip.tracks.find(item => item.name === 'b__ROOT_bind__.position');
   if (!track) throw new Error(`Piste de posture auRig introuvable : ${clip.name}`);
   return new Vector3().fromArray(track.values, end ? track.values.length - 3 : 0);
+}
+
+export function loungeStandingYawOffsets(idle: AnimationClip, entry: AnimationClip, exit: AnimationClip) {
+  const rootYaw = (clip: AnimationClip, end = false) => {
+    const track = clip.tracks.find(item => item.name === 'b__ROOT_bind__.quaternion');
+    if (!track) throw new Error(`Rotation de posture auRig introuvable : ${clip.name}`);
+    const rotation = new Quaternion().fromArray(track.values, end ? track.values.length - 4 : 0);
+    const forward = new Vector3(0, 0, 1).applyQuaternion(rotation);
+    return Math.atan2(forward.x, forward.z);
+  };
+  // The slot frame anchors the pose while the root track supplies the visible turn.
+  const slotToIdle = LOUNGE_YAW_OFFSET - rootYaw(idle);
+  return { entry: slotToIdle + rootYaw(entry), exit: slotToIdle + rootYaw(exit, true) };
 }
 
 export function createSimsPostureClips(
@@ -159,8 +172,11 @@ export function createSimsPostureDriver(params: {
     const entryClip = posture === 'toilet' ? clips.toiletSitClip : posture === 'sofa' ? clips.loungeSitClip : clips.sitClip;
     const exitClip = posture === 'toilet' ? clips.toiletRiseClip : posture === 'sofa' ? clips.loungeRiseClip : clips.riseClip;
     if (travel !== undefined) {
-      agent.setPostureDistance(clips.entryId, -travel, posture === 'sofa' ? () => 1 : postureMotionCurve(entryClip));
-      agent.setPostureDistance(clips.exitId, travel, posture === 'sofa' ? () => 0 : postureMotionCurve(exitClip));
+      const loungeYaw = posture === 'sofa'
+        ? loungeStandingYawOffsets(idle.getClip(), actions.loungeSit.getClip(), actions.loungeRise.getClip())
+        : undefined;
+      agent.setPostureDistance(clips.entryId, -travel, posture === 'sofa' ? () => 1 : postureMotionCurve(entryClip), loungeYaw?.entry);
+      agent.setPostureDistance(clips.exitId, travel, posture === 'sofa' ? () => 0 : postureMotionCurve(exitClip), loungeYaw?.exit);
     }
     agent.configure({ scenario: scenario.map(step => ({ ...step })), loop: false, onComplete: undefined });
   };

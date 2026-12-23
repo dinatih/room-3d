@@ -238,14 +238,26 @@ export function getAgentObstacles(id: string, start?: Point): Polygon[] {
   return obstacles;
 }
 
-/** Smooth the shortest angular arc, bounded by the actor's turn speed in radians/s. */
-export function computeRotYStep(currentRotY: number, targetRotY: number, rotSpeed: number, dt: number): number {
+function shortestYawDelta(currentRotY: number, targetRotY: number): number {
   let diff = (targetRotY - currentRotY) % TWO_PI;
   if (diff > Math.PI) diff -= TWO_PI;
   else if (diff < -Math.PI) diff += TWO_PI;
+  return diff;
+}
+
+/** Smooth the shortest angular arc, bounded by the actor's turn speed in radians/s. */
+export function computeRotYStep(currentRotY: number, targetRotY: number, rotSpeed: number, dt: number): number {
+  const diff = shortestYawDelta(currentRotY, targetRotY);
   const eased = diff * (1 - Math.exp(-rotSpeed * dt));
   const limit = rotSpeed * dt;
   return currentRotY + Math.max(-limit, Math.min(limit, eased));
+}
+
+/** Reach the exact heading before starting an animation that needs it. */
+export function turnInPlace(currentRotY: number, targetRotY: number, rotSpeed: number, dt: number): number {
+  const diff = shortestYawDelta(currentRotY, targetRotY);
+  const step = rotSpeed * dt;
+  return Math.abs(diff) <= step ? targetRotY : currentRotY + Math.sign(diff) * step;
 }
 
 export function getActorNavigationDiagnostics() {
