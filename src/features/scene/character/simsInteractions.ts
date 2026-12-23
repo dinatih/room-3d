@@ -93,7 +93,7 @@ function nextSofaClip(actor: string) {
 }
 
 export type InteractionActivity = keyof typeof LOCATIONS;
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush' | 'cologne';
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush' | 'shaveFace' | 'cologne';
 
 export function interactionActivityForSlot(objectId: string, slotId: string): InteractionActivity | undefined {
   if (objectId === 'toilet' && slotId === 'use-standing') return 'toilet';

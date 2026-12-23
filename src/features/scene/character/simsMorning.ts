@@ -1,5 +1,5 @@
 import type { StudioSimId } from './simsProfiles';
-import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_HOUSEHOLD, SIMS4_SHAVE_ROUTINES } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { DINATIH_WAKE_TIME } from './simsRoutines';
 
 // Each resident has a different start time on the household's simulated clock.
@@ -19,7 +19,7 @@ const STARTS: Record<StudioSimId, string> = {
 const MORNING_BEGIN = '06:00';
 const MORNING_END = '10:30';
 type MorningClock = { day: number; time: string };
-export type MorningTask = 'shower' | 'bath' | 'cologne' | 'breakfast';
+export type MorningTask = 'shower' | 'bath' | 'shaveFace' | 'cologne' | 'breakfast';
 export type SimsMorningProgress = { day: number; done: MorningTask[] };
 const inMorning = (time: string) => time >= MORNING_BEGIN && time < MORNING_END;
 
@@ -33,7 +33,7 @@ export function createSimsMorning(actor: StudioSimId, saved?: SimsMorningProgres
       if (day !== clock.day) { day = clock.day; done.clear(); }
       if (!inMorning(clock.time) || clock.time < STARTS[actor]) return [];
       const tasks: MorningTask[] = actor === 'dinatih'
-        ? [hasShower ? 'shower' : 'bath', 'cologne', 'breakfast']
+        ? [hasShower ? 'shower' : 'bath', 'shaveFace', 'cologne', 'breakfast']
         : [hasShower ? 'shower' : 'bath', 'breakfast'];
       return tasks.filter(task => !done.has(task));
     },
@@ -42,6 +42,7 @@ export function createSimsMorning(actor: StudioSimId, saved?: SimsMorningProgres
       if (day !== clock.day) { day = clock.day; done.clear(); }
       if (clip === SIMS4_HOUSEHOLD.eat[0]) done.add('breakfast');
       if (clip === SIMS4_HOUSEHOLD.cologne[0]) done.add('cologne');
+      if (clip === SIMS4_SHAVE_ROUTINES.faceMirror[SIMS4_SHAVE_ROUTINES.faceMirror.length - 1]) done.add('shaveFace');
       for (const task of ['shower', 'bath'] as const) {
         const clips = SIMS4_HOUSEHOLD[task];
         if (clip === clips[clips.length - 1]) done.add(task);

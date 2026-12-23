@@ -58,6 +58,56 @@ export const SIMS4_CLEAN_SINK_LOOPS = [
   'a2o_sink_clean_scrubLoop02_x',
 ] as const;
 
+export const SIMS4_SHAVE_ROUTINES = {
+  arm: [
+    'a2o_pubertyBodyChanges_shaveArm_shower_start_x',
+    'a2o_pubertyBodyChanges_shaveArm_shower_loop_x',
+    'a2o_pubertyBodyChanges_shaveArm_shower_stop_x',
+  ],
+  back: [
+    'a2o_pubertyBodyChanges_shaveBack_shower_start_x',
+    'a2o_pubertyBodyChanges_shaveBack_shower_loop_x',
+    'a2o_pubertyBodyChanges_shaveBack_shower_stop_x',
+  ],
+  chest: [
+    'a2o_pubertyBodyChanges_shaveChest_shower_start_x',
+    'a2o_pubertyBodyChanges_shaveChest_shower_loop_x',
+    'a2o_pubertyBodyChanges_shaveChest_shower_stop_x',
+  ],
+  chestF: [
+    'a2o_pubertyBodyChanges_shaveChest_f_shower_start_x',
+    'a2o_pubertyBodyChanges_shaveChest_f_shower_loop_x',
+    'a2o_pubertyBodyChanges_shaveChest_f_shower_stop_x',
+  ],
+  faceMirror: [
+    'a2o_pubertyBodyChanges_shaveFace_mirror_start_x',
+    'a2o_pubertyBodyChanges_shaveFace_mirror_loop1_x',
+    'a2o_pubertyBodyChanges_shaveFace_mirror_loop2_x',
+    'a2o_pubertyBodyChanges_shaveFace_mirror_loop3_x',
+    'a2o_pubertyBodyChanges_shaveFace_mirror_loop4_x',
+    'a2o_pubertyBodyChanges_shaveFace_mirror_stop_x',
+  ],
+  faceShower: [
+    'a2o_pubertyBodyChanges_shaveFace_shower_start_x',
+    'a2o_pubertyBodyChanges_shaveFace_shower_loop1_x',
+    'a2o_pubertyBodyChanges_shaveFace_shower_loop2_x',
+    'a2o_pubertyBodyChanges_shaveFace_shower_loop3_x',
+    'a2o_pubertyBodyChanges_shaveFace_shower_loop4_x',
+    'a2o_pubertyBodyChanges_shaveFace_shower_stop_x',
+  ],
+  leg: [
+    'a2o_pubertyBodyChanges_shaveLeg_shower_start_x',
+    'a2o_pubertyBodyChanges_shaveLeg_shower_loop_x',
+    'a2o_pubertyBodyChanges_shaveLeg_shower_stop_x',
+  ],
+} as const;
+
+export const SIMS4_SHAVE_VARIANTS = {
+  faceMirrorNick: 'a2o_pubertyBodyChanges_shaveFace_mirror_nick_x',
+  faceShowerNick: 'a2o_pubertyBodyChanges_shaveFace_shower_nick_x',
+  legNick: 'a2o_pubertyBodyChanges_shaveLeg_shower_nick_x',
+} as const;
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],

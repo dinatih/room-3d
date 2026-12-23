@@ -1,5 +1,6 @@
 import type { StudioSimId } from './simsProfiles';
-import type { SuperInteraction } from './sims4Tuning';
+import type { AsmStateMachine, AsmStateNode, SuperInteraction } from './sims4Tuning';
+import { SIMS4_SHAVE_ROUTINES, SIMS4_SHAVE_VARIANTS } from '../../sims4-comparison/sims4HouseholdAnimations';
 
 export interface RoutineBlock {
   id: string;
@@ -9,7 +10,7 @@ export interface RoutineBlock {
 
 export type RoutineStep = SuperInteraction | { refBlock: string; label?: string };
 
-export type RoutineCategory = 'wake' | 'bedtime' | 'meal' | 'cleaning';
+export type RoutineCategory = 'wake' | 'bedtime' | 'meal' | 'cleaning' | 'hygiene';
 
 /** Mirrors a Sims 4 Schedule / RoleState routine entry. */
 export interface RoutineDef {
@@ -32,7 +33,173 @@ export function dinatihWakeMinute(time: string, simulatedMinutes: number): numbe
   return Math.floor(simulatedMinutes) + untilWake;
 }
 
+function buildActorAsm(
+  steps: ReadonlyArray<{ id: string; clip: string; durationSeconds: number; loop: boolean }>,
+): AsmStateMachine<'actor'> {
+  const states: Record<string, AsmStateNode<'actor'>> = {};
+  steps.forEach((step, index) => {
+    states[step.id] = {
+      id: step.id,
+      roles: { actor: { clip: step.clip } },
+      durationSeconds: step.durationSeconds,
+      loop: step.loop,
+      ...(index < steps.length - 1 ? { next: steps[index + 1].id } : {}),
+    };
+  });
+  return { initialState: steps[0].id, states };
+}
+
+const SHAVE_FACE_MIRROR_ASM = buildActorAsm([
+  { id: 'start', clip: SIMS4_SHAVE_ROUTINES.faceMirror[0], durationSeconds: 6.667, loop: false },
+  { id: 'loop1', clip: SIMS4_SHAVE_ROUTINES.faceMirror[1], durationSeconds: 4.533, loop: false },
+  { id: 'loop2', clip: SIMS4_SHAVE_ROUTINES.faceMirror[2], durationSeconds: 4.833, loop: false },
+  { id: 'loop3', clip: SIMS4_SHAVE_ROUTINES.faceMirror[3], durationSeconds: 6.033, loop: false },
+  { id: 'loop4', clip: SIMS4_SHAVE_ROUTINES.faceMirror[4], durationSeconds: 4.533, loop: false },
+  { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.faceMirror[5], durationSeconds: 1.067, loop: false },
+]);
+
+const SHAVE_FACE_SHOWER_ASM = buildActorAsm([
+  { id: 'start', clip: SIMS4_SHAVE_ROUTINES.faceShower[0], durationSeconds: 6.667, loop: false },
+  { id: 'loop1', clip: SIMS4_SHAVE_ROUTINES.faceShower[1], durationSeconds: 4.533, loop: false },
+  { id: 'loop2', clip: SIMS4_SHAVE_ROUTINES.faceShower[2], durationSeconds: 4.833, loop: false },
+  { id: 'loop3', clip: SIMS4_SHAVE_ROUTINES.faceShower[3], durationSeconds: 6.033, loop: false },
+  { id: 'loop4', clip: SIMS4_SHAVE_ROUTINES.faceShower[4], durationSeconds: 4.533, loop: false },
+  { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.faceShower[5], durationSeconds: 1.067, loop: false },
+]);
+
 export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
+  rasage_corps: {
+    id: 'rasage_corps',
+    label: 'Bloc rasage — Corps & visage (30 clips Sims 4)',
+    steps: [
+      {
+        id: 'shave_arm_shower',
+        label: 'Se raser les bras (douche)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveArm',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_SHAVE_ROUTINES.arm[0], durationSeconds: 0.467, loop: false },
+          { id: 'loop', clip: SIMS4_SHAVE_ROUTINES.arm[1], durationSeconds: 6.5, loop: true },
+          { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.arm[2], durationSeconds: 0.533, loop: false },
+        ]),
+        availability: 'ready',
+        note: '3 clips : start (0,467 s) → loop (6,5 s) → stop (0,533 s).',
+      },
+      {
+        id: 'shave_back_shower',
+        label: 'Se raser le dos (douche)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveBack',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_SHAVE_ROUTINES.back[0], durationSeconds: 1.333, loop: false },
+          { id: 'loop', clip: SIMS4_SHAVE_ROUTINES.back[1], durationSeconds: 4.567, loop: true },
+          { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.back[2], durationSeconds: 1.233, loop: false },
+        ]),
+        availability: 'ready',
+        note: '3 clips : start (1,333 s) → loop (4,567 s) → stop (1,233 s).',
+      },
+      {
+        id: 'shave_chest_shower',
+        label: 'Se raser le torse (douche, homme)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveChest',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_SHAVE_ROUTINES.chest[0], durationSeconds: 1.6, loop: false },
+          { id: 'loop', clip: SIMS4_SHAVE_ROUTINES.chest[1], durationSeconds: 6.367, loop: true },
+          { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.chest[2], durationSeconds: 1.367, loop: false },
+        ]),
+        availability: 'ready',
+        note: '3 clips : start (1,6 s) → loop (6,367 s) → stop (1,367 s).',
+      },
+      {
+        id: 'shave_chest_f_shower',
+        label: 'Se raser le torse / poitrine (douche, femme)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveChestF',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_SHAVE_ROUTINES.chestF[0], durationSeconds: 1.6, loop: false },
+          { id: 'loop', clip: SIMS4_SHAVE_ROUTINES.chestF[1], durationSeconds: 6.367, loop: true },
+          { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.chestF[2], durationSeconds: 1.367, loop: false },
+        ]),
+        availability: 'ready',
+        note: '3 clips : start (1,6 s) → loop (6,367 s) → stop (1,367 s).',
+      },
+      {
+        id: 'shave_face_mirror',
+        label: 'Se raser le visage (miroir / vasque)',
+        smartObjectId: 'vasque-sdb',
+        slotId: 'shave-makeup',
+        asmState: 'shaveFace',
+        asm: SHAVE_FACE_MIRROR_ASM,
+        availability: 'ready',
+        note: '6 clips : start (6,667 s) → loop1 (4,533 s) → loop2 (4,833 s) → loop3 (6,033 s) → loop4 (4,533 s) → stop (1,067 s).',
+      },
+      {
+        id: 'shave_face_mirror_nick',
+        label: 'Se raser le visage — coupure (miroir / vasque)',
+        smartObjectId: 'vasque-sdb',
+        slotId: 'shave-makeup',
+        asmState: 'shaveFaceNick',
+        asm: buildActorAsm([
+          { id: 'nick', clip: SIMS4_SHAVE_VARIANTS.faceMirrorNick, durationSeconds: 6.167, loop: false },
+        ]),
+        availability: 'ready',
+        note: '1 clip variante : nick (6,167 s).',
+      },
+      {
+        id: 'shave_face_shower',
+        label: 'Se raser le visage (douche)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveFaceShower',
+        asm: SHAVE_FACE_SHOWER_ASM,
+        availability: 'ready',
+        note: '6 clips : start (6,667 s) → loop1 (4,533 s) → loop2 (4,833 s) → loop3 (6,033 s) → loop4 (4,533 s) → stop (1,067 s).',
+      },
+      {
+        id: 'shave_face_shower_nick',
+        label: 'Se raser le visage — coupure (douche)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveFaceShowerNick',
+        asm: buildActorAsm([
+          { id: 'nick', clip: SIMS4_SHAVE_VARIANTS.faceShowerNick, durationSeconds: 6.167, loop: false },
+        ]),
+        availability: 'ready',
+        note: '1 clip variante : nick (6,167 s).',
+      },
+      {
+        id: 'shave_leg_shower',
+        label: 'Se raser les jambes (douche)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveLeg',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_SHAVE_ROUTINES.leg[0], durationSeconds: 0.8, loop: false },
+          { id: 'loop', clip: SIMS4_SHAVE_ROUTINES.leg[1], durationSeconds: 6.367, loop: true },
+          { id: 'stop', clip: SIMS4_SHAVE_ROUTINES.leg[2], durationSeconds: 1.033, loop: false },
+        ]),
+        availability: 'ready',
+        note: '3 clips : start (0,8 s) → loop (6,367 s) → stop (1,033 s).',
+      },
+      {
+        id: 'shave_leg_shower_nick',
+        label: 'Se raser les jambes — coupure (douche)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shaveLegNick',
+        asm: buildActorAsm([
+          { id: 'nick', clip: SIMS4_SHAVE_VARIANTS.legNick, durationSeconds: 3.667, loop: false },
+        ]),
+        availability: 'ready',
+        note: '1 clip variante : nick (3,667 s).',
+      },
+    ],
+  },
   salle_de_bain_hygiene: {
     id: 'salle_de_bain_hygiene',
     label: 'Bloc commun — Salle de bain & hygiène',
@@ -103,6 +270,16 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
     scheduleTime: DINATIH_WAKE_TIME,
     steps: [
       { refBlock: 'salle_de_bain_hygiene' },
+      {
+        id: 'shave_face_morning',
+        label: 'Se raser le visage après la douche',
+        smartObjectId: 'vasque-sdb',
+        slotId: 'shave-makeup',
+        asmState: 'shaveFace',
+        asm: SHAVE_FACE_MIRROR_ASM,
+        availability: 'ready',
+        note: 'Séquence miroir complète (start → loop1..4 → stop) exécutée après la douche du matin de dinatih.',
+      },
       {
         id: 'return_living_dress_pants',
         label: 'Retourner dans le séjour et mettre le pantalon rouge',
@@ -184,6 +361,15 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
         asmState: 'sleeping',
         availability: 'ready',
       },
+    ],
+  },
+  {
+    id: 'dinatih_shaving',
+    actor: 'dinatih',
+    category: 'hygiene',
+    label: 'Routine de rasage (corps & visage)',
+    steps: [
+      { refBlock: 'rasage_corps' },
     ],
   },
 ];

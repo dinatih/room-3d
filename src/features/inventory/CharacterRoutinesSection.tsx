@@ -20,6 +20,7 @@ const CATEGORY_LABELS: Record<RoutineCategory, string> = {
   bedtime: 'Coucher',
   meal: 'Repas',
   cleaning: 'Ménage',
+  hygiene: 'Hygiène',
 };
 
 export function CharacterRoutinesSection({ actorId }: { actorId: string }) {

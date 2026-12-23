@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
-import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_HOUSEHOLD, SIMS4_SHAVE_ROUTINES } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, LoopOnce, Vector3, type Group } from 'three';
@@ -406,6 +406,19 @@ export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, 
             if (task === 'breakfast') {
               if (interactionRoute('fridge', id, false).length) meal = duoScenes.startMeal(id, 'breakfast');
               break;
+            }
+            if (task === 'shaveFace') {
+              configure([
+                { type: 'MOVE_TO', smartObjectId: 'vasque-sdb', slotId: 'shave-makeup' },
+                ...SIMS4_SHAVE_ROUTINES.faceMirror.map(clip => ({
+                  type: 'WAIT' as const,
+                  smartObjectId: 'vasque-sdb',
+                  slotId: 'shave-makeup',
+                  animation: clip,
+                  waitForAnimation: true,
+                })),
+              ]);
+              return;
             }
             if (task === 'cologne') {
               configure([
