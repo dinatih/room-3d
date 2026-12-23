@@ -29,12 +29,16 @@ from export_to_aurig import (
     retarget_deltas_to_aurig,
     write_aurig_glb,
 )
-from export_yoga_to_aurig import eval_aurig_fk_frames
+from export_yoga_to_aurig import (
+    apply_anatomical_clavicle_arm_ik,
+    eval_aurig_fk_frames,
+)
 
 MIXAMO_SRC_DIR = Path("/home/dinatih/3D Resources/animations")
 OUT_DIR = ROOT_DIR / "public/animations/aurig/mixamo-all"
 MANIFEST_OUT = ROOT_DIR / "src/features/scene/animations/mixamoAllAurigManifest.json"
 TARGET_FPS = 30
+MIXAMO_CLAVICLE_SOFT_MAX_DEG = 8.0
 
 # Skip the 32 Mixamo clips already exported as tracked auRig duos in aurig/mixamo/.
 MIXAMO_TRACKED_DIR = ROOT_DIR / "public/animations/aurig/mixamo"
@@ -113,6 +117,13 @@ def main() -> None:
             times, hips, deltas = read_blender_armature(fbx_path, tpl, target_fps=TARGET_FPS)
             n = len(times)
             tr, rot = retarget_deltas_to_aurig(tpl, times, hips, deltas)
+            apply_anatomical_clavicle_arm_ik(
+                tpl,
+                n,
+                tr,
+                rot,
+                max_clav_deg=MIXAMO_CLAVICLE_SOFT_MAX_DEG,
+            )
 
             r0 = tr[tpl.root_bind_idx][0]
             l_toe = tpl.name_to_idx["b__L_Toe__"]
