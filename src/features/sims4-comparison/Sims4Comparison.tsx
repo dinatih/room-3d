@@ -855,10 +855,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       : bedIntimateFallbackWarning ?? cuddlePreviewWarning ?? singleBedSofaOffsetWarning;
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
   const studioSupportKey = studioKey(studioSupportCategory);
-  const rootIkBone = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead.rootIk?.bone : undefined;
+  const leadPlacement = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead : null;
   const adjustsHeight = studioSupportKey === 'sit' || studioSupportKey === 'toilet'
-    ? Boolean(rootIkBone?.includes('butt'))
-    : true;
+    ? Boolean(leadPlacement?.rootIk?.bone.includes('butt'))
+    : studioSupportKey === 'bathtub'
+      ? Boolean(leadPlacement && leadPlacement.initialPosition[2] === 0)
+      : true;
   const studioHeight = showObjects && !cuddle.active && adjustsHeight
     ? studioFurnitureHeightDelta(studioSupportKey, studioSupportCategory ? objectMetas[studioSupportCategory] : undefined)
     : 0;

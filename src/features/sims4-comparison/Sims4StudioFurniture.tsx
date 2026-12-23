@@ -202,7 +202,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
 export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'sink' && /washdish/i.test(clip)) return 'kitchenSink';
   if (category === 'hygieneobject') return /showertub/i.test(clip) ? 'bathtub' : 'shower';
-  if (category === 'showertub') return 'bathtub';
+  if (category === 'showertub' || category === 'hottub') return 'bathtub';
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
   if (category === 'surface') return 'table2Z';
@@ -237,7 +237,10 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
     case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
     case 'shower': return SHOWER_FLOOR_Y;
-    case 'bathtub': return BATHTUB.wallThickness;
+    case 'bathtub': {
+      const floor = meta?.rigAnchors?.['_IKTarget_0'];
+      return floor ? BATHTUB.wallThickness - 100 * floor.pos[1] : 0;
+    }
     default: return 0;
   }
 }

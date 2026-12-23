@@ -3,7 +3,7 @@ import { LOCATION_TO_OBJECT_CATEGORY, type Sims4CatalogClip } from './sims4Types
 export type Sims4ObjectTagId =
   | 'obj_plate' | 'obj_bowl' | 'obj_cup' | 'obj_bottle' | 'obj_shaker' | 'obj_pizzabox' | 'obj_cake' | 'obj_egg'
   | 'obj_potion' | 'obj_knife' | 'obj_counter' | 'obj_bar' | 'obj_microwave' | 'obj_fridge' | 'obj_coffeemaker'
-  | 'obj_cuttingboard' | 'obj_toothbrush' | 'obj_sink' | 'obj_mirror' | 'obj_shower' | 'obj_bathtub' | 'obj_toilet'
+  | 'obj_cuttingboard' | 'obj_toothbrush' | 'obj_sink' | 'obj_mirror' | 'obj_shower' | 'obj_bathtub' | 'obj_hottub' | 'obj_toilet'
   | 'obj_chair' | 'obj_sofa' | 'obj_loungechair' | 'obj_bed' | 'obj_singlebed' | 'obj_crib' | 'obj_table'
   | 'obj_pillow' | 'obj_door' | 'obj_fireplace' | 'obj_coffin' | 'obj_tent' | 'obj_broom' | 'obj_mop'
   | 'obj_trash' | 'obj_hamper' | 'obj_puddle' | 'obj_computer' | 'obj_tablet' | 'obj_phone' | 'obj_camera'
@@ -17,7 +17,7 @@ export type Sims4TagId =
   | 'seated' | 'standing' | 'walk' | 'locomotion' | 'discussion' | 'hug' | 'kiss' | 'woohoo' | 'lying' | 'meal' | 'drink'
   | 'cleaning' | 'object' | 'dance' | 'sport' | 'fitness' | 'yoga' | 'football' | 'combat' | 'massage'
   | 'hair' | 'dressing' | 'beauty' | 'reaction_positive' | 'reaction_negative' | 'smile'
-  | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'toilet'
+  | 'daily_life' | 'succeed' | 'fail' | 'pet' | 'bird' | 'shower' | 'bathtub' | 'hottub' | 'toilet'
   | 'bathroom_sink' | 'kitchen_sink' | 'cooking' | 'diy' | 'laptop' | 'phone' | 'audio'
   | 'sim1_obj1' | 'sim1_obj2' | 'sim2' | 'sim2_obj1'
   | Sims4ObjectTagId;
@@ -87,7 +87,8 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['pet', 'Chien / Chat', 'Animaux', 'bi-hearts', 'warning', true, 'Interactions avec chiens et chats (laisse, jouet, friandise, examen…)'],
   ['bird', 'Oiseaux', 'Oiseau', 'bi-feather', 'info', true, 'Oiseaux, corbeaux, mangeoires'],
   ['shower', 'Douche', 'Douche', 'bi-droplet', 'info', false, 'Douche, douche-baignoire, pommeau, scènes sous la douche'],
-  ['bathtub', 'Baignoire', 'Bain', 'bi-water', 'primary', true, 'Baignoire, bain moussant, jacuzzi / spa, douche-baignoire'],
+  ['bathtub', 'Baignoire', 'Bain', 'bi-water', 'primary', true, 'Baignoire, bain moussant, douche-baignoire'],
+  ['hottub', 'Jacuzzi / Spa', 'Jacuzzi', 'bi-droplet-half', 'info', true, 'Jacuzzi, spa extérieur, bain à remous'],
   ['toilet', 'Toilettes / WC', 'WC', 'bi-droplet-half', 'secondary', true, 'Toilettes, cabine WC, toilettes parlantes, réparation WC'],
   ['bathroom_sink', 'Lavabo', 'Lavabo', 'bi-droplet-fill', 'info', true, 'Lavage de mains, brossage de dents, nettoyage ou réparation du lavabo'],
   ['kitchen_sink', 'Évier', 'Évier', 'bi-moisture', 'primary', true, 'Vaisselle à l’évier, nettoyage ou réparation de l’évier'],
@@ -135,7 +136,8 @@ const OBJECT_TAG_SPECS: readonly ObjectTagSpec[] = [
   { id: 'obj_sink', label: 'Lavabo / Évier', shortLabel: 'Lavabo', icon: 'bi-droplet-fill', tone: 'info', objects: ['sink'] },
   { id: 'obj_mirror', label: 'Miroir', shortLabel: 'Miroir', icon: 'bi-window', tone: 'info', objects: ['mirror'], pattern: /(?:^|[_\s-])(?:mirror|miroir)(?:[_\s-\d]|$)/i },
   { id: 'obj_shower', label: 'Douche', shortLabel: 'Douche', icon: 'bi-cloud-rain', tone: 'info', objects: ['shower', 'showertub'] },
-  { id: 'obj_bathtub', label: 'Baignoire / Spa', shortLabel: 'Baignoire', icon: 'bi-water', tone: 'primary', objects: ['bathtub', 'hottub'] },
+  { id: 'obj_bathtub', label: 'Baignoire', shortLabel: 'Baignoire', icon: 'bi-water', tone: 'primary', objects: ['bathtub'] },
+  { id: 'obj_hottub', label: 'Jacuzzi / Spa', shortLabel: 'Jacuzzi', icon: 'bi-droplet-half', tone: 'info', objects: ['hottub'] },
   { id: 'obj_toilet', label: 'Toilettes', shortLabel: 'WC', icon: 'bi-droplet-half', tone: 'secondary', objects: ['toilet', 'bathroomouthouse'] },
   // Mobilier
   { id: 'obj_chair', label: 'Chaise / Tabouret', shortLabel: 'Chaise', icon: 'bi-person-workspace', tone: 'primary', objects: ['sit', 'barstool'] },
@@ -331,9 +333,13 @@ const SHOWER_CATEGORIES = wordSet('shower showertub showerhead');
 const SHOWER_LOCATIONS = wordSet('shower shower_tub open_shower');
 const SHOWER_NAME_RE = /(?:^|[_\s-])(?:shower|showering|showerhead|showertub|openshower|showerstall|douche)(?:[_\s-\d]|$)/i;
 
-const BATHTUB_CATEGORIES = wordSet('bathtub showertub hottub hottubinground whirlpool');
-const BATHTUB_LOCATIONS = wordSet('bathtub corner_bathtub shower_tub hottub');
-const BATHTUB_NAME_RE = /(?:^|[_\s-])(?:bathtub|takebath|bubblebath|hottub|showertub|baignoire|bain)(?:[_\s-\d]|$)/i;
+const BATHTUB_CATEGORIES = wordSet('bathtub showertub whirlpool');
+const BATHTUB_LOCATIONS = wordSet('bathtub corner_bathtub shower_tub');
+const BATHTUB_NAME_RE = /(?:^|[_\s-])(?:bathtub|takebath|bubblebath|showertub|baignoire|bain)(?:[_\s-\d]|$)/i;
+
+const HOTTUB_CATEGORIES = wordSet('hottub hottubinground');
+const HOTTUB_LOCATIONS = wordSet('hottub');
+const HOTTUB_NAME_RE = /(?:^|[_\s-])(?:hottub|hottubinground|jacuzzi)(?:[_\s-\d]|$)/i;
 
 const TOILET_CATEGORIES = wordSet('toilet talkingtoilet toiletstall');
 const TOILET_LOCATIONS = wordSet('toilet toilet_stall');
@@ -409,6 +415,7 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   if (BIRD_CATEGORIES.has(category) || BIRD_NAME_RE.test(rawNames)) tags.push('bird');
   if (SHOWER_CATEGORIES.has(category) || hasLoc(SHOWER_LOCATIONS) || SHOWER_NAME_RE.test(rawNames)) tags.push('shower');
   if (BATHTUB_CATEGORIES.has(category) || hasLoc(BATHTUB_LOCATIONS) || BATHTUB_NAME_RE.test(rawNames)) tags.push('bathtub');
+  if (HOTTUB_CATEGORIES.has(category) || hasLoc(HOTTUB_LOCATIONS) || HOTTUB_NAME_RE.test(rawNames)) tags.push('hottub');
   if (TOILET_CATEGORIES.has(category) || hasLoc(TOILET_LOCATIONS) || TOILET_NAME_RE.test(rawNames)) tags.push('toilet');
   if (!isWickedWhims && (BATHROOM_SINK_RE.test(rawNames) || SINK_SHARED_RE.test(rawNames))) tags.push('bathroom_sink');
   if (!isWickedWhims && (KITCHEN_SINK_RE.test(rawNames) || SINK_SHARED_RE.test(rawNames))) tags.push('kitchen_sink');
@@ -420,7 +427,7 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
 
   const isSeated = tags.includes('seated');
   const isLying = tags.includes('lying');
-  const isBathOrToilet = tags.includes('bathtub') || tags.includes('toilet');
+  const isBathOrToilet = tags.includes('bathtub') || tags.includes('hottub') || tags.includes('toilet');
   const isStanding =
     (!isSeated &&
       !isLying &&
