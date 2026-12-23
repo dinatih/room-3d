@@ -50,9 +50,13 @@ it('déclare des places de couchage qui autorisent les assises simultanées', ()
   });
   for (const [id, bed] of Object.entries(beds)) {
     const sleep = bed.slots.filter(slot => slot.slotId.startsWith('lie-down'));
-    assert.equal(sleep.length, id === 'bed-double' ? 3 : 2);
-    for (const slot of sleep) {
-      assert.equal(slot.animationsRandom, 'sleep');
+    assert.deepEqual(sleep.map(slot => slot.slotId), id === 'bed-double'
+      ? ['lie-down-length-1', 'lie-down-length-2', 'lie-down-length-3'] : ['lie-down']);
+    const seats = bed.slots.filter(slot => slot.seatAnchor);
+    assert.deepEqual(seats.map(slot => slot.slotId), ['seat-north', 'seat-middle', 'seat-south']);
+    for (const slot of [...sleep, ...seats]) {
+      assert.equal(slot.animation, undefined);
+      assert.equal(slot.animationsRandom, undefined);
       assert.equal(slot.excludes, undefined);
     }
   }

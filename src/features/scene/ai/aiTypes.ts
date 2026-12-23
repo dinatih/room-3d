@@ -99,6 +99,7 @@ export interface SpatialZoneDef {
 export type InstructionType = 'MOVE_TO' | 'PREPARE_OBJECT' | 'INTERACT' | 'WAIT' | 'RETURN_TO_START' | 'USE_OBJECT' | 'ROTATE_360' | 'OBSERVE_OBJECT';
 
 export interface AgentInstruction {
+  /** Skip a missing fixture or an occupied target without substituting a different slot. */
   skipWhenUnavailable?: boolean;
   /** Departure step consumed when the rise already reached free standing space. */
   type: InstructionType;

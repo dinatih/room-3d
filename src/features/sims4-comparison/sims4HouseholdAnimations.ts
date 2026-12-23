@@ -155,6 +155,13 @@ export function isSims4FaucetAnimation(slotId: string, clip: string) {
   return sequence?.includes(clip) ?? false;
 }
 
+export function isSims4BasinAnimation(slotId: string, clip: string) {
+  if (slotId === 'clean-basin') return SIMS4_HOUSEHOLD.cleanSink.some(name => name === clip);
+  if (slotId === 'shave-makeup') return SIMS4_HOUSEHOLD.mirror.some(name => name === clip)
+    || SIMS4_SHAVE_ROUTINES.faceMirror.some(name => name === clip);
+  return isSims4FaucetAnimation(slotId, clip);
+}
+
 export function isSims4ShowerAnimation(clip: string) {
   return SIMS4_HOUSEHOLD.shower.some(name => name === clip);
 }

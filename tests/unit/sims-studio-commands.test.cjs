@@ -158,11 +158,10 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
   const { interactionActivityForSlot, interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
     '../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
     three: require('three'),
-    '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
+    '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
     '../ai/navigation/obstacles': { furnitureObstacles: new Map([['sofa', { owner: 'sofa-garden-east' }]]) },
     '../ai/smartObjectRegistry': {
-      buildSmartObjectInstructionSequence: (id, slotId) => [{ type: 'USE_OBJECT', smartObjectId: id, slotId }],
-      getSmartObject: () => undefined,
+      getSmartObject: id => id === 'sofa-garden-east' ? { slots: [{ slotId: 'lounge' }] } : undefined,
     },
     '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS },
     '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
@@ -171,6 +170,8 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
     '../store/useSceneStore': { useSceneStore: {} },
     '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
     '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
+    '../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
+    '../items/toiletAnimation': require('../../src/features/scene/items/toiletAnimation.ts'),
     './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
     './simsSeatedAnimations': require('../../src/features/scene/character/simsSeatedAnimations.ts'),
   });

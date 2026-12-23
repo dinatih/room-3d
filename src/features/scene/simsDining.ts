@@ -19,6 +19,4 @@ export const TABLE_SEATS = ([1, -1] as const).map((side, index) => ({
   rotY: side === 1 ? Math.PI : 0,
   entryAnimation: 'stand-to-sit',
   exitAnimation: 'sit-to-stand',
-  animation: 'sit-idle',
-  duration: 5,
 }));

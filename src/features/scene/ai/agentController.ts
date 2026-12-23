@@ -490,7 +490,8 @@ export function createAgentController(
           }
           if (OccupancyManager.isSlotOccupied(objId, reqSlotId, _characterId)) {
 
-            const altSlotId = OccupancyManager.getAvailableSlot(objId, _characterId, currentInstruction.slotId);
+            const altSlotId = currentInstruction.skipWhenUnavailable ? null
+              : OccupancyManager.getAvailableSlot(objId, _characterId, currentInstruction.slotId);
             if (altSlotId) {
               currentInstruction.slotId = altSlotId;
               const newSlot = SMART_OBJECTS[objId]?.slots.find(s => s.slotId === altSlotId);

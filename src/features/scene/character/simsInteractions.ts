@@ -2,7 +2,7 @@ import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer
 import type { AgentInstruction } from '../ai/aiTypes';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
-import { buildSmartObjectInstructionSequence, getSmartObject } from '../ai/smartObjectRegistry';
+import { getSmartObject } from '../ai/smartObjectRegistry';
 import { fitBathClip } from '../animations/postureTransition';
 import {
   SIMS4_CLEAN_SINK_LOOPS,
@@ -26,6 +26,8 @@ import { SIMS_KITCHEN_RESOURCE } from './simsFurnitureQueue';
 import { useSceneStore } from '../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../items/Fridge';
 import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
+import { FREEZER_DOOR_DURATION } from '../items/Freezer';
+import { TOILET_HINGE_DURATION } from '../items/toiletAnimation';
 import { isBowelDue, nextToiletDuration, type ToiletVisitKind } from './simsToilet';
 import { pickSimsVariant, SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_CLIPS } from './simsSeatedAnimations';
 
@@ -44,6 +46,7 @@ const LOCATIONS = {
   lounge: ['sofa-garden-east', 'lounge'],
   teeth: ['vasque-sdb', 'brush-teeth'],
   toilet: ['toilet', 'use'],
+  flush: ['toilet', 'flush'],
   hands: ['vasque-sdb', 'wash-hands'],
   shower: ['shower', 'take-shower-1'],
   dishes: ['cuisine-group', 'wash-dishes'],
@@ -93,7 +96,7 @@ function nextSofaClip(actor: string) {
 }
 
 export type InteractionActivity = keyof typeof LOCATIONS;
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'flush' | 'shaveFace' | 'cologne';
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'shaveFace' | 'cologne';
 
 export function interactionActivityForSlot(objectId: string, slotId: string): InteractionActivity | undefined {
   if (objectId === 'toilet' && slotId === 'use-standing') return 'toilet';
@@ -126,35 +129,53 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
   const slot = standingToilet ? 'use-standing' : defaultSlot;
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
   if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
-  if (OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
-  const sofaClip = activity === 'lounge' ? nextSofaClip(actor) : undefined;
-  if (activity === 'fridge' || activity === 'oven') {
-    // One claim covers the entire appliance interaction, including opening and closing.
-    const use = buildSmartObjectInstructionSequence(object, slot, actor).find(step => step.type === 'USE_OBJECT');
-    if (!use) throw new Error(`Interaction Sims introuvable pour ${object}/${slot}`);
-    return [{ ...use, animation: activity === 'fridge' ? SIMS4_HOUSEHOLD.fridge[0]
-      : cookMeal ? SIMS4_HOUSEHOLD.cookMeal[0] : SIMS4_HOUSEHOLD.oven[0],
-      waitForAnimation: true, repeatCount: 1, repeatVariation: false, skipWhenUnavailable: true,
-      triggerEventKey: undefined, triggerEventValue: undefined }];
+  if (!OccupancyManager.canUseObject(object, actor) || OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
+  const definition = getSmartObject(object)?.slots.find(item => item.slotId === slot);
+  if (!definition) throw new Error(`Interaction Sims introuvable pour ${object}/${slot}`);
+  const target = { smartObjectId: object, slotId: slot, skipWhenUnavailable: true };
+  const phase = standingToilet ? 'toiletStanding' : activity === 'cleanBasin' ? 'cleanSink' : activity === 'oven' && cookMeal ? 'cookMeal' : activity;
+  const use: AgentInstruction = {
+    ...target, type: 'USE_OBJECT', rotY: definition.rotY,
+    animation: activity === 'lounge' ? nextSofaClip(actor) : SIMS4_HOUSEHOLD[phase][0],
+    duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : definition.duration,
+    waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
+    triggerEventKey: definition.triggerEventKey, triggerEventValue: definition.triggerEventValue,
+  };
+  if (activity === 'shower') {
+    return [
+      { ...target, type: 'MOVE_TO', rotY: 0 },
+      use,
+      { ...target, type: 'MOVE_TO', rotY: Math.PI },
+    ];
   }
-  return buildSmartObjectInstructionSequence(object, slot, actor).flatMap((instruction): AgentInstruction[] => {
-    const event = instruction.triggerEventKey;
-    if (instruction.type === 'WAIT' && event === 'freezer') {
-      const phase = instruction.triggerEventValue ? 'freezerOpen' : 'freezerClose';
-      return [{ ...instruction, animation: SIMS4_HOUSEHOLD[phase][0], waitForAnimation: true, skipWhenUnavailable: true }];
-    }
-    if (instruction.type !== 'USE_OBJECT') return [{ ...instruction, skipWhenUnavailable: true }];
-    const phase = instruction.slotId === 'flush' ? 'flush' : instruction.slotId === 'wash-hands' ? 'hands' : activity === 'cleanBasin' ? 'cleanSink' : activity;
-    return [{
-      ...instruction,
-      animation: sofaClip ?? SIMS4_HOUSEHOLD[phase === 'toilet' && standingToilet ? 'toiletStanding' : phase][0],
-      duration: phase === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : instruction.duration,
-      waitForAnimation: phase !== 'toilet',
-      repeatCount: 1,
-      repeatVariation: false,
-      skipWhenUnavailable: true,
-    }];
-  });
+  if (activity === 'freezer') {
+    const door = { ...target, protectedDoor: 'living' } as const;
+    const hinge = { ...door, type: 'WAIT', waitForAnimation: true, duration: FREEZER_DOOR_DURATION,
+      rotY: definition.rotY, triggerEventKey: 'freezer' } as const;
+    return [
+      { ...door, type: 'MOVE_TO' },
+      { ...hinge, animation: SIMS4_HOUSEHOLD.freezerOpen[0], triggerEventValue: true },
+      { ...use, protectedDoor: door.protectedDoor },
+      { ...hinge, animation: SIMS4_HOUSEHOLD.freezerClose[0], triggerEventValue: false },
+    ];
+  }
+  if (activity === 'toilet') {
+    const hinge = { ...target, type: 'WAIT', slotId: LOCATIONS.flush[1], animation: 'idle',
+      duration: TOILET_HINGE_DURATION, rotY: Math.PI } as const;
+    const [sink, washHands] = LOCATIONS.hands;
+    return [
+      { ...target, type: 'MOVE_TO' },
+      { ...hinge, triggerEventKey: 'wc-lid-toggle', triggerEventValue: true },
+      ...(standingToilet ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: true }] : []),
+      use,
+      ...(standingToilet ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: false }] : []),
+      { ...hinge, triggerEventKey: 'wc-lid-toggle', triggerEventValue: false },
+      ...interactionRoute('flush', actor, hasShower),
+      { ...target, type: 'USE_OBJECT', smartObjectId: sink, slotId: washHands,
+        animation: SIMS4_HOUSEHOLD.hands[0], waitForAnimation: true, repeatCount: 1, repeatVariation: false },
+    ];
+  }
+  return [use];
 }
 
 const APPLIANCES = {

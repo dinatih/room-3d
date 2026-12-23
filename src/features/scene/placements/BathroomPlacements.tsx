@@ -26,6 +26,7 @@ import { useFrame } from '@react-three/fiber';
 import type { PointLight } from 'three';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { cameraState } from '../cameraState';
+import { isSims4BasinAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { NavigationObstacle } from '../ai/navigation/NavigationObstacle';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
@@ -97,8 +98,8 @@ function SinkLight() {
   useFrame(() => {
     const inUse = OccupancyManager.getReservations().some(({ slot, characterId }) => {
       if (!slot.startsWith('vasque-sdb:')) return false;
-      const action = SMART_OBJECTS['vasque-sdb'].slots.find(candidate => candidate.slotId === slot.split(':')[1]);
-      return !!action?.animation && action.animation === cameraState.positions[characterId]?.anim;
+      const animation = cameraState.positions[characterId]?.anim;
+      return !!animation && isSims4BasinAnimation(slot.split(':')[1], animation);
     });
     light.current.intensity = (on || inUse) ? 6 * 100 ** 2 : 0;
   });

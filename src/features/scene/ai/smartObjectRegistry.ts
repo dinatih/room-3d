@@ -6,11 +6,7 @@ import { getObjectTransform } from '../objectTransforms';
 import { DUO_ANIMATIONS, getAllDuoAnimationIds } from '../animations/duoAnimations';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, pNorth } from '../wallData';
-import { TOILET_HINGE_DURATION } from '../items/toiletAnimation';
 import { TOILET_BOWL_CENTER } from '../items/Toilet';
-import { NINJA_DOOR_DURATION } from '../items/NinjaSP101';
-import { FREEZER_DOOR_DURATION } from '../items/Freezer';
-import { FRIDGE_DOOR_DURATION, FRIDGE_CRISPER_DURATION } from '../items/Fridge';
 import { DRONA_CATCHALL_POSITION } from '../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../items/dronaStorage';
@@ -47,7 +43,6 @@ function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): SmartObject
     relative: true,
     entryAnimation: 'stand-to-sit',
     exitAnimation: 'sit-to-stand',
-    animationsRandom: 'seated-front',
   }));
 }
 
@@ -71,7 +66,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         relative: true,
         offset: [2 * BED_FRAME_WIDTH * (i - 1) / 3, 45, 0] as [number, number, number],
         rotY: 0,
-        animationsRandom: 'sleep',
       })),
     ]
   },
@@ -88,14 +82,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'lie-down',
         name: 'Dormir couché',
         offset: [-BED_FRAME_WIDTH / 6, 45, 1.5],
-        animationsRandom: 'sleep',
-        rotY: 0,
-      },
-      {
-        slotId: 'lie-down-wall',
-        name: 'Dormir côté mur',
-        offset: [-20, 45, 1.5],
-        animationsRandom: 'sleep',
         rotY: 0,
       },
     ]
@@ -113,14 +99,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'lie-down',
         name: 'Dormir couché',
         offset: [BED_FRAME_WIDTH / 6, 45, 0],
-        animationsRandom: 'sleep',
-        rotY: 0,
-      },
-      {
-        slotId: 'lie-down-wall',
-        name: 'Dormir côté mur',
-        offset: [20, 45, 0],
-        animationsRandom: 'sleep',
         rotY: 0,
       },
     ]
@@ -160,7 +138,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
         seatY: CHAIR_SEAT_HEIGHT,
         approachZ: 50,
-        animationsRandom: 'seated-front',
       }
     ]
   },
@@ -177,7 +154,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Travailler debout',
         relative: true,
         offset: [0, 0, -36],
-        animationsRandom: 'standing-using-touchscreen-tablet',
         duration: 24,
         triggerEventKey: 'desk2-smart-action',
       }
@@ -201,8 +177,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
         seatY: 42,
         approachZ: 45,
-        animation: 'sit-idle',
-        duration: 0.175,
       },
       {
         slotId: 'use-standing',
@@ -216,13 +190,12 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         relative: false,
         offset: [50, 0, 550],
         rotY: Math.PI,
-        animation: 'button-pushing',
         duration: 2.0,
-        triggerEventKey: 'wc-flush'
+        triggerEventKey: 'wc-flush',
+        triggerEventValue: true,
       },
       { slotId: 'clean-toilet', name: 'Nettoyer les toilettes',
-        offset: [TOILET_BOWL_CENTER[0], 0, 59.2], rotY: Math.PI,
-        animation: 'a2o_toilet_clean_start_x' }
+        offset: [TOILET_BOWL_CENTER[0], 0, 59.2], rotY: Math.PI }
     ]
   },
   'vasque-sdb': {
@@ -236,20 +209,17 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'wash-hands',
         name: 'Se laver les mains',
         rotY: Math.PI,
-        animation: 'a2o_sink_washHands_washHands_x',
       },
-      { slotId: 'clean-basin', name: 'Nettoyer le lavabo', rotY: Math.PI, animation: 'wiping-table' },
+      { slotId: 'clean-basin', name: 'Nettoyer le lavabo', rotY: Math.PI },
       {
         slotId: 'brush-teeth',
         name: 'Se brosser les dents',
         rotY: Math.PI,
-        animation: 'a2o_sink_brushTeeth_loop_mild_x',
       },
       {
         slotId: 'shave-makeup',
         name: 'Se Raser / Maquiller',
         rotY: Math.PI,
-        animation: 'fab-daily-life-comb-hair',
       }
     ]
   },
@@ -263,23 +233,10 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     slots: [
       {
         slotId: 'take-shower-1',
-        name: 'Prendre une douche (Droite)',
+        name: 'Prendre une douche',
         approachOffset: SHOWER_APPROACH,
         offset: [8, 15, 650],
         rotY: Math.PI / 2,
-        animationsRandom: ['take-off-tshirt', 'decoupe-shower-short'],
-        repeatCount: 4,
-        repeatVariation: true,
-      },
-      {
-        slotId: 'take-shower-2',
-        name: 'Prendre une douche (Gauche)',
-        approachOffset: SHOWER_APPROACH,
-        offset: [42, 15, 660],
-        rotY: -Math.PI / 2,
-        animationsRandom: ['take-off-tshirt', 'decoupe-shower-short'],
-        repeatCount: 4,
-        repeatVariation: true,
       }
     ]
   },
@@ -338,37 +295,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: BATH_STANDING_YAW,
         seatY: 0,
         approachZ: 0,
-        animation: 'idle',
-        excludes: ['center', 'west', 'east'],
-      },
-      {
-        slotId: 'center',
-        name: 'Se relaxer au centre',
-        rotY: Math.PI / 4,
-        seatY: BATHTUB.waterHeight,
-        animationsRandom: 'seated-front',
-        duration: 30.0,
-        excludes: ['native-bath'],
-      },
-      {
-        slotId: 'west',
-        name: 'Bain Côté Ouest',
-        offset: [80, 0, -330],
-        rotY: Math.PI / 4,
-        seatY: BATHTUB.waterHeight,
-        animationsRandom: ['seated-front', 'interx-g056t005a026r007-p1', 'interx-g039t002a006r007-p1'],
-        duration: 30.0,
-        excludes: ['native-bath'],
-      },
-      {
-        slotId: 'east',
-        name: 'Bain Côté Est',
-        offset: [160, 0, -270],
-        rotY: Math.PI + Math.PI / 4,
-        seatY: BATHTUB.waterHeight,
-        animationsRandom: 'seated-front',
-        duration: 30.0,
-        excludes: ['native-bath'],
       }
     ]
   },
@@ -391,8 +317,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
         seatY: SOFA_CUSHION_TOP,
         approachZ: 69,
-        animationsRandom: 'seated-front',
-        excludes: ['lie-down', 'lounge'],
+        excludes: ['lounge'],
       },
       {
         slotId: 'seat-2',
@@ -404,8 +329,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
         seatY: SOFA_CUSHION_TOP,
         approachZ: 69,
-        animationsRandom: 'seated-front',
-        excludes: ['lie-down', 'lounge'],
+        excludes: ['lounge'],
       },
       {
         slotId: 'lounge',
@@ -417,17 +341,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
         seatY: SOFA_CUSHION_TOP,
         approachZ: 65,
-        animationsRandom: 'seated-front',
-        excludes: ['seat-1', 'seat-2', 'lie-down'],
-      },
-      {
-        slotId: 'lie-down',
-        name: 'Allongé',
-        relative: true,
-        offset: [0, 48, -2],
-        rotY: Math.PI / 2,
-        animationsRandom: 'sitting-idle-1',
-        excludes: ['seat-1', 'seat-2', 'lounge'],
+        excludes: ['seat-1', 'seat-2'],
       }
     ]
   },
@@ -448,7 +362,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
         seatY: GARDEN_SOFA_SEAT_Y,
         approachZ: 50,
-        animationsRandom: 'seated-front',
       },
       {
         slotId: 'seat-2',
@@ -460,7 +373,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
         seatY: GARDEN_SOFA_SEAT_Y,
         approachZ: 50,
-        animationsRandom: 'seated-front',
       }
     ]
   },
@@ -483,9 +395,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         // décalage local X = -8, rotation monde Y = PI/2 (façade vers +X).
         offset: [BATH_WEST_WALL + 39 / 2 + 37 / 2 + HUMAN_BODY_RADIUS, 0, ROOM_D - 75.5 / 2 - 8],
         rotY: -Math.PI / 2,
-        animation: 'entering-code',
-        triggerEventKey: 'ninja',
-        triggerEventValue: true,
       },
       {
         slotId: 'cook-stove',
@@ -497,13 +406,12 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: 0,
       },
       { slotId: 'clean-sink', name: 'Nettoyer l’évier',
-        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0, animation: 'wiping-table' },
+        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
       { slotId: 'clean-counter', name: 'Nettoyer le plan de travail',
-        offset: [KITCHEN_WEST_WALL + 40 + 60 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0, animation: 'wiping-table' },
+        offset: [KITCHEN_WEST_WALL + 40 + 60 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
       { slotId: 'wash-dishes', name: 'Faire la vaisselle',
         // Évier centré sur le caisson de 40 cm, devant le plan de travail.
-        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0,
-        animation: 'washing-dishes-sink', repeatCount: 1 },
+        offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
     ]
   },
   ...Object.fromEntries(SIMS_TABLE_IDS.map(id => [id, {
@@ -531,7 +439,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         // Door depth (~30 cm), forward knee (~54 cm), and knee clearance.
         offset: [0, 0, -95],
         rotY: 0,
-        animation: 'kneeling-inspecting',
       },
     ],
   },
@@ -549,7 +456,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         relative: true,
         offset: [85, 0, 0],
         rotY: -Math.PI / 2,
-        animation: 'pick-fruit-3',
       }
     ]
   },
@@ -649,7 +555,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'seat-salon', name: 'S’asseoir devant le miroir', relative: true,
       offset: [0, 0, 0],
       rotY: 0, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand',
-      animationsRandom: 'seated-front',
     }],
   },
 
@@ -1230,33 +1135,6 @@ export function buildSmartObjectInstructionSequence(
 
   if (objectId.startsWith('clean-floor-')) return [{ ...baseInstruction, targetZoneId: objectId.slice('clean-floor-'.length) }];
 
-  if (objectId === 'fridge') {
-    return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-      {
-        type: 'WAIT', smartObjectId: obj.id, slotId: slot.slotId,
-        animation: 'idle', duration: FRIDGE_CRISPER_DURATION, rotY: slot.rotY,
-        triggerEventKey: 'fridge-crisper-toggle', triggerEventValue: false,
-      },
-      {
-        type: 'WAIT', smartObjectId: obj.id, slotId: slot.slotId,
-        animation: 'idle', duration: FRIDGE_DOOR_DURATION, rotY: slot.rotY,
-        triggerEventKey: 'fridge', triggerEventValue: true,
-      },
-      baseInstruction,
-      {
-        type: 'WAIT', smartObjectId: obj.id, slotId: slot.slotId,
-        animation: 'crouch-to-stand', duration: 3.4,
-        rotY: slot.rotY,
-      },
-      {
-        type: 'WAIT', smartObjectId: obj.id, slotId: slot.slotId,
-        animation: 'idle', duration: FRIDGE_DOOR_DURATION, rotY: slot.rotY,
-        triggerEventKey: 'fridge', triggerEventValue: false,
-      },
-    ];
-  }
-
   const storageInteraction = BATHROOM_STORAGE_ITEMS[objectId as keyof typeof BATHROOM_STORAGE_ITEMS] ?? KITCHEN_DRONA_ITEMS[objectId as keyof typeof KITCHEN_DRONA_ITEMS];
   if (storageInteraction) {
     return [
@@ -1281,115 +1159,11 @@ export function buildSmartObjectInstructionSequence(
     ];
   }
 
-  if (objectId === 'freezer' || objectId === 'kallax-ne') {
-    const doorKey: 'living' | 'glassRight' = objectId === 'freezer' ? 'living' : 'glassRight';
+  if (objectId === 'kallax-ne') {
     return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId, ...(objectId === 'freezer' ? { protectedDoor: doorKey } : { doorKey }) },
-      ...(objectId === 'freezer' ? [
-        {
-          type: 'WAIT' as const, smartObjectId: obj.id, slotId: slot.slotId,
-          animation: 'idle', duration: FREEZER_DOOR_DURATION, rotY: slot.rotY,
-          protectedDoor: doorKey, triggerEventKey: 'freezer', triggerEventValue: true,
-        },
-      ] : []),
-      { ...baseInstruction, repeatCount: 1, waitForAnimation: true, protectedDoor: doorKey },
-      ...(objectId === 'freezer' ? [
-        {
-          type: 'WAIT' as const, smartObjectId: obj.id, slotId: slot.slotId,
-          animation: 'idle', duration: FREEZER_DOOR_DURATION, rotY: slot.rotY,
-          protectedDoor: doorKey, triggerEventKey: 'freezer', triggerEventValue: false,
-        },
-      ] : []),
-      ...(objectId === 'kallax-ne' ? [{ type: 'MOVE_TO' as const, smartObjectId: obj.id, slotId: slot.slotId, doorKey, protectedDoor: doorKey }] : []),
-    ];
-  }
-
-  // Lit Utåker (couché) : montée sur le lit et descente à pied sur le lit plutôt que de traverser le lit au sol
-  if (objectId === 'bed-double' && slot.slotId.startsWith('lie-down')) {
-    const localSlot = SMART_OBJECTS[objectId].slots.find(s => s.slotId === slot.slotId);
-    if (!localSlot?.offset) throw new Error(`Missing bed surface position for ${slot.slotId}`);
-    return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-      { type: 'MOVE_TO', targetLocalPos: localSlot.offset, smartObjectId: obj.id, slotId: slot.slotId, navigation: 'interaction' },
-      baseInstruction,
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-    ];
-  }
-  if ((objectId === 'bed-west' || objectId === 'bed-east') && slot.slotId.startsWith('lie-down')) {
-    const isWest = objectId === 'bed-west';
-    // Utåker is rotated by PI/2: local +Z faces the room for west, -Z for east.
-    const side = isWest ? 1 : -1;
-    const edge: [number, number, number] = [0, 45, side * 28];
-    return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-      { type: 'MOVE_TO', targetLocalPos: edge, smartObjectId: obj.id, slotId: slot.slotId, navigation: 'interaction' },
-      baseInstruction,
-      { type: 'MOVE_TO', targetLocalPos: edge, smartObjectId: obj.id, slotId: slot.slotId, navigation: 'interaction' },
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-    ];
-  }
-
-  // Routines composées
-  if (objectId === 'cuisine-group' && slot.slotId === 'cook-oven') {
-    return [
-      { type: 'MOVE_TO', smartObjectId: 'cuisine-group', slotId: 'cook-oven' },
-      {
-        type: 'WAIT',
-        smartObjectId: 'cuisine-group',
-        slotId: 'cook-oven',
-        animation: 'idle',
-        duration: NINJA_DOOR_DURATION,
-        rotY: slot.rotY ?? -Math.PI / 2,
-        triggerEventKey: 'ninja',
-        triggerEventValue: true,
-      },
-      baseInstruction,
-      {
-        type: 'WAIT',
-        smartObjectId: 'cuisine-group',
-        slotId: 'cook-oven',
-        animation: 'idle',
-        duration: NINJA_DOOR_DURATION,
-        rotY: slot.rotY ?? -Math.PI / 2,
-        triggerEventKey: 'ninja',
-        triggerEventValue: false,
-      },
-    ];
-  }
-
-  if (objectId === 'shower') {
-    return [
-      { type: 'MOVE_TO', smartObjectId: 'shower', slotId: slot.slotId, rotY: 0 },
-      baseInstruction,
-      { type: 'MOVE_TO', smartObjectId: 'shower', slotId: slot.slotId, rotY: Math.PI },
-    ];
-  }
-
-
-  if (objectId === 'toilet' && (slot.slotId === 'use' || slot.slotId === 'use-standing')) {
-    const standing = slot.slotId === 'use-standing';
-    const seatMotion: AgentInstruction = {
-      type: 'WAIT', smartObjectId: 'toilet', slotId: 'flush',
-      animation: 'idle', duration: TOILET_HINGE_DURATION, rotY: Math.PI,
-      triggerEventKey: 'wc-seat-toggle',
-    };
-    return [
-      { type: 'MOVE_TO', smartObjectId: 'toilet', slotId: slot.slotId },
-      {
-        type: 'WAIT', smartObjectId: 'toilet', slotId: 'flush',
-        animation: 'idle', duration: TOILET_HINGE_DURATION, rotY: Math.PI,
-        triggerEventKey: 'wc-lid-toggle', triggerEventValue: true,
-      },
-      ...(standing ? [{ ...seatMotion, triggerEventValue: true }] : []),
-      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: slot.slotId },
-      ...(standing ? [{ ...seatMotion, triggerEventValue: false }] : []),
-      {
-        type: 'WAIT', smartObjectId: 'toilet', slotId: 'flush',
-        animation: 'idle', duration: TOILET_HINGE_DURATION, rotY: Math.PI,
-        triggerEventKey: 'wc-lid-toggle', triggerEventValue: false,
-      },
-      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'flush', animation: 'button-pushing', duration: 2.0, rotY: Math.PI, triggerEventKey: 'wc-flush', triggerEventValue: true },
-      { type: 'USE_OBJECT', smartObjectId: 'vasque-sdb', slotId: 'wash-hands' }
+      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId, doorKey: 'glassRight' },
+      { ...baseInstruction, repeatCount: 1, waitForAnimation: true, protectedDoor: 'glassRight' },
+      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId, doorKey: 'glassRight', protectedDoor: 'glassRight' },
     ];
   }
 

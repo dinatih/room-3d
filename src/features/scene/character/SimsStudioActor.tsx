@@ -742,7 +742,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           meal.completed = true;
         }
         if (clip === TEETH_STOP_CLIP) teethDueUntil = 0;
-        satisfyNeeds(needs, clip, id, household);
+        if (direct?.request.smartObject?.slotId !== 'flush') satisfyNeeds(needs, clip, id, household);
       }
       const { sitting } = postures.applyTransform({
         body, state: local ? { ...state, ...local } : state, action, entry, exit, followsRoot: Boolean(localAction),

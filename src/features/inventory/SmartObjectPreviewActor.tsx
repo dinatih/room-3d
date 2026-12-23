@@ -321,16 +321,6 @@ export function SmartObjectPreviewActor({
             active = idle.reset().setEffectiveWeight(1).play();
             mixer.update(0);
           }
-        } else if (plan.slot.isLieDown) {
-          const frame = interactions.sample(SIMS4_HOUSEHOLD.nap[0]);
-          if (frame) switchTo(frame.action);
-          mixer.update(dt);
-          y = SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale;
-          if (phaseTime >= MIN_USE_SECONDS) {
-            phase = 'done';
-            phaseTime = 0;
-            switchTo(idle);
-          }
         } else {
           switchTo(postureActions.seated);
           mixer.update(dt);

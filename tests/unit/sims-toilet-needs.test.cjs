@@ -25,8 +25,8 @@ const {
 } = simsToilet;
 const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 
-const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.ts', {
-  '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
+const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/character/simsLife.ts', {
+  '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../simulationTime': simulationTime,
@@ -64,16 +64,14 @@ it('fait évoluer les besoins et le délai des toilettes de la même façon à �
 const { interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
   '../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
   three: require('three'),
-  '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
+  '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([['wc', { owner: 'toilet' }]]) },
   '../ai/smartObjectRegistry': {
-    buildSmartObjectInstructionSequence: (_object, slotId) => [
-      { type: 'MOVE_TO', smartObjectId: 'toilet', slotId },
-      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId, duration: TOILET_URINATION_DURATION },
-      { type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'flush', duration: 2 },
-      { type: 'USE_OBJECT', smartObjectId: 'vasque-sdb', slotId: 'wash-hands' },
-    ],
-    getSmartObject: () => undefined,
+    getSmartObject: id => id === 'toilet' ? { slots: [
+      { slotId: 'use' },
+      { slotId: 'use-standing', rotY: Math.PI },
+      { slotId: 'flush', rotY: Math.PI, duration: 2, triggerEventKey: 'wc-flush', triggerEventValue: true },
+    ] } : undefined,
   },
   '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS },
   '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
@@ -82,6 +80,8 @@ const { interactionRoute } = load('src/features/scene/character/simsInteractions
   '../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction() {} }) } },
   '../items/Fridge': { FRIDGE_DOOR_DURATION: 1 },
   '../items/NinjaSP101': { NINJA_DOOR_DURATION: 1 },
+  '../items/Freezer': { FREEZER_DOOR_DURATION: 1 },
+  '../items/toiletAnimation': require('../../src/features/scene/items/toiletAnimation.ts'),
   './simsToilet': simsToilet,
   './simsSeatedAnimations': require(root + 'simsSeatedAnimations.ts'),
 });
@@ -147,6 +147,11 @@ it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à 
   const urineRoute = interactionRoute('toilet', actor, true);
   const urineUse = urineRoute.find(step => step.type === 'USE_OBJECT' && step.slotId === 'use');
   assert.equal(urineUse.duration, TOILET_URINATION_DURATION);
+  assert.deepEqual(urineRoute.slice(-2).map(step => [step.slotId, step.animation, step.waitForAnimation]), [
+    ['flush', SIMS4_HOUSEHOLD.flush[0], true],
+    ['wash-hands', SIMS4_HOUSEHOLD.hands[0], true],
+  ]);
+  assert.equal(urineRoute.at(-2).triggerEventKey, 'wc-flush');
   assert.equal(isBowelDue(actor), false);
 
   // Déclencher une selle après 18 minutes réelles (12 heures virtuelles).

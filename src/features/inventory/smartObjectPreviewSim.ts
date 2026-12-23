@@ -25,7 +25,6 @@ export interface PreviewSmartObjectSlot {
   approach: Point;
   hasEntryExit: boolean;
   isLounge: boolean;
-  isLieDown: boolean;
   isBedSleep: boolean;
   isBath: boolean;
   seatHeightCm: number;
@@ -100,16 +99,14 @@ export function resolvePreviewSmartObjectSlot(
     localX += furnitureBox.min.x + BED_FRAME_WIDTH / 2;
   }
 
-  const isLieDown = slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-');
-  const isBedSleep = smartObject.category === 'bed' && isLieDown;
+  const isBedSleep = smartObject.category === 'bed' && (slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-'));
   const isBath = smartObject.id === 'bathtub-garden' && slot.slotId === 'native-bath';
-  let approachRotY = isLieDown ? 0 : localRotY;
   let approach: Point;
 
   if (isBedSleep) {
     // Match UtakerFrame bedBones standing entry spot (-80.58, -35 in Bed*SleepSurface local frame).
     const isDouble = smartObject.id === 'bed-double';
-    const isEast = smartObject.id === 'bed-east' || (isDouble && (slot.slotId.endsWith('east') || slot.slotId.endsWith('-3')));
+    const isEast = smartObject.id === 'bed-east' || (isDouble && slot.slotId.endsWith('-3'));
     const hasTopper = isDouble ? isEast : !isEast;
     const surfaceZ = hasTopper ? 22 : -22;
     const bedYaw = hasTopper ? Math.PI : 0;
@@ -131,10 +128,10 @@ export function resolvePreviewSmartObjectSlot(
     if (!slot.approachOffset) throw new Error(`Repère d’approche introuvable · ${slot.seatAnchor}`);
     approach = { x: slot.approachOffset[0], z: slot.approachOffset[2] };
   } else {
-    const rawApproach = polygonFrontApproach([obstaclePolys[0]], { x: localX, z: localZ }, approachRotY)
-      ?? { x: localX + Math.sin(approachRotY) * 60, z: localZ + Math.cos(approachRotY) * 60 };
+    const rawApproach = polygonFrontApproach([obstaclePolys[0]], { x: localX, z: localZ }, localRotY)
+      ?? { x: localX + Math.sin(localRotY) * 60, z: localZ + Math.cos(localRotY) * 60 };
     approach = inflatedPolys?.some(poly => pointInRing(rawApproach, poly))
-      ? (polygonFrontApproach(inflatedPolys, { x: localX, z: localZ }, approachRotY, 2) ?? rawApproach)
+      ? (polygonFrontApproach(inflatedPolys, { x: localX, z: localZ }, localRotY, 2) ?? rawApproach)
       : rawApproach;
   }
 
@@ -146,7 +143,6 @@ export function resolvePreviewSmartObjectSlot(
     approach,
     hasEntryExit: Boolean(slot.entryAnimation || slot.exitAnimation),
     isLounge: slot.slotId === 'lounge',
-    isLieDown,
     isBedSleep,
     isBath,
     seatHeightCm: isBath ? 0 : (slot.seatY ?? 45),
