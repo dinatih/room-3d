@@ -4,7 +4,8 @@ import { listLocalAurigLoops } from './localAurigScenes';
 import { useWickedWhimsLoops } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
-import { Sims4AudioPlayer } from './sims4Audio';
+import { loadSims4AudioManifest, Sims4AudioPlayer } from './sims4Audio';
+import { AUDIO_NAME_RE } from './sims4Tags';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
 import { SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/character/sims4AurigRuntime';
@@ -610,6 +611,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
   const selectedRole = simsAnim.endsWith('_y') ? 'y' : 'x';
   const currentClipName = importedScene?.actors[0].clip ?? cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
+  const [audioManifestLoaded, setAudioManifestLoaded] = useState(false);
+  const [audioClipSet, setAudioClipSet] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    let active = true;
+    void loadSims4AudioManifest().then(manifest => {
+      if (!active) return;
+      setAudioClipSet(new Set(Object.keys(manifest?.clips ?? {})));
+      setAudioManifestLoaded(true);
+    });
+    return () => { active = false; };
+  }, []);
+  const audioMissing = audioManifestLoaded && AUDIO_NAME_RE.test(currentClipName) && !audioClipSet.has(currentClipName);
   const copyCurrentClip = async () => {
     try {
       await navigator.clipboard.writeText(currentClipName);
@@ -2052,6 +2065,11 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           {showObjects && missingObjectCategories.length > 0 && (
             <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
               Objet(s) référencé(s) manquant(s) dans l’index 3D : {missingObjectCategories.join(', ')}
+            </div>
+          )}
+          {audioMissing && (
+            <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
+              Audio manquant dans le manifeste pour ce clip ({currentClipName}).
             </div>
           )}
           {showObjects && Object.entries(secondaryObjectErrors).map(([cat, err]) => (

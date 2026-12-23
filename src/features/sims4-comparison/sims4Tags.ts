@@ -95,7 +95,7 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['diy', 'Bricolage', 'Brico', 'bi-tools', 'secondary', false, 'Réparations, améliorations, menuiserie, établi, robotique, récupération'],
   ['laptop', 'Ordinateur portable', 'PC', 'bi-laptop', 'dark', false, 'Ordinateurs et PC portables (clavier, travail, navigation, jeu)'],
   ['phone', 'Téléphone portable', 'Tél.', 'bi-phone', 'success', true, 'Appels, SMS, selfies, navigation sur téléphone portable'],
-  ['audio', 'Audio', 'Audio', 'bi-volume-up', 'info', true, 'Clips avec piste audio / événements sonores (_audio)'],
+  ['audio', 'Audio', 'Audio', 'bi-volume-up', 'info', true, 'Clips avec piste audio / événements sonores (_audio / _sing)'],
   ['sim1_obj1', '1 Sim + 1 objet', '1S+1O', 'bi-person-bounding-box', 'primary', false, 'Clips solo référençant exactement 1 objet 3D natif'],
   ['sim1_obj2', '1 Sim + 2 objets', '1S+2O', 'bi-boxes', 'warning', false, 'Clips solo référençant 2 objets 3D natifs ou plus (ex. siège + ordinateur)'],
   ['sim2', '2 Sims (duo)', '2S', 'bi-people', 'info', false, 'Clips multi-acteurs (2 Sims) sans objet 3D natif'],
@@ -354,7 +354,7 @@ const LAPTOP_NAME_RE = /(?:^|[_\s-])(?:laptop|portablecomputer|computer|computer
 
 const PHONE_CATEGORIES = wordSet('phone frontdeskphone matchmakingapp');
 const PHONE_NAME_RE = /(?:^|[_\s-])(?:phone|cellphone|selfie|texting|takeselfiewith|telephone|téléphone)(?:[_\s-\d]|$)/i;
-const AUDIO_NAME_RE = /_audio(?:[_\s-\d]|$)/i;
+export const AUDIO_NAME_RE = /_(?:audio|sing)(?:[_\s-\d]|$)/i;
 
 const DAILY_LIFE_CATEGORIES = wordSet('bed bedsleep bunkbed bathtub shower showertub sink toilet talkingtoilet book bookthin phone computer computerstand tv television gardening pottedplants verticalgarden cook cleanup cleaning vacuumcleaner trash trashupdate laundry laundrybag washingmachine dryer washtub hamper plate bowl mixingbowl coffeemaker espressomachine espressocup drinkcuptea drinkcupteahandle repair mirror vanitytable clotheschange');
 
