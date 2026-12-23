@@ -201,6 +201,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
 
 export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'sink' && /washdish/i.test(clip)) return 'kitchenSink';
+  if (category === 'hygieneobject') return /showertub/i.test(clip) ? 'bathtub' : 'shower';
   if (category === 'showertub') return 'bathtub';
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
