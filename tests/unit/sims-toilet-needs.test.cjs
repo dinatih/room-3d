@@ -63,6 +63,7 @@ it('fait évoluer les besoins et le délai des toilettes de la même façon à �
 
 const { interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
   '../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
+  '../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   three: require('three'),
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([['wc', { owner: 'toilet' }]]) },

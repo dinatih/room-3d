@@ -19,6 +19,7 @@ ${source.slice(source.indexOf('export function buildSmartObjectInstructionSequen
 const { interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
   three: require('three'),
   '../animations/postureTransition': {},
+  '../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../ai/occupancyManager': { OccupancyManager: occupancy },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([['freezer', { owner: 'kallax-se' }]]) },
   '../ai/smartObjectRegistry': { getSmartObject: id => objects[id] },

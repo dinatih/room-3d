@@ -1,5 +1,5 @@
 import type { StudioSimId } from './simsProfiles';
-import { SIMS4_HOUSEHOLD, SIMS4_SHAVE_ROUTINES } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { DINATIH_WAKE_TIME } from './simsRoutines';
 
 // Each resident has a different start time on the household's simulated clock.
@@ -41,9 +41,7 @@ export function createSimsMorning(actor: StudioSimId, saved?: SimsMorningProgres
       if (!inMorning(clock.time)) return;
       if (day !== clock.day) { day = clock.day; done.clear(); }
       if (clip === SIMS4_HOUSEHOLD.eat[0]) done.add('breakfast');
-      if (clip === SIMS4_HOUSEHOLD.cologne[0]) done.add('cologne');
-      if (clip === SIMS4_SHAVE_ROUTINES.faceMirror[SIMS4_SHAVE_ROUTINES.faceMirror.length - 1]) done.add('shaveFace');
-      for (const task of ['shower', 'bath'] as const) {
+      for (const task of ['shower', 'bath', 'shaveFace', 'cologne'] as const) {
         const clips = SIMS4_HOUSEHOLD[task];
         if (clip === clips[clips.length - 1]) done.add(task);
       }

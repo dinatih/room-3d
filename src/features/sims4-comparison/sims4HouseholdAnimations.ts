@@ -150,6 +150,7 @@ export const SIMS4_HOUSEHOLD = {
   freezerOpen: ['a2o_dishWasher_open_x'],
   freezerClose: ['a2o_dishWasher_close_x'],
   mirror: ['a2o_mirror_male_fussHair_x'],
+  shaveFace: SIMS4_SHAVE_ROUTINES.faceMirror,
   lounge: ['a2o_loungeChair_posture_loop_x'],
   relax: ['a2o_loungeChair_relax_loop_x'],
   nap: ['a2o_loungeChair_nap_start_x', 'a2o_loungeChair_nap_loop_x', 'a2o_loungeChair_nap_stop_x'],

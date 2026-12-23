@@ -147,23 +147,23 @@ it('achète selon le stock physique, débite un achat partiel et renouvelle le s
   assert.equal(restored.inventory().groceryCredits, 0);
 });
 
-it('libelle une commande smartObject et fait tourner les variantes du canapé sans répétition immédiate', () => {
-  assert.equal(simsCommandLabel({
-    command: 'smartObject',
-    smartObject: { objectId: 'sofa-garden-east', slotId: 'lounge', label: 'Canapé Jardin Est · Se détendre au centre' },
-  }), 'Canapé Jardin Est · Se détendre au centre');
+const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const THREE = require('three');
 
-  const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+function loadInteractions(isSlotOccupied = () => false) {
   const { LOUNGE_DRINK_SEQUENCES } = require('../../src/features/sims4-comparison/sims4LoungeDrinks.ts');
-  const { interactionActivityForSlot, interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
+  const slots = {
+    'sofa-garden-east': [{ slotId: 'lounge' }],
+    'vasque-sdb': [{ slotId: 'shave-makeup', rotY: Math.PI }],
+  };
+  return load('src/features/scene/character/simsInteractions.ts', {
     '../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
-    three: require('three'),
-    '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
-    '../ai/navigation/obstacles': { furnitureObstacles: new Map([['sofa', { owner: 'sofa-garden-east' }]]) },
-    '../ai/smartObjectRegistry': {
-      getSmartObject: id => id === 'sofa-garden-east' ? { slots: [{ slotId: 'lounge' }] } : undefined,
-    },
-    '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS },
+    '../simulationTime': require('../../src/features/scene/simulationTime.ts'),
+    three: THREE,
+    '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied, canUseObject: () => true } },
+    '../ai/navigation/obstacles': { furnitureObstacles: new Map(Object.keys(slots).map(owner => [owner, { owner }])) },
+    '../ai/smartObjectRegistry': { getSmartObject: id => ({ slots: slots[id] }) },
+    '../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
     '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
     './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
     './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
@@ -175,13 +175,59 @@ it('libelle une commande smartObject et fait tourner les variantes du canapé sa
     './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
     './simsSeatedAnimations': require('../../src/features/scene/character/simsSeatedAnimations.ts'),
   });
+}
 
+it('libelle une commande smartObject et fait tourner les variantes du canapé sans répétition immédiate', () => {
+  assert.equal(simsCommandLabel({
+    command: 'smartObject',
+    smartObject: { objectId: 'sofa-garden-east', slotId: 'lounge', label: 'Canapé Jardin Est · Se détendre au centre' },
+  }), 'Canapé Jardin Est · Se détendre au centre');
+  const { interactionActivityForSlot, interactionRoute } = loadInteractions();
   assert.equal(interactionActivityForSlot('sofa-garden-east', 'lounge'), 'lounge');
   assert.equal(interactionActivityForSlot('cuisine-group', 'clean-counter'), 'cleanCounter');
-  const count = 12 + SIMS4_LOUNGE_VARIATIONS.length;
+  const count = 12 + householdAnimations.SIMS4_LOUNGE_VARIATIONS.length;
   const picks = Array.from({ length: count }, () => interactionRoute('lounge', host, true)[0].animation);
   assert.equal(picks[0], 'a2o_loungeChair_drinkBottle_start_x');
   assert.equal(new Set(picks).size, count);
   const next = interactionRoute('lounge', host, true)[0].animation;
   assert.notEqual(next, picks[picks.length - 1]);
+});
+
+it('réserve la vasque pour le rasage et termine la routine au dernier clip', () => {
+  let occupied = true;
+  const { interactionActivityForSlot, interactionRoute, INTERACTION_CLIPS, createInteractionPlayback } = loadInteractions(() => occupied);
+  const clips = householdAnimations.SIMS4_SHAVE_ROUTINES.faceMirror;
+  assert.equal(interactionActivityForSlot('vasque-sdb', 'shave-makeup'), 'mirror');
+  assert.deepEqual(interactionRoute('shaveFace', 'dinatih', true), []);
+  occupied = false;
+  const [step] = interactionRoute('shaveFace', 'dinatih', true);
+  assert.equal(step.type, 'USE_OBJECT');
+  assert.equal(step.smartObjectId, 'vasque-sdb');
+  assert.equal(step.slotId, 'shave-makeup');
+  assert.equal(step.waitForAnimation, true);
+  assert.equal(step.animation, clips[0]);
+  assert.ok(clips.every(clip => INTERACTION_CLIPS.includes(clip)));
+
+  const mixer = new THREE.AnimationMixer(new THREE.Group());
+  const root = new THREE.Bone();
+  root.name = 'b__ROOT_bind__';
+  mixer.getRoot().add(root);
+  const playback = createInteractionPlayback(mixer, INTERACTION_CLIPS.map(name => new THREE.AnimationClip(name, 1, [
+    new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1], [0, 0, 0, 0, 0, 0]),
+    new THREE.QuaternionKeyframeTrack('b__ROOT_bind__.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]),
+  ])));
+  const { createSimsMorning } = require('../../src/features/scene/character/simsMorning.ts');
+  const morning = createSimsMorning('dinatih');
+  const clock = { day: 1, time: '09:00' };
+  for (const [index, clip] of clips.entries()) {
+    const frame = playback.sample(step.animation);
+    assert.equal(frame.status, 'shaveFace');
+    assert.equal(frame.action.getClip().name, clip);
+    assert.equal(frame.final, index === clips.length - 1);
+    frame.action.reset().play();
+    mixer.update(frame.action.getClip().duration);
+    assert.equal(frame.action.time, frame.action.getClip().duration);
+    morning.observe(clip, clock);
+    assert.equal(morning.tasks(clock, true).includes('shaveFace'), !frame.final);
+  }
 });
