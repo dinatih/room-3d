@@ -20,6 +20,7 @@ export interface LocalDuoScene {
   duration: number;
   actors: SceneActor[];
   locations: string[];
+  customLocations?: string[];
   placementEstimated?: boolean;
   contacts?: Sims4SceneContact[];
   objectClip: string | null;

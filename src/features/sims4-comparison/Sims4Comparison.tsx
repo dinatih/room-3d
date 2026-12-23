@@ -391,6 +391,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     error: null,
   });
   const [secondaryObjectErrors, setSecondaryObjectErrors] = useState<Record<string, string>>({});
+  const [propObjectErrors, setPropObjectErrors] = useState<Record<string, string>>({});
   const [clipPlacementState, setClipPlacementState] = useState<{
     leadClip: string;
     partnerClip: string | null;
@@ -601,7 +602,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
   useEffect(() => {
     setSecondaryObjectErrors({});
-  }, [simsAnim, useStudioFurniture, showObjects]);
+    setPropObjectErrors({});
+  }, [simsAnim, importedScene?.id, useStudioFurniture, showObjects]);
 
   const restHeightCm = meta?.restHeightCm ?? loadedInfo?.measuredHeightCm ?? 184.3;
   const presetScaleFor = useCallback(
@@ -928,6 +930,29 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
       ? (clipPlacementState.lead.objectClip ?? null)
       : null;
+  const isOpenShowerOnly = Boolean(
+    importedScene?.locations.some(loc => loc.toUpperCase() === 'OPEN_SHOWER') &&
+    !importedScene?.locations.some(loc => {
+      const upper = loc.toUpperCase();
+      return upper === 'SHOWER' || upper === 'SHOWER_TUB';
+    })
+  );
+  const declaredObjectClip =
+    importedScene?.objectClip?.trim() ||
+    (clipPlacementState?.leadClip === simsAnim ? (clipPlacementState.lead.objectClip?.trim() || '') : '') ||
+    null;
+  const missingCustomLocations = showObjects && !cuddle.active && !visibleObjectKey
+    ? (importedScene?.customLocations ?? []).filter(Boolean)
+    : [];
+  const unresolvedObjectClip = showObjects && !cuddle.active && !visibleObjectKey && !isOpenShowerOnly
+    ? declaredObjectClip
+    : null;
+  const invalidProps = showObjects && !cuddle.active
+    ? (importedScene?.props ?? []).filter((prop) => {
+        const guid = (prop.prop_guids ?? '').split(',').map((s) => s.trim()).find((s) => /^\d+$/.test(s));
+        return !guid;
+      })
+    : [];
   const activePropAttachment =
     visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
       ? (clipPlacementState.lead.propAttachment ?? null)
@@ -936,13 +961,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const key = studioKey(category);
     return key ? getStudioFurnitureLabel(key) : objectsIndex?.categories[category]?.name ?? category;
   };
-  const isOpenShowerOnly = Boolean(
-    importedScene?.locations.some(loc => loc.toUpperCase() === 'OPEN_SHOWER') &&
-    !importedScene?.locations.some(loc => {
-      const upper = loc.toUpperCase();
-      return upper === 'SHOWER' || upper === 'SHOWER_TUB';
-    })
-  );
   const renderObjects = (referenceCard: boolean) => {
     const openShowerElement = showObjects && !cuddle.active && isOpenShowerOnly
       ? <Sims4OpenShower wireframe={wireframe} />
@@ -971,6 +989,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             worldPosition={worldPosition}
             worldQuaternion={worldQuaternion}
             wireframe={wireframe}
+            onStatus={referenceCard ? (status) => {
+              const key = `${prop.prop_id ?? index}:${guid}`;
+              setPropObjectErrors(prev => {
+                if (!status.error) {
+                  if (!(key in prev)) return prev;
+                  const next = { ...prev };
+                  delete next[key];
+                  return next;
+                }
+                return prev[key] === status.error ? prev : { ...prev, [key]: status.error };
+              });
+            } : undefined}
           />
         );
       })
@@ -2086,6 +2116,25 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               Objet(s) référencé(s) manquant(s) dans l’index 3D : {missingObjectCategories.join(', ')}
             </div>
           )}
+          {(unresolvedObjectClip || missingCustomLocations.length > 0) && (
+            <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
+              {missingCustomLocations.length > 0 && unresolvedObjectClip
+                ? `Objet 3D personnalisé introuvable (animation_custom_locations : ${missingCustomLocations.join(', ')}) · Piste d’objet sans modèle : ${unresolvedObjectClip}`
+                : missingCustomLocations.length > 0
+                  ? `Objet(s) 3D personnalisé(s) introuvable(s) (animation_custom_locations) : ${missingCustomLocations.join(', ')}`
+                  : `Piste d’objet sans objet 3D résolu : ${unresolvedObjectClip}`}
+            </div>
+          )}
+          {invalidProps.length > 0 && (
+            <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
+              {invalidProps.length} prop(s) déclaré(s) sans GUID numérique valide.
+            </div>
+          )}
+          {showObjects && Object.entries(propObjectErrors).map(([propKey, err]) => (
+            <div key={propKey} className="alert alert-warning py-1 px-2 small mb-0" role="alert">
+              Prop introuvable ({propKey}) · {err}
+            </div>
+          ))}
           {audioMissing && (
             <div className="alert alert-warning py-1 px-2 small mb-0" role="alert">
               Audio manquant dans le manifeste pour ce clip ({currentClipName}).

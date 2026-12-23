@@ -122,6 +122,12 @@ export function Sims4ClipMetadata({
                   <dd className="col-8 mb-0 text-break">{scene.locations.join(', ')}</dd>
                 </>
               )}
+              {scene.customLocations && scene.customLocations.length > 0 && (
+                <>
+                  <dt className="col-4 text-secondary">Custom loc.</dt>
+                  <dd className="col-8 mb-0 font-monospace text-break text-warning-emphasis">{scene.customLocations.join(', ')}</dd>
+                </>
+              )}
               {scene.objectClip && (
                 <>
                   <dt className="col-4 text-secondary">Object clip</dt>

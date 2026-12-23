@@ -111,6 +111,11 @@ def export(packages, output, *, defer=False, keep_going=False):
                 if duration <= 0 or not math.isfinite(duration):
                     raise ValueError(f"Invalid scene duration {duration} in {key}")
                 locations = data.get("animation_locations", "").split(",")
+                custom_locations = [
+                    loc.strip()
+                    for loc in data.get("animation_custom_locations", "").split(",")
+                    if loc.strip() and loc.strip().upper() != "NONE"
+                ]
                 records.append({
                     "id": key,
                     "source": "WickedWhims",
@@ -118,6 +123,7 @@ def export(packages, output, *, defer=False, keep_going=False):
                     "label": data.get("animation_raw_display_name") or data.get("animation_stage_name") or key,
                     "actors": actors,
                     "locations": [location.strip() for location in locations if location.strip()],
+                    **({"customLocations": custom_locations} if custom_locations else {}),
                     "duration": duration,
                     "objectClip": data.get("object_animation_clip_name"),
                     "stage": data.get("animation_stage_name"),
