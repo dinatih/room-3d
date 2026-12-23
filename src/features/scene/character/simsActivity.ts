@@ -3,7 +3,7 @@ import type { AppLogObjectRef } from '../../ui/AppConsole';
 import type { DomesticStatus } from './simsaDomestic';
 import type { InteractionStatus } from './simsInteractions';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
-import type { SimsDuoScene } from './simsDuoScenes';
+import type { SimsMultiActorScene } from './simsMultiActorScenes';
 import { isSimsExercise, isSimsMassage } from './simsaCommands';
 import { isSimsTable, SIMS_TABLE, SIMS_TABLES } from '../simsDining';
 
@@ -90,7 +90,7 @@ const DOOR_LABELS: Record<string, string> = { bath: 'de la salle de bains', show
 
 export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id) ? SIMS_LABELS[id as StudioSimId] : id;
 
-export function simsDuoWait(id: StudioSimId, scene?: SimsDuoScene): SimsWait {
+export function simsDuoWait(id: StudioSimId, scene?: SimsMultiActorScene): SimsWait {
   if (scene?.visit?.stage === 'welcome') return { reason: 'Attend à la porte pour l’accueil' };
   if (scene?.visit?.stage === 'farewell') return { reason: 'Attend à la porte pour le départ' };
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));

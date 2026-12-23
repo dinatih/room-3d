@@ -1,7 +1,7 @@
 import { SIMS_ACTIVITY_LABELS, type SimsActivityStatus, type SimsNextActivity } from './simsActivity';
 import { SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest } from './simsaCommands';
 import type { MealProgress, MealStep } from './simsLife';
-import type { SimsDuoScene } from './simsDuoScenes';
+import type { SimsMultiActorScene } from './simsMultiActorScenes';
 import type { StudioSimId } from './simsProfiles';
 
 const MEAL_LABELS: Record<MealStep, string> = {
@@ -22,7 +22,7 @@ export function nextSimsActivity(
   actor: StudioSimId,
   request: SimsCommandRequest | undefined,
   meal: MealProgress | undefined,
-  scene: SimsDuoScene | undefined,
+  scene: SimsMultiActorScene | undefined,
   routine: () => string | undefined,
 ): SimsNextActivity | undefined {
   if (scene && !scene.aborted && scene.places.has(actor)) {

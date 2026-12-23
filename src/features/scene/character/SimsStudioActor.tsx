@@ -43,7 +43,7 @@ import { resolveSmartObjectCommand } from './simsSmartObject';
 import type { SimsHousehold } from './simsHousehold';
 import { dinatihWakeMinute } from './simsRoutines';
 import { createSimsMorning, isMorningChore } from './simsMorning';
-import { bindSimsDuoActor, duoMealProps, requestedGuests, type createSimsDuoScenes } from './simsDuoScenes';
+import { bindSimsMultiActor, multiActorMealProps, requestedGuests, type createSimsMultiActorScenes } from './simsMultiActorScenes';
 import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose } from './simsCare';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
@@ -82,7 +82,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: StudioSimId, needs: Needs) => void;
-  duoScenes: ReturnType<typeof createSimsDuoScenes>;
+  duoScenes: ReturnType<typeof createSimsMultiActorScenes>;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   household: SimsHousehold;
   checkpoint: SimsDayCheckpoint;
@@ -221,7 +221,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller));
     const unregisterCare = duoScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
     }));
-    const duo = bindSimsDuoActor(id, duoScenes, configure, cancel, (session, success) => {
+    const duo = bindSimsMultiActor(id, duoScenes, configure, cancel, (session, success) => {
       if (success) completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
       if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
         needs.hunger = 0;
@@ -653,7 +653,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
         const walkName = stride.getClip().name;
         activity.walkStyle = SIMS_WALK_STYLE_SHORT_LABELS[walkName] ?? (walkName === 'walk_female' ? 'Féminine' : 'Classique');
       }
-      props.current = duoMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
+      props.current = multiActorMealProps(duo.scene, id, clip, controller.currentInstruction) ?? (mealWork.carriesPlate(controller.currentInstruction)
         ? { plate: 'hand', eaten: true } : mealProps(meal, active));
       if (state.animation === DOMESTIC_WAIT && plan) {
         const wakeMinute = plan.kind === 'sleep' ? plan.wakeMinute : undefined;

@@ -18,7 +18,7 @@ import type { SimsDayCheckpoint } from '../scene/character/simsDayCheckpoint';
 import { NEEDS, type Need, type Needs } from '../scene/character/simsLife';
 import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '../scene/character/simsProfiles';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/character/simsFurnitureContacts';
-import type { createSimsDuoScenes } from '../scene/character/simsDuoScenes';
+import type { createSimsMultiActorScenes } from '../scene/character/simsMultiActorScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/character/simsHousehold';
 import { relationship, SIMS_MEMORY_LABELS } from '../scene/character/simsRelationships';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/character/simsStudioAsm';
@@ -76,7 +76,7 @@ export function Sims4StudioHud({
   needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
   simsHousehold: SimsHousehold;
   agenda: ReturnType<typeof createSimsAgenda>;
-  scenes: ReturnType<typeof createSimsDuoScenes>;
+  scenes: ReturnType<typeof createSimsMultiActorScenes>;
   commandQueue: SimsCommandQueue;
   visibleSims: readonly StudioSimId[];
   selectedSim: StudioSimId;

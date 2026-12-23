@@ -37,7 +37,7 @@ export type SimsGroupSnapshot = {
   indoors?: boolean;
   trayTables?: SimsTableId[];
 };
-export type SimsDuoScene = {
+export type SimsMultiActorScene = {
   host: StudioSimId;
   kind: SimsDuoKind;
   request?: SimsCommandRequest;
@@ -57,7 +57,7 @@ export type SimsDuoScene = {
   visit?: Visit;
 };
 
-const isMealScene = (scene: SimsDuoScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'table';
+const isMealScene = (scene: SimsMultiActorScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'table';
 const CHAT_TURN_SECONDS = 5;
 
 export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
@@ -81,7 +81,7 @@ export function requestedGuests(host: StudioSimId, request: SimsCommandRequest) 
     : [request.partner ?? defaultSimsPartner[host]];
 }
 
-export function duoMealProps(scene: SimsDuoScene | undefined, id: StudioSimId, clip: string, instruction?: AgentInstruction): MealProps | undefined {
+export function multiActorMealProps(scene: SimsMultiActorScene | undefined, id: StudioSimId, clip: string, instruction?: AgentInstruction): MealProps | undefined {
   const prop = scene?.request?.aperitif ? 'cup' : scene?.request?.prop;
   if (scene && prop && !scene.aborted) {
     const place = scene.places.get(id);
@@ -110,7 +110,7 @@ export function duoMealProps(scene: SimsDuoScene | undefined, id: StudioSimId, c
   return id === scene.host ? { plate: 'hand' } : {};
 }
 
-function visitRoute(scene: SimsDuoScene, id: StudioSimId): AgentInstruction[] {
+function visitRoute(scene: SimsMultiActorScene, id: StudioSimId): AgentInstruction[] {
   const { stage, meal } = scene.visit!;
   const host = id === scene.host;
   const door: AgentInstruction = { type: 'MOVE_TO', targetZoneId: host ? 'entrance-host' : 'entrance-outside' };
@@ -193,7 +193,7 @@ const DANCE_SECONDS = 12;
 const isConversation = (kind: SimsDuoKind) =>
   kind === 'table' || kind === 'groupTable' || kind === 'disagreement' || kind === 'reconciliation';
 
-export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boolean, house: SimsHousehold, relationships: ReturnType<typeof createSimsRelationships>,
+export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) => boolean, house: SimsHousehold, relationships: ReturnType<typeof createSimsRelationships>,
   onGroup: (state: SimsGroupSnapshot | undefined) => void = () => {}, mealService?: SimsMealService, seekShelter: () => boolean = () => false,
   onSharedMeal?: (diners: StudioSimId[]) => void, onSocial: (state: SimsSocialInteraction | undefined) => void = () => {}) {
   const actors = new Map<StudioSimId, {
@@ -205,19 +205,19 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
   }>();
   const careRigs = new Map<StudioSimId, ReturnType<typeof bindSimsCareRig>>();
   const spontaneous = createSimsSpontaneousHugs(relationships);
-  let current: SimsDuoScene | undefined;
+  let current: SimsMultiActorScene | undefined;
   let cook: StudioSimId | undefined;
-  const updateSocial = (scene: SimsDuoScene, social: SimsSocialInteraction) => {
+  const updateSocial = (scene: SimsMultiActorScene, social: SimsSocialInteraction) => {
     scene.social = social;
     onSocial(social);
   };
-  const endSocial = (scene: SimsDuoScene, success: boolean) => {
+  const endSocial = (scene: SimsMultiActorScene, success: boolean) => {
     scene.socialDone = true;
     scene.declined = !success;
     if (success) for (const place of scene.places.values()) place.played = true;
     onSocial(undefined);
   };
-  const recordMassage = (scene: SimsDuoScene, receiver: StudioSimId) => {
+  const recordMassage = (scene: SimsMultiActorScene, receiver: StudioSimId) => {
     if (scene.time && !scene.aborted) (scene.massageReceivers ??= new Set()).add(receiver);
   };
   const publishGroup = () => {
@@ -424,7 +424,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     if (current.group || current.hugGroup) publishGroup();
     return true;
   };
-  const endGroup = (scene: SimsDuoScene) => {
+  const endGroup = (scene: SimsMultiActorScene) => {
     const group = scene.group!;
     if (group.closing) return;
     group.closing = true;
@@ -432,7 +432,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
     group.breaks.clear();
     publishGroup();
   };
-  const leave = (scene: SimsDuoScene, id: StudioSimId) => {
+  const leave = (scene: SimsMultiActorScene, id: StudioSimId) => {
     const place = scene.places.get(id)!;
     if (place.left) return;
     if (!place.played && !scene.group) scene.aborted = true;
@@ -592,7 +592,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
       place.toiletBreak = 'away';
     },
     admit, requestJoin,
-    moveUnderCover(scene: SimsDuoScene, id: StudioSimId) {
+    moveUnderCover(scene: SimsMultiActorScene, id: StudioSimId) {
       const place = scene.places.get(id)!;
       const replacement = place.replacement;
       if (scene.aborted || scene.group?.closing || place.departing || !replacement) return;
@@ -603,7 +603,7 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
       publishGroup();
       return replacement.route;
     },
-    arrived(scene: SimsDuoScene, place: Place) {
+    arrived(scene: SimsMultiActorScene, place: Place) {
       if (place.arrived) return;
       place.arrived = true;
       if (place.toiletBreak === 'returning') place.toiletBreak = undefined;
@@ -828,11 +828,11 @@ export function createSimsDuoScenes(tableReserved: (table: SimsTableId) => boole
   };
 }
 
-export function bindSimsDuoActor(id: StudioSimId, scenes: ReturnType<typeof createSimsDuoScenes>,
+export function bindSimsMultiActor(id: StudioSimId, scenes: ReturnType<typeof createSimsMultiActorScenes>,
   configure: (route: AgentInstruction[]) => void, cancelled: (request: SimsCommandRequest) => boolean,
-  settled: (scene: SimsDuoScene, success: boolean) => void, ate?: () => void) {
-  let scene: SimsDuoScene | undefined;
-  let suspended: SimsDuoScene | undefined;
+  settled: (scene: SimsMultiActorScene, success: boolean) => void, ate?: () => void) {
+  let scene: SimsMultiActorScene | undefined;
+  let suspended: SimsMultiActorScene | undefined;
   let visitStage: VisitStage | undefined;
   return {
     get scene() { return scene; },

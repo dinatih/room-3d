@@ -4,7 +4,7 @@ import type { SimsActivityStatus } from './simsActivity';
 import type { SimsMoods } from './simsMoods';
 import type { SimsRelations } from './simsRelationships';
 import type { ServicePlate } from './simsMealService';
-import type { SimsGroupSnapshot } from './simsDuoScenes';
+import type { SimsGroupSnapshot } from './simsMultiActorScenes';
 import type { SimsSocialInteraction } from './simsSocial';
 import type { SimsCommandQueues } from './simsaCommands';
 import type { SimsAppointment } from './simsAgenda';

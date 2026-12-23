@@ -80,7 +80,7 @@ import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
 import type { Needs } from './character/simsLife';
 import { SIMS_LABELS, STUDIO_SIMS, type StudioSimId } from './character/simsProfiles';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
-import { createSimsDuoScenes, defaultSimsPartner, requestedGuests } from './character/simsDuoScenes';
+import { createSimsMultiActorScenes, defaultSimsPartner, requestedGuests } from './character/simsMultiActorScenes';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
 import { createSimsHousehold, HOUSEHOLD_SIZE } from './character/simsHousehold';
 import { createSimsRelationships } from './character/simsRelationships';
@@ -574,7 +574,7 @@ export function Studio() {
   const [simsHousehold] = useState(() => createSimsHousehold(simsUi.setHousehold, window.localStorage));
   const [relationships] = useState(() => createSimsRelationships(simsUi.setRelations, () => simulationClock.minutes));
   const [mealService] = useState(() => createSimsMealService(simsUi.setPlates, () => simsHousehold.snapshot().dishes > 0));
-  const [simsScenes] = useState(() => createSimsDuoScenes(table =>
+  const [simsScenes] = useState(() => createSimsMultiActorScenes(table =>
     simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, simsUi.setGroup, mealService, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial));
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
