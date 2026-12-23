@@ -94,9 +94,9 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     label: 'Évier de cuisine BOHOLMEN',
     render: () => (
       <group>
-        <group position-y={10}><KitchenCabinet isPreview /></group>
-        <group position-y={90}><Counter /></group>
-        <group position-y={78}><Boholmen99157501 isPreview /></group>
+        <group position={[0, 10, -4]}><KitchenCabinet isPreview /></group>
+        <group position={[-30, 90, -4]} rotation-y={Math.PI}><Counter /></group>
+        <group position={[0, 78, 0]}><Boholmen99157501 isPreview /></group>
       </group>
     ),
   }],
