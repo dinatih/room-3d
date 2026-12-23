@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-trim_moyo_yoga_starts.py — Compute and apply MOYO yoga `cutStartS` values to
-scripts/sims4_pipeline/moyo_yoga_catalog.json so clips begin on the mat (X ≈ 0)
-after the studio off-mat calibration pose and side-step (X ≈ +0.65 -> 0.0).
+trim_moyo_yoga_starts.py — Compute and apply symmetric MOYO yoga `cutStartS` and
+`cutEndS` values to scripts/sims4_pipeline/moyo_yoga_catalog.json so clips begin
+and end on the mat (X ≈ 0) without the off-mat calibration pose or side-step
+(X ≈ +0.65 <-> 0.0).
 
 Usage:
-  python3 scripts/sims4_pipeline/trim_moyo_yoga_starts.py --dry-run
+  python3 scripts/sims4_pipeline/trim_moyo_yoga_starts.py
   python3 scripts/sims4_pipeline/trim_moyo_yoga_starts.py --apply
 """
 
@@ -69,37 +70,35 @@ def smooth_1d(arr: np.ndarray, fps: float, win_s: float = 0.15) -> np.ndarray:
     return np.convolve(np.pad(arr, (pad_l, pad_r), mode="edge"), np.ones(w) / w, mode="valid")
 
 
-def detect_cut_start(entry: Dict) -> Tuple[Optional[float], Dict]:
-    if entry["id"] in SKIP_IDS or "startS" in entry:
-        return None, {"mode": "skip_special"}
-
-    with np.load(entry["npz"], allow_pickle=True) as d:
-        poses = np.asarray(d["poses"], dtype=np.float64)
-        trans = np.asarray(d["trans"], dtype=np.float64)
-        fps = float(d["mocap_frame_rate"]) if "mocap_frame_rate" in d else 60.0
-
+def detect_trim_from_start(
+    poses: np.ndarray,
+    trans: np.ndarray,
+    fps: float,
+    max_search_s: float = 7.0,
+    max_search_frac: float = 0.40,
+    calib_peak_max_s: float = 2.5,
+) -> Tuple[float, Dict]:
+    """Detect trim duration (seconds) from frame 0 to mat arrival / post-calibration settle."""
     n = len(trans)
     x = trans[:, 0]
     z = trans[:, 2]
 
-    # Clips that already begin on the MOYO mat (X ≈ 0): handstand, tortoise, yogic-sleep.
-    # They still start with the arms-down calibration pose (shoulders dropping from T-pose),
-    # so trim to right after the arms finish lowering (local minimum after the opening peak).
+    # Clips that already begin/end on the MOYO mat (X ≈ 0): handstand, tortoise, yogic-sleep.
+    # Trim to right after the arms finish lowering from the calibration pose.
     if float(x[0]) < 0.35:
         p = poses.reshape(n, -1, 3)
         sh_norm = smooth_1d(np.linalg.norm(p[:, 16], axis=1) + np.linalg.norm(p[:, 17], axis=1), fps, 0.12)
-        s0, s1 = round(0.5 * fps), min(n - 1, round(2.2 * fps))
+        s0, s1 = round(0.3 * fps), min(n - 1, round(calib_peak_max_s * fps))
         peak_f = s0 + int(np.argmax(sh_norm[s0:s1]))
-        end_f = min(n - 1, round(2.8 * fps))
+        end_f = min(n - 1, peak_f + round(1.0 * fps))
         cut_f = peak_f + int(np.argmin(sh_norm[peak_f:end_f]))
         cut_s = round(cut_f / fps, 3)
         return cut_s, {
             "mode": "on_mat_calib",
             "x0": round(float(x[0]), 3),
-            "cutStartS": cut_s,
+            "cutS": cut_s,
             "x_cut": round(float(x[cut_f]), 3),
             "dz_drop": round(float(z[0] - z[cut_f]), 3),
-            "dur_after": round((n - 1 - cut_f) / fps, 2),
         }
 
     x_s = smooth_1d(x, fps, 0.15)
@@ -111,7 +110,7 @@ def detect_cut_start(entry: Dict) -> Tuple[Optional[float], Dict]:
     v_r = smooth_1d(np.linalg.norm(np.gradient(r_ank[:, :2], axis=0) * fps, axis=1), fps, 0.12)
     max_foot_v = np.maximum(v_l, v_r)
     max_foot_x = np.maximum(l_ank[:, 0], r_ank[:, 0])
-    search_end = min(int(n * 0.40), int(7.0 * fps))
+    search_end = min(int(n * max_search_frac), int(max_search_s * fps))
     z0 = float(z_s[0])
 
     arr_f: Optional[int] = None
@@ -124,7 +123,7 @@ def detect_cut_start(entry: Dict) -> Tuple[Optional[float], Dict]:
             arr_mode = "x_center"
             break
         # Fast-crouch clips: pelvis & feet already on the mat (half-width ~0.36m)
-        # as the yogi begins lowering straight down into the seated/floor pose.
+        # as the yogi lowers straight down / stands straight up on the mat.
         if x_s[f] <= 0.24 and max_foot_x[f] <= 0.36 and (z0 - z_s[f]) >= 0.12 and med_next < 0.25:
             arr_f = f
             arr_mode = "crouch_on_mat"
@@ -139,7 +138,7 @@ def detect_cut_start(entry: Dict) -> Tuple[Optional[float], Dict]:
                 break
 
     if arr_f is None:
-        raise RuntimeError(f"Could not detect mat arrival for {entry['id']}")
+        raise RuntimeError(f"Could not detect mat transition (x0={x[0]:.3f})")
 
     # If still standing, advance up to 0.9s for the trailing foot to finish planting.
     cut_f = arr_f
@@ -164,53 +163,84 @@ def detect_cut_start(entry: Dict) -> Tuple[Optional[float], Dict]:
     return cut_s, {
         "mode": arr_mode,
         "x0": round(float(x[0]), 3),
-        "cutStartS": cut_s,
+        "cutS": cut_s,
         "x_cut": round(float(x[cut_f]), 3),
         "dz_drop": round(float(z0 - z[cut_f]), 3),
         "max_foot_x": round(float(max_foot_x[cut_f]), 3),
         "max_foot_v": round(float(max_foot_v[cut_f]), 3),
-        "dur_after": round((n - 1 - cut_f) / fps, 2),
     }
+
+
+def detect_trims(entry: Dict) -> Tuple[Optional[float], Optional[float], Optional[Dict], Optional[Dict]]:
+    if entry["id"] in SKIP_IDS or "startS" in entry:
+        return None, None, None, None
+
+    with np.load(entry["npz"], allow_pickle=True) as d:
+        poses = np.asarray(d["poses"], dtype=np.float64)
+        trans = np.asarray(d["trans"], dtype=np.float64)
+        fps = float(d["mocap_frame_rate"]) if "mocap_frame_rate" in d else 60.0
+
+    try:
+        cut_start, start_info = detect_trim_from_start(
+            poses,
+            trans,
+            fps,
+            max_search_s=7.0,
+            max_search_frac=0.40,
+            calib_peak_max_s=2.5,
+        )
+        cut_end, end_info = detect_trim_from_start(
+            poses[::-1].copy(),
+            trans[::-1].copy(),
+            fps,
+            max_search_s=8.0,
+            max_search_frac=0.45,
+            calib_peak_max_s=4.0,
+        )
+    except RuntimeError as exc:
+        raise RuntimeError(f"{entry['id']}: {exc}") from exc
+
+    dur_after = round((len(trans) - 1) / fps - cut_start - cut_end, 2)
+    start_info["dur_after"] = dur_after
+    end_info["dur_after"] = dur_after
+    return cut_start, cut_end, start_info, end_info
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="Write updated cutStartS values to moyo_yoga_catalog.json")
+    parser.add_argument("--apply", action="store_true", help="Write updated cutStartS/cutEndS values to moyo_yoga_catalog.json")
     args = parser.parse_args()
 
     catalog = json.loads(CATALOG_PATH.read_text())
-    counts: Dict[str, int] = {}
+    start_counts: Dict[str, int] = {}
+    end_counts: Dict[str, int] = {}
     updated = 0
-    cuts = []
-    dzs = []
-    xs = []
-    outliers = []
+    s_cuts, e_cuts, durs = [], [], []
+    s_xs, e_xs = [], []
 
     for entry in catalog:
-        cut_s, info = detect_cut_start(entry)
-        mode = info["mode"]
-        counts[mode] = counts.get(mode, 0) + 1
-        if cut_s is None:
+        cs, ce, s_info, e_info = detect_trims(entry)
+        if cs is None or ce is None or s_info is None or e_info is None:
+            start_counts["skip_special"] = start_counts.get("skip_special", 0) + 1
+            end_counts["skip_special"] = end_counts.get("skip_special", 0) + 1
             continue
-        cuts.append(cut_s)
-        dzs.append(info["dz_drop"])
-        xs.append(info["x_cut"])
-        if info["dz_drop"] > 0.25 or abs(info["x_cut"]) > 0.25:
-            outliers.append((entry["id"], info))
+        start_counts[s_info["mode"]] = start_counts.get(s_info["mode"], 0) + 1
+        end_counts[e_info["mode"]] = end_counts.get(e_info["mode"], 0) + 1
+        s_cuts.append(cs)
+        e_cuts.append(ce)
+        s_xs.append(s_info["x_cut"])
+        e_xs.append(e_info["x_cut"])
+        durs.append(s_info["dur_after"])
         if args.apply:
-            entry["cutStartS"] = cut_s
+            entry["cutStartS"] = cs
+            entry["cutEndS"] = ce
             updated += 1
 
-    print(f"Modes: {counts}")
-    print(f"cutStartS: min={min(cuts):.2f}s p10={np.percentile(cuts,10):.2f}s med={np.median(cuts):.2f}s p90={np.percentile(cuts,90):.2f}s max={max(cuts):.2f}s")
-    print(f"x_cut:     min={min(xs):+.3f}m med={np.median(xs):+.3f}m max={max(xs):+.3f}m")
-    print(f"dz_drop:   min={min(dzs):+.3f}m med={np.median(dzs):+.3f}m p90={np.percentile(dzs,90):+.3f}m max={max(dzs):+.3f}m")
-    if outliers:
-        print(f"Outliers (dz>0.25 or |x|>0.25): {len(outliers)}")
-        for cid, info in outliers:
-            print(f"  {cid}: {info}")
-    else:
-        print("Outliers (dz>0.25 or |x|>0.25): 0")
+    print(f"Start modes: {start_counts}")
+    print(f"End   modes: {end_counts}")
+    print(f"cutStartS: min={min(s_cuts):.2f}s p10={np.percentile(s_cuts,10):.2f}s med={np.median(s_cuts):.2f}s p90={np.percentile(s_cuts,90):.2f}s max={max(s_cuts):.2f}s (x med={np.median(s_xs):+.3f}m)")
+    print(f"cutEndS:   min={min(e_cuts):.2f}s p10={np.percentile(e_cuts,10):.2f}s med={np.median(e_cuts):.2f}s p90={np.percentile(e_cuts,90):.2f}s max={max(e_cuts):.2f}s (x med={np.median(e_xs):+.3f}m)")
+    print(f"dur_after: min={min(durs):.2f}s p10={np.percentile(durs,10):.2f}s med={np.median(durs):.2f}s max={max(durs):.2f}s")
 
     if args.apply:
         CATALOG_PATH.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
