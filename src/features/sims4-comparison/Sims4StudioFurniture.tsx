@@ -1,5 +1,6 @@
-import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Mesh, Quaternion, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Mesh, PlaneGeometry, Quaternion, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
@@ -62,17 +63,39 @@ const DINING_TABLE_HEIGHT = 78;
 const BOLLSIDAN_WIDTH_CM = 68;
 const BOLLSIDAN_DEPTH_CM = 36;
 
+function VanityMirrorReflector({ w, h, position }: { w: number; h: number; position: [number, number, number] }) {
+  const reflector = useMemo(() => {
+    const geometry = new PlaneGeometry(w, h);
+    const mir = new Reflector(geometry, {
+      textureWidth: 1024,
+      textureHeight: 1024,
+      color: 0xbbbbbb,
+      multisample: 0,
+    });
+    mir.position.set(position[0], position[1], position[2]);
+    return mir;
+  }, [w, h, position[0], position[1], position[2]]);
+
+  useEffect(() => () => {
+    reflector.dispose();
+    reflector.geometry.dispose();
+  }, [reflector]);
+
+  return <primitive object={reflector} />;
+}
+
 function FullBathroomSink() {
   return (
     <group position={[0, 0, -HAVBACK_D / 2]}>
       <group position={[0, 14, HAVBACK_D / 2]}>
         <Havback49514017 isPreview />
       </group>
-      {/* Miroir vasque (63 × 90 cm, posé au-dessus du plan à Y=84 contre le mur Z=0) */}
-      <mesh position={[0, 129, 0.8]}>
+      {/* Dos opaque + miroir vasque Reflector 1024×1024 (63 × 90 cm, posé au-dessus du plan à Y=84) */}
+      <mesh position={[0, 129, 0.5]}>
         <boxGeometry args={[63, 90, 0.6]} />
-        <meshStandardMaterial color="#e8eef2" metalness={0.95} roughness={0.05} />
+        <meshStandardMaterial color="#d8dee3" roughness={0.6} />
       </mesh>
+      <VanityMirrorReflector w={63} h={90} position={[0, 129, 0.85]} />
       <BathroomVanityAccessories isPreview />
     </group>
   );
