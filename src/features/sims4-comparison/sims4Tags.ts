@@ -77,7 +77,7 @@ const TAG_SPECS: readonly TagSpec[] = [
   ['massage', 'Massage', 'Massage', 'bi-hand-index-thumb', 'info', true, 'Massages sur table, fauteuil massant, lit, bien-être'],
   ['hair', 'Coiffure', 'Coiff.', 'bi-scissors', 'secondary', true, 'Coiffure, sèche-cheveux, coupe, brosse, retouche cheveux'],
   ['dressing', 'Habillage', 'Habit', 'bi-bag', 'dark', true, 'Changer de tenue, essayage, placard, mode, défilé'],
-  ['beauty', 'Beauté', 'Beauté', 'bi-magic', 'danger', true, 'Maquillage, coiffeuse, manucure, masque visage, miroir beauté'],
+  ['beauty', 'Beauté', 'Beauté', 'bi-magic', 'danger', true, 'Maquillage, coiffeuse, manucure, masque visage, miroir beauté, rasage'],
   ['reaction_positive', 'Émotion / Réaction positive', 'Réact. +', 'bi-hand-thumbs-up', 'success', false, 'Réactions positives (joie, rire, applaudissements, succès, admiration…)'],
   ['reaction_negative', 'Émotion / Réaction négative', 'Réact. −', 'bi-hand-thumbs-down', 'danger', false, 'Réactions négatives (colère, tristesse, peur, choc, dégoût, échec…)'],
   ['smile', 'Sourire', 'Sourire', 'bi-emoji-smile', 'warning', false, 'Sourires, rires, gloussements, bonne humeur'],
@@ -309,7 +309,7 @@ const DRESSING_CATEGORIES = wordSet('clotheschange wardrobefittingpedestal style
 const DRESSING_NAME_RE = /(?:^|[_\s-])(?:clotheschange|getdressed|undress|outfit|wardrobe|smoothclothes|tryon|fashion|catwalk|runway|fitting|défilé|defile|habillage|habiller)(?:[_\s-\d]|$)/i;
 
 const BEAUTY_CATEGORIES = wordSet('vanitytable facemaskspa facialoverlay styleboard');
-const BEAUTY_NAME_RE = /(?:^|[_\s-])(?:makeup|applymakeup|checkmakeup|lipstick|lipbalm|eyeliner|mascara|blush|filenails|manicure|pedicure|skincare|perfume|cologne|lotion|sunscreen|checkouttwist|maquillage|beauté|beaute)(?:[_\s-\d]|$)/i;
+const BEAUTY_NAME_RE = /(?:^|[_\s-])(?:makeup|applymakeup|checkmakeup|lipstick|lipbalm|eyeliner|mascara|blush|filenails|manicure|pedicure|skincare|perfume|cologne|lotion|sunscreen|checkouttwist|shave[a-z]*|shaving|razor|rasage|raser|maquillage|beauté|beaute)(?:[_\s-\d]|$)/i;
 
 const REACTION_SCOPE_RE = /(?:^|[_\s-])(?:react|reaction|reactionlet)(?:[_\s-\d]|$)/i;
 const REACTION_POS_RE = /(?:^|[_\s-])(?:happy|joy|cheer|excited|love|smile|smiling|laugh|laughing|laughpoint|clap|applaud|yay|succeed|success|win|admire|awe|amazed|delight|impressed|flirt|proud|confident|inspired|playful|elated|giggle|kneeslap|leapintoarms|positive|good|great|woo|meaningfullook)(?:[_\s-\d]|$)/i;
