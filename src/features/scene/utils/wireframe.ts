@@ -23,7 +23,7 @@ export function enableWireframe(root: THREE.Object3D, invalidate: () => void): (
   const refresh = () => {
     const next = new Set<WireframeMaterial>();
     const visit = (object: THREE.Object3D) => {
-      if (object.name === 'SkySphere' || object.name === 'skysphere' || object.userData.isSky) return;
+      if (object.name === 'SkySphere' || object.name === 'skysphere' || object.userData.isSky || object.userData.debugOverlay) return;
       const mesh = object as THREE.Mesh;
       if (mesh.isMesh) {
         for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {

@@ -102,6 +102,7 @@ export function bindSimsArrival(mixer: AnimationMixer, idle: AnimationAction, ri
     },
     get active() { return elapsed < recoveryEnd || rising; },
     get landed() { return elapsed >= DESCENT_SECONDS; },
+    get clip() { return active.getClip(); },
     get frame() { return { anim: active.getClip().name, animTime: active.time }; },
   };
 }

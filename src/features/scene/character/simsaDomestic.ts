@@ -446,5 +446,12 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     return result;
   };
 
-  return { cupPlan, sleepPlan, sleepTargetPlan, start, update, stop, isSleeping, takeSleepOutcome };
+  return {
+    cupPlan, sleepPlan, sleepTargetPlan, start, update, stop, isSleeping, takeSleepOutcome,
+    get clip() {
+      if (!current) return null;
+      if (current.kind === 'sleep') return sleepActions.get(sleepSpec)!.getClip();
+      return [pick, drink, put][stage - 1]?.getClip() ?? clip('idle_standing');
+    },
+  };
 }

@@ -79,6 +79,8 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   npcCollisions: true,
   debugNpcCollisions: false,
   debugFurnitureCollisions: false,
+  debugAnimationHeatmap: false,
+  debugAnimationHeatmap3D: false,
   windowStepElevation: true,
   // Terrain
   bermudaGrass: true,
@@ -221,6 +223,8 @@ export const MONITORED_LAYERS: LayerUrlMapping[] = [
   },
   { layerKey: 'debugNpcCollisions', canonicalParam: 'debugNpcCollisions', urlParams: ['debugnpccollisions'] },
   { layerKey: 'debugFurnitureCollisions', canonicalParam: 'debugFurnitureCollisions', urlParams: ['debugfurniturecollisions'] },
+  { layerKey: 'debugAnimationHeatmap', canonicalParam: 'debugAnimationHeatmap', urlParams: ['debuganimationheatmap'] },
+  { layerKey: 'debugAnimationHeatmap3D', canonicalParam: 'debugAnimationHeatmap3D', urlParams: ['debuganimationheatmap3d'] },
   {
     layerKey: 'laraSocks',
     canonicalParam: 'laraSocks',

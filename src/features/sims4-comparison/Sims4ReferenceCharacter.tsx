@@ -1,8 +1,10 @@
 import { Sims4SceneContactContext } from './Sims4SceneContacts';
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
+import { captureAnimationRig } from '../scene/character/animationSerialization';
+import { ActorAnimationHeatmap, type AnimationHeatmapDisplay } from '../scene/animations/ActorAnimationHeatmap';
 import { bindSims4Physics, DEFAULT_SIMS4_PHYSICS, type Sims4PhysicsSettings } from '../scene/character/sims4Physics';
 import {
   adaptClipToRootScale,
@@ -54,6 +56,7 @@ export interface Sims4ReferenceCharacterProps {
   breastIntensity?: number;
   physicsSettings?: Sims4PhysicsSettings;
   previewPlayback?: PreviewPlayback;
+  heatmap?: AnimationHeatmapDisplay;
   sceneActor?: number;
   previewRig?: (rig: THREE.Object3D | null) => void;
   onLoaded?: (info: Sims4LoadedInfo) => void;
@@ -83,6 +86,7 @@ export function Sims4ReferenceCharacter({
   breastIntensity = 1,
   physicsSettings = DEFAULT_SIMS4_PHYSICS,
   previewPlayback,
+  heatmap,
   sceneActor,
   previewRig,
   onLoaded,
@@ -95,6 +99,8 @@ export function Sims4ReferenceCharacter({
   const sceneContacts = useContext(Sims4SceneContactContext);
   const { invalidate } = useThree();
   const [rootGroup, setRootGroup] = useState<THREE.Group | null>(null);
+  const heatmapRig = useMemo(() => rootGroup && captureAnimationRig(rootGroup), [rootGroup]);
+  const rawHeight = useRef(0);
   useEffect(() => {
     if (!previewRig || !rootGroup) return;
     previewRig(rootGroup);
@@ -152,6 +158,7 @@ export function Sims4ReferenceCharacter({
         const bodyMesh = loadedScene.getObjectByName('Sims4_ReferenceMannequin') ?? loadedScene;
         const box = new THREE.Box3().setFromObject(bodyMesh);
         const rawHeightMeters = Number.isFinite(box.max.y - box.min.y) ? box.max.y - box.min.y : 1.843;
+        rawHeight.current = rawHeightMeters;
 
         let sourceClips = gltf.animations;
         if (sourceClips.length === 0 && glbPath !== SIMS4_GLB_PATH) {
@@ -211,7 +218,7 @@ export function Sims4ReferenceCharacter({
     (clip: THREE.AnimationClip) => adaptClipToRootScale(clip, rootPosScaleRef.current, horizontalRootScale),
     [horizontalRootScale],
   );
-  const { stepPlayer } = useAurigClipPlayer({
+  const { stepPlayer, getActiveClip } = useAurigClipPlayer({
     target: rootGroup,
     clipName: animationName,
     initialClips,
@@ -292,9 +299,14 @@ export function Sims4ReferenceCharacter({
   if (!rootGroup) return null;
 
   return (
-    <group name={name} position={position} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
-      <primitive object={rootGroup} />
-      {showSkeleton && skeletonHelper && <primitive object={skeletonHelper} />}
+    <group name={name} position={position} rotation={[0, rotationY, 0]}>
+      <group scale={scale}>
+        <primitive object={rootGroup} />
+        {showSkeleton && skeletonHelper && <primitive object={skeletonHelper} />}
+      </group>
+      {heatmapRig && heatmap && (heatmap.ground || heatmap.volume) && (
+        <ActorAnimationHeatmap {...heatmap} rig={heatmapRig} scale={scale} height={rawHeight.current * scale} getClip={getActiveClip} />
+      )}
     </group>
   );
 }

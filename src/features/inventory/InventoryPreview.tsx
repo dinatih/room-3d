@@ -26,6 +26,7 @@ import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { findAppAnimation } from './appAnimationsCatalog';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
 import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
+import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { SkySphere } from '@features/scene/SkySphere';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
@@ -250,7 +251,7 @@ function CenteredItem({ Component, actionState, item, grounded = false, preserve
         let p: THREE.Object3D | null = o;
         let isVis = true;
         while (p && p !== innerRef.current) {
-          if (!p.visible || p.type.includes('Helper') || p.name === 'GroundPoint') {
+          if (!p.visible || p.userData.debugOverlay || p.type.includes('Helper') || p.name === 'GroundPoint') {
             isVis = false;
             break;
           }
@@ -639,8 +640,10 @@ export function InventoryPreview({
   const duoParticipants = actionStates.duoAnimDef
     ? resolveDuoPreviewParticipants(item?.id, actionStates.duoPartnerId)
     : undefined;
+  const [animationHeatmap, setAnimationHeatmap] = useState<AnimationHeatmapDisplay>({ ground: false, volume: false });
   const baseActionStates = {
     ...actionStates,
+    animationHeatmap,
     showBones: showSkeleton,
     simulateMotion,
     ...(externalHairColor ? { previewHairColor: externalHairColor } : {}),
@@ -970,6 +973,20 @@ export function InventoryPreview({
         </>
       )} toolbarActions={showing3D && (
         <>
+        {'category' in item && item.category === 'characters' && (
+          <div className="btn-group btn-group-sm" role="group" aria-label="Heatmap d’animation">
+            <button type="button" className={`${TOOLBAR_BUTTON_CLASS} ${animationHeatmap.ground ? 'btn-primary' : 'btn-outline-secondary'}`}
+              onClick={() => setAnimationHeatmap(value => ({ ...value, ground: !value.ground }))} aria-pressed={animationHeatmap.ground}
+              title="Afficher l’emprise au sol sur la durée du clip" aria-label="Heatmap au sol">
+              <i className="bi bi-thermometer-half" aria-hidden="true" /> Sol
+            </button>
+            <button type="button" className={`${TOOLBAR_BUTTON_CLASS} ${animationHeatmap.volume ? 'btn-primary' : 'btn-outline-secondary'}`}
+              onClick={() => setAnimationHeatmap(value => ({ ...value, volume: !value.volume }))} aria-pressed={animationHeatmap.volume}
+              title="Afficher le volume occupé sur la durée du clip" aria-label="Heatmap en volume">
+              <i className="bi bi-box" aria-hidden="true" /> Volume
+            </button>
+          </div>
+        )}
         {SCENE_GLASS_ITEM_IDS.includes(item.id) && (
           <button type="button" className={`${TOOLBAR_BUTTON_CLASS} ${optimizedGlass ? 'btn-primary' : 'btn-outline-secondary'}`}
             onClick={() => setOptimizedGlass(value => !value)} aria-label="Vitrage optimisé" aria-pressed={optimizedGlass}

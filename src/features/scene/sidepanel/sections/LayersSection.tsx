@@ -247,6 +247,11 @@ export function LayersSection({
       {layerBtn(iconLabel('bi-people', 'Collisions inter-PNJ'), 'npcCollisions')}
       {layerBtn(iconLabel('bi-circle', 'Debug gabarits PNJ'), 'debugNpcCollisions')}
       {layerBtn(iconLabel('bi-rulers', 'Debug trajets et obstacles'), 'debugFurnitureCollisions')}
+      {layerBtn(iconLabel('bi-thermometer-half', 'Heatmap animations au sol'), 'debugAnimationHeatmap')}
+      {layerBtn(iconLabel('bi-box', 'Heatmap animations en volume'), 'debugAnimationHeatmap3D')}
+      {(layers.debugAnimationHeatmap || layers.debugAnimationHeatmap3D) && (
+        <div className="small px-3 py-1">Plus la couleur est chaude, plus la zone est occupée. Rose vif pour les obstacles.</div>
+      )}
       {layerBtn(iconLabel('bi-arrow-bar-up', 'Marche fenêtre agents (Y)'), 'windowStepElevation')}
       {(layers.debugFurnitureCollisions || layers.debugNpcCollisions) && <div className="px-3 py-1">
         <CollisionDebugLegend furniture={layers.debugFurnitureCollisions} actors={layers.debugNpcCollisions} npcCollisions={layers.npcCollisions} />

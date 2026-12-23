@@ -318,5 +318,9 @@ export function useAurigClipPlayer({
     return dur;
   }, [clipName, invalidate]);
 
-  return { stepPlayer };
+  const getActiveClip = useCallback(() => (
+    activeNameRef.current === clipName ? activeActionRef.current?.getClip() ?? null : null
+  ), [clipName]);
+
+  return { stepPlayer, getActiveClip };
 }

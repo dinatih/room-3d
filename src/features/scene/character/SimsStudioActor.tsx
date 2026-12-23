@@ -3,7 +3,7 @@ import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type Group } from 'three';
+import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { cameraState } from '../cameraState';
@@ -47,6 +47,8 @@ import { bindSimsMultiActor, multiActorMealProps, requestedGuests, smartDuoClips
 import { availableSimsSmartLeisure, availableSimsSmartLeisureSlot, simsSmartLeisureSlot, simsSmartSoloRoute } from './simsSmartLeisure';
 import { getAnimationDef } from '../animations/animationResolver';
 import { loadAurigAnimationAsset } from './sims4AurigRuntime';
+import { captureAnimationRig } from './animationSerialization';
+import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '../../ui/AppConsole';
 import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose } from './simsCare';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
@@ -113,10 +115,13 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const parachute = useRef<HeartParachuteHandle>(null!);
   const props = useRef<MealProps>({});
   const tick = useRef<((delta: number) => void) | null>(null);
+  const heatmapClip = useRef<(() => AnimationClip | null) | null>(null);
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
   const world = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
   const enabled = useNavigationEnabled();
+  const heatmapGround = useSceneStore(state => state.layers.debugAnimationHeatmap);
+  const heatmapVolume = useSceneStore(state => state.layers.debugAnimationHeatmap3D);
 
   const { profile, actorHeight } = useMemo(() => {
     driver.scale.setScalar(1);
@@ -125,6 +130,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     driver.updateMatrixWorld(true);
     return { profile: measureHumanProfile(driver, height), actorHeight: height };
   }, [driver, configuredHeight]);
+  const heatmapRig = useMemo(() => captureAnimationRig(driver), [driver, actorHeight]);
   const supportRig = useMemo(() => getScaledSupportRig(supportTemplate), [supportTemplate]);
 
   useLayoutEffect(() => {
@@ -792,6 +798,12 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       }
     };
     const advance = tick.current;
+    heatmapClip.current = () => {
+      if (!body.visible) return null;
+      if (arrivalPlaying) return arrival!.clip;
+      if (sleeping) return domestic.clip;
+      return active.getClip();
+    };
     tick.current = delta => {
       objectContacts.restore();
       markers.current.visible = false;
@@ -889,6 +901,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     return () => {
       disposed = true;
       tick.current = null;
+      heatmapClip.current = null;
       seatedIdle.stop();
       onActivity(id, SIM_LOADING);
       objectContacts.restore();
@@ -938,6 +951,10 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     <HeartParachute ref={parachute} />
     <group ref={bodyRef} name={label} visible={false} dispose={null}>
       <primitive object={driver} />
+      {(heatmapGround || heatmapVolume) && (
+        <ActorAnimationHeatmap rig={heatmapRig} scale={1} height={actorHeight} getClip={() => heatmapClip.current?.() ?? null}
+          ground={heatmapGround} volume={heatmapVolume} checkObstacles />
+      )}
       <group ref={groundPoint}>
         <GroundPoint color="#0058a3" hipsBone={hipsBone} />
       </group>

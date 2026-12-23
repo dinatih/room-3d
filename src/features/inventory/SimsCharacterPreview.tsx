@@ -3,6 +3,7 @@ import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getDuoAnimationTransformOverride, resolveAnimationId } from '@features/scene/animations/animationResolver';
 import type { DuoAnimationDef } from '@features/scene/animations/duoAnimations';
+import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
 import type { PreviewPlayback } from '@features/scene/character/characterTypes';
 import { resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
 import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
@@ -67,6 +68,7 @@ export function SimsCharacterPreview({
   const physicsSettings = useSceneStore(state => state.layers);
   const [loadedTick, setLoadedTick] = useState(0);
   const duoDef = actionState?.duoAnimDef as DuoAnimationDef | undefined;
+  const heatmap = actionState?.animationHeatmap as AnimationHeatmapDisplay | undefined;
   const duoPartnerId = actionState?.duoPartnerId as string | undefined;
   const animName = duoDef ? resolveSims4ClipName(duoDef.animA) : resolveSims4ClipName(actionState?.characterAnim);
   const partnerAnimName = duoDef ? resolveSims4ClipName(duoDef.animB) : null;
@@ -124,6 +126,7 @@ export function SimsCharacterPreview({
       breastIntensity={breastIntensity}
       physicsSettings={physicsSettings}
       previewPlayback={playback}
+      heatmap={heatmap}
       previewRig={showPhone || showDrink ? setPropRig : undefined}
       onClipDuration={(name, duration) => {
         if (name !== animName) return;
@@ -145,6 +148,7 @@ export function SimsCharacterPreview({
           breastIntensity={partnerChar?.id === 'dinatih' ? 0 : SIMS4_REAL_VARIANTS[0].breastIntensity}
           physicsSettings={physicsSettings}
           previewPlayback={playbackB}
+          heatmap={heatmap && { ...heatmap, partner: true }}
           onClipDuration={(name, duration) => {
             if (name !== partnerAnimName) return;
             playbackB.duration = duration;
