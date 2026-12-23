@@ -564,6 +564,7 @@ export function Studio() {
     return () => document.removeEventListener('app-log', onLog);
   }, [moods, checkpoint]);
   const [replayEpoch, setReplayEpoch] = useState(0);
+  const [simsArrivalStarts] = useState(() => new Map<StudioSimId, number>());
   const restoredClock = useRef(false);
   useLayoutEffect(() => {
     if (restoredClock.current) return;
@@ -1094,7 +1095,7 @@ export function Studio() {
           {/* LAYER_WALKER (18) — Personnages 3D */}
           {sessions.mounted && characterCount > 0 && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-              <SimsCharacters simsUi={simsUi} characterCount={characterCount} replayEpoch={replayEpoch}
+              <SimsCharacters simsUi={simsUi} characterCount={characterCount} replayEpoch={replayEpoch} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
                 commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />

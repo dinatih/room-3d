@@ -80,8 +80,8 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
-  actor: StudioActorConfig; arrivals: Map<StudioSimId, number>; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
+export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
+  actor: StudioActorConfig; arrivals: Map<StudioSimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: StudioSimId, needs: Needs) => void;
@@ -107,7 +107,6 @@ export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, 
   const bodyRef = useRef<Group>(null!);
   const groundPoint = useRef<Group>(null!);
   const parachute = useRef<HeartParachuteHandle>(null!);
-  const arrived = useRef(false);
   const props = useRef<MealProps>({});
   const tick = useRef<((delta: number) => void) | null>(null);
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
@@ -186,10 +185,13 @@ export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, 
     const mealWork = bindSimsMealWork(id, mealService, IDLE);
     const morning = createSimsMorning(id, checkpoint.actor(id)?.morning);
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
-    const arrival = arrived.current || checkpoint.actor(id) ? undefined : bindSimsArrival(mixer, idle, driver, body, arrivalClips);
+    // Au lancement, la position restaurée sert de point d’atterrissage.
+    const arrival = playArrival && !checkpoint.restoring && !arrivals.has(id)
+      ? bindSimsArrival(mixer, idle, driver, body, arrivalClips) : undefined;
     let arrivalStarted = false;
     let arrivalPlaying = Boolean(arrival);
-    if (!arrival && !arrivals.has(id)) arrivals.set(id, -Infinity);
+    if (arrival) body.visible = false;
+    else if (!arrivals.has(id)) arrivals.set(id, -Infinity);
     const hasShower = () => Boolean(getCachedSceneObject(world, 'shower-water'));
     let elapsed = 0;
     let teethDueUntil = 0;
@@ -702,6 +704,7 @@ export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, 
       const frozen = selected && controls.current.paused;
       if (arrival?.active && cameraState.isSceneLaunched && !frozen) {
         if (!arrivalStarted) {
+          // Les rigs se chargent séparément sous Suspense. Attendre le départ réel du précédent.
           const previous = STUDIO_SIMS[STUDIO_SIMS.indexOf(id) - 1];
           const now = performance.now() / 1000;
           if (previous && now - (arrivals.get(previous) ?? Infinity) < ARRIVAL_INTERVAL_SECONDS) return;
@@ -720,7 +723,6 @@ export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, 
           camera.update();
           return;
         }
-        arrived.current = true;
       } else if (arrivalPlaying) return;
       const dogSession = dogSimSession.current;
       if (dogSession && dogSession.simId === id && !frozen) {
@@ -815,7 +817,7 @@ export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, 
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 

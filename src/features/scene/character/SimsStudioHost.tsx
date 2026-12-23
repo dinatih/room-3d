@@ -24,7 +24,7 @@ const Sims4StudioHud = lazy(() => import('../../sims4-comparison/Sims4StudioHud'
 type ActorProps = ComponentProps<typeof SimsStudioActorComponent>;
 type HudProps = ComponentProps<typeof Sims4StudioHudComponent>;
 
-interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'arrivals' | 'furnitureContacts' | 'onNeeds'> {
+interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'playArrival' | 'furnitureContacts' | 'onNeeds'> {
   simsUi: SimsUiStore;
   characterCount: number;
   replayEpoch: number;
@@ -67,8 +67,6 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, characterCo
   const hugControls = useStore(simsUi, state => state.hugControls);
   const furnitureContacts = useStore(simsUi, state => state.furnitureContacts);
   const actors = useMemo(() => [SIMSA_ACTOR, ...EXTRA_SIMS.slice(0, characterCount - 1)], [characterCount]);
-  // Les rigs se chargent séparément sous Suspense. La cascade suit le départ réel du précédent.
-  const arrivals = useMemo(() => new Map<StudioSimId, number>(), [replayEpoch]);
   const handleActivity = useCallback<ActorProps['onActivity']>((id, activity) => {
     onActivity(id, activity);
     if (id === 'simsa') {
@@ -83,7 +81,7 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, characterCo
       <SimsDiningProps simsUi={simsUi} />
     </Suspense>
     {actors.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
-      <SimsStudioActor actor={actor} arrivals={arrivals} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />
+      <SimsStudioActor actor={actor} playArrival={replayEpoch === 0} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />
     </Suspense>)}
   </>;
 });
