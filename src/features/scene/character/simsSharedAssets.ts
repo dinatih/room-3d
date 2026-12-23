@@ -14,7 +14,7 @@ import { LOCAL_HUG_URLS } from './simsHugClips';
 import { useSimsHugClips } from './useSimsHugClips';
 import { DOG_SIM_CLIP_URLS } from '../items/dogSimInteractions';
 import { HEART_PARACHUTE_MODEL } from './HeartParachute';
-import { SIMS_ARRIVAL_CLIP_URL } from './simsArrival';
+import { SIMS_ARRIVAL_CLIP_URLS } from './simsArrival';
 
 export const SIMS_WALK_CLIP_URLS = SIMS_WALK_STYLES.map(getSims4CacheAurigUrl);
 export const SIMS_CHAIR_CLIP_URLS = CHAIR_CLIPS.map(getSims4CacheAurigUrl);
@@ -29,7 +29,7 @@ export function preloadSimsSharedAssets() {
   preloadedShared = true;
   useGLTF.preload(SIMS4_REAL_SIM_GLB_PATH, false, true, configureSceneDraco);
   useGLTF.preload(SIMS4_GLB_PATH, false, true, configureSceneDraco);
-  useGLTF.preload(SIMS_ARRIVAL_CLIP_URL, false, true, configureSceneDraco);
+  useGLTF.preload(SIMS_ARRIVAL_CLIP_URLS, false, true, configureSceneDraco);
   preloadSceneGLTF(HEART_PARACHUTE_MODEL);
   useGLTF.preload(SIMS_PHONE_URL, false, true, configureSceneDraco);
   useGLTF.preload(SIMS_WALK_CLIP_URLS, false, true, configureSceneDraco);
