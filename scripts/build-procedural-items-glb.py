@@ -370,7 +370,7 @@ def extrude_2d_ring(name: str, outer_pts, inner_pts, z_min: float, z_max: float,
 # ---------------------------------------------------------------------------
 def build_bathtub():
     reset_scene()
-    TUB_W, TUB_L, TUB_H, T, RC = 0.70, 1.50, 0.50, 0.04, 0.35
+    TUB_W, TUB_L, TUB_H, T, RC = 0.70, 1.50, 0.526, 0.04, 0.35
     FLOOR_H = 0.166
     WATER_H = 0.38
     RC_IN = max(RC - T, 0.02)

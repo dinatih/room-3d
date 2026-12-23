@@ -4,7 +4,7 @@ export const BATHTUB = {
   rotation: [0, 1, 0] as [number, number, number],
   width: 70,
   length: 150,
-  height: 50,
+  height: 52.6,
   floorHeight: 16.6,
   waterHeight: 38,
   wallThickness: 4,
