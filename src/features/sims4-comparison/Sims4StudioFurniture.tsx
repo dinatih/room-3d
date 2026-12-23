@@ -129,7 +129,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['razor', {
     label: 'Rasoir Philips OneBlade',
-    render: () => <OneBlade />,
+    render: () => <group rotation-y={-Math.PI / 2}><OneBlade /></group>,
   }],
   ['mirror', {
     label: '3 miroirs NISSEDAL (mur séjour Sud)',
