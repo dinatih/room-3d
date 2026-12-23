@@ -1,9 +1,10 @@
 /**
  * CuisineGroup.tsx — plan de travail, évier, plaques, frigo, meuble bas, meuble haut + 3 Drona.
  *
- * Coordonnées locales : Y=0 = sol, centré XZ autour de KITCHEN_WEST_WALL.
- * Placement monde : wrapper group dans Furniture.tsx
- *   → position=[KITCHEN_WEST_WALL, 0, ROOM_D] = [30, 0, 400], sans rotation
+ * Coordonnées locales : Y=0 = sol, centré en XZ (X ∈ [-50, +50], Z ∈ [-30, +30]),
+ * façade (portes, évier, plaques) orientée vers +Z, fond / meuble haut en Z=-30.
+ * Placement monde : wrapper group dans KitchenPlacements.tsx
+ *   → position=[KITCHEN_WEST_WALL + 50, 0, ROOM_D + 30], rotation-y=Math.PI
  * Utilisé aussi dans l'inventaire via registry.ts.
  */
 import { useRef, useLayoutEffect } from 'react';
@@ -102,6 +103,8 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
 
   return (
     <group ref={ref}>
+      <group rotation-y={Math.PI}>
+        <group position={[-KIT_W / 2, 0, -KIT_D / 2]}>
       {/* Plan de travail */}
       <group userData={{ sceneItemRoot: true, hoverAction: isPreview ? undefined : { label: 'Plan de travail', actionId: 'sims-reservations:::cuisine-group:::clean-counter' } }}>
         <group position={[KIT_W / 2, COUNTER_H, KIT_D / 2]}>
@@ -154,6 +157,8 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
 
       {/* 3 boîtes Drona sur le meuble haut */}
       {!noDrona && <CuisineDrona />}
+        </group>
+      </group>
     </group>
   );
 }

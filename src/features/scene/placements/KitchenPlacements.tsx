@@ -60,7 +60,7 @@ export function KitchenEquipment() {
   return (
     <MergedStaticGroup name="merged-kitchen-equipment">
       {/* Meubles Cuisine (évier, structure) */}
-      <group position={[KITCHEN_WEST_WALL, 0, ROOM_D]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Meubles Cuisine' }}>
+      <group position={[KITCHEN_WEST_WALL + 50, 0, ROOM_D + 30]} rotation-y={Math.PI} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Meubles Cuisine' }}>
         <NavigationObstacle id="cuisine-group"><CuisineGroup noDrona /></NavigationObstacle>
       </group>
     </MergedStaticGroup>
