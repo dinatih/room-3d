@@ -1,4 +1,5 @@
 import { SIMS4_PACK_NAMES } from './sims4PackNames';
+import excludedDuplicates from './sims4ExcludedDuplicates.json';
 import { useEffect, useState } from 'react';
 import {
   SIMS4_CATALOG_PATH,
@@ -29,6 +30,8 @@ function getPackageSource(path: string): string {
 
 let cachedCatalogPromise: Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> | null = null;
 
+const EXCLUDED_CLIP_NAMES = new Set<string>(excludedDuplicates);
+
 const EXCLUDED_CLIP_PATTERNS: readonly RegExp[] = [
   /^a2o_bathtub_takeBath_(?:getIn|getOut)_(?:bubbles|jets|mirrored)/i,
   /^a2o_(?:bathtub|showerTub)_soakBath_(?:citrusSoak|frenchLavenderFoamBath|milkHoneyBath|muscleReleaseSoak|rosePetalSoak)_/i,
@@ -36,7 +39,7 @@ const EXCLUDED_CLIP_PATTERNS: readonly RegExp[] = [
 ];
 
 function isExcludedCatalogClip(name: string): boolean {
-  return EXCLUDED_CLIP_PATTERNS.some((pattern) => pattern.test(name));
+  return EXCLUDED_CLIP_NAMES.has(name) || EXCLUDED_CLIP_PATTERNS.some((pattern) => pattern.test(name));
 }
 
 function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> {
