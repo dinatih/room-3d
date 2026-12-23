@@ -782,6 +782,10 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     if (!clipPlacementState || clipPlacementState.leadClip !== simsAnim || clipPlacementState.partnerClip !== partnerSimsAnim) {
       return null;
     }
+    if (solvedPlacement?.unresolvedRootIk && clipPlacementState.lead.rootIk) {
+      const { namespace, bone } = clipPlacementState.lead.rootIk;
+      return `Le repère d’ancrage « ${namespace}:${bone} » est absent de « ${activeObjectCategory} ».`;
+    }
     if (solvedPlacement?.missingObjectReference) {
       return `Les données du clip ne fournissent aucun repère de positionnement pour « ${activeObjectCategory} ».`;
     }
@@ -847,7 +851,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const placementWarning = placementIssue
     ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
     : objectPlacementIssue
-      ? `Position objet absente · ${objectPlacementIssue}`
+      ? `${solvedPlacement?.unresolvedRootIk ? 'Repère d’ancrage introuvable' : 'Position objet absente'} · ${objectPlacementIssue}`
       : bedIntimateFallbackWarning ?? cuddlePreviewWarning ?? singleBedSofaOffsetWarning;
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
   const studioSupportKey = studioKey(studioSupportCategory);
@@ -2321,7 +2325,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? 'Position objet absente' : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : singleBedSofaOffsetWarning ? 'Lit décalé' : 'Placement incomplet'}
+                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? (solvedPlacement?.unresolvedRootIk ? 'Repère introuvable' : 'Position objet absente') : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : singleBedSofaOffsetWarning ? 'Lit décalé' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (

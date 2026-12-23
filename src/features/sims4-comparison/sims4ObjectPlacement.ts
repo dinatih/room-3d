@@ -18,6 +18,7 @@ export interface SolvedSims4Placement {
   leadYaw: number;
   partners: SolvedSims4PartnerPlacement[];
   unresolvedSeat?: boolean;
+  unresolvedRootIk?: boolean;
   missingObjectReference?: boolean;
   bedIntimateFallback?: boolean;
   actorReferenceIssue?: 'cycle' | 'tilt' | 'frameChange';
@@ -66,8 +67,17 @@ function resolveRigAnchorBone(
   requireExplicitSeat = false,
 ): Sims4RigAnchor | null | 'ambiguous' {
   if (!rigAnchors) return null;
-  if (boneName === 'b__ROOT__' && subrootBone && rigAnchors[subrootBone]) {
-    return rigAnchors[subrootBone];
+  if (boneName === 'b__ROOT__') {
+    if (subrootBone && rigAnchors[subrootBone]) {
+      return rigAnchors[subrootBone];
+    }
+    const tb = rigAnchors['transformBone'];
+    if (tb && namespace.toLowerCase() !== 'sittemplate') {
+      const tbT = makeTransform(tb.pos, tb.rot);
+      if (isNonZeroVec(tbT.pos) || isNonIdentityQuat(tbT.rot)) {
+        return tb;
+      }
+    }
   }
   if (rigAnchors[boneName]) return rigAnchors[boneName];
 
@@ -105,9 +115,10 @@ function computeSimInObject(
   clip: Sims4ClipPlacement,
   objectMeta: Sims4ObjectMeta | null,
   requireExplicitSeat: boolean,
-): { simInObj: RigidTransform; usedRootIk: boolean; unresolvedSeat?: boolean } {
+): { simInObj: RigidTransform; usedRootIk: boolean; unresolvedSeat?: boolean; unresolvedRootIk?: boolean } {
   const rigAnchors = objectMeta?.rigAnchors;
   const rootIk = clip.rootIk;
+  let unresolvedRootIk = false;
 
   if (rootIk && rootIk.weight > 0.5) {
     const anchor = resolveRigAnchorBone(rigAnchors, rootIk.bone, rootIk.namespace, clip.subrootBone, requireExplicitSeat);
@@ -129,6 +140,7 @@ function computeSimInObject(
         usedRootIk: true,
       };
     }
+    unresolvedRootIk = Boolean(rigAnchors);
   }
 
   // Base object frame: ASM-specified subroot (e.g. fountainPark b__subroot__8),
@@ -154,6 +166,7 @@ function computeSimInObject(
   return {
     simInObj: mulTransform(baseTransform, initTransform),
     usedRootIk: false,
+    unresolvedRootIk,
   };
 }
 
@@ -448,7 +461,7 @@ export function computeSims4ObjectPlacement(
     }
   }
 
-  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat } = computeSimInObject(leadClip, objectMeta, partnerClips.length > 0);
+  const { simInObj, usedRootIk, unresolvedSeat: unresolvedLeadSeat, unresolvedRootIk: unresolvedLeadRootIk } = computeSimInObject(leadClip, objectMeta, partnerClips.length > 0);
   const missingObjectReference = Boolean(objectCategory)
     && !usedRootIk
     && !leadClip.referenceName
@@ -545,6 +558,7 @@ export function computeSims4ObjectPlacement(
     leadYaw: 0,
     partners,
     unresolvedSeat,
+    unresolvedRootIk: unresolvedLeadRootIk || undefined,
     missingObjectReference: missingObjectReference || undefined,
     bedIntimateFallback: bedIntimateFallback || undefined,
   };
