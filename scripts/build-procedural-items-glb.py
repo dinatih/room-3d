@@ -371,6 +371,7 @@ def extrude_2d_ring(name: str, outer_pts, inner_pts, z_min: float, z_max: float,
 def build_bathtub():
     reset_scene()
     TUB_W, TUB_L, TUB_H, T, RC = 0.70, 1.50, 0.50, 0.04, 0.35
+    FLOOR_H = 0.166
     WATER_H = 0.38
     RC_IN = max(RC - T, 0.02)
     rim_r = T / 2.0
@@ -383,7 +384,7 @@ def build_bathtub():
     outer_pts = rounded_rect_pts(TUB_W, TUB_L, RC, 16)
     inner_pts = rounded_rect_pts(TUB_W - 2 * T, TUB_L - 2 * T, RC_IN, 16)
     extrude_2d_ring("tub_walls", outer_pts, inner_pts, 0.0, TUB_H - rim_r, tub_mat, smooth=True)
-    extrude_2d_ring("tub_bottom", inner_pts, None, 0.0, T, inner_mat, smooth=False)
+    extrude_2d_ring("tub_bottom", inner_pts, None, 0.0, FLOOR_H, inner_mat, smooth=False)
 
     # Smooth rounded rim tube around top
     rim_pts = rounded_rect_pts(TUB_W - T, TUB_L - T, RC - rim_r, 16)

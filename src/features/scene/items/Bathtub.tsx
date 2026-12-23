@@ -38,7 +38,7 @@ export function Bathtub({ onSize }: SceneModelProps) {
     <>
       <primitive object={scene} />
       <SmartObjectSlotBones objectId="bathtub-garden" slotIds={['native-bath']} />
-      <group name={FURNITURE_ANCHORS.bath} position-y={BATHTUB.wallThickness} />
+      <group name={FURNITURE_ANCHORS.bath} position-y={BATHTUB.floorHeight} />
     </>
   );
 }

@@ -312,7 +312,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
     case 'shower': return SHOWER_FLOOR_Y;
     case 'bathtub': {
       const floor = meta?.rigAnchors?.['_IKTarget_0'];
-      return floor ? BATHTUB.wallThickness - 100 * floor.pos[1] : 0;
+      return floor ? BATHTUB.floorHeight - 100 * floor.pos[1] : 0;
     }
     default: return 0;
   }
