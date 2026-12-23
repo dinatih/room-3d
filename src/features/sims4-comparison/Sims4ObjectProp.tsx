@@ -33,6 +33,7 @@ const PROP_MODES: Record<string, PropAttachMode> = {
   dirtydishes: 'attached',
   phone: 'attached',
   toothbrush: 'attached',
+  razor: 'attached',
   drinkstemmed: 'attached',
   drinktumbler: 'attached',
   drinksippycup: 'attached',

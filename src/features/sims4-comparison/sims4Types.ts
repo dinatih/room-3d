@@ -473,22 +473,24 @@ export const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
 export function resolveMissingSims4ObjectCategories(
   clipName: string,
   objectsIndex: Sims4ObjectsIndexJson | null,
-  clipObjects?: Record<string, string[]>
+  clipObjects?: Record<string, string[]>,
+  hasFallback?: (category: string) => boolean
 ): string[] {
   if (!objectsIndex) return [];
   const declared = clipObjects?.[clipName] ?? [];
-  return declared.filter(cat => !objectsIndex.categories[cat]);
+  return declared.filter(cat => !objectsIndex.categories[cat] && !hasFallback?.(cat));
 }
 
 export function resolveSims4ObjectCategories(
   clipName: string,
   catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category' | 'locations'> | null,
   objectsIndex: Sims4ObjectsIndexJson | null,
-  clipObjects?: Record<string, string[]>
+  clipObjects?: Record<string, string[]>,
+  hasFallback?: (category: string) => boolean
 ): string[] {
   if (!objectsIndex) return [];
   const declared = clipObjects?.[clipName] ?? [];
-  const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]));
+  const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]) || Boolean(hasFallback?.(cat)));
   const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
   // sitTemplate describes the pose. Use the actual object's slots when the clip names the furniture.
   if (named && ['hottub', 'loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {

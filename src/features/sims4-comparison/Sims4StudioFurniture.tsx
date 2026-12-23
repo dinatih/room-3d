@@ -21,7 +21,7 @@ import { Scooter } from '../scene/items/Scooter';
 import { Shower } from '../scene/items/Shower';
 import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
-import { Counter, Kejserlig90511501, Nasfjallet10558045, OralBToothbrush, PottedYucca, RedPlate, SaladierRouge } from '../scene/items/staticGlbCatalog';
+import { Counter, Kejserlig90511501, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate, SaladierRouge } from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
 import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
@@ -127,6 +127,10 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     label: 'Brosse à dents électrique Oral-B',
     render: () => <StudioToothbrush />,
   }],
+  ['razor', {
+    label: 'Rasoir Philips OneBlade',
+    render: () => <OneBlade />,
+  }],
   ['mirror', {
     label: '3 miroirs NISSEDAL (mur séjour Sud)',
     render: () => (
@@ -204,6 +208,10 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'mixingbowl') return 'bowl';
   if (category === 'pot') return 'bake';
   return category && studioFurniture.has(category) ? category : null;
+}
+
+export function hasStudioFurniture(category: string | null, clip = ''): boolean {
+  return getStudioFurnitureKey(category, clip) !== null;
 }
 
 export function getStudioFurnitureLabel(key: string) {

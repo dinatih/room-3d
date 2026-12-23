@@ -22,7 +22,7 @@ import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Si
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
-import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
+import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
@@ -579,7 +579,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       simsAnim,
       importedScene ? { prefix: catalogClip?.prefix ?? 'a2a', category: catalogClip?.category ?? '', locations: importedScene.locations } : catalogClip,
       objectsIndex,
-      catalogState.clipObjects
+      catalogState.clipObjects,
+      cat => hasStudioFurniture(cat, simsAnim)
     ),
     [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects]
   );
@@ -589,7 +590,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     [activeObjectCategories]
   );
   const missingObjectCategories = useMemo(
-    () => resolveMissingSims4ObjectCategories(simsAnim, objectsIndex, catalogState.clipObjects),
+    () => resolveMissingSims4ObjectCategories(
+      simsAnim,
+      objectsIndex,
+      catalogState.clipObjects,
+      cat => hasStudioFurniture(cat, simsAnim)
+    ),
     [simsAnim, objectsIndex, catalogState.clipObjects]
   );
   useEffect(() => {
@@ -796,7 +802,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const isChairLoungeSofa = Boolean(importedScene?.locations.some(loc => loc.toUpperCase() === 'CHAIR_LOUNGE_SOFA'));
   const usesLoungeOrSofa = isChairLoungeSofa || activeObjectCategory === 'loungechair' || activeObjectCategory === 'sofa';
   const studioKey = (category: string | null) => {
-    if (!useStudioFurniture) return null;
+    if (!useStudioFurniture) {
+      // Fall back to the Studio item automatically when Sims 4 has no indexed model for this category.
+      if (category && !objectsIndex?.categories[category]) {
+        return getStudioFurnitureKey(category, simsAnim);
+      }
+      return null;
+    }
     if (category === 'surface') {
       const locs = (importedScene?.locations ?? catalogClip?.locations ?? []).map(loc => loc.toUpperCase());
       const actorCount = importedScene?.actors.length ?? (partnerSimsAnim ? 2 : 1);
