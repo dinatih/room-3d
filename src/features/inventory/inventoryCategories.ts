@@ -11,6 +11,7 @@ export const CATEGORIES: Category[] = [
   { id: 'animals',      label: '🐾 Animaux' },
   { id: 'robots',       label: '🤖 Robots' },
   { id: 'animations',   label: '🎬 Animations' },
+  { id: 'routines',     label: '🔄 Routines & SmartObjects' },
   { id: 'spaces',       label: '🏠 Espaces & Pièces' },
   { id: 'actionnable',  label: '⚡ Actionnable' },
   { id: 'doors',        label: '🚪 Portes' },

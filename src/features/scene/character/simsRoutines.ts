@@ -4,8 +4,13 @@ import {
   SIMS4_BATH_POOL,
   SIMS4_BATH_START,
   SIMS4_BATH_STOP,
+  SIMS4_CLEAN_BATHTUB,
+  SIMS4_CLEAN_SHOWER,
   SIMS4_SHAVE_ROUTINES,
   SIMS4_SHAVE_VARIANTS,
+  SIMS4_SHOWER_POOL,
+  SIMS4_SHOWER_START,
+  SIMS4_SHOWER_STOP,
 } from '../../sims4-comparison/sims4HouseholdAnimations';
 
 export interface RoutineBlock {
@@ -86,10 +91,8 @@ const BATH_POOL_DURATIONS: Record<(typeof SIMS4_BATH_POOL)[number], number> = {
   a2o_bathtub_soakBath_playingWith03_x: 3.333,
   a2o_bathtub_takeBath_bigSplash_playful_x: 6.433,
   a2o_bathtub_takeBath_blowBubbles_bored_x: 8.933,
-  a2o_bathtub_takeBath_cry_sad_x: 6.667,
   a2o_bathtub_takeBath_dumpWater_bored_x: 7.4,
   a2o_bathtub_takeBath_hide_embarassed_x: 8.0,
-  a2o_bathtub_takeBath_nearlyCry_sad_x: 8.567,
   a2o_bathtub_takebath_posture_x: 2.333,
   a2o_bathTub_takeBath_relaxNeckRub_stressed_x: 6.067,
   a2o_bathTub_takeBath_relaxShoulderRoll_stressed_x: 6.167,
@@ -101,10 +104,25 @@ const BATH_POOL_DURATIONS: Record<(typeof SIMS4_BATH_POOL)[number], number> = {
   a2o_bathtub_takeBath_washRightArm_x: 2.067,
 };
 
+const SHOWER_POOL_DURATIONS: Record<(typeof SIMS4_SHOWER_POOL)[number], number> = {
+  a2o_shower_takeShower_washBody_x: 3.967,
+  a2o_shower_takeShower_washFace_x: 3.267,
+  a2o_shower_takeShower_washHair_x: 3.9,
+  a2o_shower_takeShower_washBody_sing_x: 3.967,
+  a2o_shower_takeShower_washFace_sing_x: 3.267,
+  a2o_shower_takeShower_washHair_sing_x: 3.9,
+  a2o_shower_takeShower_washBody_whistle_x: 3.967,
+  a2o_shower_takeShower_washFace_whistle_x: 3.267,
+  a2o_shower_takeShower_washHair_whistle_x: 3.9,
+  a2o_shower_react_cold_shake_x: 5.333,
+  a2o_shower_react_coldFreeze_x: 3.733,
+  a2o_shower_react_coldFreeze_blowInHands_x: 4.2,
+};
+
 export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
   bain_detente: {
     id: 'bain_detente',
-    label: 'Bloc bain — 10 min à 1 h (27 clips Sims 4)',
+    label: 'Bloc bain — 10 min à 1 h (25 clips Sims 4)',
     steps: [
       {
         id: 'take_bath_random',
@@ -124,7 +142,76 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         ]),
         durationMinutes: 60,
         availability: 'ready',
-        note: 'Entrée getIn_x → tirage aléatoire sans répétition immédiate parmi 2 clips react, 8 clips soakBath (dont fallSleep) et 15 clips takeBath pendant 10 à 60 min simulées → sortie getOut_x.',
+        note: 'Entrée getIn_x → tirage aléatoire sans répétition immédiate parmi 2 clips react, 8 clips soakBath (dont fallSleep) et 13 clips takeBath (sans humeurs tristes) pendant 10 à 60 min simulées → sortie getOut_x.',
+      },
+    ],
+  },
+  douche_quotidienne: {
+    id: 'douche_quotidienne',
+    label: 'Bloc douche — 5 à 15 min (14 clips + rasage occasionnel)',
+    steps: [
+      {
+        id: 'take_shower_random',
+        label: 'Prendre une douche (5 à 15 min, aléatoire + rasage ~30 %)',
+        smartObjectId: 'shower',
+        slotId: 'take-shower-1',
+        asmState: 'shower',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_SHOWER_START, durationSeconds: 1.667, loop: false },
+          ...SIMS4_SHOWER_POOL.map((clip, index) => ({
+            id: `pool_${index + 1}`,
+            clip,
+            durationSeconds: SHOWER_POOL_DURATIONS[clip],
+            loop: false,
+          })),
+          { id: 'stop', clip: SIMS4_SHOWER_STOP, durationSeconds: 1.533, loop: false },
+        ]),
+        durationMinutes: 15,
+        availability: 'ready',
+        note: 'Entrée stand_to_takeShower → tirage aléatoire sans répétition (washBody/Face/Hair + sing/whistle + réactions froid, sans humeurs tristes) pendant 5 à 15 min simulées, avec rasage sous la douche dans ~30 % des cas → sortie takeShower_to_stand.',
+      },
+    ],
+  },
+  nettoyage_baignoire: {
+    id: 'nettoyage_baignoire',
+    label: 'Bloc ménage — Nettoyer la baignoire (5 clips Sims 4)',
+    steps: [
+      {
+        id: 'clean_bathtub',
+        label: 'Nettoyer la baignoire',
+        smartObjectId: 'bathtub-garden',
+        asmState: 'cleanBathtub',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_CLEAN_BATHTUB[0], durationSeconds: 1.167, loop: false },
+          { id: 'washLeft', clip: SIMS4_CLEAN_BATHTUB[1], durationSeconds: 1.433, loop: false },
+          { id: 'washCenter', clip: SIMS4_CLEAN_BATHTUB[2], durationSeconds: 1.667, loop: false },
+          { id: 'washRight', clip: SIMS4_CLEAN_BATHTUB[3], durationSeconds: 1.367, loop: false },
+          { id: 'stop', clip: SIMS4_CLEAN_BATHTUB[4], durationSeconds: 1.667, loop: false },
+        ]),
+        availability: 'ready',
+        note: 'Séquence complète start → washLeft → washCenter → washRight → stop (déclenchement à planifier).',
+      },
+    ],
+  },
+  nettoyage_douche: {
+    id: 'nettoyage_douche',
+    label: 'Bloc ménage — Nettoyer la douche (6 clips Sims 4)',
+    steps: [
+      {
+        id: 'clean_shower',
+        label: 'Nettoyer la cabine de douche',
+        smartObjectId: 'shower',
+        asmState: 'cleanShower',
+        asm: buildActorAsm([
+          { id: 'start', clip: SIMS4_CLEAN_SHOWER[0], durationSeconds: 0.7, loop: false },
+          { id: 'spray', clip: SIMS4_CLEAN_SHOWER[1], durationSeconds: 3.167, loop: false },
+          { id: 'scrub', clip: SIMS4_CLEAN_SHOWER[2], durationSeconds: 4.333, loop: false },
+          { id: 'spraySpot', clip: SIMS4_CLEAN_SHOWER[3], durationSeconds: 5.0, loop: false },
+          { id: 'inspect', clip: SIMS4_CLEAN_SHOWER[4], durationSeconds: 3.867, loop: false },
+          { id: 'stop', clip: SIMS4_CLEAN_SHOWER[5], durationSeconds: 0.933, loop: false },
+        ]),
+        availability: 'ready',
+        note: 'Séquence complète start → spray → scrub → spraySpot → inspect → stop (déclenchement à planifier).',
       },
     ],
   },
@@ -439,6 +526,33 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
     label: 'Routine de bain (10 min à 1 h)',
     steps: [
       { refBlock: 'bain_detente' },
+    ],
+  },
+  {
+    id: 'dinatih_shower',
+    actor: 'dinatih',
+    category: 'hygiene',
+    label: 'Routine de douche (5 à 15 min + rasage occasionnel)',
+    steps: [
+      { refBlock: 'douche_quotidienne' },
+    ],
+  },
+  {
+    id: 'dinatih_clean_bathtub',
+    actor: 'dinatih',
+    category: 'cleaning',
+    label: 'Nettoyer la baignoire',
+    steps: [
+      { refBlock: 'nettoyage_baignoire' },
+    ],
+  },
+  {
+    id: 'dinatih_clean_shower',
+    actor: 'dinatih',
+    category: 'cleaning',
+    label: 'Nettoyer la douche',
+    steps: [
+      { refBlock: 'nettoyage_douche' },
     ],
   },
 ];

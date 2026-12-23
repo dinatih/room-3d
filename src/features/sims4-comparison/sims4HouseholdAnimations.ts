@@ -123,10 +123,8 @@ export const SIMS4_BATH_POOL = [
   'a2o_bathtub_soakBath_playingWith03_x',
   'a2o_bathtub_takeBath_bigSplash_playful_x',
   'a2o_bathtub_takeBath_blowBubbles_bored_x',
-  'a2o_bathtub_takeBath_cry_sad_x',
   'a2o_bathtub_takeBath_dumpWater_bored_x',
   'a2o_bathtub_takeBath_hide_embarassed_x',
-  'a2o_bathtub_takeBath_nearlyCry_sad_x',
   'a2o_bathtub_takebath_posture_x',
   'a2o_bathTub_takeBath_relaxNeckRub_stressed_x',
   'a2o_bathTub_takeBath_relaxShoulderRoll_stressed_x',
@@ -136,6 +134,49 @@ export const SIMS4_BATH_POOL = [
   'a2o_bathtub_takeBath_washLeftArm_x',
   'a2o_bathtub_takeBath_washLegs_x',
   'a2o_bathtub_takeBath_washRightArm_x',
+] as const;
+
+export const SIMS4_SHOWER_START = 'a2o_shower_trans_stand_to_takeShower_x';
+export const SIMS4_SHOWER_STOP = 'a2o_shower_trans_takeShower_to_stand_x';
+export const SIMS4_SHOWER_POOL = [
+  'a2o_shower_takeShower_washBody_x',
+  'a2o_shower_takeShower_washFace_x',
+  'a2o_shower_takeShower_washHair_x',
+  'a2o_shower_takeShower_washBody_sing_x',
+  'a2o_shower_takeShower_washFace_sing_x',
+  'a2o_shower_takeShower_washHair_sing_x',
+  'a2o_shower_takeShower_washBody_whistle_x',
+  'a2o_shower_takeShower_washFace_whistle_x',
+  'a2o_shower_takeShower_washHair_whistle_x',
+  'a2o_shower_react_cold_shake_x',
+  'a2o_shower_react_coldFreeze_x',
+  'a2o_shower_react_coldFreeze_blowInHands_x',
+] as const;
+
+export const SIMS4_SHOWER_SHAVE_SEQUENCES: readonly (readonly string[])[] = [
+  SIMS4_SHAVE_ROUTINES.arm,
+  SIMS4_SHAVE_ROUTINES.back,
+  SIMS4_SHAVE_ROUTINES.chest,
+  SIMS4_SHAVE_ROUTINES.chestF,
+  SIMS4_SHAVE_ROUTINES.faceShower,
+  SIMS4_SHAVE_ROUTINES.leg,
+];
+
+export const SIMS4_CLEAN_BATHTUB = [
+  'a2o_bathtub_clean_start_x',
+  'a2o_bathtub_clean_washLeft_x',
+  'a2o_bathtub_clean_washCenter_x',
+  'a2o_bathtub_clean_washRight_x',
+  'a2o_bathtub_clean_stop_x',
+] as const;
+
+export const SIMS4_CLEAN_SHOWER = [
+  'a2o_shower_clean_start_x',
+  'a2o_shower_clean_loopSpray_x',
+  'a2o_shower_clean_loopScrub_x',
+  'a2o_shower_clean_loopSpraySpot_x',
+  'a2o_shower_clean_loopInspect_x',
+  'a2o_shower_clean_stop_x',
 ] as const;
 
 export const SIMS4_HOUSEHOLD = {
@@ -172,7 +213,9 @@ export const SIMS4_HOUSEHOLD = {
   flush: ['a2o_toilet_flush_x'],
   cleanToilet: ['a2o_toilet_clean_start_x', 'a2o_toilet_clean_scrubLoop_x', 'a2o_toilet_clean_stop_x'],
   hands: ['a2o_sink_washHands_start_x', 'a2o_sink_washHands_washHands_x', 'a2o_sink_washHands_stop_x'],
-  shower: ['a2o_shower_takeShower_washBody_x', 'a2o_shower_takeShower_washHair_x'],
+  shower: [SIMS4_SHOWER_START, ...SIMS4_SHOWER_POOL, SIMS4_SHOWER_STOP],
+  cleanBathtub: SIMS4_CLEAN_BATHTUB,
+  cleanShower: SIMS4_CLEAN_SHOWER,
   cologne: ['a2a_romantic_NT_cologne_m_succeed_x'],
   dishes: ['a2o_sink_washDishes_start_x', 'a2o_sink_washDishes_loop1_x', 'a2o_sink_washDishes_stop_x'],
 } as const;
@@ -193,5 +236,6 @@ export function isSims4BasinAnimation(slotId: string, clip: string) {
 }
 
 export function isSims4ShowerAnimation(clip: string) {
-  return SIMS4_HOUSEHOLD.shower.some(name => name === clip);
+  return SIMS4_HOUSEHOLD.shower.some(name => name === clip)
+    || SIMS4_SHOWER_SHAVE_SEQUENCES.some(seq => seq.includes(clip));
 }

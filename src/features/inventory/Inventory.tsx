@@ -16,6 +16,7 @@ import { CHARACTERS } from '@features/scene/characterConfig';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
 import { AnimationStudioView } from './AnimationStudioView';
+import { RoutinesSmartObjectsView } from './RoutinesSmartObjectsView';
 import { APP_ANIMATIONS_CATALOG, findAppAnimation } from './appAnimationsCatalog';
 import { DevAnnotationPanel } from './DevAnnotationPanel';
 import { useItemAnnotations, ANNOTATION_STATUSES } from './useItemAnnotations';
@@ -501,9 +502,16 @@ export function Inventory({
   const [showMobileModal, setShowMobileModal] = useState(isMobile && initialUrl.target?.type === 'item');
   const [externalAnimTarget, setExternalAnimTarget] = useState<import('@features/ui/AppConsole').AppLogAnimationRef | undefined>(undefined);
   const [animCount, setAnimCount] = useState(APP_ANIMATIONS_CATALOG.length);
+  const [routinesCount, setRoutinesCount] = useState(0);
   const [selectedAnimId, setSelectedAnimId] = useState<string | undefined>(
     initialUrl.target?.type === 'animation' ? initialUrl.target.id : undefined
   );
+  const handleSelectAnimationId = (animId: string) => {
+    setMissingTarget(false);
+    setSelectedAnimId(animId);
+    setExternalAnimTarget({ id: animId, actorId: 'dinatih' });
+    setActiveCatState('animations');
+  };
   const [listWidth, setListWidth]         = useState(() => {
     try {
       const saved = localStorage.getItem('inventory_list_width');
@@ -519,12 +527,12 @@ export function Inventory({
   const wigSearchInputRef                 = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (visible && activeCat !== 'animations') searchInputRef.current?.focus();
+    if (visible && activeCat !== 'animations' && activeCat !== 'routines') searchInputRef.current?.focus();
   }, [visible, activeCat]);
 
   useEffect(() => {
     const searchInput = searchInputRef.current;
-    if (activeCat === 'animations' && document.activeElement === searchInput) searchInput?.blur();
+    if ((activeCat === 'animations' || activeCat === 'routines') && document.activeElement === searchInput) searchInput?.blur();
   }, [activeCat]);
 
   const handleResizeStart = (e: React.MouseEvent) => {
@@ -555,7 +563,7 @@ export function Inventory({
   };
 
   useEffect(() => {
-    if (!visible || activeCat === 'animations' || missingTarget) return;
+    if (!visible || activeCat === 'animations' || activeCat === 'routines' || missingTarget) return;
     updateUrlInventory(true, activeCat, selected ? { type: 'item', id: selected.id } : undefined, 'replace');
   }, [visible, activeCat, selected, missingTarget]);
 
@@ -729,7 +737,7 @@ function normalizeSearchStr(str: string): string {
 
   // Auto-select first item on desktop startup or if currently selected item is hidden
   useEffect(() => {
-    if (missingTarget || activeCat === 'animations') return;
+    if (missingTarget || activeCat === 'animations' || activeCat === 'routines') return;
     if (!isMobile && (!selected || !navList.some(item => (item as any).id === selected.id)) && navList.length > 0) {
       setSelectedState(navList[0]);
     } else if (selected && !navList.some(item => (item as any).id === selected.id)) {
@@ -820,7 +828,7 @@ function normalizeSearchStr(str: string): string {
             <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}sims4-duo-astra.html`}>Astra Duo</a>
             <a className="btn btn-sm btn-outline-dark" href={`${import.meta.env.BASE_URL}create-sims-styles.html`}>Create Sims’ Styles</a>
           </div>
-          <div className={`input-group input-group-sm flex-grow-1 ${activeCat === 'animations' ? 'd-none' : ''}`} style={{ maxWidth: 360 }}>
+          <div className={`input-group input-group-sm flex-grow-1 ${activeCat === 'animations' || activeCat === 'routines' ? 'd-none' : ''}`} style={{ maxWidth: 360 }}>
             <span className="input-group-text bg-white text-muted border-end-0">
               <i className="bi bi-search" />
             </span>
@@ -856,11 +864,13 @@ function normalizeSearchStr(str: string): string {
                 } : undefined }}
               />
             )}
-            {selected && activeCat !== 'animations' && !missingTarget && <InventoryLinkButton key={selected.id} state={{ open: true, category: activeCat, target: { type: 'item', id: selected.id } }} />}
+            {selected && activeCat !== 'animations' && activeCat !== 'routines' && !missingTarget && <InventoryLinkButton key={selected.id} state={{ open: true, category: activeCat, target: { type: 'item', id: selected.id } }} />}
             <span className="text-muted small text-nowrap">
               {activeCat === 'animations'
                 ? `${animCount} animation${animCount > 1 ? 's' : ''}`
-                : `${navList.length} item${navList.length > 1 ? 's' : ''}`}
+                : activeCat === 'routines'
+                  ? `${routinesCount} entrée${routinesCount > 1 ? 's' : ''}`
+                  : `${navList.length} item${navList.length > 1 ? 's' : ''}`}
             </span>
             <button type="button" className="btn-close" onClick={onClose} aria-label="Fermer" />
           </div>
@@ -897,6 +907,17 @@ function normalizeSearchStr(str: string): string {
               onResizeStart={handleResizeStart}
               onCountChange={setAnimCount}
               onSelectionChange={setSelectedAnimId}
+            />
+          </div>
+        ) : activeCat === 'routines' ? (
+          <div className="d-flex flex-grow-1 overflow-hidden" style={{ userSelect: isResizing ? 'none' : undefined }}>
+            <RoutinesSmartObjectsView
+              isMobile={isMobile}
+              listWidth={listWidth}
+              onResizeStart={handleResizeStart}
+              onCountChange={setRoutinesCount}
+              onSelectItemId={handleSelectItemById}
+              onSelectAnimation={handleSelectAnimationId}
             />
           </div>
         ) : (

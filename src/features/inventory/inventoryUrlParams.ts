@@ -32,6 +32,13 @@ const CATEGORY_ALIASES: Record<string, string> = {
   anim: 'animations',
   anims: 'animations',
 
+  // Routines & SmartObjects
+  routine: 'routines',
+  routines: 'routines',
+  smartobject: 'routines',
+  smartobjects: 'routines',
+  'smart-objects': 'routines',
+
   // Actionnable
   actionnables: 'actionnable',
   action: 'actionnable',

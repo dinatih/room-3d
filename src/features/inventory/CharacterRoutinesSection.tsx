@@ -8,14 +8,14 @@ import {
   type InteractionAvailability,
 } from '@features/scene/character/sims4Tuning';
 
-const AVAILABILITY_META: Record<InteractionAvailability, { label: string; className: string }> = {
+export const AVAILABILITY_META: Record<InteractionAvailability, { label: string; className: string }> = {
   ready: { label: 'Prêt', className: 'bg-success-subtle text-success-emphasis border border-success-subtle' },
   missing_outfit: { label: 'Tenue à ajouter', className: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' },
   missing_prop: { label: 'Prop à ajouter', className: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle' },
   missing_animation: { label: 'À orchestrer', className: 'bg-info-subtle text-info-emphasis border border-info-subtle' },
 };
 
-const CATEGORY_LABELS: Record<RoutineCategory, string> = {
+export const CATEGORY_LABELS: Record<RoutineCategory, string> = {
   wake: 'Réveil',
   bedtime: 'Coucher',
   meal: 'Repas',
