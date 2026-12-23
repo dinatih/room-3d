@@ -981,12 +981,18 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
+          const referenceKey = objectsIndex?.categories[category]
+            ? category
+            : furnitureKey && objectsIndex?.categories[furnitureKey]
+              ? furnitureKey
+              : null;
           const position = placement?.objectPosition;
           const worldPosition = position && position[1] > 0 && furnitureKey === 'computer' ? onStudioSupport(position) : position;
           return (
             <Sims4ObjectProp
               key={category}
-              objectKey={category}
+              objectKey={referenceKey ?? category}
+              objectUrl={referenceKey ? undefined : ''}
               objectClip={main ? activeObjectClip : null}
               simClipName={simsAnim}
               targetActorIndex={main ? actorIndex : 0}
