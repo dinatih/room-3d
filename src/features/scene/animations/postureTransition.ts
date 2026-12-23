@@ -12,9 +12,8 @@ export function measureSims4ClipRootTravel(clip: THREE.AnimationClip, boneName =
 }
 
 function mirrorBoneName(name: string): string {
-  if (name.includes('__L_')) return name.replace('__L_', '__R_');
-  if (name.includes('__R_')) return name.replace('__R_', '__L_');
-  return name;
+  return name.replace(/^b__(CAS_)?([LR])_/, (_, cas: string | undefined, side: string) =>
+    `b__${cas ?? ''}${side === 'L' ? 'R' : 'L'}_`);
 }
 
 function reflectQuatX(q: THREE.Quaternion): THREE.Quaternion {

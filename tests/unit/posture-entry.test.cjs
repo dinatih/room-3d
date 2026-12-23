@@ -172,6 +172,29 @@ it('conserve le trajet final du clip lors du miroir X même au temps clip.durati
   assert(Math.abs(measureSims4ClipRootTravel(mirrored) - measureSims4ClipRootTravel(clip)) < 1e-5);
 });
 
+it('reflète le mouvement des sourcils dans le repère de leur parent CAS', () => {
+  const rig = new THREE.Group();
+  for (const [side, x] of [['L', 0.036], ['R', -0.036]]) {
+    const eyeArea = new THREE.Bone();
+    eyeArea.name = `b__CAS_${side}_EyeArea__`;
+    eyeArea.position.x = x;
+    const brow = new THREE.Bone();
+    brow.name = `b__${side}_MidBrow__`;
+    brow.position.y = 0.024;
+    eyeArea.add(brow);
+    rig.add(eyeArea);
+  }
+  const clip = new THREE.AnimationClip('lounge-brows', 1, [
+    new THREE.VectorKeyframeTrack('b__L_MidBrow__.position', [0, 1], [0, 0.024, 0, 0.005, 0.031, 0]),
+    new THREE.VectorKeyframeTrack('b__R_MidBrow__.position', [0, 1], [0, 0.024, 0, 0, 0.024, 0]),
+  ]);
+  const mirrored = mirrorSims4ClipX(clip, rig);
+  const left = mirrored.tracks.find(track => track.name === 'b__L_MidBrow__.position');
+  const right = mirrored.tracks.find(track => track.name === 'b__R_MidBrow__.position');
+  assert.ok(new THREE.Vector3().fromArray(left.values, 3).distanceTo(new THREE.Vector3(0, 0.024, 0)) < 1e-6);
+  assert.ok(new THREE.Vector3().fromArray(right.values, 3).distanceTo(new THREE.Vector3(-0.005, 0.031, 0)) < 1e-6);
+});
+
 it('supprime le saut de repère position+rotation des transitions lounge', () => {
   const up = new THREE.Vector3(0, 1, 0);
   const q0 = new THREE.Quaternion();
