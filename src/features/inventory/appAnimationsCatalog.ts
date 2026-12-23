@@ -102,6 +102,8 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS4_HOUSEHOLD.cologne[0]]: { label: 'Se mettre du parfum', category: 'bathroom', usage: 'Simsa / Foyer · Routine du matin' },
   [SIMS4_TOILET_TRANSITIONS[0]]: { label: 'Toilettes — S’asseoir', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
   [SIMS4_HOUSEHOLD.toilet[0]]: { label: 'Toilettes — Posture assise', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
+  'a2o_talkingToilet_massage_loop1_seated_x': { label: 'Toilettes — Massage assis (boucle 1)', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
+  'a2o_talkingToilet_massage_loop2_seated_x': { label: 'Toilettes — Massage assis (boucle 2)', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
   [SIMS4_TOILET_TRANSITIONS[1]]: { label: 'Toilettes — Se relever', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
   [SIMS4_HOUSEHOLD.flush[0]]: { label: 'Toilettes — Tirer la chasse', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
   [SIMS4_HOUSEHOLD.cleanToilet[0]]: { label: 'Nettoyer toilettes — Début', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },

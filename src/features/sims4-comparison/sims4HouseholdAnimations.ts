@@ -221,6 +221,11 @@ export const SIMS4_HOUSEHOLD = {
 } as const;
 
 export const SIMS4_TOILET_TRANSITIONS = ['a2o_toilet_getIn_seated_x', 'a2o_toilet_getOut_seated_x'];
+export const SIMS4_TOILET_SEATED_POOL = [
+  'a2o_toilet_seated_posture_x',
+  'a2o_talkingToilet_massage_loop1_seated_x',
+  'a2o_talkingToilet_massage_loop2_seated_x',
+] as const;
 
 export function isSims4FaucetAnimation(slotId: string, clip: string) {
   const sequence: readonly string[] | undefined = slotId === 'brush-teeth' ? SIMS4_HOUSEHOLD.teeth

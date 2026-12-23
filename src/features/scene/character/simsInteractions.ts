@@ -25,6 +25,7 @@ import {
   SIMS4_TEETH_LOOPS,
   SIMS4_TEETH_START,
   SIMS4_TEETH_STOP,
+  SIMS4_TOILET_SEATED_POOL,
   SIMS4_TOILET_TRANSITIONS,
 } from '../../sims4-comparison/sims4HouseholdAnimations';
 
@@ -131,7 +132,7 @@ export function interactionTarget(activity: InteractionActivity) {
   return { id, slotId, label: kitchenLabels[activity] ?? object?.name ?? id };
 }
 
-export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
+export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...SIMS4_TOILET_SEATED_POOL, ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   ...new Set(SIMS4_LOUNGE_VARIATIONS.flatMap(([, clips]) => [...clips])), ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
@@ -228,7 +229,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...SIMS4_LOUNGE_VARIATIONS, ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
-    actions: name === 'computer' || name === 'bath' || name === 'shower' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toilet' || name === 'toiletStanding')) },
+    actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
   ]));
   const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
     (['tableTalk', 'tableListen'] as const).map(role => {
@@ -252,6 +253,16 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const cleanSinkStartAction = makeAction(SIMS4_CLEAN_SINK_START);
   const cleanSinkStopAction = makeAction(SIMS4_CLEAN_SINK_STOP);
   const cleanSinkLoopActions = SIMS4_CLEAN_SINK_LOOPS.map(clip => makeAction(clip));
+  const toiletSeatedActions = new Map<string, AnimationAction>(SIMS4_TOILET_SEATED_POOL.map(clip => [clip, makeAction(clip)] as const));
+  let lastToiletSeatedClip: string | undefined;
+  const nextToiletSeatedSequence = () => {
+    const deck = shuffleClips(SIMS4_TOILET_SEATED_POOL);
+    if (lastToiletSeatedClip && deck[0] === lastToiletSeatedClip && deck.length > 1) {
+      deck.push(deck.shift()!);
+    }
+    lastToiletSeatedClip = deck[deck.length - 1];
+    return deck.map(clip => toiletSeatedActions.get(clip)!);
+  };
   let computerDeck: string[] = [];
   let lastComputerClip: string | undefined;
   const bathDeck: { queue: string[]; last?: string } = { queue: [] };
@@ -364,11 +375,26 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
           const loopAction = cleanSinkLoopActions[Math.floor(Math.random() * cleanSinkLoopActions.length)];
           sequence.actions = [cleanSinkStartAction, loopAction, cleanSinkStopAction];
         }
-        if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: sequence.actions.length === 1 };
+        if (sequence && animation === SIMS4_HOUSEHOLD.toilet[0]) {
+          sequence.actions = nextToiletSeatedSequence();
+          sequence.actions[0].time = 0;
+        }
+        if (sequence) return { status: sequence.status, action: chatAction ?? sequence.actions[0], final: animation === SIMS4_HOUSEHOLD.toilet[0] ? false : sequence.actions.length === 1 };
       }
       if (!sequence) return;
       if (chatAction) return { status: sequence.status, action: chatAction, final: true };
       const action = sequence.actions[phase];
+      if (animation === SIMS4_HOUSEHOLD.toilet[0]) {
+        if (action.time >= action.getClip().duration) {
+          if (phase < sequence.actions.length - 1) phase++;
+          else {
+            sequence.actions = nextToiletSeatedSequence();
+            phase = 0;
+          }
+          sequence.actions[phase].time = 0;
+        }
+        return { status: sequence.status, action: sequence.actions[phase], final: false };
+      }
       if (action.time >= action.getClip().duration && phase < sequence.actions.length - 1) phase++;
       return { status: sequence.status, action: sequence.actions[phase], final: phase === sequence.actions.length - 1 };
     },
