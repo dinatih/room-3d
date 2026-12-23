@@ -104,7 +104,7 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
       <RealisticDuvet topY={topY} drop={drop} />
       <RealisticBolsters topY={topY} xOffset={isUpper ? -26 : 26} />
       <bone name={`Utaker-${side}-b__ROOT__`}>
-        <bone name={sleepSurface} position={[sleepX, topY, hasTopper ? 22 : -22]} rotation-y={hasTopper ? Math.PI : 0}>
+        <bone name={sleepSurface} position={[sleepX, topY, hasTopper ? -22 : 22]} rotation-y={hasTopper ? Math.PI : 0}>
           <bone name={`${sleepSurface}Standing`} position={[-80.58, -topY, -35]} />
         </bone>
         {utakerSeatAnchors(side, doubleWall).map(({ seatAnchor, slotId, offset, approachOffset, rotY, seatY }) => (
