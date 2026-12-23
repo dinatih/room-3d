@@ -4,15 +4,15 @@ import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
 import { Bathtub } from '../scene/items/Bathtub';
-import { Boholmen99157501 } from '../scene/items/Boholmen99157501';
 import { Bollsidan30574370 } from '../scene/items/Bollsidan30574370';
 import { W5Bleach } from '../scene/items/CleaningProducts';
-import { CuisineGroup } from '../scene/items/CuisineGroup';
+import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
+import { CuisineGroup, CuisineDrona, CuisineLillhavet } from '../scene/items/CuisineGroup';
+import { KITCHEN_WEST_WALL, ROOM_D } from '../scene/wallData';
 import { Fridge } from '../scene/items/Fridge';
 import { GoogleNestMini } from '../scene/items/GoogleNestMini';
 import { Havback49514017, HAVBACK_D } from '../scene/items/Havback49514017';
 import { KabbaLaundryBag } from '../scene/items/KabbaLaundryBag';
-import { KitchenCabinet } from '../scene/items/KitchenCabinet';
 import { Laptop } from '../scene/items/Laptop';
 import { NinjaSP101 } from '../scene/items/NinjaSP101';
 import { GLB_65x65, NissedalGlbFrame } from '../scene/items/NissedalMirror';
@@ -21,7 +21,7 @@ import { Scooter } from '../scene/items/Scooter';
 import { Shower, SHOWER_D, SHOWER_W } from '../scene/items/Shower';
 import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
-import { Counter, Kejserlig90511501, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate, SaladierRouge } from '../scene/items/staticGlbCatalog';
+import { Kejserlig90511501, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate, SaladierRouge } from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
 import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
@@ -60,6 +60,23 @@ const DINING_TABLE_HEIGHT = 78;
 const BOLLSIDAN_WIDTH_CM = 68;
 const BOLLSIDAN_DEPTH_CM = 36;
 
+function FullKitchen() {
+  return (
+    <group>
+      <CuisineGroup noDrona isPreview />
+      <group rotation-y={Math.PI}>
+        <group position={[-50, 0, -30]}>
+          <CuisineDrona />
+          <CuisineLillhavet />
+        </group>
+        <group position={[14 - (KITCHEN_WEST_WALL + 50), 0, 440 - (ROOM_D + 30)]}>
+          <KitchenHoodDuct />
+        </group>
+      </group>
+    </group>
+  );
+}
+
 const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta) => ReactNode }>([
   ['sit', { label: 'Chaise de bureau SMÖRKULL', render: () => <Smorkull /> }],
   ['bed', {
@@ -91,12 +108,11 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['sink', { label: 'Lavabo HAVBÄCK', render: () => <group position-y={14}><Havback49514017 isPreview /></group> }],
   ['kitchenSink', {
-    label: 'Évier de cuisine BOHOLMEN',
+    label: 'Cuisine complète (évier BOHOLMEN)',
+    // Boholmen99157501 sits at (+30, 78, +4) in CuisineGroup local space.
     render: () => (
-      <group>
-        <group position={[0, 10, -4]}><KitchenCabinet isPreview /></group>
-        <group position={[-30, 90, -4]} rotation-y={Math.PI}><Counter /></group>
-        <group position={[0, 78, 0]}><Boholmen99157501 isPreview /></group>
+      <group position={[-30, 0, -4]}>
+        <FullKitchen />
       </group>
     ),
   }],
@@ -145,7 +161,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['tv', { label: 'TV CHiQ L32H7A', render: () => <TV isPreview /> }],
   ['smartspeaker', { label: 'Google Nest Mini', render: () => <GoogleNestMini isPreview /> }],
-  ['counter', { label: 'Espace cuisine complet', render: () => <CuisineGroup noDrona isPreview /> }],
+  ['counter', { label: 'Espace cuisine complet', render: () => <FullKitchen /> }],
   ['plate', { label: 'Assiette rouge', render: () => <RedPlate /> }],
   ['bowl', { label: 'Saladier rouge', render: () => <SaladierRouge /> }],
   ['drinktumbler', { label: 'Tasse KEJSERLIG rouge', render: () => <Kejserlig90511501 /> }],

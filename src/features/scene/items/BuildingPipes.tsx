@@ -59,6 +59,58 @@ const WC_WALL_RUN_Z = SDB_WALL_Z + DRAIN_RADIUS + 0.4; // axe du tuyau longeant 
 const WC_ELBOW_Y = 17.3; // hauteur au coude 90°
 const WC_JUNCTION_Y = 16.5; // raccordement sur la colonne générale
 
+export function KitchenHoodDuct({
+  ventMat,
+  flexMat,
+  clampMat,
+}: {
+  ventMat?: THREE.Material;
+  flexMat?: THREE.Material;
+  clampMat?: THREE.Material;
+} = {}) {
+  const defaultMats = useMemo(() => ({
+    ventMat: ventMat ?? new THREE.MeshStandardMaterial({ color: 0xb5bec8, roughness: 0.35, metalness: 0.65 }),
+    flexMat: flexMat ?? new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.28, metalness: 0.85 }),
+    clampMat: clampMat ?? new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: 0.3, metalness: 0.8 }),
+  }), [ventMat, flexMat, clampMat]);
+
+  const flexTubeGeo = useMemo(() => {
+    const points = [
+      new THREE.Vector3(KITCHEN_EXIT_X, Y_VENT_SPLIT, KITCHEN_DOUBLE_OUTLET_LEN),
+      new THREE.Vector3(KITCHEN_EXIT_X + 2.0, Y_VENT_SPLIT, FLEX_WALL_Z),
+      new THREE.Vector3(45.0, 222, FLEX_WALL_Z),
+      new THREE.Vector3(70.0, 205, FLEX_WALL_Z),
+      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y + FLEX_RADIUS * 3, FLEX_WALL_Z),
+      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y + FLEX_RADIUS * 2, HOOD_COLLAR_Z),
+      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y + FLEX_RADIUS, HOOD_COLLAR_Z),
+      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y, HOOD_COLLAR_Z),
+      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y - 2.0, HOOD_COLLAR_Z),
+    ];
+    const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.2);
+    return new THREE.TubeGeometry(curve, 80, FLEX_RADIUS, 18, false);
+  }, []);
+
+  return (
+    <>
+      <mesh
+        geometry={flexTubeGeo}
+        material={defaultMats.flexMat}
+        castShadow
+        receiveShadow
+        userData={{ itemName: 'Gaine flexible hotte aspirante' }}
+      />
+      <group position={[HOOD_X, HOOD_COLLAR_Y + 1.0, HOOD_COLLAR_Z]} userData={{ itemName: 'Raccord hotte UTDRAG' }}>
+        <mesh material={defaultMats.ventMat}>
+          <cylinderGeometry args={[FLEX_RADIUS + 0.4, FLEX_RADIUS + 0.4, 2.5, 24]} />
+        </mesh>
+        <mesh position={[0, 0.5, 0]} material={defaultMats.clampMat}>
+          <cylinderGeometry args={[FLEX_RADIUS + 0.6, FLEX_RADIUS + 0.6, 0.8, 24]} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 export function BuildingPipes({ onSize }: SceneModelProps) {
   useLayoutEffect(() => {
     const size = new THREE.Vector3(
@@ -127,28 +179,6 @@ export function BuildingPipes({ onSize }: SceneModelProps) {
   const wcRunAlongWallLen = WC_X; // longe le mur de X = 36 à X = 0
   const wcThroughWallLenSDB = WC_WALL_RUN_Z - SDB_WALL_Z; // partie visible entre axe tuyau et mur SDB
   const wcThroughWallLenGaine = SDB_WALL_Z - DRAIN_OFFSET_Z; // partie cachée dans la gaine jusqu'à la colonne
-
-  // Trajectoire 3D de la gaine flexible de hotte aspirante
-  const flexTubeGeo = useMemo(() => {
-    // 1. Part du coude direction Sud (KITCHEN_EXIT_X, Y_VENT_SPLIT, +KITCHEN_DOUBLE_OUTLET_LEN)
-    // 2. Longe le mur Cuisine-Sud à Z = FLEX_WALL_Z (reculé contre le placo)
-    // 3. Descend le long du mur jusqu'au-dessus de la hotte
-    // 4. Coude à 90° vers le Nord (-Z) vers le centre de la buse (Z = HOOD_COLLAR_Z)
-    // 5. Coude à 90° vers le bas (-Y) entrant directement dans le trou de la hotte
-    const points = [
-      new THREE.Vector3(KITCHEN_EXIT_X, Y_VENT_SPLIT, KITCHEN_DOUBLE_OUTLET_LEN),
-      new THREE.Vector3(KITCHEN_EXIT_X + 2.0, Y_VENT_SPLIT, FLEX_WALL_Z),
-      new THREE.Vector3(45.0, 222, FLEX_WALL_Z),
-      new THREE.Vector3(70.0, 205, FLEX_WALL_Z),
-      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y + FLEX_RADIUS * 3, FLEX_WALL_Z),
-      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y + FLEX_RADIUS * 2, HOOD_COLLAR_Z),
-      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y + FLEX_RADIUS, HOOD_COLLAR_Z),
-      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y, HOOD_COLLAR_Z),
-      new THREE.Vector3(HOOD_X, HOOD_COLLAR_Y - 2.0, HOOD_COLLAR_Z),
-    ];
-    const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.2);
-    return new THREE.TubeGeometry(curve, 80, FLEX_RADIUS, 18, false);
-  }, []);
 
   return (
     <group userData={{ itemName: 'Colonnes techniques (Aération & Évacuation)' }}>
@@ -240,24 +270,7 @@ export function BuildingPipes({ onSize }: SceneModelProps) {
       {/* =================================================================== */}
       {/* 2. GAINE FLEXIBLE DE HOTTE ASPIRANTE                                */}
       {/* =================================================================== */}
-      <mesh
-        geometry={flexTubeGeo}
-        material={flexMat}
-        castShadow
-        receiveShadow
-        userData={{ itemName: 'Gaine flexible hotte aspirante' }}
-      />
-
-      {/* Collerette et collier de serrage sur la buse supérieure de la hotte */}
-      <group position={[HOOD_X, HOOD_COLLAR_Y + 1.0, HOOD_COLLAR_Z]} userData={{ itemName: 'Raccord hotte UTDRAG' }}>
-        <mesh material={ventMat}>
-          <cylinderGeometry args={[FLEX_RADIUS + 0.4, FLEX_RADIUS + 0.4, 2.5, 24]} />
-        </mesh>
-        {/* Collier serflex inox */}
-        <mesh position={[0, 0.5, 0]} material={clampMat}>
-          <cylinderGeometry args={[FLEX_RADIUS + 0.6, FLEX_RADIUS + 0.6, 0.8, 24]} />
-        </mesh>
-      </group>
+      <KitchenHoodDuct ventMat={ventMat} flexMat={flexMat} clampMat={clampMat} />
 
       {/* =================================================================== */}
       {/* 3. TUBE D'ÉVACUATION DES EAUX USÉES (COLONNE DE CHUTE)              */}
