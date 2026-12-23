@@ -31,7 +31,7 @@ import { GroundPoint } from './GroundPoint';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './simsaDomestic';
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
-import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, type StudioActorConfig, type StudioSimId } from './simsProfiles';
+import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, STUDIO_SIMS, type StudioActorConfig, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 
@@ -60,10 +60,13 @@ import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsD
 import { nextSimsActivity } from './simsNextActivity';
 import { bindSims4Physics } from './sims4Physics';
 import { useSceneStore } from '../store/useSceneStore';
+import { HeartParachute, type HeartParachuteHandle } from './HeartParachute';
+import { bindSimsArrival, SIMS_ARRIVAL_CLIP_URL } from './simsArrival';
 
 const WALK = 'walk_default';
 const IDLE = 'idle_standing';
 const PAUSE = 3;
+const ARRIVAL_INTERVAL_SECONDS = 1;
 
 const scaledSupportRigs = new WeakMap<Group, Group>();
 function getScaledSupportRig(template: Group): Group {
@@ -77,8 +80,8 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
-  actor: StudioActorConfig; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
+export function SimsStudioActor({ actor, arrivals, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
+  actor: StudioActorConfig; arrivals: Map<StudioSimId, number>; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: StudioSimId, needs: Needs) => void;
@@ -92,6 +95,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
   const { id, label, spawnZone, height: configuredHeight, glbPath, walkClip: walkClipName = WALK } = actor;
   const { scene: driver } = useGLTFClone(glbPath);
   const { scene: supportTemplate } = useGLTF(SIMS4_REAL_SIM_GLB_PATH, false, true, configureSceneDraco);
+  const { animations: arrivalClips } = useGLTF(SIMS_ARRIVAL_CLIP_URL, false, true, configureSceneDraco);
   const {
     animations, walkAssets, chairAssets, interactionAssets, phone,
     hugClips: { hugData, standingActions, seatedActions },
@@ -101,6 +105,9 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
   controls.current = furnitureContacts;
   const markers = useRef<Group>(null!);
   const bodyRef = useRef<Group>(null!);
+  const groundPoint = useRef<Group>(null!);
+  const parachute = useRef<HeartParachuteHandle>(null!);
+  const arrived = useRef(false);
   const props = useRef<MealProps>({});
   const tick = useRef<((delta: number) => void) | null>(null);
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
@@ -179,6 +186,10 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     const mealWork = bindSimsMealWork(id, mealService, IDLE);
     const morning = createSimsMorning(id, checkpoint.actor(id)?.morning);
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
+    const arrival = arrived.current || checkpoint.actor(id) ? undefined : bindSimsArrival(mixer, idle, driver, body, arrivalClips);
+    let arrivalStarted = false;
+    let arrivalPlaying = Boolean(arrival);
+    if (!arrival && !arrivals.has(id)) arrivals.set(id, -Infinity);
     const hasShower = () => Boolean(getCachedSceneObject(world, 'shower-water'));
     let elapsed = 0;
     let teethDueUntil = 0;
@@ -216,7 +227,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     };
     const unregister = duoScenes.register(id, () => {
       const request = commands.head(id);
-      return controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active
+      return !arrivalPlaying && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller));
     const unregisterCare = duoScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
@@ -676,6 +687,28 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       markers.current.visible = false;
       const selected = cameraState.animalTarget === id;
       const frozen = selected && controls.current.paused;
+      if (arrival?.active && cameraState.isSceneLaunched && !frozen) {
+        if (!arrivalStarted) {
+          const previous = STUDIO_SIMS[STUDIO_SIMS.indexOf(id) - 1];
+          const now = performance.now() / 1000;
+          if (previous && now - (arrivals.get(previous) ?? Infinity) < ARRIVAL_INTERVAL_SECONDS) return;
+          if (!controller.hasResolvedSpawn) controller.update(0);
+          if (!controller.hasResolvedSpawn) return;
+          arrivals.set(id, now);
+          arrival.start();
+          arrivalStarted = true;
+        }
+        arrivalPlaying = arrival.update(delta, controller.state, parachute.current);
+        groundPoint.current.visible = !arrivalPlaying;
+        if (arrivalPlaying) {
+          const { x, y, z } = body.position;
+          cameraState.positions[id] = { x, y, z, yaw: body.rotation.y, ...arrival.frame };
+          onActivity(id, { status: 'loading', reason: arrival.landed ? 'Atterrissage' : 'Descente en parachute' });
+          camera.update();
+          return;
+        }
+        arrived.current = true;
+      } else if (arrivalPlaying) return;
       const dogSession = dogSimSession.current;
       if (dogSession && dogSession.simId === id && !frozen) {
         if (dogSession.phase === 'approaching') {
@@ -749,6 +782,8 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       onActivity(id, SIM_LOADING);
       objectContacts.restore();
       body.visible = false;
+      groundPoint.current.visible = true;
+      parachute.current?.hide();
       furnitureQueue.cancel(id);
       furnitureQueue.release(id);
       unregisterCare();
@@ -767,7 +802,7 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 
@@ -789,9 +824,12 @@ export function SimsStudioActor({ actor, furnitureContacts, commands, scheduledW
     </group>
     <SimsInteractionProps rig={driver} actorId={id} meal={props} />
     <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
+    <HeartParachute ref={parachute} />
     <group ref={bodyRef} name={label} visible={false} dispose={null}>
       <primitive object={driver} />
-      <GroundPoint color="#0058a3" hipsBone={hipsBone} />
+      <group ref={groundPoint}>
+        <GroundPoint color="#0058a3" hipsBone={hipsBone} />
+      </group>
     </group>
   </>;
 }
