@@ -17,7 +17,7 @@ import { Sims4ClipRowContent, Sims4TagFilter } from './Sims4TagFilter';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
-import { loadSims4AudioManifest } from './sims4Audio';
+import { getPlayableAudioClipSet, loadSims4AudioManifest } from './sims4Audio';
 
 const PAGE_SIZE = 60;
 const NO_IMPORTED_CLIPS: Sims4CatalogClip[] = [];
@@ -134,7 +134,7 @@ export function Sims4CatalogPanel({
     let active = true;
     void loadSims4AudioManifest().then(manifest => {
       if (!active || !manifest) return;
-      setAudioClipSet(new Set(Object.keys(manifest.clips)));
+      setAudioClipSet(getPlayableAudioClipSet(manifest));
     });
     return () => { active = false; };
   }, []);

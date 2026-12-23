@@ -18,10 +18,28 @@ let manifestPromise: Promise<Sims4AudioManifest | null> | undefined;
 export function loadSims4AudioManifest(): Promise<Sims4AudioManifest | null> {
   if (!manifestPromise) {
     manifestPromise = fetch('/audio/sims4/manifest.json')
-      .then(res => (res.ok ? (res.json() as Promise<Sims4AudioManifest>) : null))
-      .catch(() => null);
+      .then(res => {
+        if (!res.ok) {
+          console.error(`[Sims4Audio] Échec du chargement du manifeste audio : HTTP ${res.status}`);
+          return null;
+        }
+        return res.json() as Promise<Sims4AudioManifest>;
+      })
+      .catch(err => {
+        console.error('[Sims4Audio] Erreur réseau lors du chargement du manifeste audio :', err);
+        return null;
+      });
   }
   return manifestPromise;
+}
+
+export function getPlayableAudioClipSet(manifest: Sims4AudioManifest | null): Set<string> {
+  const set = new Set<string>();
+  if (!manifest) return set;
+  for (const [clipName, events] of Object.entries(manifest.clips)) {
+    if (events.some(ev => ev.urls.length > 0)) set.add(clipName);
+  }
+  return set;
 }
 
 function playRandomVariant(urls: string[], volume = 0.7) {
@@ -29,7 +47,9 @@ function playRandomVariant(urls: string[], volume = 0.7) {
   const url = urls[Math.floor(Math.random() * urls.length)];
   const audio = new Audio(url);
   audio.volume = volume;
-  void audio.play().catch(() => {});
+  void audio.play().catch(err => {
+    console.error(`[Sims4Audio] Échec de lecture audio (${url}) :`, err);
+  });
 }
 
 export function Sims4AudioPlayer({

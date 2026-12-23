@@ -4,7 +4,7 @@ import { listLocalAurigLoops } from './localAurigScenes';
 import { useWickedWhimsLoops } from './wickedWhimsScenes';
 import { ComparisonCanvas } from '../scene/ComparisonCanvas';
 import { runVisibleFrames } from '../../hooks/pageVisibility';
-import { loadSims4AudioManifest, Sims4AudioPlayer } from './sims4Audio';
+import { getPlayableAudioClipSet, loadSims4AudioManifest, Sims4AudioPlayer } from './sims4Audio';
 import { AUDIO_NAME_RE } from './sims4Tags';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
@@ -648,7 +648,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     let active = true;
     void loadSims4AudioManifest().then(manifest => {
       if (!active) return;
-      setAudioClipSet(new Set(Object.keys(manifest?.clips ?? {})));
+      setAudioClipSet(getPlayableAudioClipSet(manifest));
       setAudioManifestLoaded(true);
     });
     return () => { active = false; };
