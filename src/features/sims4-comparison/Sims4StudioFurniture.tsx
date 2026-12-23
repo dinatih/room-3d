@@ -9,6 +9,7 @@ import { W5Bleach } from '../scene/items/CleaningProducts';
 import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
 import { CuisineGroup, CuisineDrona, CuisineLillhavet } from '../scene/items/CuisineGroup';
 import { KitchenCounterAccessories } from '../scene/placements/KitchenPlacements';
+import { BathroomVanityAccessories } from '../scene/placements/BathroomPlacements';
 import { KITCHEN_WEST_WALL, ROOM_D } from '../scene/wallData';
 import { Fridge } from '../scene/items/Fridge';
 import { GoogleNestMini } from '../scene/items/GoogleNestMini';
@@ -61,6 +62,22 @@ const DINING_TABLE_HEIGHT = 78;
 const BOLLSIDAN_WIDTH_CM = 68;
 const BOLLSIDAN_DEPTH_CM = 36;
 
+function FullBathroomSink() {
+  return (
+    <group position={[0, 0, -HAVBACK_D / 2]}>
+      <group position={[0, 14, HAVBACK_D / 2]}>
+        <Havback49514017 isPreview />
+      </group>
+      {/* Miroir vasque (63 × 90 cm, posé au-dessus du plan à Y=84 contre le mur Z=0) */}
+      <mesh position={[0, 129, 0.8]}>
+        <boxGeometry args={[63, 90, 0.6]} />
+        <meshStandardMaterial color="#e8eef2" metalness={0.95} roughness={0.05} />
+      </mesh>
+      <BathroomVanityAccessories isPreview />
+    </group>
+  );
+}
+
 function FullKitchen() {
   return (
     <group>
@@ -108,7 +125,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
       </group>
     ),
   }],
-  ['sink', { label: 'Lavabo HAVBÄCK', render: () => <group position-y={14}><Havback49514017 isPreview /></group> }],
+  ['sink', { label: 'Lavabo HAVBÄCK complet', render: () => <FullBathroomSink /> }],
   ['kitchenSink', {
     label: 'Cuisine complète (évier BOHOLMEN)',
     // Boholmen99157501 sits at (+30, 78, +4) in CuisineGroup local space.
@@ -219,6 +236,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
 
 export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'sink' && /washdish/i.test(clip)) return 'kitchenSink';
+  if (category === 'bowl' && /washdish/i.test(clip) && !/bowl/i.test(clip)) return 'plate';
   if (category === 'hygieneobject') return /showertub/i.test(clip) ? 'bathtub' : 'shower';
   if (category === 'showertub' || category === 'hottub') return 'bathtub';
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';

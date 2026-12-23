@@ -88,6 +88,47 @@ const TOILET_FOOTPRINT = [
   { x: -TOILET_W / 2 + TOILET_OBSTACLE_INSET, z: TOILET_D / 2 - TOILET_OBSTACLE_INSET },
 ];
 
+/** Accessoires du meuble vasque (lumière Våthult, savon, panier TISKEN, rasoir, brosse et dentifrices), en coordonnées locales [BATH_EAST_WALL - 76, 0, BATH_NORTH_WALL]. */
+export function BathroomVanityAccessories({ isPreview = false }: { isPreview?: boolean }) {
+  return (
+    <>
+      {/* Bandeau LED VÅTHULT au-dessus du miroir vasque */}
+      <group position={[0, 176, -2]} userData={{ sceneItemRoot: true, itemName: 'Bandeau LED Våthult' }}>
+        <Vathult40467548 />
+        {isPreview && <pointLight position={[0, -3, 8]} color="#fff2dc" intensity={6 * 100 ** 2} distance={140} decay={2} />}
+      </group>
+
+      {/* TACKAN lavabo */}
+      <group position={[15, 83, 5]} userData={{ sceneItemRoot: true, itemName: 'Distributeur Tackan Lavabo' }}>
+        <Tackan fillLevel={1 / 3} />
+      </group>
+
+      {/* TISKEN sur miroir vasque */}
+      <group position={[-22, 129, 2.1]} rotation={[Math.PI / 2, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Crochet Tisken' }}>
+        <Tisken40381253 />
+      </group>
+
+      {/* Rasoir OneBlade dans le panier Tisken (penché sur le rebord) */}
+      <group position={[-18, 128, 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
+        <OneBlade />
+      </group>
+
+      {/* Brosse à dents Oral-B dans le panier Tisken (debout/penchée au fond du bac à côté du OneBlade) */}
+      <group position={[-28, 121, 13]} rotation={[-0.15, 0.1, -0.2]} userData={{ sceneItemRoot: true, itemName: 'Brosse à dents Oral-B' }}>
+        <OralBToothbrush />
+      </group>
+
+      {/* Deux tubes capuchon posés sur le fond intérieur, devant les appareils. */}
+      <group position={[-23, 120.85, 14.1]} userData={{ sceneItemRoot: true, itemName: 'Signal Coco TISKEN lavabo' }}>
+        <SignalCocoToothpaste />
+      </group>
+      <group position={[-13, 120.85, 14.1]} userData={{ sceneItemRoot: true, itemName: 'Elmex TISKEN lavabo' }}>
+        <ElmexBlancheurDouce />
+      </group>
+    </>
+  );
+}
+
 function SinkLight() {
   const light = useRef<PointLight>(null!);
   const lightsHD = useSceneStore(state => state.layers.lightsHD);
