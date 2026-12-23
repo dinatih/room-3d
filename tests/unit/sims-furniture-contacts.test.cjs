@@ -72,6 +72,7 @@ function fixture() {
     '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, isSims4ShowerAnimation },
     '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.8 },
     './simsFurnitureContacts': settingsModule,
+    '../utils/sceneAnchorCache': require('../../src/features/scene/utils/sceneAnchorCache.ts'),
   });
   const action = clip => ({ getClip: () => ({ name: clip, duration: 1 }), time: 0.5, getEffectiveWeight: () => 1 });
   return { world, body, node, bones, calls, action, contacts: bindObjectContacts(world, rig, body) };

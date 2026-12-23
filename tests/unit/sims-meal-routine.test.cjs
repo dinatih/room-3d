@@ -2,14 +2,14 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const root = '../../src/features/scene/character/';
-const { createSimsHousehold } = require(root + 'simsHousehold.ts');
+const { createSimsHousehold, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS } = require(root + 'simsHousehold.ts');
 const { createSimsMorning } = require(root + 'simsMorning.ts');
 const { createSimsFurnitureQueue } = require(root + 'simsFurnitureQueue.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const dining = require('../../src/features/scene/simsDining.ts');
 const {
   createNeeds, startSimsMeal, finishMealStep, reserveMealStep, tryMealToiletBreak, observeMealToiletBreak,
-} = load('src/features/scene/character/simsaLife.ts', {
+} = load('src/features/scene/character/simsLife.ts', {
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map([
     ...dining.SIMS_TABLE_IDS.map(id => [id, { owner: id }]), ['sink', { owner: 'vasque-sdb' }],
@@ -46,28 +46,28 @@ it('termine l’étape en cours avant de faire une pause et reprend au même end
   assert.equal(meal.pausedForToilet, false);
 });
 
-it('produit trois portions à stocker après une fournée et rend une portion réservée si le convive annule', () => {
+it('stocke une portion par convive restant après une fournée et rend une portion réservée si le convive annule', () => {
   let stock = 0;
   const portions = createSimsHousehold(state => { stock = state.portions; });
   const meal = startSimsMeal('simsa', portions, { command: 'batchMeal', id: 1, phase: 'running' });
   Object.assign(meal, { step: meal.steps.indexOf('oven'), playing: true, completed: true });
   finishMealStep('simsa', meal, portions);
   finishMealStep('simsa', meal, portions);
-  assert.equal(stock, 3);
-  const guest = startSimsMeal('sims-native', portions);
+  assert.equal(stock, HOUSEHOLD_SIZE - 1);
+  const guest = startSimsMeal('marissa-sim', portions);
   assert.equal(guest.stored, true);
-  assert.equal(stock, 2);
+  assert.equal(stock, HOUSEHOLD_SIZE - 2);
   guest.playing = guest.completed = true;
-  finishMealStep('sims-native', guest, portions);
+  finishMealStep('marissa-sim', guest, portions);
   assert.equal(guest.steps[guest.step], 'eat');
-  const cancelled = startSimsMeal('lara-sim', portions);
+  const cancelled = startSimsMeal('delphina-sim', portions);
   assert.equal(cancelled.stored, true);
-  portions.release('lara-sim');
-  assert.equal(stock, 2);
+  portions.release('delphina-sim');
+  assert.equal(stock, HOUSEHOLD_SIZE - 2);
   guest.playing = guest.completed = true;
-  finishMealStep('sims-native', guest, portions);
-  portions.release('sims-native');
-  assert.equal(stock, 2);
+  finishMealStep('marissa-sim', guest, portions);
+  portions.release('marissa-sim');
+  assert.equal(stock, HOUSEHOLD_SIZE - 2);
 });
 
 it('prépare les portions à partager à la dernière étape de chaque menu et sert les restes sans recuire', () => {
@@ -75,7 +75,7 @@ it('prépare les portions à partager à la dernière étape de chaque menu et s
     ['breakfast', ['fridge', 'eat']], ['cold', ['fridge', 'prepare', 'eat']], ['hot', ['fridge', 'prepare', 'oven', 'eat']],
   ]) {
     const house = createSimsHousehold(() => {});
-    const meal = startSimsMeal('simsa', house, undefined, ['lara-sim'], menu);
+    const meal = startSimsMeal('simsa', house, undefined, ['delphina-sim'], menu);
     assert.deepEqual(meal.steps, steps);
     for (const step of steps.slice(0, -1)) {
       assert.equal(meal.steps[meal.step], step);
@@ -87,10 +87,10 @@ it('prépare les portions à partager à la dernière étape de chaque menu et s
     assert.equal(house.snapshot().counter, menu === 'breakfast' ? 0 : 1);
     const stock = house.ingredients;
     house.cooked(1);
-    const leftover = startSimsMeal('lara-sim', house, undefined, [], 'cold');
+    const leftover = startSimsMeal('delphina-sim', house, undefined, [], 'cold');
     assert.deepEqual(leftover.steps, ['fridge', 'eat']);
     leftover.playing = leftover.completed = true;
-    finishMealStep('lara-sim', leftover, house);
+    finishMealStep('delphina-sim', leftover, house);
     assert.equal(house.ingredients, stock);
   }
 });
@@ -99,12 +99,12 @@ it('assoit les quatre Sims sur des places distinctes', () => {
   const queue = createSimsFurnitureQueue();
   const first = {}, second = {}, third = {};
   assert.equal(reserveMealStep(queue, 'simsa', 'eat', first)[0].slotId, 'south');
-  assert.equal(reserveMealStep(queue, 'sims-native', 'eat', second)[0].smartObjectId, 'sims-table-west');
-  assert.equal(reserveMealStep(queue, 'lara-sim', 'eat', third)[0].smartObjectId, 'sims-table-west');
+  assert.equal(reserveMealStep(queue, 'marissa-sim', 'eat', second)[0].smartObjectId, 'sims-table-west');
+  assert.equal(reserveMealStep(queue, 'delphina-sim', 'eat', third)[0].smartObjectId, 'sims-table-west');
   const fourth = {};
-  assert.equal(reserveMealStep(queue, 'sims-mannequin', 'eat', fourth)[0].smartObjectId, 'sims-table');
+  assert.equal(reserveMealStep(queue, 'dinatih', 'eat', fourth)[0].smartObjectId, 'sims-table');
   assert.equal(new Set([first, second, third, fourth].map(meal => `${meal.table}:${meal.seat}`)).size, 4);
-  assert.equal(queue.getWait('lara-sim'), undefined);
+  assert.equal(queue.getWait('delphina-sim'), undefined);
 });
 
 it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () => {
@@ -120,16 +120,16 @@ it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () =>
   first.ate();
   first.ate();
   const second = create();
-  assert.deepEqual(second.snapshot(), { ingredients: 8, portions: 3, dishes: 2, counter: 1, sink: 0, groceryCredits: 12, groceryDay: 1 });
+  assert.deepEqual(second.snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 2, counter: 1, sink: 0, basin: 0, toilet: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
   second.cleaned('dishes');
   second.cleaned('cleanCounter');
-  assert.deepEqual(create().snapshot(), { ingredients: 8, portions: 3, dishes: 0, counter: 0, sink: 1, groceryCredits: 12, groceryDay: 1 });
+  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
 });
 
 it('échelonne les départs du matin et redonne les activités le lendemain', () => {
-  const sims = ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin'].map(createSimsMorning);
+  const sims = ['simsa', 'lucia-sim', 'marissa-sim', 'rosanna-sim'].map(createSimsMorning);
   const clock = time => ({ day: 1, time });
-  for (const [index, time] of ['08:00', '08:20', '08:40', '09:00'].entries()) {
+  for (const [index, time] of ['08:00', '08:40', '09:40', '09:50'].entries()) {
     assert.equal(sims.filter(sim => sim.tasks(clock(time), true).length).length, index + 1);
   }
   const [simsa] = sims;
@@ -138,6 +138,6 @@ it('échelonne les départs du matin et redonne les activités le lendemain', ()
   assert.deepEqual(simsa.tasks(clock('09:00'), true), ['breakfast']);
   simsa.observe(SIMS4_HOUSEHOLD.eat[0], clock('09:00'));
   assert.deepEqual(simsa.tasks(clock('09:00'), true), []);
-  assert.deepEqual(simsa.tasks({ day: 2, time: '09:00' }, false), ['bath', 'teeth', 'breakfast']);
+  assert.deepEqual(simsa.tasks({ day: 2, time: '09:00' }, false), ['bath', 'breakfast']);
   assert.deepEqual(sims[1].tasks(clock('10:30'), true), []);
 });

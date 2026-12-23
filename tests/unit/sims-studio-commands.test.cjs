@@ -5,7 +5,7 @@ const { createSimsCommandQueues, simsCommandLabel, simsMissingStock } = require(
 const { load } = require('../support/load-ts.cjs');
 const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
 const { createSimsAgenda } = require('../../src/features/scene/character/simsAgenda.ts');
-const { createSimsHousehold, simsGroceryWait } = require('../../src/features/scene/character/simsHousehold.ts');
+const { createSimsHousehold, simsGroceryWait, HOUSEHOLD_SIZE, DAILY_GROCERY_CREDITS } = require('../../src/features/scene/character/simsHousehold.ts');
 const { lifeClock, lifeWakeDay, LIFE_MINUTES_PER_SECOND } = require('../../src/features/scene/simulationTime.ts');
 
 const host = 'simsa', guest = 'lara-sim';
@@ -121,15 +121,15 @@ it('permet de modifier et annuler avant le départ, puis marque les rendez-vous 
 
 it('achète selon le stock physique, débite un achat partiel et renouvelle le solde une fois au réveil', () => {
   const storage = memoryStorage();
-  storage.setItem('studio-sims-household', JSON.stringify({ ingredients: 5, groceryCredits: 1 }));
+  storage.setItem('studio-sims-household', JSON.stringify({ ingredients: HOUSEHOLD_SIZE + 1, groceryCredits: 1 }));
   const house = createSimsHousehold(() => {}, storage);
   assert(house.reserveIngredients(host, 4));
   house.shop(50, lifeWakeDay(lifeClock(50)));
-  assert.equal(house.inventory().ingredients, 5);
+  assert.equal(house.inventory().ingredients, HOUSEHOLD_SIZE + 1);
   assert.equal(house.inventory().groceryCredits, 1);
   house.collectIngredients(host);
   house.shop(51, lifeWakeDay(lifeClock(51)));
-  assert.equal(house.inventory().ingredients, 2);
+  assert.equal(house.inventory().ingredients, HOUSEHOLD_SIZE - 2);
   assert.equal(house.inventory().groceryCredits, 0);
   assert.deepEqual(house.inventory().lastPurchase, { minutes: 51, quantity: 1 });
   assert.match(simsGroceryWait(house.inventory()), /Budget épuisé/);
@@ -137,14 +137,14 @@ it('achète selon le stock physique, débite un achat partiel et renouvelle le s
   assert.deepEqual(restored.inventory(), house.inventory());
   const beforeWake = 22 * 60 - 1;
   restored.shop(beforeWake, lifeWakeDay(lifeClock(beforeWake)));
-  assert.equal(restored.inventory().ingredients, 2);
+  assert.equal(restored.inventory().ingredients, HOUSEHOLD_SIZE - 2);
   const wake = beforeWake + 1;
   restored.shop(wake, lifeWakeDay(lifeClock(wake)));
-  assert.equal(restored.inventory().ingredients, 12);
-  assert.equal(restored.inventory().groceryCredits, 2);
+  assert.equal(restored.inventory().ingredients, HOUSEHOLD_SIZE - 2 + DAILY_GROCERY_CREDITS);
+  assert.equal(restored.inventory().groceryCredits, 0);
   restored.shop(wake + 1, lifeWakeDay(lifeClock(wake + 1)));
   restored.shop(0, lifeWakeDay(lifeClock(0)));
-  assert.equal(restored.inventory().groceryCredits, 2);
+  assert.equal(restored.inventory().groceryCredits, 0);
 });
 
 it('libelle une commande smartObject et fait tourner les variantes du canapé sans répétition immédiate', () => {

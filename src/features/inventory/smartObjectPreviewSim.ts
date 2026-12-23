@@ -5,7 +5,7 @@ import { NAVIGATION_COMFORT_CM } from '@features/scene/ai/navigation/comfort';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/ai/navigation/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/ai/navigation/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
-import { utakerPreviewWestX } from '@features/scene/items/utakerBedRig';
+import { utakerHasTopper, utakerPreviewEastX, utakerPreviewWestX, utakerSleepSurfaceName } from '@features/scene/items/utakerBedRig';
 
 /** Inventory items supporting isolated SmartObject character simulation in preview. */
 const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
@@ -26,6 +26,7 @@ export interface PreviewSmartObjectSlot {
   hasEntryExit: boolean;
   isLounge: boolean;
   isBedSleep: boolean;
+  bedSurfaceName?: ReturnType<typeof utakerSleepSurfaceName>;
   isBath: boolean;
   seatHeightCm: number;
   seatAnchor?: string;
@@ -44,11 +45,11 @@ export interface PreviewSimPlan {
 
 export function getPreviewSmartObject(itemId: string, actionState?: Record<string, unknown>): SmartObjectDef | undefined {
   if (itemId === 'utaker-stack') {
-    if (actionState?.['bed-double']) return SMART_OBJECTS['bed-double'];
-    const bed = SMART_OBJECTS['bed-west'];
-    const westX = utakerPreviewWestX(false);
+    const isDouble = Boolean(actionState?.['bed-double']);
+    const bed = SMART_OBJECTS[isDouble ? 'bed-double' : 'bed-west'];
+    const frameX = isDouble ? utakerPreviewEastX(true) : utakerPreviewWestX(false);
     const toStack = ([x, y, z]: [number, number, number]): [number, number, number] =>
-      [x + westX, y, z];
+      [x + frameX, y, z];
     return {
       ...bed,
       slots: bed.slots.map(slot => slot.seatAnchor
@@ -75,10 +76,10 @@ export function buildPreviewObstaclePolygons(smartObjectId: string, box: Box3): 
   const cz = (box.min.z + box.max.z) / 2;
   const width = Math.max(1, box.max.x - box.min.x);
   const depth = Math.max(1, box.max.z - box.min.z);
-  if (smartObjectId === 'bed-west' && depth > BED_FRAME_WIDTH + 10) {
+  if (smartObjectId === 'bed-west' && width > 2 * BED_FRAME_WIDTH) {
     return [
-      rectangle(cx, box.min.z + BED_FRAME_WIDTH / 2, width, BED_FRAME_WIDTH, 0),
-      rectangle(cx, box.max.z - BED_FRAME_WIDTH / 2, width, BED_FRAME_WIDTH, 0),
+      rectangle(box.min.x + BED_FRAME_WIDTH / 2, cz, BED_FRAME_WIDTH, depth, 0),
+      rectangle(box.max.x - BED_FRAME_WIDTH / 2, cz, BED_FRAME_WIDTH, depth, 0),
     ];
   }
   return [rectangle(cx, cz, width, depth, 0)];
@@ -95,33 +96,30 @@ export function resolvePreviewSmartObjectSlot(
   let { localOffset: [localX, localY, localZ], localRotY } = smartObjectSlotLocalTransform(smartObject, slot);
   localRotY = normalizeAngle(localRotY);
 
-  if (!slot.seatAnchor && smartObject.id === 'bed-west' && furnitureBox && furnitureBox.max.x - furnitureBox.min.x > BED_FRAME_WIDTH + 10) {
-    localX += furnitureBox.min.x + BED_FRAME_WIDTH / 2;
-  }
-
   const isBedSleep = smartObject.category === 'bed' && (slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-'));
   const isBath = smartObject.id === 'bathtub-garden' && slot.slotId === 'native-bath';
   let approach: Point;
+  let bedSurfaceName: PreviewSmartObjectSlot['bedSurfaceName'];
 
   if (isBedSleep) {
-    // Match UtakerFrame bedBones standing entry spot (-80.58, -35 in Bed*SleepSurface local frame).
+    // The double-bed preview exposes the east frame as its free side.
     const isDouble = smartObject.id === 'bed-double';
-    const isEast = smartObject.id === 'bed-east' || (isDouble && slot.slotId.endsWith('-3'));
-    const hasTopper = isDouble ? isEast : !isEast;
-    const surfaceZ = hasTopper ? 22 : -22;
+    const side = smartObject.id === 'bed-west' ? 'west' : 'east';
+    const separatedStack = side === 'west' && furnitureBox && furnitureBox.max.x - furnitureBox.min.x > 2 * BED_FRAME_WIDTH;
+    const bedCenterX = isDouble ? utakerPreviewEastX(true) : separatedStack ? utakerPreviewWestX(false) : 0;
+    const surfaceX = bedCenterX + (isDouble ? 0 : (side === 'east' ? 1 : -1) * BED_FRAME_WIDTH / 6);
+    const hasTopper = utakerHasTopper(side, isDouble);
+    const surfaceZ = hasTopper ? -22 : 22;
     const bedYaw = hasTopper ? Math.PI : 0;
-    const bedCenterX = isDouble && furnitureBox
-      ? (isEast ? furnitureBox.max.x - BED_FRAME_WIDTH / 2 : furnitureBox.min.x + BED_FRAME_WIDTH / 2)
-      : (!isDouble && !isEast && furnitureBox && furnitureBox.max.x - furnitureBox.min.x > BED_FRAME_WIDTH + 10
-        ? furnitureBox.min.x + BED_FRAME_WIDTH / 2
-        : 0);
     const cos = Math.cos(bedYaw);
     const sin = Math.sin(bedYaw);
     approach = {
-      x: bedCenterX + (-80.58) * cos + (-35) * sin,
+      x: surfaceX + (-80.58) * cos + (-35) * sin,
       z: surfaceZ - (-80.58) * sin + (-35) * cos,
     };
+    if (separatedStack) localX += bedCenterX;
     localRotY = normalizeAngle(bedYaw + Math.PI / 2);
+    bedSurfaceName = utakerSleepSurfaceName(side);
   } else if (isBath) {
     approach = { x: localX, z: localZ };
   } else if (slot.seatAnchor) {
@@ -144,6 +142,7 @@ export function resolvePreviewSmartObjectSlot(
     hasEntryExit: Boolean(slot.entryAnimation || slot.exitAnimation),
     isLounge: slot.slotId === 'lounge',
     isBedSleep,
+    bedSurfaceName,
     isBath,
     seatHeightCm: isBath ? 0 : (slot.seatY ?? 45),
     seatAnchor: slot.seatAnchor,
@@ -212,8 +211,13 @@ export function buildPreviewSimPlan(
   const slotDef = smartObject.slots.find(item => item.slotId === slotId) ?? smartObject.slots[0];
   if (!slotDef) throw new Error(`Aucun slot disponible sur ${smartObject.id}`);
   const obstaclePolys = buildPreviewObstaclePolygons(smartObject.id, furnitureBox);
-  const inflatedPolys = obstaclePolys.map(poly => inflate(poly, PREVIEW_SOFA_CLEARANCE_RADIUS));
-  const slot = resolvePreviewSmartObjectSlot(smartObject, slotDef, obstaclePolys, furnitureBox, inflatedPolys);
+  const comfortPolys = obstaclePolys.map(poly => inflate(poly, PREVIEW_SOFA_CLEARANCE_RADIUS));
+  const slot = resolvePreviewSmartObjectSlot(smartObject, slotDef, obstaclePolys, furnitureBox, comfortPolys);
+  // An authored sleep mark can fit in the aisle with body clearance while
+  // falling inside the preferred clearance around the mattress.
+  const inflatedPolys = slot.isBedSleep && comfortPolys.some(poly => pointInRing(slot.approach, poly))
+    ? obstaclePolys.map(poly => inflate(poly, NAVIGATION_RADIUS_CM))
+    : comfortPolys;
   const { point: spawn, yaw: spawnYaw } = pickRandomSpawnAround(inflatedPolys, rng);
   const path = planLocalPathAroundObstacle(spawn, slot.approach, inflatedPolys);
   return {

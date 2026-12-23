@@ -6,7 +6,7 @@ const { SIMS_WAIT_ON_SEAT, simsActivity, simsDuoWait, sameSimsActivity } = requi
 const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
 
 it('reconnaît les Sims parmi les sujets disponibles en suivi et en FPV', () => {
-  for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) {
+  for (const id of Object.keys(require('../../src/features/scene/character/simsProfiles.ts').SIMS_LABELS)) {
     assert.equal(isSimsCameraSubject(id), true);
     assert.equal(selectAnimalCameraTarget({ cameraMode: 'follow', cameraTarget: id }), id);
     assert.equal(selectAnimalCameraTarget({ cameraMode: 'fpv', cameraTarget: id }), id);
@@ -34,17 +34,17 @@ it('nomme le Sim qui réserve le meuble puis efface la raison en obtenant le cr�
   const queue = createSimsFurnitureQueue();
   const route = () => [{ type: 'USE_OBJECT' }];
   const object = { id: 'cuisine-group', label: 'Évier', slotId: 'wash-dishes' };
-  queue.take('lara-sim', 'kitchen', route, true, object);
+  queue.take('marissa-sim', 'kitchen', route, true, object);
   assert.deepEqual(queue.take('simsa', 'kitchen', route, true, object), []);
-  assert.deepEqual(queue.getWait('simsa'), { reason: 'Attend la disponibilité du meuble · Évier · réservé par Lara Sim', object });
-  queue.release('lara-sim');
+  assert.deepEqual(queue.getWait('simsa'), { reason: 'Attend la disponibilité du meuble · Évier · réservé par Marissa Sim', object });
+  queue.release('marissa-sim');
   queue.take('simsa', 'kitchen', route, true, object);
   assert.equal(queue.getWait('simsa'), undefined);
 });
 
 it('nomme le partenaire attendu et la table du rendez-vous', () => {
-  const wait = simsDuoWait('simsa', { kind: 'mealTogether', places: new Map([['simsa', {}], ['sims-native', {}]]) });
-  assert.equal(wait.reason, 'Attend Lara Native auRig à table');
+  const wait = simsDuoWait('simsa', { kind: 'mealTogether', places: new Map([['simsa', {}], ['dinatih', {}]]) });
+  assert.equal(wait.reason, 'Attend Dinatih à table');
   assert.equal(wait.object.id, 'sims-table');
 });
 

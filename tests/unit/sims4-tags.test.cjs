@@ -11,8 +11,9 @@ const {
   parseCatalogFilterParams,
 } = require('../../src/features/sims4-comparison/sims4UrlClip.ts');
 
-it('isSims4TagId reconnaît uniquement les 41 tags valides', () => {
-  assert.equal(SIMS4_TAG_ORDER.length, 41);
+it('isSims4TagId reconnaît tous les tags publics sans doublon', () => {
+  assert.equal(new Set(SIMS4_TAG_ORDER).size, SIMS4_TAG_ORDER.length);
+  for (const tag of ['standing', 'seated', 'bathroom_sink', 'kitchen_sink', 'hottub']) assert.ok(SIMS4_TAG_ORDER.includes(tag));
   for (const tag of SIMS4_TAG_ORDER) {
     assert.equal(isSims4TagId(tag), true);
   }
@@ -20,9 +21,18 @@ it('isSims4TagId reconnaît uniquement les 41 tags valides', () => {
   assert.equal(isSims4TagId(''), false);
 });
 
+it('identifie une posture debout et distingue les assises', () => {
+  const standing = { name: 'a2a_pairedDancing_chat_and_listen_01_x', prefix: 'a2a', category: 'paireddancing' };
+  const seated = { name: 'a2a_soc_chat_friendly_loop1_seated_x', prefix: 'a2a', category: 'soc' };
+  assert.deepEqual(getSims4ClipTags(standing), ['standing', 'discussion', 'dance']);
+  assert.deepEqual(getSims4ClipTags(seated), ['seated', 'discussion']);
+});
+
+const tagsWithoutDefaultStance = clip => getSims4ClipTags(clip).filter(tag => tag !== 'standing');
+
 it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_soc_chat_friendly_loop1_seated_x',
       prefix: 'a2a',
       category: 'soc',
@@ -31,7 +41,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_pairedDancing_chat_and_listen_01_x',
       prefix: 'a2a',
       category: 'paireddancing',
@@ -40,7 +50,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_plate_carry_putDown_high_seated_x',
       prefix: 'a2o',
       category: 'plate',
@@ -49,7 +59,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_actingGig_hug_riskySuccess_x',
       prefix: 'a2a',
       category: 'actinggig',
@@ -58,7 +68,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_hairAndMakeupChair_hairFail_x',
       prefix: 'a2a',
       category: 'hairandmakeupchair',
@@ -67,7 +77,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_romantic_T_kiss_seated_x',
       prefix: 'a2a',
       category: 'romantic',
@@ -76,7 +86,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'duo-seated-kiss',
       displayName: '💋 Câlin & Baiser Assis',
       prefix: 'a2a',
@@ -86,7 +96,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_cleanUp_dirtyDish_carry_pickUp_low_x',
       prefix: 'a2o',
       category: 'dirtydish',
@@ -95,7 +105,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_bed_wooHoo_bigFinish1_x',
       prefix: 'a2a',
       category: 'bed',
@@ -104,7 +114,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_bed_cuddle_asleep_loop1_x',
       prefix: 'a2a',
       category: 'bed',
@@ -113,7 +123,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_soccerBall_x2y_loop_01_x',
       prefix: 'a2a',
       category: 'soccerball',
@@ -122,7 +132,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_freeWeights_bicepCurl_x',
       prefix: 'a2o',
       category: 'freeweights',
@@ -131,7 +141,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_hairAndMakeupChair_hair_blowDryer_x',
       prefix: 'a2a',
       category: 'hairandmakeupchair',
@@ -140,7 +150,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_vanityTable_applyMakeUp_lipstick_seated_x',
       prefix: 'a2o',
       category: 'vanitytable',
@@ -149,7 +159,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_wardrobeFittingPedestal_clothesChange_x',
       prefix: 'a2a',
       category: 'wardrobefittingpedestal',
@@ -158,7 +168,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_bar_giveDrink_drinkStemmed_seated_y',
       prefix: 'a2a',
       category: 'bar',
@@ -167,7 +177,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_entertainer_T3_react_succeed_laughPoint_seated_x',
       prefix: 'a2a',
       category: 'entertainer',
@@ -176,7 +186,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a_react_angry_exhaleShakeHead_seated_x',
       prefix: 'a',
       category: 'react',
@@ -185,7 +195,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_catWand_carry_pickUp_low_x',
       prefix: 'a2o',
       category: 'catwand',
@@ -194,7 +204,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_bird_soc_NT_singToBirds_success_x',
       prefix: 'a2o',
       category: 'bird',
@@ -203,7 +213,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_showerTub_woohoo_getIn_x',
       prefix: 'a2a',
       category: 'showertub',
@@ -212,7 +222,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_bowl_eat_x',
       prefix: 'a2o',
       category: 'bowl',
@@ -221,7 +231,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_repair_plumbing_toilet_loop_x',
       prefix: 'a2o',
       category: 'repair',
@@ -230,7 +240,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_sink_brushTeeth_loop_mild_x',
       prefix: 'a2o',
       category: 'sink',
@@ -239,7 +249,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_sink_plate_washDishes_start_x',
       prefix: 'a2o',
       category: 'sink',
@@ -248,7 +258,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_sink_clean_scrubLoop01_x',
       prefix: 'a2o',
       category: 'sink',
@@ -257,7 +267,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_cuttingBoard_chop_x',
       prefix: 'a2o',
       category: 'cuttingboard',
@@ -266,7 +276,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_computer_idle_breathLoop_x',
       prefix: 'a2o',
       category: 'computer',
@@ -275,7 +285,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_phone_SwipeFinger_seated_x',
       prefix: 'a2o',
       category: 'phone',
@@ -286,7 +296,7 @@ it('getSims4ClipTags attribue plusieurs tags quand pertinent', () => {
 
 it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims et mods', () => {
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'ww-actor-x',
       displayName: 'Scene on bed · DOUBLE_BED',
       prefix: 'a2a',
@@ -297,7 +307,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'ww-actor-x',
       displayName: 'Bed-Side Hugging & Kissing (Huge) · DOUBLE_BED',
       prefix: 'a2a',
@@ -308,7 +318,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'ww-actor-x',
       displayName: 'Delicious Boobs (For Huge Butts) · FLOOR',
       prefix: 'a2a',
@@ -319,7 +329,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'ww-actor-x',
       displayName: 'Pussy Eating · WALL',
       prefix: 'a2a',
@@ -330,7 +340,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'ww-actor-x',
       displayName: 'Scene on sofa · SOFA',
       prefix: 'a2a',
@@ -341,7 +351,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'ww-actor-x',
       displayName: 'Shower Together · SHOWER',
       prefix: 'a2a',
@@ -352,7 +362,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_fabricator_make_x',
       prefix: 'a2o',
       category: 'fabricator',
@@ -361,7 +371,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_cellDoor_lockSuspect_x',
       prefix: 'a2a',
       category: 'celldoor',
@@ -370,7 +380,7 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'ww-actor-x',
       displayName: 'Spanking Joy · Happy Facial · CHAIR_LIVING',
       prefix: 'a2a',
@@ -381,18 +391,18 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'dance-hip-hop',
       displayName: 'Steven Studios · Hip Hop Swag · Hip-Hop',
       prefix: 'a',
       category: 'Dance',
       locations: ['Hip-Hop'],
     }),
-    ['dance']
+    ['locomotion', 'dance']
   );
 
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'massage-pose-1',
       displayName: 'Pandora · Pose massage 1 · MASSAGETABLE',
       prefix: 'a2a',
@@ -405,35 +415,35 @@ it('getSims4ClipTags exploite locations pour les scènes importées WickedWhims 
 
 it('getSims4ClipTags évite les faux positifs connus', () => {
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a_fitness_situps_loop_x', prefix: 'a', category: 'situps' }),
+    tagsWithoutDefaultStance({ name: 'a_fitness_situps_loop_x', prefix: 'a', category: 'situps' }),
     ['fitness']
   );
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a2a_dumpster_diveForThrills_loop1_x', prefix: 'a2a', category: 'dumpster' }),
+    tagsWithoutDefaultStance({ name: 'a2a_dumpster_diveForThrills_loop1_x', prefix: 'a2a', category: 'dumpster' }),
     []
   );
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a2o_piano_play_med_chordAndDanceLowNotes_x', prefix: 'a2o', category: 'piano' }),
+    tagsWithoutDefaultStance({ name: 'a2o_piano_play_med_chordAndDanceLowNotes_x', prefix: 'a2o', category: 'piano' }),
     []
   );
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a2o_fireplace_warmHands_x', prefix: 'a2o', category: 'fireplace' }),
+    tagsWithoutDefaultStance({ name: 'a2o_fireplace_warmHands_x', prefix: 'a2o', category: 'fireplace' }),
     []
   );
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a2a_mischief_NT_shockingStory_grabbyShock_x', prefix: 'a2a', category: 'mischief' }),
+    tagsWithoutDefaultStance({ name: 'a2a_mischief_NT_shockingStory_grabbyShock_x', prefix: 'a2a', category: 'mischief' }),
     ['discussion']
   );
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a2a_romantic_NT_flirt_pickUpLine_succeed_x', prefix: 'a2a', category: 'romantic' }),
+    tagsWithoutDefaultStance({ name: 'a2a_romantic_NT_flirt_pickUpLine_succeed_x', prefix: 'a2a', category: 'romantic' }),
     ['discussion', 'succeed']
   );
   assert.deepEqual(
-    getSims4ClipTags({ name: 'a2a_waitStaff_placeOrder_x', prefix: 'a2a', category: 'waitstaff' }),
+    tagsWithoutDefaultStance({ name: 'a2a_waitStaff_placeOrder_x', prefix: 'a2a', category: 'waitstaff' }),
     []
   );
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_massageTable_clean_rub1_x',
       prefix: 'a2o',
       category: 'massagetable',
@@ -441,7 +451,7 @@ it('getSims4ClipTags évite les faux positifs connus', () => {
     ['cleaning']
   );
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_fruitPunchFountain_fill_x',
       prefix: 'a2o',
       category: 'fruitpunchfountain',
@@ -449,7 +459,7 @@ it('getSims4ClipTags évite les faux positifs connus', () => {
     []
   );
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_bed_pillowFight_fail_x',
       prefix: 'a2a',
       category: 'bed',
@@ -457,7 +467,7 @@ it('getSims4ClipTags évite les faux positifs connus', () => {
     ['daily_life', 'fail']
   );
   assert.deepEqual(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_mischief_NT_scaryStory_monsterAttacks_x',
       prefix: 'a2a',
       category: 'mischief',
@@ -468,7 +478,7 @@ it('getSims4ClipTags évite les faux positifs connus', () => {
 
 it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', () => {
   assert.equal(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'miley-armature-f2-attack-straight-punch02',
       displayName: '🥊 F2',
       prefix: 'a2a',
@@ -478,7 +488,7 @@ it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', ()
     true
   );
   assert.equal(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'best-double-leg-takedown-attacker',
       displayName: '🤼 Double Leg Takedown',
       prefix: 'a2a',
@@ -488,7 +498,7 @@ it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', ()
     true
   );
   assert.equal(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_mischief_T_fisticuffs_headLock_x',
       prefix: 'a2a',
       category: 'mischief',
@@ -496,7 +506,7 @@ it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', ()
     true
   );
   assert.equal(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2a_actingGig_fight_riskySuccess_headLock_x',
       prefix: 'a2a',
       category: 'actinggig',
@@ -504,7 +514,7 @@ it('getSims4ClipTags attribue le tag combat aux scènes Miley, Mixamo et EA', ()
     true
   );
   assert.equal(
-    getSims4ClipTags({
+    tagsWithoutDefaultStance({
       name: 'a2o_punchingBag_leftJab_x',
       prefix: 'a2o',
       category: 'punchingbag',
@@ -517,6 +527,8 @@ it('parseCatalogFilterParams et buildClipUrl persistent le paramètre tags', () 
   assert.deepEqual(parseCatalogFilterParams('?source=EA&category=soc&tags=seated,invalid,discussion,seated'), {
     source: 'EA',
     category: 'soc',
+    partner: null,
+    objectsMode: 'sims4',
     tags: ['seated', 'discussion'],
   });
   assert.equal(

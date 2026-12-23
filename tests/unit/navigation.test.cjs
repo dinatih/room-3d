@@ -19,7 +19,7 @@ const navigationDependencies = {
     '../../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
     '../../wallData': require('../../src/features/scene/wallData.ts'),
     './navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
-    '../occupancyManager': { OccupancyManager: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: {} },
+    '../occupancyManager': { OccupancyManager: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
     '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() }, './architecture': architecture, './obstacles': obstacles, './geometry': g,
     '../../doorObstacles': doors, './doorRequests': requests, '../agent/agentAvoidance': { limitAgentMovement: (id, start, proposed) => proposed, isAgentDestinationFree: () => true, getAgentObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true },
     './comfort': require('../../src/features/scene/ai/navigation/comfort.ts'), './pathfindingClient': {
@@ -195,7 +195,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 position = next;
             }
             assert(g.distance(position, { x: -41.5, z: 0 }) > leaf.length, 'A safe escape must still be available');
-        } finally { checkedRoom = undefined; roomFull = false; delete navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS.bathroom; nav.resetRoute(route, 'walker'); }
+        } finally { checkedRoom = undefined; roomFull = false; navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS.bathroom = g.rectangle(0, 0, 600, 600); nav.resetRoute(route, 'walker'); }
     });
     it('dégage trois PNJ du battant sans traverser les corps ni le mur, puis reprend les trajets', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
@@ -374,7 +374,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const isInRoom = (room, point) => room === 'living' && Math.abs(point.x) <= 20 && Math.abs(point.z) <= 40 && (point.x <= 0 || point.z <= 0);
         let full = true;
         const transit = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../occupancyManager': {
-            ...navigationDependencies['../occupancyManager'], isInRoom, ROOM_FOOTPRINTS: { living: footprint },
+            ...navigationDependencies['../occupancyManager'], isInRoom, ROOM_FOOTPRINTS: { ...navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS, living: footprint },
             OccupancyManager: { hasRoomCapacity: room => room !== 'living' || !full },
         } });
         const route = transit.createRouteState(), target = { x: 100, z: 0 };

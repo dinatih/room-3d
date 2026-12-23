@@ -8,7 +8,7 @@ const comfort = require('../../src/features/scene/ai/navigation/comfort.ts');
 const furniture = require('../../src/features/scene/furniturePositions.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const bedRig = require('../../src/features/scene/items/utakerBedRig.ts');
-const { utakerSeatAnchors, utakerFreeSide, utakerPreviewWestZ } = bedRig;
+const { utakerSeatAnchors, utakerFreeSide, utakerPreviewEastX, utakerPreviewWestX } = bedRig;
 const positionState = {};
 const obstacles = load('src/features/scene/ai/navigation/obstacles.ts', {
   './geometry': geometry,
@@ -103,10 +103,10 @@ it('prend en charge le canapé Ouest, la chaise de bureau, la baignoire et les l
     { itemId: 'armless-sofa', expectedId: 'sofa-garden-west', box: new THREE.Box3(new THREE.Vector3(-50, 0, -30), new THREE.Vector3(50, 75, 30)) },
     { itemId: 'smorkull-chair', expectedId: 'chair-office', box: new THREE.Box3(new THREE.Vector3(-32.5, 0, -33), new THREE.Vector3(32.5, 108, 33)) },
     { itemId: 'bathtub', expectedId: 'bathtub-garden', box: new THREE.Box3(new THREE.Vector3(-35, 0, -75), new THREE.Vector3(35, 50, 75)) },
-    { itemId: 'utaker-stack', expectedId: 'bed-west', box: new THREE.Box3(new THREE.Vector3(-102.5, 0, -224.5), new THREE.Vector3(102.5, 45, 41.5)) },
-    { itemId: 'utaker-stack', actionState: { 'bed-double': true }, expectedId: 'bed-double', box: new THREE.Box3(new THREE.Vector3(-102.5, 0, -124.5), new THREE.Vector3(102.5, 45, 41.5)) },
-    { itemId: 'utaker-lower', expectedId: 'bed-east', box: new THREE.Box3(new THREE.Vector3(-102.5, 0, -41.5), new THREE.Vector3(102.5, 45, 41.5)) },
-    { itemId: 'utaker-upper', expectedId: 'bed-west', box: new THREE.Box3(new THREE.Vector3(-102.5, 0, -41.5), new THREE.Vector3(102.5, 45, 41.5)) },
+    { itemId: 'utaker-stack', expectedId: 'bed-west', box: new THREE.Box3(new THREE.Vector3(-133, 0, -102.5), new THREE.Vector3(133, 45, 102.5)) },
+    { itemId: 'utaker-stack', actionState: { 'bed-double': true }, expectedId: 'bed-double', box: new THREE.Box3(new THREE.Vector3(-83, 0, -102.5), new THREE.Vector3(83, 45, 102.5)) },
+    { itemId: 'utaker-lower', expectedId: 'bed-east', box: new THREE.Box3(new THREE.Vector3(-41.5, 0, -102.5), new THREE.Vector3(41.5, 45, 102.5)) },
+    { itemId: 'utaker-upper', expectedId: 'bed-west', box: new THREE.Box3(new THREE.Vector3(-41.5, 0, -102.5), new THREE.Vector3(41.5, 45, 102.5)) },
   ];
 
   for (const { itemId, actionState, expectedId, box } of cases) {
@@ -129,11 +129,11 @@ it('prend en charge le canapé Ouest, la chaise de bureau, la baignoire et les l
 
   // Vérifie que les deux lits séparés d'utaker-stack génèrent deux obstacles et laissent libre le couloir central
   const stackBed = sim.getPreviewSmartObject('utaker-stack', { 'bed-double': false });
-  const stackBox = new THREE.Box3(new THREE.Vector3(-102.5, 0, -224.5), new THREE.Vector3(102.5, 45, 41.5));
+  const stackBox = new THREE.Box3(new THREE.Vector3(-133, 0, -102.5), new THREE.Vector3(133, 45, 102.5));
   const stackPlan = sim.buildPreviewSimPlan(stackBed, 'seat-north', stackBox, () => 0.25);
   assert.equal(stackPlan.obstaclePolys.length, 2, 'Les lits séparés doivent générer deux polygones distincts');
-  assert.ok(stackPlan.slot.approach.z > -141.5 && stackPlan.slot.approach.z < -41.5, 'L’approche du lit Ouest doit se trouver dans le couloir central');
-  const corridor = sim.planLocalPathAroundObstacle({ x: 140, z: -91.5 }, stackPlan.slot.approach, stackPlan.inflatedPolys);
+  assert.ok(Math.abs(stackPlan.slot.approach.x) < 50, 'L’approche du lit Ouest doit se trouver dans le couloir central');
+  const corridor = sim.planLocalPathAroundObstacle({ x: 0, z: -140 }, stackPlan.slot.approach, stackPlan.inflatedPolys);
   assert.equal(corridor.length, 2, 'Depuis le côté du couloir central, le Sim doit y entrer directement sans contourner par l’extérieur');
 });
 
@@ -167,6 +167,7 @@ it('projette les mêmes cibles Utåker en scène et en aperçu, quel que soit le
   const separatedPreview = sim.getPreviewSmartObject('utaker-stack', { 'bed-double': false });
   const eastAnchor = utakerSeatAnchors('east', 'west')[0];
   const westAnchor = utakerSeatAnchors('west')[0];
-  assert.deepEqual(doublePreview.slots[0].offset, eastAnchor.offset);
-  assert.equal(separatedPreview.slots[0].offset[2], westAnchor.offset[2] + utakerPreviewWestZ(false));
+  assert.equal(doublePreview.slots[0].offset[0], eastAnchor.offset[0] + utakerPreviewEastX(true));
+  assert.deepEqual(doublePreview.slots[0].offset.slice(1), eastAnchor.offset.slice(1));
+  assert.equal(separatedPreview.slots[0].offset[0], westAnchor.offset[0] + utakerPreviewWestX(false));
 });

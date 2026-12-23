@@ -20,19 +20,24 @@ function fixture(sceneMode) {
         './sceneLayer': { CategoryLayerContext: category }, '@config': { LAYER_WALKER_DETAIL: 1 },
         './utils/animatedFrustumCulling': {}, './utils/shareSkeletons': { shareSkeletons() {} },
         './sceneModelPaths': { sceneModelPath: path => path === '/model.glb' ? '/model-scene.glb' : path },
+        './utils/sceneDracoLoader': { configureSceneDraco() {} },
         './utils/disposeModelResources': { disposeModelResources },
     });
     return { api, gltf, effects, loads, clears, disposed };
 }
 
-it('releases full-resolution preview sources only after their last clone unmounts', () => {
+it('releases full-resolution preview sources only after their last clone unmounts', async () => {
     const f = fixture(false);
     f.api.useGLTFClone('/model.glb'); f.api.useGLTFClone('/model.glb');
     assert.equal(f.gltf.parser, undefined);
     assert.deepEqual(f.loads, ['/model.glb', '/model.glb']);
-    const cleanup = f.effects.map(effect => effect());
-    cleanup[0](); assert.deepEqual(f.clears, []); assert.deepEqual(f.disposed, []);
-    cleanup[1](); assert.deepEqual(f.clears, ['/model.glb']); assert.equal(f.disposed.length, 3);
+    const [first, second] = [f.effects.slice(0, 2), f.effects.slice(2)].map(effects => effects.map(effect => effect()));
+    first.forEach(cleanup => cleanup());
+    await new Promise(resolve => queueMicrotask(resolve));
+    assert.deepEqual(f.clears, []); assert.deepEqual(f.disposed, []);
+    second.forEach(cleanup => cleanup());
+    await new Promise(resolve => queueMicrotask(resolve));
+    assert.deepEqual(f.clears, ['/model.glb']); assert.equal(f.disposed.length, 3);
     assert.equal(f.api.hasMountedGLTFClones('/model.glb'), false);
 });
 

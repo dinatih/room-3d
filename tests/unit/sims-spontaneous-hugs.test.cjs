@@ -74,22 +74,25 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   for (let i = 0; i < 10; i++) f.tick(1);
   assert.equal(f.count(), 1);
   f.seated(false);
-  f.tick();
+  f.advance(200); f.tick();
   f.meet(1);
   f.seated(true);
-  f.tick();
+  f.advance(200); f.tick();
   assert.equal(f.hugs.seated.mutual, false);
   const firstClips = f.hugs.seated.clips;
   assert.equal(firstClips.length, 2);
   f.tick(duration);
   assert.equal(f.affinity(), 3);
   f.seated(false);
-  f.tick();
+  f.advance(200); f.tick();
   f.seated(true);
-  f.advance(59_999);
+  f.advance(59_799);
   f.tick();
   assert.equal(f.hugs.seated, undefined);
   f.advance(1);
+  f.tick();
+  assert.equal(f.hugs.seated, undefined, 'Le délai est expiré, le prochain scan peut choisir le câlin');
+  f.advance(199);
   f.tick();
   assert.equal(f.hugs.seated.mutual, true);
   assert.notDeepEqual(f.hugs.seated.clips, firstClips);
@@ -107,7 +110,7 @@ it('accepte une paire neutre sous 10 % et écarte les paires en désaccord', t =
   f.tick();
   assert.equal(f.count(), 0);
   f.meet(0, ['reconciliation']);
-  f.tick();
+  f.advance(200); f.tick();
   assert.deepEqual(f.hugs.seated.pair, pair);
 });
 
@@ -120,7 +123,7 @@ it('synchronise les deux rôles et restitue les destinations après un câlin ou
   tick();
   assert.equal(f.count(), 0);
   f.blockReturn(false);
-  tick();
+  f.advance(200); tick();
   const [a, b] = f.members;
   assert.equal(a.target.name, 'hug_x');
   assert.equal(b.target.name, 'hug_y');
@@ -139,8 +142,8 @@ it('synchronise les deux rôles et restitue les destinations après un câlin ou
   assert.equal(f.affinity(), 3);
   a.state.x = -150;
   b.state.x = 150;
-  tick();
-  f.advance(60_000);
+  f.advance(200); tick();
+  f.advance(59_800);
   a.state.x = -48;
   b.state.x = 48;
   tick();

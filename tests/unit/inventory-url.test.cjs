@@ -4,7 +4,7 @@ afterEach(() => { if (previousWindow === undefined) delete global.window; else g
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { parseUrlInventory, inventoryUrl, updateUrlInventory } = load('src/features/inventory/inventoryUrlParams.ts', {
-  './inventoryData': { CATEGORIES: ['all', 'tech', 'characters', 'animations', 'wigs', 'storage', 'spaces'].map(id => ({ id })) },
+  './inventoryCategories': require('../../src/features/inventory/inventoryCategories.ts'),
 });
 function browser(href) {
   const calls = [];

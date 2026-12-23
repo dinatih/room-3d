@@ -12,6 +12,7 @@ const { SIMS4_REAL_VARIANTS } = require('../../src/features/sims4-comparison/sim
 const inventoryData = load('src/features/inventory/inventoryData.ts', {
   '@features/scene/shoeHatRackData': { SHOE_HAT_RACK: { width: 60, depth: 30, height: 170 } },
   './householdShowcaseItems.json': [],
+  './inventoryCategories': require('../../src/features/inventory/inventoryCategories.ts'),
   '@features/scene/character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
   '@features/scene/characterConfig': require('../../src/features/scene/characterConfig.ts'),
   '@features/sims4-comparison/sims4Characters': { SIMS4_EXTRA_PRESETS },

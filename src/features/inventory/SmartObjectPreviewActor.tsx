@@ -12,7 +12,7 @@ import { bindSimsPostureActions, createSimsPostureClips, loungeStandingYawOffset
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
-import { createDomesticPlayer, domesticClipNames, DOMESTIC_MANIFEST, resolveBedSleepSurfaceName, type DomesticManifest } from '@features/scene/character/simsaDomestic';
+import { createDomesticPlayer, domesticClipNames, DOMESTIC_MANIFEST, type DomesticManifest } from '@features/scene/character/simsaDomestic';
 import { applySeatOffset, resolveSeatBones } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
 import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
@@ -129,9 +129,7 @@ export function SmartObjectPreviewActor({
     const standingYaw = plan.slot.isLounge ? loungeStandingYawOffsets(idleClip, entryAction.getClip(), exitAction.getClip()) : undefined;
     const entryCurve = postureMotionCurve(entryClip);
     const exitCurve = postureMotionCurve(exitClip);
-    const bedSurfaceName = plan.slot.isBedSleep
-      ? resolveBedSleepSurfaceName(plan.smartObject.id, plan.slot.slotId)
-      : undefined;
+    const bedSurfaceName = plan.slot.bedSurfaceName;
     const bedSurfaceNode = bedSurfaceName ? world.getObjectByName(bedSurfaceName) : undefined;
     const seatBones = plan.slot.seatAnchor ? resolveSeatBones(world, plan.slot.seatAnchor) : undefined;
     const seatHeightCm = seatBones

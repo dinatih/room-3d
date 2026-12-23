@@ -20,7 +20,7 @@ const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticCl
   '../simulationTime': simulationTime,
   '../store/useSceneStore': { useSceneStore: { getState: () => ({ furniture: { bedDouble: false, cabinet: false }, triggerAction() {} }) } },
 });
-const { createNeeds, tickNeeds } = load('src/features/scene/character/simsaLife.ts', {
+const { createNeeds, tickNeeds } = load('src/features/scene/character/simsLife.ts', {
   '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
   '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
   '../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
@@ -281,11 +281,10 @@ it('permute les variantes sans répétition sur chaque repère de lit et garde l
 });
 
 it('les besoins initiaux sont décalés entre les 4 Sims pour éviter qu’ils dorment tous en même temps', () => {
-  const actors = ['simsa', 'marissa-sim', 'sims-mannequin', 'dinatih'];
+  const actors = ['simsa', 'marissa-sim', 'rosanna-sim', 'dinatih'];
   const allNeeds = actors.map((actor) => createNeeds(actor));
   const restValues = allNeeds.map((needs) => needs.rest);
   assert.equal(new Set(restValues).size, actors.length);
-  assert.ok(allNeeds[2].rest < allNeeds[3].rest);
-  assert.ok(allNeeds[3].rest < allNeeds[1].rest);
-  assert.ok(allNeeds[1].rest < allNeeds[0].rest);
+  assert.deepEqual([...actors].sort((a, b) => createNeeds(a).rest - createNeeds(b).rest),
+    ['rosanna-sim', 'dinatih', 'marissa-sim', 'simsa']);
 });

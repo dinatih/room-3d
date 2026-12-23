@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const THREE = require('three');
-const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4DuoSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
+const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const { resolveSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
@@ -48,7 +48,7 @@ it('signale les assises ambiguës et respecte les assises explicites du jacuzzi'
   } };
   const ambiguous = computeSims4ObjectPlacement(clip, tubMeta, 'hottub', [partner]);
   assert.equal(ambiguous.unresolvedSeat, true);
-  assert.equal(hasSims4DuoSeparation(clip, partner, ambiguous), false);
+  assert.equal(hasSims4ActorsSeparation(clip, [partner], ambiguous), false);
   approx(ambiguous.partners[0].position[2] - ambiguous.leadPosition[2], 0);
 
   const estimate = estimateSims4PartnerPlacement(ambiguous, tubMeta, partner);
@@ -65,7 +65,7 @@ it('signale les assises ambiguës et respecte les assises explicites du jacuzzi'
   const partnerWithSeat = { ...partner, subrootBone: 'b__subroot__9' };
   const explicit = computeSims4ObjectPlacement(leadWithSeat, tubMeta, 'hottub', [partnerWithSeat]);
   assert.equal(explicit.unresolvedSeat, false);
-  assert.ok(hasSims4DuoSeparation(leadWithSeat, partnerWithSeat, explicit));
+  assert.ok(hasSims4ActorsSeparation(leadWithSeat, [partnerWithSeat], explicit));
 });
 
 it('place le partenaire en face du premier acteur quand aucune assise ne convient', () => {
@@ -89,10 +89,10 @@ it('laisse la place aux pieds des deux acteurs assis pendant l’interrogatoire'
 
 it('détecte la superposition malgré la rotation et les décalages de racine compensés', () => {
   const lead = { referenceNamespace: 1, rootBindStartPos: [0, 0.56, 0] };
-  const partner = { referenceNamespace: 1, rootBindStartPos: [0, 0.56, 0.03] };
-  const placement = { leadPosition: [0, 0, 0], leadYaw: 0, partners: [{ position: [0, 0, 3], yaw: Math.PI }] };
-  assert.equal(hasSims4DuoSeparation(lead, partner, placement), false);
-  assert.equal(hasSims4DuoSeparation(lead, partner, {
+  const partner = { referenceNamespace: 1, rootBindStartPos: [0, 0.56, 0.7] };
+  const placement = { leadPosition: [0, 0, 0], leadYaw: 0, partners: [{ position: [0, 0, 70], yaw: Math.PI }] };
+  assert.equal(hasSims4ActorsSeparation(lead, [partner], placement), false);
+  assert.equal(hasSims4ActorsSeparation(lead, [partner], {
     ...placement, partners: [{ position: [0, 0, 0], yaw: 0 }],
   }), true);
 });
@@ -118,7 +118,7 @@ it('utilise le repère entre acteurs dans les deux sens pour la réparation du r
   for (const [lead, partner] of [[repair, robot], [robot, repair]]) {
     const solved = computeSims4ObjectPlacement(lead, null, null, [partner]);
     assert.equal(solved.actorReferenceIssue, undefined);
-    assert.ok(hasSims4DuoSeparation(lead, partner, solved));
+    assert.ok(hasSims4ActorsSeparation(lead, [partner], solved));
     approx(solved.partners[0].position[0], solved.leadPosition[0]);
     approx(solved.partners[0].position[2] - solved.leadPosition[2], 70);
     approx(Math.abs(solved.partners[0].yaw), Math.PI);

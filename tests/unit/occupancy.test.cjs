@@ -37,7 +37,7 @@ it('interdit de réserver lits bureaux et chaise pendant leur déplacement', () 
 
 it('réserve la table à tous les Sims du Studio', () => {
     const { manager } = fixture();
-    for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) assert(manager.canUseObject('sims-table', id));
+    for (const id of Object.keys(require('../../src/features/scene/character/simsProfiles.ts').SIMS_LABELS)) assert(manager.canUseObject('sims-table', id));
     assert.equal(manager.canUseObject('sims-table', 'npc-0'), false);
 });
 

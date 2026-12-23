@@ -64,7 +64,7 @@ it('monte et descend les sujets volants sans déplacer les sujets terrestres', (
     try {
       controls.setSubjectInput(id, 'character:Elevate', true);
       driver.step(root, 1, 20, 10);
-      assert.equal(root.position.y, id === 'test' ? 100 : 120);
+      assert.equal(root.position.y, ['drone', 'ring-drone-cam'].includes(id) ? 120 : 100);
       controls.setSubjectInput(id, 'character:Elevate', false);
       controls.setSubjectInput(id, 'character:Descend', true);
       driver.step(root, 1, 20, 10);

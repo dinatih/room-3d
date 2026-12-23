@@ -12,6 +12,11 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
   const scene = new THREE.Group(), primary = new THREE.Object3D(), secondary = new THREE.Object3D(), anchor = new THREE.Object3D();
   primary.name = 'Primary'; secondary.name = 'Secondary'; anchor.name = 'LampAnchor'; anchor.userData.powerWatts = 5;
   scene.add(primary, secondary, anchor);
+  if (name === 'Fridge' || name === 'NinjaSP101') {
+    const surface = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    surface.name = name === 'Fridge' ? 'door_surface' : 'NinjaDoorSurface';
+    primary.add(surface);
+  }
   if (name === 'NinjaSP101') {
     anchor.name = 'NinjaLampAnchor'; anchor.userData.lumens = 45;
     const bulb = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial());
@@ -45,11 +50,12 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
     '@features/scene/store/useSceneStore': sceneStore, '../store/useSceneStore': sceneStore,
     '../ai/kitchenCooking': { kitchenCooking: { session: null } },
     '../objectActions': { getObjectActionIds: () => [primaryKey] }, '../ai/smartObjectRegistry': { SMART_OBJECTS: { fridge: { slots: [] } } },
+    '../character/simsFurnitureContacts': require('../../src/features/scene/character/simsFurnitureContacts.ts'),
     '../utils/useSceneGlass': { useSceneGlass() {} },
   });
   const render = (isPreview = true) => { effectIndex = 0; Component({ actionState, isPreview, onSize: size => sizes.push(size.toArray()) }); };
   render();
-  if (name === 'Fridge') assert.equal(anchor.children[0].shadow.camera.far, 150, 'les ombres restent locales au réfrigérateur');
+  if (name === 'Fridge') assert.equal(scene.getObjectByName('FridgeInteriorLight').shadow.camera.far, 150, 'les ombres restent locales au réfrigérateur');
   const initial = updates; frame(null, 2); assert.equal(updates, initial);
   actionState[primaryKey] = true;
   if (name === 'NinjaSP101') actionState['ninja-light'] = true;
@@ -60,7 +66,7 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
   for (let i = 0; i < 3; i++) frame(null, 2);
   assert(primary.position.x > 0);
   if (secondaryKey) assert.equal(secondary.position.x, 10);
-  if (name === 'Fridge') assert(anchor.children[0].intensity > 0);
+  if (name === 'Fridge') assert(scene.getObjectByName('FridgeInteriorLight').intensity > 0);
   if (name === 'NinjaSP101') {
     assert(anchor.children[0].intensity > 0);
     assert.equal(scene.getObjectByName('NinjaLampBulb').material.emissiveIntensity, 1);
@@ -77,7 +83,7 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
   render();
   for (let i = 0; i < 3; i++) frame(null, 2);
   assert.equal(primary.position.x, 0); assert.equal(secondary.position.x, 0);
-  if (name === 'Fridge') assert.equal(anchor.children[0].intensity, 0);
+  if (name === 'Fridge') assert.equal(scene.getObjectByName('FridgeInteriorLight').intensity, 0);
   if (name === 'NinjaSP101') assert.equal(anchor.children[0].intensity, 0);
   const closed = updates; frame(null, 2); assert.equal(updates, closed);
   if (name === 'NinjaSP101') {
@@ -89,7 +95,7 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
   }
   if (name === 'Fridge' || name === 'NinjaSP101') {
     render(false);
-    const light = anchor.children[0];
+    const light = anchor.children.find(child => child.isPointLight);
     assert.equal(light.castShadow, true, 'la qualité des ombres est configurée avant la première image');
     assert.equal(light.visible, true);
     for (const on of [false, true, false]) {
@@ -100,7 +106,7 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
       assert.equal(light.castShadow, true);
     }
     store.layers.lightsHD = false; render(false);
-    assert.equal(anchor.children[0].castShadow, false);
+    assert.equal(anchor.children.find(child => child.isPointLight).castShadow, false);
   }
   effects.forEach(effect => effect.cleanup?.());
 });
@@ -117,6 +123,7 @@ it('WC: relancer la chasse remplace son délai et le démontage annule les rappe
   const { Toilet } = load('src/features/scene/items/Toilet.tsx', {
     three: THREE, 'react/jsx-runtime': require('react/jsx-runtime'),
     react: { useRef: value => ({ current: value }), useLayoutEffect: fn => effects.push(fn) },
+    './SmartObjectSlotBones': { SmartObjectSlotBones() {} },
     './useDoorOpen': { useDoorOpen: () => true },
     './toiletAnimation': { TOILET_HINGE_ANGLE: 1, TOILET_HINGE_SPEED: 1, TOILET_HINGE_TOLERANCE: .001 },
     '@react-three/drei': { useGLTF: { preload() {} } },

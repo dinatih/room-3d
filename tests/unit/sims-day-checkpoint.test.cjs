@@ -1,7 +1,10 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
-require('../support/load-ts.cjs');
-const { createSimsDayCheckpoint, restoreSimsActor } = require('../../src/features/scene/character/simsDayCheckpoint.ts');
+const { load } = require('../support/load-ts.cjs');
+const { createSimsDayCheckpoint, restoreSimsActor } = load('src/features/scene/character/simsDayCheckpoint.ts', {
+  '../ai/navigation/service': { getContainingObjectOwner: () => undefined },
+  './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
+});
 const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/character/simsToilet.ts');
 const { Object3D } = require('three');
 

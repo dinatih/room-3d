@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const subjects = require('../../src/features/scene/camera/cameraSubjects.ts');
 const camera = load('src/features/scene/camera/cameraUrlParams.ts', { './cameraSubjects': subjects });
-const characters = load('src/features/scene/characterConfig.ts', {});
+const characters = require('../../src/features/scene/characterConfig.ts');
 const previousWindow = global.window;
 afterEach(() => { if (previousWindow === undefined) delete global.window; else global.window = previousWindow; });
 function browser(query) {
@@ -19,28 +19,28 @@ it('ouvre Simsa en vue Studio sauf demande explicite d’une autre vue', () => {
 });
 it('distingue le personnage actif de la cible dans les deux modes', () => {
   for (const mode of ['follow', 'fpv']) {
-    browser(`?${mode}=1&target=character&character=marissa`);
+    browser(`?${mode}=1&target=character&character=marissa-sim`);
     assert.equal(camera.parseUrlCameraMode(), mode);
     assert.equal(camera.parseUrlCameraTarget(), 'character');
-    assert.equal(characters.parseUrlActiveCharacter().id, 'marissa');
+    assert.equal(characters.parseUrlActiveCharacter().id, 'marissa-sim');
     camera.updateUrlCameraMode(mode === 'fpv' ? 'follow' : 'fpv');
     assert.equal(window.location.searchParams.get('target'), mode === 'fpv' ? 'character' : null);
-    assert.equal(window.location.searchParams.get('character'), 'marissa');
+    assert.equal(window.location.searchParams.get('character'), 'marissa-sim');
   }
 });
 it('lit les noms publics et internes des sujets', () => {
   for (const subject of subjects.CAMERA_SUBJECTS) for (const value of [subject.target, subject.id]) {
-    browser(`?target=${value}&character=marissa`);
+    browser(`?target=${value}&character=marissa-sim`);
     assert.equal(camera.parseUrlCameraSubject(), subject.id);
     assert.equal(camera.parseUrlCameraTarget(), subject.id);
     assert.equal(camera.parseUrlCameraMode(), subjects.isSimsCameraSubject(subject.id) ? 'follow' : 'fpv');
     camera.updateUrlCameraMode('follow');
     assert.equal(window.location.searchParams.get('target'), subject.target);
-    assert.equal(characters.parseUrlActiveCharacter().id, 'marissa');
+    assert.equal(characters.parseUrlActiveCharacter().id, 'marissa-sim');
   }
 });
 it('conserve le mode suivi ou FPV demandé pour chacun des Sims', () => {
-  for (const id of ['simsa', 'lara-sim', 'sims-native', 'sims-mannequin']) for (const key of ['follow', 'fpv']) {
+  for (const id of ['simsa', 'dinatih', 'marissa-sim', 'rosanna-sim']) for (const key of ['follow', 'fpv']) {
     browser(`?${key}=${id}`);
     assert.equal(camera.parseUrlCameraSubject(), id);
     assert.equal(camera.parseUrlCameraMode(), key);
@@ -48,7 +48,7 @@ it('conserve le mode suivi ou FPV demandé pour chacun des Sims', () => {
 });
 it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans perdre la cible', () => {
   for (const key of ['fpv', 'follow', 'cameraTarget']) for (const value of ['ushiro', 'g1', 'ring-drone-cam', 'hornet']) {
-    browser(`?${key}=${value}&character=marissa&lightsHD=1`);
+    browser(`?${key}=${value}&character=marissa-sim&lightsHD=1`);
     const subject = subjects.resolveCameraSubject(value);
     assert.equal(camera.parseUrlCameraSubject(), subject);
     assert.equal(camera.parseUrlCameraMode(), key === 'follow' ? 'follow' : 'fpv');
@@ -56,7 +56,7 @@ it('normalise les raccourcis fpv=objet, follow=objet et cameraTarget=objet sans 
     assert.equal(window.location.searchParams.get('target'), value);
     assert.equal(window.location.searchParams.get('follow'), '1');
     if (key !== 'follow') assert.equal(window.location.searchParams.has(key), false);
-    assert.equal(window.location.searchParams.get('character'), 'marissa');
+    assert.equal(window.location.searchParams.get('character'), 'marissa-sim');
     assert.equal(window.location.searchParams.get('lightsHD'), '1');
     camera.updateUrlCameraMode('fpv');
     assert.equal(camera.parseUrlCameraMode(), 'fpv');
@@ -85,7 +85,7 @@ it('conserve le mode FPV explicite après sérialisation', () => {
 });
 it('décrit les vues et les grilles sans mode et permet leur relecture', () => {
   for (const target of ['studio', 'inventoryObjectGrid', 'character', 'shiba']) {
-    browser('?character=marissa&lightsHD=1');
+    browser('?character=marissa-sim&lightsHD=1');
     camera.updateUrlCameraMode('orbit', target);
     assert.equal(camera.parseUrlCameraMode(), 'orbit');
     assert.equal(camera.parseUrlCameraTarget(), target);
@@ -93,7 +93,7 @@ it('décrit les vues et les grilles sans mode et permet leur relecture', () => {
     assert.equal(window.location.searchParams.get('lightsHD'), '1');
     camera.updateUrlCameraMode('fpv', 'character');
     assert.equal(camera.parseUrlCameraMode(), 'fpv');
-    assert.equal(window.location.search, '?character=marissa&lightsHD=1&fpv=1');
+    assert.equal(window.location.search, '?character=marissa-sim&lightsHD=1&fpv=1');
   }
   for (const mode of ['iso', 'top']) {
     browser('');
@@ -123,10 +123,10 @@ it('refuse les cibles inconnues au lieu de choisir silencieusement un personnage
   assert.throws(() => camera.parseUrlCameraTarget(), /Cible caméra inconnue/);
 });
 it('préserve les paramètres étrangers dans une URL avec recherche et hash', () => {
-  browser('?target=studio&character=marissa#/?keep=yes&mode=orbit');
+  browser('?target=studio&character=marissa-sim#/?keep=yes&mode=orbit');
   camera.updateUrlCameraMode('orbit');
   assert.equal(window.location.hash, '#/?keep=yes');
-  assert.equal(window.location.searchParams.get('character'), 'marissa');
+  assert.equal(window.location.searchParams.get('character'), 'marissa-sim');
 });
 
 it('ouvre le debug raytracing en perspective fixe sur le studio, sans intro', () => {

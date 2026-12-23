@@ -125,8 +125,7 @@ export function computeSleepPlacement(
   if (objectId === 'bed-double' && slotId.startsWith('lie-down-length-')) {
     const idx = Number(slotId.slice('lie-down-length-'.length)) - 1;
     if (idx >= 0 && idx <= 2) {
-      const bedPosEast = Boolean(useSceneStore.getState().extraStates?.['bed-position']);
-      const surfaceDoubleX = bedPosEast ? -83 / 2 : 83 / 2;
+      const surfaceDoubleX = surface.name === 'BedWestSleepSurface' ? -83 / 2 : 83 / 2;
       const targetDoubleX = 2 * 83 * (idx - 1) / 3;
       const frameQuat = surface.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion();
       const bedWorld = surfacePosition.clone().add(new Vector3(targetDoubleX - surfaceDoubleX, 0, 0).applyQuaternion(frameQuat));

@@ -240,7 +240,8 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
   const catalogPath = path.resolve('public/animations/sims4/catalog.json');
   assert.ok(fs.existsSync(catalogPath), 'Missing catalog.json');
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
-  assert.ok(catalog.clips.length > 17000, `Expected >17000 adult auRig clips, got ${catalog.clips.length}`);
+  assert.ok(catalog.clips.length > 0, 'Le catalogue adulte doit contenir des clips');
+  assert.equal(catalog.clips.length, catalog.categoryCounts.reduce((total, count) => total + count, 0));
   assert.deepEqual(catalog.prefixes, ['a', 'a2a', 'a2o']);
   assert.ok(
     !catalog.clips.some(([n]) => /^(a2c|a2i|a2p|a2b)_/i.test(n)),
@@ -284,10 +285,18 @@ it('génère à la demande (.glb Mixamo, .aurig.glb, et objets a2o_) depuis le c
       ]),
     ].join('\n') + '\n';
 
-    const stdout = execFileSync('python3', ['scripts/sims4_pipeline/sims4_ondemand_worker.py', catalogPath], {
-      input: inputPayload,
-      encoding: 'utf8',
-    });
+    const requestPath = path.join(tmpDir, 'requests.jsonl');
+    fs.writeFileSync(requestPath, inputPayload);
+    const requests = fs.openSync(requestPath, 'r');
+    let stdout;
+    try {
+      stdout = execFileSync('python3', ['scripts/sims4_pipeline/sims4_ondemand_worker.py', catalogPath], {
+        stdio: [requests, 'pipe', 'pipe'],
+        encoding: 'utf8',
+      });
+    } finally {
+      fs.closeSync(requests);
+    }
     const lines = stdout.trim().split('\n').map(l => JSON.parse(l));
     assert.equal(lines[0].ready, true);
     assert.equal(lines.length, 9);

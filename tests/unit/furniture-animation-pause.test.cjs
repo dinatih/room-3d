@@ -76,7 +76,8 @@ test('Air Performer respects the selected arc, preview isolation and pause; dock
     let frame, refIndex = 0, linked = true;
     const refs = [{ current: pivot }, { current: 1 }];
     const { AirPerformer } = load('src/features/scene/items/AirPerformer.tsx', {
-      react: { useRef: () => refs[refIndex++], useEffect() {}, useLayoutEffect: fn => fn() },
+      react: { useRef: () => refs[refIndex++], useMemo: fn => fn(), useEffect() {}, useLayoutEffect: fn => fn() },
+      'zustand/react/shallow': { useShallow: select => select },
       'react/jsx-runtime': require('react/jsx-runtime'),
       '@react-three/drei': { useGLTF: { preload() {} } },
       '@react-three/fiber': { useFrame: fn => { frame = fn; }, useThree: () => ({ invalidate() {} }) },
@@ -86,7 +87,7 @@ test('Air Performer respects the selected arc, preview isolation and pause; dock
       '../objectActions': { getObjectActionIds: () => [] },
       '../utils/useFurnitureToggles': { useFurnitureToggles: () => ({ airPerformerOscillation: 0 }) },
       '../utils/useSceneGlass': { useSceneGlass() {} },
-      '../store/useSceneStore': {},
+      '../store/useSceneStore': { useSceneStore: selector => selector({}) },
       '../../home-assistant/connection': { useHomeAssistant: () => ({ entities: {} }), isHomeAssistantLinked: () => linked },
       '../../home-assistant/appliances': { applianceValue: () => { throw Error('Preview must not read HA state'); } },
       '../../home-assistant/airPerformer': { AIR_PERFORMER_CONTROLS, AIR_PERFORMER_ACTION_IDS: Object.keys(AIR_PERFORMER_CONTROLS) },

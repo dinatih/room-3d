@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { listSims4DuoLoops } = require('../../src/features/sims4-comparison/sims4Duos.ts');
+const { listSims4MultiActorLoops } = require('../../src/features/sims4-comparison/sims4MultiActors.ts');
 const { listImportedSims4Loops } = require('../../src/features/sims4-comparison/wickedWhimsScenes.ts');
 const { sims4CatalogClipKey, sims4CatalogSearchText } = require('../../src/features/sims4-comparison/sims4Types.ts');
 
@@ -19,7 +19,7 @@ test('le catalogue de duos garde uniquement les boucles avec les deux rôles et 
     catalogClip('a2a_bed_example_loop3_x'),
     catalogClip('a2o_idle_loop_x', 'other', 'a2o'),
   ];
-  const loops = listSims4DuoLoops(clips);
+  const loops = listSims4MultiActorLoops(clips);
   assert.deepEqual(loops.map(({ x, y }) => [x.name, y.name, x.category]), [
     ['a2a_bed_example_loop2_x', 'a2a_bed_example_loop2_y', 'bed'],
     ['a2a_bed_example_loop10_x', 'a2a_bed_example_loop10_y', 'bed'],
@@ -42,5 +42,5 @@ test('les scènes importées gardent tous leurs rôles et leur identité même s
   assert.notEqual(sims4CatalogClipKey(group.x), sims4CatalogClipKey(duo.x));
   assert.match(sims4CatalogSearchText(group.x), /original_clip_3/);
   assert.doesNotMatch(sims4CatalogSearchText(duo.x), /original_clip_3/);
-  assert.deepEqual(listImportedSims4Loops([scene, yoga], 'Yoga').map(loop => loop.x.prefix), ['a']);
+  assert.deepEqual(listImportedSims4Loops([scene, yoga], 'Yoga').map(loop => loop.x.prefix), ['a2a', 'a']);
 });

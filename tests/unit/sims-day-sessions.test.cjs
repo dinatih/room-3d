@@ -1,16 +1,20 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
-require('../support/load-ts.cjs');
+const { load } = require('../support/load-ts.cjs');
 const { createSimsMoods, activeSimsMood } = require('../../src/features/scene/character/simsMoods.ts');
 const { createSimsRelationships, relationship } = require('../../src/features/scene/character/simsRelationships.ts');
-const { createSimsDayCheckpoint } = require('../../src/features/scene/character/simsDayCheckpoint.ts');
+const { createSimsDayCheckpoint } = load('src/features/scene/character/simsDayCheckpoint.ts', {
+  '../ai/navigation/service': { getContainingObjectOwner: () => undefined },
+  './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
+});
 const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/character/simsToilet.ts');
 const { collectSimsDayReport, SIMS_DAY_MINUTES } = require('../../src/features/scene/character/simsDayReport.ts');
 const { readSimsNamedSaves, storeSimsNamedSaves, captureSimsDay, restoreSimsDay } = require('../../src/features/scene/character/simsNamedSaves.ts');
 
+const { STUDIO_SIMS } = require('../../src/features/scene/character/simsProfiles.ts');
 const actor = 'simsa';
-const partner = 'lara-sim';
-const other = 'sims-native';
+const partner = 'marissa-sim';
+const other = 'rosanna-sim';
 const blankStorage = () => {
   const values = new Map();
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
@@ -51,7 +55,7 @@ it('garde le désaccord ouvert même après cinq souvenirs et rend la préféren
   assert.equal(rank()[0], other);
 });
 
-it('attend les quatre Sims et charge des copies indépendantes du même état', () => {
+it('attend tout le foyer et charge des copies indépendantes du même état', () => {
   const storage = blankStorage();
   const checkpoint = createSimsDayCheckpoint(storage, () => 55);
   const agent = { state: { x: 45, y: 0, z: 80, rotY: 1.5 } };
@@ -61,9 +65,10 @@ it('attend les quatre Sims et charge des copies indépendantes du même état', 
   tickToiletSchedule(actor, 41);
   const bowelDueIn = bowelTimeRemaining(actor);
   checkpoint.beginStabilizing();
-  for (const id of [actor, partner, other]) checkpoint.hold(id, needs, agent, morning, 0);
+  for (const id of STUDIO_SIMS) checkpoint.attach(id);
+  for (const id of STUDIO_SIMS.slice(0, -1)) checkpoint.hold(id, needs, agent, morning, 0);
   assert.equal(checkpoint.stableActors(), undefined);
-  checkpoint.hold('sims-mannequin', needs, agent, morning, 0);
+  checkpoint.hold(STUDIO_SIMS.at(-1), needs, agent, morning, 0);
   const stock = { ingredients: 6, groceryCredits: 4 };
   const events = [{ id: 1, status: 'planned' }];
   const relations = createSimsRelationships(() => {});

@@ -49,11 +49,13 @@ export ${source.slice(source.indexOf('function FrameloopController('), source.in
 
 it('le Canvas conserve le rendu VR lorsque la rotation reconfigure sa propriété frameloop', () => {
   const cameraState = { isXR: false, isIntroRunning: false };
+  const document = { hidden: false };
   const { canvasLoop } = load('src/features/scene/Studio.tsx', {
-    './cameraState': { cameraState },
+    './cameraState': { cameraState }, document,
   }, source => {
     const expression = source.match(/frameloop=\{([^\n]+)\}/)[1];
     return `import { cameraState } from './cameraState';
+const document = require('document');
 export function canvasLoop({ showInventory, isCvModalOpen, isPhotoModeOpen, isIdle, cameraMovement }) { return ${expression}; }`;
   });
   const props = { showInventory: false, isCvModalOpen: false, isPhotoModeOpen: false, isIdle: true, cameraMovement: 'follow' };

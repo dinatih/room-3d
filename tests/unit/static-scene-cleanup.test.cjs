@@ -324,7 +324,7 @@ it('les deux cadres UTÅKER conservent leur literie et portent les cibles au bor
     '@react-three/drei': { useGLTF: { preload() {} } },
     '@features/scene/useGLTFClone': { preloadSceneGLTF() {} }, '@features/scene/glbUtils': {},
     './staticGlbCatalog': { Anneland70481722: Anneland, Vestmarka90470195: Vestmarka }, './Blaskata50569513': {},
-    './utakerBedRig': rig,
+    './utakerBedRig': rig, '../furniturePositions': require('../../src/features/scene/furniturePositions.ts'),
   });
   for (const [side, doubleWall, topY, drop, seatCount] of [
     ['east', undefined, 29, 14, 3], ['west', undefined, 39, 20, 3],
@@ -336,7 +336,7 @@ it('les deux cadres UTÅKER conservent leur literie et portent les cibles au bor
     assert(frame.props.glbPath.endsWith(upper ? '-2.glb' : '-1.glb'));
     assert.equal(mattress.props.children.type, upper ? Anneland : Vestmarka);
     assert.deepEqual(duvet.props, { topY, drop });
-    assert.deepEqual(bolsters.props, { topY, zOffset: upper ? -26 : 26 });
+    assert.deepEqual(bolsters.props, { topY, xOffset: upper ? -26 : 26 });
     const [sleep, seats] = root.props.children;
     assert.equal(sleep.props.position[1], topY);
     assert.equal(seats.length, seatCount);
@@ -345,7 +345,7 @@ it('les deux cadres UTÅKER conservent leur literie et portent les cibles au bor
       const [standing, pelvis] = seat.props.children;
       assert.deepEqual(seat.props.position, offset);
       assert.equal(seat.props['rotation-y'], rotY);
-      assert.equal(standing.props.position[2], Math.abs(approachOffset[2] - offset[2]));
+      assert.equal(standing.props.position[2], Math.abs(approachOffset[0] - offset[0]));
       assert.equal(pelvis.props.name, seatAnchor);
       assert.equal(pelvis.props.position[1], topY);
       assert.deepEqual(pelvis.props.children.map(foot => foot.props.position[1]), [-topY, -topY]);
@@ -469,10 +469,10 @@ it('les trois meubles METOD gardent leur géométrie et leurs dimensions après 
   for (const name of ['KitchenCabinet', 'BathroomCabinetWest', 'BathroomCabinetEast']) {
     const scenes = new Map(), effects = [], pivot = new THREE.Group(), parent = new THREE.Group();
     parent.position.set(110, 20, -80); parent.rotation.y = .7; parent.scale.setScalar(1.3); parent.add(pivot);
-    let frame;
+    let frame, refIndex = 0;
     const exports = load(`src/features/scene/items/${name === 'KitchenCabinet' ? name : 'BathroomCabinet'}.tsx`, {
       three: THREE, 'react/jsx-runtime': jsx,
-      react: { useRef: () => ({ current: pivot }), useLayoutEffect: fn => effects.push(fn) },
+      react: { useRef: () => ({ current: refIndex++ === 0 ? pivot : null }), useLayoutEffect: fn => effects.push(fn) },
       '@react-three/drei': { useGLTF: { preload() {} } },
       '@react-three/fiber': { useThree: () => ({ invalidate() {} }), useFrame: fn => { frame = fn; } },
       '@features/scene/useGLTFClone': { preloadSceneGLTF() {}, useGLTFClone: path => {
@@ -487,10 +487,11 @@ it('les trois meubles METOD gardent leur géométrie et leurs dimensions après 
       '@features/scene/glbUtils': utils,
       '../objectActions': { getObjectActionIds: () => ['open'] },
       '../ai/smartObjectRegistry': {}, './useDoorOpen': { useDoorOpen: () => true },
-      './staticGlbCatalog': { Uppdatera40546471: () => null },
+      './staticGlbCatalog': { Uppdatera40546471: () => null, Kejserlig90511501: () => null },
     });
     const sizes = [];
     const render = () => {
+      refIndex = 0;
       const props = { isPreview: true, onSize: size => sizes.push(size.toArray()) };
       const element = exports[name](props);
       if (typeof element.type === 'function') element.type(element.props);
