@@ -145,7 +145,16 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['tv', { label: 'TV CHiQ L32H7A', render: () => <TV isPreview /> }],
   ['smartspeaker', { label: 'Google Nest Mini', render: () => <GoogleNestMini isPreview /> }],
-  ['counter', { label: 'Espace cuisine complet', render: () => <CuisineGroup noDrona isPreview /> }],
+  ['counter', {
+    label: 'Espace cuisine complet',
+    render: () => (
+      <group rotation-y={Math.PI}>
+        <group position={[-50, 0, -30]}>
+          <CuisineGroup noDrona isPreview />
+        </group>
+      </group>
+    ),
+  }],
   ['plate', { label: 'Assiette rouge', render: () => <RedPlate /> }],
   ['bowl', { label: 'Saladier rouge', render: () => <SaladierRouge /> }],
   ['drinktumbler', { label: 'Tasse KEJSERLIG rouge', render: () => <Kejserlig90511501 /> }],
