@@ -17,10 +17,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 import struct
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -46,7 +44,6 @@ from export_to_aurig import (
     rodrigues_to_quat_xyzw,
     write_aurig_glb,
 )
-from ground_contact_ik import SimGroundSkin, apply_ground_contact_ik
 
 CATALOG_PATH = SCRIPT_DIR / "moyo_yoga_catalog.json"
 OUT_DIR = ROOT_DIR / "public/animations/aurig/moyo"
@@ -332,7 +329,7 @@ def apply_anatomical_clavicle_arm_ik(
     }
 
 
-def export_yoga_entry(entry: Dict, tpl: AuRigTemplate, skin: SimGroundSkin) -> Dict:
+def export_yoga_entry(entry: Dict, tpl: AuRigTemplate) -> Dict:
     npz_path = Path(entry["npz"])
     with np.load(npz_path, allow_pickle=True) as data:
         poses = np.asarray(data["poses"], dtype=np.float64)
@@ -418,12 +415,7 @@ def export_yoga_entry(entry: Dict, tpl: AuRigTemplate, skin: SimGroundSkin) -> D
     trans_tracks, rot_tracks = retarget_deltas_to_aurig(tpl, times, hips_positions, deltas_per_frame)
 
     ik_stats = apply_anatomical_clavicle_arm_ik(tpl, len(times), trans_tracks, rot_tracks)
-    ground_stats = apply_ground_contact_ik(skin, tpl, len(times), trans_tracks, rot_tracks)
-    extra_note = (
-        f"clavMax={ik_stats['maxClavDegAfter']:.1f}° handErr={ik_stats['maxHandErrCm']:.2f}cm "
-        f"ground={ground_stats['minYBeforeCm']:.1f}->{ground_stats['minYAfterCm']:.1f}cm "
-        f"liftMax={ground_stats['maxRootLiftCm']:.1f}cm ikF={ground_stats['ikFrames']}"
-    )
+    extra_note = f"clavMax={ik_stats['maxClavDegAfter']:.1f}° handErr={ik_stats['maxHandErrCm']:.2f}cm"
 
     # Measure remaining rotation jumps > 25 deg on body auRig joints
     body_aurig_indices = [
@@ -481,10 +473,6 @@ def export_yoga_entry(entry: Dict, tpl: AuRigTemplate, skin: SimGroundSkin) -> D
         "minToeY": round(min_toe_y, 3),
         "minHandY": round(min_hand_y, 3),
         "maxHeadY": round(max_head_y, 3),
-        "minMeshYBeforeCm": ground_stats["minYBeforeCm"],
-        "minMeshYAfterCm": ground_stats["minYAfterCm"],
-        "maxRootLiftCm": ground_stats["maxRootLiftCm"],
-        "groundIkFrames": ground_stats["ikFrames"],
         "note": extra_note,
     }
 
@@ -599,28 +587,12 @@ def write_manifest(entries: List[Dict], report_map: Dict[str, Dict]) -> None:
     MANIFEST_JSON_PATH.write_text("[\n" + ",\n".join(lines) + "\n]\n")
 
 
-_WORKER_TPL: Optional[AuRigTemplate] = None
-_WORKER_SKIN: Optional[SimGroundSkin] = None
-
-
-def _init_worker() -> None:
-    global _WORKER_TPL, _WORKER_SKIN
-    _WORKER_TPL = AuRigTemplate()
-    _WORKER_SKIN = SimGroundSkin(_WORKER_TPL)
-
-
-def _export_entry_worker(entry: Dict) -> Dict:
-    assert _WORKER_TPL is not None and _WORKER_SKIN is not None
-    return export_yoga_entry(entry, _WORKER_TPL, _WORKER_SKIN)
-
-
 def main() -> None:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", type=int, default=0, help="0-based batch index")
     parser.add_argument("--batch-size", type=int, default=5)
     parser.add_argument("--all", action="store_true", help="Export all entries")
-    parser.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 1), help="Parallel export workers")
     parser.add_argument("--render-only", action="store_true", help="Only render contact sheet inside Blender")
     parser.add_argument("--write-manifest", action="store_true", help="Update moyoYogaManifest.json from exported report")
     args = parser.parse_args(argv)
@@ -644,36 +616,23 @@ def main() -> None:
         print(f"Rendered contact sheet: {sheet}")
         return
 
+    tpl = AuRigTemplate()
     report_map: Dict[str, Dict] = {}
     if REPORT_PATH.exists():
         for item in json.loads(REPORT_PATH.read_text()):
             report_map[item["id"]] = item
 
-    if args.workers > 1 and len(batch_entries) > 1:
-        with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker) as pool:
-            results = pool.map(_export_entry_worker, batch_entries)
-            for idx, res in enumerate(results, start=1):
-                report_map[res["id"]] = res
-                flag = " [GROUND_WARN]" if res["minMeshYAfterCm"] < -0.05 else ""
-                print(
-                    f"[{idx}/{len(batch_entries)}] {res['stem']}: {res['frames']}f {res['duration']:.2f}s "
-                    f"rep={res['repairedSpikes']} rem={res['remainingJumpsGt25']} maxStep={res['maxStepDeg']}° "
-                    f"{res['note']}{flag}",
-                    flush=True,
-                )
-    else:
-        tpl = AuRigTemplate()
-        skin = SimGroundSkin(tpl)
-        for idx, entry in enumerate(batch_entries, start=1):
-            res = export_yoga_entry(entry, tpl, skin)
-            report_map[res["id"]] = res
-            flag = " [GROUND_WARN]" if res["minMeshYAfterCm"] < -0.05 else ""
-            print(
-                f"[{idx}/{len(batch_entries)}] {res['stem']}: {res['frames']}f {res['duration']:.2f}s "
-                f"rep={res['repairedSpikes']} rem={res['remainingJumpsGt25']} maxStep={res['maxStepDeg']}° "
-                f"{res['note']}{flag}",
-                flush=True,
-            )
+    for idx, entry in enumerate(batch_entries, start=1):
+        res = export_yoga_entry(entry, tpl)
+        report_map[res["id"]] = res
+        flag = " [SPIKE_WARN]" if res["remainingJumpsGt25"] > 0 or res["minToeY"] < -0.05 else ""
+        print(
+            f"[{idx}/{len(batch_entries)}] {res['stem']}: {res['frames']}f {res['duration']:.2f}s "
+            f"rep={res['repairedSpikes']} rem={res['remainingJumpsGt25']} maxStep={res['maxStepDeg']}° "
+            f"startY={res['startPelvisY']} minToeY={res['minToeY']} minHandY={res['minHandY']}"
+            f"{' ' + res['note'] if res['note'] else ''}{flag}",
+            flush=True,
+        )
 
     ordered_report = [report_map[e["id"]] for e in catalog if e["id"] in report_map]
     REPORT_PATH.write_text(json.dumps(ordered_report, indent=2, ensure_ascii=False) + "\n")
