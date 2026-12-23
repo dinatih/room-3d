@@ -55,6 +55,81 @@ const IKEA365_COUNT = IKEA365_JARS.length;
 const IKEA365_LENGTH = 17;
 const HOOD_SHELF_TOP = 166.9; // face supérieure du montant METOD couché : 173 - 7 + 0.9
 const HOOD_CABINET_BOTTOM_TOP = 154.8; // planche du bas du meuble haut METOD (153 + 1.8)
+const KITCHEN_LOCAL_SOUTH_Z = KITCHEN_SOUTH_WALL - ROOM_D;
+
+/** Accessoires posés sur et sous le bloc cuisine, en coordonnées locales [KITCHEN_WEST_WALL, 0, ROOM_D]. */
+export function KitchenCounterAccessories({ isPreview = false }: { isPreview?: boolean }) {
+  return (
+    <>
+      {/* Spray sur le fond du meuble sous évier : pieds de 10 cm + panneau supérieur à 1,92 cm. */}
+      <group position={[20, 10 + 1.92, 15]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Spray nettoyant sous évier cuisine' }}>
+        <W5Bleach />
+      </group>
+
+      {/* Fond du meuble sous évier : second rangement perforé, à côté du spray. */}
+      <group position={[20, 10 + 1.92, 39]} userData={{ sceneItemRoot: true, itemName: 'PLOGSVÄNG sous évier cuisine' }}>
+        <Plogsvaeng />
+        <group position={[0, 0.4, 0]} userData={{ sceneItemRoot: true, itemName: 'Éponge magique cuisine' }}><MagicSponge /></group>
+      </group>
+
+      {/* Fixation sur la sous-face de la planche basse (153 cm), à la jonction évier/plaques. */}
+      <group position={[40 - 5 / 2, HOOD_CABINET_BOTTOM_TOP - 1.8, KITCHEN_LOCAL_SOUTH_Z - 10]}
+        userData={{ sceneItemRoot: true, itemName: 'Crochet rotatif blanc à 7 griffes' }}>
+        <SevenProngHook />
+      </group>
+
+      {/* Tasse rouge IKEA KEJSERLIG retournée à gauche du sèche-couvert, au bord avant du meuble haut */}
+      <group position={[34, HOOD_CABINET_BOTTOM_TOP, 27.5]} rotation-y={Math.PI / 5} userData={{ sceneItemRoot: true, itemName: 'Tasse KEJSERLIG rouge' }}>
+        <group position={[0, 9.5, 0]} rotation={[Math.PI, 0, 0]}>
+          <Kejserlig90511501 />
+        </group>
+      </group>
+
+      {/* TACKAN évier — plan cuisine (y=93), fond à droite de la niche */}
+      <group position={[5, 93, KITCHEN_LOCAL_SOUTH_Z - 5]} userData={{ sceneItemRoot: true, itemName: 'Distributeur Tackan Cuisine' }}>
+        <Tackan fillLevel={1 / 2} />
+      </group>
+
+      {/* Deux CITRONHAJ 8 cm (sel & herbes de Provence) sur la planche du bas du meuble haut, devant la hotte. */}
+      <group position={[67, HOOD_CABINET_BOTTOM_TOP, 25.1]} userData={{ sceneItemRoot: true, itemName: 'CITRONHAJ Sel 8 cm' }}>
+        <Citronhaj40553211 contents="salt" />
+      </group>
+      <group position={[73, HOOD_CABINET_BOTTOM_TOP, 25.1]} userData={{ sceneItemRoot: true, itemName: 'CITRONHAJ Herbes de Provence 8 cm' }}>
+        <Citronhaj40553211 contents="herbes-de-provence" />
+      </group>
+
+      {/* Cuiseur à riz Senya SYCK-RC003/A & Faitout ANNONS */}
+      <group position={[50, HOOD_SHELF_TOP, 41.5]} userData={{ sceneItemRoot: true, itemName: 'Cuiseur à riz Senya SYCK-RC003/A' }}>
+        <SyckRc003a isPreview={isPreview} />
+      </group>
+      <group position={[86.5, HOOD_SHELF_TOP, 41.5]} rotation-y={Math.PI / 2} userData={{ sceneItemRoot: true, itemName: 'Faitout ANNONS' }}>
+        <Annons80298474 />
+      </group>
+
+      {/* Brosse RINNIG */}
+      <group position={[14, 93, KITCHEN_LOCAL_SOUTH_Z - 5]} userData={{ sceneItemRoot: true, itemName: 'Brosse RINNIG' }}>
+        <Rinnig30407814 />
+      </group>
+
+      {/* BOHOLMEN : fond de cuve et centre de bonde à [20, 78, 26] dans la cuisine. */}
+      <group position={[20, 78, 26]} userData={{ sceneItemRoot: true, itemName: 'Bouchon LILLVIKEN' }}>
+        <Lillviken20317852 />
+      </group>
+
+      {/* PEPPRIG : deux éponges verticales contre la paroi intérieure côté robinet. */}
+      {[14, 26].map(x => (
+        <group key={x} position={[x, 86, 45.5]} rotation={[-Math.PI / 2 + Math.atan(0.055), 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Éponge PEPPRIG rouge foncé' }}>
+          <Pepprig70567650 />
+        </group>
+      ))}
+
+      {/* KÖLVATTEN éclairage LED avec capteur — angle bas meuble haut METOD / mur ouest */}
+      <group position={[1.8, 153, 41.5]} rotation={[Math.PI, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, itemName: 'KÖLVATTEN éclairage LED avec capteur' }}>
+        <Kolvatten00594176 actionState={{ on: false }} />
+      </group>
+    </>
+  );
+}
 
 export function KitchenEquipment() {
   return (

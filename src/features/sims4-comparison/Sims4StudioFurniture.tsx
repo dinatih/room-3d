@@ -8,6 +8,7 @@ import { Bollsidan30574370 } from '../scene/items/Bollsidan30574370';
 import { W5Bleach } from '../scene/items/CleaningProducts';
 import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
 import { CuisineGroup, CuisineDrona, CuisineLillhavet } from '../scene/items/CuisineGroup';
+import { KitchenCounterAccessories } from '../scene/placements/KitchenPlacements';
 import { KITCHEN_WEST_WALL, ROOM_D } from '../scene/wallData';
 import { Fridge } from '../scene/items/Fridge';
 import { GoogleNestMini } from '../scene/items/GoogleNestMini';
@@ -68,6 +69,7 @@ function FullKitchen() {
         <group position={[-50, 0, -30]}>
           <CuisineDrona />
           <CuisineLillhavet />
+          <KitchenCounterAccessories isPreview />
         </group>
         <group position={[14 - (KITCHEN_WEST_WALL + 50), 0, 440 - (ROOM_D + 30)]}>
           <KitchenHoodDuct />
