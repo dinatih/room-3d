@@ -383,6 +383,7 @@ export function SmartObjectPreviewActor({
         z: posZ + (seatOffset?.z ?? 0),
         yaw,
         anim: clipName,
+        animTime: active.time,
       };
       report(clipName);
     };

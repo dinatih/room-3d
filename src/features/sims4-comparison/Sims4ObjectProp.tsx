@@ -155,9 +155,9 @@ function findFingerBone(root: THREE.Object3D, side: 'Left' | 'Right', type: stri
   return resolved ? root.getObjectByName(resolved) ?? null : null;
 }
 
-function resolveCharacterBones(sceneRoot: THREE.Object3D, targetActorIndex = 0): ResolvedRigBones | null {
+function resolveCharacterBones(sceneRoot: THREE.Object3D, targetActorIndex: number, actorRig?: THREE.Object3D): ResolvedRigBones | null {
   let matched = 0;
-  for (const child of sceneRoot.children) {
+  for (const child of actorRig ? [actorRig] : sceneRoot.children) {
     const lHand = findBone(child, 'LeftHand', 'b__L_Hand__');
     const rHand = findBone(child, 'RightHand', 'b__R_Hand__');
     const pelvis = findBone(child, 'Hips', 'b__ROOT_bind__');
@@ -322,6 +322,7 @@ function sampleSoccerBallPos(clip: SoccerBallClipData, t: number): [number, numb
 }
 
 export interface Sims4ObjectPropProps {
+  actorRig?: THREE.Object3D;
   objectKey: string | null;
   objectUrl?: string;
   objectClip?: string | null;
@@ -341,6 +342,7 @@ export interface Sims4ObjectPropProps {
 }
 
 export function Sims4ObjectProp({
+  actorRig,
   objectKey,
   objectUrl,
   objectClip = null,
@@ -378,7 +380,7 @@ export function Sims4ObjectProp({
   }, [objectKey]);
   useEffect(() => {
     bonesRef.current = null;
-  }, [objectKey, targetActorIndex]);
+  }, [objectKey, targetActorIndex, actorRig]);
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
   const onLoadedRef = useRef(onLoaded);
@@ -601,7 +603,7 @@ export function Sims4ObjectProp({
     let bones = bonesRef.current;
     if (!bones || !bones.root.parent) {
       if (!wrapper.parent) return;
-      bones = resolveCharacterBones(wrapper.parent, targetActorIndex);
+      bones = resolveCharacterBones(wrapper.parent, targetActorIndex, actorRig);
       bonesRef.current = bones;
       if (!bones) return;
     }

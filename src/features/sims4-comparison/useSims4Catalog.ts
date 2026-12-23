@@ -42,7 +42,7 @@ function isExcludedCatalogClip(name: string): boolean {
   return EXCLUDED_CLIP_NAMES.has(name) || EXCLUDED_CLIP_PATTERNS.some((pattern) => pattern.test(name));
 }
 
-function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> {
+export function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> {
   if (cachedCatalogPromise) return cachedCatalogPromise;
   cachedCatalogPromise = fetch(SIMS4_CATALOG_PATH)
     .then(async (res) => {

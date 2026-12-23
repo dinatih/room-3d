@@ -7,7 +7,7 @@ import { ArmrestSofa } from '../scene/items/ArmrestSofa';
 import { Bathtub } from '../scene/items/Bathtub';
 import { BirdFeeder } from '../scene/items/BirdFeeder';
 import { Bollsidan30574370 } from '../scene/items/Bollsidan30574370';
-import { HeartSponge, W5Bleach } from '../scene/items/CleaningProducts';
+import { HeartSponge, HeldW5Bleach, W5Bleach } from '../scene/items/CleaningProducts';
 import { AirPerformerRemote } from '../scene/items/AirPerformerRemote';
 import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
 import { Citronhaj40553211 } from '../scene/items/CitronhajFill';
@@ -56,7 +56,6 @@ const SHOWER_FLOOR_Y = SMART_OBJECTS.shower.slots[0].offset![1];
 const TOILET_SEAT_Y = SMART_OBJECTS.toilet.slots[0].seatY!;
 const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
-const SPRAY_GRIP_HEIGHT = 24; // Height of the neck below the trigger, in centimetres.
 
 const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
 const BrytbonaShears = createStaticGlbItem('/items/brytböna sécateur rouge vif/BRYTBÖNA Sécateur rouge vif.glb');
@@ -64,14 +63,6 @@ const JallDryingRack = createStaticGlbItem('/items/jäll séchoire blanc/JÄLL s
 const PlasticWaterBottle = createStaticGlbItem('/items/plastic-water-bottle/PlasticWaterBottle.glb');
 const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.glb');
 
-function StudioSprayBottle() {
-  return (
-    // The W5 nozzle (-X) points from the wrist toward the fingers (+Y of palmFrame).
-    <group rotation-z={-Math.PI / 2}>
-      <group position-y={-SPRAY_GRIP_HEIGHT}><W5Bleach /></group>
-    </group>
-  );
-}
 
 function StudioToothbrush() {
   const [offsetY, setOffsetY] = useState(0);
@@ -249,7 +240,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['clothesline', { label: 'Séchoir JÄLL', render: () => <JallDryingRack /> }],
   ['bake', { label: 'Four Ninja SP101', render: () => <NinjaSP101 isPreview /> }],
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
-  ['spraybottle', { label: 'Spray Javel W5', render: () => <StudioSprayBottle /> }],
+  ['spraybottle', { label: 'Spray Javel W5', render: () => <HeldW5Bleach /> }],
   ['sponge', { label: 'Éponge cœur', render: () => <HeartSponge /> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <ViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <VacuumCleaner isPreview /> }],
