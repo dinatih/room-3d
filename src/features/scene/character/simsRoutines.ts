@@ -76,6 +76,14 @@ const SHAVE_FACE_SHOWER_ASM = buildActorAsm([
 const BATH_POOL_DURATIONS: Record<(typeof SIMS4_BATH_POOL)[number], number> = {
   a2o_bathtub_react_cold_shake_x: 4.1,
   a2o_bathtub_react_coldFreeze_x: 3.7,
+  a2o_bathtub_soakBath_fallSleep_x: 10.233,
+  a2o_bathtub_soakBath_idle_breath_x: 2.333,
+  a2o_bathtub_soakBath_idle_deepBreath_x: 5.3,
+  a2o_bathtub_soakBath_idle_neckRoll_x: 3.433,
+  a2o_bathtub_soakBath_idle_shoulderRoll_x: 6.5,
+  a2o_bathtub_soakBath_playingWith01_x: 4.4,
+  a2o_bathtub_soakBath_playingWith02_x: 4.167,
+  a2o_bathtub_soakBath_playingWith03_x: 3.333,
   a2o_bathtub_takeBath_bigSplash_playful_x: 6.433,
   a2o_bathtub_takeBath_blowBubbles_bored_x: 8.933,
   a2o_bathtub_takeBath_cry_sad_x: 6.667,
@@ -96,7 +104,7 @@ const BATH_POOL_DURATIONS: Record<(typeof SIMS4_BATH_POOL)[number], number> = {
 export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
   bain_detente: {
     id: 'bain_detente',
-    label: 'Bloc bain — 10 min à 1 h (19 clips Sims 4)',
+    label: 'Bloc bain — 10 min à 1 h (27 clips Sims 4)',
     steps: [
       {
         id: 'take_bath_random',
@@ -116,7 +124,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         ]),
         durationMinutes: 60,
         availability: 'ready',
-        note: 'Entrée getIn_x → tirage aléatoire sans répétition immédiate parmi 2 clips a2o_bathtub_react_* et 15 clips a2o_bathtub_takeBath_* pendant 10 à 60 min simulées → sortie getOut_x.',
+        note: 'Entrée getIn_x → tirage aléatoire sans répétition immédiate parmi 2 clips react, 8 clips soakBath (dont fallSleep) et 15 clips takeBath pendant 10 à 60 min simulées → sortie getOut_x.',
       },
     ],
   },
