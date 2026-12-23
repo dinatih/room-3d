@@ -242,7 +242,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       configure(route);
       soloLeisure = true;
     };
-    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'garden'] as const)];
+    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', 'garden'] as const)];
     const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
       [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
         !(sheltered && simsOutdoorLeisure(activity))
@@ -550,6 +550,14 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       }
       if (!request && household.needsCleaning('cleanToilet')) {
         const scrub = chores('cleanToilet', id);
+        if (scrub.length) { configure(scrub); return; }
+      }
+      if (!request && household.needsCleaning('cleanShower')) {
+        const scrub = chores('cleanShower', id);
+        if (scrub.length) { configure(scrub); return; }
+      }
+      if (!request && !sheltered && household.needsCleaning('cleanBathtub')) {
+        const scrub = chores('cleanBathtub', id);
         if (scrub.length) { configure(scrub); return; }
       }
       for (const activity of leisureCycle(sheltered)) {

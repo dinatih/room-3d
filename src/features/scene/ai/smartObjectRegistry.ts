@@ -229,6 +229,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     approachDoor: 'shower',
     name: 'Douche',
     category: 'hygiene',
+    exclusive: true,
     position: [25, 15, 645],
     slots: [
       {
@@ -237,6 +238,13 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         approachOffset: SHOWER_APPROACH,
         offset: [8, 15, 650],
         rotY: Math.PI / 2,
+      },
+      {
+        slotId: 'clean-shower',
+        name: 'Nettoyer la douche',
+        approachOffset: SHOWER_APPROACH,
+        offset: SHOWER_APPROACH,
+        rotY: 0,
       }
     ]
   },
@@ -284,6 +292,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
     id: 'bathtub-garden',
     name: 'Baignoire Jardin',
     category: 'hygiene',
+    exclusive: true,
     position: BATHTUB.position,
     rotationY: BATHTUB.rotation[1],
     slots: [
@@ -295,6 +304,13 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: BATH_STANDING_YAW,
         seatY: 0,
         approachZ: 0,
+      },
+      {
+        slotId: 'clean-bathtub',
+        name: 'Nettoyer la baignoire',
+        relative: true,
+        offset: BATH_STANDING_POSITION,
+        rotY: BATH_STANDING_YAW,
       }
     ]
   },

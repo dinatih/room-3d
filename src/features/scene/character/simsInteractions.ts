@@ -17,6 +17,7 @@ import {
   SIMS4_COMPUTER_STAND_STOP,
   SIMS4_HOUSEHOLD,
   SIMS4_LOUNGE_VARIATIONS,
+  SIMS4_SHAVE_VARIANTS,
   SIMS4_SHOWER_POOL,
   SIMS4_SHOWER_SHAVE_SEQUENCES,
   SIMS4_SHOWER_START,
@@ -41,6 +42,8 @@ import { pickSimsVariant, SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_CLIPS } from './sim
 
 const LOCATIONS = {
   bath: ['bathtub-garden', 'native-bath'],
+  cleanBathtub: ['bathtub-garden', 'clean-bathtub'],
+  cleanShower: ['shower', 'clean-shower'],
   cleanSink: ['cuisine-group', 'clean-sink'],
   cleanBasin: ['vasque-sdb', 'clean-basin'],
   cleanToilet: ['toilet', 'clean-toilet'],
@@ -128,7 +131,7 @@ export function interactionTarget(activity: InteractionActivity) {
   return { id, slotId, label: kitchenLabels[activity] ?? object?.name ?? id };
 }
 
-export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
+export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   ...new Set(SIMS4_LOUNGE_VARIATIONS.flatMap(([, clips]) => [...clips])), ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
@@ -137,7 +140,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
   const standingToilet = activity === 'toilet' && (toiletVisit === 'urinate' || (toiletVisit === undefined && actor === 'dinatih' && !isBowelDue(actor)));
   const slot = standingToilet ? 'use-standing' : defaultSlot;
   const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
-  if (activity === 'shower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
+  if (activity === 'shower' || activity === 'cleanShower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
   if (!OccupancyManager.canUseObject(object, actor) || OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
   const definition = getSmartObject(object)?.slots.find(item => item.slotId === slot);
   if (!definition) throw new Error(`Interaction Sims introuvable pour ${object}/${slot}`);

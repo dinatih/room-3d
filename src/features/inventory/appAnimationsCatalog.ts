@@ -3,10 +3,20 @@ import { getDuoAnimationForClip, type DuoAnimationDef } from '@features/scene/an
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import {
+  SIMS4_BATH_POOL,
+  SIMS4_BATH_START,
+  SIMS4_BATH_STOP,
+  SIMS4_CLEAN_BATHTUB,
+  SIMS4_CLEAN_SHOWER,
   SIMS4_CLEAN_SINK_LOOPS,
   SIMS4_CLEAN_SINK_START,
   SIMS4_CLEAN_SINK_STOP,
   SIMS4_HOUSEHOLD,
+  SIMS4_SHAVE_ROUTINES,
+  SIMS4_SHAVE_VARIANTS,
+  SIMS4_SHOWER_POOL,
+  SIMS4_SHOWER_START,
+  SIMS4_SHOWER_STOP,
   SIMS4_TEETH_LOOPS,
   SIMS4_TEETH_START,
   SIMS4_TEETH_STOP,
@@ -77,13 +87,10 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS4_CLEAN_SINK_STOP]: { label: 'Nettoyer évier / lavabo — Fin', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
 
   // Salle de bain & Hygiène
-  [SIMS4_HOUSEHOLD.bath[0]]: { label: 'Bain — Entrer dans la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_HOUSEHOLD.bath[1]]: { label: 'Bain — Se détendre dans l’eau', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_HOUSEHOLD.bath[2]]: { label: 'Bain — Laver le bras gauche', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_HOUSEHOLD.bath[3]]: { label: 'Bain — Laver le bras droit', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_HOUSEHOLD.bath[4]]: { label: 'Bain — Sortir de la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  'a2o_shower_takeShower_washBody_x': { label: 'Douche — Laver le corps', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  'a2o_shower_takeShower_washHair_x': { label: 'Douche — Laver les cheveux', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_BATH_START]: { label: 'Bain — Entrer dans la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
+  [SIMS4_BATH_STOP]: { label: 'Bain — Sortir de la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
+  [SIMS4_SHOWER_START]: { label: 'Douche — Entrer sous la douche', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_SHOWER_STOP]: { label: 'Douche — Sortir de la douche', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
   [SIMS4_TEETH_START]: { label: 'Brosser les dents — Début', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
   [SIMS4_TEETH_LOOPS[0]]: { label: 'Brosser les dents — Boucle (douce)', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
   [SIMS4_TEETH_LOOPS[1]]: { label: 'Brosser les dents — Boucle (vigoureuse)', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
@@ -92,10 +99,25 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS4_HOUSEHOLD.hands[1]]: { label: 'Laver les mains — Boucle', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
   [SIMS4_HOUSEHOLD.hands[2]]: { label: 'Laver les mains — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
   [SIMS4_HOUSEHOLD.mirror[0]]: { label: 'Se coiffer devant le miroir', category: 'bathroom', usage: 'Simsa / Foyer · Miroir SDB' },
+  [SIMS4_HOUSEHOLD.cologne[0]]: { label: 'Se mettre du parfum', category: 'bathroom', usage: 'Simsa / Foyer · Routine du matin' },
   [SIMS4_TOILET_TRANSITIONS[0]]: { label: 'Toilettes — S’asseoir', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
   [SIMS4_HOUSEHOLD.toilet[0]]: { label: 'Toilettes — Posture assise', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
   [SIMS4_TOILET_TRANSITIONS[1]]: { label: 'Toilettes — Se relever', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
   [SIMS4_HOUSEHOLD.flush[0]]: { label: 'Toilettes — Tirer la chasse', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.cleanToilet[0]]: { label: 'Nettoyer toilettes — Début', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.cleanToilet[1]]: { label: 'Nettoyer toilettes — Frottement', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.cleanToilet[2]]: { label: 'Nettoyer toilettes — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
+  [SIMS4_CLEAN_BATHTUB[0]]: { label: 'Nettoyer baignoire — Début', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[1]]: { label: 'Nettoyer baignoire — Gauche', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[2]]: { label: 'Nettoyer baignoire — Centre', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[3]]: { label: 'Nettoyer baignoire — Droite', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[4]]: { label: 'Nettoyer baignoire — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_SHOWER[0]]: { label: 'Nettoyer douche — Début', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[1]]: { label: 'Nettoyer douche — Vaporiser', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[2]]: { label: 'Nettoyer douche — Frotter', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[3]]: { label: 'Nettoyer douche — Vaporiser (tache)', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[4]]: { label: 'Nettoyer douche — Inspecter', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[5]]: { label: 'Nettoyer douche — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
 
   // Salon & Jardin
   'a2o_loungeChair_transStand2Relax_x': { label: 'Canapé jardin — S’allonger', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
@@ -172,6 +194,112 @@ for (const clip of SIMS4_HOUSEHOLD.computer) {
     usage: 'Bureau Bollsidan 2 · Ordinateur debout',
   };
 }
+
+const BATH_POOL_LABELS: Record<(typeof SIMS4_BATH_POOL)[number], string> = {
+  a2o_bathtub_react_cold_shake_x: 'Frissonner de froid',
+  a2o_bathtub_react_coldFreeze_x: 'Glacé par l’eau froide',
+  a2o_bathtub_soakBath_fallSleep_x: 'S’endormir dans le bain',
+  a2o_bathtub_soakBath_idle_breath_x: 'Détente — respiration',
+  a2o_bathtub_soakBath_idle_deepBreath_x: 'Détente — grande inspiration',
+  a2o_bathtub_soakBath_idle_neckRoll_x: 'Détente — rotation de nuque',
+  a2o_bathtub_soakBath_idle_shoulderRoll_x: 'Détente — rotation d’épaules',
+  a2o_bathtub_soakBath_playingWith01_x: 'Jouer avec la mousse 1',
+  a2o_bathtub_soakBath_playingWith02_x: 'Jouer avec la mousse 2',
+  a2o_bathtub_soakBath_playingWith03_x: 'Jouer avec la mousse 3',
+  a2o_bathtub_takeBath_bigSplash_playful_x: 'Grosse éclaboussure (enjoué)',
+  a2o_bathtub_takeBath_blowBubbles_bored_x: 'Souffler des bulles (ennuyé)',
+  a2o_bathtub_takeBath_dumpWater_bored_x: 'Verser de l’eau (ennuyé)',
+  a2o_bathtub_takeBath_hide_embarassed_x: 'Se cacher (gêné)',
+  a2o_bathtub_takebath_posture_x: 'Posture assise dans le bain',
+  a2o_bathTub_takeBath_relaxNeckRub_stressed_x: 'Se masser la nuque (stressé)',
+  a2o_bathTub_takeBath_relaxShoulderRoll_stressed_x: 'Détendre les épaules (stressé)',
+  a2o_bathtub_takeBath_soak_x: 'Se détendre dans l’eau',
+  a2o_bathtub_takeBath_soakBreath_x: 'Se détendre — respiration',
+  a2o_bathtub_takeBath_splash_playful_x: 'Éclabousser (enjoué)',
+  a2o_bathtub_takeBath_washLeftArm_x: 'Laver le bras gauche',
+  a2o_bathtub_takeBath_washLegs_x: 'Laver les jambes',
+  a2o_bathtub_takeBath_washRightArm_x: 'Laver le bras droit',
+};
+
+for (const clip of SIMS4_BATH_POOL) {
+  HOUSEHOLD_CLIP_META[clip] = {
+    label: `Bain — ${BATH_POOL_LABELS[clip]}`,
+    category: 'bathroom',
+    usage: 'Simsa / Foyer · Baignoire jardin',
+  };
+}
+
+const SHOWER_POOL_LABELS: Record<(typeof SIMS4_SHOWER_POOL)[number], string> = {
+  a2o_shower_takeShower_washBody_x: 'Laver le corps',
+  a2o_shower_takeShower_washFace_x: 'Laver le visage',
+  a2o_shower_takeShower_washHair_x: 'Laver les cheveux',
+  a2o_shower_takeShower_washBody_sing_x: 'Laver le corps (chanter)',
+  a2o_shower_takeShower_washFace_sing_x: 'Laver le visage (chanter)',
+  a2o_shower_takeShower_washHair_sing_x: 'Laver les cheveux (chanter)',
+  a2o_shower_takeShower_washBody_whistle_x: 'Laver le corps (siffler)',
+  a2o_shower_takeShower_washFace_whistle_x: 'Laver le visage (siffler)',
+  a2o_shower_takeShower_washHair_whistle_x: 'Laver les cheveux (siffler)',
+  a2o_shower_react_cold_shake_x: 'Frissonner de froid',
+  a2o_shower_react_coldFreeze_x: 'Glacé par l’eau froide',
+  a2o_shower_react_coldFreeze_blowInHands_x: 'Souffler dans ses mains (froid)',
+};
+
+for (const clip of SIMS4_SHOWER_POOL) {
+  HOUSEHOLD_CLIP_META[clip] = {
+    label: `Douche — ${SHOWER_POOL_LABELS[clip]}`,
+    category: 'bathroom',
+    usage: 'Simsa / Foyer · Douche SDB',
+  };
+}
+
+const SHAVE_ROUTINE_LABELS: Record<keyof typeof SIMS4_SHAVE_ROUTINES, { area: string; usage: string }> = {
+  arm: { area: 'Bras (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
+  back: { area: 'Dos (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
+  chest: { area: 'Torse (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
+  chestF: { area: 'Torse / poitrine (douche, F)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
+  faceMirror: { area: 'Visage (miroir)', usage: 'Simsa / Foyer · Miroir / Vasque SDB' },
+  faceShower: { area: 'Visage (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
+  leg: { area: 'Jambes (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
+};
+
+const SHAVE_PHASE_LABELS: Record<string, string> = {
+  start: 'Début',
+  loop: 'Boucle',
+  loop1: 'Boucle 1',
+  loop2: 'Boucle 2',
+  loop3: 'Boucle 3',
+  loop4: 'Boucle 4',
+  stop: 'Fin',
+};
+
+for (const [key, clips] of Object.entries(SIMS4_SHAVE_ROUTINES) as Array<[keyof typeof SIMS4_SHAVE_ROUTINES, readonly string[]]>) {
+  const { area, usage } = SHAVE_ROUTINE_LABELS[key];
+  for (const clip of clips) {
+    const phaseKey = clip.replace(/_x$/, '').split('_').pop() ?? '';
+    const phaseLabel = SHAVE_PHASE_LABELS[phaseKey] ?? phaseKey;
+    HOUSEHOLD_CLIP_META[clip] = {
+      label: `Rasage ${area} — ${phaseLabel}`,
+      category: 'bathroom',
+      usage,
+    };
+  }
+}
+
+HOUSEHOLD_CLIP_META[SIMS4_SHAVE_VARIANTS.faceMirrorNick] = {
+  label: 'Rasage Visage (miroir) — Coupure',
+  category: 'bathroom',
+  usage: 'Simsa / Foyer · Miroir / Vasque SDB',
+};
+HOUSEHOLD_CLIP_META[SIMS4_SHAVE_VARIANTS.faceShowerNick] = {
+  label: 'Rasage Visage (douche) — Coupure',
+  category: 'bathroom',
+  usage: 'Simsa / Foyer · Douche SDB (rasage)',
+};
+HOUSEHOLD_CLIP_META[SIMS4_SHAVE_VARIANTS.legNick] = {
+  label: 'Rasage Jambes (douche) — Coupure',
+  category: 'bathroom',
+  usage: 'Simsa / Foyer · Douche SDB (rasage)',
+};
 
 const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: string; usage: string }> = [
   ...Object.entries(domesticClips.cup).map(([clip, label]) => ({

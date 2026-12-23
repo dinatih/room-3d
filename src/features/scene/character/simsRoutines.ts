@@ -180,6 +180,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'clean_bathtub',
         label: 'Nettoyer la baignoire',
         smartObjectId: 'bathtub-garden',
+        slotId: 'clean-bathtub',
         asmState: 'cleanBathtub',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_CLEAN_BATHTUB[0], durationSeconds: 1.167, loop: false },
@@ -189,7 +190,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
           { id: 'stop', clip: SIMS4_CLEAN_BATHTUB[4], durationSeconds: 1.667, loop: false },
         ]),
         availability: 'ready',
-        note: 'Séquence complète start → washLeft → washCenter → washRight → stop (déclenchement à planifier).',
+        note: 'Séquence complète start → washLeft → washCenter → washRight → stop, déclenchée automatiquement après un bain (hors abri météo).',
       },
     ],
   },
@@ -201,6 +202,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
         id: 'clean_shower',
         label: 'Nettoyer la cabine de douche',
         smartObjectId: 'shower',
+        slotId: 'clean-shower',
         asmState: 'cleanShower',
         asm: buildActorAsm([
           { id: 'start', clip: SIMS4_CLEAN_SHOWER[0], durationSeconds: 0.7, loop: false },
@@ -211,7 +213,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
           { id: 'stop', clip: SIMS4_CLEAN_SHOWER[5], durationSeconds: 0.933, loop: false },
         ]),
         availability: 'ready',
-        note: 'Séquence complète start → spray → scrub → spraySpot → inspect → stop (déclenchement à planifier).',
+        note: 'Séquence complète start → spray → scrub → spraySpot → inspect → stop, déclenchée automatiquement après une douche.',
       },
     ],
   },

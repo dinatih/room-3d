@@ -155,6 +155,16 @@ export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: s
     house.cleaned('cleanToilet');
     return;
   }
+  const bathtubStop = SIMS4_HOUSEHOLD.cleanBathtub[SIMS4_HOUSEHOLD.cleanBathtub.length - 1];
+  if (clip === bathtubStop && slot === 'clean-bathtub') {
+    house.cleaned('cleanBathtub');
+    return;
+  }
+  const showerCleanStop = SIMS4_HOUSEHOLD.cleanShower[SIMS4_HOUSEHOLD.cleanShower.length - 1];
+  if (clip === showerCleanStop && slot === 'clean-shower') {
+    house.cleaned('cleanShower');
+    return;
+  }
   if (slot && BASIN_USE_CLIPS.get(slot) === clip) {
     house.usedBasin();
     return;
@@ -167,7 +177,8 @@ export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: s
 }
 
 export function cleaningChoreNeeded(house: SimsHousehold, task: string) {
-  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' && task !== 'cleanBasin' && task !== 'cleanToilet' || house.needsCleaning(task);
+  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' && task !== 'cleanBasin' && task !== 'cleanToilet'
+    && task !== 'cleanBathtub' && task !== 'cleanShower' || house.needsCleaning(task);
 }
 
 export function mealProps(meal: MealProgress | undefined, action: AnimationAction): MealProps {
@@ -234,11 +245,14 @@ export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecov
   }
 }
 
-const HYGIENE_ENDINGS = [SIMS4_HOUSEHOLD.bath, SIMS4_HOUSEHOLD.teeth, SIMS4_HOUSEHOLD.shower]
-  .map(clips => clips[clips.length - 1]);
+const BATH_STOP = SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1];
+const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
+const HYGIENE_ENDINGS = [BATH_STOP, SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1], SHOWER_STOP];
 
 export function satisfyNeeds(needs: Needs, clip: string, actor?: string, house?: SimsHousehold) {
   if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = 0;
+  if (clip === BATH_STOP) house?.usedBathtub();
+  if (clip === SHOWER_STOP) house?.usedShower();
   if (clip === FLUSH || clip === WASHED_HANDS) {
     needs.toilet = 0;
     if (actor && completeToiletVisit(actor) === 'defecate') house?.usedToiletForBowel();

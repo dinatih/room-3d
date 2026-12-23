@@ -120,10 +120,19 @@ it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () =>
   first.ate();
   first.ate();
   const second = create();
-  assert.deepEqual(second.snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 2, counter: 1, sink: 0, basin: 0, toilet: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
+  assert.deepEqual(second.snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 2, counter: 1, sink: 0, basin: 0, toilet: 0, bathtub: 0, shower: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
   second.cleaned('dishes');
   second.cleaned('cleanCounter');
-  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
+  second.usedBathtub();
+  second.usedShower();
+  assert.equal(second.needsCleaning('cleanBathtub'), true);
+  assert.equal(second.needsCleaning('cleanShower'), true);
+  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, bathtub: 1, shower: 1, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
+  second.cleaned('cleanBathtub');
+  second.cleaned('cleanShower');
+  assert.equal(second.needsCleaning('cleanBathtub'), false);
+  assert.equal(second.needsCleaning('cleanShower'), false);
+  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, bathtub: 0, shower: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
 });
 
 it('échelonne les départs du matin et redonne les activités le lendemain', () => {
