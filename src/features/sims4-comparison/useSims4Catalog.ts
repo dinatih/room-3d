@@ -32,6 +32,7 @@ let cachedCatalogPromise: Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> 
 const EXCLUDED_CLIP_PATTERNS: readonly RegExp[] = [
   /^a2o_bathtub_takeBath_(?:getIn|getOut)_(?:bubbles|jets|mirrored)/i,
   /^a2o_(?:bathtub|showerTub)_soakBath_(?:citrusSoak|frenchLavenderFoamBath|milkHoneyBath|muscleReleaseSoak|rosePetalSoak)_/i,
+  /^a2o_bathtub_mudBath_(?:fallSleep|idle_(?:breath|deepBreath|neckRoll|shoulderRoll)|playingWith0[1-3])_x$/i,
 ];
 
 function isExcludedCatalogClip(name: string): boolean {
