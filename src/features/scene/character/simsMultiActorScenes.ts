@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import type { AgentInstruction } from '../ai/aiTypes';
-import { isAgentDestinationFree } from '../ai/agent/agentAvoidance';
+import { actorClearance, isAgentDestinationFree } from '../ai/agent/agentAvoidance';
 import { getZoneDestination } from '../ai/navigation/destinations';
-import { segmentFree, type Point } from '../ai/navigation/geometry';
+import { CLEARANCE_ERROR, segmentFree, type Point } from '../ai/navigation/geometry';
 import { getWalkableGroundY } from '../ai/navigation/groundElevation';
 import { getAgentProfile } from '../ai/navigation/obstacles';
 import { NavigationPending } from '../ai/navigation/navigationScope';
@@ -12,7 +12,7 @@ import { HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { SIMS_TABLE_IDS, type SimsTableId } from '../simsDining';
 import { hugPartnerTransform, type Sims4Hug, type Sims4HugManifest } from '../../sims4-comparison/sims4Hug';
 import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
-import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type SimsVenue } from './simsaCommands';
+import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type SimsSmartObjectTarget, type SimsVenue } from './simsaCommands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './simsCare';
 import { preferredSimsTables, preferredTableSeat, startSimsMeal, tableRoute, type MealProgress, type TableSeat } from './simsLife';
 import type { MealProps } from './SimsaMealProps';
@@ -25,6 +25,22 @@ import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction 
 import type { ServicePlace, SimsMealService } from './simsMealService';
 import { studioSequenceDuration, studioSequenceFrame } from './simsStudioAsm';
 import { createSimsSpontaneousHugs } from './simsSpontaneousHugs';
+import { simsSmartDuoClips, simsSmartLeisureSlot } from './simsSmartLeisure';
+
+const SMART_DUO_WAIT = 'sims-smart-duo';
+type SmartDuo = {
+  target: SimsSmartObjectTarget;
+  origin: [number, number, number];
+  yaw: number;
+  roleB: StudioSimId;
+  clips: ReturnType<typeof simsSmartDuoClips>;
+  duration: number;
+};
+
+export function smartDuoClips(scene: SimsMultiActorScene, actor: StudioSimId) {
+  const duo = scene.smartDuo;
+  return duo ? duo.clips.map(clip => actor === duo.roleB ? clip.animB : clip.animA) : [];
+}
 
 type Place = { route: AgentInstruction[]; seat?: TableSeat; table?: SimsTableId; arrived: boolean; played: boolean; left: boolean;
   departing?: boolean; replacement?: Place; toiletBreak?: 'leaving' | 'away' | 'returning'; eatTime?: number };
@@ -39,7 +55,7 @@ export type SimsGroupSnapshot = {
 };
 export type SimsMultiActorScene = {
   host: StudioSimId;
-  kind: SimsDuoKind;
+  kind: SimsDuoKind | 'smartObject';
   request?: SimsCommandRequest;
   places: Map<StudioSimId, Place>;
   time: number | null;
@@ -55,6 +71,7 @@ export type SimsMultiActorScene = {
   beatTime?: number;
   mealChatTime?: number;
   visit?: Visit;
+  smartDuo?: SmartDuo;
 };
 
 const isMealScene = (scene: SimsMultiActorScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'table';
@@ -190,7 +207,7 @@ const URGENT_HUNGER = 0.8;
 const GROUP_SECONDS = 28;
 const GROUP_RETURN_DEADLINE = GROUP_SECONDS * 3;
 const DANCE_SECONDS = 12;
-const isConversation = (kind: SimsDuoKind) =>
+const isConversation = (kind: SimsMultiActorScene['kind']) =>
   kind === 'table' || kind === 'groupTable' || kind === 'disagreement' || kind === 'reconciliation';
 
 export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) => boolean, house: SimsHousehold, relationships: ReturnType<typeof createSimsRelationships>,
@@ -367,6 +384,50 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     }
     return places;
   };
+  const inviteSmartObject = (host: StudioSimId, target: SimsSmartObjectTarget, request?: SimsCommandRequest) => {
+    if (current || cook && !request || spontaneous.standingFrame(host)) return false;
+    const resolved = simsSmartLeisureSlot(target);
+    if (!resolved?.slot.isDuo || !OccupancyManager.canUseObject(target.objectId, host)
+      || OccupancyManager.isSlotOccupied(target.objectId, target.slotId, host)) return false;
+    const { slot } = resolved;
+    const origin = slot.offset!;
+    const [x, , z] = origin;
+    const yaw = slot.rotY!;
+    const leader = actors.get(host);
+    if (!leader) return false;
+    const hostProfile = getAgentProfile(host);
+    const hostGraph = getNavigationGraph(hostProfile);
+    const eligible = target.objectId === 'inyeong-cha-hugs-point' ? ['inyeong-sim', 'cha-sim'] : undefined;
+    if (eligible && !eligible.includes(host)) return false;
+    for (const guest of availableGuests(host)) {
+      if (eligible && !eligible.includes(guest) || !hasPriority(host, request, [guest])) continue;
+      const partner = actors.get(guest)!;
+      const guestProfile = getAgentProfile(guest);
+      const guestGraph = getNavigationGraph(guestProfile);
+      const padding = (actorClearance(hostProfile, guestProfile) + CLEARANCE_ERROR) / 2;
+      // The actors approach on separate sides and take their authored marks when playback starts.
+      for (const turn of [yaw, yaw + Math.PI / 2, yaw - Math.PI / 2, yaw + Math.PI]) {
+        const [a, b] = [-1, 1].map(side => ({ x: x + side * padding * Math.cos(turn), z: z - side * padding * Math.sin(turn) }));
+        const center = { x, z };
+        if (!segmentFree(a, center, hostGraph.obstacles) || !segmentFree(b, center, guestGraph.obstacles)
+          || !hostGraph.canReach(leader.position(), a) || !guestGraph.canReach(partner.position(), b)
+          || !isAgentDestinationFree(host, a, guest) || !isAgentDestinationFree(guest, b, host)) continue;
+        const clips = simsSmartDuoClips(slot);
+        const routes = [standingRoute(a, yaw, SMART_DUO_WAIT), standingRoute(b, yaw, SMART_DUO_WAIT)];
+        for (const step of routes[0]) {
+          step.smartObjectId = target.objectId;
+          step.slotId = target.slotId;
+        }
+        const places = reservePlaces([host, guest], routes.map(route => ({ route })));
+        if (!places) return false;
+        current = { host, kind: 'smartObject', request, places, aborted: false, time: null,
+          smartDuo: { target, origin, yaw, roleB: slot.duoRole === 'roleB' ? host : guest,
+            clips, duration: clips.reduce((total, clip) => total + clip.duration, 0) } };
+        return true;
+      }
+    }
+    return false;
+  };
   const invite = (host: StudioSimId, kind: SimsDuoKind, hug: Sims4Hug | Sims4HugManifest, request?: SimsCommandRequest,
     guests = request ? requestedGuests(host, request) : isSimsExercise(kind) ? [] : availableGuests(host).slice(0, 1), stored = false) => {
     if (cook && !request && kind !== 'mealTogether') return false;
@@ -529,7 +590,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         return { step, seconds: Infinity };
       }
     },
-    hasPriority, hasIncomingRequest, invite, leave, waitForDuo,
+    hasPriority, hasIncomingRequest, invite, inviteSmartObject, leave, waitForDuo,
     decide(decision: SimsSocialDecision) {
       const scene = current, social = scene?.social;
       if (!scene || !social || scene.aborted || scene.socialDone || scene.time === null) return false;
@@ -617,7 +678,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       const scene = current, group = scene?.group, place = scene?.places.get(id);
       if (!scene || scene.aborted || scene.time === null || !place?.arrived || place.left || place.departing || place.toiletBreak) return false;
       if (!group) {
-        if (scene.kind === 'hug' || scene.kind === 'danceTogether' || isCarePose(scene.kind) || isSimsExercise(scene.kind) || scene.visit && scene.visit.stage !== 'table'
+        if (scene.kind === 'hug' || scene.kind === 'danceTogether' || scene.smartDuo || isCarePose(scene.kind) || isSimsExercise(scene.kind) || scene.visit && scene.visit.stage !== 'table'
           || [...scene.places.values()].every(item => item.played)) return false;
         place.toiletBreak = 'leaving';
         return true;
@@ -698,6 +759,14 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       spontaneous.tick(delta, hugPaused, stabilizing, friendlyClips);
       const request = scene && actors.get(scene.host)?.request();
       if (scene?.request && request?.id === scene.request.id && request.phase === 'cancelling') scene.aborted = true;
+      if (scene?.smartDuo) {
+        if (stabilizing) scene.aborted = true;
+        if (!scene.aborted && [...scene.places.values()].every(place => place.arrived)) {
+          scene.time = scene.time === null ? 0 : Math.min(scene.time + delta, scene.smartDuo.duration);
+          if (scene.time === scene.smartDuo.duration) for (const place of scene.places.values()) place.played = true;
+        }
+        return;
+      }
       if (scene?.social && !scene.aborted && !scene.socialDone) {
         const social = scene.social;
         if (stabilizing && (social.kind === 'hairStyling' || social.kind === 'danceTogether' && !social.accepted)) {
@@ -918,6 +987,21 @@ export function bindSimsMultiActor(id: StudioSimId, scenes: ReturnType<typeof cr
       if (pose && !scene.social && !scene.aborted && (scene.time ?? 0) >= careDuration(scene.kind)) place.played = true;
       const time = scene.aborted ? null : dancing ? scene.beatTime! : chatting ? chatTime! % CHAT_TURN_SECONDS
         : authored?.time ?? scene.time;
+      let local: { animation: string; time: number; x: number; y: number; z: number; rotY: number } | undefined;
+      if (scene.smartDuo && time !== null) {
+        const { clips, origin, yaw, roleB } = scene.smartDuo;
+        let clipTime = time;
+        let index = 0;
+        while (index < clips.length - 1 && clipTime >= clips[index].duration) clipTime -= clips[index++].duration;
+        const clip = clips[index];
+        const second = roleB === id;
+        const [dx, dy, dz] = second ? clip.offsetB ?? [0, 0, 0] : [0, 0, 0];
+        local = {
+          animation: second ? clip.animB : clip.animA, time: Math.min(clipTime, clip.duration),
+          x: origin[0] + dx * Math.cos(yaw) + dz * Math.sin(yaw), y: origin[1] + dy,
+          z: origin[2] - dx * Math.sin(yaw) + dz * Math.cos(yaw), rotY: yaw + (second ? clip.rotB ?? 0 : 0),
+        };
+      }
       const animationTime = time !== null && groupChatTime !== undefined ? groupChatTime % CHAT_TURN_SECONDS : time ?? 0;
       const loop = authored?.loop ?? dancing;
       const mealBites = scene.kind === 'mealTogether' && !authored && !chatting && !group ? 4 : 1;
@@ -928,7 +1012,9 @@ export function bindSimsMultiActor(id: StudioSimId, scenes: ReturnType<typeof cr
           && (meal || isConversation(scene.kind) || scene.kind === 'visit'),
         conversationTurn: time !== null && !authored && conversation ? turn ?? 0 : undefined,
         seated: scene.kind === 'hairStyling' ? scene.host === id
+          : scene.smartDuo ? false
           : scene.kind !== 'hug' && scene.kind !== 'groupHug' && scene.kind !== 'danceTogether' && !isSimsExercise(scene.kind), pose,
+        local,
         animation: dancing ? SIMS_EXERCISE_CLIP.dance
           : authored?.animation ?? (scene.visit?.sipping && scene.host !== id ? SIMS4_HOUSEHOLD.visitDrink[0]
           : group || chatting ? SIMS4_HOUSEHOLD[speaker?.[0] === id ? 'tableTalk' : 'tableListen'][0] : undefined),
@@ -937,7 +1023,7 @@ export function bindSimsMultiActor(id: StudioSimId, scenes: ReturnType<typeof cr
           return loop ? animationTime % duration : Math.min(animationTime, duration);
         },
         played() {
-          if (pose || waitingForDiners) return;
+          if (pose || waitingForDiners || scene!.smartDuo) return;
           if (!place.played && meal) ate?.();
           place.played = true;
         },

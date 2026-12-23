@@ -217,11 +217,12 @@ export function createSimsPostureDriver(params: {
     entry: boolean;
     exit: boolean;
     interactionActive: boolean;
+    followsRoot?: boolean;
     inScene: boolean;
     sceneSeated?: boolean;
     seat?: TableSeat;
   }) => {
-    const { body, state, action, entry, exit, interactionActive, inScene, sceneSeated, seat } = params;
+    const { body, state, action, entry, exit, interactionActive, inScene, sceneSeated, seat, followsRoot } = params;
     const sofaActive = posture === 'sofa' && (entry || exit || interactionActive);
     const sofaWeight = posture === 'sofa' ? loungeCushionWeight(action, entry, exit, interactionActive) : 0;
     const tableTurn = usingTable ? loungeWeight(action, entry, exit, interactionActive || inScene)
@@ -238,11 +239,11 @@ export function createSimsPostureDriver(params: {
     const clip = action.getClip().name;
     // The bath root moves from the standing navigation point into the tub.
     const bathing = SIMS4_HOUSEHOLD.bath.some(name => name === clip);
-    if (bathing) root.getWorldPosition(bathPosition);
+    if (bathing || followsRoot) root.getWorldPosition(bathPosition);
     cameraState.positions[actorId] = {
-      x: bathing ? bathPosition.x : state.x + (state.seatOffset?.x ?? 0),
+      x: bathing || followsRoot ? bathPosition.x : state.x + (state.seatOffset?.x ?? 0),
       y: state.y,
-      z: bathing ? bathPosition.z : state.z + (state.seatOffset?.z ?? 0),
+      z: bathing || followsRoot ? bathPosition.z : state.z + (state.seatOffset?.z ?? 0),
       yaw,
       anim: clip,
       animTime: action.time,

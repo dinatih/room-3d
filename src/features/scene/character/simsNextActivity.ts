@@ -17,6 +17,7 @@ const ROUTINE_LABELS: Record<string, string> = {
   shaveFace: 'Se raser le visage',
   cologne: 'Se mettre du parfum',
   breakfast: 'Prendre le petit-déjeuner',
+  smartLeisure: 'Choisir un loisir',
 };
 
 export function nextSimsActivity(
@@ -29,7 +30,7 @@ export function nextSimsActivity(
   if (scene && !scene.aborted && scene.places.has(actor)) {
     if (scene.visit?.stage === 'welcome') return { label: 'Se retrouver à la porte d’entrée' };
     if (scene.visit?.stage === 'farewell') return { label: 'Se dire au revoir à la porte' };
-    if (scene.time === null) return { label: SIMS_COMMANDS[scene.kind] };
+    if (scene.time === null) return { label: scene.kind === 'smartObject' ? scene.smartDuo?.target.label ?? 'Activité à deux' : SIMS_COMMANDS[scene.kind] };
   }
   if (request?.phase === 'waiting' && request.id !== meal?.request?.id) return { label: simsCommandLabel(request) };
   if (meal && request?.phase !== 'cancelling') {

@@ -15,13 +15,13 @@ const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
 const EXERCISE_FATIGUE = 0.18;
 const DOWN = new Vector3(0, -1, 0);
 
-export const isCarePose = (kind?: SimsDuoKind): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
+export const isCarePose = (kind?: SimsDuoKind | 'smartObject'): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
   kind === 'comfortHug' || kind === 'groupHug' || kind === 'mutualMassage' || kind === 'hairStyling'
   || (kind !== undefined && isSimsMassage(kind));
-export const careDuration = (kind: SimsDuoKind) => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
+export const careDuration = (kind: SimsDuoKind | 'smartObject') => isSimsMassage(kind) || kind === 'mutualMassage' ? SECONDS.massage
   : kind === 'hairStyling' ? SECONDS.styling : SECONDS.embrace;
 
-export function careStatus(kind: SimsDuoKind): SimsActivityStatus {
+export function careStatus(kind: SimsDuoKind | 'smartObject'): SimsActivityStatus {
   if (kind === 'hug') return 'hugging';
   if (isCarePose(kind) || isSimsExercise(kind) || kind === 'danceTogether') return kind;
   return 'waiting';

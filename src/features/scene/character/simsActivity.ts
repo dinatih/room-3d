@@ -96,6 +96,7 @@ export function simsDuoWait(id: StudioSimId, scene?: SimsMultiActorScene): SimsW
   if (scene?.visit?.stage === 'farewell') return { reason: 'Attend à la porte pour le départ' };
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));
   if (!scene || !partners?.length) return { reason: 'Attend le rendez-vous' };
+  if (scene.smartDuo) return { reason: `Attend ${partners.join(', ')} · ${scene.smartDuo.target.label ?? 'activité à deux'}` };
   const venue = scene.group?.venue ?? scene.venue;
   if (venue === 'beds' || venue === 'sofas') return { reason: `Attend ${partners.join(', ')} ${venue === 'beds' ? 'près des lits' : 'sur les canapés'}` };
   if (scene.kind === 'hairStyling') return { reason: `Attend ${partners.join(', ')} devant le miroir` };

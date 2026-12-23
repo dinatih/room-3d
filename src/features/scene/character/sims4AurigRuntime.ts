@@ -112,6 +112,10 @@ export async function loadSims4AurigClip(
   } catch { /* Fall through to on-demand .aurig.glb */ }
   const def = getAnimationDef(clipName);
   const url = def?.path.endsWith('.aurig.glb') ? `/${def.path.replace(/^\//, '')}` : resolveClipUrl(clipName);
+  return loadAurigAnimationAsset(url);
+}
+
+export function loadAurigAnimationAsset(url: string): Promise<THREE.AnimationClip> {
   const cached = onDemandClipCache.get(url);
   if (cached) return cached;
   const pending = loadAurigGlb(url).then((gltf) => {
