@@ -103,26 +103,26 @@ export function BathroomVanityAccessories({ isPreview = false }: { isPreview?: b
         <Tackan fillLevel={1 / 3} />
       </group>
 
-      {/* TISKEN sur miroir vasque */}
-      <group position={[-22, 129, 2.1]} rotation={[Math.PI / 2, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Crochet Tisken' }}>
+      {/* TISKEN sur miroir vasque (largeur 28,6 cm → centré à -15 cm pour rester dans le miroir [-31,5, +31,5]) */}
+      <group position={[-15, 129, 2.1]} rotation={[Math.PI / 2, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Crochet Tisken' }}>
         <Tisken40381253 />
       </group>
 
       {/* Rasoir OneBlade dans le panier Tisken (penché sur le rebord) */}
-      <group position={[-18, 128, 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
+      <group position={[-11, 128, 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
         <OneBlade />
       </group>
 
       {/* Brosse à dents Oral-B dans le panier Tisken (debout/penchée au fond du bac à côté du OneBlade) */}
-      <group position={[-28, 121, 13]} rotation={[-0.15, 0.1, -0.2]} userData={{ sceneItemRoot: true, itemName: 'Brosse à dents Oral-B' }}>
+      <group position={[-21, 121, 13]} rotation={[-0.15, 0.1, -0.2]} userData={{ sceneItemRoot: true, itemName: 'Brosse à dents Oral-B' }}>
         <OralBToothbrush />
       </group>
 
       {/* Deux tubes capuchon posés sur le fond intérieur, devant les appareils. */}
-      <group position={[-23, 120.85, 14.1]} userData={{ sceneItemRoot: true, itemName: 'Signal Coco TISKEN lavabo' }}>
+      <group position={[-16, 120.85, 14.1]} userData={{ sceneItemRoot: true, itemName: 'Signal Coco TISKEN lavabo' }}>
         <SignalCocoToothpaste />
       </group>
-      <group position={[-13, 120.85, 14.1]} userData={{ sceneItemRoot: true, itemName: 'Elmex TISKEN lavabo' }}>
+      <group position={[-6, 120.85, 14.1]} userData={{ sceneItemRoot: true, itemName: 'Elmex TISKEN lavabo' }}>
         <ElmexBlancheurDouce />
       </group>
     </>
@@ -421,26 +421,26 @@ export function BathroomFurnishings() {
         <Tackan fillLevel={1 / 3} />
       </group>
 
-      {/* TISKEN sur miroir vasque */}
-      <group position={[BATH_EAST_WALL - 98, 129, BATH_NORTH_WALL + 2.1]} rotation={[Math.PI / 2, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Crochet Tisken' }}>
+      {/* TISKEN sur miroir vasque (largeur 28,6 cm → centré à -15 cm du centre vasque pour rester dans le miroir) */}
+      <group position={[BATH_EAST_WALL - 91, 129, BATH_NORTH_WALL + 2.1]} rotation={[Math.PI / 2, 0, 0]} userData={{ sceneItemRoot: true, itemName: 'Crochet Tisken' }}>
         <Tisken40381253 />
       </group>
 
       {/* Rasoir OneBlade dans le panier Tisken (penché sur le rebord) */}
-      <group position={[BATH_EAST_WALL - 94, 128, BATH_NORTH_WALL + 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
+      <group position={[BATH_EAST_WALL - 87, 128, BATH_NORTH_WALL + 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
         <OneBlade />
       </group>
 
       {/* Brosse à dents Oral-B dans le panier Tisken (debout/penchée au fond du bac à côté du OneBlade) */}
-      <group position={[BATH_EAST_WALL - 104, 121, BATH_NORTH_WALL + 13]} rotation={[-0.15, 0.1, -0.2]} userData={{ sceneItemRoot: true, itemName: 'Brosse à dents Oral-B' }}>
+      <group position={[BATH_EAST_WALL - 97, 121, BATH_NORTH_WALL + 13]} rotation={[-0.15, 0.1, -0.2]} userData={{ sceneItemRoot: true, itemName: 'Brosse à dents Oral-B' }}>
         <OralBToothbrush />
       </group>
 
       {/* Deux tubes capuchon posé sur le fond intérieur, devant les appareils. */}
-      <group position={[BATH_EAST_WALL - 99, 120.85, BATH_NORTH_WALL + 14.1]} userData={{ sceneItemRoot: true, itemName: 'Signal Coco TISKEN lavabo' }}>
+      <group position={[BATH_EAST_WALL - 92, 120.85, BATH_NORTH_WALL + 14.1]} userData={{ sceneItemRoot: true, itemName: 'Signal Coco TISKEN lavabo' }}>
         <SignalCocoToothpaste />
       </group>
-      <group position={[BATH_EAST_WALL - 89, 120.85, BATH_NORTH_WALL + 14.1]} userData={{ sceneItemRoot: true, itemName: 'Elmex TISKEN lavabo' }}>
+      <group position={[BATH_EAST_WALL - 82, 120.85, BATH_NORTH_WALL + 14.1]} userData={{ sceneItemRoot: true, itemName: 'Elmex TISKEN lavabo' }}>
         <ElmexBlancheurDouce />
       </group>
 
