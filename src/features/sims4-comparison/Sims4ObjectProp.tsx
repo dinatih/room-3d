@@ -8,6 +8,7 @@ import { palmFrame } from '../scene/retargeting/fingerRestFrames';
 import {
   getSims4CacheObjectUrl,
   getSims4ObjectAnimUrl,
+  isSims4SprayBottle,
   type Sims4PropAttachBone,
   type Sims4PropAttachment,
 } from './sims4Types';
@@ -116,6 +117,7 @@ const LEFT_DEFAULT_CATEGORIES = new Set(['guitar', 'violin', 'archery', 'dirtydi
 
 interface HandLandmarkBones {
   hand: THREE.Object3D | null;
+  thumb: THREE.Object3D | null;
   index1: THREE.Object3D | null;
   middle1: THREE.Object3D | null;
   pinky1: THREE.Object3D | null;
@@ -176,12 +178,14 @@ function resolveCharacterBones(sceneRoot: THREE.Object3D, targetActorIndex = 0):
         lProp: child.getObjectByName('b__L_Prop__') ?? null,
         R: {
           hand: rHand,
+          thumb: findFingerBone(child, 'Right', 'thumb', 'b__R_Thumb1__'),
           index1: findFingerBone(child, 'Right', 'index', 'b__R_Index0__'),
           middle1: findFingerBone(child, 'Right', 'middle', 'b__R_Mid0__'),
           pinky1: findFingerBone(child, 'Right', 'pinky', 'b__R_Pinky0__'),
         },
         L: {
           hand: lHand,
+          thumb: findFingerBone(child, 'Left', 'thumb', 'b__L_Thumb1__'),
           index1: findFingerBone(child, 'Left', 'index', 'b__L_Index0__'),
           middle1: findFingerBone(child, 'Left', 'middle', 'b__L_Mid0__'),
           pinky1: findFingerBone(child, 'Left', 'pinky', 'b__L_Pinky0__'),
@@ -222,6 +226,7 @@ const _torsoRight = new THREE.Vector3();
 const _torsoUp = new THREE.Vector3();
 const _torsoFwd = new THREE.Vector3();
 const _pHand = new THREE.Vector3();
+const _pThumb = new THREE.Vector3();
 const _pIdx = new THREE.Vector3();
 const _pMid = new THREE.Vector3();
 const _pPnk = new THREE.Vector3();
@@ -644,6 +649,21 @@ export function Sims4ObjectProp({
     const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
     const attachment = propAttachmentRef.current;
     const targetName = objectKey === 'soccerball' ? 'b__R_Prop__' : resolveTargetAttachBone(objectKey, attachment, curTime);
+    const side = targetName.startsWith('b__L_') ? 'L' : 'R';
+    const landmarks = bones[side];
+    if (replacement && isSims4SprayBottle(objectKey) && landmarks.hand && landmarks.thumb
+      && landmarks.index1 && landmarks.middle1 && landmarks.pinky1) {
+      // The Sims spray grip is below the fingers. The W5 neck sits between thumb and fingers.
+      landmarks.hand.getWorldPosition(_pHand);
+      landmarks.thumb.getWorldPosition(_pThumb);
+      landmarks.index1.getWorldPosition(_pIdx);
+      landmarks.middle1.getWorldPosition(_pMid);
+      landmarks.pinky1.getWorldPosition(_pPnk);
+      wrapper.position.copy(_pMid).lerp(_pThumb, 0.5);
+      wrapper.quaternion.copy(palmFrame(_pHand, _pIdx, _pMid, _pPnk));
+      return;
+    }
+
     const nativeBone = targetName === 'b__R_Stigmata'
       ? bones.rStigmata
       : targetName === 'b__L_Stigmata'
@@ -676,8 +696,6 @@ export function Sims4ObjectProp({
     }
 
     // Fallback for Mixamo-only skeletons lacking b__*_Stigmata / b__*_Prop__ bones
-    const side: 'L' | 'R' = targetName.startsWith('b__L_') ? 'L' : 'R';
-    const landmarks = bones[side];
     if (!landmarks.hand) return;
 
     landmarks.hand.getWorldPosition(_pHand);

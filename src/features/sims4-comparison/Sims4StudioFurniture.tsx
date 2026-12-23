@@ -57,7 +57,6 @@ const TOILET_SEAT_Y = SMART_OBJECTS.toilet.slots[0].seatY!;
 const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
 const SPRAY_GRIP_HEIGHT = 24; // Height of the neck below the trigger, in centimetres.
-const SPRAY_GRIP_ROTATION = new Quaternion(0.5, 0.5, 0.5, 0.5);
 
 const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
 const BrytbonaShears = createStaticGlbItem('/items/brytböna sécateur rouge vif/BRYTBÖNA Sécateur rouge vif.glb');
@@ -67,7 +66,8 @@ const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.g
 
 function StudioSprayBottle() {
   return (
-    <group quaternion={SPRAY_GRIP_ROTATION}>
+    // The W5 nozzle (-X) points from the wrist toward the fingers (+Y of palmFrame).
+    <group rotation-z={-Math.PI / 2}>
       <group position-y={-SPRAY_GRIP_HEIGHT}><W5Bleach /></group>
     </group>
   );

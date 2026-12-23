@@ -116,6 +116,24 @@ export interface Sims4PropAttachment {
   };
 }
 
+export function isSims4SprayBottle(category: string | null): boolean {
+  return category === 'spraybottle' || category === 'bottlespray';
+}
+
+export function resolveSims4CleaningPropAttachment(
+  category: string,
+  sprayCategory: string | undefined,
+  clip: string,
+  attachment?: Sims4PropAttachment | null,
+): Sims4PropAttachment | null | undefined {
+  if (!sprayCategory || (category !== sprayCategory && category !== 'sponge')) return attachment;
+  const events = attachment?.events.filter(event => event.child.toLowerCase() === category) ?? [];
+  // Loops inherit the hand assignment from their start clip, which carries the parent events.
+  const sprayInLeftHand = sprayCategory === 'spraybottle' || /^a2o_(massageChair|massageTable|steamRoom|washingMachine)_/i.test(clip);
+  const left = category === sprayCategory ? sprayInLeftHand : !sprayInLeftHand;
+  return { ...attachment, events, bone: events[0]?.bone ?? (left ? 'b__L_Stigmata' : 'b__R_Stigmata') };
+}
+
 export interface Sims4ClipPlacement {
   clip: string;
   referenceNamespace: number;

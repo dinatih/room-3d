@@ -4,7 +4,11 @@ require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
-const { resolveSims4ObjectCategories, resolveMissingSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
+const {
+  resolveSims4ObjectCategories,
+  resolveMissingSims4ObjectCategories,
+  resolveSims4CleaningPropAttachment,
+} = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
 
 it('distingue un siège générique des meubles nommés dans le clip', () => {
@@ -36,6 +40,22 @@ it('détecte les équivalents Studio et évite de doubler le téléphone', () =>
   assert.deepEqual(resolveMissingSims4ObjectCategories('a2o_shower_clean_loopSpray_x', objectsIndex, clipObjects, hasFallback), ['whiteboard']);
   assert.deepEqual(resolve('a2o_phone_type_seated_x'), ['sit', 'cellphone']);
   assert.deepEqual(resolve('a2o_electricKettle_setDown_x'), ['electrickettle']);
+});
+
+it('hérite de la main du clip de départ pour les boucles de nettoyage', () => {
+  const shower = 'a2o_shower_clean_loopSpray_x';
+  const genericAttachment = { bone: 'b__R_Stigmata', events: [] };
+  assert.equal(resolveSims4CleaningPropAttachment('spraybottle', 'spraybottle', shower, genericAttachment).bone, 'b__L_Stigmata');
+  assert.equal(resolveSims4CleaningPropAttachment('sponge', 'spraybottle', shower, genericAttachment).bone, 'b__R_Stigmata');
+  assert.equal(resolveSims4CleaningPropAttachment('bottlespray', 'bottlespray', 'a2o_microwave_clean_spray_loop1_x').bone, 'b__R_Stigmata');
+  assert.equal(resolveSims4CleaningPropAttachment('sponge', 'bottlespray', 'a2o_microwave_clean_scrub_loop_x').bone, 'b__L_Stigmata');
+  assert.equal(resolveSims4CleaningPropAttachment('bottlespray', 'bottlespray', 'a2o_steamRoom_clean_spray1_x').bone, 'b__L_Stigmata');
+
+  const event = { time: 0.33, child: 'sprayBottle', bone: 'b__R_Prop__' };
+  const nativeAttachment = { ...genericAttachment, events: [{ time: 0, child: 'sponge', bone: 'b__R_Stigmata' }, event] };
+  const resolved = resolveSims4CleaningPropAttachment('spraybottle', 'spraybottle', shower, nativeAttachment);
+  assert.equal(resolved.bone, event.bone);
+  assert.deepEqual(resolved.events, [event]);
 });
 
 function approx(actual, expected, tol = 1e-2, msg = '') {
