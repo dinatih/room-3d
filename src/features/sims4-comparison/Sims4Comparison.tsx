@@ -23,7 +23,7 @@ import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Si
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
-import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
+import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
@@ -845,26 +845,35 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return getStudioFurnitureKey(category, simsAnim);
   };
   const activeStudioKey = studioKey(activeObjectCategory);
-  const singleBedSofaMeta = activeStudioKey === 'singleBed' && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
-  const singleBedSofaZOffset = showObjects && activeStudioKey === 'singleBed' ? singleBedSofaZOffsetCm(singleBedSofaMeta) : 0;
-  const singleBedSofaOffsetWarning = singleBedSofaZOffset !== 0
-    ? `Lit simple décalé de ${singleBedSofaZOffset.toFixed(1)} cm en Z · Bord avant aligné sur le canapé Sims 4.`
+  const activeStudioMeta = activeStudioKey && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
+  const activeStudioEdgeOffset = showObjects && !cuddle.active
+    ? studioFurnitureEdgeOffset(
+        activeStudioKey,
+        activeStudioMeta,
+        solvedPlacement?.leadPosition,
+        solvedPlacement?.objectPosition,
+        solvedPlacement?.objectQuaternion,
+      )
+    : null;
+  const studioEdgeOffsetWarning = activeStudioEdgeOffset
+    ? `${getStudioFurnitureLabel(activeStudioKey!)} décalé de ${(activeStudioEdgeOffset.x || activeStudioEdgeOffset.z).toFixed(1)} cm en ${activeStudioEdgeOffset.edge[1]} · Bord ${activeStudioEdgeOffset.edge} aligné sur l’objet Sims 4.`
     : null;
   const placementWarning = placementIssue
     ? `${estimatedPartner ? 'Placement estimé du second acteur' : 'Placement multi-acteurs incomplet'} · ${placementIssue}`
     : objectPlacementIssue
       ? `${solvedPlacement?.unresolvedRootIk ? 'Repère d’ancrage introuvable' : 'Position objet absente'} · ${objectPlacementIssue}`
-      : bedIntimateFallbackWarning ?? cuddlePreviewWarning ?? singleBedSofaOffsetWarning;
+      : bedIntimateFallbackWarning ?? cuddlePreviewWarning ?? studioEdgeOffsetWarning;
   const studioSupportCategory = activeStudioKey === 'computer' && secondaryObjectCategories.includes('sit') ? 'sit' : activeObjectCategory;
   const studioSupportKey = studioKey(studioSupportCategory);
+  const studioSupportMeta = studioSupportCategory ? objectMetas[studioSupportCategory] : undefined;
   const leadPlacement = clipPlacementState?.leadClip === simsAnim ? clipPlacementState.lead : null;
   const adjustsHeight = studioSupportKey === 'sit' || studioSupportKey === 'toilet'
     ? Boolean(leadPlacement?.rootIk?.bone.includes('butt'))
     : studioSupportKey === 'bathtub'
-      ? Boolean(leadPlacement && leadPlacement.initialPosition[2] === 0)
+      ? Boolean(studioSupportMeta && !isActorOutsideSims4Object(studioSupportMeta, solvedPlacement?.leadPosition, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion))
       : true;
   const studioHeight = showObjects && !cuddle.active && adjustsHeight
-    ? studioFurnitureHeightDelta(studioSupportKey, studioSupportCategory ? objectMetas[studioSupportCategory] : undefined)
+    ? studioFurnitureHeightDelta(studioSupportKey, studioSupportMeta)
     : 0;
   const onStudioSupport = ([x, y, z]: [number, number, number]): [number, number, number] => [x, y + studioHeight, z];
   const simsLeadPos = onStudioSupport(importedScene?.actors[0].position
@@ -1039,7 +1048,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               wireframe={wireframe}
               replacement={furnitureKey ? (
                 <Sims4StudioFurniture furnitureKey={furnitureKey} clip={simsAnim}
-                  anchorY={worldPosition?.[1]} meta={objectMetas[category]} wireframe={wireframe} />
+                  anchorY={worldPosition?.[1]} meta={objectMetas[category]}
+                  edgeOffset={studioFurnitureEdgeOffset(
+                    furnitureKey,
+                    objectMetas[category],
+                    solvedPlacement?.leadPosition,
+                    placement?.objectPosition,
+                    placement?.objectQuaternion,
+                  )}
+                  wireframe={wireframe} />
               ) : undefined}
               animateReplacement={furnitureKey === 'sit'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
@@ -2376,7 +2393,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               )}
               {placementWarning && (
                 <span className="badge text-bg-warning text-wrap" title={placementWarning}>
-                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? (solvedPlacement?.unresolvedRootIk ? 'Repère introuvable' : 'Position objet absente') : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : singleBedSofaOffsetWarning ? 'Lit décalé' : 'Placement incomplet'}
+                  {estimatedPartner ? 'Placement estimé' : objectPlacementIssue ? (solvedPlacement?.unresolvedRootIk ? 'Repère introuvable' : 'Position objet absente') : bedIntimateFallbackWarning ? 'Placement déduit' : cuddlePreviewWarning ? 'Placement prévisualisation' : studioEdgeOffsetWarning ? 'Bord aligné' : 'Placement incomplet'}
                 </span>
               )}
               {simsPartners.length > 0 && importedScene?.placementEstimated && (

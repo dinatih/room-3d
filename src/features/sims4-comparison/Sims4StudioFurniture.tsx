@@ -10,7 +10,7 @@ import { W5Bleach } from '../scene/items/CleaningProducts';
 import { CuisineGroup } from '../scene/items/CuisineGroup';
 import { Fridge } from '../scene/items/Fridge';
 import { GoogleNestMini } from '../scene/items/GoogleNestMini';
-import { Havback49514017 } from '../scene/items/Havback49514017';
+import { Havback49514017, HAVBACK_D } from '../scene/items/Havback49514017';
 import { KabbaLaundryBag } from '../scene/items/KabbaLaundryBag';
 import { KitchenCabinet } from '../scene/items/KitchenCabinet';
 import { Laptop } from '../scene/items/Laptop';
@@ -18,7 +18,7 @@ import { NinjaSP101 } from '../scene/items/NinjaSP101';
 import { GLB_65x65, NissedalGlbFrame } from '../scene/items/NissedalMirror';
 import { Phone } from '../scene/items/Phone';
 import { Scooter } from '../scene/items/Scooter';
-import { Shower } from '../scene/items/Shower';
+import { Shower, SHOWER_D, SHOWER_W } from '../scene/items/Shower';
 import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
 import { Counter, Kejserlig90511501, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate, SaladierRouge } from '../scene/items/staticGlbCatalog';
@@ -73,8 +73,8 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['singleBed', {
     label: 'Lit simple UTÅKER',
-    render: (_y, _clip, meta) => (
-      <group position-z={singleBedSofaZOffsetCm(meta)} rotation-y={Math.PI / 2}>
+    render: () => (
+      <group rotation-y={Math.PI / 2}>
         <UtakerFrame side="west" />
         <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
       </group>
@@ -219,9 +219,82 @@ export function getStudioFurnitureLabel(key: string) {
   return studioFurniture.get(key)!.label;
 }
 
-export function singleBedSofaZOffsetCm(meta?: Sims4ObjectMeta): number {
-  const sofaFrontZ = meta?.bbox ? meta.bbox.max[2] * 100 : null;
-  return sofaFrontZ !== null ? sofaFrontZ - BED_FRAME_WIDTH / 2 : 0;
+const STUDIO_HALF_EXTENTS: Record<string, { x?: number; z?: number }> = {
+  bathtub: { x: BATHTUB.length / 2, z: BATHTUB.width / 2 },
+  shower: { x: SHOWER_W / 2, z: SHOWER_D / 2 },
+  singleBed: { z: BED_FRAME_WIDTH / 2 },
+  sink: { z: HAVBACK_D / 2 },
+};
+
+export interface StudioEdgeOffset {
+  x: number;
+  z: number;
+  edge: '+X' | '-X' | '+Z' | '-Z';
+}
+
+export function isActorOutsideSims4Object(
+  meta?: Sims4ObjectMeta,
+  leadPosCm?: readonly [number, number, number],
+  objectPosCm?: readonly [number, number, number],
+  objectQuat?: readonly [number, number, number, number],
+): boolean {
+  if (!meta?.bbox || !leadPosCm || !objectPosCm || !objectQuat) return false;
+  const local = new Vector3(
+    (leadPosCm[0] - objectPosCm[0]) / 100,
+    0,
+    (leadPosCm[2] - objectPosCm[2]) / 100,
+  ).applyQuaternion(new Quaternion(objectQuat[0], objectQuat[1], objectQuat[2], objectQuat[3]).normalize().invert());
+  const { min, max } = meta.bbox;
+  return local.x < min[0] || local.x > max[0] || local.z < min[2] || local.z > max[2];
+}
+
+export function studioFurnitureEdgeOffset(
+  key: string | null,
+  meta?: Sims4ObjectMeta,
+  leadPosCm?: readonly [number, number, number],
+  objectPosCm?: readonly [number, number, number],
+  objectQuat?: readonly [number, number, number, number],
+): StudioEdgeOffset | null {
+  if (!key || !meta?.bbox) return null;
+  const half = STUDIO_HALF_EXTENTS[key];
+  if (!half) return null;
+  const { min, max } = meta.bbox;
+
+  // singleBed replaces a sofa/loungechair whose front seating edge is always +Z.
+  if (key === 'singleBed' && half.z !== undefined) {
+    const z = max[2] * 100 - half.z;
+    return Math.abs(z) > 0.05 ? { x: 0, z, edge: '+Z' } : null;
+  }
+
+  if (!leadPosCm || !objectPosCm || !objectQuat) return null;
+  const local = new Vector3(
+    (leadPosCm[0] - objectPosCm[0]) / 100,
+    0,
+    (leadPosCm[2] - objectPosCm[2]) / 100,
+  ).applyQuaternion(new Quaternion(objectQuat[0], objectQuat[1], objectQuat[2], objectQuat[3]).normalize().invert());
+
+  const candidates: Array<{ edge: StudioEdgeOffset['edge']; protrusion: number; x: number; z: number }> = [];
+  if (half.z !== undefined) {
+    candidates.push(
+      { edge: '+Z', protrusion: local.z - max[2], x: 0, z: max[2] * 100 - half.z },
+      { edge: '-Z', protrusion: min[2] - local.z, x: 0, z: min[2] * 100 + half.z },
+    );
+  }
+  if (half.x !== undefined) {
+    candidates.push(
+      { edge: '+X', protrusion: local.x - max[0], x: max[0] * 100 - half.x, z: 0 },
+      { edge: '-X', protrusion: min[0] - local.x, x: min[0] * 100 + half.x, z: 0 },
+    );
+  }
+
+  let best: (typeof candidates)[number] | null = null;
+  for (const cand of candidates) {
+    if (cand.protrusion > 0 && (!best || cand.protrusion > best.protrusion)) {
+      best = cand;
+    }
+  }
+  if (!best || (Math.abs(best.x) <= 0.05 && Math.abs(best.z) <= 0.05)) return null;
+  return { x: best.x, z: best.z, edge: best.edge };
 }
 
 export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4ObjectMeta) {
@@ -274,17 +347,18 @@ function FurnitureMaterials({ wireframe, children }: { wireframe: boolean; child
   return <group ref={root}>{children}</group>;
 }
 
-export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, wireframe }: {
+export function Sims4StudioFurniture({ furnitureKey, clip, anchorY = 0, meta, edgeOffset, wireframe }: {
   furnitureKey: string;
   clip: string;
   anchorY?: number;
   meta?: Sims4ObjectMeta;
+  edgeOffset?: StudioEdgeOffset | null;
   wireframe: boolean;
 }) {
   const { label, render } = studioFurniture.get(furnitureKey)!;
   return (
     <Suspense fallback={null}>
-      <group name={label}>
+      <group name={label} position-x={edgeOffset?.x ?? 0} position-z={edgeOffset?.z ?? 0}>
         <FurnitureMaterials key={furnitureKey} wireframe={wireframe}>{render(anchorY, clip, meta)}</FurnitureMaterials>
       </group>
     </Suspense>
