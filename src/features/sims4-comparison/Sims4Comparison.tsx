@@ -20,6 +20,7 @@ import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
 import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
+import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
 import { getStudioFurnitureKey, getStudioFurnitureLabel, Sims4StudioFurniture, singleBedSofaZOffsetCm, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
@@ -1249,6 +1250,69 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     if (outfitY) setCustomPartnerOutfit(outfitY);
   }, [clothingIndex, duoPage]);
 
+  const randomizeSingleSims4Actor = useCallback((actorIndex: number) => {
+    if (!clothingIndex) return;
+    const picked = pickRandomSims4Outfit(clothingIndex, duoPage);
+    if (!picked) return;
+    setNudeMode(false);
+    if (actorIndex === 0) {
+      setCustomOutfit(picked);
+    } else {
+      setCustomPartnerOutfit(picked);
+    }
+  }, [clothingIndex, duoPage]);
+
+  const resolvedSimsActors = useMemo<ResolvedSims4Actor[]>(() => {
+    const leadVariant = SIMS4_REAL_VARIANTS[0];
+    const leadHeightCm = uniformDefaultHeight ? restHeightCm : restHeightCm * leadVariant.heightRatio;
+    const actors: ResolvedSims4Actor[] = [{
+      actorIndex: 0,
+      label: 'Sim #1',
+      roleLabel: 'Principal',
+      variant: leadVariant,
+      heightCm: leadHeightCm,
+      outfit: activeSimsOutfit,
+      sourceKind: nudeMode ? 'nude' : customOutfit ? 'random' : 'default',
+      glbPath: activeSimsOutfit ? getSims4CacheOutfitUrl(leadVariant.id, activeSimsOutfit) : leadVariant.glbPath,
+      clipName: simsAnim || null,
+    }];
+
+    if (simsPartners.length > 0 && !isSimsPresetId(partnerChoice)) {
+      const partnerVariant = SIMS4_REAL_VARIANTS.find(v => v.id === partnerChoice) ?? SIMS4_REAL_VARIANTS[1];
+      const partnerHeightCm = uniformDefaultHeight ? restHeightCm : restHeightCm * partnerVariant.heightRatio;
+      const resolvedOutfit = nudeMode
+        ? (clothingIndex && partnerOutfit
+            ? buildNudeSims4Outfit(clothingIndex, partnerOutfit.hairIdx)
+            : activeSimsOutfit)
+        : partnerOutfit;
+      actors.push({
+        actorIndex: 1,
+        label: 'Sim #2',
+        roleLabel: 'Partenaire',
+        variant: partnerVariant,
+        heightCm: partnerHeightCm,
+        outfit: resolvedOutfit,
+        sourceKind: nudeMode ? 'nude' : customPartnerOutfit ? 'random' : 'default',
+        glbPath: resolvedOutfit ? getSims4CacheOutfitUrl(partnerVariant.id, resolvedOutfit) : partnerVariant.glbPath,
+        clipName: simsPartners[0].asset ?? null,
+      });
+    }
+
+    return actors;
+  }, [
+    uniformDefaultHeight,
+    restHeightCm,
+    activeSimsOutfit,
+    nudeMode,
+    customOutfit,
+    simsAnim,
+    simsPartners,
+    partnerChoice,
+    clothingIndex,
+    partnerOutfit,
+    customPartnerOutfit,
+  ]);
+
   const pickRandomSimsAnim = useCallback(() => {
     if (duoPage) {
       if (duoLoops.length) handleDuoSelect(duoLoops[Math.floor(Math.random() * duoLoops.length)]);
@@ -1939,6 +2003,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   </span>
                 )}
               </div>
+
+              <Sims4ActorsTraitsPanel
+                actors={resolvedSimsActors}
+                canRandomize={Boolean(clothingIndex)}
+                duoPage={duoPage}
+                onRandomizeActor={randomizeSingleSims4Actor}
+              />
 
               <Sims4ClipMetadata
                 clipName={simsAnim}
