@@ -53,11 +53,14 @@ import {
   SIMS4_GLB_PATH,
   SIMS4_META_PATH,
   SIMS4_OBJECTS_INDEX_PATH,
+  getSims4CacheObjectUrl,
   getSims4CacheOutfitUrl,
   getSims4ClipPlacementUrl,
+  getSims4ObjectAnimUrl,
   getSims4WwPropAnimUrl,
   getSims4WwPropObjectUrl,
   resolveMissingSims4ObjectCategories,
+  resolveSims4ObjectCategory,
   resolveSims4PartnerClip,
   resolveSims4ObjectCategories,
   sims4CatalogClipKey,
@@ -575,16 +578,42 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     return resolveSims4PartnerClip(simsAnim, (name) => catalogState.clipNames.has(name), catalogState.multiActorPairs);
   }, [selectedLoop, cuddleVariant, duoPage, showDuoPartner, simsAnim, catalogState.clipNames, catalogState.multiActorPairs]);
 
-  // Resolve all indexed Sims 4 3D objects actually referenced by the clip or scene locations.
+  const currentClipPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
+    ? clipPlacementState : null;
+  const activePropAttachment = currentClipPlacement?.lead.propAttachment ?? null;
+
+  // Keep the scene fixture as the placement reference when a handheld prop is listed first.
   const activeObjectCategories = useMemo(
-    () => resolveSims4ObjectCategories(
-      simsAnim,
-      importedScene ? { prefix: catalogClip?.prefix ?? 'a2a', category: catalogClip?.category ?? '', locations: importedScene.locations } : catalogClip,
-      objectsIndex,
-      catalogState.clipObjects,
-      cat => hasStudioFurniture(cat, simsAnim)
-    ),
-    [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects]
+    () => {
+      const clip = importedScene
+        ? { prefix: catalogClip?.prefix ?? 'a2a', category: catalogClip?.category ?? '', locations: importedScene.locations }
+        : catalogClip;
+      const hasFallback = (category: string) => hasStudioFurniture(category, simsAnim);
+      const categories = resolveSims4ObjectCategories(
+        simsAnim,
+        clip,
+        objectsIndex,
+        catalogState.clipObjects,
+        hasFallback,
+      );
+      const spray = categories.find(cat => getStudioFurnitureKey(cat, simsAnim) === 'spraybottle');
+      const instructions = activePropAttachment?.events ?? [];
+      const sprayEvent = instructions.some(event => event.child.toLowerCase() === spray);
+      const spongeEvent = instructions.some(event => event.child.toLowerCase() === 'sponge');
+      // Some clips declare both tools and animate a single grip.
+      const heldTools = spray && categories.includes('sponge') && !(sprayEvent && spongeEvent)
+        ? categories.filter(cat => cat !== (spongeEvent || (!sprayEvent && /scrub/i.test(simsAnim)) ? spray : 'sponge'))
+        : categories;
+      if (!isSims4AttachedObject(heldTools[0] ?? null, activePropAttachment)) return heldTools;
+      const worldCategories = heldTools.filter(cat => isSims4WorldObject(cat, activePropAttachment));
+      const reference = currentClipPlacement?.lead.referenceName?.toLowerCase();
+      const named = spray && resolveSims4ObjectCategory(simsAnim, clip, objectsIndex, hasFallback);
+      const main = worldCategories.find(cat => cat === reference)
+        ?? worldCategories[0]
+        ?? (named && named === reference ? named : null);
+      return main ? [main, ...heldTools.filter(cat => cat !== main)] : heldTools;
+    },
+    [objectsIndex, catalogClip, simsAnim, importedScene, catalogState.clipObjects, activePropAttachment, currentClipPlacement]
   );
   const activeObjectCategory = activeObjectCategories[0] ?? null;
   const secondaryObjectCategories = useMemo(
@@ -802,14 +831,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     simsAnim,
     solvedPlacement,
   ]);
-  const currentPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
-    ? clipPlacementState : null;
   const estimatedPartner = placementIssue && solvedPlacement?.actorReferenceIssue !== 'frameChange'
     ? estimateSims4PartnerPlacement(
         solvedPlacement,
         activeObjectCategory ? objectMetas[activeObjectCategory] : undefined,
-        currentPlacement?.partners[0],
-        currentPlacement?.lead,
+        currentClipPlacement?.partners[0],
+        currentClipPlacement?.lead,
       )
     : null;
   const cuddlePreviewWarning = cuddle.active && cuddleVariant && cuddleVariant.bedTrack.status !== 'available'
@@ -930,7 +957,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const hasObjectForCatalogClip = useCallback(
     (clip: Sims4CatalogClip) =>
       Boolean(clip.propCount && clip.propCount > 0) ||
-      resolveSims4ObjectCategories(clip.name, clip, objectsIndex, catalogState.clipObjects).length > 0,
+      resolveSims4ObjectCategories(clip.name, clip, objectsIndex, catalogState.clipObjects, cat => hasStudioFurniture(cat, clip.name)).length > 0,
     [objectsIndex, catalogState.clipObjects]
   );
 
@@ -962,10 +989,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         return !guid;
       })
     : [];
-  const activePropAttachment =
-    visibleObjectKey && usesClipPlacement && clipPlacementState?.leadClip === simsAnim
-      ? (clipPlacementState.lead.propAttachment ?? null)
-      : null;
   const objectLabel = (category: string) => {
     const key = studioKey(category);
     return key ? getStudioFurnitureLabel(key) : objectsIndex?.categories[category]?.name ?? category;
@@ -1022,7 +1045,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         {propElements}
         {[visibleObjectKey, ...secondaryObjectCategories].map((category, index) => {
           const main = index === 0;
-          const attached = isSims4AttachedObject(category, activePropAttachment);
+          const pillowRole = category === 'pillowx' ? 'x' : category === 'pillowy' ? 'y' : null;
+          const partnerProp = pillowRole !== null && pillowRole !== selectedRole;
+          if (partnerProp && simsPartners.length === 0) return null;
+          const propAttachment = partnerProp ? currentClipPlacement?.partners[0]?.propAttachment : activePropAttachment;
+          const attached = isSims4AttachedObject(category, propAttachment);
+          const roleIndex = partnerProp ? 1 : main ? actorIndex : 0;
           const placement = main ? solvedPlacement : secondaryObjectPlacements.find(item => item.category === category);
           if (!main && !attached && !placement) return null;
           const furnitureKey = studioKey(category);
@@ -1036,12 +1064,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
           return (
             <Sims4ObjectProp
               key={category}
-              objectKey={referenceKey ?? category}
-              objectUrl={referenceKey ? undefined : ''}
-              objectClip={main ? activeObjectClip : null}
+              objectKey={category}
+              objectUrl={referenceKey ? getSims4CacheObjectUrl(referenceKey) : ''}
+              objectClip={main && referenceKey === category ? activeObjectClip : null}
+              animUrl={main && referenceKey && referenceKey !== category && activeObjectClip
+                ? getSims4ObjectAnimUrl(referenceKey, activeObjectClip)
+                : undefined}
               simClipName={simsAnim}
-              targetActorIndex={main ? actorIndex : 0}
-              propAttachment={main || attached ? activePropAttachment : null}
+              targetActorIndex={Math.max(0, activeRoleOrder.indexOf(roleIndex))}
+              propAttachment={main || attached ? propAttachment : null}
               previewPlayback={projectPlayback}
               worldPosition={worldPosition}
               worldQuaternion={placement?.objectQuaternion}
@@ -1058,7 +1089,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   )}
                   wireframe={wireframe} />
               ) : undefined}
-              animateReplacement={furnitureKey === 'sit'}
+              animateReplacement={furnitureKey === 'sit' || furnitureKey === 'vacuumstanding'}
               onStatus={referenceCard ? (main ? setObjectStatus : (status) => {
                 setSecondaryObjectErrors(prev => {
                   if (!status.error) {

@@ -4,7 +4,7 @@ require('../support/load-ts.cjs');
 const THREE = require('three');
 const { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } = require('../../src/features/sims4-comparison/sims4ObjectPlacement.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
-const { resolveSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
+const { resolveSims4ObjectCategories, resolveMissingSims4ObjectCategories } = require('../../src/features/sims4-comparison/sims4Types.ts');
 const objectsIndex = require('../../public/animations/sims4/objects_index.json');
 
 it('distingue un siège générique des meubles nommés dans le clip', () => {
@@ -23,6 +23,19 @@ it('distingue un siège générique des meubles nommés dans le clip', () => {
   assert.deepEqual(resolve('a2o_phone_type_seated_x'), ['sit', 'phone']);
   assert.deepEqual(resolve('a2a_hotTub_splash_fail_x'), ['hottub']);
   assert.deepEqual(resolve('a2a_hotTub_splash_fail_y'), ['hottub']);
+});
+
+it('détecte les équivalents Studio et évite de doubler le téléphone', () => {
+  const clipObjects = {
+    a2o_shower_clean_loopSpray_x: ['spraybottle', 'whiteboard'],
+    a2o_phone_type_seated_x: ['sit', 'cellphone'],
+  };
+  const hasFallback = cat => ['spraybottle', 'cellphone', 'electrickettle'].includes(cat);
+  const resolve = clip => resolveSims4ObjectCategories(clip, null, objectsIndex, clipObjects, hasFallback);
+  assert.deepEqual(resolve('a2o_shower_clean_loopSpray_x'), ['spraybottle']);
+  assert.deepEqual(resolveMissingSims4ObjectCategories('a2o_shower_clean_loopSpray_x', objectsIndex, clipObjects, hasFallback), ['whiteboard']);
+  assert.deepEqual(resolve('a2o_phone_type_seated_x'), ['sit', 'cellphone']);
+  assert.deepEqual(resolve('a2o_electricKettle_setDown_x'), ['electrickettle']);
 });
 
 function approx(actual, expected, tol = 1e-2, msg = '') {

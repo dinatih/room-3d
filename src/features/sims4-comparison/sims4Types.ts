@@ -491,17 +491,17 @@ export function resolveSims4ObjectCategories(
   if (!objectsIndex) return [];
   const declared = clipObjects?.[clipName] ?? [];
   const indexed = declared.filter(cat => Boolean(objectsIndex.categories[cat]) || Boolean(hasFallback?.(cat)));
-  const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex);
+  const named = resolveSims4ObjectCategory(clipName, catalogClip, objectsIndex, hasFallback);
   // sitTemplate describes the pose. Use the actual object's slots when the clip names the furniture.
   if (named && ['hottub', 'loungechair', 'sofa', 'toilet'].includes(named) && declared.includes('sit')) {
     return [...new Set([named, ...indexed.filter(cat => cat !== 'sit')])];
   }
-  if (named === 'phone') return [...new Set([...indexed, named])];
+  if (named === 'phone' && !indexed.includes('cellphone')) return [...new Set([...indexed, named])];
   if (declared.length > 0) return indexed;
   if (named) return [named];
   for (const loc of catalogClip?.locations ?? []) {
     const mapped = LOCATION_TO_OBJECT_CATEGORY[loc.trim().toUpperCase()];
-    if (mapped && objectsIndex.categories[mapped]) return [mapped];
+    if (mapped && (objectsIndex.categories[mapped] || hasFallback?.(mapped))) return [mapped];
   }
   return [];
 }
@@ -510,7 +510,8 @@ export function resolveSims4ObjectCategories(
 export function resolveSims4ObjectCategory(
   clipName: string,
   catalogClip: Pick<Sims4CatalogClip, 'prefix' | 'category'> | null,
-  objectsIndex: Sims4ObjectsIndexJson | null
+  objectsIndex: Sims4ObjectsIndexJson | null,
+  hasFallback?: (category: string) => boolean
 ): string | null {
   if (!objectsIndex) return null;
   if (clipName.toLowerCase().includes('soccerball') && !objectsIndex.categories['soccerball']) return 'soccerball';
@@ -524,7 +525,7 @@ export function resolveSims4ObjectCategory(
 
   const mapped = OBJECT_CATEGORY_ALIASES[rawCat] ?? rawCat;
   if (mapped === 'soccerball' && !objectsIndex.categories[mapped]) return 'soccerball';
-  return objectsIndex.categories[mapped] ? mapped : null;
+  return objectsIndex.categories[mapped] || hasFallback?.(mapped) ? mapped : null;
 }
 
 /** Suggested matching non-Sims4 project animation id by category */

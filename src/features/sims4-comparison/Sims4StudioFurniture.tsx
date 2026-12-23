@@ -5,10 +5,16 @@ import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
 import { Bathtub } from '../scene/items/Bathtub';
+import { BirdFeeder } from '../scene/items/BirdFeeder';
 import { Bollsidan30574370 } from '../scene/items/Bollsidan30574370';
 import { W5Bleach } from '../scene/items/CleaningProducts';
+import { AirPerformerRemote } from '../scene/items/AirPerformerRemote';
 import { KitchenHoodDuct } from '../scene/items/BuildingPipes';
+import { Citronhaj40553211 } from '../scene/items/CitronhajFill';
+import { createStaticGlbItem } from '../scene/items/createStaticGlbItem';
 import { CuisineGroup, CuisineDrona, CuisineLillhavet } from '../scene/items/CuisineGroup';
+import { DogBowl } from '../scene/items/DogBowl';
+import { DoorLiving } from '../scene/items/DoorWhite';
 import { KitchenCounterAccessories } from '../scene/placements/KitchenPlacements';
 import { BathroomVanityAccessories } from '../scene/placements/BathroomPlacements';
 import { KITCHEN_WEST_WALL, ROOM_D } from '../scene/wallData';
@@ -16,6 +22,7 @@ import { Fridge } from '../scene/items/Fridge';
 import { GoogleNestMini } from '../scene/items/GoogleNestMini';
 import { Havback49514017, HAVBACK_D } from '../scene/items/Havback49514017';
 import { KabbaLaundryBag } from '../scene/items/KabbaLaundryBag';
+import { Lagerpoppel00561816 } from '../scene/items/Lagerpoppel00561816';
 import { Laptop } from '../scene/items/Laptop';
 import { NinjaSP101 } from '../scene/items/NinjaSP101';
 import { GLB_65x65, NissedalGlbFrame } from '../scene/items/NissedalMirror';
@@ -24,13 +31,20 @@ import { Scooter } from '../scene/items/Scooter';
 import { Shower, SHOWER_D, SHOWER_W } from '../scene/items/Shower';
 import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
-import { Kejserlig90511501, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate, SaladierRouge } from '../scene/items/staticGlbCatalog';
+import {
+  Annons80298474, CreamBottle, DiorFahrenheit, Fornuft40428482, Fornuft90428489, Kejserlig90511501,
+  MagicSponge, Nasfjallet10558045, OneBlade, OralBToothbrush, PottedYucca, RedPlate,
+  SaladierRouge, TowelHangingLargeRed, Valbildad20467592,
+} from '../scene/items/staticGlbCatalog';
 import { Toilet, TOILET_BOWL_CENTER } from '../scene/items/Toilet';
 import { TrashBin } from '../scene/items/TrashBin';
 import { TV } from '../scene/items/TV';
 import { UtakerFrame } from '../scene/items/UtakerFrame';
 import { UtakerStack } from '../scene/items/UtakerStack';
 import { utakerMattressTop } from '../scene/items/utakerBedRig';
+import { VacuumCleaner } from '../scene/items/VacuumCleaner';
+import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
+import { ViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import type { Sims4ObjectMeta } from './sims4Types';
 import { SOFA_CUSHION_TOP } from '../scene/character/simsFurnitureContacts';
 import { SMART_OBJECTS } from '../scene/ai/smartObjectRegistry';
@@ -42,6 +56,22 @@ const SHOWER_FLOOR_Y = SMART_OBJECTS.shower.slots[0].offset![1];
 const TOILET_SEAT_Y = SMART_OBJECTS.toilet.slots[0].seatY!;
 const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
+const SPRAY_GRIP_HEIGHT = 24; // Height of the neck below the trigger, in centimetres.
+const SPRAY_GRIP_ROTATION = new Quaternion(0.5, 0.5, 0.5, 0.5);
+
+const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
+const BrytbonaShears = createStaticGlbItem('/items/brytböna sécateur rouge vif/BRYTBÖNA Sécateur rouge vif.glb');
+const JallDryingRack = createStaticGlbItem('/items/jäll séchoire blanc/JÄLL séchoire blanc.glb');
+const PlasticWaterBottle = createStaticGlbItem('/items/plastic-water-bottle/PlasticWaterBottle.glb');
+const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.glb');
+
+function StudioSprayBottle() {
+  return (
+    <group quaternion={SPRAY_GRIP_ROTATION}>
+      <group position-y={-SPRAY_GRIP_HEIGHT}><W5Bleach /></group>
+    </group>
+  );
+}
 
 function StudioToothbrush() {
   const [offsetY, setOffsetY] = useState(0);
@@ -206,11 +236,37 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['counter', { label: 'Espace cuisine complet', render: () => <FullKitchen /> }],
   ['plate', { label: 'Assiette rouge', render: () => <RedPlate /> }],
   ['bowl', { label: 'Saladier rouge', render: () => <SaladierRouge /> }],
+  ['fork', { label: 'Fourchette FÖRNUFT', render: () => <Fornuft40428482 /> }],
+  ['toolspoon', { label: 'Cuillère FÖRNUFT', render: () => <Fornuft90428489 /> }],
   ['drinktumbler', { label: 'Tasse KEJSERLIG rouge', render: () => <Kejserlig90511501 /> }],
+  ['drinkbottle', { label: 'Bouteille d’eau', render: () => <PlasticWaterBottle /> }],
+  ['kettle', { label: 'Bouilloire Philips HD9318', render: () => <PhilipsKettle /> }],
+  ['spicebottle', { label: 'Pot à épices CITRONHAJ', render: () => <Citronhaj40553211 contents="herbes-de-provence" /> }],
+  ['pot', { label: 'Casserole ANNONS', render: () => <Annons80298474 /> }],
+  ['stovecounter', { label: 'Plaque à induction VÄLBILDAD', render: () => <Valbildad20467592 /> }],
   ['trash', { label: 'Poubelle TATAY', render: () => <TrashBin /> }],
   ['hamper', { label: 'Sac à linge KABBA', render: () => <KabbaLaundryBag /> }],
+  ['clothesline', { label: 'Séchoir JÄLL', render: () => <JallDryingRack /> }],
   ['bake', { label: 'Four Ninja SP101', render: () => <NinjaSP101 isPreview /> }],
   ['clean', { label: 'Javel W5', render: () => <W5Bleach /> }],
+  ['spraybottle', { label: 'Spray Javel W5', render: () => <StudioSprayBottle /> }],
+  ['sponge', { label: 'Éponge magique', render: () => <MagicSponge /> }],
+  ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <ViledaSprayOne /> }],
+  ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <VacuumCleaner isPreview /> }],
+  ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" /> }],
+  ['plunger', { label: 'Ventouse WC rouge', render: () => <ToiletPlunger /> }],
+  ['cologne', { label: 'Parfum Dior Fahrenheit', render: () => <DiorFahrenheit /> }],
+  ['bottlelotion', { label: 'Flacon de crème', render: () => <CreamBottle /> }],
+  ['towel', {
+    label: 'Serviette de bain rouge',
+    render: () => <group rotation-x={Math.PI / 2}><TowelHangingLargeRed /></group>,
+  }],
+  ['pillow', { label: 'Coussin LAGERPOPPEL', render: () => <Lagerpoppel00561816 /> }],
+  ['gardenshears', { label: 'Sécateur BRYTBÖNA', render: () => <BrytbonaShears /> }],
+  ['birdfeeder', { label: 'Mangeoire à oiseaux', render: () => <BirdFeeder /> }],
+  ['foodbowlpet', { label: 'Gamelle d’Ulotte', render: () => <DogBowl isPreview /> }],
+  ['door', { label: 'Porte intérieure blanche', render: () => <DoorLiving isPreview /> }],
+  ['remotetv', { label: 'Télécommande Philips Air Performer', render: () => <AirPerformerRemote /> }],
   ['pottedplants', { label: 'Yucca en pot', render: () => <PottedYucca /> }],
   ['bicycle', { label: 'Trottinette Xiaomi 4', render: () => <Scooter /> }],
   ['stereo', { label: 'Enceinte Sony SRS-XB33', render: () => <SonySrsXb33 onSize={() => {}} /> }],
@@ -257,7 +313,37 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
 ]);
 
+const studioFurnitureAliases: Readonly<Record<string, string>> = {
+  beachtowel: 'towel',
+  bottlespray: 'spraybottle',
+  cellphone: 'phone',
+  drinkcup: 'drinktumbler',
+  drinkcuptea: 'drinktumbler',
+  drinkcupteahandle: 'drinktumbler',
+  drinktumlbershort: 'drinktumbler',
+  electrickettle: 'kettle',
+  mixingbowl: 'bowl',
+  oven: 'bake',
+  ovencounter: 'bake',
+  ovencountertop: 'bake',
+  pillowx: 'pillow',
+  pillowy: 'pillow',
+  remote: 'remotetv',
+  saladtossfork: 'fork',
+  saladtossspoon: 'toolspoon',
+  sinkcounter: 'kitchenSink',
+  toolclippers: 'gardenshears',
+  trashcanindoor: 'trash',
+};
+
 export function getStudioFurnitureKey(category: string | null, clip: string) {
+  if (!category) return null;
+  if (category === 'dirtydish') {
+    if (/_cleanUp_(bowl|mixingBowl)_/i.test(clip)) return 'bowl';
+    if (/_cleanUp_plate_/i.test(clip)) return 'plate';
+    if (/_cleanUp_(drinkTumbler(?:Short)?|espressoCup)_/i.test(clip)) return 'drinktumbler';
+    if (/_cleanUp_pot_/i.test(clip)) return 'pot';
+  }
   if (category === 'sink' && /washdish/i.test(clip)) return 'kitchenSink';
   if (category === 'bowl' && /washdish/i.test(clip) && !/bowl/i.test(clip)) return 'plate';
   if (category === 'hygieneobject') return /showertub/i.test(clip) ? 'bathtub' : 'shower';
@@ -265,9 +351,7 @@ export function getStudioFurnitureKey(category: string | null, clip: string) {
   if (category === 'bed_cuddle' || category === 'murphybed' || category === 'bunkbed') return 'bed';
   if (category === 'singlebed') return 'singleBed';
   if (category === 'surface') return 'table2Z';
-  if (category === 'mixingbowl') return 'bowl';
-  if (category === 'pot') return 'bake';
-  return category && studioFurniture.has(category) ? category : null;
+  return studioFurnitureAliases[category] ?? (studioFurniture.has(category) ? category : null);
 }
 
 export function hasStudioFurniture(category: string | null, clip = ''): boolean {
