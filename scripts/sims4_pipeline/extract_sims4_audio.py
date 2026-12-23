@@ -81,8 +81,8 @@ def main() -> None:
     catalog_path = REPO_ROOT / "public" / "animations" / "sims4" / "catalog.json"
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     pkgs = catalog["packages"]
-    audio_clips = [row for row in catalog["clips"] if "_audio" in row[0]]
-    print(f"Clips _audio détectés : {len(audio_clips)}")
+    audio_clips = [row for row in catalog["clips"] if "_audio" in row[0].lower() or "_sing" in row[0].lower()]
+    print(f"Clips _audio / _sing détectés : {len(audio_clips)}")
 
     clip_events: Dict[str, List[Tuple[float, str]]] = {}
     all_event_names = set()
@@ -111,8 +111,12 @@ def main() -> None:
             base_events[h | (1 << 63)] = ev
             base_events[h & 0x7FFFFFFFFFFFFFFF] = ev
 
-    client_dir = sims4_dir / "Data" / "Client"
-    db_pkgs = sorted(client_dir.glob("ClientDeltaBuild*.package")) + sorted(client_dir.glob("ClientFullBuild*.package"))
+    # Scan all base + EP/GP/SP/FP packages, Delta before Full so patches win
+    all_pkgs = list(sims4_dir.rglob("*.package"))
+    db_pkgs = sorted(
+        all_pkgs,
+        key=lambda p: (0 if "deltabuild" in p.name.lower() else 1, p.relative_to(sims4_dir).as_posix().lower()),
+    )
 
     # First pass: index PROPx hits + SNS entries across Delta/FullBuild (Delta first wins)
     propx_by_voice: Dict[Tuple[str, str], Tuple[Path, DBPFEntry]] = {}
@@ -237,8 +241,15 @@ def main() -> None:
         ]
 
     manifest_path = out_dir / "manifest.json"
+    existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
+    merged_clips = dict(existing_manifest.get("clips", {}))
+    merged_sounds = dict(existing_manifest.get("sounds", {}))
+    merged_sounds.update(sound_files)
+    for clip_name, ev_list in manifest_clips.items():
+        if ev_list or clip_name not in merged_clips:
+            merged_clips[clip_name] = ev_list
     manifest_path.write_text(
-        json.dumps({"clips": manifest_clips, "sounds": sound_files}, indent=2, ensure_ascii=False) + "\n",
+        json.dumps({"clips": dict(sorted(merged_clips.items())), "sounds": dict(sorted(merged_sounds.items()))}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     total_ogg = len(list(out_dir.glob("*.ogg")))

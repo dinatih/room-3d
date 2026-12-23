@@ -2044,6 +2044,13 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 activeObjectCategory={activeObjectCategory}
                 secondaryObjectCategories={secondaryObjectCategories}
                 activeObjectClip={activeObjectClip}
+                declaredObjects={catalogState.clipObjects[simsAnim] ?? []}
+                missingObjects={missingObjectCategories}
+                audio={{
+                  expected: AUDIO_NAME_RE.test(currentClipName),
+                  present: audioClipSet.has(currentClipName),
+                  missing: audioMissing,
+                }}
               />
 
             </div>

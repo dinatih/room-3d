@@ -9,6 +9,13 @@ export interface Sims4ClipMetadataProps {
   activeObjectCategory: string | null;
   secondaryObjectCategories: string[];
   activeObjectClip: string | null;
+  declaredObjects: string[];
+  missingObjects: string[];
+  audio?: {
+    expected: boolean;
+    present: boolean;
+    missing: boolean;
+  };
 }
 
 interface UnifiedActor {
@@ -29,6 +36,9 @@ export function Sims4ClipMetadata({
   activeObjectCategory,
   secondaryObjectCategories,
   activeObjectClip,
+  declaredObjects,
+  missingObjects,
+  audio,
 }: Sims4ClipMetadataProps) {
   const actors: UnifiedActor[] = scene?.actors?.length
     ? scene.actors
@@ -44,11 +54,14 @@ export function Sims4ClipMetadata({
     catalogClip,
     scene: scene ?? null,
     actors,
+    clipObjects: declaredObjects,
+    missingObjects,
     detectedObjects: {
       main: activeObjectCategory,
       secondary: secondaryObjectCategories,
       objectClip: activeObjectClip,
     },
+    audio: audio ?? null,
   };
 
   return (
@@ -131,6 +144,18 @@ export function Sims4ClipMetadata({
                 {[activeObjectCategory, ...secondaryObjectCategories].filter(Boolean).join(', ')}
                 {activeObjectClip ? ` (${activeObjectClip})` : ''}
               </dd>
+            </>
+          )}
+          {declaredObjects.length > 0 && (
+            <>
+              <dt className="col-4 text-secondary">Déclarés (CLIP)</dt>
+              <dd className="col-8 mb-0 font-monospace text-break">{declaredObjects.join(', ')}</dd>
+            </>
+          )}
+          {missingObjects.length > 0 && (
+            <>
+              <dt className="col-4 text-secondary">Manquants</dt>
+              <dd className="col-8 mb-0 font-monospace text-break text-warning-emphasis">{missingObjects.join(', ')}</dd>
             </>
           )}
         </dl>
