@@ -385,7 +385,7 @@ export function BathroomFurnishings() {
       </group>
 
       {/* Rasoir OneBlade dans le panier Tisken (penché sur le rebord) */}
-      <group position={[BATH_EAST_WALL - 94, 128, BATH_NORTH_WALL + 7]} rotation={[-0.4, 0.2, 1.3]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
+      <group position={[BATH_EAST_WALL - 94, 128, BATH_NORTH_WALL + 7]} rotation={[-2.025894, 0.265267, 1.778149]} userData={{ sceneItemRoot: true, itemName: 'Rasoir OneBlade' }}>
         <OneBlade />
       </group>
 

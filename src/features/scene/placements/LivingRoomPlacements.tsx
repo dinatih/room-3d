@@ -369,7 +369,7 @@ export function DeskDecor() {
             </group>
           </group>
           <group userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Smartphone' }}>
-            <group position={[22, 0, 2]} rotation={[0, 0.15, 0]}>
+            <group position={[22, 0, 2]} rotation={[0, 0.15 - Math.PI / 2, 0]}>
               <Phone />
             </group>
           </group>

@@ -63,7 +63,7 @@ export const Nasfjallet10558045 = createStaticGlbItem('/items/nasfjallet10558045
 export const Nissedal30320321 = createStaticGlbItem('/items/nissedal30320321/Nissedal30320321.glb');
 export const Nissedal50320320 = createStaticGlbItem('/items/nissedal50320320/Nissedal50320320.glb');
 export const Nissedal70320319 = createStaticGlbItem('/items/nissedal70320319/Nissedal70320319.glb');
-export const OneBlade = createStaticGlbItem('items/philips-mg9558/oneblade.glb', { fit: s => (s.x > 0 ? 17 / s.x : 0.1) });
+export const OneBlade = createStaticGlbItem('items/philips-mg9558/oneblade.glb', { fit: s => (s.z > 0 ? 17 / s.z : 0.1) });
 export const OralBToothbrush = createStaticGlbItem('/items/oral-b-vitality-red/oral-b-vitality-red.glb');
 export const OyeetNexProII = createStaticGlbItem('/items/oyeet-nex-pro-ii/OyeetNexProII.glb');
 export const Pepprig70567650 = createStaticGlbItem('/items/pepprig70567650/Pepprig70567650.glb');

@@ -79,10 +79,6 @@ export function Phone({ onSize }: SceneModelProps) {
     });
     scene.rotation.set(0, 0, 0);
     const raw = glbLocalBBox(scene).getSize(new THREE.Vector3());
-    // Si debout (Y long), coucher à plat d'abord
-    if (raw.y >= raw.x && raw.y >= raw.z) {
-      scene.rotation.set(-Math.PI / 2, 0, 0);
-    }
     // Scale sur la dimension la plus longue = TARGET_D
     const longest = Math.max(raw.x, raw.y, raw.z);
     scene.scale.setScalar(TARGET_D / longest);
