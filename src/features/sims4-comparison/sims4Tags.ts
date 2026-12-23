@@ -334,11 +334,11 @@ const SHOWER_LOCATIONS = wordSet('shower shower_tub open_shower');
 const SHOWER_NAME_RE = /(?:^|[_\s-])(?:shower|showering|showerhead|showertub|openshower|showerstall|douche)(?:[_\s-\d]|$)/i;
 
 const BATHTUB_CATEGORIES = wordSet('bathtub showertub whirlpool');
-const BATHTUB_LOCATIONS = wordSet('bathtub corner_bathtub shower_tub');
+const BATHTUB_LOCATIONS = wordSet('bathtub shower_tub');
 const BATHTUB_NAME_RE = /(?:^|[_\s-])(?:bathtub|takebath|bubblebath|showertub|baignoire|bain)(?:[_\s-\d]|$)/i;
 
 const HOTTUB_CATEGORIES = wordSet('hottub hottubinground');
-const HOTTUB_LOCATIONS = wordSet('hottub');
+const HOTTUB_LOCATIONS = wordSet('hottub corner_bathtub');
 const HOTTUB_NAME_RE = /(?:^|[_\s-])(?:hottub|hottubinground|jacuzzi)(?:[_\s-\d]|$)/i;
 
 const TOILET_CATEGORIES = wordSet('toilet talkingtoilet toiletstall');

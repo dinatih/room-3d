@@ -448,7 +448,7 @@ export const LOCATION_TO_OBJECT_CATEGORY: Record<string, string> = {
   SHOWER: 'shower',
   SHOWER_TUB: 'showertub',
   BATHTUB: 'bathtub',
-  CORNER_BATHTUB: 'bathtub',
+  CORNER_BATHTUB: 'hottub',
   TOILET: 'toilet',
   TOILET_STALL: 'toilet',
   COUNTER: 'counter',
