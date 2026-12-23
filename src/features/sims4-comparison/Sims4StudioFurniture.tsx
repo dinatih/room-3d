@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Mesh, Quaternion, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
 import { BATHTUB } from '../scene/bathtubData';
 import { BED_FRAME_WIDTH } from '../scene/furniturePositions';
@@ -41,11 +41,11 @@ const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
 
 function StudioToothbrush() {
-  const handle = useRef<Group>(null!);
+  const [offsetY, setOffsetY] = useState(0);
   return (
     <group quaternion={BRUSH_TILT}>
-      <group ref={handle}>
-        <OralBToothbrush onSize={size => { handle.current.position.y = BRUSH_REACH - size.y; }} />
+      <group position-y={offsetY}>
+        <OralBToothbrush onSize={size => setOffsetY(BRUSH_REACH - size.y)} />
       </group>
     </group>
   );
