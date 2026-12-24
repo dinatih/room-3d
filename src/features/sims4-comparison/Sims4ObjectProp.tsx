@@ -10,6 +10,7 @@ import {
   getSims4ObjectAnimUrl,
   isSims4SprayBottle,
   resolveSims4PropBone,
+  resolveSims4PropEvent,
   type Sims4PropAttachBone,
   type Sims4PropAttachment,
 } from './sims4Types';
@@ -195,17 +196,25 @@ function resolveCharacterBones(sceneRoot: THREE.Object3D, targetActorIndex: numb
   return null;
 }
 
-function resolveTargetAttachBone(
+function resolveTargetAttachment(
   objectKey: string | null,
   propAttachment: Sims4PropAttachment | null | undefined,
   time: number,
-): Sims4PropAttachBone {
+  fallbackActorIndex: number,
+  actorIndexByRole?: Record<string, number>,
+): { bone: Sims4PropAttachBone; actorIndex: number } {
   const key = objectKey?.toLowerCase() ?? '';
   const allEvents = propAttachment?.events ?? [];
-  return resolveSims4PropBone(key, propAttachment, time)
-    ?? allEvents.reduce((bone, event) => event.time <= time ? event.bone : bone, allEvents[0]?.bone)
+  const activeEvent = resolveSims4PropEvent(key, propAttachment, time);
+  const parentRole = activeEvent?.parent?.toLowerCase();
+  const actorIndex = parentRole && actorIndexByRole && parentRole in actorIndexByRole
+    ? actorIndexByRole[parentRole]
+    : fallbackActorIndex;
+  const bone = resolveSims4PropBone(key, propAttachment, time)
+    ?? allEvents.reduce((acc, event) => event.time <= time ? event.bone : acc, allEvents[0]?.bone)
     ?? propAttachment?.bone
     ?? (LEFT_DEFAULT_CATEGORIES.has(key) ? 'b__L_Stigmata' : 'b__R_Stigmata');
+  return { bone, actorIndex };
 }
 
 // Reusable math temporaries (zero per-frame allocations in primary auRig path)
@@ -327,6 +336,7 @@ export interface Sims4ObjectPropProps {
   animUrl?: string;
   simClipName?: string;
   targetActorIndex?: number;
+  actorIndexByRole?: Record<string, number>;
   propAttachment?: Sims4PropAttachment | null;
   previewPlayback?: PreviewPlayback;
   scale?: number;
@@ -347,6 +357,7 @@ export function Sims4ObjectProp({
   animUrl,
   simClipName,
   targetActorIndex = 0,
+  actorIndexByRole,
   propAttachment = null,
   previewPlayback,
   scale = 100,
@@ -363,7 +374,7 @@ export function Sims4ObjectProp({
   const wrapperRef = useRef<THREE.Group | null>(null);
   const replacementRef = useRef<THREE.Group | null>(null);
   const replacementMotion = useRef<{ bone: THREE.Object3D; inverseRest: THREE.Matrix4; delta: THREE.Matrix4 } | null>(null);
-  const bonesRef = useRef<ResolvedRigBones | null>(null);
+  const bonesByActorRef = useRef<Map<number, ResolvedRigBones>>(new Map());
   const restBonesRef = useRef<Array<{ bone: THREE.Bone; pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 }>>([]);
   const objMixerRef = useRef<THREE.AnimationMixer | null>(null);
   const objActionRef = useRef<THREE.AnimationAction | null>(null);
@@ -376,9 +387,11 @@ export function Sims4ObjectProp({
     if (objectKey !== 'soccerball') return;
     loadSoccerBallClips().then(data => { soccerClipsRef.current = data; });
   }, [objectKey]);
+  const actorIndexByRoleRef = useRef(actorIndexByRole);
+  actorIndexByRoleRef.current = actorIndexByRole;
   useEffect(() => {
-    bonesRef.current = null;
-  }, [objectKey, targetActorIndex, actorRig]);
+    bonesByActorRef.current.clear();
+  }, [objectKey, targetActorIndex, actorIndexByRole, actorRig]);
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
   const onLoadedRef = useRef(onLoaded);
@@ -391,7 +404,7 @@ export function Sims4ObjectProp({
   const referenceAnimationTarget = replacement ? null : group;
 
   useEffect(() => {
-    bonesRef.current = null;
+    bonesByActorRef.current.clear();
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
     if (attachMode === 'world') {
@@ -598,12 +611,20 @@ export function Sims4ObjectProp({
     const wrapper = wrapperRef.current;
     if (!wrapper || attachMode === 'world') return;
 
-    let bones = bonesRef.current;
+    const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
+    const attachment = propAttachmentRef.current;
+    const target = objectKey === 'soccerball'
+      ? { bone: 'b__R_Prop__' as Sims4PropAttachBone, actorIndex: targetActorIndex }
+      : resolveTargetAttachment(objectKey, attachment, curTime, targetActorIndex, actorIndexByRoleRef.current);
+    const activeActorIndex = attachMode === 'follow_root' ? targetActorIndex : target.actorIndex;
+    const targetName = target.bone;
+
+    let bones = bonesByActorRef.current.get(activeActorIndex) ?? null;
     if (!bones || !bones.root.parent) {
       if (!wrapper.parent) return;
-      bones = resolveCharacterBones(wrapper.parent, targetActorIndex, actorRig);
-      bonesRef.current = bones;
+      bones = resolveCharacterBones(wrapper.parent, activeActorIndex, actorRig);
       if (!bones) return;
+      bonesByActorRef.current.set(activeActorIndex, bones);
     }
 
     bones.root.updateMatrixWorld(true);
@@ -639,9 +660,6 @@ export function Sims4ObjectProp({
       return;
     }
 
-    const curTime = pb?.ready && pb.duration > 0 ? previewTime(pb, pb.duration) : 0;
-    const attachment = propAttachmentRef.current;
-    const targetName = objectKey === 'soccerball' ? 'b__R_Prop__' : resolveTargetAttachBone(objectKey, attachment, curTime);
     const side = targetName.startsWith('b__L_') ? 'L' : 'R';
     const landmarks = bones[side];
     const usesPalmGrip = isSims4SprayBottle(objectKey) || objectKey === 'vacuumhand';

@@ -352,7 +352,7 @@ def _hand_parent_events(rig: Sims4Rig, clip: Sims4Clip):
     for t, child_h, parent_h, bone_h in clip.parent_events:
         bone_name = rig.name_by_hash.get(bone_h)
         if bone_name in _PROP_ATTACH_BONES and parent_h in actor_hashes:
-            yield t, ns_lookup.get(child_h) or f"0x{child_h:08x}", bone_name
+            yield t, ns_lookup.get(child_h) or f"0x{child_h:08x}", ns_lookup[parent_h], bone_name
 
 
 def _prop_grip_pose(rig: Sims4Rig, clip: Sims4Clip, bone_name: str, tick: float):
@@ -379,7 +379,7 @@ def _cleaning_grips(rig: Sims4Rig, clips):
         # A handoff can use a temporary prop bone (e.g. flipping a sponge). Only
         # the last attachment is carried across the clip boundary.
         final_attachments = {
-            child.lower(): bone_name for _, child, bone_name in _hand_parent_events(rig, clip)
+            child.lower(): bone_name for _, child, _, bone_name in _hand_parent_events(rig, clip)
             if child.lower() in _CLEANING_PROP_CATS
         }
         for category, bone_name in final_attachments.items():
@@ -390,7 +390,7 @@ def _cleaning_grips(rig: Sims4Rig, clips):
 
 
 def _inherited_cleaning_bones(rig: Sims4Rig, clip: Sims4Clip, categories, grips):
-    authored = {child.lower() for _, child, _ in _hand_parent_events(rig, clip)}
+    authored = {child.lower() for _, child, _, _ in _hand_parent_events(rig, clip)}
     inherited = {}
     for category in sorted(categories - authored):
         # A continuation keeps the local grip transform authored in the clip that attached the prop.
@@ -419,15 +419,17 @@ def _resolve_prop_attachment(
 
     primary_events: List[Dict] = []
     secondary_bones: List[str] = []
-    for t, child_name, bone_name in _hand_parent_events(rig, clip):
+    for t, child_name, parent_name, bone_name in _hand_parent_events(rig, clip):
         if child_name.lower() in _SECONDARY_SUBPROP_CHILDS and child_name.lower() != category:
             secondary_bones.append(bone_name)
             continue
         primary_events.append({
             "time": round(float(t), 4),
             "child": child_name,
+            "parent": parent_name,
             "bone": bone_name,
         })
+    primary_events.sort(key=lambda ev: ev["time"])
 
     if primary_events:
         chosen_bone = primary_events[0]["bone"]

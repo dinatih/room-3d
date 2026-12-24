@@ -103,13 +103,16 @@ export interface Sims4PropPalmOffset {
   rot: QuatTuple;
 }
 
+export interface Sims4PropAttachEvent {
+  time: number;
+  child: string;
+  parent?: string;
+  bone: Sims4PropAttachBone;
+}
+
 export interface Sims4PropAttachment {
   bone: Sims4PropAttachBone;
-  events: Array<{
-    time: number;
-    child: string;
-    bone: Sims4PropAttachBone;
-  }>;
+  events: Sims4PropAttachEvent[];
   inheritedBones?: Record<string, Sims4PropAttachBone>;
   palmOffsets?: {
     R?: Sims4PropPalmOffset;
@@ -121,18 +124,31 @@ export function isSims4SprayBottle(category: string | null): boolean {
   return category === 'spraybottle' || category === 'bottlespray';
 }
 
+export function resolveSims4PropEvent(
+  category: string,
+  attachment: Sims4PropAttachment | null | undefined,
+  time: number,
+): Sims4PropAttachEvent | undefined {
+  const key = category.toLowerCase();
+  const events = attachment?.events.filter(event => event.child.toLowerCase() === key) ?? [];
+  let active: Sims4PropAttachEvent | undefined;
+  for (const event of events) {
+    if (event.time > time) break;
+    active = event;
+  }
+  return active;
+}
+
 export function resolveSims4PropBone(
   category: string,
   attachment: Sims4PropAttachment | null | undefined,
   time: number,
 ): Sims4PropAttachBone | undefined {
-  const events = attachment?.events.filter(event => event.child.toLowerCase() === category) ?? [];
-  let bone = attachment?.inheritedBones?.[category] ?? events[0]?.bone;
-  for (const event of events) {
-    if (event.time > time) break;
-    bone = event.bone;
-  }
-  return bone;
+  const key = category.toLowerCase();
+  const events = attachment?.events.filter(event => event.child.toLowerCase() === key) ?? [];
+  return resolveSims4PropEvent(key, attachment, time)?.bone
+    ?? attachment?.inheritedBones?.[key]
+    ?? events[0]?.bone;
 }
 
 export interface Sims4ClipPlacement {

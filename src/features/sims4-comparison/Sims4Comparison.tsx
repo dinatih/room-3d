@@ -1039,6 +1039,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       : null;
     if (!visibleObjectKey) return (openShowerElement || propElements) ? <>{openShowerElement}{propElements}</> : null;
     const actorIndex = (simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0;
+    const actorIndexByRole: Record<string, number> = {
+      [selectedRole]: Math.max(0, activeRoleOrder.indexOf(0)),
+    };
+    simsPartners.forEach((partner, partnerIdx) => {
+      const roleKey = !importedScene && partnerIdx === 0
+        ? (selectedRole === 'x' ? 'y' : 'x')
+        : String(partner.id).toLowerCase();
+      actorIndexByRole[roleKey] = Math.max(0, activeRoleOrder.indexOf(partnerIdx + 1));
+    });
     return (
       <>
         {openShowerElement}
@@ -1073,6 +1082,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 : undefined}
               simClipName={simsAnim}
               targetActorIndex={Math.max(0, activeRoleOrder.indexOf(roleIndex))}
+              actorIndexByRole={actorIndexByRole}
               propAttachment={main || attached ? propAttachment : null}
               previewPlayback={projectPlayback}
               worldPosition={worldPosition}
