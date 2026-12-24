@@ -185,6 +185,7 @@ export interface LayerState {
   wigTipWeight?: number;
   wigHeadCollisionRadius?: number;
   characterShadows: boolean;
+  characterRealHeight?: boolean;
   groundPoint: boolean;
   characterWireframe?: boolean;
   fpvHeadBobbing?: boolean;

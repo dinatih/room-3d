@@ -138,14 +138,13 @@ export function createSimsPostureDriver(params: {
   world: Object3D;
   rig: Object3D;
   agent: Agent;
-  scale: number;
   clips: SimsPostureClips;
   actions: SimsPostureActions;
   idle: AnimationAction;
   walk: AnimationAction;
   seatedIdle: ReturnType<typeof createSeatedIdlePlayback>;
 }) {
-  const { actorId, world, rig, agent, scale, clips, actions, idle, walk, seatedIdle } = params;
+  const { actorId, world, rig, agent, clips, actions, idle, walk, seatedIdle } = params;
   const root = rig.getObjectByName('b__ROOT_bind__')!;
   const bathPosition = new Vector3();
   let posture: PostureKind = 'chair';
@@ -156,7 +155,7 @@ export function createSimsPostureDriver(params: {
 
   const configureRoute = (scenario: AgentInstruction[], forceToilet = false) => {
     seatedIdle.stop();
-    upright = uprightSupport(world, scenario, scale);
+    upright = uprightSupport(world, scenario, rig.scale.y);
     const tableStep = scenario.find(step => isSimsTable(step.smartObjectId));
     usingTable = Boolean(tableStep);
     const standingToilet = scenario.some(step => step.smartObjectId === 'toilet' && step.slotId === 'use-standing');
@@ -231,7 +230,7 @@ export function createSimsPostureDriver(params: {
     seatFloorContact = posture !== 'toilet' && (entry || exit || sitting || Boolean(sceneSeated));
     seatedWeight = upright ? loungeWeight(action, entry, exit, sitting || interactionActive || Boolean(sceneSeated)) : 0;
     const uplift = (upright?.rise ?? 0) * seatedWeight;
-    body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * scale), state.z);
+    body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * rig.scale.y), state.z);
     const yaw = state.rotY + (sofaActive ? LOUNGE_YAW_OFFSET : 0) + tableTurn;
     body.rotation.set(0, yaw, 0);
     applySeatOffset(rig, state.seatOffset, yaw);

@@ -1,37 +1,48 @@
 import { SIMS4_EXTRA_PRESETS } from '../../sims4-comparison/sims4Characters';
-import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM } from '../../sims4-comparison/sims4Lucia';
+import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from '../../sims4-comparison/sims4Lucia';
+import { SIMS4_MARISSA_SCALE } from '../../sims4-comparison/sims4Marissa';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
+import { SIMS4_AURIG_DEFAULT_ROOT_Y } from './sims4AurigRuntime';
 
 export const MAX_SIMS_FRAME_DELTA = 0.1;
+const DINATIH_STANDARD_SCALE = 100 * SIMS4_AURIG_DEFAULT_ROOT_Y / 0.9799902483156456;
 
 export interface StudioActorConfig {
   id: StudioSimId;
   glbPath: string;
   height?: number;
+  realScale: number;
+  defaultScale: number;
   label: string;
   spawnZone: ExtraSim['spawnZone'];
   walkClip?: string;
 }
 
+export function studioActorScale(actor: StudioActorConfig, useRealHeight: boolean): number {
+  return useRealHeight ? actor.realScale : actor.defaultScale;
+}
+
 export const SIMSA_ACTOR: StudioActorConfig = {
   id: 'simsa',
   glbPath: SIMS4_REAL_SIM_GLB_PATH,
+  realScale: 100,
+  defaultScale: 100,
   label: 'Simsa',
   spawnZone: 'living',
   walkClip: 'walk_female',
 };
 
 export const EXTRA_SIMS = [
-  { id: 'dinatih', glbPath: '/models/dinatih_dressed.glb', height: 181, label: 'Dinatih', spawnZone: 'living' },
-  { id: 'marissa-sim', glbPath: '/models/sims4_marissa.glb', height: 173.4, label: 'Marissa Sim', spawnZone: 'living' },
-  { id: 'rosanna-sim', glbPath: SIMS4_EXTRA_PRESETS.rosanna.glbPath, height: SIMS4_EXTRA_PRESETS.rosanna.height, label: SIMS4_EXTRA_PRESETS.rosanna.label, spawnZone: SIMS4_EXTRA_PRESETS.rosanna.spawnZone },
-  { id: 'delphina-sim', glbPath: SIMS4_EXTRA_PRESETS.delphina.glbPath, height: SIMS4_EXTRA_PRESETS.delphina.height, label: SIMS4_EXTRA_PRESETS.delphina.label, spawnZone: SIMS4_EXTRA_PRESETS.delphina.spawnZone },
-  { id: 'cha-sim', glbPath: SIMS4_EXTRA_PRESETS.cha.glbPath, height: SIMS4_EXTRA_PRESETS.cha.height, label: SIMS4_EXTRA_PRESETS.cha.label, spawnZone: SIMS4_EXTRA_PRESETS.cha.spawnZone },
-  { id: 'sabira-sim', glbPath: SIMS4_EXTRA_PRESETS.sabira.glbPath, height: SIMS4_EXTRA_PRESETS.sabira.height, label: SIMS4_EXTRA_PRESETS.sabira.label, spawnZone: SIMS4_EXTRA_PRESETS.sabira.spawnZone },
-  { id: 'sara-sim', glbPath: SIMS4_EXTRA_PRESETS.sara.glbPath, height: SIMS4_EXTRA_PRESETS.sara.height, label: SIMS4_EXTRA_PRESETS.sara.label, spawnZone: SIMS4_EXTRA_PRESETS.sara.spawnZone },
-  { id: 'helena-sim', glbPath: SIMS4_EXTRA_PRESETS.helena.glbPath, height: SIMS4_EXTRA_PRESETS.helena.height, label: SIMS4_EXTRA_PRESETS.helena.label, spawnZone: SIMS4_EXTRA_PRESETS.helena.spawnZone },
-  { id: 'lucia-sim', glbPath: SIMS4_LUCIA_GLB_PATH, height: SIMS4_LUCIA_HEIGHT_CM, label: 'Lucia Sim', spawnZone: 'living' },
-  { id: 'inyeong-sim', glbPath: SIMS4_EXTRA_PRESETS.inyeong.glbPath, height: SIMS4_EXTRA_PRESETS.inyeong.height, label: SIMS4_EXTRA_PRESETS.inyeong.label, spawnZone: SIMS4_EXTRA_PRESETS.inyeong.spawnZone },
+  { id: 'dinatih', glbPath: '/models/dinatih_dressed.glb', height: 181, realScale: 100, defaultScale: DINATIH_STANDARD_SCALE, label: 'Dinatih', spawnZone: 'living' },
+  { id: 'marissa-sim', glbPath: '/models/sims4_marissa.glb', height: 173.4, realScale: SIMS4_MARISSA_SCALE, defaultScale: 100, label: 'Marissa Sim', spawnZone: 'living' },
+  { id: 'rosanna-sim', glbPath: SIMS4_EXTRA_PRESETS.rosanna.glbPath, height: SIMS4_EXTRA_PRESETS.rosanna.height, realScale: SIMS4_EXTRA_PRESETS.rosanna.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.rosanna.label, spawnZone: SIMS4_EXTRA_PRESETS.rosanna.spawnZone },
+  { id: 'delphina-sim', glbPath: SIMS4_EXTRA_PRESETS.delphina.glbPath, height: SIMS4_EXTRA_PRESETS.delphina.height, realScale: SIMS4_EXTRA_PRESETS.delphina.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.delphina.label, spawnZone: SIMS4_EXTRA_PRESETS.delphina.spawnZone },
+  { id: 'cha-sim', glbPath: SIMS4_EXTRA_PRESETS.cha.glbPath, height: SIMS4_EXTRA_PRESETS.cha.height, realScale: SIMS4_EXTRA_PRESETS.cha.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.cha.label, spawnZone: SIMS4_EXTRA_PRESETS.cha.spawnZone },
+  { id: 'sabira-sim', glbPath: SIMS4_EXTRA_PRESETS.sabira.glbPath, height: SIMS4_EXTRA_PRESETS.sabira.height, realScale: SIMS4_EXTRA_PRESETS.sabira.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.sabira.label, spawnZone: SIMS4_EXTRA_PRESETS.sabira.spawnZone },
+  { id: 'sara-sim', glbPath: SIMS4_EXTRA_PRESETS.sara.glbPath, height: SIMS4_EXTRA_PRESETS.sara.height, realScale: SIMS4_EXTRA_PRESETS.sara.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.sara.label, spawnZone: SIMS4_EXTRA_PRESETS.sara.spawnZone },
+  { id: 'helena-sim', glbPath: SIMS4_EXTRA_PRESETS.helena.glbPath, height: SIMS4_EXTRA_PRESETS.helena.height, realScale: SIMS4_EXTRA_PRESETS.helena.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.helena.label, spawnZone: SIMS4_EXTRA_PRESETS.helena.spawnZone },
+  { id: 'lucia-sim', glbPath: SIMS4_LUCIA_GLB_PATH, height: SIMS4_LUCIA_HEIGHT_CM, realScale: SIMS4_LUCIA_SCALE, defaultScale: 100, label: 'Lucia Sim', spawnZone: 'living' },
+  { id: 'inyeong-sim', glbPath: SIMS4_EXTRA_PRESETS.inyeong.glbPath, height: SIMS4_EXTRA_PRESETS.inyeong.height, realScale: SIMS4_EXTRA_PRESETS.inyeong.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.inyeong.label, spawnZone: SIMS4_EXTRA_PRESETS.inyeong.spawnZone },
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type StudioSimId = 'simsa' | ExtraSim['id'];

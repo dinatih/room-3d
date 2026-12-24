@@ -1310,6 +1310,24 @@ export function Studio() {
               <details className="rounded border px-2 py-1">
                 <summary className="small fw-semibold">Personnages</summary>
                 <div className="pt-2">
+                  <div className="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Taille des personnages">
+                    <button
+                      type="button"
+                      className={`btn ${!layers.characterRealHeight ? 'btn-primary' : 'btn-outline-secondary'}`}
+                      aria-pressed={!layers.characterRealHeight}
+                      onClick={() => useSceneStore.getState().setLayers({ characterRealHeight: false })}
+                    >
+                      Sims 4 (184 cm)
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn ${layers.characterRealHeight ? 'btn-primary' : 'btn-outline-secondary'}`}
+                      aria-pressed={Boolean(layers.characterRealHeight)}
+                      onClick={() => useSceneStore.getState().setLayers({ characterRealHeight: true })}
+                    >
+                      Taille réelle
+                    </button>
+                  </div>
                   <Sims4PhysicsControls settings={layers} onChange={useSceneStore.getState().setLayers} />
                 </div>
               </details>

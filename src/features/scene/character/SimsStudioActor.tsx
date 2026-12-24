@@ -31,7 +31,7 @@ import { GroundPoint } from './GroundPoint';
 import { SimsaMealProps, type MealProps } from './SimsaMealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './simsaDomestic';
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
-import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, STUDIO_SIMS, type StudioActorConfig, type StudioSimId } from './simsProfiles';
+import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, STUDIO_SIMS, studioActorScale, type StudioActorConfig, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
 import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 
@@ -124,6 +124,8 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const enabled = useNavigationEnabled();
   const heatmapGround = useSceneStore(state => state.layers.debugAnimationHeatmap);
   const heatmapVolume = useSceneStore(state => state.layers.debugAnimationHeatmap3D);
+  const useRealHeight = useSceneStore(state => state.layers.characterRealHeight ?? false);
+  const driverScale = studioActorScale(actor, useRealHeight);
 
   const { profile, actorHeight } = useMemo(() => {
     driver.scale.setScalar(1);
@@ -132,6 +134,11 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     driver.updateMatrixWorld(true);
     return { profile: measureHumanProfile(driver, height), actorHeight: height };
   }, [driver, configuredHeight]);
+  useLayoutEffect(() => {
+    driver.scale.setScalar(driverScale);
+    driver.updateMatrixWorld(true);
+    invalidate();
+  }, [driver, driverScale, invalidate]);
   // The navigation updates the rig offset as the actor moves into and out of a seat.
   const heatmapRig = useMemo(() => ({ ...captureAnimationRig(driver), position: [0, 0, 0] }), [driver, actorHeight]);
   const supportRig = useMemo(() => getScaledSupportRig(supportTemplate), [supportTemplate]);
@@ -184,7 +191,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     }), undefined, true, { animation: walkClipName, speed, recoverStalls: true });
     const disconnect = controller.connect();
     const postures = createSimsPostureDriver({
-      actorId: id, world, rig: driver, agent: controller, scale: 100,
+      actorId: id, world, rig: driver, agent: controller,
       clips: postureClips, actions: postureActions, idle, walk, seatedIdle,
     });
     const leisureActions = new Map<string, { action?: AnimationAction; error?: string }>();

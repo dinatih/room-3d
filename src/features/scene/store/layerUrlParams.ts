@@ -68,6 +68,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   hairPhysics: true,
   wigPhysics: true,
   characterShadows: true,
+  characterRealHeight: false,
   groundPoint: true,
   characterWireframe: false,
   // FPV
@@ -100,6 +101,7 @@ export const MONITORED_LAYERS: LayerUrlMapping[] = [
   { layerKey: 'skeleton', canonicalParam: 'skeleton', urlParams: ['skeleton'] },
   { layerKey: 'breastPhysics', canonicalParam: 'breastPhysics', urlParams: ['breastphysics'] },
   { layerKey: 'hairPhysics', canonicalParam: 'hairPhysics', urlParams: ['hairphysics'] },
+  { layerKey: 'characterRealHeight', canonicalParam: 'characterRealHeight', urlParams: ['characterrealheight', 'realheight'] },
   ...(['bnfMarker', 'montparnasseLights', 'bnfLights', 'arcLights', 'bridgeLights', 'bankLights', 'boisLights', 'seineBoats', 'seineDebugPath'] as const).map(key => ({
     layerKey: key, canonicalParam: key, urlParams: [key.toLowerCase()],
   })),
