@@ -8,8 +8,8 @@ import { glbLocalBBox } from '../glbUtils';
 const GLB = '/items/rowenta-rh2079wo/rowenta-rh2079wo.glb';
 type VacuumPart = 'VacuumTube' | 'VacuumHandheld';
 
-/** Detached accessories, centred and grounded in their stored orientation. */
-export function VacuumCleanerPart({ part, onSize }: SceneModelProps & { part: VacuumPart }) {
+/** Detached accessories in their storage pose or centred on the hand grip. */
+export function VacuumCleanerPart({ part, onSize, held = false }: SceneModelProps & { part: VacuumPart; held?: boolean }) {
   const { scene } = useGLTFClone(GLB);
   useSceneGlass(scene);
 
@@ -19,6 +19,19 @@ export function VacuumCleanerPart({ part, onSize }: SceneModelProps & { part: Va
     const selected = scene.getObjectByName(part);
     if (!selected) throw new Error(`Rowenta: missing ${part}`);
     scene.getObjectByName(part === 'VacuumTube' ? 'VacuumHandheld' : 'VacuumTube')?.removeFromParent();
+
+    if (held) {
+      const grip = selected.getObjectByName('VacuumHandGrip');
+      if (!grip) throw new Error(`Rowenta: missing VacuumHandGrip on ${part}`);
+      scene.rotation.set(0, 0, 0);
+      scene.updateWorldMatrix(true, true);
+      scene.matrixWorld.clone().invert().multiply(grip.matrixWorld).invert()
+        .decompose(scene.position, scene.quaternion, scene.scale);
+      scene.position.multiplyScalar(100);
+      scene.scale.multiplyScalar(100);
+      onSize?.(glbLocalBBox(scene, true).getSize(new THREE.Vector3()));
+      return;
+    }
 
     // Straighten the source's working angle; the handheld motor lies to the right.
     const tilt = part === 'VacuumTube'
@@ -32,7 +45,7 @@ export function VacuumCleanerPart({ part, onSize }: SceneModelProps & { part: Va
     const box = glbLocalBBox(scene, true);
     scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
     onSize?.(box.getSize(new THREE.Vector3()));
-  }, [scene, part, onSize]);
+  }, [scene, part, onSize, held]);
 
   return <primitive object={scene} />;
 }

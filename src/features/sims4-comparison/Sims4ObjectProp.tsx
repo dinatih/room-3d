@@ -644,9 +644,10 @@ export function Sims4ObjectProp({
     const targetName = objectKey === 'soccerball' ? 'b__R_Prop__' : resolveTargetAttachBone(objectKey, attachment, curTime);
     const side = targetName.startsWith('b__L_') ? 'L' : 'R';
     const landmarks = bones[side];
-    if (replacement && isSims4SprayBottle(objectKey) && landmarks.hand && landmarks.thumb
+    const usesPalmGrip = isSims4SprayBottle(objectKey) || objectKey === 'vacuumhand';
+    if (replacement && usesPalmGrip && landmarks.hand && landmarks.thumb
       && landmarks.index1 && landmarks.middle1 && landmarks.pinky1) {
-      // The Sims spray grip is below the fingers. The W5 neck sits between thumb and fingers.
+      // The replacement's grip belongs between thumb and fingers, independent of the EA prop origin.
       landmarks.hand.getWorldPosition(_pHand);
       landmarks.thumb.getWorldPosition(_pThumb);
       landmarks.index1.getWorldPosition(_pIdx);

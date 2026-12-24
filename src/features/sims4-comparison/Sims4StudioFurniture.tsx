@@ -243,7 +243,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['sponge', { label: 'Éponge cœur', render: () => <HeartSponge /> }],
   ['mop', { label: 'Balai Vileda 1-2-Spray ONE', render: () => <ViledaSprayOne /> }],
   ['vacuumstanding', { label: 'Aspirateur balai Rowenta X-Force Flex', render: () => <VacuumCleaner isPreview /> }],
-  ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" /> }],
+  ['vacuumhand', { label: 'Aspirateur à main Rowenta X-Force Flex', render: () => <VacuumCleanerPart part="VacuumHandheld" held /> }],
   ['plunger', { label: 'Ventouse WC rouge', render: () => <ToiletPlunger /> }],
   ['cologne', { label: 'Parfum Dior Fahrenheit', render: () => <DiorFahrenheit /> }],
   ['bottlelotion', { label: 'Flacon de crème', render: () => <CreamBottle /> }],
