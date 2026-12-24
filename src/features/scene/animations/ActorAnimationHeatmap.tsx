@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
-import { Color, Matrix4, type AnimationClip, type Group, type InstancedMesh } from 'three';
+import { Color, Matrix4, type AnimationClip, type Group, type InstancedMesh, type Vector3 } from 'three';
 import type { RigNode } from '../character/animationSerialization';
 import {
   HEATMAP_CELL_CM, HEATMAP_SAMPLE_HZ, HEATMAP_VOXEL_CM,
@@ -62,11 +62,12 @@ export interface AnimationHeatmapDisplay {
   partner?: boolean;
 }
 
-export function ActorAnimationHeatmap({ rig, scale, height, getClip, ground, volume, partner, checkObstacles = false }: AnimationHeatmapDisplay & {
+export function ActorAnimationHeatmap({ rig, scale, height, getClip, ground, volume, partner, rigOffset, checkObstacles = false }: AnimationHeatmapDisplay & {
   rig: RigNode;
   scale: number;
   height: number;
   getClip: () => AnimationClip | null;
+  rigOffset?: Vector3;
   checkObstacles?: boolean;
 }) {
   const anchor = useRef<Group>(null!);
@@ -86,6 +87,8 @@ export function ActorAnimationHeatmap({ rig, scale, height, getClip, ground, vol
   }, [rig, scale, height]);
 
   useFrame((_, delta) => {
+    const group = anchor.current;
+    if (rigOffset) group.position.copy(rigOffset);
     const previous = last.current;
     const clip = getClip();
     const changed = clip !== previous.clip;
@@ -97,7 +100,6 @@ export function ActorAnimationHeatmap({ rig, scale, height, getClip, ground, vol
     previous.elapsed += delta;
     if (!changed && (!checkObstacles || previous.elapsed < 1 / HEATMAP_SAMPLE_HZ)) return;
     previous.elapsed = 0;
-    const group = anchor.current;
     group.updateWorldMatrix(true, false);
     const revision = checkObstacles ? heatmapObstacleRevision() : '';
     if (!changed && previous.revision === revision && previous.transform.equals(group.matrixWorld)) return;

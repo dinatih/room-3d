@@ -130,7 +130,8 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     driver.updateMatrixWorld(true);
     return { profile: measureHumanProfile(driver, height), actorHeight: height };
   }, [driver, configuredHeight]);
-  const heatmapRig = useMemo(() => captureAnimationRig(driver), [driver, actorHeight]);
+  // The navigation updates the rig offset as the actor moves into and out of a seat.
+  const heatmapRig = useMemo(() => ({ ...captureAnimationRig(driver), position: [0, 0, 0] }), [driver, actorHeight]);
   const supportRig = useMemo(() => getScaledSupportRig(supportTemplate), [supportTemplate]);
 
   useLayoutEffect(() => {
@@ -953,7 +954,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       <primitive object={driver} />
       {(heatmapGround || heatmapVolume) && (
         <ActorAnimationHeatmap rig={heatmapRig} scale={1} height={actorHeight} getClip={() => heatmapClip.current?.() ?? null}
-          ground={heatmapGround} volume={heatmapVolume} checkObstacles />
+          ground={heatmapGround} volume={heatmapVolume} rigOffset={driver.position} checkObstacles />
       )}
       <group ref={groundPoint}>
         <GroundPoint color="#0058a3" hipsBone={hipsBone} />
