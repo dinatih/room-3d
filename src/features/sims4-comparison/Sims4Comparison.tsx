@@ -865,7 +865,8 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
       return 'table2Z';
     }
     if (usesLoungeOrSofa && (category === 'sofa' || category === 'loungechair')) {
-      return loungeSofaFurniture === 'singleBed' && category === 'loungechair' ? 'singleBedLounge' : loungeSofaFurniture;
+      if (loungeSofaFurniture === 'sofa') return 'sofa';
+      return category === 'loungechair' ? 'singleBedLounge' : 'singleBedSofa';
     }
     return getStudioFurnitureKey(category, simsAnim);
   };

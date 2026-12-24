@@ -139,6 +139,15 @@ function FullKitchen() {
   );
 }
 
+function StudioSingleBed() {
+  return (
+    <group>
+      <UtakerFrame side="west" />
+      <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
+    </group>
+  );
+}
+
 const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta) => ReactNode }>([
   ['sit', { label: 'Chaise de bureau SMÖRKULL', render: () => <Smorkull /> }],
   ['bed', {
@@ -152,21 +161,19 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   }],
   ['singleBed', {
     label: 'Lit simple UTÅKER',
+    render: () => <StudioSingleBed />,
+  }],
+  ['singleBedSofa', {
+    label: 'Lit simple UTÅKER',
     render: () => (
       <group rotation-y={Math.PI / 2}>
-        <UtakerFrame side="west" />
-        <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
+        <StudioSingleBed />
       </group>
     ),
   }],
   ['singleBedLounge', {
     label: 'Lit simple UTÅKER',
-    render: () => (
-      <group>
-        <UtakerFrame side="west" />
-        <group position-y={utakerMattressTop('west', false)}><Nasfjallet10558045 /></group>
-      </group>
-    ),
+    render: () => <StudioSingleBed />,
   }],
   ['sink', { label: 'Lavabo HAVBÄCK complet', render: () => <FullBathroomSink /> }],
   ['kitchenSink', {
@@ -353,7 +360,7 @@ export function getStudioFurnitureLabel(key: string) {
 const STUDIO_HALF_EXTENTS: Record<string, { x?: number; z?: number }> = {
   bathtub: { x: BATHTUB.length / 2, z: BATHTUB.width / 2 },
   shower: { x: SHOWER_W / 2, z: SHOWER_D / 2 },
-  singleBed: { z: BED_FRAME_WIDTH / 2 },
+  singleBedSofa: { z: BED_FRAME_WIDTH / 2 },
   sink: { z: HAVBACK_D / 2 },
 };
 
@@ -391,8 +398,8 @@ export function studioFurnitureEdgeOffset(
   if (!half) return null;
   const { min, max } = meta.bbox;
 
-  // singleBed replaces a sofa/loungechair whose front seating edge is always +Z.
-  if (key === 'singleBed' && half.z !== undefined) {
+  // Le bord avant du canapé Sims 4 est en +Z.
+  if (key === 'singleBedSofa' && half.z !== undefined) {
     const z = max[2] * 100 - half.z;
     return Math.abs(z) > 0.05 ? { x: 0, z, edge: '+Z' } : null;
   }
@@ -436,6 +443,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
       return STUDIO_BED_MATTRESS_Y - (blanket ? 100 * blanket.pos[1] : SIMS_BED_MATTRESS_Y);
     }
     case 'singleBed':
+    case 'singleBedSofa':
     case 'singleBedLounge': return 0;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
     case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
