@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color, LineSegments, Points, ShaderMaterial, Vector2, Vector4 } from 'three';
+import { Color, LineSegments, Points, ShaderMaterial, Vector2 } from 'three';
 import { SKY_CENTER, SKY_RADIUS } from './skyBounds';
-import { CEILING_CANOPY, CEILING_Y, SLAB_FOOTPRINT } from './building/roofData';
+import { roofHeightGLSL } from './building/roofData';
 import { useWeather } from './Weather';
 
 const COUNT = 4000;
@@ -26,8 +26,6 @@ export function Rain({ snow = false }: { snow?: boolean }) {
   const uniforms = useMemo(() => ({
     fall: { value: 0 }, drift: { value: new Vector2() }, center: { value: new Vector2() }, pointSize: { value: 3 },
     color: { value: new Color(snow ? 'white' : '#bed5ed') },
-    roof: { value: SLAB_FOOTPRINT.map(([x, z]) => new Vector2(x, z)) },
-    canopy: { value: new Vector4(CEILING_CANOPY.x, CEILING_CANOPY.z, CEILING_CANOPY.width / 2, CEILING_CANOPY.depth / 2) },
   }), [snow]);
   useFrame(({ camera, gl }, delta) => {
     const weather = useWeather.getState();
@@ -49,17 +47,12 @@ export function Rain({ snow = false }: { snow?: boolean }) {
   </bufferGeometry>;
   const shader = <shaderMaterial ref={material} uniforms={uniforms} transparent depthWrite={false}
     vertexShader={`
-      uniform float fall, pointSize; uniform vec2 drift, center; uniform vec2 roof[${SLAB_FOOTPRINT.length}]; uniform vec4 canopy;
+      uniform float fall, pointSize; uniform vec2 drift, center;
       attribute float endpoint; varying float exposed;
+      ${roofHeightGLSL}
       void main() {
         vec2 xz = mod(position.xz + drift - center + ${radius.toFixed(1)}, ${(radius * 2).toFixed(1)}) - ${radius.toFixed(1)} + center;
-        bool inside = false;
-        for (int i = 0, j = ${SLAB_FOOTPRINT.length - 1}; i < ${SLAB_FOOTPRINT.length}; j = i++) {
-          vec2 a = roof[i], b = roof[j];
-          if ((a.y > xz.y) != (b.y > xz.y) && xz.x < (b.x-a.x)*(xz.y-a.y)/(b.y-a.y)+a.x) inside = !inside;
-        }
-        float floorY = inside ? ${CEILING_Y.toFixed(1)} : 0.0;
-        if (all(lessThanEqual(abs(xz - canopy.xy), canopy.zw))) floorY = ${(CEILING_Y + CEILING_CANOPY.height).toFixed(1)};
+        float floorY = roofHeightAt(xz);
         float y = mod(position.y - fall, ${HEIGHT.toFixed(1)});
         exposed = step(floorY, y);
         y = max(floorY, y + endpoint * ${(speed * 0.025).toFixed(1)});

@@ -10,6 +10,7 @@ import type { GroundType } from '../sidepanel/types';
 import { CategoryLayerGroup } from '../sceneLayer';
 import { LAYER_GRASS } from '@config';
 import { useSceneStore } from '../store/useSceneStore';
+import { roofHeightGLSL } from './roofData';
 
 export interface GroundConfig {
   id: GroundType;
@@ -133,12 +134,19 @@ function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: numb
       polygonOffsetUnits: 1,
     });
     if (enabled) {
-      ground.customProgramCacheKey = () => 'bermuda-weather-v1';
+      ground.customProgramCacheKey = () => 'bermuda-weather-v2';
       ground.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, surfaceUniforms);
-      shader.vertexShader = 'varying vec2 gardenPosition;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n gardenPosition = position.xy;');
+      shader.vertexShader = 'varying vec2 gardenPosition; varying vec3 gardenWorldPosition;\n'
+        + shader.vertexShader.replace('#include <begin_vertex>', `
+          #include <begin_vertex>
+          gardenPosition = position.xy;
+          gardenWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+        `);
       shader.fragmentShader = `
         varying vec2 gardenPosition; uniform float gardenSnow; uniform float gardenWater; uniform sampler2D gardenFootprints;
+        varying vec3 gardenWorldPosition;
+        ${roofHeightGLSL}
         float gardenHash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float gardenNoise(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -148,7 +156,7 @@ function TexturedGroundMesh({ config, yPos }: { config: GroundConfig; yPos: numb
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
         float snowCover = 0.0, puddle = 0.0;
-        if (gardenSnow > 0.0 || gardenWater > 0.0) {
+        if ((gardenSnow > 0.0 || gardenWater > 0.0) && roofHeightAt(gardenWorldPosition.xz) <= gardenWorldPosition.y) {
           float terrain = gardenNoise(gardenPosition / 100.0) * 0.7 + gardenNoise(gardenPosition / 35.0) * 0.3;
           snowCover = smoothstep(terrain - 0.08, terrain + 0.08, gardenSnow) * smoothstep(0.0, 0.08, gardenSnow);
           puddle = (1.0 - smoothstep(gardenWater * 0.65 - 0.06, gardenWater * 0.65 + 0.06, terrain)) * (1.0-snowCover) * smoothstep(0.0, 0.08, gardenWater);

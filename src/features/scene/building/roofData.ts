@@ -18,3 +18,26 @@ export function roofHeightAt(x: number, z: number) {
   }
   return inside ? CEILING_Y : 0;
 }
+
+export const roofHeightGLSL = `
+  float roofHeightAt(vec2 xz) {
+    const vec4 canopy = vec4(${[
+      CEILING_CANOPY.x, CEILING_CANOPY.z, CEILING_CANOPY.width / 2, CEILING_CANOPY.depth / 2,
+    ].map(value => value.toFixed(2)).join(', ')});
+    if (all(lessThanEqual(abs(xz - canopy.xy), canopy.zw))) {
+      return ${(CEILING_Y + CEILING_CANOPY.height).toFixed(2)};
+    }
+
+    const vec2 slab[${SLAB_FOOTPRINT.length}] = vec2[](
+      ${SLAB_FOOTPRINT.map(([x, z]) => `vec2(${x.toFixed(2)}, ${z.toFixed(2)})`).join(', ')}
+    );
+    bool inside = false;
+    for (int i = 0, j = ${SLAB_FOOTPRINT.length - 1}; i < ${SLAB_FOOTPRINT.length}; j = i++) {
+      vec2 a = slab[i], b = slab[j];
+      if ((a.y > xz.y) != (b.y > xz.y) && xz.x < (b.x - a.x) * (xz.y - a.y) / (b.y - a.y) + a.x) {
+        inside = !inside;
+      }
+    }
+    return inside ? ${CEILING_Y.toFixed(2)} : 0.0;
+  }
+`;

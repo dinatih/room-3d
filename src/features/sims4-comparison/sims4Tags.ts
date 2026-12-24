@@ -303,6 +303,7 @@ const COMBAT_EXCLUDE_RE = /(?:fruitpunch|kneeslap|scarystory|monsterattacks|pill
 
 const MASSAGE_CATEGORIES = wordSet('massage massagechair massagetable steamroom');
 const MASSAGE_NAME_RE = /(?:^|[_\s-])(?:massage|backrub|footrub|givemassage|askmassage)(?:[_\s-\d]|$)/i;
+const MANUAL_MASSAGE_SHOWER_RE = /\bazmodan22:posepack_202108302121464288_set_1\b/i;
 
 const HAIR_NAME_RE = /(?:^|[_\s-])(?:hair|haircut|blowdryer|scissors|comb|brushhair|fusshair|changehair|coiffure|coiffer)(?:[_\s-\d]|$)/i;
 const HAIR_CAMEL_RE = /(?:^|[_\s-])(?:changeHair|fussHair|brushHair|blowDryer|hairFail)/;
@@ -398,7 +399,8 @@ export function getSims4ClipTags(clip: Sims4TaggableClip): Sims4TagId[] {
   if (!isWickedWhims && (category === 'yoga' || YOGA_NAME_RE.test(labelText))) tags.push('yoga');
   if (!isWickedWhims && (FOOTBALL_CATEGORIES.has(category) || FOOTBALL_NAME_RE.test(labelText))) tags.push('football');
   if (!isWickedWhims && (COMBAT_CATEGORIES.has(category) || (!COMBAT_EXCLUDE_RE.test(rawNames) && COMBAT_NAME_RE.test(labelText)))) tags.push('combat');
-  if (!isWickedWhims && ((MASSAGE_CATEGORIES.has(category) && !LYING_CATEGORY_EXCLUDE_RE.test(rawNames)) || MASSAGE_NAME_RE.test(labelText))) tags.push('massage');
+  const isManualMassage = MANUAL_MASSAGE_SHOWER_RE.test(rawNames) && locations.some(loc => loc === 'shower' || loc === 'shower_tub');
+  if (isManualMassage || (!isWickedWhims && ((MASSAGE_CATEGORIES.has(category) && !LYING_CATEGORY_EXCLUDE_RE.test(rawNames)) || MASSAGE_NAME_RE.test(labelText)))) tags.push('massage');
   if (!isWickedWhims && (HAIR_NAME_RE.test(labelText) || HAIR_CAMEL_RE.test(labelText))) tags.push('hair');
   if (!isWickedWhims && ((DRESSING_CATEGORIES.has(category) && !WOOHOO_NAME_RE.test(rawNames)) || DRESSING_NAME_RE.test(labelText))) tags.push('dressing');
   if (!isWickedWhims && (BEAUTY_CATEGORIES.has(category) || BEAUTY_NAME_RE.test(labelText))) tags.push('beauty');
