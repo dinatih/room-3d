@@ -34,6 +34,54 @@ function worldPos(scene, baseName) {
   return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 }
 
+it('répartit la rotation de la nuque des clips Mixamo et Miley au chargement auRig', async () => {
+  const protestPath = 'animations/aurig/miley/miley_armature_protest_inplace_loop_f2.aurig.glb';
+  const duoPath = 'animations/aurig/mixamo/anim_talking.aurig.glb';
+  const referencePath = 'animations/sims4/cache/reference.aurig.glb';
+  class Loader {
+    setDRACOLoader() { return this; }
+    loadAsync(url) {
+      return loadGlb(url === `/${referencePath}` ? protestPath : url.slice(1));
+    }
+  }
+  const { loadAurigAnimationAsset } = load('src/features/scene/character/sims4AurigRuntime.ts', {
+    react: require('react'),
+    three: THREE,
+    'three/examples/jsm/loaders/GLTFLoader.js': { GLTFLoader: Loader },
+    'three/examples/jsm/loaders/DRACOLoader.js': {
+      DRACOLoader: class { setDecoderPath() { return this; } dispose() {} },
+    },
+    '../animations/animationResolver': {},
+    '../../sims4-comparison/sims4Types': {},
+  });
+
+  const pose = (clip, name, frame) => new THREE.Quaternion()
+    .fromArray(clip.tracks.find(track => track.name === `b__${name}__.quaternion`).values, 4 * frame)
+    .normalize();
+  for (const path of [protestPath, duoPath, referencePath]) {
+    const { scene, animations: [original] } = await loadGlb(path === referencePath ? protestPath : path);
+    const corrected = await loadAurigAnimationAsset(`/${path}`);
+    const restNeck = scene.getObjectByName('b__Neck__').quaternion;
+    const restHead = scene.getObjectByName('b__Head__').quaternion;
+    const frameCount = original.tracks[0].times.length;
+    let maxNeckChange = 0;
+    for (let frame = 0; frame < frameCount; frame++) {
+      const oldNeck = pose(original, 'Neck', frame);
+      const neck = pose(corrected, 'Neck', frame);
+      const head = pose(corrected, 'Head', frame);
+      const originalGaze = oldNeck.clone().multiply(pose(original, 'Head', frame));
+      assert.ok(neck.clone().multiply(head).angleTo(originalGaze) < 1e-6);
+      maxNeckChange = Math.max(maxNeckChange, neck.angleTo(oldNeck));
+      if (path !== referencePath) {
+        assert.ok(Math.abs(neck.angleTo(restNeck) - head.angleTo(restHead)) < 1e-6);
+      }
+    }
+    assert.ok(path === referencePath ? maxNeckChange < 1e-6 : maxNeckChange > 0.01);
+    assert.equal(corrected.duration, original.duration);
+    assert.equal(await loadAurigAnimationAsset(`/${path}`), corrected);
+  }
+});
+
 it('charge chaque piste Cuddle en auRig une seule fois', async t => {
   const role = clip => ({ clip });
   const variant = { controllers: { x: role('cuddle_x'), y: role('cuddle_y') } };

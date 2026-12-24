@@ -115,12 +115,45 @@ export async function loadSims4AurigClip(
   return loadAurigAnimationAsset(url);
 }
 
+// These packs retarget the neck and head independently from Mixamo or CC3 to auRig.
+const RETARGETED_NECK_PACK = /^\/animations\/aurig\/(mixamo(?:-all)?|miley|aloneimation)\//;
+
+function balanceAurigNeck(clip: THREE.AnimationClip, rig: THREE.Object3D): void {
+  const neck = rig.getObjectByName('b__Neck__');
+  const head = rig.getObjectByName('b__Head__');
+  const neckTrack = clip.tracks.find(track => track.name === 'b__Neck__.quaternion');
+  const headTrack = clip.tracks.find(track => track.name === 'b__Head__.quaternion');
+  if (!neck || !head || !neckTrack || !headTrack ||
+      neckTrack.times.length !== headTrack.times.length ||
+      !neckTrack.times.every((time, index) => time === headTrack.times[index])) {
+    throw new Error(`Pistes de nuque et de tête auRig incompatibles pour « ${clip.name} »`);
+  }
+
+  const inverseRestNeck = neck.quaternion.clone().invert();
+  const inverseRestHead = head.quaternion.clone().invert();
+  const headFromChest = new THREE.Quaternion();
+  const neckMotion = new THREE.Quaternion();
+  const balancedNeck = new THREE.Quaternion();
+  const headRotation = new THREE.Quaternion();
+
+  for (let i = 0; i < neckTrack.values.length; i += 4) {
+    headRotation.fromArray(headTrack.values, i);
+    headFromChest.fromArray(neckTrack.values, i).multiply(headRotation);
+    neckMotion.copy(inverseRestNeck).multiply(headFromChest).multiply(inverseRestHead).normalize();
+    // Share the motion relative to bind pose across both joints and preserve the resulting gaze.
+    balancedNeck.identity().slerp(neckMotion, 0.5).premultiply(neck.quaternion).normalize();
+    balancedNeck.toArray(neckTrack.values, i);
+    headRotation.copy(balancedNeck).invert().multiply(headFromChest).normalize().toArray(headTrack.values, i);
+  }
+}
+
 export function loadAurigAnimationAsset(url: string): Promise<THREE.AnimationClip> {
   const cached = onDemandClipCache.get(url);
   if (cached) return cached;
   const pending = loadAurigGlb(url).then((gltf) => {
     const clip = gltf.animations[0];
     if (!clip) throw new Error(`Aucune piste trouvée dans ${url}`);
+    if (RETARGETED_NECK_PACK.test(url)) balanceAurigNeck(clip, gltf.scene);
     return clip;
   }).catch((err) => { onDemandClipCache.delete(url); throw err; });
   onDemandClipCache.set(url, pending);
