@@ -22,6 +22,9 @@ TARGETS = [
     ('/items/unitree-h2/unitree-h2.glb', 40000),
     ('/items/raph-rover/raph-rover.glb', 35000),
     ('/items/clip-hanger-16/ClipHanger16Loaded.glb', 18000),
+    ('/items/temu-sock-dryer-20/SockDryer20Loaded.glb', 35000),
+    ('/items/jordan-hex-mule/JordanHexMule.glb', 15000),
+    ('/items/korea-2022-inyeong/Korea2022Inyeong.glb', 18000),
     ('/items/household-showcase/chips.glb', 12000),
     ('/items/framework-laptop13/framework-laptop13.glb', 22000),
     ('/items/toilet-plunger/ToiletPlunger.glb', 10000),
@@ -106,11 +109,23 @@ def decimate_one(source_url: str, target_tris: int):
         mod.decimate_type = 'COLLAPSE'
         mod.ratio = mesh_ratio
         mod.use_collapse_triangulate = True
-        try:
-            bpy.ops.object.modifier_apply(modifier=mod.name)
-        except Exception as exc:
-            print(f'  Modifier apply fallback on {obj.name}: {exc}', flush=True)
+        if mesh.users > 1:
+            old_name = mesh.name
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            decimated = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph))
             obj.modifiers.remove(mod)
+            for user in mesh_objs:
+                if user.data is mesh:
+                    user.data = decimated
+            bpy.data.meshes.remove(mesh)
+            decimated.name = old_name
+            seen_meshes.add(decimated.name)
+        else:
+            try:
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+            except Exception as exc:
+                print(f'  Modifier apply fallback on {obj.name}: {exc}', flush=True)
+                obj.modifiers.remove(mod)
 
     # Downscale oversized embedded images to <=512px
     for img in bpy.data.images:

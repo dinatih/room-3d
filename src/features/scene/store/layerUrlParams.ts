@@ -53,7 +53,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   lights: false,
   lightsHD: false,
   shadows: true,
-  moonShadows: true,
+  moonShadows: false,
   // Personnages
   character: true,
   accessories: true,
