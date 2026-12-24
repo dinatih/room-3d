@@ -58,7 +58,6 @@ const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
 
 const PhilipsKettle = createStaticGlbItem('/items/philips-hd9318/philips-hd9318.glb');
-const BrytbonaShears = createStaticGlbItem('/items/brytböna sécateur rouge vif/BRYTBÖNA Sécateur rouge vif.glb');
 const JallDryingRack = createStaticGlbItem('/items/jäll séchoire blanc/JÄLL séchoire blanc.glb');
 const PlasticWaterBottle = createStaticGlbItem('/items/plastic-water-bottle/PlasticWaterBottle.glb');
 const ToiletPlunger = createStaticGlbItem('/items/toilet-plunger/ToiletPlunger.glb');
@@ -253,7 +252,6 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
     render: () => <group rotation-x={Math.PI / 2}><TowelHangingLargeRed /></group>,
   }],
   ['pillow', { label: 'Coussin LAGERPOPPEL', render: () => <Lagerpoppel00561816 /> }],
-  ['gardenshears', { label: 'Sécateur BRYTBÖNA', render: () => <BrytbonaShears /> }],
   ['birdfeeder', { label: 'Mangeoire à oiseaux', render: () => <BirdFeeder /> }],
   ['foodbowlpet', { label: 'Gamelle d’Ulotte', render: () => <DogBowl isPreview /> }],
   ['door', { label: 'Porte intérieure blanche', render: () => <DoorLiving isPreview /> }],
@@ -323,7 +321,6 @@ const studioFurnitureAliases: Readonly<Record<string, string>> = {
   saladtossfork: 'fork',
   saladtossspoon: 'toolspoon',
   sinkcounter: 'kitchenSink',
-  toolclippers: 'gardenshears',
   trashcanindoor: 'trash',
 };
 
