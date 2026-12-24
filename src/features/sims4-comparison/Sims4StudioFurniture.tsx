@@ -2,7 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { Mesh, PlaneGeometry, Quaternion, Vector3, type Group, type Material, type MeshStandardMaterial } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { BATHTUB } from '../scene/bathtubData';
-import { BED_FRAME_WIDTH } from '../scene/furniturePositions';
+import { BED_FRAME_LENGTH, BED_FRAME_WIDTH } from '../scene/furniturePositions';
 import { ArmrestSofa } from '../scene/items/ArmrestSofa';
 import { Bathtub } from '../scene/items/Bathtub';
 import { BirdFeeder } from '../scene/items/BirdFeeder';
@@ -46,6 +46,7 @@ import { VacuumCleaner } from '../scene/items/VacuumCleaner';
 import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { ViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import type { Sims4ObjectMeta } from './sims4Types';
+import type { Sims4BedSupport } from './sims4BedContacts';
 import { SOFA_CUSHION_TOP } from '../scene/character/simsFurnitureContacts';
 import { SMART_OBJECTS } from '../scene/ai/smartObjectRegistry';
 
@@ -76,6 +77,23 @@ function StudioToothbrush() {
 // Height of the cover at the center of the unanimated Sims double bed.
 const SIMS_BED_MATTRESS_Y = 56;
 export const STUDIO_BED_MATTRESS_Y = (utakerMattressTop('east', true) + utakerMattressTop('west', false)) / 2;
+
+export function studioSingleBedSupport(
+  meta?: Sims4ObjectMeta,
+  position: Sims4BedSupport['position'] = [0, 0, 0],
+  quaternion: Sims4BedSupport['quaternion'] = [0, 0, 0, 1],
+): Sims4BedSupport | undefined {
+  if (!meta?.bbox) return;
+  const blanket = meta.rigAnchors?.['_bind_SB_blanket_Mid_'];
+  return {
+    position, quaternion,
+    sourceBounds: meta.bbox,
+    sourceHeight: blanket ? blanket.pos[1] * 100 : SIMS_BED_MATTRESS_Y,
+    mattressHeight: utakerMattressTop('west', true),
+    halfWidth: BED_FRAME_WIDTH / 2,
+    halfLength: BED_FRAME_LENGTH / 2,
+  };
+}
 const DESK_SEATED_HEIGHT = 70;
 const DESK_STANDING_HEIGHT = 103;
 const DINING_TABLE_HEIGHT = 78;

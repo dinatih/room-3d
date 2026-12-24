@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Keys, Quat, Vec3 } from './sims4Asm';
 import { mergeContactTarget, sample, sampleContactTarget, SIMS4_LIMB_CHAINS, solveLimb, type Target } from './sims4CuddlePose';
+import { fitSims4BedContacts, type Sims4BedSupport } from './sims4BedContacts';
 
 interface ContactBinding {
   actor: number;
@@ -36,7 +37,11 @@ function midpoint(rig: THREE.Object3D, [left, right]: [string, string]) {
     .lerp(bone(rig, right).getWorldPosition(new THREE.Vector3()), 0.5);
 }
 
-export function Sims4SceneContacts({ contacts, children }: { contacts: Sims4SceneContact[]; children: ReactNode }) {
+export function Sims4SceneContacts({ contacts, bed, children }: {
+  contacts?: Sims4SceneContact[];
+  bed?: Sims4BedSupport;
+  children: ReactNode;
+}) {
   const actors = useMemo(() => new Map<number, SampledActor>(), []);
   const restores = useMemo(() => new Map<number, (() => void)[]>(), []);
   const context = useMemo(() => ({
@@ -65,7 +70,7 @@ export function Sims4SceneContacts({ contacts, children }: { contacts: Sims4Scen
 
     function solveIk(rootOnly: boolean) {
       const targets = new Map<number, Map<number, Target>>();
-      for (const contact of contacts) {
+      for (const contact of contacts ?? []) {
         if (contact.kind !== 'ik' || (contact.chain === 4) !== rootOnly) continue;
         const source = actors.get(contact.actor);
         const target = actors.get(contact.targetActor);
@@ -99,7 +104,7 @@ export function Sims4SceneContacts({ contacts, children }: { contacts: Sims4Scen
     }
 
     solveIk(true);
-    for (const contact of contacts) {
+    for (const contact of contacts ?? []) {
       if (contact.kind !== 'axis') continue;
       const source = actors.get(contact.actor);
       const target = actors.get(contact.targetActor);
@@ -115,6 +120,9 @@ export function Sims4SceneContacts({ contacts, children }: { contacts: Sims4Scen
     }
 
     solveIk(false);
+    if (bed) {
+      for (const [actor, { rig }] of actors) fitSims4BedContacts(rig, bed, joint => save(actor, joint));
+    }
     actors.clear();
   }, -0.5);
 

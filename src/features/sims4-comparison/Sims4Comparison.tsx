@@ -23,7 +23,8 @@ import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Si
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
 import { Sims4OpenShower } from './Sims4OpenShower';
-import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta } from './Sims4StudioFurniture';
+import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isActorOutsideSims4Object, Sims4StudioFurniture, studioFurnitureEdgeOffset, studioFurnitureHeightDelta, studioSingleBedSupport } from './Sims4StudioFurniture';
+import type { Sims4BedSupport } from './sims4BedContacts';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
 import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
@@ -337,7 +338,7 @@ function Sims4Timeline({
 }
 
 function ComparisonActors({
-  cuddleActive, cuddle, wireframe, showBed, studioFurniture, contacts, sceneId, children,
+  cuddleActive, cuddle, wireframe, showBed, studioFurniture, contacts, bedSupport, sceneId, children,
 }: {
   cuddleActive: boolean;
   cuddle: CuddleCardProps | null;
@@ -345,12 +346,13 @@ function ComparisonActors({
   showBed: boolean;
   studioFurniture: boolean;
   contacts?: Sims4SceneContact[];
+  bedSupport?: Sims4BedSupport;
   sceneId?: string;
   children: (register?: RegisterRigs) => ReactNode;
 }) {
   if (!cuddleActive) {
-    return contacts?.length
-      ? <Sims4SceneContacts key={sceneId} contacts={contacts}>{children()}</Sims4SceneContacts>
+    return contacts?.length || bedSupport
+      ? <Sims4SceneContacts key={sceneId} contacts={contacts} bed={bedSupport}>{children()}</Sims4SceneContacts>
       : children();
   }
   if (!cuddle) return null;
@@ -872,6 +874,9 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   };
   const activeStudioKey = studioKey(activeObjectCategory);
   const activeStudioMeta = activeStudioKey && activeObjectCategory ? objectMetas[activeObjectCategory] : undefined;
+  const bedSupport = showObjects && !cuddle.active && activeStudioKey === 'singleBed'
+    ? studioSingleBedSupport(activeStudioMeta, solvedPlacement?.objectPosition, solvedPlacement?.objectQuaternion)
+    : undefined;
   const activeStudioEdgeOffset = showObjects && !cuddle.active
     ? studioFurnitureEdgeOffset(
         activeStudioKey,
@@ -1633,7 +1638,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
         rulerTargetHeightCm={uniformDefaultHeight ? restHeightCm : (preset?.height ?? restHeightCm)}
         rulerSimsHeightCm={restHeightCm}
       >
-        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
+        <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
           {register => <>
               <Sims4ReferenceCharacter
                 name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
@@ -2233,7 +2238,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               rulerTargetHeightCm={restHeightCm}
               rulerSimsHeightCm={restHeightCm}
             >
-              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} sceneId={importedScene?.id}>
+              <ComparisonActors cuddleActive={cuddle.active} cuddle={cuddle.interaction} wireframe={wireframe} showBed={showObjects} studioFurniture={useStudioFurniture} contacts={importedScene?.contacts} bedSupport={bedSupport} sceneId={importedScene?.id}>
                 {register => <>
                     <Sims4ReferenceCharacter
                       name={followDuo ? SIMS4_CAMERA_ACTORS[0] : undefined}
