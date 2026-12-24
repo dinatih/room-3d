@@ -4,7 +4,7 @@
  * upper=true → cadre haut GLB, matelas Anneland + surmatelas Nasfjallet
  * Coordonnées locales : centré XZ (longueur sur Z, tête en -Z, pied en +Z), Y=0 = sol.
  */
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { removeGlbLines, mergeGlbByMaterial, glbLocalBBox } from '@features/scene/glbUtils';
 import * as THREE from 'three';
@@ -20,36 +20,18 @@ const BAS_GLB   = 'items/utaker00360484/Utaker00360484-1.glb';
 const HAUT_GLB  = 'items/utaker00360484/Utaker00360484-2.glb';
 const DUVET_GLB = 'models/bed-duvet.glb';
 
-function RealisticBolsters({ topY, side, isDouble }: { topY: number; side: UtakerSide; isDouble: boolean }) {
-  const jitter = useMemo(() => ([
-    { dx: (Math.random() * 2 - 1) * 1.5, dz: (Math.random() * 2 - 1) * 1.5, rotY: (Math.random() * 2 - 1) * 0.07 },
-    { dx: (Math.random() * 2 - 1) * 1.5, dz: (Math.random() * 2 - 1) * 1.5, rotY: (Math.random() * 2 - 1) * 0.07 },
-  ]), []);
-
+function RealisticBolsters({ topY, side }: { topY: number; side: UtakerSide }) {
   const outerSide = side === 'west' ? -1 : 1;
-  if (isDouble) {
-    const cornerX = outerSide * (BED_FRAME_WIDTH / 2 - BOLSTER_RADIUS);
-    const cornerZ = BED_FRAME_LENGTH / 2 - BOLSTER_RADIUS;
-
-    return (
-      <group position={[0, topY + 5, 0]}>
-        {[-1, 1].map(end => (
-          <group key={end} position={[cornerX, 0, end * cornerZ]} scale={[outerSide, 1, -end]}>
-            <Blaskata50569513 bent />
-          </group>
-        ))}
-      </group>
-    );
-  }
+  const cornerX = outerSide * (BED_FRAME_WIDTH / 2 - BOLSTER_RADIUS);
+  const cornerZ = BED_FRAME_LENGTH / 2 - BOLSTER_RADIUS;
 
   return (
-    <group position={[outerSide * 26, topY + 5, 0]}>
-      <group position={[jitter[0].dx, 0, -50 + jitter[0].dz]} rotation={[0, Math.PI / 2 + jitter[0].rotY, 0]}>
-        <Blaskata50569513 />
-      </group>
-      <group position={[jitter[1].dx, 0, 50 + jitter[1].dz]} rotation={[0, Math.PI / 2 + jitter[1].rotY, 0]}>
-        <Blaskata50569513 />
-      </group>
+    <group position={[0, topY + 5, 0]}>
+      {[-1, 1].map(end => (
+        <group key={end} position={[cornerX, 0, end * cornerZ]} scale={[outerSide, 1, -end]}>
+          <Blaskata50569513 bent />
+        </group>
+      ))}
     </group>
   );
 }
@@ -101,7 +83,7 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
 
   useLayoutEffect(() => {
     onSize?.(glbLocalBBox(groupRef.current).getSize(new THREE.Vector3()));
-  }, [doubleWall, hasTopper, isUpper, onSize]);
+  }, [hasTopper, isUpper, onSize]);
 
   const topY = utakerMattressTop(side, hasTopper);
   const drop = isUpper
@@ -117,7 +99,7 @@ export function UtakerFrame({ side, doubleWall, onSize }: UtakerFrameProps) {
         {isUpper ? <Anneland70481722 /> : <Vestmarka90470195 />}
       </group>
       <RealisticDuvet topY={topY} drop={drop} />
-      <RealisticBolsters topY={topY} side={side} isDouble={Boolean(doubleWall)} />
+      <RealisticBolsters topY={topY} side={side} />
       <bone name={`Utaker-${side}-b__ROOT__`}>
         <bone name={sleepSurface} position={[sleepX, topY, hasTopper ? -22 : 22]} rotation-y={hasTopper ? Math.PI : 0}>
           <bone name={`${sleepSurface}Standing`} position={[-80.58, -topY, -35]} />
