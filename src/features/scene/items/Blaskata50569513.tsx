@@ -4,7 +4,36 @@ import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scen
 import type { SceneItemProps } from '@shared/types';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 
-type BlaskataProps = Partial<Pick<SceneItemProps, 'onSize' | 'isPreview'>>;
+type BlaskataProps = Partial<Pick<SceneItemProps, 'onSize' | 'isPreview'>> & { bent?: boolean };
+
+const BOLSTER_LENGTH = 100;
+export const BOLSTER_RADIUS = 10;
+
+// Le coin théorique est à l'origine. Les deux branches suivent -X et +Z.
+function bendAroundCorner(geometry: THREE.BufferGeometry, scale: THREE.Vector3, center: THREE.Vector3) {
+  const radius = 2 * BOLSTER_RADIUS;
+  const halfArcLength = radius * Math.PI / 4;
+  const pos = geometry.getAttribute('position');
+
+  for (let i = 0; i < pos.count; i++) {
+    const along = pos.getX(i) * scale.x - center.x;
+    const across = pos.getZ(i) * scale.z - center.z;
+    const arc = THREE.MathUtils.clamp(along, -halfArcLength, halfArcLength);
+    const angle = (arc + halfArcLength) / radius;
+    const straight = along - arc;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    const x = -radius + (radius - across) * sin + straight * cos;
+    const z = radius - (radius - across) * cos + straight * sin;
+    pos.setX(i, (x + center.x) / scale.x);
+    pos.setZ(i, (z + center.z) / scale.z);
+  }
+
+  pos.needsUpdate = true;
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+}
 
 function mulberry32(seed: number) {
   let t = seed >>> 0;
@@ -106,7 +135,7 @@ function deformBolsterGeometry(geometry: THREE.BufferGeometry, seed: number) {
  * Price: 24,99
  * URL: https://www.ikea.com/fr/fr/p/blaskata-coussin-cylindrique-gris-clair-50569513/
  */
-export function Blaskata50569513({ onSize, isPreview }: BlaskataProps) {
+export function Blaskata50569513({ onSize, isPreview, bent = false }: BlaskataProps) {
   const { scene } = useGLTFClone('/items/blaskata50569513/Blaskata50569513.glb');
   const seedRef = useRef<number>(Math.floor(Math.random() * 0xffffffff));
 
@@ -145,21 +174,37 @@ export function Blaskata50569513({ onSize, isPreview }: BlaskataProps) {
     let size = box.getSize(new THREE.Vector3());
     
     // Force dimensions: 100cm length, 20cm diameter
-    const sx = size.x > size.y && size.x > size.z ? 100 / size.x : 20 / size.x;
-    const sy = size.y > size.x && size.y > size.z ? 100 / size.y : 20 / size.y;
-    const sz = size.z > size.x && size.z > size.y ? 100 / size.z : 20 / size.z;
+    const diameter = BOLSTER_RADIUS * 2;
+    const sx = (size.x > size.y && size.x > size.z ? BOLSTER_LENGTH : diameter) / size.x;
+    const sy = (size.y > size.x && size.y > size.z ? BOLSTER_LENGTH : diameter) / size.y;
+    const sz = (size.z > size.x && size.z > size.y ? BOLSTER_LENGTH : diameter) / size.z;
     scene.scale.set(sx, sy, sz);
     
     scene.updateMatrixWorld(true);
     box = glbLocalBBox(scene);
     
-    scene.position.set(
-      -(box.min.x + box.max.x) / 2,
-      -box.min.y,
-      -(box.min.z + box.max.z) / 2,
-    );
-    onSize?.(box.getSize(new THREE.Vector3()));
-  }, [scene, onSize, isPreview]);
+    const center = box.getCenter(new THREE.Vector3());
+    scene.position.set(-center.x, -box.min.y, -center.z);
+
+    const straightGeometries = new Map<THREE.Mesh, THREE.BufferGeometry>();
+    if (bent) {
+      scene.traverse(c => {
+        const mesh = c as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        straightGeometries.set(mesh, mesh.geometry);
+        mesh.geometry = mesh.geometry.clone();
+        bendAroundCorner(mesh.geometry, scene.scale, center);
+      });
+    }
+
+    if (onSize) onSize(glbLocalBBox(scene).getSize(size));
+    return () => {
+      for (const [mesh, geometry] of straightGeometries) {
+        mesh.geometry.dispose();
+        mesh.geometry = geometry;
+      }
+    };
+  }, [scene, onSize, isPreview, bent]);
 
   return (
     <group>
