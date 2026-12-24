@@ -88,13 +88,16 @@ def _convert_one(task: Dict) -> Dict:
     n = len(times)
     tr, rot = retarget_deltas_to_aurig(tpl, times, hips, deltas)
 
-    # Center initial XZ at (0, 0) and ground lowest FK toe to Y=0.
+    # Center initial XZ at (0, 0) and ground lowest FK toes to Y=0 using the 5th percentile
+    # (matches export_to_aurig.py so a brief crouch/floorwork outlier doesn't lift the whole clip).
+    import numpy as np
     r0 = tr[tpl.root_bind_idx][0]
     l_toe = tpl.name_to_idx["b__L_Toe__"]
     r_toe = tpl.name_to_idx["b__R_Toe__"]
     wp = eval_aurig_fk_frames(tpl, tr, rot, n)
-    min_y = min(min(w[l_toe][1], w[r_toe][1]) for w in wp)
-    tr[tpl.root_bind_idx] = [(x - r0[0], y - min_y, z - r0[2]) for x, y, z in tr[tpl.root_bind_idx]]
+    min_ys = [min(w[l_toe][1], w[r_toe][1]) for w in wp]
+    floor_y = float(np.percentile(min_ys, 5))
+    tr[tpl.root_bind_idx] = [(x - r0[0], y - floor_y, z - r0[2]) for x, y, z in tr[tpl.root_bind_idx]]
 
     write_aurig_glb(out_path, clip_id, tpl, times, tr, rot)
 
