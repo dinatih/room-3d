@@ -5,7 +5,7 @@ import { OccupancyManager } from './occupancyManager';
 import { getObjectTransform } from '../objectTransforms';
 import { DUO_ANIMATIONS, getAllDuoAnimationIds } from '../animations/duoAnimations';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
-import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, pNorth } from '../wallData';
+import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
 import { TOILET_BOWL_CENTER } from '../items/Toilet';
 import { DRONA_CATCHALL_POSITION } from '../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../items/kallaxSeDrona';
@@ -236,7 +236,11 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'take-shower-1',
         name: 'Prendre une douche',
         approachOffset: SHOWER_APPROACH,
-        offset: [8, 15, 650],
+        offset: [
+          showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length / 2,
+          15,
+          (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
+        ],
         rotY: Math.PI / 2,
       },
       {

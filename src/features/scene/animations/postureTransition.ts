@@ -213,6 +213,14 @@ export function fitBathClip(clip: THREE.AnimationClip, side?: 'entry' | 'exit'):
   return fitted;
 }
 
+/** Keep the frames in the shower slot; Studio navigation handles crossing the door. */
+export function fitShowerTransition(clip: THREE.AnimationClip, side: 'entry' | 'exit'): THREE.AnimationClip {
+  // The baked 30 fps clips change parent on frame 22 (into the shower) and 11 (out of it).
+  return side === 'entry'
+    ? THREE.AnimationUtils.subclip(clip, clip.name, 22, Infinity)
+    : THREE.AnimationUtils.subclip(clip, clip.name, 0, 11);
+}
+
 /** Fit a posture change to the actual pelvis pose and the target idle endpoint.
  * Navigation owns ground motion; preserve only the clip's vertical deviation.
  * The cached retargeted clip must remain reusable by other interactions.

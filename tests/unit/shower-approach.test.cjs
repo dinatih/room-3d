@@ -1,6 +1,30 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
 const { load } = require('../support/load-ts.cjs');
+const { fitShowerTransition } = require('../../src/features/scene/animations/postureTransition.ts');
+const { SIMS4_SHOWER_START, SIMS4_SHOWER_STOP } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const { getSims4StudioAurigUrl } = require('../../src/features/scene/character/simsStudioAssetPaths.ts');
+
+it('garde le personnage dans la cabine pendant les transitions de douche', async () => {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  for (const [name, side] of [[SIMS4_SHOWER_START, 'entry'], [SIMS4_SHOWER_STOP, 'exit']]) {
+    const bytes = await readFile(`public${getSims4StudioAurigUrl(name)}`);
+    const { animations: [original] } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const clip = fitShowerTransition(original, side);
+    assert.equal(clip.name, original.name);
+    assert.equal(clip.tracks.length, original.tracks.length);
+    assert(clip.duration > 0 && clip.duration < original.duration);
+    const root = clip.tracks.find(track => track.name === 'b__ROOT_bind__.position');
+    assert.equal(root.times[0], 0);
+    for (let frame = 0; frame < root.times.length; frame++) {
+      assert(Math.hypot(root.values[frame * 3], root.values[frame * 3 + 2]) < 0.20,
+        `${side} repasse dans le repère extérieur à l’image ${frame}`);
+    }
+  }
+});
+
 it('respecte une approche de douche explicite sans déplacer les poses de douche', () => {
   const approaches = [];
   const object = { id: 'shower', name: 'Douche', category: 'hygiene', approachDoor: 'shower', position: [25, 15, 645], slots: [

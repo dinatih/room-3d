@@ -3,7 +3,7 @@ import type { AgentInstruction } from '../ai/aiTypes';
 import { furnitureObstacles } from '../ai/navigation/obstacles';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { getSmartObject } from '../ai/smartObjectRegistry';
-import { fitBathClip } from '../animations/postureTransition';
+import { fitBathClip, fitShowerTransition } from '../animations/postureTransition';
 import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
 import {
   SIMS4_BATH_POOL,
@@ -215,11 +215,13 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
     return clip;
   };
   const makeAction = (clipName: string, loop = false) => {
-    const source = getClip(clipName);
+    let clip = getClip(clipName);
     const bath = SIMS4_HOUSEHOLD.bath;
     const phase = bath.findIndex(name => name === clipName);
-    const action = mixer.clipAction(phase < 0 ? source : fitBathClip(source,
-      phase === 0 ? 'entry' : phase === bath.length - 1 ? 'exit' : undefined));
+    if (phase >= 0) clip = fitBathClip(clip, phase === 0 ? 'entry' : phase === bath.length - 1 ? 'exit' : undefined);
+    else if (clipName === SIMS4_SHOWER_START) clip = fitShowerTransition(clip, 'entry');
+    else if (clipName === SIMS4_SHOWER_STOP) clip = fitShowerTransition(clip, 'exit');
+    const action = mixer.clipAction(clip);
     if (!loop) {
       action.setLoop(LoopOnce, 1);
       action.clampWhenFinished = true;
