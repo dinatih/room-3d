@@ -1,4 +1,4 @@
-import { getSims4CacheAurigUrl } from '../../sims4-comparison/sims4Types';
+import { getSims4StudioAurigUrl } from '../character/simsStudioAssetPaths';
 import type { StudioSimId } from '../character/simsProfiles';
 import type { DogAction } from './dogLifeClips';
 
@@ -47,7 +47,7 @@ export const DOG_SIM_INTERACTIONS = {
 
 export type DogSimInteractionKind = keyof typeof DOG_SIM_INTERACTIONS;
 
-export const DOG_SIM_CLIP_URLS = Object.values(DOG_SIM_INTERACTIONS).map(spec => getSims4CacheAurigUrl(spec.simClip));
+export const DOG_SIM_CLIP_URLS = Object.values(DOG_SIM_INTERACTIONS).map(spec => getSims4StudioAurigUrl(spec.simClip));
 
 export interface DogSimSession {
   kind: DogSimInteractionKind;

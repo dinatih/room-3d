@@ -4,20 +4,21 @@ import type { Group, Object3D } from 'three';
 import { appLog } from '../../ui/AppConsole';
 import { Sims4ObjectProp } from '../../sims4-comparison/Sims4ObjectProp';
 import {
-  getSims4ClipPlacementUrl, isSims4SprayBottle, resolveSims4PropBone,
+  isSims4SprayBottle, resolveSims4PropBone,
   type Sims4ClipPlacement, type Sims4PropAttachment,
 } from '../../sims4-comparison/sims4Types';
 import { loadSims4Catalog } from '../../sims4-comparison/useSims4Catalog';
 import { HeartSponge, HeldW5Bleach } from '../items/CleaningProducts';
 import type { PreviewPlayback } from './characterTypes';
 import type { InteractionPose } from './SimsInteractionProps';
+import { getSims4StudioPlacementUrl } from './simsStudioAssetPaths';
 
 const cleaningPlacements = new Map<string, Promise<Sims4PropAttachment>>();
 
 function loadCleaningPlacement(clip: string, categories: readonly string[]) {
   const cached = cleaningPlacements.get(clip);
   if (cached) return cached;
-  const pending = fetch(getSims4ClipPlacementUrl(clip)).then(async response => {
+  const pending = fetch(getSims4StudioPlacementUrl(clip)).then(async response => {
     if (!response.ok) throw new Error(`Placement indisponible (${response.status})`);
     const { propAttachment } = await response.json() as Sims4ClipPlacement;
     if (!propAttachment || categories.some(category => !resolveSims4PropBone(category, propAttachment, 0))) {

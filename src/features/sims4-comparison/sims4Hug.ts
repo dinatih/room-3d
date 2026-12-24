@@ -6,7 +6,6 @@ import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from 
 import standingHugs from './sims4StandingHugs.json';
 
 export const STANDING_HUG_PAIRS = standingHugs.map(name => SIM_ROLES.map(role => `${name}_${role}`));
-export const SIMS4_HUG_MANIFEST = '/animations/sims4/cache/friendly-hug-contacts-v2.json';
 
 type HugRole = {
   clip: string;

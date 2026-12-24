@@ -6,6 +6,7 @@ const THREE = require('three');
 const { fitBathClip, fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX, unwrapSlotTransition } = require('../../src/features/scene/animations/postureTransition.ts');
 const { BATHTUB, BATH_CLIP_ORIGIN_Z, BATH_CLIP_STAND, BATH_STANDING_POSITION, BATH_STANDING_YAW } = require('../../src/features/scene/bathtubData.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+const { getSims4StudioAurigUrl } = require('../../src/features/scene/character/simsStudioAssetPaths.ts');
 const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
 const { turnInPlace } = load('src/features/scene/ai/agent/agentAvoidance.ts', {
   '../../cameraState': {}, '../../store/useSceneStore': {}, '../navigation/obstacles': {},
@@ -239,7 +240,7 @@ it('enjambe le grand côté de la baignoire et raccorde les poses du bain', asyn
   const loader = new GLTFLoader();
   const bath = SIMS4_HOUSEHOLD.bath;
   const clips = await Promise.all(bath.map(async name => {
-    const bytes = await readFile(`public/animations/sims4/cache/${name}.aurig.glb`);
+    const bytes = await readFile(`public${getSims4StudioAurigUrl(name)}`);
     const { animations } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     return animations[0];
   }));

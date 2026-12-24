@@ -12,7 +12,8 @@ import { bindSimsPostureActions, createSimsPostureClips, loungeStandingYawOffset
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/character/simsFurnitureContacts';
 import { bindObjectContacts } from '@features/scene/character/simsaObjectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
-import { createDomesticPlayer, domesticClipNames, DOMESTIC_MANIFEST, type DomesticManifest } from '@features/scene/character/simsaDomestic';
+import { createDomesticPlayer, domesticClipNames, type DomesticManifest } from '@features/scene/character/simsaDomestic';
+import { DOMESTIC_MANIFEST, getSims4StudioAurigUrl } from '@features/scene/character/simsStudioAssetPaths';
 import { applySeatOffset, resolveSeatBones } from '@features/scene/character/simsSeating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
 import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
@@ -21,7 +22,7 @@ import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
 import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { SIMS4_LOUNGE_VARIATIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
-import { getSims4CacheAurigUrl, SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
+import { SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
 import type { PreviewSimPlan } from './smartObjectPreviewSim';
 
 export type PreviewSimActorId = 'simsa';
@@ -85,11 +86,11 @@ export function SmartObjectPreviewActor({
 
   const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
-  const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4CacheAurigUrl));
-  const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4CacheAurigUrl));
+  const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4StudioAurigUrl));
+  const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4StudioAurigUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
-  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getSims4CacheAurigUrl));
+  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getSims4StudioAurigUrl));
 
   const bodyRef = useRef<Group>(null!);
   const poseRef = useRef<InteractionPose | undefined>(undefined);

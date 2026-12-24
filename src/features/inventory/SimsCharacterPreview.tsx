@@ -9,16 +9,16 @@ import { resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntim
 import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
 import { heldSeatedDrink, seatedDrinkForClip, SIMS_DRINK_GRIP } from '@features/scene/character/simsSeatedDrinks';
 import { SimsDrinkVessel } from '@features/scene/character/SimsDrinkVessel';
+import { getSims4StudioAurigUrl, SIMS_PHONE_URL } from '@features/scene/character/simsStudioAssetPaths';
 import { findCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
-import { getSims4CacheAurigUrl, getSims4CacheObjectUrl } from '@features/sims4-comparison/sims4Types';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 
 function SeatedPhonePreview({ rig }: { rig: THREE.Object3D }) {
-  const { scene: phone } = useGLTFClone(getSims4CacheObjectUrl('phone'));
+  const { scene: phone } = useGLTFClone(SIMS_PHONE_URL);
   const transform = useMemo(() => new THREE.Matrix4(), []);
   const grip = rig.getObjectByName(SIMS_PHONE_GRIP);
   if (!grip) throw new Error('Repère auRig du téléphone introuvable');
@@ -119,7 +119,7 @@ export function SimsCharacterPreview({
       scale={scale}
       preserveHorizontalRootMotion={Boolean(duoDef)}
       animationName={animName}
-      resolveClipUrl={getSims4CacheAurigUrl}
+      resolveClipUrl={getSims4StudioAurigUrl}
       playing={false}
       wireframe={wireframe}
       showSkeleton={false}
@@ -141,7 +141,7 @@ export function SimsCharacterPreview({
           glbPath={partnerGlbPath}
           preserveHorizontalRootMotion
           animationName={partnerAnimName}
-          resolveClipUrl={getSims4CacheAurigUrl}
+          resolveClipUrl={getSims4StudioAurigUrl}
           playing={false}
           wireframe={wireframe}
           showSkeleton={false}

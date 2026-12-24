@@ -44,8 +44,3 @@ export const SIMS4_DOG_ESSENTIAL_PRESETS: readonly Sims4DogPreset[] = [
   { value: 'al_tricksAndTraining_playDead_succeed_x', label: 'Tour — Faire le mort' },
   { value: 'al_tricksAndTraining_speak_succeed_x', label: 'Tour — Aboyer' },
 ];
-
-export function getSims4DogCacheUrl(clipName: string, comparison = true): string {
-  const prefix = comparison ? 'comparison/' : '';
-  return `/animations/sims4/cache/${prefix}${encodeURIComponent(clipName)}.alrig.glb`;
-}

@@ -2,7 +2,7 @@
 """
 export_mixamo_all_to_aurig.py — Convert all raw Mixamo FBX animations in
 `/home/dinatih/3D Resources/animations/` directly to Sims 4 auRig (.aurig.glb)
-inside `public/animations/aurig/mixamo-all/` (gitignored, comparator-only).
+inside `public/animations/aurig/mixamo-all/`.
 
 Usage:
   blender --background -noaudio --python-exit-code 1 --python scripts/sims4_pipeline/export_mixamo_all_to_aurig.py --

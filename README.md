@@ -176,7 +176,7 @@ npm run visualize  # lance repo-visualizer localement
 
 Le Studio ouvre le foyer Sims 4 dès le démarrage. La touche **N** affiche ou masque son panneau. Le menu **Outils & Actions** et l’onglet **Animations** de l’inventaire donnent accès au comparateur.
 
-Le serveur Vite fournit les ressources du foyer via le pipeline Sims 4 local. Pour préparer l’installation et le cache, voir le [guide du pipeline](scripts/sims4_pipeline/README.md). La publication automatique sur GitHub Pages est suspendue tant que le lot statique du foyer est indisponible.
+Les animations auRig du foyer et les exports Mixamo sont versionnés dans `public/animations/aurig/`. Les manifestes, les animations des chiens et les placements d’accessoires du Studio sont dans `public/animations/sims4/studio/`. Le catalogue complet du comparateur utilise le [pipeline Sims 4 local](scripts/sims4_pipeline/README.md). La publication sur GitHub Pages se déclenche manuellement.
 
 
 ---
