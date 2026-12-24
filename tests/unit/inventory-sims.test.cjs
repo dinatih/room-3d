@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const { SIMS_LABELS } = require('../../src/features/scene/character/simsProfiles.ts');
 const { SIMS4_EXTRA_PRESETS } = require('../../src/features/sims4-comparison/sims4Characters.ts');
 const { SIMS4_REAL_VARIANTS } = require('../../src/features/sims4-comparison/sims4Variants.ts');
-const inventoryData = load('src/features/inventory/inventoryData.ts', {
+const loadInventory = mode => load('src/features/inventory/inventoryData.ts', {
   '@features/scene/shoeHatRackData': { SHOE_HAT_RACK: { width: 60, depth: 30, height: 170 } },
   './householdShowcaseItems.json': [],
   './inventoryCategories': require('../../src/features/inventory/inventoryCategories.ts'),
@@ -19,7 +19,21 @@ const inventoryData = load('src/features/inventory/inventoryData.ts', {
   '@features/sims4-comparison/sims4Lucia': require('../../src/features/sims4-comparison/sims4Lucia.ts'),
   '@features/sims4-comparison/sims4Marissa': require('../../src/features/sims4-comparison/sims4Marissa.ts'),
   '@features/sims4-comparison/sims4Variants': { SIMS4_REAL_VARIANTS },
-}, source => source.replace(/import\.meta\.env\.BASE_URL/g, "'/'"));
+}, source => source
+  .replace(/import\.meta\.env\.BASE_URL/g, "'/'")
+  .replace(/import\.meta\.env\.MODE/g, JSON.stringify(mode)));
+const inventoryData = loadInventory('development');
+
+it('garde les fiches des Sims et réserve les liens vers les outils locaux au build standard', () => {
+  const sims = inventoryData.INVENTORY.filter(item => item.category === 'characters');
+  const publishedSims = loadInventory('pages').INVENTORY.filter(item => item.category === 'characters');
+  const isLocalTool = link => /\/(?:sims4-comparison|create-sims-styles)\.html\b/.test(link.href);
+  assert.ok(sims.some(item => item.links?.some(isLocalTool)));
+  assert.deepEqual(publishedSims, sims.map(item => ({
+    ...item,
+    ...(item.links && { links: item.links.filter(link => !isLocalTool(link)) }),
+  })));
+});
 
 it('inclut tous les Sims du foyer et les variantes Sims 4 dans Personnages', () => {
   const simItems = inventoryData.INVENTORY.filter(item => item.category === 'characters');
