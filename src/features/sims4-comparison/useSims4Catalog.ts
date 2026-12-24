@@ -32,16 +32,44 @@ let cachedCatalogPromise: Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> 
 
 const EXCLUDED_CLIP_NAMES = new Set<string>(excludedDuplicates);
 
+const EXCLUDED_CATEGORIES = new Set<string>([
+  // Bébés / enfants
+  'blockconstructiontable',
+  'cradleobjectthin',
+  'crib',
+  'dollhouse',
+  'drinksippycup',
+  'jointummytime',
+  'junglegymboat',
+  'kiddiepool',
+  'kidsbicycle',
+  'kidstent',
+  'nestingblocks',
+  'playmat',
+  'toybox',
+  // Vétérinaire (hors interactions chien/chat du quotidien)
+  'coneofshame',
+  'petexam',
+  'petscan',
+  'vetpodium',
+  'vetvendingemachine',
+]);
+
 const EXCLUDED_CLIP_PATTERNS: readonly RegExp[] = [
   /^a2o_bathtub_takeBath_(?:getIn|getOut)_(?:bubbles|jets|mirrored)/i,
   /^a2o_(?:bathtub|showerTub)_soakBath_(?:citrusSoak|frenchLavenderFoamBath|milkHoneyBath|muscleReleaseSoak|rosePetalSoak)_/i,
   /^a2o_bathtub_mudBath_(?:fallSleep|idle_(?:breath|deepBreath|neckRoll|shoulderRoll)|playingWith0[1-3])_x$/i,
   /^a2o_civilDesigner_smogVacuum_/i,
   /^a2o_gardening_weedVacuum_/i,
+  /^a2a_soc_T_askToHoldInfant_/i,
 ];
 
-function isExcludedCatalogClip(name: string): boolean {
-  return EXCLUDED_CLIP_NAMES.has(name) || EXCLUDED_CLIP_PATTERNS.some((pattern) => pattern.test(name));
+function isExcludedCatalogClip(name: string, category: string): boolean {
+  return (
+    EXCLUDED_CATEGORIES.has(category) ||
+    EXCLUDED_CLIP_NAMES.has(name) ||
+    EXCLUDED_CLIP_PATTERNS.some((pattern) => pattern.test(name))
+  );
 }
 
 export function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 'error'>> {
@@ -64,9 +92,9 @@ export function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 
       const sources = raw.packages.map(getPackageSource);
       const clips: Sims4CatalogClip[] = [];
       for (const row of raw.clips) {
-        if (isExcludedCatalogClip(row[0])) continue;
-        const prefix = raw.prefixes[row[1]] ?? 'a';
         const category = raw.categories[row[2]] ?? 'other';
+        if (isExcludedCatalogClip(row[0], category)) continue;
+        const prefix = raw.prefixes[row[1]] ?? 'a';
         prefixCounts.all += 1;
         prefixCounts[prefix] = (prefixCounts[prefix] ?? 0) + 1;
         categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
@@ -79,10 +107,12 @@ export function loadSims4Catalog(): Promise<Omit<Sims4CatalogState, 'loading' | 
           duration: row[4],
         });
       }
-      const categories = raw.categories.map((name) => ({
-        name,
-        count: categoryCounts.get(name) ?? 0,
-      }));
+      const categories = raw.categories
+        .map((name) => ({
+          name,
+          count: categoryCounts.get(name) ?? 0,
+        }))
+        .filter((entry) => entry.count > 0);
       const clipNames = new Set(clips.map((c) => c.name));
       return {
         clips,
