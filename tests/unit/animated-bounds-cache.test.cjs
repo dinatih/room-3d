@@ -67,3 +67,39 @@ it('conserve les bornes de référence avec rotations, échelles négatives et b
         }
     }
 });
+
+it('suit le remplacement de géométrie avec morphing relatif sans reparcourir les sommets', () => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array(12).fill(0), 4));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    const mesh = new THREE.SkinnedMesh(geometry), bone = new THREE.Bone();
+    mesh.add(bone);
+    mesh.updateMatrixWorld(true);
+    mesh.bind(new THREE.Skeleton([bone]));
+    enableAnimatedFrustumCulling(mesh);
+    const neutral = mesh.boundingSphere.clone();
+
+    const morphGeometry = geometry.clone();
+    morphGeometry.morphTargetsRelative = true;
+    morphGeometry.morphAttributes.position = [new THREE.Float32BufferAttribute([10, 0, 0, 10, 0, 0, 10, 0, 0], 3)];
+    mesh.geometry = morphGeometry;
+    mesh.updateMorphTargets();
+    mesh.morphTargetInfluences[0] = 0.5;
+    assert.ok(Math.abs(mesh.boundingSphere.center.x - neutral.center.x - 5) < 1e-6);
+
+    const orig = THREE.Mesh.prototype.getVertexPosition;
+    THREE.Mesh.prototype.getVertexPosition = () => { throw new Error('getVertexPosition ne doit pas être rappelé'); };
+    try {
+        for (let frame = 1; frame <= 10; frame++) {
+            const weight = frame / 10;
+            mesh.morphTargetInfluences[0] = weight;
+            assert.ok(Math.abs(mesh.boundingSphere.center.x - neutral.center.x - 10 * weight) < 1e-6);
+        }
+    } finally {
+        THREE.Mesh.prototype.getVertexPosition = orig;
+    }
+    mesh.geometry = geometry;
+    delete mesh.morphTargetInfluences;
+    assert.deepEqual(mesh.boundingSphere, neutral);
+});

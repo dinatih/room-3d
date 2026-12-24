@@ -2,15 +2,27 @@ import * as THREE from 'three';
 
 const configuredMeshes = new WeakMap<THREE.SkinnedMesh, { box: THREE.Box3; geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; bindMatrix: THREE.Matrix4 }>();
 
+interface MorphBoneDelta {
+  bone: number;
+  minX: number;
+  minY: number;
+  minZ: number;
+  maxX: number;
+  maxY: number;
+  maxZ: number;
+}
+
 interface CachedBoneBoxes {
   posVersion: number;
   idxVersion: number;
   weightVersion: number;
+  morphVersions: number[] | null;
   morphWeights: number[];
   bindMatrix: THREE.Matrix4;
   activeBones: number[];
   boneBoxes: THREE.Box3[];
   boneInverses: THREE.Matrix4[];
+  morphTargetDeltas: MorphBoneDelta[][] | null;
 }
 const geometryBoneBoxCache = new WeakMap<THREE.BufferGeometry, CachedBoneBoxes[]>();
 
@@ -18,6 +30,79 @@ function attrVersion(attr: THREE.BufferAttribute | THREE.InterleavedBufferAttrib
   return 'isInterleavedBufferAttribute' in attr && attr.isInterleavedBufferAttribute
     ? attr.data.version
     : (attr as THREE.BufferAttribute).version;
+}
+
+function getMorphVersions(geometry: THREE.BufferGeometry): number[] | null {
+  const morphPositions = geometry.morphAttributes?.position;
+  if (!geometry.morphTargetsRelative || !morphPositions?.length) return null;
+  return morphPositions.map(attrVersion);
+}
+
+function versionsEqual(a: number[] | null, b: number[] | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function computeMorphTargetDeltas(
+  geometry: THREE.BufferGeometry,
+  indices: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  weights: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  bindTransforms: THREE.Matrix4[],
+  boneInfluenceCounts: number[],
+): MorphBoneDelta[][] | null {
+  const morphPositions = geometry.morphAttributes?.position;
+  if (!geometry.morphTargetsRelative || !morphPositions?.length) return null;
+  const vertexCount = geometry.getAttribute('position').count;
+  const itemSize = weights.itemSize;
+  const deltas: MorphBoneDelta[][] = new Array(morphPositions.length);
+  for (let t = 0; t < morphPositions.length; t++) {
+    const attr = morphPositions[t];
+    const perBone = new Map<number, MorphBoneDelta & { count: number }>();
+    for (let vertex = 0; vertex < vertexCount; vertex++) {
+      const dx = attr.getX(vertex);
+      const dy = attr.getY(vertex);
+      const dz = attr.getZ(vertex);
+      if (dx === 0 && dy === 0 && dz === 0) continue;
+      for (let influence = 0; influence < itemSize; influence++) {
+        const weight = weights.getComponent(vertex, influence);
+        if (weight === 0) continue;
+        const bone = indices.getComponent(vertex, influence);
+        const te = bindTransforms[bone].elements;
+        const bx = te[0] * dx + te[4] * dy + te[8] * dz;
+        const by = te[1] * dx + te[5] * dy + te[9] * dz;
+        const bz = te[2] * dx + te[6] * dy + te[10] * dz;
+        const entry = perBone.get(bone);
+        if (!entry) {
+          perBone.set(bone, { bone, minX: bx, minY: by, minZ: bz, maxX: bx, maxY: by, maxZ: bz, count: 1 });
+        } else {
+          if (bx < entry.minX) entry.minX = bx;
+          if (bx > entry.maxX) entry.maxX = bx;
+          if (by < entry.minY) entry.minY = by;
+          if (by > entry.maxY) entry.maxY = by;
+          if (bz < entry.minZ) entry.minZ = bz;
+          if (bz > entry.maxZ) entry.maxZ = bz;
+          entry.count++;
+        }
+      }
+    }
+    const list: MorphBoneDelta[] = [];
+    for (const entry of perBone.values()) {
+      // If any vertex influencing this bone had a zero delta in this target, include 0 in the interval.
+      if (entry.count < (boneInfluenceCounts[entry.bone] ?? 0)) {
+        if (0 < entry.minX) entry.minX = 0;
+        if (0 > entry.maxX) entry.maxX = 0;
+        if (0 < entry.minY) entry.minY = 0;
+        if (0 > entry.maxY) entry.maxY = 0;
+        if (0 < entry.minZ) entry.minZ = 0;
+        if (0 > entry.maxZ) entry.maxZ = 0;
+      }
+      list.push({ bone: entry.bone, minX: entry.minX, minY: entry.minY, minZ: entry.minZ, maxX: entry.maxX, maxY: entry.maxY, maxZ: entry.maxZ });
+    }
+    deltas[t] = list;
+  }
+  return deltas;
 }
 
 function mat4Equal(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
@@ -55,33 +140,94 @@ export function enableAnimatedFrustumCulling(mesh: THREE.Mesh) {
   if (existing && existing.geometry === skinned.geometry && existing.skeleton === skinned.skeleton && existing.bindMatrix.equals(skinned.bindMatrix)) return;
 
   const { geometry, skeleton, bindMatrix } = skinned;
-  const positions = geometry.getAttribute('position');
-  const indices = geometry.getAttribute('skinIndex');
-  const weights = geometry.getAttribute('skinWeight');
+  let activeGeometry: THREE.BufferGeometry | null = null;
+  let neutralBoneBoxes: THREE.Box3[] = [];
   let boneBoxes: THREE.Box3[] = [];
+  const effectiveBoneBoxes: THREE.Box3[] = [];
+  let morphTargetDeltas: MorphBoneDelta[][] | null = null;
+  let dirtyMorphBones: number[] = [];
   const bindTransforms: THREE.Matrix4[] = [];
   const point = new THREE.Vector3();
   const bonePoint = new THREE.Vector3();
   const posedBox = new THREE.Box3();
   const transform = new THREE.Matrix4();
   const sphere = new THREE.Sphere();
-  let morphWeights: number[] = [];
+  const morphWeights: number[] = [];
   const boneMatrices: THREE.Matrix4[] = [];
   const lastBindInverse = new THREE.Matrix4();
   let bindIsIdentity = false;
   let hasBounds = false;
   let activeBones: number[] = [];
 
+  const copyMorphWeights = (influences: number[] | undefined) => {
+    const len = influences?.length ?? 0;
+    morphWeights.length = len;
+    for (let i = 0; i < len; i++) morphWeights[i] = influences![i] ?? 0;
+  };
+
+  const applyMorphDeltas = (influences: number[] | undefined) => {
+    for (let i = 0; i < dirtyMorphBones.length; i++) {
+      const bone = dirtyMorphBones[i];
+      boneBoxes[bone] = neutralBoneBoxes[bone];
+    }
+    dirtyMorphBones.length = 0;
+    if (!influences?.length || !morphTargetDeltas) {
+      return;
+    }
+    // Keep neutralBoneBoxes immutable (it may be shared in geometryBoneBoxCache).
+    for (let t = 0; t < influences.length && t < morphTargetDeltas.length; t++) {
+      const w = influences[t];
+      if (!w) continue;
+      const list = morphTargetDeltas[t];
+      for (let j = 0; j < list.length; j++) {
+        const d = list[j];
+        const bone = d.bone;
+        let box = effectiveBoneBoxes[bone];
+        if (!box) {
+          box = new THREE.Box3();
+          effectiveBoneBoxes[bone] = box;
+        }
+        if (boneBoxes[bone] === neutralBoneBoxes[bone]) {
+          box.copy(neutralBoneBoxes[bone]);
+          boneBoxes[bone] = box;
+          dirtyMorphBones.push(bone);
+        }
+        if (w > 0) {
+          box.min.x += w * d.minX;
+          box.max.x += w * d.maxX;
+          box.min.y += w * d.minY;
+          box.max.y += w * d.maxY;
+          box.min.z += w * d.minZ;
+          box.max.z += w * d.maxZ;
+        } else {
+          box.min.x += w * d.maxX;
+          box.max.x += w * d.minX;
+          box.min.y += w * d.maxY;
+          box.max.y += w * d.minY;
+          box.min.z += w * d.maxZ;
+          box.max.z += w * d.minZ;
+        }
+      }
+    }
+  };
+
   const computeOrReuseBoneBoxes = () => {
+    const currentGeometry = skinned.geometry;
+    const currentPositions = currentGeometry.getAttribute('position');
+    const currentIndices = currentGeometry.getAttribute('skinIndex');
+    const currentWeights = currentGeometry.getAttribute('skinWeight');
     const influences = skinned.morphTargetInfluences;
-    const posVer = attrVersion(positions);
-    const idxVer = attrVersion(indices);
-    const weightVer = attrVersion(weights);
-    const entries = geometryBoneBoxCache.get(geometry);
+    const posVer = attrVersion(currentPositions);
+    const idxVer = attrVersion(currentIndices);
+    const weightVer = attrVersion(currentWeights);
+    const morphVersions = getMorphVersions(currentGeometry);
+    const useRelativeDeltas = morphVersions !== null;
+    const entries = geometryBoneBoxCache.get(currentGeometry);
     if (entries) {
       for (const entry of entries) {
         if (entry.posVersion !== posVer || entry.idxVersion !== idxVer || entry.weightVersion !== weightVer) continue;
-        if (!morphsEqual(influences, entry.morphWeights)) continue;
+        if (!versionsEqual(entry.morphVersions, morphVersions)) continue;
+        if (!useRelativeDeltas && !morphsEqual(influences, entry.morphWeights)) continue;
         if (!mat4Equal(bindMatrix.elements, entry.bindMatrix.elements)) continue;
         let inversesMatch = true;
         for (let i = 0; i < entry.activeBones.length; i++) {
@@ -94,57 +240,87 @@ export function enableAnimatedFrustumCulling(mesh: THREE.Mesh) {
           }
         }
         if (!inversesMatch) continue;
-        boneBoxes = entry.boneBoxes;
+        activeGeometry = currentGeometry;
+        neutralBoneBoxes = entry.boneBoxes;
+        boneBoxes = neutralBoneBoxes.slice();
+        dirtyMorphBones.length = 0;
+        morphTargetDeltas = entry.morphTargetDeltas;
         activeBones = entry.activeBones;
-        morphWeights = [...(influences ?? [])];
+        copyMorphWeights(influences);
         for (const bone of activeBones) boneMatrices[bone] ??= new THREE.Matrix4();
+        if (useRelativeDeltas) applyMorphDeltas(influences);
         return;
       }
     }
 
-    boneBoxes = [];
-    for (let vertex = 0; vertex < positions.count; vertex++) {
-      // Mesh's implementation applies morph targets, before SkinnedMesh's skinning.
-      THREE.Mesh.prototype.getVertexPosition.call(skinned, vertex, point);
-      for (let influence = 0; influence < weights.itemSize; influence++) {
-        const weight = weights.getComponent(vertex, influence);
+    const boxes: THREE.Box3[] = [];
+    const boneInfluenceCounts: number[] = [];
+    for (let vertex = 0; vertex < currentPositions.count; vertex++) {
+      if (useRelativeDeltas) {
+        point.fromBufferAttribute(currentPositions, vertex);
+      } else {
+        // Mesh's implementation applies morph targets, before SkinnedMesh's skinning.
+        THREE.Mesh.prototype.getVertexPosition.call(skinned, vertex, point);
+      }
+      for (let influence = 0; influence < currentWeights.itemSize; influence++) {
+        const weight = currentWeights.getComponent(vertex, influence);
         if (weight === 0) continue;
         if (weight < 0) throw new Error(`Negative skin weight in ${mesh.name}`);
-        const bone = indices.getComponent(vertex, influence);
+        const bone = currentIndices.getComponent(vertex, influence);
         bindTransforms[bone] ??= new THREE.Matrix4().multiplyMatrices(skeleton.boneInverses[bone], bindMatrix);
-        boneBoxes[bone] ??= new THREE.Box3();
+        boxes[bone] ??= new THREE.Box3();
         bonePoint.copy(point).applyMatrix4(bindTransforms[bone]);
-        boneBoxes[bone].expandByPoint(bonePoint);
+        boxes[bone].expandByPoint(bonePoint);
+        if (useRelativeDeltas) boneInfluenceCounts[bone] = (boneInfluenceCounts[bone] ?? 0) + 1;
       }
     }
-    morphWeights = [...(influences ?? [])];
-    activeBones = boneBoxes.flatMap((bounds, bone) => bounds.isEmpty() ? [] : [bone]);
+    activeGeometry = currentGeometry;
+    neutralBoneBoxes = boxes;
+    boneBoxes = neutralBoneBoxes.slice();
+    dirtyMorphBones.length = 0;
+    morphTargetDeltas = useRelativeDeltas
+      ? computeMorphTargetDeltas(currentGeometry, currentIndices, currentWeights, bindTransforms, boneInfluenceCounts)
+      : null;
+    copyMorphWeights(influences);
+    activeBones = neutralBoneBoxes.flatMap((bounds, bone) => bounds.isEmpty() ? [] : [bone]);
     for (const bone of activeBones) {
       boneMatrices[bone] ??= new THREE.Matrix4();
     }
-    // Animated morph weights can take a new value every frame. Keep their
-    // current boxes on this mesh only; the shared cache retains neutral poses.
-    if (influences?.some(weight => weight !== 0)) return;
-    const boneInverses: THREE.Matrix4[] = [];
-    for (const bone of activeBones) boneInverses[bone] = skeleton.boneInverses[bone].clone();
-    const list = entries ?? [];
-    list.push({
-      posVersion: posVer,
-      idxVersion: idxVer,
-      weightVersion: weightVer,
-      morphWeights: [...morphWeights],
-      bindMatrix: bindMatrix.clone(),
-      activeBones,
-      boneBoxes,
-      boneInverses,
-    });
-    if (!entries) geometryBoneBoxCache.set(geometry, list);
+    // Non-relative animated morph weights can take a new value every frame.
+    // Keep their current boxes on this mesh only; the shared cache retains neutral poses.
+    if (useRelativeDeltas || !influences?.some(weight => weight !== 0)) {
+      const boneInverses: THREE.Matrix4[] = [];
+      for (const bone of activeBones) boneInverses[bone] = skeleton.boneInverses[bone].clone();
+      const list = entries ?? [];
+      list.push({
+        posVersion: posVer,
+        idxVersion: idxVer,
+        weightVersion: weightVer,
+        morphVersions,
+        morphWeights: useRelativeDeltas ? (currentGeometry.morphAttributes.position?.map(() => 0) ?? []) : [...morphWeights],
+        bindMatrix: bindMatrix.clone(),
+        activeBones,
+        boneBoxes: neutralBoneBoxes,
+        boneInverses,
+        morphTargetDeltas,
+      });
+      if (!entries) geometryBoneBoxCache.set(currentGeometry, list);
+    }
+    if (useRelativeDeltas) applyMorphDeltas(influences);
   };
   computeOrReuseBoneBoxes();
 
   skinned.computeBoundingSphere = () => {
-    if (!morphsEqual(skinned.morphTargetInfluences, morphWeights)) {
+    if (activeGeometry !== skinned.geometry) {
       computeOrReuseBoneBoxes();
+      hasBounds = false;
+    } else if (!morphsEqual(skinned.morphTargetInfluences, morphWeights)) {
+      if (morphTargetDeltas !== null) {
+        copyMorphWeights(skinned.morphTargetInfluences);
+        applyMorphDeltas(skinned.morphTargetInfluences);
+      } else {
+        computeOrReuseBoneBoxes();
+      }
       hasBounds = false;
     }
     const bindEl = skinned.bindMatrixInverse.elements;
