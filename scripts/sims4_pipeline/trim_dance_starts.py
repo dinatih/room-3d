@@ -203,7 +203,7 @@ def detect_dance_trims(
             else:
                 cut = min(win - 1, t_end + round(0.2 * fps))
         # 2. If the dancer then stands idle waiting to start (e.g. zumba, bellydance2,
-        #    bachata-v2, zorbas), skip that dead standing pause until real motion begins.
+        #    bachata-v2), skip that dead standing pause until real motion begins.
         pause_check_end = min(win, cut + round(4.0 * fps))
         if pause_check_end > cut + round(0.5 * fps):
             quiet = av[cut:pause_check_end] < 3.5

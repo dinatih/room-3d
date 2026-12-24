@@ -13,6 +13,5 @@
   {"id":"dancedb-stefanoskoullapis-bachata-v2","category":"dances","path":"animations/aurig/dancedb/stefanoskoullapis_bachata_v2_c3d_poses.aurig.glb","label":"StefanosKoullapis Bachata v2 (StephanosKoullapis)","tags":["dancedb","dance"],"duration":112.267},
   {"id":"dancedb-stefanoskoullapis-reggaeton","category":"dances","path":"animations/aurig/dancedb/stefanoskoullapis_reggaeton_c3d_poses.aurig.glb","label":"StefanosKoullapis Reggaeton (StephanosKoullapis)","tags":["dancedb","dance"],"duration":156.667},
   {"id":"dancedb-stefanoskoullapis-salsa","category":"dances","path":"animations/aurig/dancedb/stefanoskoullapis_salsa_c3d_poses.aurig.glb","label":"StefanosKoullapis Salsa (StephanosKoullapis)","tags":["dancedb","dance"],"duration":189.4},
-  {"id":"dancedb-andreas-hasaposerviko","category":"dances","path":"animations/aurig/dancedb/andreas_hasaposerviko_poses.aurig.glb","label":"ANDREAS Hasaposerviko (AndreasdelaVara)","tags":["dancedb","dance"],"duration":126.467},
-  {"id":"dancedb-clio-zorbas","category":"dances","path":"animations/aurig/dancedb/clio_zorbas_poses.aurig.glb","label":"CLIO Zorbas (CliodelaVara)","tags":["dancedb","dance"],"duration":220.8}
+  {"id":"dancedb-andreas-hasaposerviko","category":"dances","path":"animations/aurig/dancedb/andreas_hasaposerviko_poses.aurig.glb","label":"ANDREAS Hasaposerviko (AndreasdelaVara)","tags":["dancedb","dance"],"duration":126.467}
 ]
