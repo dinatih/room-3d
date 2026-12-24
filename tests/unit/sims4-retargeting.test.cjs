@@ -34,15 +34,11 @@ function worldPos(scene, baseName) {
   return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 }
 
-it('répartit la rotation de la nuque des clips Mixamo et Miley au chargement auRig', async () => {
-  const protestPath = 'animations/aurig/miley/miley_armature_protest_inplace_loop_f2.aurig.glb';
-  const duoPath = 'animations/aurig/mixamo/anim_talking.aurig.glb';
-  const referencePath = 'animations/sims4/cache/reference.aurig.glb';
+it('corrige les épaules affaissées de Stand & Talk en conservant les gestes', async () => {
+  const mileyPath = 'animations/aurig/miley/miley_armature_stand_talk.aurig.glb';
   class Loader {
     setDRACOLoader() { return this; }
-    loadAsync(url) {
-      return loadGlb(url === `/${referencePath}` ? protestPath : url.slice(1));
-    }
+    loadAsync(url) { return loadGlb(url.slice(1)); }
   }
   const { loadAurigAnimationAsset, prepareAurigAnimationAsset } = load('src/features/scene/character/sims4AurigRuntime.ts', {
     react: require('react'),
@@ -53,39 +49,62 @@ it('répartit la rotation de la nuque des clips Mixamo et Miley au chargement au
     },
     '../animations/animationResolver': {},
     '../../sims4-comparison/sims4Types': {},
+    './retargetAurigShoulders': require('../../src/features/scene/character/retargetAurigShoulders.ts'),
   });
 
-  const pose = (clip, name, frame) => new THREE.Quaternion()
-    .fromArray(clip.tracks.find(track => track.name === `b__${name}__.quaternion`).values, 4 * frame)
-    .normalize();
-  const arrivalPaths = ['falling', 'falling-idle', 'pistol-kneel-to-stand']
-    .map(name => `animations/aurig/arrival/${name}.aurig.glb`);
-  for (const path of [protestPath, duoPath, referencePath, ...arrivalPaths]) {
-    const asset = await loadGlb(path === referencePath ? protestPath : path);
-    const { scene, animations: [original] } = asset;
-    const corrected = prepareAurigAnimationAsset(`/${path}`, asset);
-    const loaded = await loadAurigAnimationAsset(`/${path}`);
-    assert.deepEqual(loaded.tracks, corrected.tracks);
-    const neckJoint = scene.getObjectByName('b__Neck__');
-    const headJoint = scene.getObjectByName('b__Head__');
-    const spineAxis = neckJoint.position.clone().normalize();
-    const restHeight = headJoint.position.clone().applyQuaternion(neckJoint.quaternion).dot(spineAxis);
-    const frameCount = original.tracks[0].times.length;
-    let maxNeckChange = 0;
-    for (let frame = 0; frame < frameCount; frame++) {
-      const oldNeck = pose(original, 'Neck', frame);
-      const neck = pose(corrected, 'Neck', frame);
-      const head = pose(corrected, 'Head', frame);
-      const originalGaze = oldNeck.clone().multiply(pose(original, 'Head', frame));
-      assert.ok(neck.clone().multiply(head).angleTo(originalGaze) < 1e-6);
-      maxNeckChange = Math.max(maxNeckChange, neck.angleTo(oldNeck));
-      if (path !== referencePath) {
-        assert.ok(headJoint.position.clone().applyQuaternion(neck).dot(spineAxis) <= restHeight + 1e-6);
-      }
+  const asset = await loadGlb(mileyPath);
+  const { scene, animations: [original] } = asset;
+  assert.equal(prepareAurigAnimationAsset('/animations/sims4/cache/native.aurig.glb', asset), original);
+  const corrected = await loadAurigAnimationAsset(`/${mileyPath}`);
+  assert.equal(await loadAurigAnimationAsset(`/${mileyPath}`), corrected);
+  assert.deepEqual(prepareAurigAnimationAsset(`/${mileyPath}`, asset).tracks, corrected.tracks);
+  assert.equal(corrected.duration, original.duration);
+  for (const track of original.tracks) {
+    if (!/^b__[LR]_(?:Clavicle|UpperArm|Forearm|Hand)__\.quaternion$/.test(track.name)) {
+      assert.deepEqual(corrected.tracks.find(candidate => candidate.name === track.name), track);
     }
-    assert.ok(path === referencePath ? maxNeckChange < 1e-6 : maxNeckChange > 0.01);
-    assert.equal(corrected.duration, original.duration);
-    assert.equal(await loadAurigAnimationAsset(`/${path}`), loaded);
+  }
+
+  const chest = scene.getObjectByName('b__Spine2__');
+  const neck = scene.getObjectByName('b__Neck__');
+  const axis = neck.position.clone().normalize();
+  const measure = clip => {
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clip).play();
+    const times = clip.tracks[0].times;
+    const samples = [0, 0.25, 0.5, 0.75].map(fraction => {
+      mixer.setTime(times[Math.floor(times.length * fraction)]);
+      return ['L', 'R'].map(side => {
+        const shoulder = scene.getObjectByName(`b__${side}_UpperArm__`);
+        const hand = scene.getObjectByName(`b__${side}_Hand__`);
+        return {
+          height: chest.worldToLocal(shoulder.getWorldPosition(new THREE.Vector3())).dot(axis),
+          position: hand.getWorldPosition(new THREE.Vector3()),
+          rotation: hand.getWorldQuaternion(new THREE.Quaternion()),
+        };
+      });
+    });
+    mixer.stopAllAction();
+    return samples;
+  };
+  const before = measure(original);
+  const after = measure(corrected);
+  let maximumLift = 0;
+  after.forEach((frame, i) => frame.forEach((pose, side) => {
+    const lift = pose.height - before[i][side].height;
+    assert.ok(lift >= -1e-6);
+    maximumLift = Math.max(maximumLift, lift);
+    assert.ok(pose.position.distanceTo(before[i][side].position) < 1e-5, `Déplacement du poignet à l’échantillon ${i} côté ${side} · ${pose.position.distanceTo(before[i][side].position)} m`);
+    assert.ok(pose.rotation.angleTo(before[i][side].rotation) < 1e-5, 'La main garde son orientation');
+  }));
+  assert.ok(maximumLift > 0.025, 'La correction remonte une épaule de plus de 2,5 cm');
+
+  for (const path of [
+    'animations/aurig/mixamo/anim_talking.aurig.glb',
+    ...['falling', 'falling-idle', 'pistol-kneel-to-stand'].map(name => `animations/aurig/arrival/${name}.aurig.glb`),
+  ]) {
+    const asset = await loadGlb(path);
+    assert.equal(prepareAurigAnimationAsset(`/${path}`, asset).duration, asset.animations[0].duration);
   }
 });
 

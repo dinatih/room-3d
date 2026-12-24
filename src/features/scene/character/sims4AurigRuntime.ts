@@ -4,6 +4,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { getAnimationDef, resolveAnimationId } from '../animations/animationResolver';
 import { getSims4CacheAurigUrl, SIMS4_GLB_PATH } from '../../sims4-comparison/sims4Types';
+import { retargetAurigShoulders } from './retargetAurigShoulders';
 import type { PreviewPlayback } from './characterTypes';
 
 export const SIMS4_AURIG_DEFAULT_ROOT_Y = 1.0122;
@@ -115,62 +116,14 @@ export async function loadSims4AurigClip(
   return loadAurigAnimationAsset(url);
 }
 
-// These packs retarget the neck and head independently from Mixamo or CC3 to auRig.
-const RETARGETED_NECK_PACK = /^\/animations\/aurig\/(mixamo(?:-all)?|miley|aloneimation|arrival)\//;
-
-function balanceAurigNeck(clip: THREE.AnimationClip, rig: THREE.Object3D): void {
-  const neck = rig.getObjectByName('b__Neck__');
-  const head = rig.getObjectByName('b__Head__');
-  const neckTrack = clip.tracks.find(track => track.name === 'b__Neck__.quaternion');
-  const headTrack = clip.tracks.find(track => track.name === 'b__Head__.quaternion');
-  if (!neck || !head || !neckTrack || !headTrack ||
-      neckTrack.times.length !== headTrack.times.length ||
-      !neckTrack.times.every((time, index) => time === headTrack.times[index])) {
-    throw new Error(`Pistes de nuque et de tête auRig incompatibles pour « ${clip.name} »`);
-  }
-
-  const inverseRestNeck = neck.quaternion.clone().invert();
-  const inverseRestHead = head.quaternion.clone().invert();
-  const headFromChest = new THREE.Quaternion();
-  const neckMotion = new THREE.Quaternion();
-  const balancedNeck = new THREE.Quaternion();
-  const headRotation = new THREE.Quaternion();
-
-  // Measure extension along the upper spine in chest space, using the bind pose as its limit.
-  const spineAxis = neck.position.clone().normalize();
-  const restOffset = head.position.clone().applyQuaternion(neck.quaternion);
-  const restHeight = restOffset.dot(spineAxis);
-  const restRadial = restOffset.clone().addScaledVector(spineAxis, -restHeight);
-  const offset = new THREE.Vector3();
-  const limitedOffset = new THREE.Vector3();
-  const extensionCorrection = new THREE.Quaternion();
-
-  for (let i = 0; i < neckTrack.values.length; i += 4) {
-    headRotation.fromArray(headTrack.values, i);
-    headFromChest.fromArray(neckTrack.values, i).multiply(headRotation);
-    neckMotion.copy(inverseRestNeck).multiply(headFromChest).multiply(inverseRestHead).normalize();
-    // Share the motion relative to bind pose across both joints and preserve the resulting gaze.
-    balancedNeck.identity().slerp(neckMotion, 0.5).premultiply(neck.quaternion).normalize();
-    offset.copy(head.position).applyQuaternion(balancedNeck);
-    const height = offset.dot(spineAxis);
-    if (height > restHeight) {
-      limitedOffset.copy(offset).addScaledVector(spineAxis, -height);
-      if (limitedOffset.lengthSq() <= Number.EPSILON) limitedOffset.copy(restRadial);
-      limitedOffset.setLength(restRadial.length()).addScaledVector(spineAxis, restHeight);
-      extensionCorrection.setFromUnitVectors(offset.normalize(), limitedOffset.normalize());
-      balancedNeck.premultiply(extensionCorrection).normalize();
-    }
-    balancedNeck.toArray(neckTrack.values, i);
-    headRotation.copy(balancedNeck).invert().multiply(headFromChest).normalize().toArray(headTrack.values, i);
-  }
-}
+const RETARGETED_SHOULDER_PACK = /^\/animations\/aurig\/(mixamo(?:-all)?|miley|aloneimation|arrival)\//;
 
 export function prepareAurigAnimationAsset(url: string, { animations, scene }: Pick<GLTF, 'animations' | 'scene'>): THREE.AnimationClip {
   const clip = animations[0];
   if (!clip) throw new Error(`Aucune piste trouvée dans ${url}`);
-  if (!RETARGETED_NECK_PACK.test(url)) return clip;
+  if (!RETARGETED_SHOULDER_PACK.test(url)) return clip;
   const corrected = clip.clone();
-  balanceAurigNeck(corrected, scene);
+  retargetAurigShoulders(corrected, scene);
   return corrected;
 }
 
