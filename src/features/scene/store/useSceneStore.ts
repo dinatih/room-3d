@@ -84,6 +84,8 @@ interface SceneStore {
   setMirrorAutoResolution: (enabled: boolean) => void;
   mirrorDistanceCulling: boolean;
   setMirrorDistanceCulling: (enabled: boolean) => void;
+  fpvDisableMirrors: boolean;
+  setFpvDisableMirrors: (enabled: boolean) => void;
   screenVideosEnabled: boolean;
   screenVideoQuality: ScreenVideoQuality;
   setScreenVideosEnabled: (enabled: boolean) => void;
@@ -384,6 +386,11 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
   mirrorDistanceCulling: true,
   setMirrorDistanceCulling: (enabled) => {
     set({ mirrorDistanceCulling: enabled });
+    cameraState.invalidate?.();
+  },
+  fpvDisableMirrors: false,
+  setFpvDisableMirrors: (enabled) => {
+    set({ fpvDisableMirrors: enabled });
     cameraState.invalidate?.();
   },
   screenVideosEnabled: true,

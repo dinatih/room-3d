@@ -34,6 +34,8 @@ export function LayersSection({
   const setMirrorAutoResolution = useSceneStore(state => state.setMirrorAutoResolution);
   const mirrorDistanceCulling = useSceneStore(state => state.mirrorDistanceCulling);
   const setMirrorDistanceCulling = useSceneStore(state => state.setMirrorDistanceCulling);
+  const fpvDisableMirrors = useSceneStore(state => state.fpvDisableMirrors);
+  const setFpvDisableMirrors = useSceneStore(state => state.setFpvDisableMirrors);
   const currentHdri = useSceneStore(state => state.currentHdri);
   const screenVideosEnabled = useSceneStore(state => state.screenVideosEnabled);
   const screenVideoQuality = useSceneStore(state => state.screenVideoQuality);
@@ -240,6 +242,19 @@ export function LayersSection({
           />
           <label htmlFor="mirror-distance-culling" className="form-check-label" title="Remplace les miroirs par une surface passive à distance. Désactiver pour afficher les reflets (512 × 512) même de loin.">
             Désactiver les reflets à distance
+          </label>
+        </div>
+        <div className="form-check form-switch small mb-0">
+          <input
+            id="fpv-disable-mirrors"
+            type="checkbox"
+            role="switch"
+            className="form-check-input"
+            checked={fpvDisableMirrors}
+            onChange={(e) => setFpvDisableMirrors(e.target.checked)}
+          />
+          <label htmlFor="fpv-disable-mirrors" className="form-check-label" title="Remplace les reflets temps réel par une surface passive en mode FPV (personnages, animaux, robots et drones).">
+            Désactiver les reflets en FPV
           </label>
         </div>
       </div>

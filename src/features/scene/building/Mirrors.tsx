@@ -236,11 +236,12 @@ export function MirrorsD({ showReflection, reflectorOnly = false }: { showReflec
 
   useFrame(({ camera }) => {
     if (!showReflection) return;
-    const { isFisheyeModalOpen, mirrorDistanceCulling } = useSceneStore.getState();
+    const { isFisheyeModalOpen, mirrorDistanceCulling, fpvDisableMirrors, cameraMode } = useSceneStore.getState();
+    const blockedByFpv = fpvDisableMirrors && cameraMode === 'fpv' && !isFisheyeModalOpen;
     const inView = isMirrorInCameraView(camera, ambientRef.current ?? reflectorRef.current);
     const isBath = camera.position.x >= -30 && camera.position.x <= 200 && camera.position.z >= 450;
     const isVisible = isFisheyeModalOpen
-      || (inView && (!mirrorDistanceCulling || (!isBath && camera.position.z < (mirZ + 10) && camera.position.z >= -200 && camera.position.y <= 270)));
+      || (!blockedByFpv && inView && (!mirrorDistanceCulling || (!isBath && camera.position.z < (mirZ + 10) && camera.position.z >= -200 && camera.position.y <= 270)));
 
     updateMirrorVisibility(reflectorRef.current, ambientRef.current, isVisible);
   });
@@ -298,11 +299,12 @@ export function MirrorsA({ showReflection, reflectorOnly = false }: { showReflec
 
   useFrame(({ camera }) => {
     if (!showReflection) return;
-    const { isFisheyeModalOpen, mirrorDistanceCulling } = useSceneStore.getState();
+    const { isFisheyeModalOpen, mirrorDistanceCulling, fpvDisableMirrors, cameraMode } = useSceneStore.getState();
+    const blockedByFpv = fpvDisableMirrors && cameraMode === 'fpv' && !isFisheyeModalOpen;
     const inView = isMirrorInCameraView(camera, ambientRef.current ?? reflectorRef.current);
     const isBath = camera.position.x >= -30 && camera.position.x <= 200 && camera.position.z >= 450;
     const isVisible = isFisheyeModalOpen
-      || (inView && (!mirrorDistanceCulling || (!isBath && camera.position.x > 0 && camera.position.x <= 500 && camera.position.z >= -100 && camera.position.z <= 420 && camera.position.y <= 270)));
+      || (!blockedByFpv && inView && (!mirrorDistanceCulling || (!isBath && camera.position.x > 0 && camera.position.x <= 500 && camera.position.z >= -100 && camera.position.z <= 420 && camera.position.y <= 270)));
 
     updateMirrorVisibility(reflectorRef.current, ambientRef.current, isVisible);
   });
@@ -364,10 +366,12 @@ export function MirrorBath({ showReflection }: { showReflection: boolean }) {
 
   useFrame(({ camera }) => {
     if (!showReflection) return;
-    const { mirrorDistanceCulling } = useSceneStore.getState();
+    const { isFisheyeModalOpen, mirrorDistanceCulling, fpvDisableMirrors, cameraMode } = useSceneStore.getState();
+    const blockedByFpv = fpvDisableMirrors && cameraMode === 'fpv' && !isFisheyeModalOpen;
     const inView = isMirrorInCameraView(camera, ambientRef.current ?? reflectorRef.current);
     // La passe de rendu Reflector n'est active que si la caméra est dans la salle de bain ou devant la porte
     const isNearBath =
+      !blockedByFpv &&
       inView &&
       (!mirrorDistanceCulling || (
         camera.position.x >= -30 &&
