@@ -140,7 +140,7 @@ export function Sims4StudioHud({
     >
       <header className="d-flex align-items-start justify-content-between gap-2">
         <div aria-live="polite" aria-label="Activité du Sim actif">
-          <strong>{simLabel(initiator)}</strong>
+          <strong>{simLabel(initiator)} ({visibleSims.length})</strong>
           <div className="text-light opacity-75">
             {SIMS_ACTIVITY_LABELS[currentActivity.status]}
             {currentActivity.status === 'walking' && currentActivity.walkStyle ? ` · ${currentActivity.walkStyle}` : ''}
