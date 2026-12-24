@@ -125,12 +125,13 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec entré
     const end = source.indexOf("  'sdb-closet': {", mid);
     assert(start > 0 && mid > start && end > mid);
     return `const DOOR_CONFIGS = { shower: { pivot: { x: 10, z: 612.8 }, length: 51, closedDir: { x: 1, z: 0 }, margin: 1.5 } };
-      const HUMAN_BODY_RADIUS = 28, SHOWER_SOUTH_WALL = 683.8, pNorth = () => 613.2;
+      const BATH_WEST_WALL = -10, HUMAN_BODY_RADIUS = 28, SHOWER_SOUTH_WALL = 683.8, pNorth = () => 613.2;
       ${source.slice(start, source.indexOf('// At 90°', start))}
       export const SMART_OBJECTS = {${source.slice(mid, end)}};`;
   });
   const takeShower = SMART_OBJECTS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
   const cleanShower = SMART_OBJECTS.shower.slots.find(slot => slot.slotId === 'clean-shower');
+  assert.deepEqual(takeShower.offset, [25.5, 15, 648.3]);
   assert.deepEqual(cleanShower.offset, takeShower.offset);
   assert.deepEqual(cleanShower.approachOffset, takeShower.approachOffset);
   assert.equal(cleanShower.rotY, takeShower.rotY);

@@ -30,7 +30,7 @@ const SHOWER_APPROACH: [number, number, number] = [
   pNorth('shower-ne') + 7 / 2 - 35,
 ];
 const SHOWER_INSIDE: [number, number, number] = [
-  showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length / 2,
+  (BATH_WEST_WALL + showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length) / 2,
   15,
   (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
 ];
