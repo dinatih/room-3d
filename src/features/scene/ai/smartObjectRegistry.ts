@@ -29,6 +29,11 @@ const SHOWER_APPROACH: [number, number, number] = [
   0,
   pNorth('shower-ne') + 7 / 2 - 35,
 ];
+const SHOWER_INSIDE: [number, number, number] = [
+  showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length / 2,
+  15,
+  (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
+];
 
 // At 90°, p2 starts in the chest-bench; date_bearhug's walk crosses the fence and garden furniture.
 const INYEONG_CHA_DUO_IDS = ['slow_dance', 'eye_to_eye', 'farewell_kiss', 'kiss_man_woman', 'kiss', 'pop_dance', 'energetic_dance'];
@@ -236,19 +241,15 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'take-shower-1',
         name: 'Prendre une douche',
         approachOffset: SHOWER_APPROACH,
-        offset: [
-          showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length / 2,
-          15,
-          (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
-        ],
+        offset: SHOWER_INSIDE,
         rotY: Math.PI / 2,
       },
       {
         slotId: 'clean-shower',
         name: 'Nettoyer la douche',
         approachOffset: SHOWER_APPROACH,
-        offset: SHOWER_APPROACH,
-        rotY: 0,
+        offset: SHOWER_INSIDE,
+        rotY: Math.PI / 2,
       }
     ]
   },

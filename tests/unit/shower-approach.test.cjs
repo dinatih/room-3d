@@ -117,3 +117,49 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
   assert.equal(fromEast.approach.x, 225 + 36 + 28, 'Approche est retenue quand la Sim arrive de l’Est');
   assert(Math.abs(fromEast.rotY - Math.PI / 2) < 1e-6);
 });
+
+it('positionne le nettoyage de douche à l’intérieur de la cabine avec entrée et sortie', () => {
+  const { SMART_OBJECTS } = load('src/features/scene/ai/smartObjectRegistry.ts', {}, source => {
+    const start = source.indexOf('const showerDoor = DOOR_CONFIGS.shower;');
+    const mid = source.indexOf("  'shower': {", start);
+    const end = source.indexOf("  'sdb-closet': {", mid);
+    assert(start > 0 && mid > start && end > mid);
+    return `const DOOR_CONFIGS = { shower: { pivot: { x: 10, z: 612.8 }, length: 51, closedDir: { x: 1, z: 0 }, margin: 1.5 } };
+      const HUMAN_BODY_RADIUS = 28, SHOWER_SOUTH_WALL = 683.8, pNorth = () => 613.2;
+      ${source.slice(start, source.indexOf('// At 90°', start))}
+      export const SMART_OBJECTS = {${source.slice(mid, end)}};`;
+  });
+  const takeShower = SMART_OBJECTS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
+  const cleanShower = SMART_OBJECTS.shower.slots.find(slot => slot.slotId === 'clean-shower');
+  assert.deepEqual(cleanShower.offset, takeShower.offset);
+  assert.deepEqual(cleanShower.approachOffset, takeShower.approachOffset);
+  assert.equal(cleanShower.rotY, takeShower.rotY);
+
+  const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
+  const { SIMS4_CLEAN_SHOWER } = householdAnimations;
+  const { interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
+    'three': { LoopOnce: 2200 },
+    '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
+    '../ai/occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
+    '../ai/smartObjectRegistry': { getSmartObject: id => id === 'shower' ? SMART_OBJECTS.shower : undefined },
+    '../animations/postureTransition': {},
+    '../simulationTime': { LIFE_MINUTES_PER_SECOND: 1 },
+    '../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
+    '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
+    './simsProfiles': { SIM_PROFILES: {} },
+    './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
+    '../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction: () => {} }) } },
+    '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
+    '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
+    '../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
+    '../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
+    './simsToilet': { isBowelDue: () => false, nextToiletDuration: () => 5 },
+    './simsSeatedAnimations': { pickSimsVariant: () => undefined, SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
+  });
+  const route = interactionRoute('cleanShower', 'rosanna-sim', true);
+  assert.equal(route.length, 3);
+  assert.deepEqual(route.map(step => step.type), ['MOVE_TO', 'USE_OBJECT', 'MOVE_TO']);
+  assert.equal(route[1].slotId, 'clean-shower');
+  assert.equal(route[1].animation, SIMS4_CLEAN_SHOWER[0]);
+  assert.equal(route[1].rotY, Math.PI / 2);
+});

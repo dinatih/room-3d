@@ -154,7 +154,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
     waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
     triggerEventKey: definition.triggerEventKey, triggerEventValue: definition.triggerEventValue,
   };
-  if (activity === 'shower') {
+  if (activity === 'shower' || activity === 'cleanShower') {
     return [
       { ...target, type: 'MOVE_TO', rotY: 0 },
       use,
