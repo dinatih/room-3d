@@ -7,6 +7,8 @@ import { getSims4CacheAurigUrl } from '../../sims4-comparison/sims4Types';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { LOCAL_HUG_URLS, prepareSimsHugClips } from './simsHugClips';
 
+import { prepareAurigAnimationAsset } from './sims4AurigRuntime';
+
 const SEATED_HUG_URLS = SEATED_HUG_PAIRS.flat().map(getSims4CacheAurigUrl);
 
 let cachedJsonText: string | undefined;
@@ -47,7 +49,7 @@ export function useSimsHugClips() {
         [hugData, ...hugData.variants],
         standing.flatMap(asset => asset.animations),
         seated.flatMap(asset => asset.animations),
-        local.flatMap(asset => asset.animations),
+        local.map((asset, index) => prepareAurigAnimationAsset(LOCAL_HUG_URLS[index], asset)),
       ),
     };
     cachedPreparedDeps = [json, standing, seated, local];

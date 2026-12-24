@@ -46,7 +46,7 @@ import { createSimsMorning, isMorningChore } from './simsMorning';
 import { bindSimsMultiActor, multiActorMealProps, requestedGuests, smartDuoClips, type createSimsMultiActorScenes, type SimsMultiActorScene } from './simsMultiActorScenes';
 import { availableSimsSmartLeisure, availableSimsSmartLeisureSlot, simsSmartLeisureSlot, simsSmartSoloRoute } from './simsSmartLeisure';
 import { getAnimationDef } from '../animations/animationResolver';
-import { loadAurigAnimationAsset } from './sims4AurigRuntime';
+import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './sims4AurigRuntime';
 import { captureAnimationRig } from './animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '../../ui/AppConsole';
@@ -102,6 +102,8 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const { scene: driver } = useGLTFClone(glbPath);
   const { scene: supportTemplate } = useGLTF(SIMS4_REAL_SIM_GLB_PATH, false, true, configureSceneDraco);
   const arrivalAssets = useGLTF(SIMS_ARRIVAL_CLIP_URLS, false, true, configureSceneDraco);
+  const arrivalClips = useMemo(() => arrivalAssets.map((asset, index) =>
+    prepareAurigAnimationAsset(SIMS_ARRIVAL_CLIP_URLS[index], asset)), [arrivalAssets]);
   const {
     animations, walkAssets, chairAssets, interactionAssets, phone,
     hugClips: { hugData, standingActions, seatedActions },
@@ -224,7 +226,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
     // Au lancement, la position restaurée sert de point d’atterrissage.
     const arrival = playArrival && !checkpoint.restoring && !arrivals.has(id)
-      ? bindSimsArrival(mixer, idle, driver, body, arrivalAssets.flatMap(asset => asset.animations)) : undefined;
+      ? bindSimsArrival(mixer, idle, driver, body, arrivalClips) : undefined;
     let arrivalStarted = false;
     let arrivalPlaying = Boolean(arrival);
     if (arrival) body.visible = false;
@@ -927,7 +929,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalAssets, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 

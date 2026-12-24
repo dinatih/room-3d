@@ -44,7 +44,7 @@ it('répartit la rotation de la nuque des clips Mixamo et Miley au chargement au
       return loadGlb(url === `/${referencePath}` ? protestPath : url.slice(1));
     }
   }
-  const { loadAurigAnimationAsset } = load('src/features/scene/character/sims4AurigRuntime.ts', {
+  const { loadAurigAnimationAsset, prepareAurigAnimationAsset } = load('src/features/scene/character/sims4AurigRuntime.ts', {
     react: require('react'),
     three: THREE,
     'three/examples/jsm/loaders/GLTFLoader.js': { GLTFLoader: Loader },
@@ -58,11 +58,18 @@ it('répartit la rotation de la nuque des clips Mixamo et Miley au chargement au
   const pose = (clip, name, frame) => new THREE.Quaternion()
     .fromArray(clip.tracks.find(track => track.name === `b__${name}__.quaternion`).values, 4 * frame)
     .normalize();
-  for (const path of [protestPath, duoPath, referencePath]) {
-    const { scene, animations: [original] } = await loadGlb(path === referencePath ? protestPath : path);
-    const corrected = await loadAurigAnimationAsset(`/${path}`);
-    const restNeck = scene.getObjectByName('b__Neck__').quaternion;
-    const restHead = scene.getObjectByName('b__Head__').quaternion;
+  const arrivalPaths = ['falling', 'falling-idle', 'pistol-kneel-to-stand']
+    .map(name => `animations/aurig/arrival/${name}.aurig.glb`);
+  for (const path of [protestPath, duoPath, referencePath, ...arrivalPaths]) {
+    const asset = await loadGlb(path === referencePath ? protestPath : path);
+    const { scene, animations: [original] } = asset;
+    const corrected = prepareAurigAnimationAsset(`/${path}`, asset);
+    const loaded = await loadAurigAnimationAsset(`/${path}`);
+    assert.deepEqual(loaded.tracks, corrected.tracks);
+    const neckJoint = scene.getObjectByName('b__Neck__');
+    const headJoint = scene.getObjectByName('b__Head__');
+    const spineAxis = neckJoint.position.clone().normalize();
+    const restHeight = headJoint.position.clone().applyQuaternion(neckJoint.quaternion).dot(spineAxis);
     const frameCount = original.tracks[0].times.length;
     let maxNeckChange = 0;
     for (let frame = 0; frame < frameCount; frame++) {
@@ -73,12 +80,12 @@ it('répartit la rotation de la nuque des clips Mixamo et Miley au chargement au
       assert.ok(neck.clone().multiply(head).angleTo(originalGaze) < 1e-6);
       maxNeckChange = Math.max(maxNeckChange, neck.angleTo(oldNeck));
       if (path !== referencePath) {
-        assert.ok(Math.abs(neck.angleTo(restNeck) - head.angleTo(restHead)) < 1e-6);
+        assert.ok(headJoint.position.clone().applyQuaternion(neck).dot(spineAxis) <= restHeight + 1e-6);
       }
     }
     assert.ok(path === referencePath ? maxNeckChange < 1e-6 : maxNeckChange > 0.01);
     assert.equal(corrected.duration, original.duration);
-    assert.equal(await loadAurigAnimationAsset(`/${path}`), corrected);
+    assert.equal(await loadAurigAnimationAsset(`/${path}`), loaded);
   }
 });
 

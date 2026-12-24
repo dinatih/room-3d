@@ -116,7 +116,7 @@ export async function loadSims4AurigClip(
 }
 
 // These packs retarget the neck and head independently from Mixamo or CC3 to auRig.
-const RETARGETED_NECK_PACK = /^\/animations\/aurig\/(mixamo(?:-all)?|miley|aloneimation)\//;
+const RETARGETED_NECK_PACK = /^\/animations\/aurig\/(mixamo(?:-all)?|miley|aloneimation|arrival)\//;
 
 function balanceAurigNeck(clip: THREE.AnimationClip, rig: THREE.Object3D): void {
   const neck = rig.getObjectByName('b__Neck__');
@@ -136,26 +136,50 @@ function balanceAurigNeck(clip: THREE.AnimationClip, rig: THREE.Object3D): void 
   const balancedNeck = new THREE.Quaternion();
   const headRotation = new THREE.Quaternion();
 
+  // Measure extension along the upper spine in chest space, using the bind pose as its limit.
+  const spineAxis = neck.position.clone().normalize();
+  const restOffset = head.position.clone().applyQuaternion(neck.quaternion);
+  const restHeight = restOffset.dot(spineAxis);
+  const restRadial = restOffset.clone().addScaledVector(spineAxis, -restHeight);
+  const offset = new THREE.Vector3();
+  const limitedOffset = new THREE.Vector3();
+  const extensionCorrection = new THREE.Quaternion();
+
   for (let i = 0; i < neckTrack.values.length; i += 4) {
     headRotation.fromArray(headTrack.values, i);
     headFromChest.fromArray(neckTrack.values, i).multiply(headRotation);
     neckMotion.copy(inverseRestNeck).multiply(headFromChest).multiply(inverseRestHead).normalize();
     // Share the motion relative to bind pose across both joints and preserve the resulting gaze.
     balancedNeck.identity().slerp(neckMotion, 0.5).premultiply(neck.quaternion).normalize();
+    offset.copy(head.position).applyQuaternion(balancedNeck);
+    const height = offset.dot(spineAxis);
+    if (height > restHeight) {
+      limitedOffset.copy(offset).addScaledVector(spineAxis, -height);
+      if (limitedOffset.lengthSq() <= Number.EPSILON) limitedOffset.copy(restRadial);
+      limitedOffset.setLength(restRadial.length()).addScaledVector(spineAxis, restHeight);
+      extensionCorrection.setFromUnitVectors(offset.normalize(), limitedOffset.normalize());
+      balancedNeck.premultiply(extensionCorrection).normalize();
+    }
     balancedNeck.toArray(neckTrack.values, i);
     headRotation.copy(balancedNeck).invert().multiply(headFromChest).normalize().toArray(headTrack.values, i);
   }
 }
 
+export function prepareAurigAnimationAsset(url: string, { animations, scene }: Pick<GLTF, 'animations' | 'scene'>): THREE.AnimationClip {
+  const clip = animations[0];
+  if (!clip) throw new Error(`Aucune piste trouvée dans ${url}`);
+  if (!RETARGETED_NECK_PACK.test(url)) return clip;
+  const corrected = clip.clone();
+  balanceAurigNeck(corrected, scene);
+  return corrected;
+}
+
 export function loadAurigAnimationAsset(url: string): Promise<THREE.AnimationClip> {
   const cached = onDemandClipCache.get(url);
   if (cached) return cached;
-  const pending = loadAurigGlb(url).then((gltf) => {
-    const clip = gltf.animations[0];
-    if (!clip) throw new Error(`Aucune piste trouvée dans ${url}`);
-    if (RETARGETED_NECK_PACK.test(url)) balanceAurigNeck(clip, gltf.scene);
-    return clip;
-  }).catch((err) => { onDemandClipCache.delete(url); throw err; });
+  const pending = loadAurigGlb(url)
+    .then(gltf => prepareAurigAnimationAsset(url, gltf))
+    .catch((err) => { onDemandClipCache.delete(url); throw err; });
   onDemandClipCache.set(url, pending);
   return pending;
 }
