@@ -1,0 +1,1 @@
+.sims4-studio-hud{z-index:9998;max-block-size:calc(100dvh - 1rem);inline-size:min(19rem,100vw - 1rem);bottom:0}.sims4-studio-hud summary{cursor:pointer}@media (width<=991.98px){.sims4-studio-hud{max-block-size:calc(100dvh - 12rem);top:6rem;bottom:auto}}

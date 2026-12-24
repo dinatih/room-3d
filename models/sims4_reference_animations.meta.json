@@ -1,0 +1,176 @@
+{
+  "rigName": "auRig",
+  "rigInstance": "0xd057fcc534c1bcbb",
+  "boneCount": 165,
+  "restHeightMeters": 1.8431,
+  "restHeightCm": 184.3,
+  "coordinateSystem": "glTF Y-up, +Z forward, meters (scale x100 for room-3d cm)",
+  "glbSizeBytes": 4131220,
+  "clips": [
+    {
+      "id": "idle_standing",
+      "name": "idle_standing",
+      "label": "Attente debout (CAS Idle)",
+      "category": "idle",
+      "sourceClip": "a_CAS_idle_female_01_x",
+      "ticks": 159,
+      "fps": 30.0,
+      "duration": 5.3,
+      "animatedBones": 97
+    },
+    {
+      "id": "idle_look_around",
+      "name": "idle_look_around",
+      "label": "Attente — Regarder autour",
+      "category": "idle",
+      "sourceClip": "a_idle_lookAround_female_x",
+      "ticks": 183,
+      "fps": 30.0,
+      "duration": 6.1,
+      "animatedBones": 97
+    },
+    {
+      "id": "idle_waiting",
+      "name": "idle_waiting",
+      "label": "Attente décontractée",
+      "category": "idle",
+      "sourceClip": "a_idle_waiting_loop_4_x",
+      "ticks": 230,
+      "fps": 30.0,
+      "duration": 7.667,
+      "animatedBones": 97
+    },
+    {
+      "id": "walk_default",
+      "name": "walk_default",
+      "label": "Marche neutre (cycle complet)",
+      "category": "walk",
+      "sourceClip": "a_loco_default_walk_LFoot_medium_x + a_loco_default_walk_RFoot_medium_x",
+      "ticks": 25,
+      "fps": 30.0,
+      "duration": 0.833,
+      "animatedBones": 98
+    },
+    {
+      "id": "walk_female",
+      "name": "walk_female",
+      "label": "Marche féminine (cycle complet)",
+      "category": "walk",
+      "sourceClip": "a_loco_female_walk_LFoot_x + a_loco_female_walk_RFoot_x",
+      "ticks": 25,
+      "fps": 30.0,
+      "duration": 0.833,
+      "animatedBones": 98
+    },
+    {
+      "id": "jog_default",
+      "name": "jog_default",
+      "label": "Course / Jogging (cycle complet)",
+      "category": "run",
+      "sourceClip": "a_loco_jog_LFoot_x + a_loco_jog_RFoot_x",
+      "ticks": 21,
+      "fps": 30.0,
+      "duration": 0.7,
+      "animatedBones": 98
+    },
+    {
+      "id": "jog_female",
+      "name": "jog_female",
+      "label": "Course féminine (cycle complet)",
+      "category": "run",
+      "sourceClip": "a_loco_jog_female_LFoot_x + a_loco_jog_female_RFoot_x",
+      "ticks": 21,
+      "fps": 30.0,
+      "duration": 0.7,
+      "animatedBones": 98
+    },
+    {
+      "id": "dance_arm_swing",
+      "name": "dance_arm_swing",
+      "label": "Danse — Arm Swing",
+      "category": "dance",
+      "sourceClip": "a_dance_armSwing_x",
+      "ticks": 233,
+      "fps": 30.0,
+      "duration": 7.767,
+      "animatedBones": 97
+    },
+    {
+      "id": "dance_groovy_snap",
+      "name": "dance_groovy_snap",
+      "label": "Danse — Groovy Snap",
+      "category": "dance",
+      "sourceClip": "a_dance_groovySnap_x",
+      "ticks": 186,
+      "fps": 30.0,
+      "duration": 6.2,
+      "animatedBones": 97
+    },
+    {
+      "id": "dance_step_spin",
+      "name": "dance_step_spin",
+      "label": "Danse — Step Spin",
+      "category": "dance",
+      "sourceClip": "a_dance_stepSpin_x",
+      "ticks": 200,
+      "fps": 30.0,
+      "duration": 6.667,
+      "animatedBones": 97
+    },
+    {
+      "id": "dance_robot",
+      "name": "dance_robot",
+      "label": "Danse — Robot",
+      "category": "dance",
+      "sourceClip": "a_dance_robot_x",
+      "ticks": 261,
+      "fps": 30.0,
+      "duration": 8.7,
+      "animatedBones": 97
+    },
+    {
+      "id": "wave_friendly",
+      "name": "wave_friendly",
+      "label": "Salut amical (Wave)",
+      "category": "wave",
+      "sourceClip": "a2a_friendly_NT_wave_succeed_x",
+      "ticks": 95,
+      "fps": 30.0,
+      "duration": 3.167,
+      "animatedBones": 97
+    },
+    {
+      "id": "wave_cute",
+      "name": "wave_cute",
+      "label": "Petit salut de la main",
+      "category": "wave",
+      "sourceClip": "a2a_romantic_NT_flirt_cuteWave_succeed_x",
+      "ticks": 176,
+      "fps": 30.0,
+      "duration": 5.867,
+      "animatedBones": 97
+    },
+    {
+      "id": "talk_neutral",
+      "name": "talk_neutral",
+      "label": "Discussion neutre",
+      "category": "talk",
+      "sourceClip": "a2a_soc_chat_neutral_loop1_x",
+      "ticks": 150,
+      "fps": 30.0,
+      "duration": 5.0,
+      "animatedBones": 97
+    },
+    {
+      "id": "talk_happy",
+      "name": "talk_happy",
+      "label": "Discussion joyeuse",
+      "category": "talk",
+      "sourceClip": "a2a_soc_chat_happy_loop1_x",
+      "ticks": 150,
+      "fps": 30.0,
+      "duration": 5.0,
+      "animatedBones": 97
+    }
+  ]
+}
