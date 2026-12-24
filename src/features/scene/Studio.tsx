@@ -1346,26 +1346,28 @@ export function Studio() {
                     <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
                     <span className="fw-semibold">Raytracing par défaut</span>
                   </a>
-                  <button
-                    type="button"
-                    className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Catalog ? 'btn-warning text-dark' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
-                    onClick={() => setShowSims4Catalog(v => !v)}
-                    title="Explorer et lancer les 23 080 animations adultes Les Sims 4 sur nos personnages"
-                    aria-pressed={showSims4Catalog}
-                  >
-                    <i className="bi bi-collection-play" aria-hidden="true" />
-                    <span className="fw-semibold">Catalogue Sims 4 (23 080)</span>
-                  </button>
-                  <a
-                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100 text-decoration-none`}
-                    href="/sims4-comparison.html"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Ouvrir le comparateur dédié Sims 4 vs personnages du studio"
-                  >
-                    <i className="bi bi-people" aria-hidden="true" />
-                    <span className="fw-semibold">Comparateur Sims 4</span>
-                  </a>
+                  {import.meta.env.MODE !== 'pages' && <>
+                    <button
+                      type="button"
+                      className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Catalog ? 'btn-warning text-dark' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
+                      onClick={() => setShowSims4Catalog(v => !v)}
+                      title="Explorer et lancer les 23 080 animations adultes Les Sims 4 sur nos personnages"
+                      aria-pressed={showSims4Catalog}
+                    >
+                      <i className="bi bi-collection-play" aria-hidden="true" />
+                      <span className="fw-semibold">Catalogue Sims 4 (23 080)</span>
+                    </button>
+                    <a
+                      className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100 text-decoration-none`}
+                      href="/sims4-comparison.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Ouvrir le comparateur dédié Sims 4 vs personnages du studio"
+                    >
+                      <i className="bi bi-people" aria-hidden="true" />
+                      <span className="fw-semibold">Comparateur Sims 4</span>
+                    </a>
+                  </>}
                   <button
                     type="button"
                     className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100`}
@@ -1406,7 +1408,7 @@ export function Studio() {
         checkpoint={checkpoint} sessions={sessions} onReplay={() => applySimsCheckpoint(checkpoint.replay())}
         onResumeDay={() => applySimsCheckpoint(checkpoint.resume())}
         onClose={() => setShowSimsHud(false)} />
-      {showSims4Catalog && !hideUI && (
+      {import.meta.env.MODE !== 'pages' && showSims4Catalog && !hideUI && (
         <Suspense fallback={null}>
           <Sims4CatalogModal
             onClose={() => setShowSims4Catalog(false)}

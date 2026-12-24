@@ -4,6 +4,32 @@ const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
 const { disposeModelResources } = require('../../src/features/scene/utils/disposeModelResources.ts');
 
+it('preloads and decodes Draco models with the same local decoder', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const calls = [];
+    class LocalLoader {
+        setDecoderPath(path) { calls.push(['path', path]); return this; }
+        preload() { calls.push(['preload', this]); }
+        decodeDracoFile() { calls.push(['decode', this]); return Promise.resolve(); }
+        dispose() { calls.push(['dispose', this]); }
+    }
+    class DreiLoader {
+        preload() { assert.fail('Drei must use the local decoder for preload'); }
+    }
+    const { configureSceneDraco } = load('src/features/scene/utils/sceneDracoLoader.ts', {
+        'three/examples/jsm/loaders/DRACOLoader.js': { DRACOLoader: LocalLoader },
+        'three-stdlib': { DRACOLoader: DreiLoader },
+    });
+    let adapter;
+    configureSceneDraco({ setDRACOLoader: draco => { adapter = draco; } });
+    assert.equal(adapter.preload(), adapter);
+    await adapter.decodeDracoFile();
+    const decoder = calls[1][1];
+    assert.deepEqual(calls, [['path', '/draco/'], ['preload', decoder], ['decode', decoder]]);
+    t.mock.timers.tick(8000);
+    assert.deepEqual(calls.at(-1), ['dispose', decoder]);
+});
+
 function fixture(sceneMode) {
     const scene = new THREE.Group(), geometry = new THREE.BoxGeometry(), texture = new THREE.Texture();
     const material = new THREE.MeshStandardMaterial({ map: texture });

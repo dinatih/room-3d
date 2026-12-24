@@ -777,7 +777,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     qty: 1,
     dims: { w: 50, d: 30, h: dinatihSim.height },
     glbPath: dinatihSim.glbPath.replace(/^\//, ''),
-    links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html#dinatih` }],
+    links: import.meta.env.MODE === 'pages' ? [] : [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html#dinatih` }],
     notes: 'Dinatih (81 kg · chemise ouverte, bermuda et baskets rouges, rig auRig Sims 4, 181 cm).',
   },
   {
@@ -788,7 +788,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     qty: 1,
     dims: { w: 50, d: 30, h: SIMS4_STANDARD.height },
     glbPath: SIMS4_REAL_VARIANTS[0].glbPath.replace(/^\//, ''),
-    links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
+    links: import.meta.env.MODE === 'pages' ? [] : [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
     notes: 'Sim principal du foyer du Studio (modèle Sims 4 standard sur rig auRig, 184,3 cm).',
   },
   {
@@ -801,7 +801,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     glbPath: SIMS4_LUCIA_GLB_PATH.replace(/^\//, ''),
     links: [
       { label: 'Lara–Lucia Styles', href: `${import.meta.env.BASE_URL}lara-lucia-styles/` },
-      { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
+      ...(import.meta.env.MODE === 'pages' ? [] : [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }]),
     ],
     notes: 'Sim Lucia Caminos (tenue inspirée de GTA VI, rig auRig Sims 4, 170 cm).',
   },
@@ -813,7 +813,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     qty: 1,
     dims: { w: 45, d: 25, h: SIMS4_MARISSA_HEIGHT_CM },
     glbPath: SIMS4_MARISSA_GLB_PATH.replace(/^\//, ''),
-    links: [
+    links: import.meta.env.MODE === 'pages' ? [] : [
       { label: 'Create Sims’ Styles', href: `${import.meta.env.BASE_URL}create-sims-styles.html?actor=marissa` },
       { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
     ],
@@ -827,7 +827,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     qty: 1,
     dims: { w: 45, d: 25, h: preset.height },
     glbPath: preset.glbPath.replace(/^\//, ''),
-    links: [
+    links: import.meta.env.MODE === 'pages' ? [] : [
       { label: 'Create Sims’ Styles', href: `${import.meta.env.BASE_URL}create-sims-styles.html?actor=${id}` },
       { label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` },
     ],
@@ -841,7 +841,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     qty: 1,
     dims: { w: 50, d: 30, h: Math.round(SIMS4_STANDARD.height * variant.heightRatio * 10) / 10 },
     glbPath: variant.glbPath.replace(/^\//, ''),
-    links: [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
+    links: import.meta.env.MODE === 'pages' ? [] : [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
     notes: `Variante morphologique Sims 4 (${variant.badge}) sur rig auRig.`,
   })),
 ];

@@ -441,9 +441,9 @@ export function Sims4StudioHud({
               onClick={() => setHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
             <div className="w-100"><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></div>
           </>}
-          <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
+          {import.meta.env.MODE !== 'pages' && <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
             Comparateur
-          </a>
+          </a>}
         </div>
       </details>
     </section>

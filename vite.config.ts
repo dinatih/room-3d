@@ -42,7 +42,7 @@ const publicSubdirIndexPlugin = (): Plugin => {
   };
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), sims4AnimationPlugin(), localFileLauncherPlugin()],
   base: '/',
   define: {
@@ -86,11 +86,13 @@ export default defineConfig({
         inventory: path.resolve(import.meta.dirname, 'index.html'),
         laraLuciaCoiffure: path.resolve(import.meta.dirname, 'lara-lucia-coiffure/index.html'),
         laraLuciaStyles: path.resolve(import.meta.dirname, 'lara-lucia-styles/index.html'),
-        sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
-        createSimsStyles: path.resolve(import.meta.dirname, 'create-sims-styles.html'),
-        sims4Celebrities: path.resolve(import.meta.dirname, 'sims4-celebrities.html'),
-        sims4DuoAstra: path.resolve(import.meta.dirname, 'sims4-duo-astra.html'),
+        ...(mode !== 'pages' && {
+          sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
+          createSimsStyles: path.resolve(import.meta.dirname, 'create-sims-styles.html'),
+          sims4Celebrities: path.resolve(import.meta.dirname, 'sims4-celebrities.html'),
+          sims4DuoAstra: path.resolve(import.meta.dirname, 'sims4-duo-astra.html'),
+        }),
       },
     },
   },
-});
+}));

@@ -350,13 +350,13 @@ export function AnimationStudioView({
           })}
         </div>
 
-        <div className="p-2 border-top bg-light d-flex flex-wrap gap-1 align-items-center justify-content-between small flex-shrink-0">
+        {import.meta.env.MODE !== 'pages' && <div className="p-2 border-top bg-light d-flex flex-wrap gap-1 align-items-center justify-content-between small flex-shrink-0">
           <span className="text-muted">Catalogues complets :</span>
           <div className="d-flex gap-1">
             <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">Sims 4</a>
             <a className="btn btn-sm btn-outline-secondary py-0 px-2" href="/sims4-duo-astra.html" target="_blank" rel="noopener noreferrer">Duos</a>
           </div>
-        </div>
+        </div>}
       </div>
 
       {!isMobile && (

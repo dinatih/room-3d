@@ -163,14 +163,14 @@ function StepCard({
                           Studio
                         </button>
                       )}
-                      <a
+                      {import.meta.env.MODE !== 'pages' && <a
                         className="btn btn-sm btn-outline-dark py-0 px-2"
                         href={comparatorClipUrl(clip)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
                         Comparateur
-                      </a>
+                      </a>}
                     </div>
                   )}
                 </div>
