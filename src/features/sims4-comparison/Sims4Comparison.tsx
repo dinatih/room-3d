@@ -1799,6 +1799,22 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             <div className="card-body p-2 p-lg-3 d-flex flex-column gap-2">
               <div>
                 <label className="form-label small mb-1 fw-semibold" htmlFor="sims4-current-clip">{duoPage ? 'Boucle en cours' : 'Clip en cours'}</label>
+                <div className="d-flex align-items-center gap-2 mb-2">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary flex-shrink-0"
+                    onClick={() => setPlaying(p => !p)}
+                    title="Lecture / Pause (Espace)"
+                  >
+                    <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'} me-1`} aria-hidden="true" />
+                    {playing ? 'Pause' : 'Lecture'}
+                  </button>
+                  <Sims4Timeline
+                    playback={cuddlePlayer?.clock ?? projectPlayback}
+                    disabled={cuddle.active && !cuddlePlayer}
+                    onSeek={handleSeek}
+                  />
+                </div>
                 <div className="input-group input-group-sm">
                   <input id="sims4-current-clip" className="form-control font-monospace" readOnly
                     value={currentClipName} onFocus={event => event.currentTarget.select()} />
@@ -1912,23 +1928,6 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div className="d-flex align-items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary flex-shrink-0"
-                  onClick={() => setPlaying(p => !p)}
-                  title="Lecture / Pause (Espace)"
-                >
-                  <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'} me-1`} aria-hidden="true" />
-                  {playing ? 'Pause' : 'Lecture'}
-                </button>
-                <Sims4Timeline
-                  playback={cuddlePlayer?.clock ?? projectPlayback}
-                  disabled={cuddle.active && !cuddlePlayer}
-                  onSeek={handleSeek}
-                />
               </div>
 
               {cuddle.active && debugControls && <fieldset className="d-flex flex-wrap gap-2 small">
