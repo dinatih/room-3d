@@ -5,7 +5,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 import pkg from './package.json' with { type: 'json' };
 import { devLogPlugin } from './scripts/dev-log-plugin.ts';
-import { f3dLauncherPlugin } from './scripts/f3d-launcher-plugin.ts';
+import { localFileLauncherPlugin } from './scripts/local-file-launcher-plugin.ts';
 import { renderServicePlugin } from './scripts/render-service-plugin.ts';
 
 import { sims4AnimationPlugin } from './scripts/sims4-animation-plugin.ts';
@@ -43,7 +43,7 @@ const publicSubdirIndexPlugin = (): Plugin => {
 };
 
 export default defineConfig({
-  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), sims4AnimationPlugin(), f3dLauncherPlugin()],
+  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), sims4AnimationPlugin(), localFileLauncherPlugin()],
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
