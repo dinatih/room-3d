@@ -64,7 +64,7 @@ import { getOrbitMouseButtons, getOrbitTouches } from './camera/orbitMouseButton
 import { getInventoryGridCameraTarget } from './inventoryGridCamera';
 
 const FPV_DEFAULT_FOV = 80;
-const FPV_DEFAULT_PITCH = -0.30;
+const FPV_DEFAULT_PITCH = 0;
 
 const _tmpEyeTargetVec = new THREE.Vector3();
 const _tmpEyeLookVec = new THREE.Vector3();
