@@ -76,6 +76,9 @@ function StudioToothbrush() {
 }
 // Height of the cover at the center of the unanimated Sims double bed.
 const SIMS_BED_MATTRESS_Y = 56;
+// Head edge of the bedding on bedDoubleC_01_set1, in local centimetres.
+const SIMS_BED_MATTRESS_HEAD_Z = -117.3;
+const STUDIO_BED_MATTRESS_LENGTH = 200;
 export const STUDIO_BED_MATTRESS_Y = (utakerMattressTop('east', true) + utakerMattressTop('west', false)) / 2;
 
 export function studioSingleBedSupport(
@@ -171,7 +174,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['bed', {
     label: 'Lit double UTÅKER',
     render: () => (
-      <group>
+      <group position-z={SIMS_BED_MATTRESS_HEAD_Z + STUDIO_BED_MATTRESS_LENGTH / 2}>
         <UtakerStack actionState={STUDIO_BED_STATE} />
         <group position={[BED_FRAME_WIDTH / 2, utakerMattressTop('east', false), 0]}><Nasfjallet10558045 /></group>
       </group>
