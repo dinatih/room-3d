@@ -1,8 +1,9 @@
 /**
  * Neighbors.tsx — Structure architecturale sèche et lumineuse des 2 appartements voisins.
- * Affiche la dalle de sol à Y = 0 (qui recouvre l'herbe), le tracé au sol en rouge des murs
- * (plan 2D), les piliers pleins et uniquement les faces horizontales supérieures (+Y) des murs
- * et clôtures pour préserver une visibilité maximale sur le studio principal.
+ * - Voisin Ouest (Églantine) : dalle à Y = 0, piliers pleins, tracé rouge au sol des murs
+ *   et faces supérieures (+Y) des murs/clôtures.
+ * - Voisin Est (Damien) : dalle à Y = 0, terrasse bois au nord, uniquement les piliers béton
+ *   et le tracé rouge au sol des murs béton (aucun mur placo ni face verticale de mur).
  */
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
@@ -26,6 +27,8 @@ import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { useSceneStore } from './store/useSceneStore';
 
 const FLOOR_TRACE_Y = 0.25;
+// Terrasse en bois de Damien : entre la façade nord (z = -30) et l'extrémité du mur jardin (z = -230).
+const DAMIEN_TERRACE = { x: (-20 + 316) / 2, z: (-230 + -30) / 2, width: 336, depth: 200 };
 
 const neighborWallMat = new THREE.MeshStandardMaterial({
   color: 0xefece6,
@@ -55,32 +58,112 @@ const neighborFenceTopMat = new THREE.MeshStandardMaterial({
 const neighborWallTopMats = boxFaceMats({ '+y': neighborWallMat });
 const neighborFenceMats = boxFaceMats({ '+y': neighborFenceTopMat });
 
+function createWoodTerraceMaterial(): THREE.MeshStandardMaterial {
+  const width = 512;
+  const height = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+
+  let seed = 0x51A7BEE;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+
+  ctx.fillStyle = '#5a3d28';
+  ctx.fillRect(0, 0, width, height);
+
+  const plankCount = 12;
+  const plankH = height / plankCount;
+  const gap = 3;
+
+  for (let row = 0; row < plankCount; row++) {
+    const y0 = row * plankH + gap / 2;
+    const h = plankH - gap;
+    const lum = (rng() - 0.5) * 24;
+    const r = Math.min(210, Math.max(125, Math.round(168 + lum)));
+    const g = Math.min(165, Math.max(90, Math.round(122 + lum * 0.78)));
+    const b = Math.min(120, Math.max(58, Math.round(80 + lum * 0.55)));
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(0, y0, width, h);
+
+    // Subtle wood grain along each deck plank
+    for (let i = 0; i < 36; i++) {
+      const ly = y0 + rng() * h;
+      const alpha = 0.04 + rng() * 0.08;
+      ctx.strokeStyle = rng() < 0.55 ? `rgba(70,40,18,${alpha})` : `rgba(245,215,175,${alpha * 0.65})`;
+      ctx.lineWidth = 0.8 + rng() * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, ly);
+      ctx.lineTo(width, ly + (rng() - 0.5) * 2.5);
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(DAMIEN_TERRACE.width / 160, DAMIEN_TERRACE.depth / 160);
+
+  return new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.74,
+    metalness: 0.02,
+  });
+}
+
 function NeighborApartment({
   offsetX,
   offsetZ,
+  isDamien,
   pillarsOnly,
   effectiveWallH,
   diagPillarGeo,
   diagPillarSWGeo,
   floorGeo,
+  terraceMat,
 }: {
   offsetX: number;
   offsetZ: number;
+  isDamien: boolean;
   pillarsOnly: boolean;
   effectiveWallH: number;
   diagPillarGeo: THREE.BufferGeometry;
   diagPillarSWGeo: THREE.BufferGeometry;
   floorGeo: THREE.BufferGeometry;
+  terraceMat: THREE.MeshStandardMaterial;
 }) {
+  const pillars = isDamien
+    ? PILLAR_DEFS.filter(p => {
+        const pp = p as { w?: number; d?: number };
+        return Math.max(pp.w ?? WALL_THICKNESS, pp.d ?? WALL_THICKNESS) >= WALL_THICKNESS;
+      })
+    : PILLAR_DEFS;
+  const wallsForTrace = WALL_DEFS.filter(d => d.segKind !== 'door' && (!isDamien || d.construction === 'concrete'));
+
   return (
-    <group position={[offsetX, 0, offsetZ]} name={`neighbor-${offsetX}`}>
+    <group position={[offsetX, 0, offsetZ]} name={isDamien ? 'neighbor-damien' : 'neighbor-eglantine'}>
       <MergedStaticGroup key={`neighbor-floor-${offsetX}`} name="merged-neighbor-floor" castShadow={false}>
         <mesh geometry={floorGeo} material={neighborFloorMat} receiveShadow userData={{ brickType: 'floor' }} />
+        {isDamien && (
+          <mesh
+            position={[DAMIEN_TERRACE.x, 0, DAMIEN_TERRACE.z]}
+            rotation-x={-Math.PI / 2}
+            material={terraceMat}
+            receiveShadow
+            userData={{ brickType: 'floor' }}
+          >
+            <planeGeometry args={[DAMIEN_TERRACE.width, DAMIEN_TERRACE.depth]} />
+          </mesh>
+        )}
       </MergedStaticGroup>
 
       <MergedStaticGroup key={`neighbor-pillars-${offsetX}-${effectiveWallH}`} name="merged-neighbor-pillars">
         <group name="neighbor-pillars">
-          {PILLAR_DEFS.map((p) => {
+          {pillars.map((p) => {
             const pp = p as { id: string; x: number; z: number; w?: number; d?: number; rot?: number };
             const pw = pp.w ?? WALL_THICKNESS;
             const pd = pp.d ?? WALL_THICKNESS;
@@ -105,65 +188,67 @@ function NeighborApartment({
 
       {!pillarsOnly && (
         <MergedStaticGroup
-          key={`neighbor-walls-${offsetX}-${effectiveWallH}`}
+          key={`neighbor-walls-${offsetX}-${effectiveWallH}-${isDamien}`}
           name="merged-neighbor-walls"
           castShadow={false}
         >
-          <group name="neighbor-walls">
-            {WALL_DEFS.filter(d => d.segKind !== 'door' && (d.yBase ?? 0) < effectiveWallH).map((d, i) => {
-              const segH = Math.min(d.h ?? WALL_H, effectiveWallH - (d.yBase ?? 0));
-              const y = (d.yBase ?? 0) + segH / 2;
-              const t = d.t ?? WALL_THICKNESS;
-              if (d.axis === 'z') {
+          {!isDamien && (
+            <group name="neighbor-walls">
+              {WALL_DEFS.filter(d => d.segKind !== 'door' && (d.yBase ?? 0) < effectiveWallH).map((d, i) => {
+                const segH = Math.min(d.h ?? WALL_H, effectiveWallH - (d.yBase ?? 0));
+                const y = (d.yBase ?? 0) + segH / 2;
+                const t = d.t ?? WALL_THICKNESS;
+                if (d.axis === 'z') {
+                  return (
+                    <mesh key={i} position={[d.xc, y, (d.z1 + d.z2) / 2]} material={neighborWallTopMats} receiveShadow userData={{ brickType: 'wall' }}>
+                      <boxGeometry args={[t, segH, d.z2 - d.z1]} />
+                    </mesh>
+                  );
+                }
                 return (
-                  <mesh key={i} position={[d.xc, y, (d.z1 + d.z2) / 2]} material={neighborWallTopMats} receiveShadow userData={{ brickType: 'wall' }}>
-                    <boxGeometry args={[t, segH, d.z2 - d.z1]} />
+                  <mesh key={i} position={[(d.x1 + d.x2) / 2, y, d.zc]} material={neighborWallTopMats} receiveShadow userData={{ brickType: 'wall' }}>
+                    <boxGeometry args={[d.x2 - d.x1, segH, t]} />
                   </mesh>
                 );
-              }
-              return (
-                <mesh key={i} position={[(d.x1 + d.x2) / 2, y, d.zc]} material={neighborWallTopMats} receiveShadow userData={{ brickType: 'wall' }}>
-                  <boxGeometry args={[d.x2 - d.x1, segH, t]} />
-                </mesh>
-              );
-            })}
+              })}
 
-            {DIAG_WALL_DEFS.map((d, i) => {
-              const len = d.d2 - d.d1;
-              const center = DiagWall.p((d.d1 + d.d2) / 2, DiagWall.depth / 2);
-              return (
-                <mesh
-                  key={`diag-${i}`}
-                  position={[center.x, effectiveWallH / 2, center.z]}
-                  rotation-y={DiagWall.rotY + Math.PI / 2}
-                  material={neighborWallTopMats}
-                  receiveShadow
-                  userData={{ brickType: 'wall' }}
-                >
-                  <boxGeometry args={[len, effectiveWallH, DiagWall.depth]} />
-                </mesh>
-              );
-            })}
+              {DIAG_WALL_DEFS.map((d, i) => {
+                const len = d.d2 - d.d1;
+                const center = DiagWall.p((d.d1 + d.d2) / 2, DiagWall.depth / 2);
+                return (
+                  <mesh
+                    key={`diag-${i}`}
+                    position={[center.x, effectiveWallH / 2, center.z]}
+                    rotation-y={DiagWall.rotY + Math.PI / 2}
+                    material={neighborWallTopMats}
+                    receiveShadow
+                    userData={{ brickType: 'wall' }}
+                  >
+                    <boxGeometry args={[len, effectiveWallH, DiagWall.depth]} />
+                  </mesh>
+                );
+              })}
 
-            {GARDEN_PANEL_DEFS.map((p, i) => {
-              const panelH = Math.min(p.h, effectiveWallH);
-              const panelCy = p.cy - p.h / 2 + panelH / 2;
-              return (
-                <mesh
-                  key={`fence-${i}`}
-                  position={[p.cx, panelCy, p.cz]}
-                  material={neighborFenceMats}
-                  receiveShadow
-                  userData={{ brickType: 'wall' }}
-                >
-                  <boxGeometry args={[p.w, panelH, p.d]} />
-                </mesh>
-              );
-            })}
-          </group>
+              {GARDEN_PANEL_DEFS.map((p, i) => {
+                const panelH = Math.min(p.h, effectiveWallH);
+                const panelCy = p.cy - p.h / 2 + panelH / 2;
+                return (
+                  <mesh
+                    key={`fence-${i}`}
+                    position={[p.cx, panelCy, p.cz]}
+                    material={neighborFenceMats}
+                    receiveShadow
+                    userData={{ brickType: 'wall' }}
+                  >
+                    <boxGeometry args={[p.w, panelH, p.d]} />
+                  </mesh>
+                );
+              })}
+            </group>
+          )}
 
           <group name="neighbor-wall-floor-trace">
-            {WALL_DEFS.filter(d => d.segKind !== 'door').map((d, i) => {
+            {wallsForTrace.map((d, i) => {
               const t = d.t ?? WALL_THICKNESS;
               if (d.axis === 'z') {
                 return (
@@ -209,7 +294,7 @@ function NeighborApartment({
               );
             })}
 
-            {GARDEN_PANEL_DEFS.map((p, i) => (
+            {!isDamien && GARDEN_PANEL_DEFS.map((p, i) => (
               <mesh
                 key={`trace-fence-${i}`}
                 position={[p.cx, FLOOR_TRACE_Y, p.cz]}
@@ -245,6 +330,8 @@ export function Neighbors() {
     return geo;
   }, []);
 
+  const terraceMat = useMemo(() => createWoodTerraceMaterial(), []);
+
   useEffect(() => () => {
     diagGeos.diagPillar.dispose();
     diagGeos.diagPillarSW.dispose();
@@ -252,18 +339,25 @@ export function Neighbors() {
 
   useEffect(() => () => floorGeo.dispose(), [floorGeo]);
 
+  useEffect(() => () => {
+    terraceMat.map?.dispose();
+    terraceMat.dispose();
+  }, [terraceMat]);
+
   return (
     <>
-      {NEIGHBOR_OFFSETS.map((p) => (
+      {NEIGHBOR_OFFSETS.map((p, index) => (
         <NeighborApartment
           key={p.x}
           offsetX={p.x}
           offsetZ={p.z}
+          isDamien={index === 1}
           pillarsOnly={pillarsOnly}
           effectiveWallH={effectiveWallH}
           diagPillarGeo={diagGeos.diagPillar}
           diagPillarSWGeo={diagGeos.diagPillarSW}
           floorGeo={floorGeo}
+          terraceMat={terraceMat}
         />
       ))}
     </>
