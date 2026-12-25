@@ -185,7 +185,7 @@ it('diffuse les événements sociaux de proximité et gère les pistes relationn
   assert.equal(broadcaster.sampleForListener('lara-sim', { x: 0, z: 0 }).length, 0);
 
   const relations = createSimsRelationships(() => {}, () => now);
-  relations.met(['simsa', 'lara-sim'], 2, ['danceTogether'], { friendship: 15, romance: 10, sentiment: 'inspired' });
+  relations.met(['simsa', 'lara-sim'], { friendship: 15, romance: 10, sentiment: 'inspired' }, ['danceTogether']);
   const rel = relationship(relations.snapshot(), 'simsa', 'lara-sim');
   assert.equal(rel.friendship, 15);
   assert.equal(rel.romance, 10);

@@ -57,10 +57,10 @@ function fixture(t) {
   return {
     hugs, members,
     tick: (delta = 0, clips = nativeClips) => hugs.tick(delta, false, false, clips),
-    count: () => rolls, affinity: () => relationship(relations.snapshot(), ...pair).affinity,
+    count: () => rolls, friendship: () => relationship(relations.snapshot(), ...pair).friendship,
     roll: value => { roll = value; }, advance: ms => { time += ms; },
     blockReturn: blocked => { canReturn = !blocked; },
-    meet: (points, memories) => relations.met(pair, points, memories),
+    meet: (friendship, memories) => relations.met(pair, { friendship }, memories),
     seated: value => members.forEach(member => { member.seated = value; }),
     walking: value => members.forEach(member => { member.walking = value; }),
   };
@@ -82,7 +82,7 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   const firstClips = f.hugs.seated.clips;
   assert.equal(firstClips.length, 2);
   f.tick(duration);
-  assert.equal(f.affinity(), 3);
+  assert.equal(f.friendship(), 11);
   f.seated(false);
   f.advance(200); f.tick();
   f.seated(true);
@@ -99,7 +99,7 @@ it('tire une seule fois par rencontre et attend une minute réelle avant la vari
   f.members[1].available = false;
   f.tick();
   assert.equal(f.hugs.seated, undefined);
-  assert.equal(f.affinity(), 3);
+  assert.equal(f.friendship(), 11);
 });
 
 it('accepte une paire neutre sous 10 % et écarte les paires en désaccord', t => {
@@ -139,7 +139,7 @@ it('synchronise les deux rôles et restitue les destinations après un câlin ou
   tick(2.5);
   assert.deepEqual(a.resume, [{ x: 200, z: 0 }]);
   assert.deepEqual(b.resume, [{ x: -200, z: 0 }]);
-  assert.equal(f.affinity(), 3);
+  assert.equal(f.friendship(), 11);
   a.state.x = -150;
   b.state.x = 150;
   f.advance(200); tick();
@@ -153,7 +153,7 @@ it('synchronise les deux rôles et restitue les destinations après un câlin ou
   assert.equal(a.phase, undefined);
   assert.equal(a.resume.length, 2);
   assert.equal(b.resume.length, 2);
-  assert.equal(f.affinity(), 3);
+  assert.equal(f.friendship(), 11);
 });
 
 it('joue le duo assis importé avec le rôle B du côté gauche du rôle A', t => {

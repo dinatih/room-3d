@@ -610,9 +610,9 @@ it('privilégie une affinité durable et alterne après une rencontre récente',
   const relations = createSimsRelationships(() => {});
   const rank = () => relations.rank('simsa', ['dinatih', 'marissa-sim'], 'dinatih')[0];
   assert.equal(rank(), 'dinatih');
-  relations.met(['simsa', 'dinatih'], 1);
+  relations.met(['simsa', 'dinatih'], { friendship: 5 });
   assert.equal(rank(), 'marissa-sim');
-  relations.met(['simsa', 'dinatih'], 2);
+  relations.met(['simsa', 'dinatih'], { friendship: 10 });
   assert.equal(rank(), 'dinatih');
 });
 

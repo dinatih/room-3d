@@ -100,7 +100,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
     if (active.time !== null) cooldown.set(keyFor(active.pair), now() + COOLDOWN_MS);
     const pair = active.pair;
     active = undefined;
-    if (completed) relations.met(pair, 2, ['hug']);
+    if (completed) relations.met(pair, { friendship: 10, sentiment: 'close' }, ['hug']);
   };
   return {
     register(id: StudioSimId, actor: Actor) {
@@ -150,7 +150,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
       if (lastEncounterScanAt !== undefined && tickTime >= lastEncounterScanAt && tickTime - lastEncounterScanAt < 200) return;
       lastEncounterScanAt = tickTime;
       const nearby = new Set<string>();
-      const candidates: { pair: Pair; key: string; affinity: number; seated: boolean; walks?: [Walk, Walk]; center?: Point }[] = [];
+      const candidates: { pair: Pair; key: string; friendship: number; seated: boolean; walks?: [Walk, Walk]; center?: Point }[] = [];
       const ids = [...actors.keys()];
       const seats = new Map(ids.map(id => [id, seat(id)]));
       const walks = new Map(ids.map(id => [id, actors.get(id)!.agent.crossingWalk]));
@@ -167,22 +167,22 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
         if (stabilizing || paused || active || seen.has(key) || (cooldown.get(key) ?? 0) > tickTime
           || pair.some(id => !actors.get(id)!.available(seated))) continue;
         const relation = relationship(snapshot, a, b);
-        if (relation.disagreement || relation.affinity < 0) continue;
+        if (relation.disagreement || relation.friendship < 0) continue;
         if (seated && clips?.seated.length && Math.min(left!.seconds, right!.seconds) >= SEATED_SECONDS) {
-          candidates.push({ pair, key, affinity: relation.affinity, seated });
+          candidates.push({ pair, key, friendship: relation.friendship, seated });
         } else if (near && clips) {
           const center = encounterPoint(first, second);
-          if (center) candidates.push({ pair, key, affinity: relation.affinity, seated, walks: [first, second], center });
+          if (center) candidates.push({ pair, key, friendship: relation.friendship, seated, walks: [first, second], center });
         }
       }
       for (const key of seen.keys()) if (!nearby.has(key) && (!active || keyFor(active.pair) !== key)) seen.delete(key);
-      for (const candidate of candidates.sort((a, b) => b.affinity - a.affinity)) {
-        const { pair, key, affinity, seated } = candidate;
+      for (const candidate of candidates.sort((a, b) => b.friendship - a.friendship)) {
+        const { pair, key, friendship, seated } = candidate;
         let placement: ReturnType<typeof standingPositions>;
         let selectedClip: StandingHugClip | undefined;
         if (!seated) {
           try {
-            const options = clips!.standing.filter(option => affinity > 0 || !option.positiveAffinity);
+            const options = clips!.standing.filter(option => friendship > 0 || !option.positiveAffinity);
             const other = options.filter(option => option !== previousHug);
             const choices = other.length ? other : options;
             const start = choices.length === 1 ? 0 : Math.floor(Math.random() * choices.length);
@@ -198,9 +198,9 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
           if (!placement) continue;
         }
         seen.set(key, seated ? 'seated' : 'standing');
-        if (Math.random() >= (affinity > 0 ? 0.5 : 0.1)) continue;
+        if (Math.random() >= (friendship > 0 ? 0.5 : 0.1)) continue;
         if (seated) {
-          const eligible = clips!.seated.filter(clip => affinity > 0 || !clip.positiveAffinity);
+          const eligible = clips!.seated.filter(clip => friendship > 0 || !clip.positiveAffinity);
           const alternatives = eligible.filter(clip => clip !== previousSeated);
           const poses = alternatives.length ? alternatives : eligible;
           if (!poses.length) continue;

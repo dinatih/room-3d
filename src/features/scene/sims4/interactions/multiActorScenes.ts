@@ -616,13 +616,12 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
           : kind === 'reconciliation' ? { friendship: 12, sentiment: 'close' as const }
           : kind === 'disagreement' ? { friendship: -12, sentiment: 'hurt' as const }
           : kind === 'mealTogether' || kind === 'visit' ? { friendship: 6 }
-          : undefined;
-        relationships.met(members, kind === 'hug' || kind === 'comfortHug' || kind === 'groupHug' ? 2 : kind === 'disagreement' ? 0 : 1,
+          : { friendship: 5 };
+        relationships.met(members, track,
           kind === 'visit' ? scene.visit?.meal ? ['visit', 'meal'] : ['visit']
             : kind === 'mealTogether' ? ['meal']
             : kind === 'groupHug' ? [members.length === 3 ? 'groupHug' : 'hug']
-            : kind === 'hug' || kind === 'comfortHug' || kind === 'disagreement' || kind === 'reconciliation' || kind === 'danceTogether' ? [kind] : [],
-          track);
+            : kind === 'hug' || kind === 'comfortHug' || kind === 'disagreement' || kind === 'reconciliation' || kind === 'danceTogether' ? [kind] : []);
       }
       jigs.release(`scene:${scene.host}`);
       broadcaster.clear(`scene:${scene.host}`);
@@ -848,7 +847,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     },
     get jigs() { return jigs; },
     get broadcaster() { return broadcaster; },
-    recordHug(first: StudioSimId, second: StudioSimId) { relationships.met([first, second], 2, ['hug'], { friendship: 8, sentiment: 'close' }); },
+    recordHug(first: StudioSimId, second: StudioSimId) { relationships.met([first, second], { friendship: 10, sentiment: 'close' }, ['hug']); },
     tick(delta: number, hugPaused = false, stabilizing = false, friendlyClips?: Parameters<typeof spontaneous.tick>[3]) {
       const scene = current, group = scene?.group;
       spontaneous.tick(delta, hugPaused, stabilizing, friendlyClips);

@@ -458,11 +458,11 @@ export function Sims4StudioHud({
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(initiator)}`}>
             {partners.map(id => {
               const relation = relationship(relations, initiator, id);
-              const { affinity, encounters, memories, disagreement, friendship = 0, romance = 0 } = relation;
+              const { encounters, memories, disagreement, friendship, romance } = relation;
               const sentiments = activeSentiments(relation, simulationClock.minutes);
               return <li key={id} className="mb-1">
                 <details>
-                  <summary>{simLabel(id)} · Affinité {affinity}/20 · Amitié {friendship} · Romance {romance} · {encounters} rencontre{encounters === 1 ? '' : 's'}</summary>
+                  <summary>{simLabel(id)} · Amitié {friendship} · Romance {romance} · {encounters} rencontre{encounters === 1 ? '' : 's'}</summary>
                   {sentiments.length > 0 && <div className="d-flex flex-wrap gap-1 my-1">
                     {sentiments.map(sentiment => (
                       <span key={sentiment.kind} className="badge text-bg-info">{SIMS_SENTIMENT_LABELS[sentiment.kind]}</span>
