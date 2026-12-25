@@ -171,7 +171,11 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   walls.forEach(o => addObstacle(o.polygon, wallClearance(profile)));
   furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
   if (profile.excludeStudio) addObstacle(studioRobotObstacle.polygon);
-  doorKeys.forEach((k, i) => addObstacle(doorPolygon(k, angles[i])));
+  // Do not bake the open shower leaf into the static graph: hinged on the East side,
+  // it swings right across the toilet exit/standing spots. Live collisions remain enforced by passDoors().
+  doorKeys.forEach((k, i) => {
+    if (k !== 'shower') addObstacle(doorPolygon(k, angles[i]));
+  });
   if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0));
   // Surface boundaries are barriers, with the same body clearance as walls.
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {

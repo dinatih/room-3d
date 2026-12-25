@@ -1,4 +1,4 @@
-import { ROOM_EAST_WALL, ROOM_NORTH_WALL, WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS, WALL_H, DiagWall, GARDEN_PANEL_DEFS, BATH_WEST_WALL, SHOWER_SOUTH_WALL, pNorth, pSouth, pX } from '../../wallData';
+import { ROOM_EAST_WALL, ROOM_NORTH_WALL, WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS, WALL_H, DiagWall, GARDEN_PANEL_DEFS, BATH_WEST_WALL, pNorth, pSouth, pX } from '../../wallData';
 import { NEIGHBOR_OFFSETS, EXTERIOR_GROUND, EXTERIOR_CORRIDOR } from '../../environmentData';
 import { rectangle, union, type Polygon } from './geometry';
 import type { NavigationObstacleDef } from './obstacles';
@@ -38,21 +38,12 @@ const fenceObstacles: NavigationObstacleDef[] = GARDEN_PANEL_DEFS.map((p, i) => 
   yMin: p.cy - p.h / 2,
   yMax: p.cy + p.h / 2,
 }));
-// The fixed shower glass, beside its mobile leaf. The tray remains an interaction surface.
-const showerGlassObstacle: NavigationObstacleDef = {
-  id: 'shower-fixed-glass',
-  polygon: rectangle(BATH_WEST_WALL + 10, SHOWER_SOUTH_WALL - 71, 20, 2),
-  yMin: 20,
-  yMax: 220,
-};
-
-const local: NavigationObstacleDef[] = [...wallObstacles, ...pillarObstacles, ...diagonalObstacles, ...fenceObstacles, showerGlassObstacle];
+const local: NavigationObstacleDef[] = [...wallObstacles, ...pillarObstacles, ...diagonalObstacles, ...fenceObstacles];
 // Églantine (voisin Ouest, index 1) : sans mur/poteau de séparation jardin (garden-e) ni palissade côté studio.
 const eglantineLocal: NavigationObstacleDef[] = [
   ...wallObstacles.filter(o => !o.isGardenBrickWall),
   ...pillarObstacles.filter(o => o.id !== 'garden-e'),
   ...diagonalObstacles,
-  showerGlassObstacle,
 ];
 // Damien (voisin Est, index 2) n'a ni cloisons placo ni vitre de douche ni clôtures bois : uniquement les murs/piliers béton.
 const damienConcreteLocal: NavigationObstacleDef[] = [

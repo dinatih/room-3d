@@ -82,7 +82,8 @@ describe('Réseau permanent de passages au sol', () => {
     assert(path);
     const bath = { x: 120, z: 540 };
     const showerCenter = { x: BATH_WEST_WALL + 35.5, z: SHOWER_SOUTH_WALL - 35.5 };
-    assert(graph.find(bath, showerCenter), 'La porte de douche (51 cm) doit rester franchissable');
+    assert(graph.find(bath, showerCenter), 'La porte de douche doit rester franchissable');
+    assert(graph.find({ x: 50, z: 518.7 }, { x: 50, z: 567.9 }), 'L’accès debout et la sortie des WC doivent rester libres');
   });
   it('calcule les patrouilles des robots autour de l’architecture réelle', () => {
     const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');
