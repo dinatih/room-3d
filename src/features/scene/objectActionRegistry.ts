@@ -285,6 +285,7 @@ const ACTIONS: Record<string, ActionConfig> = {
   'tv-toggle': { label: ['Allumer', 'Éteindre'] },
   'tv-clip-toggle': { label: ['▶ Clip TV (Hozier)', '⏹ Couper clip'], icon: 'bi-film' },
   'ceiling-camera-fisheye': { label: 'Afficher la vue fisheye', icon: 'bi-webcam', sceneOnly: true },
+  'earth-orbital-tour': { label: 'Zoom adresse & dézoom orbital', icon: 'bi-globe-europe-africa', sceneOnly: true },
   'bin-toggle': { label: ['Ouvrir', 'Fermer'] },
   ...Object.fromEntries(Object.entries(AIR_PERFORMER_CONTROLS).map(([id, config]) => [id, {
     label: (value: unknown) => `${config.label} : ${value === undefined ? '—' : typeof value === 'boolean' ? value ? 'Oui' : 'Non' : value}${id === 'airPerformerOscillation' ? '°' : id === 'airPerformerTemperature' ? ' °C' : id === 'airPerformerDisplay' ? ' %' : ''}`,

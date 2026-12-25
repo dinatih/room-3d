@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import {
   AdditiveBlending,
@@ -11,6 +12,7 @@ import {
   LineBasicMaterial,
   Matrix4,
   Mesh,
+  PerspectiveCamera,
   Quaternion,
   RepeatWrapping,
   ShaderMaterial,
@@ -21,6 +23,8 @@ import {
 import { EXTERIOR_CORRIDOR, EXTERIOR_GROUND } from '../environmentData';
 import { DiagWall } from '../wallData';
 import { STUDIO_LAT, STUDIO_LNG, STUDIO_ORIENTATION, celestialState } from '../astronomy';
+import { cameraState } from '../cameraState';
+import { getObjectActionIds } from '../objectActions';
 
 const EARTH_RADIUS = 50; // 100 cm de diamètre
 const CLOUD_RADIUS = EARTH_RADIUS * 1.014;
@@ -28,6 +32,34 @@ const ATMOSPHERE_RADIUS = EARTH_RADIUS * 1.065;
 const EARTH_CENTER_Y = 140; // en lévitation au-dessus de l'herbe (Y = 0)
 const MOON_RADIUS = EARTH_RADIUS * 0.2727; // rapport réel Terre/Lune ≈ 13,6 cm
 const MOON_ORBIT_RADIUS = 110; // tient entièrement dans le cercle inscrit (~194 cm) du triangle
+const TOUR_DURATION_S = 22;
+
+function smootherstep(x: number): number {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+interface TourSnapshot {
+  elapsed: number;
+  startPos: Vector3;
+  startTarget: Vector3;
+  startFov: number;
+  startNear: number;
+  prevDemoRunning: boolean;
+  wasPerspective: boolean;
+}
+
+const TOUR_PHASES: readonly { end: number; label: string }[] = [
+  { end: 4.0, label: 'Approche de la Terre' },
+  { end: 10.0, label: 'Zoom sur ton adresse' },
+  { end: 15.0, label: 'Survol & décollage orbital' },
+  { end: 19.5, label: 'Dézoom orbital Terre–Lune' },
+  { end: TOUR_DURATION_S, label: 'Retour à la scène' },
+];
+
+function tourPhaseLabel(elapsed: number): string {
+  return TOUR_PHASES.find(p => elapsed <= p.end)?.label ?? TOUR_PHASES[TOUR_PHASES.length - 1].label;
+}
 
 /**
  * Calcule le centre du cercle inscrit du triangle d'herbe Sud-Est
@@ -264,9 +296,24 @@ const MOON_FRAGMENT_SHADER = /* glsl */ `
 `;
 
 export function EarthMoonGlobe() {
+  const { camera, controls, gl, invalidate } = useThree();
   const [centerX, centerZ] = useMemo(() => computeSeGrassTriangleCenter(), []);
   const earthQuat = useMemo(() => buildEarthOrientationQuaternion(), []);
   const shadowTex = useMemo(() => createSoftShadowTexture(), []);
+  const hoverAction = useMemo(
+    () => ({ label: 'Terre & Lune', actions: getObjectActionIds('earth-moon-globe') }),
+    [],
+  );
+  const tourRef = useRef<TourSnapshot | null>(null);
+  const tourPhaseRef = useRef<string | null>(null);
+  const [tourHud, setTourHud] = useState<{ label: string; secondsLeft: number } | null>(null);
+  const lastHudSecondRef = useRef<number>(-1);
+  const tmpPos = useMemo(() => new Vector3(), []);
+  const tmpTarget = useMemo(() => new Vector3(), []);
+  const tmpSide = useMemo(() => new Vector3(), []);
+  const tmpUp = useMemo(() => new Vector3(0, 1, 0), []);
+  const tmpMoonWorld = useMemo(() => new Vector3(), []);
+  const tourStartIgnoreRef = useRef(0);
 
   const [dayMap, nightMap, cloudsMap, specularMap, moonMap] = useTexture([
     '/textures/earth/earth_day.jpg',
@@ -330,16 +377,96 @@ export function EarthMoonGlobe() {
 
   // Repère d'horizon local aligné sur les points cardinaux du studio
   const horizonRotY = STUDIO_ORIENTATION - Math.PI / 2;
-  const cardinalTicks = useMemo(() => {
-    const north = new Vector3(Math.cos(STUDIO_ORIENTATION), 0, -Math.sin(STUDIO_ORIENTATION));
-    const east = new Vector3(Math.sin(STUDIO_ORIENTATION), 0, Math.cos(STUDIO_ORIENTATION));
-    return [
-      { dir: north, color: '#f87171', len: 8, width: 2.2, opacity: 0.85 },
-      { dir: north.clone().negate(), color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
-      { dir: east, color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
-      { dir: east.clone().negate(), color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
-    ];
-  }, []);
+  const northVec = useMemo(() => new Vector3(Math.cos(STUDIO_ORIENTATION), 0, -Math.sin(STUDIO_ORIENTATION)), []);
+  const eastVec = useMemo(() => new Vector3(Math.sin(STUDIO_ORIENTATION), 0, Math.cos(STUDIO_ORIENTATION)), []);
+  const southVec = useMemo(() => northVec.clone().negate(), [northVec]);
+  const cardinalTicks = useMemo(() => [
+    { dir: northVec, color: '#f87171', len: 8, width: 2.2, opacity: 0.85 },
+    { dir: southVec, color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
+    { dir: eastVec, color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
+    { dir: eastVec.clone().negate(), color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
+  ], [northVec, southVec, eastVec]);
+
+  const stopTour = useCallback((restoreCamera: boolean) => {
+    const tour = tourRef.current;
+    if (!tour) return;
+    tourRef.current = null;
+    tourPhaseRef.current = null;
+    lastHudSecondRef.current = -1;
+    setTourHud(null);
+    cameraState.isDemoRunning = tour.prevDemoRunning;
+
+    const orbit = controls as { target?: Vector3; update?: () => void } | null;
+    if (restoreCamera) {
+      camera.position.copy(tour.startPos);
+      if (orbit?.target) orbit.target.copy(tour.startTarget);
+    } else if (orbit?.target) {
+      orbit.target.copy(worldCenter);
+    }
+    if (tour.wasPerspective && camera instanceof PerspectiveCamera) {
+      camera.fov = tour.startFov;
+      camera.near = tour.startNear;
+      camera.updateProjectionMatrix();
+    }
+    orbit?.update?.();
+    invalidate();
+  }, [camera, controls, invalidate, worldCenter]);
+
+  const startTour = useCallback(() => {
+    if (tourRef.current) {
+      stopTour(true);
+      return;
+    }
+    const orbit = controls as { target?: Vector3; update?: () => void } | null;
+    const isPersp = camera instanceof PerspectiveCamera;
+    const startTarget = orbit?.target ? orbit.target.clone() : worldCenter.clone();
+    const prevDemoRunning = cameraState.isDemoRunning;
+    tourRef.current = {
+      elapsed: 0,
+      startPos: camera.position.clone(),
+      startTarget,
+      startFov: isPersp ? camera.fov : 45,
+      startNear: isPersp ? camera.near : 1,
+      prevDemoRunning,
+      wasPerspective: isPersp,
+    };
+    tourStartIgnoreRef.current = performance.now() + 250;
+    cameraState.isDemoRunning = true;
+    if (isPersp && camera.near > 0.5) {
+      camera.near = 0.5;
+      camera.updateProjectionMatrix();
+    }
+    const label = tourPhaseLabel(0);
+    tourPhaseRef.current = label;
+    lastHudSecondRef.current = TOUR_DURATION_S;
+    setTourHud({ label, secondsLeft: TOUR_DURATION_S });
+    invalidate();
+  }, [camera, controls, invalidate, stopTour, worldCenter]);
+
+  useEffect(() => {
+    const onAction = (e: Event) => {
+      const detail = (e as CustomEvent<{ key?: string }>).detail;
+      if (detail?.key === 'earth-orbital-tour') startTour();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && tourRef.current) stopTour(true);
+    };
+    const onPointerOrWheel = () => {
+      if (tourRef.current && performance.now() > tourStartIgnoreRef.current) {
+        stopTour(false);
+      }
+    };
+    const canvas = gl.domElement;
+    document.addEventListener('furniture-toggle', onAction);
+    window.addEventListener('keydown', onKeyDown);
+    canvas.addEventListener('wheel', onPointerOrWheel, { passive: true });
+    return () => {
+      document.removeEventListener('furniture-toggle', onAction);
+      window.removeEventListener('keydown', onKeyDown);
+      canvas.removeEventListener('wheel', onPointerOrWheel);
+      if (tourRef.current) stopTour(true);
+    };
+  }, [gl, startTour, stopTour]);
 
   useEffect(() => () => {
     shadowTex.dispose();
@@ -347,7 +474,7 @@ export function EarthMoonGlobe() {
     (tether.material as LineBasicMaterial).dispose();
   }, [shadowTex, tether]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const sky = celestialState();
     const sunDir = sky.sun.direction;
     const moonDir = sky.moon.direction;
@@ -360,7 +487,7 @@ export function EarthMoonGlobe() {
     atmoMatRef.current.uniforms.uSunDir.value.copy(sunDir);
     moonMatRef.current.uniforms.uSunDir.value.copy(sunDir);
 
-    // Position réelle de la Lune autour de la Terre (repère horizon Paris)
+    // Position réelle de la Lune autour de la Terre (repère horizon local du studio)
     moonRef.current.position.copy(moonDir).multiplyScalar(MOON_ORBIT_RADIUS);
     moonRef.current.lookAt(worldCenter);
 
@@ -376,18 +503,167 @@ export function EarthMoonGlobe() {
       moonShadowRef.current.position.z = moonRef.current.position.z;
     }
 
-    // Pulsation subtile du repère de Paris au sommet (+Y)
+    const tour = tourRef.current;
+
+    // Pulsation du repère de l'adresse au sommet (+Y), amplifiée pendant le zoom adresse
     if (parisPulseRef.current) {
-      const pulse = 1 + 0.35 * Math.sin(clock.elapsedTime * 2.4);
-      parisPulseRef.current.scale.setScalar(pulse);
+      const inAddressZoom = tour && tour.elapsed >= 4.0 && tour.elapsed <= 11.5;
+      const base = inAddressZoom ? 1.35 : 1.0;
+      const amp = inAddressZoom ? 0.65 : 0.35;
+      const speed = inAddressZoom ? 4.8 : 2.4;
+      parisPulseRef.current.scale.setScalar(base + amp * Math.sin(clock.elapsedTime * speed));
     }
+
+    if (!tour) return;
+
+    tour.elapsed += Math.min(delta, 0.1);
+    const t = tour.elapsed;
+
+    if (t >= TOUR_DURATION_S) {
+      stopTour(true);
+      return;
+    }
+
+    const label = tourPhaseLabel(t);
+    const secondsLeft = Math.max(1, Math.ceil(TOUR_DURATION_S - t));
+    if (label !== tourPhaseRef.current || secondsLeft !== lastHudSecondRef.current) {
+      tourPhaseRef.current = label;
+      lastHudSecondRef.current = secondsLeft;
+      setTourHud({ label, secondsLeft });
+    }
+
+    const addressPinX = worldCenter.x;
+    const addressPinY = worldCenter.y + EARTH_RADIUS * 0.92;
+    const addressPinZ = worldCenter.z;
+
+    // Repères clés des 5 actes (22 s)
+    const pApproachX = worldCenter.x + southVec.x * 115 + eastVec.x * 85;
+    const pApproachY = worldCenter.y + 95;
+    const pApproachZ = worldCenter.z + southVec.z * 115 + eastVec.z * 85;
+    const approachAz = Math.atan2(pApproachX - worldCenter.x, pApproachZ - worldCenter.z);
+    const closeY = worldCenter.y + 56;
+
+    tmpMoonWorld.copy(worldCenter).add(moonRef.current.position);
+    tmpSide.crossVectors(tmpUp, moonDir);
+    if (tmpSide.lengthSq() < 0.01) tmpSide.copy(eastVec);
+    tmpSide.normalize();
+
+    let desiredFov = tour.startFov;
+
+    if (t < 4.0) {
+      // Acte 1 : approche spatiale fluide depuis la caméra courante
+      const e = smootherstep(t / 4.0);
+      tmpPos.set(
+        tour.startPos.x + (pApproachX - tour.startPos.x) * e,
+        tour.startPos.y + (pApproachY - tour.startPos.y) * e,
+        tour.startPos.z + (pApproachZ - tour.startPos.z) * e,
+      );
+      tmpTarget.set(
+        tour.startTarget.x + (worldCenter.x - tour.startTarget.x) * e,
+        tour.startTarget.y + (worldCenter.y - tour.startTarget.y) * e,
+        tour.startTarget.z + (worldCenter.z - tour.startTarget.z) * e,
+      );
+      desiredFov = tour.startFov + (44 - tour.startFov) * e;
+    } else if (t < 10.0) {
+      // Acte 2 : plongée vers l'adresse exacte et léger panoramique autour du repère
+      const u = (t - 4.0) / 6.0;
+      const dive = smootherstep(Math.min(1, u / 0.62));
+      const panAngle = u * 0.55;
+      const horizR = 143 + (35 - 143) * dive;
+      const az = approachAz + panAngle;
+      tmpPos.set(
+        worldCenter.x + Math.sin(az) * horizR,
+        pApproachY + (closeY - pApproachY) * dive,
+        worldCenter.z + Math.cos(az) * horizR,
+      );
+      tmpTarget.set(
+        worldCenter.x + (addressPinX - worldCenter.x) * dive,
+        worldCenter.y + (addressPinY - worldCenter.y) * dive,
+        worldCenter.z + (addressPinZ - worldCenter.z) * dive,
+      );
+      desiredFov = 44 + (34 - 44) * dive;
+    } else if (t < 15.0) {
+      // Acte 3 : rase-mottes européen et décollage orbital vers la Lune
+      const u = (t - 10.0) / 5.0;
+      const e = smootherstep(u);
+      const startAz = approachAz + 0.55;
+      const targetAz = Math.atan2(tmpSide.x, tmpSide.z);
+      let deltaAz = targetAz - startAz;
+      while (deltaAz > Math.PI) deltaAz -= Math.PI * 2;
+      while (deltaAz < -Math.PI) deltaAz += Math.PI * 2;
+      const az = startAz + (deltaAz + (deltaAz >= 0 ? 0 : Math.PI * 2)) * e;
+      const radius = 35 + (175 - 35) * e;
+      const height = closeY + (worldCenter.y + 72 - closeY) * e;
+      tmpPos.set(
+        worldCenter.x + Math.sin(az) * radius,
+        Math.max(25, height),
+        worldCenter.z + Math.cos(az) * radius,
+      );
+      tmpTarget.set(
+        addressPinX + (worldCenter.x - addressPinX) * e,
+        addressPinY + (worldCenter.y - addressPinY) * e,
+        addressPinZ + (worldCenter.z - addressPinZ) * e,
+      );
+      desiredFov = 34 + (46 - 34) * e;
+    } else if (t < 19.5) {
+      // Acte 4 : grand dézoom orbital montrant la Terre et la Lune en position réelle
+      const u = (t - 15.0) / 4.5;
+      const e = smootherstep(u);
+      const baseAz = Math.atan2(tmpSide.x, tmpSide.z);
+      const az = baseAz + e * 1.15;
+      const radius = 175 + (290 - 175) * e;
+      const height = worldCenter.y + 72 + 28 * Math.sin(u * Math.PI);
+      tmpPos.set(
+        worldCenter.x + Math.sin(az) * radius,
+        Math.max(35, height),
+        worldCenter.z + Math.cos(az) * radius,
+      );
+      tmpTarget.set(
+        worldCenter.x + (tmpMoonWorld.x - worldCenter.x) * (0.24 * e),
+        worldCenter.y + (tmpMoonWorld.y - worldCenter.y) * (0.24 * e),
+        worldCenter.z + (tmpMoonWorld.z - worldCenter.z) * (0.24 * e),
+      );
+      desiredFov = 46 + (50 - 46) * e;
+    } else {
+      // Acte 5 : retour fluide vers la caméra de départ
+      const e = smootherstep((t - 19.5) / (TOUR_DURATION_S - 19.5));
+      const endAz = Math.atan2(tmpSide.x, tmpSide.z) + 1.15;
+      const endX = worldCenter.x + Math.sin(endAz) * 290;
+      const endY = worldCenter.y + 72;
+      const endZ = worldCenter.z + Math.cos(endAz) * 290;
+      const endTargetX = worldCenter.x + (tmpMoonWorld.x - worldCenter.x) * 0.24;
+      const endTargetY = worldCenter.y + (tmpMoonWorld.y - worldCenter.y) * 0.24;
+      const endTargetZ = worldCenter.z + (tmpMoonWorld.z - worldCenter.z) * 0.24;
+      tmpPos.set(
+        endX + (tour.startPos.x - endX) * e,
+        endY + (tour.startPos.y - endY) * e,
+        endZ + (tour.startPos.z - endZ) * e,
+      );
+      tmpTarget.set(
+        endTargetX + (tour.startTarget.x - endTargetX) * e,
+        endTargetY + (tour.startTarget.y - endTargetY) * e,
+        endTargetZ + (tour.startTarget.z - endTargetZ) * e,
+      );
+      desiredFov = 50 + (tour.startFov - 50) * e;
+    }
+
+    camera.position.copy(tmpPos);
+    camera.lookAt(tmpTarget);
+    const orbit = controls as { target?: Vector3 } | null;
+    if (orbit?.target) orbit.target.copy(tmpTarget);
+    if (tour.wasPerspective && camera instanceof PerspectiveCamera && Math.abs(camera.fov - desiredFov) > 0.05) {
+      camera.fov = desiredFov;
+      camera.updateProjectionMatrix();
+    }
+    invalidate();
   });
 
   return (
+    <>
     <group
       name="earth-moon-globe"
       position={[centerX, 0, centerZ]}
-      userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Terre & Lune (temps réel)' }}
+      userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Terre & Lune (temps réel)', hoverAction }}
     >
       {/* Ombres douces au sol (Terre et Lune) */}
       <mesh position={[0, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -485,5 +761,21 @@ export function EarthMoonGlobe() {
         </mesh>
       </group>
     </group>
+    {tourHud && typeof document !== 'undefined' && createPortal(
+      <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex align-items-center gap-2 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-pill px-3 py-1 shadow" style={{ zIndex: 1080 }}>
+        <i className="bi bi-globe-europe-africa text-warning" aria-hidden="true" />
+        <span className="small fw-semibold">{tourHud.label}</span>
+        <span className="badge text-bg-secondary small">{tourHud.secondsLeft}s</span>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-light rounded-pill py-0 px-2 small"
+          onClick={() => stopTour(true)}
+        >
+          Arrêter
+        </button>
+      </div>,
+      document.body,
+    )}
+    </>
   );
 }
