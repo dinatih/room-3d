@@ -159,8 +159,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Travailler debout',
         relative: true,
         offset: [0, 0, -36],
-        duration: 24,
-        triggerEventKey: 'desk2-smart-action',
       }
     ]
   },
@@ -195,9 +193,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         relative: false,
         offset: [50, 0, 550],
         rotY: Math.PI,
-        duration: 2.0,
-        triggerEventKey: 'wc-flush',
-        triggerEventValue: true,
       },
       { slotId: 'clean-toilet', name: 'Nettoyer les toilettes',
         offset: [TOILET_BOWL_CENTER[0], 0, 59.2], rotY: Math.PI }

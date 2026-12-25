@@ -111,6 +111,15 @@ function nextSofaClip(actor: string) {
 export type InteractionActivity = keyof typeof LOCATIONS;
 export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne';
 
+const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
+  duration?: number;
+  triggerEventKey?: string;
+  triggerEventValue?: boolean;
+}>> = {
+  computer: { duration: 24, triggerEventKey: 'desk2-smart-action' },
+  flush: { duration: 2.0, triggerEventKey: 'wc-flush', triggerEventValue: true },
+};
+
 export function interactionActivityForSlot(objectId: string, slotId: string): InteractionActivity | undefined {
   if (objectId === 'toilet' && slotId === 'use-standing') return 'toilet';
   return (Object.keys(LOCATIONS) as InteractionActivity[]).find(activity =>
@@ -147,12 +156,14 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
   if (!definition) throw new Error(`Interaction Sims introuvable pour ${object}/${slot}`);
   const target = { smartObjectId: object, slotId: slot, skipWhenUnavailable: true };
   const phase = standingToilet ? 'toiletStanding' : activity === 'cleanBasin' ? 'cleanSink' : activity === 'oven' && cookMeal ? 'cookMeal' : activity;
+  const spec = INTERACTION_EVENTS[activity];
   const use: AgentInstruction = {
     ...target, type: 'USE_OBJECT', rotY: definition.rotY,
     animation: activity === 'lounge' ? nextSofaClip(actor) : SIMS4_HOUSEHOLD[phase][0],
-    duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : definition.duration,
+    duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration ?? definition.duration,
     waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
-    triggerEventKey: definition.triggerEventKey, triggerEventValue: definition.triggerEventValue,
+    triggerEventKey: spec?.triggerEventKey ?? definition.triggerEventKey,
+    triggerEventValue: spec?.triggerEventValue ?? definition.triggerEventValue,
   };
   if (activity === 'shower' || activity === 'cleanShower') {
     return [
