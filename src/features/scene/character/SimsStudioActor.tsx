@@ -19,7 +19,7 @@ import { setAgentVelocity } from '../ai/agent/agentAvoidance';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { SpatialZoneManager } from '../ai/SpatialZone';
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
-import { getZoneDestination } from '../ai/navigation/destinations';
+import { getRandomSceneSpawn, getZoneDestination } from '../ai/navigation/destinations';
 import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navigation/obstacles';
 import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
@@ -101,7 +101,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   moods: SimsMoodState;
   mealService: SimsMealService;
 }) {
-  const { id, label, spawnZone, height: configuredHeight, glbPath, walkClip: walkClipName = WALK } = actor;
+  const { id, label, height: configuredHeight, glbPath, walkClip: walkClipName = WALK } = actor;
   const { scene: driver } = useGLTFClone(glbPath);
   const { scene: supportTemplate } = useGLTF(SIMS4_REAL_SIM_GLB_PATH, false, true, configureSceneDraco);
   const arrivalAssets = useGLTF(SIMS_ARRIVAL_CLIP_URLS, false, true, configureSceneDraco);
@@ -191,10 +191,11 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     // Measure the animated auRig feet before the display skin's joints can take precedence.
     const speed = measureWalkCycleSpeed(walkClip, supportRig);
     setAgentProfile(id, profile);
-    const spawn = getZoneDestination(spawnZone);
-    const first: AgentInstruction[] = [{ type: 'MOVE_TO', targetZoneId: spawnZone }];
+    const spawn = getRandomSceneSpawn(id);
+    const first: AgentInstruction[] = [{ type: 'WAIT', animation: IDLE, duration: 0.5 }];
+    body.position.set(spawn.x, 0, spawn.z);
     const controller = createAgentController(id, first, false, () => ({
-      x: body.visible ? body.position.x : spawn.x, y: body.position.y, z: body.visible ? body.position.z : spawn.z, rotY: body.rotation.y,
+      x: spawn.x, y: body.position.y, z: spawn.z, rotY: body.rotation.y,
     }), undefined, true, { animation: walkClipName, speed, recoverStalls: true });
     const disconnect = controller.connect();
     const manual = new SubjectDriver(id);
@@ -988,7 +989,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, spawnZone, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 

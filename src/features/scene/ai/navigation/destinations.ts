@@ -1,10 +1,78 @@
 import { BATH_EAST_WALL, BATH_WEST_WALL, BATH_NORTH_WALL, CORRIDOR_NORTH_WALL, ROOM_EAST_WALL, ROOM_SOUTH_WALL, ROOM_NORTH_WALL, DiagWall } from '../../wallData';
 import { SPATIAL_ZONES_CONFIG } from '../SpatialZone';
 import { DOOR_CONFIGS } from '../../doorObstacles';
+import { architectureObstacles, walkableSurfaces } from './architecture';
 import { getNavigationGraph, getObjectApproach, NavigationBlockedError } from './service';
-import { getAgentProfile, hasAgentProfile } from './obstacles';
+import { furnitureObstacles, furnitureClearance, getAgentProfile, hasAgentProfile, wallClearance } from './obstacles';
 import { isAgentDestinationFree, getAgentObstacles } from '../agent/agentAvoidance';
-import { distance, insideObstacle, type Point } from './geometry';
+import { distance, inflate, insideObstacle, pointInRing, projectToSegment, type Point, type Polygon } from './geometry';
+
+const MAX_RANDOM_SPAWN_ATTEMPTS = 512;
+
+function inWalkableSurface(point: Point, margin: number): boolean {
+  const inside = walkableSurfaces.some(rings =>
+    pointInRing(point, rings[0]) && !rings.slice(1).some(hole => pointInRing(point, hole)));
+  if (!inside) return false;
+  if (margin <= 0) return true;
+  for (const rings of walkableSurfaces) {
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i++) {
+        const edge = projectToSegment(point, ring[i], ring[(i + 1) % ring.length]);
+        if (distance(point, edge) < margin) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function getSpawnBlockedPolygons(agentId: string): { wallMargin: number; blocked: Polygon[] } {
+  const profile = getAgentProfile(agentId);
+  const wallMargin = wallClearance(profile);
+  const furnMargin = furnitureClearance(profile);
+  const blocked: Polygon[] = [];
+  for (const o of architectureObstacles) {
+    if (o.yMin < profile.height && o.yMax > 0) blocked.push(inflate(o.polygon, wallMargin));
+  }
+  for (const o of furnitureObstacles.values()) {
+    if (o.yMin < profile.height && o.yMax > 0) blocked.push(inflate(o.polygon, furnMargin));
+  }
+  return { wallMargin, blocked };
+}
+
+export function isPointInsideWallOrObstacle(point: Point, agentId: string): boolean {
+  const { wallMargin, blocked } = getSpawnBlockedPolygons(agentId);
+  return !inWalkableSurface(point, wallMargin) || blocked.some(poly => pointInRing(point, poly));
+}
+
+export function getRandomSceneSpawn(agentId: string): Point {
+  const { wallMargin, blocked } = getSpawnBlockedPolygons(agentId);
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const rings of walkableSurfaces) {
+    for (const p of rings[0]) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+  }
+  if (!Number.isFinite(minX)) {
+    throw new NavigationBlockedError('Walkable surface is empty', { x: 0, z: 0 });
+  }
+  for (let i = 0; i < MAX_RANDOM_SPAWN_ATTEMPTS; i++) {
+    const candidate = {
+      x: minX + Math.random() * (maxX - minX),
+      z: minZ + Math.random() * (maxZ - minZ),
+    };
+    if (!inWalkableSurface(candidate, wallMargin)) continue;
+    if (blocked.some(poly => pointInRing(candidate, poly))) continue;
+    if (!isAgentDestinationFree(agentId, candidate)) continue;
+    return candidate;
+  }
+  throw new NavigationBlockedError(`No free random spawn in scene for ${agentId}`, {
+    x: (minX + maxX) / 2,
+    z: (minZ + maxZ) / 2,
+  });
+}
 
 /** Intentional destinations are derived from room geometry, not mandatory transit nodes. */
 export function getZoneDestination(id: string, agentId?: string, start?: Point, departureOwner?: string): Point {
