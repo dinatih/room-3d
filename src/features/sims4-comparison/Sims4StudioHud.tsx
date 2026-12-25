@@ -22,6 +22,7 @@ import type { createSimsMultiActorScenes } from '../scene/character/simsMultiAct
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/character/simsHousehold';
 import { relationship, SIMS_MEMORY_LABELS } from '../scene/character/simsRelationships';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/character/simsStudioAsm';
+import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
 import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
 import { useWeather } from '../scene/Weather';
@@ -117,6 +118,7 @@ export function Sims4StudioHud({
   const [savedDay, setSavedDay] = useState(false);
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
+  const [combatPreset, setCombatPreset] = useState<string>('');
   const [excludedGuests, setExcludedGuests] = useState<StudioSimId[]>([]);
   const partners = visibleSims.filter(id => id !== initiator);
   const guests = partners.filter(id => !excludedGuests.includes(id));
@@ -259,14 +261,16 @@ export function Sims4StudioHud({
             </label>
             <label className="col">Scène sociale
               <select className="form-select form-select-sm" value={duoKind} onChange={event => setDuoKind(event.target.value as SimsDuoKind)}>
-                {(['table', 'groupTable', 'hug', 'comfortHug', 'groupHug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
+                {(['table', 'groupTable', 'hug', 'comfortHug', 'groupHug', 'mutualMassage', 'danceTogether', 'mealTogether', 'visit', 'disagreement', 'reconciliation', 'combat'] as const).map(kind => <option key={kind} value={kind}>{SIMS_COMMANDS[kind]}</option>)}
               </select>
             </label>
             <div className="col-auto align-self-end">
               <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled
                 || !guest || (duoKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
                 || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
-                onClick={() => duoKind === 'groupTable' ? onCommand(initiator, duoKind, undefined, guests, venue) : onCommand(initiator, duoKind, guest)}>
+                onClick={() => duoKind === 'groupTable'
+                  ? onCommand(initiator, duoKind, undefined, guests, venue)
+                  : onCommand(initiator, duoKind, guest, undefined, undefined, duoKind === 'combat' && combatPreset ? { combatPreset } : undefined)}>
                 {duoKind === 'groupTable' ? 'Ajouter le groupe' : duoKind === 'visit' ? 'Ajouter la visite' : 'Ajouter le duo'}</button>
             </div>
           </div>
@@ -279,6 +283,15 @@ export function Sims4StudioHud({
               disabled={commandsDisabled || !guest || commands[initiator]?.some(request => isSimsMassage(request.command))}
               onClick={() => onCommand(initiator, command, guest)}>{SIMS_COMMANDS[command]}</button>)}
           </div>
+          {duoKind === 'combat' && <label className="d-grid gap-1">
+            Scénario de combat
+            <select className="form-select form-select-sm" value={combatPreset} onChange={event => setCombatPreset(event.target.value)}>
+              <option value="">Aléatoire (semi-scénarisé)</option>
+              {COMBAT_PRESETS.map(preset => (
+                <option key={preset.id} value={preset.id}>{preset.label}</option>
+              ))}
+            </select>
+          </label>}
           {duoKind === 'groupTable' && <label className="d-grid gap-1">
             Lieu de la discussion
             <select className="form-select form-select-sm" value={venue} onChange={event => setVenue(event.target.value as SimsVenue)}>

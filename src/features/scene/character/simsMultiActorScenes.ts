@@ -26,6 +26,7 @@ import type { ServicePlace, SimsMealService } from './simsMealService';
 import { studioSequenceDuration, studioSequenceFrame } from './simsStudioAsm';
 import { createSimsSpontaneousHugs } from './simsSpontaneousHugs';
 import { simsSmartDuoClips, simsSmartLeisureSlot } from './simsSmartLeisure';
+import { combatScenarioToDuoClips, generateCombatScenario, getCombatPreset } from '../animations/combatScenarios';
 
 const SMART_DUO_WAIT = 'sims-smart-duo';
 type SmartDuo = {
@@ -456,6 +457,46 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         if (routes) return routes.map(route => ({ route, seat: undefined, table: undefined }));
       }
     };
+    if (kind === 'combat') {
+      const partner = actors.get(guest)!;
+      const scenario = getCombatPreset(request?.combatPreset) ?? generateCombatScenario();
+      const clips = combatScenarioToDuoClips(scenario);
+      const center = getZoneDestination(seekShelter() ? 'living' : 'garden', host, leader.position());
+      const origin: [number, number, number] = [center.x, 0, center.z];
+      const yaw = 0;
+      const hostProfile = getAgentProfile(host);
+      const guestProfile = getAgentProfile(guest);
+      const hostGraph = getNavigationGraph(hostProfile);
+      const guestGraph = getNavigationGraph(guestProfile);
+      const padding = (actorClearance(hostProfile, guestProfile) + CLEARANCE_ERROR) / 2;
+      for (const turn of [yaw, yaw + Math.PI / 2, yaw - Math.PI / 2, yaw + Math.PI]) {
+        const [a, b] = [-1, 1].map(side => ({ x: center.x + side * padding * Math.cos(turn), z: center.z - side * padding * Math.sin(turn) }));
+        if (!segmentFree(a, center, hostGraph.obstacles) || !segmentFree(b, center, guestGraph.obstacles)
+          || !hostGraph.canReach(leader.position(), a) || !guestGraph.canReach(partner.position(), b)
+          || !isAgentDestinationFree(host, a, guest) || !isAgentDestinationFree(guest, b, host)) continue;
+        const routes = [standingRoute(a, yaw, SMART_DUO_WAIT), standingRoute(b, yaw, SMART_DUO_WAIT)];
+        const places = reservePlaces([host, guest], routes.map(route => ({ route })));
+        if (!places) return false;
+        current = {
+          host,
+          kind: 'combat',
+          request,
+          places,
+          aborted: false,
+          time: null,
+          smartDuo: {
+            target: { objectId: 'combat-arena', slotId: scenario.id, label: scenario.label },
+            origin,
+            yaw,
+            roleB: guest,
+            clips,
+            duration: clips.reduce((total, clip) => total + clip.duration, 0),
+          },
+        };
+        return true;
+      }
+      return false;
+    }
     if (kind === 'hairStyling' && !request?.hair) throw new Error('Une coiffure doit être sélectionnée.');
     const placement = kind === 'hug'
       ? standingHug()

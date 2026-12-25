@@ -11,6 +11,7 @@ export const SIMS_COMMANDS = {
   yoga: 'Faire du yoga', dance: 'Danser', shoulderMassage: 'Demander un massage des épaules', legMassage: 'Demander un massage des jambes',
   mutualMassage: 'Massage à tour de rôle', hairStyling: 'Se coiffer entre amies', danceTogether: 'Inviter à danser',
   visit: 'Inviter à la maison', disagreement: 'Exprimer un désaccord', reconciliation: 'Faire la paix',
+  combat: 'Combat duo (semi-scénarisé)',
 } as const;
 
 export type SimsCommand = keyof typeof SIMS_COMMANDS | 'smartObject';
@@ -19,11 +20,11 @@ export type SimsMassage = 'shoulderMassage' | 'legMassage';
 export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'dance';
 export const isSimsMassage = (command: SimsCommand): command is SimsMassage => command === 'shoulderMassage' || command === 'legMassage';
 export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'
-  | 'mutualMassage' | 'hairStyling' | 'danceTogether'> | SimsExercise | SimsMassage;
+  | 'mutualMassage' | 'hairStyling' | 'danceTogether' | 'combat'> | SimsExercise | SimsMassage;
 export const isSimsDuo = (command: SimsCommand): command is SimsDuoKind =>
   command === 'table' || command === 'mealTogether' || command === 'hug' || command === 'comfortHug' || command === 'groupHug'
   || command === 'groupTable' || command === 'visit' || command === 'disagreement' || command === 'reconciliation'
-  || command === 'mutualMassage' || command === 'hairStyling' || command === 'danceTogether'
+  || command === 'mutualMassage' || command === 'hairStyling' || command === 'danceTogether' || command === 'combat'
   || isSimsExercise(command) || isSimsMassage(command);
 export const isMealCommand = (command: SimsCommand): command is 'meal' | 'batchMeal' | 'leftover' | 'mealTogether' =>
   command === 'meal' || command === 'batchMeal' || command === 'leftover' || command === 'mealTogether';
@@ -31,7 +32,7 @@ export type SimsActor = 'simsa';
 export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
-export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId; hair?: SimsHairChoice };
+export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId; hair?: SimsHairChoice; combatPreset?: string };
 export type SimsSmartObjectTarget = { objectId: string; slotId: string; label?: string };
 export type SimsCommandInput = SimsSceneOptions & {
   command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number;

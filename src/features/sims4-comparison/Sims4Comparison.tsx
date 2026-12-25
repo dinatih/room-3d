@@ -33,6 +33,7 @@ import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims
 import { useCuddleInteraction } from './useCuddleInteraction';
 import { groupSims4CatalogClips, listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
 import { Sims4DuoPicker } from './Sims4DuoPicker';
+import { Sims4CombatSimulator } from './Sims4CombatSimulator';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
@@ -1770,6 +1771,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     <Sims4DuoPicker loops={duoLoops} categories={duoCategories} category={duoCategory}
                       activeClipKey={activeClipKey} tags={catalogTags} onTagsChange={setCatalogTags}
                       onCategory={handleDuoCategory} onSelect={handleDuoSelect} />
+                    <Sims4CombatSimulator loops={allDuoLoops} onSelectLoop={handleDuoSelect} />
                   </>
               ) : <>
               <div className="small text-muted">
