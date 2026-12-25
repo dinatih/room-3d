@@ -149,12 +149,13 @@ export function Sims4StudioHud({
             {currentActivity.status === 'walking' && currentActivity.walkStyle ? ` · ${currentActivity.walkStyle}` : ''}
           </div>
           {currentActivity.reason && (
-            <div className="d-flex align-items-center gap-1 flex-wrap">
-              <small className="text-light text-break">{currentActivity.reason}</small>
+            <small className="d-block text-light text-break">
+              {currentActivity.reason}
               {currentActivity.animation && (
                 <button
                   type="button"
-                  className="btn btn-sm btn-outline-danger py-0 px-1 lh-1 flex-shrink-0"
+                  className="btn btn-outline-danger py-0 px-1 lh-1 ms-1 align-baseline"
+                  style={{ fontSize: 'inherit' }}
                   onClick={() => openInventoryTarget({
                     type: 'animation',
                     animation: currentActivity.animation!,
@@ -165,7 +166,7 @@ export function Sims4StudioHud({
                   <i className="bi bi-film" aria-hidden="true" />
                 </button>
               )}
-            </div>
+            </small>
           )}
           {currentActivity.next && <small className="d-block text-info text-break">
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
