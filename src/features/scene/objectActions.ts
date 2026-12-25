@@ -26,6 +26,7 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'jumper-robot': ['jumper-motion', 'jumper-replay', 'jumper-robot-autonomous'],
   'shiba-inu': ['shiba-action', 'animal-shiba-fpv', 'animal-shiba-follow'],
   'ushiro': ['shiba-action', 'animal-shiba-fpv', 'animal-shiba-follow'],
+  'robin-bird': ['robin-bird-replay', 'animal-robin-fpv', 'animal-robin-follow'],
   'black-hornet-drone': [
     'animal-drone-fpv',
     'animal-drone-follow',

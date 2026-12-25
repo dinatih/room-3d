@@ -277,6 +277,7 @@ const ACTIONS: Record<string, ActionConfig> = {
   'drone-goto-kitchen': { label: '🍳 Aller à la Cuisine', sceneOnly: true },
   'drone-goto-bathroom': { label: '🚿 Aller à la Salle de bain', sceneOnly: true },
   'drone-goto-corridor': { label: '🚪 Aller au Couloir', sceneOnly: true },
+  'robin-bird-replay': { label: 'Envol', icon: 'bi-arrow-repeat', sceneOnly: true },
   'drone-toggle-land': { label: ['🛬 Atterrir', '🛫 Décoller'], sceneOnly: true },
   'ring-drone-patrol': { label: ['🛫 Décoller & patrouiller', '🛬 Retourner à la base'], sceneOnly: true },
   nestMini: { label: 'Ok Google 🎙️' },
@@ -314,7 +315,7 @@ export function getActionDef(id: string): ActionDef | undefined {
     }
   }
   if (id.startsWith('sims-reservations:::')) return { id, label: 'Réservations des Sims', sceneOnly: true };
-  if (/^animal-(shiba|drone)-(fpv|follow)$/.test(id)) {
+  if (/^animal-(shiba|robin|drone)-(fpv|follow)$/.test(id)) {
     const fpv = id.endsWith('-fpv');
     return { id, label: fpv ? 'Vue FPV' : 'Suivre', icon: fpv ? 'bi-eye' : 'bi-camera-video', sceneOnly: true };
   }

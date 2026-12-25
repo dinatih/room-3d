@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { SimsDogActor } from '../items/SimsDogActor';
+import { RobinBird } from '../items/RobinBird';
 import { USHIRO_ALRIG_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
 import { useRobotVisibility } from '../store/useRobotVisibility';
 import { useAnimalVisibility } from '../store/useAnimalVisibility';
@@ -129,6 +130,13 @@ export function GardenAnimals() {
       <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Drone Black Hornet Nano', hoverAction: { label: 'Black Hornet Nano Drone', actions: getObjectActionIds('black-hornet-drone') } }}>
         {visible.includes('black-hornet-drone') && <BlackHornetDrone />}
       </group>
+      {visibleAnimals.includes('robin') && (
+        <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Oiseau Robin', hoverAction: { label: 'Oiseau Robin', actions: getObjectActionIds('robin-bird') } }}>
+          <Suspense fallback={null}>
+            <RobinBird />
+          </Suspense>
+        </group>
+      )}
       {visibleAnimals.includes('ushiro') && (
         <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Shiba Inu' }}>
           <Suspense fallback={null}>
