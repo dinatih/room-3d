@@ -1,5 +1,5 @@
 import type { createAgentController } from '../ai/agentController';
-import type { AppLogObjectRef } from '../../ui/AppConsole';
+import type { AppLogAnimationRef, AppLogObjectRef } from '../../ui/AppConsole';
 import type { DomesticStatus } from './simsaDomestic';
 import type { InteractionStatus } from './simsInteractions';
 import { SIMS_LABELS, type StudioSimId } from './simsProfiles';
@@ -13,7 +13,7 @@ export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' |
   | 'socialTalk' | 'socialListen' | DomesticStatus | InteractionStatus;
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
 export type SimsNextActivity = { label: string; tentative?: boolean };
-export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; navigation?: boolean; next?: SimsNextActivity; walkStyle?: string };
+export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; animation?: AppLogAnimationRef; navigation?: boolean; next?: SimsNextActivity; walkStyle?: string };
 export type SimsActivities = Partial<Record<StudioSimId, SimsActivity>>;
 export type SimsActivityListener = (id: StudioSimId, activity: SimsActivity) => void;
 export const SIMS_WAIT_ON_SEAT: SimsWait = { reason: 'Attend qu’une activité se libère' };
@@ -146,5 +146,6 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
 export function sameSimsActivity(a: SimsActivity | undefined, b: SimsActivity) {
   return a?.status === b.status && a.reason === b.reason && a.navigation === b.navigation
     && a.walkStyle === b.walkStyle
+    && a.animation?.id === b.animation?.id && a.animation?.mode === b.animation?.mode && a.animation?.label === b.animation?.label
     && a.object?.id === b.object?.id && a.object?.slotId === b.object?.slotId && a.object?.label === b.object?.label;
 }

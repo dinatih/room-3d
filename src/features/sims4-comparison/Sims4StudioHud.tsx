@@ -26,6 +26,7 @@ import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
 import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
 import { useWeather } from '../scene/Weather';
+import { openInventoryTarget } from '../ui/AppConsole';
 import './Sims4StudioHud.scss';
 
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
@@ -147,7 +148,25 @@ export function Sims4StudioHud({
             {SIMS_ACTIVITY_LABELS[currentActivity.status]}
             {currentActivity.status === 'walking' && currentActivity.walkStyle ? ` · ${currentActivity.walkStyle}` : ''}
           </div>
-          {currentActivity.reason && <small className="d-block text-light text-break">{currentActivity.reason}</small>}
+          {currentActivity.reason && (
+            <div className="d-flex align-items-center gap-1 flex-wrap">
+              <small className="text-light text-break">{currentActivity.reason}</small>
+              {currentActivity.animation && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-danger py-0 px-1 lh-1 flex-shrink-0"
+                  onClick={() => openInventoryTarget({
+                    type: 'animation',
+                    animation: currentActivity.animation!,
+                  })}
+                  title={`Ouvrir l'animation "${currentActivity.animation.label ?? currentActivity.animation.id}" dans Inventaire > Animations`}
+                  aria-label={`Ouvrir l'animation ${currentActivity.animation.id} dans Inventaire > Animations`}
+                >
+                  <i className="bi bi-film" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
           {currentActivity.next && <small className="d-block text-info text-break">
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
           </small>}

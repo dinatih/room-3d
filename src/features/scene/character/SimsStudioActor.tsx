@@ -914,7 +914,20 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           : 'waiting');
       activity = simsActivity(status, controller, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
-      if (local) activity.reason = duo.scene?.smartDuo?.target.label;
+      if (local) {
+        const smartDuo = duo.scene?.smartDuo;
+        activity.reason = smartDuo?.target.label;
+        const firstDuo = smartDuo?.clips[0];
+        if (smartDuo && firstDuo) {
+          activity.animation = {
+            id: firstDuo.id,
+            mode: 'duo',
+            label: firstDuo.label,
+            actorId: id,
+            partnerId: smartDuo.roleB,
+          };
+        }
+      }
       if (yogaActive && !interacting && activity.status === 'walking') {
         activity.reason = simsNeedsShelter(state) ? SIMS_YOGA_SHELTER_REASON : 'Va à la salle de yoga (Églantine)';
       }
@@ -926,12 +939,16 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           reason: yogaLoad?.action
             ? `${yogaSample.pose.label} · Salle de yoga (Églantine)${groupSuffix}`
             : 'Charge la posture de yoga',
+          animation: yogaLoad?.action
+            ? { id: yogaSample.pose.id, mode: 'solo', label: yogaSample.pose.label, actorId: id }
+            : undefined,
         };
       }
       if (soloLoad) {
         const def = getAnimationDef(state.animation)!;
         activity = { ...activity, status: !localAction ? 'waiting' : def.category === 'yoga' ? 'yoga' : def.category === 'dances' ? 'dance' : 'working',
-          reason: localAction ? def.label : 'Charge l’animation' };
+          reason: localAction ? def.label : 'Charge l’animation',
+          animation: localAction ? { id: def.id, mode: 'solo', label: def.label, actorId: id } : undefined };
       }
       if (clearingKitchen && activity.status === 'walking') activity.reason = KITCHEN_CLEARANCE_REASON;
       if (activity.status === 'walking' && controller.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) activity.reason = SIMS_SHELTER_REASON;
