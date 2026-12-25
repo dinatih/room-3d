@@ -46,6 +46,7 @@ export interface ObjectDefinition {
   exclusiveGroup?: string;    // Un seul personnage parmi tous les objets et slots du groupe
   builtInFixture?: boolean;   // Équipement intégré au bâti (sans obstacle meuble propre)
   approachDoor?: import('../routing/doorRequests').DoorKey;
+  advertisement?: import('../autonomy/autonomyScorer').AutonomyAdvertisement;
 }
 
 export type ResolvedObjectDefinition = ObjectDefinition & {

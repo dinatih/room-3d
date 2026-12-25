@@ -22,6 +22,7 @@ import type { createSimsMultiActorScenes } from '../scene/sims4/interactions/mul
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
+import { getHouseholdObjectState } from '../scene/sims4/objects/objectStates';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/sims4/postures/asm';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
@@ -465,9 +466,20 @@ export function Sims4StudioHud({
           <div>Dernier achat · {lastPurchase
             ? `${inventory.lastPurchase!.quantity} portions · J${lastPurchase.day} à ${lastPurchase.time}` : 'Aucun'}</div>
           {groceryWait && <div className="text-warning" role="status">{groceryWait}</div>}
-          <div>Vaisselle sale · {household.dishes}</div>
-          <div>Plan de travail · {household.counter ? 'À nettoyer' : 'Propre'}</div>
-          <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>
+          {(() => {
+            const fridge = getHouseholdObjectState('fridge', household);
+            const sink = getHouseholdObjectState('cuisine-group', household);
+            const counter = getHouseholdObjectState('kallax-cuisine', household);
+            const toilet = getHouseholdObjectState('toilet', household);
+            const shower = getHouseholdObjectState('shower', household);
+            return <>
+              <div>Frigo · {fridge.servings ?? 0} portions · {fridge.ingredients ?? 0} ingrédients</div>
+              <div>Vaisselle · {sink.dirt} ({sink.cleanliness})</div>
+              <div>Plan de travail · {counter.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
+              <div>Toilettes · {toilet.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
+              <div>Douche · {shower.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
+            </>;
+          })()}
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(initiator)}`}>
             {partners.map(id => {
               const relation = relationship(relations, initiator, id);

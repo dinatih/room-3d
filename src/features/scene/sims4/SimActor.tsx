@@ -37,7 +37,7 @@ import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, 
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
 import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, STUDIO_SIMS, studioActorScale, type StudioActorConfig, type StudioSimId } from './autonomy/simInfo';
 import { simsDayPhase } from './autonomy/dayPhase';
-import { SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './autonomy/comfort';
+import { SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
 import { BLADDER_NEED_THRESHOLD, createNeeds, finishMealStep, HUNGER_COOK_MOTIVE, HYGIENE_URGENT_MOTIVE, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Needs } from './autonomy/life';
@@ -61,6 +61,7 @@ import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservat
 import type { SimsMoodState } from './autonomy/moods';
 import { scoreAutonomyCandidate } from './autonomy/autonomyScorer';
 import { isObjectDirty } from './objects/objectStates';
+import { getObjectDefinition } from './objects/definitionManager';
 import { restoreSimsActor, type SimsDayCheckpoint } from './autonomy/dayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
 import { createSeatedIdlePlayback } from './postures/seatedAnimations';
@@ -309,6 +310,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       soloLeisure = true;
     };
     const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'yoga', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', 'garden'] as const)];
+    const heardBroadcasts = new Set<string>();
     const leisureCycle = (sheltered: boolean) => {
       const base = moods.leisureOrder(id,
         [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
@@ -316,8 +318,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))));
       const emotion = moods.emotion(id).emotion;
       return [...base].sort((a, b) => {
-        const sa = scoreAutonomyCandidate({ id: a }, needs, emotion, undefined, id).score;
-        const sb = scoreAutonomyCandidate({ id: b }, needs, emotion, undefined, id).score;
+        const sa = scoreAutonomyCandidate({ id: a, advertisement: getObjectDefinition(a)?.advertisement }, needs, emotion, undefined, id).score;
+        const sb = scoreAutonomyCandidate({ id: b, advertisement: getObjectDefinition(b)?.advertisement }, needs, emotion, undefined, id).score;
         if (sa === 0 && sb === 0) return 0;
         return sb - sa;
       });
@@ -776,6 +778,13 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       moods.syncNeedBuffs(id, needs);
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
+        for (const { broadcast } of duoScenes.broadcaster.sampleForListener(id, controller.state)) {
+          if (heardBroadcasts.has(broadcast.id)) continue;
+          heardBroadcasts.add(broadcast.id);
+          if (broadcast.kind === 'dancing') recoverMotive(needs, 'fun', 15);
+          else if (broadcast.kind === 'hugging') recoverMotive(needs, 'social', 10);
+          else if (broadcast.kind === 'upset') recoverMotive(needs, 'social', -5);
+        }
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();

@@ -8,7 +8,7 @@ import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../../animation
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '../../animations/duoAnimations';
 import { getInterXAurigAction, INTERX_AURIG_DUOS } from '../../animations/interxAurigManifest';
 import { useWeather } from '../../Weather';
-import { simsNeedsShelter } from './comfort';
+import { simsNeedsShelter } from './weatherShelter';
 import type { ObjectSlotTarget } from '../interactions/commands';
 import type { StudioSimId } from './simInfo';
 

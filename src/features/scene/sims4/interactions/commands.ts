@@ -2,6 +2,7 @@ import type { StudioSimId } from '../autonomy/simInfo';
 import type { StudioSceneProp, StudioSceneSequence } from '../postures/asm';
 import type { SimsTableId } from '../../simsDining';
 import type { SimsHairChoice } from './social';
+import type { CancelReason, InteractionPriority } from './interactionQueue';
 
 export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
@@ -38,7 +39,12 @@ export type SimsCommandInput = SimsSceneOptions & {
   command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number;
   smartObject?: ObjectSlotTarget;
 };
-export type SimsCommandRequest = SimsCommandInput & { id: number; phase: SimsCommandPhase };
+export type SimsCommandRequest = SimsCommandInput & {
+  id: number;
+  phase: SimsCommandPhase;
+  priority?: InteractionPriority;
+  cancelReason?: CancelReason;
+};
 export type SimsCommandQueues = Partial<Record<StudioSimId, readonly SimsCommandRequest[]>>;
 
 export function simsCommandLabel(request: SimsCommandInput): string {
@@ -68,13 +74,14 @@ export function createSimsCommandQueues(onChange: (queues: SimsCommandQueues) =>
     queues = { ...queues, [actor]: items };
     onChange(queues);
   };
-  const phase = (actor: StudioSimId, id: number, next: SimsCommandPhase) => {
+  const phase = (actor: StudioSimId, id: number, next: SimsCommandPhase, cancelReason?: CancelReason) => {
     const request = head(actor);
     if (!request || request.id !== id || request.phase === next
       || (request.phase === 'cancelling' && next !== 'cancelled')) return;
     if (next === 'running') onStart(request);
     const tail = queues[actor]!.slice(1);
-    replace(actor, next === 'done' || next === 'cancelled' ? tail : [{ ...request, phase: next }, ...tail]);
+    const reason = cancelReason ?? (next === 'cancelled' ? 'user' : next === 'done' ? 'completed' : request.cancelReason);
+    replace(actor, next === 'done' || next === 'cancelled' ? tail : [{ ...request, phase: next, cancelReason: reason }, ...tail]);
   };
   return {
     head, phase,
@@ -84,8 +91,8 @@ export function createSimsCommandQueues(onChange: (queues: SimsCommandQueues) =>
       serial = Math.max(0, ...Object.values(queues).flatMap(items => items.map(item => item.id)));
       onChange(queues);
     },
-    enqueue(actor: StudioSimId, input: SimsCommandInput) {
-      const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting' };
+    enqueue(actor: StudioSimId, input: SimsCommandInput, priority: InteractionPriority = 'user') {
+      const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting', priority };
       replace(actor, [...(queues[actor] ?? []), request]);
       return request.id;
     },

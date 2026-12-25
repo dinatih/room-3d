@@ -2,7 +2,7 @@ import './utils/zeroEnergyLights';
 import { SimulationClock } from './SimulationClock';
 import { SceneModelContext } from './useGLTFClone';
 import { WeatherSystem } from './WeatherSystem';
-import { simsSeekShelter } from './sims4/autonomy/comfort';
+import { simsSeekShelter } from './sims4/autonomy/weatherShelter';
 import { Sims4PhysicsControls } from './sims4/PhysicsControls';
 /**
  * Studio.tsx — racine R3F : Canvas, lumières, fog, env map, état UI global.
