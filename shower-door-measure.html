@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesures 3D — Porte de douche CADA (temporaire)</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #e9ecf0;
+      }
+      #viewport {
+        position: fixed;
+        inset: 0;
+      }
+      #labels-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .dim-label {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        padding: 2px 6px;
+        border-radius: 999px;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.25;
+        white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        pointer-events: auto;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.12s ease, opacity 0.12s ease;
+      }
+      .dim-label.active {
+        transform: translate(-50%, -50%) scale(1.18);
+        z-index: 20;
+      }
+      #sidebar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: 345px;
+        max-width: calc(100vw - 20px);
+        overflow-y: auto;
+        z-index: 30;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(8px);
+      }
+      #sidebar.collapsed {
+        bottom: auto;
+        width: auto;
+      }
+      #controls-top {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 30;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(8px);
+      }
+      .dim-swatch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .dim-row {
+        cursor: pointer;
+      }
+      .dim-row.active {
+        background: #eef4ff;
+      }
+      .measure-input {
+        width: 68px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <div id="labels-layer"></div>
+
+    <aside id="sidebar" class="card shadow-sm border">
+      <div class="card-header py-2 px-2 d-flex align-items-center justify-content-between gap-2">
+        <strong class="small mb-0">Cotes porte de douche CADA</strong>
+        <button id="toggle-sidebar" type="button" class="btn btn-sm btn-outline-secondary py-0 px-2">−</button>
+      </div>
+      <div id="sidebar-body" class="card-body p-2 d-flex flex-column gap-2">
+        <div class="small text-body-secondary">
+          Page temporaire de mesure sur <code>shower-door.glb</code> (1 unité = 1 cm).
+          Cliquez une ligne pour surligner et centrer la cote, puis notez vos mesures réelles.
+        </div>
+
+        <div class="border rounded p-2 bg-light-subtle">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="open-angle" class="small fw-semibold mb-0">Ouverture de la porte</label>
+            <span id="open-angle-val" class="badge text-bg-secondary">0°</span>
+          </div>
+          <input id="open-angle" type="range" class="form-range" min="0" max="85" step="1" value="0" />
+          <div class="d-flex gap-2 align-items-center mt-1 flex-wrap">
+            <div class="form-check form-check-inline mb-0 small">
+              <input id="show-walls" class="form-check-input" type="checkbox" checked />
+              <label class="form-check-label" for="show-walls">Murs</label>
+            </div>
+            <div class="form-check form-check-inline mb-0 small">
+              <input id="show-pivot-axis" class="form-check-input" type="checkbox" checked />
+              <label class="form-check-label" for="show-pivot-axis">Axe pivot</label>
+            </div>
+            <div class="form-check form-check-inline mb-0 small">
+              <input id="show-all" class="form-check-input" type="checkbox" checked />
+              <label class="form-check-label" for="show-all">Toutes cotes</label>
+            </div>
+          </div>
+        </div>
+
+        <div id="dims-list" class="list-group list-group-flush border rounded overflow-hidden"></div>
+
+        <div class="d-grid gap-1">
+          <button id="copy-measures" type="button" class="btn btn-sm btn-primary">
+            Copier mes mesures
+          </button>
+          <div id="copy-status" class="small text-success text-center d-none">
+            Copié dans le presse-papiers !
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="controls-top" class="card shadow-sm border p-2">
+      <div class="d-flex flex-wrap gap-1 justify-content-end">
+        <button data-view="front" class="btn btn-sm btn-outline-dark">Face</button>
+        <button data-view="open34" class="btn btn-sm btn-outline-dark">3/4 Ouverte</button>
+        <button data-view="top" class="btn btn-sm btn-outline-dark">Dessus</button>
+        <button data-view="east" class="btn btn-sm btn-outline-dark">Zoom Est</button>
+        <button data-view="west" class="btn btn-sm btn-outline-dark">Zoom Ouest (CADA)</button>
+        <button data-view="insidePivot" class="btn btn-sm btn-outline-dark">Intérieur Pivot</button>
+      </div>
+    </div>
+
+    <script type="module">
+      import 'bootstrap/dist/css/bootstrap.min.css';
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+      // Exact constants matching scripts/build_shower_door.py (in cm, Three.js Y-up:
+      // -X = West / CADA / red towel, +X = East / handle / opening, -Z = bathroom outside, +Z = shower inside)
+      const TOTAL_W = 71.0;
+      const HALF_W = 35.5;
+      const TOTAL_H = 200.0;
+      const OUTER_JAMB_W = 3.6;
+      const INNER_JAMB_W = 3.0;
+      const JAMB_W = 6.6;
+      const INNER_OPEN_HALF_W = 28.9;
+      const OUTER_JAMB_D = 5.2;
+      const INNER_JAMB_D = 4.2;
+
+      const PIVOT_X = -18.4;     // -28.9 + 10.5
+      const PIVOT_Z = -0.65;     // -PIVOT_Y from Blender
+      const LEAF_WEST_X = -28.6;
+      const LEAF_EAST_WHITE_X = 28.5;
+      const LEAF_EAST_SEAL_X = 28.85;
+      const GLASS_WEST_X = -26.6;
+      const GLASS_EAST_X = 25.4;
+
+      const VIEWS = {
+        front:       { pos: [0, 108, -285],     target: [0, 100, 0],     angle: 0 },
+        open34:      { pos: [115, 132, -235],   target: [0, 100, -12],   angle: 68 },
+        top:         { pos: [0, 320, -45],      target: [0, 195, -5],    angle: 0 },
+        east:        { pos: [34, 150, -52],     target: [28, 146, 0],    angle: 0 },
+        west:        { pos: [-28, 196, -56],    target: [-26, 192, 0],   angle: 0 },
+        insidePivot: { pos: [-8, 180, 50],      target: [-19, 193, 0],   angle: 72 },
+      };
+
+      const DIMENSIONS = [
+        {
+          id: 'A', color: '#0d6efd', label: 'Largeur totale mur à mur', modelCm: '71,0',
+          hint: 'Entre les deux murs carrelés de la douche',
+          p1: [-HALF_W, 206, -6], p2: [HALF_W, 206, -6], extFrom: [[-HALF_W, 200, 0], [HALF_W, 200, 0]],
+          space: 'frame', defaultOn: true,
+        },
+        {
+          id: 'B', color: '#198754', label: 'Ouverture libre (entre montants)', modelCm: '57,8',
+          hint: 'Entre face intérieure montant Est et face intérieure montant Ouest',
+          p1: [-INNER_OPEN_HALF_W, 182, -10], p2: [INNER_OPEN_HALF_W, 182, -10],
+          extFrom: [[-INNER_OPEN_HALF_W, 182, -2.1], [INNER_OPEN_HALF_W, 182, -2.1]],
+          space: 'frame', defaultOn: true,
+        },
+        {
+          id: 'C', color: '#dc3545', label: 'Porte mobile (avec joint magnétique)', modelCm: '57,45',
+          hint: 'Du bord extérieur Ouest du battant jusqu’au bout du joint noir Est',
+          p1: [LEAF_WEST_X - PIVOT_X, 155, -8.5], p2: [LEAF_EAST_SEAL_X - PIVOT_X, 155, -8.5],
+          extFrom: [[LEAF_WEST_X - PIVOT_X, 155, -1.3], [LEAF_EAST_SEAL_X - PIVOT_X, 155, -0.5]],
+          space: 'leaf', defaultOn: true,
+        },
+        {
+          id: 'D', color: '#fd7e14', label: 'Porte mobile (cadre blanc sans joint)', modelCm: '57,1',
+          hint: 'Même mesure sans le joint noir magnétique',
+          p1: [LEAF_WEST_X - PIVOT_X, 140, -12.5], p2: [LEAF_EAST_WHITE_X - PIVOT_X, 140, -12.5],
+          extFrom: [[LEAF_WEST_X - PIVOT_X, 140, -1.3], [LEAF_EAST_WHITE_X - PIVOT_X, 140, -2.7]],
+          space: 'leaf', defaultOn: false,
+        },
+        {
+          id: 'E', color: '#6f42c1', label: 'Vitre visible', modelCm: '52,0',
+          hint: 'Largeur du verre visible entre montant Ouest et poignée Est',
+          p1: [GLASS_WEST_X - PIVOT_X, 118, -7], p2: [GLASS_EAST_X - PIVOT_X, 118, -7],
+          extFrom: [[GLASS_WEST_X - PIVOT_X, 118, -0.3], [GLASS_EAST_X - PIVOT_X, 118, -0.3]],
+          space: 'leaf', defaultOn: true,
+        },
+        {
+          id: 'F', color: '#0dcaf0', label: 'Montant Est total (ext. + int.)', modelCm: '6,6',
+          hint: `Ext. ${OUTER_JAMB_W.toFixed(1).replace('.', ',')} + int. ${INNER_JAMB_W.toFixed(1).replace('.', ',')} cm (sans joint)`,
+          p1: [INNER_OPEN_HALF_W, 128, -9], p2: [HALF_W, 128, -9],
+          extFrom: [[INNER_OPEN_HALF_W, 128, -2.1], [HALF_W, 128, -2.6]],
+          space: 'frame', defaultOn: true,
+        },
+        {
+          id: 'G', color: '#20c997', label: 'Montant Ouest CADA total', modelCm: '6,6',
+          hint: `Ext. ${OUTER_JAMB_W.toFixed(1).replace('.', ',')} + int. ${INNER_JAMB_W.toFixed(1).replace('.', ',')} cm`,
+          p1: [-HALF_W, 128, -9], p2: [-INNER_OPEN_HALF_W, 128, -9],
+          extFrom: [[-HALF_W, 128, -2.6], [-INNER_OPEN_HALF_W, 128, -2.1]],
+          space: 'frame', defaultOn: true,
+        },
+        {
+          id: 'H', color: '#d63384', label: 'Pivot → bord Est porte (avec joint)', modelCm: '47,25',
+          hint: '47,0 cm jusqu’au repère porte, 47,25 cm au bout du joint',
+          p1: [0, 88, -10.5], p2: [LEAF_EAST_SEAL_X - PIVOT_X, 88, -10.5],
+          extFrom: [[0, 88, 0], [LEAF_EAST_SEAL_X - PIVOT_X, 88, -0.5]],
+          space: 'leaf', defaultOn: true,
+        },
+        {
+          id: 'I', color: '#ffc107', label: 'Talon Ouest (bord porte → pivot)', modelCm: '10,2',
+          hint: 'Partie qui rentre vers l’intérieur de la douche en ouvrant',
+          p1: [LEAF_WEST_X - PIVOT_X, 74, -10.5], p2: [0, 74, -10.5],
+          extFrom: [[LEAF_WEST_X - PIVOT_X, 74, -1.3], [0, 74, 0]],
+          space: 'leaf', defaultOn: true,
+        },
+        {
+          id: 'J', color: '#e91e63', label: 'Pivot → bord intérieur Ouest', modelCm: '10,5',
+          hint: 'Déport mesuré depuis la face intérieure du montant CADA',
+          p1: [-INNER_OPEN_HALF_W, 198, -12], p2: [PIVOT_X, 198, -12],
+          extFrom: [[-INNER_OPEN_HALF_W, 195, -2.1], [PIVOT_X, 195, PIVOT_Z]],
+          space: 'frame', defaultOn: true,
+        },
+        {
+          id: 'K', color: '#6c757d', label: 'Pivot → mur Ouest', modelCm: '17,1',
+          hint: 'Distance totale entre le mur Ouest et l’axe de rotation',
+          p1: [-HALF_W, 56, -10], p2: [PIVOT_X, 56, -10],
+          extFrom: [[-HALF_W, 56, -2.6], [PIVOT_X, 56, PIVOT_Z]],
+          space: 'frame', defaultOn: false,
+        },
+        {
+          id: 'L', color: '#212529', label: 'Hauteur totale porte', modelCm: '200,0',
+          hint: 'Du haut du receveur jusqu’au haut de la traverse',
+          p1: [HALF_W + 9, 0, -4], p2: [HALF_W + 9, TOTAL_H, -4],
+          extFrom: [[HALF_W, 0, 0], [HALF_W, TOTAL_H, 0]],
+          space: 'frame', defaultOn: true,
+        },
+        {
+          id: 'M', color: '#795548', label: 'Profondeur montant ext.', modelCm: '5,2',
+          hint: `Ext. ${OUTER_JAMB_D.toFixed(1).replace('.', ',')} cm / Int. ${INNER_JAMB_D.toFixed(1).replace('.', ',')} cm`,
+          p1: [HALF_W + 4, 170, -OUTER_JAMB_D / 2], p2: [HALF_W + 4, 170, OUTER_JAMB_D / 2],
+          extFrom: [[HALF_W, 170, -OUTER_JAMB_D / 2], [HALF_W, 170, OUTER_JAMB_D / 2]],
+          space: 'frame', defaultOn: false,
+        },
+      ];
+
+      // Scene setup
+      const viewport = document.getElementById('viewport');
+      const labelsLayer = document.getElementById('labels-layer');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#e9ecf0');
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 1, 2000);
+      camera.position.set(...VIEWS.front.pos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      viewport.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(...VIEWS.front.target);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.update();
+
+      // Lighting
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x8d887e, 1.3));
+      const key = new THREE.DirectionalLight(0xfff6e8, 1.2);
+      key.position.set(120, 260, -240);
+      key.castShadow = true;
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(0xdce7ff, 0.7);
+      fill.position.set(-180, 140, 180);
+      scene.add(fill);
+
+      // Floor grid (cm)
+      const grid = new THREE.GridHelper(300, 30, 0x99a1ab, 0xcad0d8);
+      grid.position.y = -0.1;
+      scene.add(grid);
+
+      // Semi-transparent alcove walls (Ouest = -X, Est = +X, Sud = +Z)
+      const wallsGroup = new THREE.Group();
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: 0xe6decb,
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        roughness: 0.8,
+      });
+      const wallGeoSide = new THREE.BoxGeometry(2, 220, 74);
+      const westWall = new THREE.Mesh(wallGeoSide, wallMat);
+      westWall.position.set(-HALF_W - 1, 110, 35);
+      const eastWall = new THREE.Mesh(wallGeoSide, wallMat);
+      eastWall.position.set(HALF_W + 1, 110, 35);
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(TOTAL_W + 4, 220, 2), wallMat);
+      backWall.position.set(0, 110, 72);
+      wallsGroup.add(westWall, eastWall, backWall);
+      scene.add(wallsGroup);
+
+      // Pivot laser axis line
+      const pivotAxisGroup = new THREE.Group();
+      const axisGeo = new THREE.CylinderGeometry(0.32, 0.32, 222, 12);
+      const axisMat = new THREE.MeshBasicMaterial({ color: 0xe91e63 });
+      const axisMesh = new THREE.Mesh(axisGeo, axisMat);
+      axisMesh.position.set(PIVOT_X, 108, PIVOT_Z);
+      pivotAxisGroup.add(axisMesh);
+      const topMarker = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 16), axisMat);
+      topMarker.position.set(PIVOT_X, 200.5, PIVOT_Z);
+      const botMarker = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 16), axisMat);
+      botMarker.position.set(PIVOT_X, 2.5, PIVOT_Z);
+      pivotAxisGroup.add(topMarker, botMarker);
+      scene.add(pivotAxisGroup);
+
+      // Dimension helper containers
+      const frameDimsRoot = new THREE.Group();
+      const leafDimsRoot = new THREE.Group();
+      leafDimsRoot.position.set(PIVOT_X, 0, PIVOT_Z);
+      scene.add(frameDimsRoot, leafDimsRoot);
+
+      let doorLeaf = null;
+      let activeId = null;
+      const dimState = new Map();
+
+      function makeDimLine(p1, p2, color, radius) {
+        const v1 = new THREE.Vector3(...p1);
+        const v2 = new THREE.Vector3(...p2);
+        const dir = new THREE.Vector3().subVectors(v2, v1);
+        const len = dir.length();
+        const cyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius, len, 10),
+          new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.95 })
+        );
+        cyl.position.copy(v1).addScaledVector(dir, 0.5);
+        cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        cyl.renderOrder = 999;
+        return cyl;
+      }
+
+      function makeTick(point, color) {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.65, 10, 10),
+          new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 1 })
+        );
+        m.position.set(...point);
+        m.renderOrder = 1000;
+        return m;
+      }
+
+      function buildDimensionVisuals() {
+        const dimsList = document.getElementById('dims-list');
+        for (const dim of DIMENSIONS) {
+          const group = new THREE.Group();
+          const bar = makeDimLine(dim.p1, dim.p2, dim.color, 0.28);
+          group.add(bar);
+          group.add(makeTick(dim.p1, dim.color));
+          group.add(makeTick(dim.p2, dim.color));
+
+          const extLines = [];
+          for (let i = 0; i < dim.extFrom.length; i++) {
+            const target = i === 0 ? dim.p1 : dim.p2;
+            const ext = new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(...dim.extFrom[i]),
+                new THREE.Vector3(...target),
+              ]),
+              new THREE.LineBasicMaterial({ color: dim.color, transparent: true, opacity: 0.55, depthTest: false })
+            );
+            ext.renderOrder = 998;
+            extLines.push(ext);
+            group.add(ext);
+          }
+
+          (dim.space === 'leaf' ? leafDimsRoot : frameDimsRoot).add(group);
+
+          const labelEl = document.createElement('div');
+          labelEl.className = 'dim-label';
+          labelEl.style.background = dim.color;
+          labelEl.textContent = `${dim.id}: ${dim.modelCm} cm`;
+          labelEl.title = `${dim.label} — ${dim.hint}`;
+          labelEl.addEventListener('click', () => selectDim(dim.id, true));
+          labelsLayer.appendChild(labelEl);
+
+          const row = document.createElement('div');
+          row.className = 'list-group-item py-1 px-2 dim-row d-flex align-items-center gap-2';
+          row.innerHTML = `
+            <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" ${dim.defaultOn ? 'checked' : ''} data-toggle="${dim.id}" />
+            <span class="dim-swatch" style="background:${dim.color}">${dim.id}</span>
+            <div class="flex-grow-1 lh-sm overflow-hidden">
+              <div class="small fw-semibold text-truncate" title="${dim.label}">${dim.label}</div>
+              <div class="small text-body-secondary">Modèle : <strong>${dim.modelCm} cm</strong></div>
+            </div>
+            <input type="text" class="form-control form-control-sm measure-input flex-shrink-0" placeholder="cm" data-measure="${dim.id}" title="${dim.hint}" />
+          `;
+          row.addEventListener('click', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            selectDim(dim.id, true);
+          });
+          row.querySelector('[data-toggle]').addEventListener('change', (e) => {
+            setDimVisible(dim.id, e.target.checked);
+          });
+          dimsList.appendChild(row);
+
+          const mid = new THREE.Vector3(
+            (dim.p1[0] + dim.p2[0]) / 2,
+            (dim.p1[1] + dim.p2[1]) / 2,
+            (dim.p1[2] + dim.p2[2]) / 2,
+          );
+          dimState.set(dim.id, { dim, group, bar, extLines, labelEl, row, mid, visible: dim.defaultOn });
+          setDimVisible(dim.id, dim.defaultOn);
+        }
+      }
+
+      function setDimVisible(id, visible) {
+        const entry = dimState.get(id);
+        entry.visible = visible;
+        entry.group.visible = visible;
+        entry.labelEl.style.display = visible ? 'block' : 'none';
+        entry.row.querySelector('[data-toggle]').checked = visible;
+      }
+
+      function selectDim(id, focusCamera = false) {
+        activeId = activeId === id ? null : id;
+        for (const [key, entry] of dimState) {
+          const isActive = key === activeId;
+          entry.labelEl.classList.toggle('active', isActive);
+          entry.row.classList.toggle('active', isActive);
+          if (isActive && !entry.visible) setDimVisible(key, true);
+          entry.bar.scale.set(isActive ? 1.8 : 1, 1, isActive ? 1.8 : 1);
+          for (const ext of entry.extLines) {
+            ext.material.opacity = isActive ? 0.95 : 0.45;
+          }
+        }
+        if (focusCamera && activeId) {
+          const entry = dimState.get(activeId);
+          const worldMid = entry.mid.clone();
+          if (entry.dim.space === 'leaf') leafDimsRoot.localToWorld(worldMid);
+          const offset = entry.dim.id === 'M'
+            ? new THREE.Vector3(40, 18, -32)
+            : entry.dim.id === 'L'
+              ? new THREE.Vector3(120, 10, -240)
+              : new THREE.Vector3(entry.dim.id === 'G' || entry.dim.id === 'J' || entry.dim.id === 'K' ? -25 : 20, 14, -95);
+          controls.target.copy(worldMid);
+          camera.position.copy(worldMid).add(offset);
+          controls.update();
+        }
+      }
+
+      buildDimensionVisuals();
+
+      // Load exact shower-door.glb
+      const loader = new GLTFLoader();
+      loader.load(
+        `/items/shower-door/shower-door.glb?v=${Date.now()}`,
+        (gltf) => {
+          const root = gltf.scene;
+          root.scale.setScalar(100); // meters -> cm
+          root.traverse((obj) => {
+            if (!obj.isMesh) return;
+            const mat = obj.material;
+            if (mat?.name === 'CadaFrostedGlass') {
+              mat.transparent = true;
+              mat.depthWrite = false;
+              mat.side = THREE.DoubleSide;
+            } else if (mat?.name === 'CadaSticker') {
+              mat.transparent = true;
+              mat.depthWrite = false;
+            } else {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+          doorLeaf = root.getObjectByName('ShowerDoorLeaf');
+          scene.add(root);
+        },
+        undefined,
+        (err) => {
+          console.error('Erreur chargement shower-door.glb :', err);
+          alert('Impossible de charger /items/shower-door/shower-door.glb');
+        }
+      );
+
+      // UI controls
+      const angleInput = document.getElementById('open-angle');
+      const angleVal = document.getElementById('open-angle-val');
+      function setOpenAngle(deg) {
+        const clamped = Math.max(0, Math.min(85, Number(deg) || 0));
+        angleInput.value = String(clamped);
+        angleVal.textContent = `${clamped}°`;
+        const rad = THREE.MathUtils.degToRad(clamped);
+        if (doorLeaf) doorLeaf.rotation.y = rad;
+        leafDimsRoot.rotation.y = rad;
+      }
+      angleInput.addEventListener('input', (e) => setOpenAngle(e.target.value));
+
+      document.getElementById('show-walls').addEventListener('change', (e) => {
+        wallsGroup.visible = e.target.checked;
+      });
+      document.getElementById('show-pivot-axis').addEventListener('change', (e) => {
+        pivotAxisGroup.visible = e.target.checked;
+      });
+      document.getElementById('show-all').addEventListener('change', (e) => {
+        for (const id of dimState.keys()) setDimVisible(id, e.target.checked);
+      });
+
+      document.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = VIEWS[btn.dataset.view];
+          if (!v) return;
+          setOpenAngle(v.angle);
+          camera.position.set(...v.pos);
+          controls.target.set(...v.target);
+          controls.update();
+        });
+      });
+
+      const sidebar = document.getElementById('sidebar');
+      const sidebarBody = document.getElementById('sidebar-body');
+      const toggleBtn = document.getElementById('toggle-sidebar');
+      toggleBtn.addEventListener('click', () => {
+        const collapsed = sidebar.classList.toggle('collapsed');
+        sidebarBody.classList.toggle('d-none', collapsed);
+        toggleBtn.textContent = collapsed ? '+' : '−';
+      });
+
+      document.getElementById('copy-measures').addEventListener('click', async () => {
+        const lines = ['Mesures réelles porte de douche CADA :'];
+        for (const dim of DIMENSIONS) {
+          const val = document.querySelector(`[data-measure="${dim.id}"]`).value.trim();
+          lines.push(`${dim.id} — ${dim.label} : ${val ? val + ' cm' : '(non mesuré)'} [modèle: ${dim.modelCm} cm]`);
+        }
+        await navigator.clipboard.writeText(lines.join('\n'));
+        const status = document.getElementById('copy-status');
+        status.classList.remove('d-none');
+        setTimeout(() => status.classList.add('d-none'), 2200);
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const tmpProj = new THREE.Vector3();
+      function updateLabels() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        for (const entry of dimState.values()) {
+          if (!entry.visible) continue;
+          tmpProj.copy(entry.mid);
+          if (entry.dim.space === 'leaf') leafDimsRoot.localToWorld(tmpProj);
+          tmpProj.project(camera);
+          const behind = tmpProj.z > 1 || tmpProj.z < -1;
+          entry.labelEl.style.opacity = behind ? '0' : '1';
+          entry.labelEl.style.left = `${(tmpProj.x * 0.5 + 0.5) * w}px`;
+          entry.labelEl.style.top = `${(-tmpProj.y * 0.5 + 0.5) * h}px`;
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+        updateLabels();
+      }
+      animate();
+    </script>
+  </body>
+</html>
