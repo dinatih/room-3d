@@ -48,6 +48,19 @@ function panoramaPoint(x: number, y: number, width: number, height: number, radi
   return [-radius * Math.cos(az) * Math.cos(el), radius * Math.sin(el), radius * Math.sin(az) * Math.cos(el)];
 }
 
+import { SKY_CENTER, SKY_RADIUS } from './skyBounds';
+
+export function parisPanoramaWorldPoint(x: number, y: number, width: number, height: number, radius = SKY_RADIUS * 0.992): [number, number, number] {
+  const [lx, ly, lz] = panoramaPoint(x, y, width, height, radius);
+  return [SKY_CENTER[0] + lx, SKY_CENTER[1] + ly, SKY_CENTER[2] + lz];
+}
+
+export const PARIS_LANDMARK_TARGETS = {
+  montparnasse: parisPanoramaWorldPoint(843, 526, 2048, 1024),
+  bnf: parisPanoramaWorldPoint(3460, 2036, 7978, 3989),
+  arcDeTriomphe: parisPanoramaWorldPoint(5010, 2136, 7978, 3989),
+} as const;
+
 export function ParisLandmarkLights({ skyRadius = 3600 }: { skyRadius?: number }) {
   return LANDMARKS.map(landmark => <LandmarkLights key={landmark.name} landmark={landmark} radius={skyRadius * 0.992} />);
 }

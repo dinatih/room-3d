@@ -1,10 +1,18 @@
-import { DEMO_TOURS, getDemoTourMeta, useDemoStore } from './demoStore';
+import { DEMO_TOURS, getDemoTourMeta, useDemoStore, type DemoLighting } from './demoStore';
+
+const LIGHTING_OPTIONS: readonly { value: DemoLighting; icon: string; label: string; title: string }[] = [
+  { value: 'day', icon: 'bi-sun-fill', label: 'Jour', title: 'Forcer une ambiance de jour (13h30)' },
+  { value: 'night', icon: 'bi-moon-stars-fill', label: 'Nuit', title: 'Forcer une ambiance de nuit (Paris & Tour Eiffel illuminés)' },
+  { value: 'auto', icon: 'bi-clock-history', label: 'Auto', title: 'Laisser le cycle prévu par la démo' },
+];
 
 export function DemoTourHud() {
   const demoMode = useDemoStore(state => state.demoMode);
+  const demoLighting = useDemoStore(state => state.demoLighting);
   const stepLabel = useDemoStore(state => state.stepLabel);
   const progress = useDemoStore(state => state.progress);
   const setDemoMode = useDemoStore(state => state.setDemoMode);
+  const setDemoLighting = useDemoStore(state => state.setDemoLighting);
 
   if (!demoMode) return null;
   const active = getDemoTourMeta(demoMode);
@@ -21,13 +29,29 @@ export function DemoTourHud() {
           <div className="d-flex align-items-center gap-2 small">
             <span className="badge text-bg-info d-inline-flex align-items-center gap-1">
               <i className={`bi ${active.icon}`} aria-hidden="true" />
-              <span>Démo</span>
+              <span>{active.badge}</span>
             </span>
             <span className="fw-semibold text-body">{active.label}</span>
             <span className="text-body-secondary">·</span>
             <span className="text-body-secondary">{stepLabel}</span>
           </div>
-          <div className="d-flex align-items-center gap-1">
+          <div className="d-flex flex-wrap align-items-center gap-1">
+            <div className="btn-group btn-group-sm" role="group" aria-label="Ambiance jour ou nuit">
+              {LIGHTING_OPTIONS.map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`btn btn-sm d-inline-flex align-items-center gap-1 ${demoLighting === option.value ? (option.value === 'night' ? 'btn-primary fw-semibold' : option.value === 'day' ? 'btn-warning text-dark fw-semibold' : 'btn-secondary fw-semibold') : 'btn-outline-secondary'}`}
+                  title={option.title}
+                  aria-label={option.title}
+                  aria-pressed={demoLighting === option.value}
+                  onClick={() => setDemoLighting(option.value)}
+                >
+                  <i className={`bi ${option.icon}`} aria-hidden="true" />
+                  <span className="d-none d-md-inline">{option.label}</span>
+                </button>
+              ))}
+            </div>
             <div className="btn-group btn-group-sm" role="group" aria-label="Changer de démo">
               {DEMO_TOURS.map(tour => (
                 <button

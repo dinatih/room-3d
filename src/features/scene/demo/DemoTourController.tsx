@@ -29,7 +29,9 @@ import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, DESK1_POSITIONS } from '../fu
 import { advanceToTime, restoreSimulationClock, simulationClock, useSimulationTime } from '../simulationTime';
 import { useWeather, WEATHER_PHASES } from '../Weather';
 import { STUDIO_SIMS } from '../character/simsProfiles';
-import { useDemoStore, getDemoTourMeta, type DemoMode } from './demoStore';
+import { EIFFEL_TOWER_WORLD_CENTER, EIFFEL_TOWER_WORLD_SUMMIT } from '../EiffelTowerLights';
+import { PARIS_LANDMARK_TARGETS } from '../ParisLandmarkLights';
+import { useDemoStore, getDemoTourMeta, type DemoLighting, type DemoMode } from './demoStore';
 
 const DEMO_DOOR_AGENT = 'demo-tour';
 const STUDIO_CENTER = new THREE.Vector3(ROOM_W / 2, 75, ROOM_D / 2);
@@ -40,6 +42,14 @@ const DIORAMA_ORBIT_START = new THREE.Vector3(
   610,
   DIORAMA_CENTER.z + Math.cos(-2.35) * 830,
 );
+const ISO_TOP_POS = new THREE.Vector3(DIORAMA_CENTER.x, 1500, DIORAMA_CENTER.z - 52);
+const EIFFEL_LOOK_BASE = new THREE.Vector3(-40, 345, -180);
+const MONTPARNASSE_TARGET = new THREE.Vector3(...PARIS_LANDMARK_TARGETS.montparnasse);
+const BNF_TARGET = new THREE.Vector3(...PARIS_LANDMARK_TARGETS.bnf);
+const ARC_TARGET = new THREE.Vector3(...PARIS_LANDMARK_TARGETS.arcDeTriomphe);
+const DEFAULT_PERSP_FOV = 50;
+const DAY_MINUTE = 13 * 60 + 30;
+const NIGHT_MINUTE = 23 * 60;
 const WEATHER_DRY = WEATHER_PHASES[0].weather;
 const WEATHER_RAIN = WEATHER_PHASES[2].weather;
 const WEATHER_SNOW = WEATHER_PHASES[3].weather;
@@ -55,6 +65,10 @@ function doorMidpoint(key: DoorKey): { x: number; z: number } {
 interface DemoSnapshot {
   cutWalls: boolean;
   hideUI: boolean;
+  cameraProjection: 'persp' | 'ortho';
+  perspFov: number;
+  currentHdri: string;
+  eiffelSparkle: boolean;
   lampOn: boolean;
   lampWindow: boolean;
   lampGardenStrip: boolean;
@@ -117,12 +131,13 @@ function buildWalkthroughRig(): WalkthroughRig {
     new THREE.Vector3(bathMidX + 40, 142, bathDoor.z),
     new THREE.Vector3(bathMidX + 18, 138, bathMidZ - 10),
     new THREE.Vector3(bathMidX + 40, 142, bathDoor.z),
-    // 8. Retour couloir -> séjour -> baie vitrée -> ciel
+    // 8. Retour couloir -> séjour -> baie vitrée -> vue Tour Eiffel -> ciel
     new THREE.Vector3(corrMidX, 142, CORRIDOR_NORTH_WALL + 52),
     new THREE.Vector3(livingDoor.x, 145, livingDoor.z),
     new THREE.Vector3(livingDoor.x, 150, 290),
     new THREE.Vector3(glassX, 150, 80),
     new THREE.Vector3(glassX, 152, -45),
+    new THREE.Vector3(45, 345, -180),
     new THREE.Vector3(ROOM_W / 2 - 40, 520, -680),
   ];
 
@@ -156,6 +171,7 @@ function buildWalkthroughRig(): WalkthroughRig {
     new THREE.Vector3(glassX, 110, 30),
     new THREE.Vector3(glassX, 110, -110),
     new THREE.Vector3(BATHTUB.position[0], 60, -260),
+    EIFFEL_TOWER_WORLD_CENTER.clone(),
     new THREE.Vector3(ROOM_W / 2, 60, -80),
   ];
 
@@ -166,14 +182,16 @@ function buildWalkthroughRig(): WalkthroughRig {
     livingDoor,
     bathDoor,
     steps: [
-      { until: 0.09, label: 'Ciel de Paris & survol du jardin' },
-      { until: 0.19, label: 'Jardin, canapés & baignoire balnéo' },
-      { until: 0.27, label: 'Passage par la baie vitrée' },
-      { until: 0.40, label: 'Séjour, bureaux, TV & lit' },
-      { until: 0.52, label: 'Cuisine & plan de travail' },
-      { until: 0.62, label: 'Couloir & éclairage d’ambiance' },
-      { until: 0.78, label: 'Salle de bain, miroir & douche' },
-      { until: 1.0, label: 'Retour panoramique vers le jardin' },
+      { until: 0.08, label: 'Ciel de Paris & survol du jardin' },
+      { until: 0.16, label: 'Jardin, canapés & baignoire balnéo' },
+      { until: 0.23, label: 'Passage par la baie vitrée' },
+      { until: 0.35, label: 'Séjour, bureaux, TV & lit' },
+      { until: 0.45, label: 'Cuisine & plan de travail' },
+      { until: 0.54, label: 'Couloir & éclairage d’ambiance' },
+      { until: 0.68, label: 'Salle de bain, miroir & douche' },
+      { until: 0.88, label: 'Sortie vers le jardin & les toits' },
+      { until: 0.96, label: 'Panorama sur la Tour Eiffel' },
+      { until: 1.0, label: 'Retour panoramique' },
     ],
   };
 }
@@ -191,6 +209,36 @@ function setDoorState(key: DoorKey, open: boolean) {
   else releaseDoor(key, DEMO_DOOR_AGENT);
 }
 
+function ensureProjection(projection: 'persp' | 'ortho') {
+  const store = useSceneStore.getState();
+  if (store.cameraProjection !== projection) {
+    store.setCameraProjection(projection);
+  }
+}
+
+function ensureParisSkyForEiffel() {
+  const store = useSceneStore.getState();
+  if (store.currentHdri !== 'default') store.setHdri('default');
+  if (!store.layers.eiffelSparkle) store.setLayers({ eiffelSparkle: true });
+}
+
+function applyLightingPreset(preset: 'day' | 'night') {
+  const store = useSceneStore.getState();
+  if (preset === 'night') {
+    ensureParisSkyForEiffel();
+    advanceToTime(NIGHT_MINUTE);
+    store.triggerAction('lamp-toggle', true);
+    store.triggerAction('socket-garden-toggle', true);
+    store.triggerAction('lamp-window-toggle', true);
+    store.triggerAction('lamp-garden-toggle', true);
+  } else {
+    advanceToTime(DAY_MINUTE);
+    store.triggerAction('lamp-toggle', false);
+    store.triggerAction('lamp-window-toggle', false);
+    store.triggerAction('lamp-garden-toggle', false);
+  }
+}
+
 export function DemoTourController({
   onSetHideUI,
   getHideUI,
@@ -200,6 +248,7 @@ export function DemoTourController({
 }) {
   const { camera, gl, controls, invalidate } = useThree();
   const demoMode = useDemoStore(state => state.demoMode);
+  const demoLighting = useDemoStore(state => state.demoLighting);
   const setDemoMode = useDemoStore(state => state.setDemoMode);
   const setDemoStatus = useDemoStore(state => state.setDemoStatus);
   const incrementLoop = useDemoStore(state => state.incrementLoop);
@@ -209,6 +258,7 @@ export function DemoTourController({
   const loopRef = useRef(0);
   const snapshotRef = useRef<DemoSnapshot | null>(null);
   const activeModeRef = useRef<DemoMode | null>(null);
+  const activeLightingRef = useRef<DemoLighting>('auto');
   const lastPhaseRef = useRef('');
   const desiredPos = useRef(new THREE.Vector3());
   const desiredTarget = useRef(new THREE.Vector3());
@@ -226,7 +276,13 @@ export function DemoTourController({
     if (!snap) return;
     snapshotRef.current = null;
     const store = useSceneStore.getState();
-    store.setLayers({ cutWalls: snap.cutWalls });
+    store.setLayers({ cutWalls: snap.cutWalls, eiffelSparkle: snap.eiffelSparkle });
+    if (store.currentHdri !== snap.currentHdri) store.setHdri(snap.currentHdri);
+    store.setCameraProjection(snap.cameraProjection);
+    if (camera instanceof THREE.PerspectiveCamera && camera.fov !== snap.perspFov) {
+      camera.fov = snap.perspFov;
+      camera.updateProjectionMatrix();
+    }
     store.triggerAction('lamp-toggle', snap.lampOn);
     store.triggerAction('lamp-window-toggle', snap.lampWindow);
     store.triggerAction('lamp-garden-toggle', snap.lampGardenStrip);
@@ -251,10 +307,18 @@ export function DemoTourController({
   };
 
   useEffect(() => {
+    activeLightingRef.current = demoLighting;
+    if (!demoMode || !activeModeRef.current) return;
+    if (demoLighting === 'day' || demoLighting === 'night') {
+      applyLightingPreset(demoLighting);
+      invalidate();
+    }
+  }, [demoLighting, demoMode, invalidate]);
+
+  useEffect(() => {
     if (!demoMode) {
       cameraState.isDemoRunning = false;
       if (activeModeRef.current) {
-        // Conserve la cible devant la caméra pour éviter tout saut à la reprise de contrôle.
         const orbit = controls as OrbitControlsImpl | null;
         if (orbit && 'target' in orbit) {
           orbit.target.copy(currentTarget.current);
@@ -267,21 +331,21 @@ export function DemoTourController({
       return;
     }
 
-    // Ignore l'animation d'intro initiale si la démo démarre immédiatement via ?demo=.
     cameraState.skipIntro?.();
     if (cameraState.mode !== 'orbit') {
       document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
     }
     const store = useSceneStore.getState();
-    if (store.cameraProjection !== 'persp') {
-      store.setCameraProjection('persp');
-    }
 
     if (!snapshotRef.current) {
       const w = useWeather.getState();
       snapshotRef.current = {
         cutWalls: Boolean(store.layers.cutWalls),
         hideUI: getHideUI(),
+        cameraProjection: store.cameraProjection,
+        perspFov: camera instanceof THREE.PerspectiveCamera ? camera.fov : DEFAULT_PERSP_FOV,
+        currentHdri: store.currentHdri,
+        eiffelSparkle: Boolean(store.layers.eiffelSparkle),
         lampOn: Boolean(store.furniture.lampOn),
         lampWindow: Boolean(store.furniture.lampWindow),
         lampGardenStrip: Boolean(store.furniture.lampGardenStrip),
@@ -292,7 +356,6 @@ export function DemoTourController({
         weather: w,
       };
     } else {
-      // Réinitialisation propre entre deux modes démo sans perdre le snapshot d'origine.
       releaseAgentDoors(DEMO_DOOR_AGENT);
       store.setLayers({ cutWalls: false });
       nightAppliedRef.current = false;
@@ -302,6 +365,7 @@ export function DemoTourController({
     }
 
     activeModeRef.current = demoMode;
+    activeLightingRef.current = useDemoStore.getState().demoLighting;
     elapsedRef.current = 0;
     loopRef.current = 0;
     lastPhaseRef.current = '';
@@ -309,18 +373,41 @@ export function DemoTourController({
     onSetHideUI(true);
     resetAppIdle();
 
+    if (activeLightingRef.current === 'day' || activeLightingRef.current === 'night') {
+      applyLightingPreset(activeLightingRef.current);
+    }
+
     if (demoMode === 'walkthrough') {
       rigRef.current ??= buildWalkthroughRig();
+      ensureProjection('persp');
+      ensureParisSkyForEiffel();
       store.setLayers({ cutWalls: false });
       camera.position.copy(SKY_START_POS);
       currentTarget.current.set(ROOM_W / 2, 60, -80);
     } else if (demoMode === 'living-day') {
+      ensureProjection('persp');
+      ensureParisSkyForEiffel();
       store.setLayers({ cutWalls: false });
-      advanceToTime(8 * 60 + 30);
+      if (activeLightingRef.current === 'auto') {
+        advanceToTime(8 * 60 + 30);
+      }
       useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
       currentTarget.current.copy(STUDIO_CENTER);
     } else if (demoMode === 'diorama-drone') {
+      ensureProjection('ortho');
+      ensureParisSkyForEiffel();
       store.setLayers({ cutWalls: true });
+      currentTarget.current.copy(DIORAMA_CENTER);
+    } else if (demoMode === 'paris-eiffel-night') {
+      ensureProjection('persp');
+      ensureParisSkyForEiffel();
+      store.setLayers({ cutWalls: false });
+      if (activeLightingRef.current === 'auto') applyLightingPreset('night');
+      useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
+      currentTarget.current.copy(EIFFEL_TOWER_WORLD_CENTER);
+    } else if (demoMode === 'iso-ortho') {
+      ensureProjection('ortho');
+      store.setLayers({ cutWalls: false });
       currentTarget.current.copy(DIORAMA_CENTER);
     }
 
@@ -359,6 +446,8 @@ export function DemoTourController({
 
     const delta = Math.min(rawDelta, 0.08);
     const meta = getDemoTourMeta(mode);
+    const lighting = activeLightingRef.current;
+    const isAutoCycle = lighting === 'auto';
     elapsedRef.current += delta;
     resetAppIdle();
 
@@ -371,7 +460,7 @@ export function DemoTourController({
       fridgeOpenedRef.current = false;
       droneTourTriggeredRef.current = false;
       if (mode === 'living-day') {
-        advanceToTime(8 * 60 + 30);
+        if (isAutoCycle) advanceToTime(8 * 60 + 30);
         useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
       }
     }
@@ -379,15 +468,18 @@ export function DemoTourController({
     const t = elapsedRef.current / meta.durationSec;
     let stepLabel = meta.label;
     let directPose = false;
+    let desiredFov = DEFAULT_PERSP_FOV;
+    let desiredOrthoZoom = 1;
 
     if (mode === 'walkthrough') {
+      ensureProjection('persp');
       const rig = (rigRef.current ??= buildWalkthroughRig());
       const u = easeInOutCubic(Math.min(1, t));
       rig.posCurve.getPoint(u, desiredPos.current);
       rig.targetCurve.getPoint(u, desiredTarget.current);
       stepLabel = rig.steps.find(step => t <= step.until)?.label ?? meta.label;
+      if (t > 0.88 && t <= 0.96) desiredFov = 34;
 
-      // Ouverture anticipée des portes selon la distance réelle de la caméra à chaque seuil.
       const cam = desiredPos.current;
       const near = (door: { x: number; z: number }, dist: number) => Math.hypot(cam.x - door.x, cam.z - door.z) < dist;
       setDoorState('glassRight', near(rig.glassDoor, 145) && cam.y < DOOR_CONFIGS.glassRight.yMax);
@@ -400,11 +492,11 @@ export function DemoTourController({
         useSceneStore.getState().triggerAction('fridge', inKitchen);
       }
     } else if (mode === 'living-day') {
+      ensureProjection('persp');
       const s = elapsedRef.current;
-      const store = useSceneStore.getState();
 
       if (s < 20) {
-        stepLabel = 'Matin (08h30) · Séjour & Sims';
+        stepLabel = isAutoCycle ? 'Matin (08h30) · Séjour & Sims' : 'Séjour & Sims';
         const p = s / 20;
         const angle = -0.6 + p * 1.15;
         const focus = getLiveSimFocus() ?? STUDIO_CENTER;
@@ -412,24 +504,27 @@ export function DemoTourController({
         desiredPos.current.set(focus.x + Math.sin(angle) * 215, 165 - p * 18, focus.z + Math.cos(angle) * 215);
         if (lastPhaseRef.current !== 'morning') {
           lastPhaseRef.current = 'morning';
-          advanceToTime(8 * 60 + 30);
           useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
-          store.triggerAction('lamp-window-toggle', false);
-          store.triggerAction('lamp-garden-toggle', false);
+          if (isAutoCycle) {
+            advanceToTime(8 * 60 + 30);
+            const store = useSceneStore.getState();
+            store.triggerAction('lamp-window-toggle', false);
+            store.triggerAction('lamp-garden-toggle', false);
+          }
         }
-      } else if (s < 40) {
-        stepLabel = 'Fin de matinée (11h00) · Cuisine';
-        const p = (s - 20) / 20;
+      } else if (s < 38) {
+        stepLabel = isAutoCycle ? 'Matinée (11h00) · Cuisine' : 'Cuisine & vie domestique';
+        const p = (s - 20) / 18;
         const kitchenMidX = (KITCHEN_WEST_WALL + KITCHEN_EAST_WALL) / 2;
         desiredPos.current.set(kitchenMidX + 42 - p * 45, 145, 315 + p * 52);
         desiredTarget.current.set(kitchenMidX - 10, 96, KITCHEN_SOUTH_WALL - 15);
         if (lastPhaseRef.current !== 'kitchen') {
           lastPhaseRef.current = 'kitchen';
-          advanceToTime(11 * 60);
+          if (isAutoCycle) advanceToTime(11 * 60);
         }
-      } else if (s < 60) {
-        stepLabel = 'Midi (12h30) · Ushiro & robots au jardin';
-        const p = (s - 40) / 20;
+      } else if (s < 56) {
+        stepLabel = isAutoCycle ? 'Midi (12h30) · Ushiro & robots' : 'Jardin · Ushiro & robots';
+        const p = (s - 38) / 18;
         if (p < 0.5) {
           const dog = cameraState.positions.shiba;
           const focusX = dog?.x ?? 180;
@@ -445,11 +540,11 @@ export function DemoTourController({
         }
         if (lastPhaseRef.current !== 'garden') {
           lastPhaseRef.current = 'garden';
-          advanceToTime(12 * 60 + 30);
+          if (isAutoCycle) advanceToTime(12 * 60 + 30);
         }
-      } else if (s < 80) {
-        stepLabel = 'Après-midi (17h30) · Vol du Black Hornet';
-        const p = (s - 60) / 20;
+      } else if (s < 74) {
+        stepLabel = isAutoCycle ? 'Après-midi (17h30) · Black Hornet' : 'Vol du Black Hornet';
+        const p = (s - 56) / 18;
         const drone = cameraState.positions.drone;
         if (drone) {
           const yaw = (drone.yaw ?? 0) + Math.PI * 0.15;
@@ -462,33 +557,35 @@ export function DemoTourController({
         }
         if (lastPhaseRef.current !== 'afternoon') {
           lastPhaseRef.current = 'afternoon';
-          advanceToTime(17 * 60 + 30);
+          if (isAutoCycle) advanceToTime(17 * 60 + 30);
         }
-      } else if (s < 102) {
-        stepLabel = 'Nuit (23h00) · Paris illuminé & bandeaux LED';
-        const p = (s - 80) / 22;
+      } else if (s < 90) {
+        stepLabel = lighting === 'day' ? 'Tour Eiffel & horizon de Paris' : 'Nuit (23h00) · Tour Eiffel scintillante';
+        const p = (s - 74) / 16;
         if (!nightAppliedRef.current) {
           nightAppliedRef.current = true;
-          lastPhaseRef.current = 'night';
-          advanceToTime(23 * 60);
-          store.triggerAction('lamp-toggle', true);
-          store.triggerAction('socket-garden-toggle', true);
-          store.triggerAction('lamp-window-toggle', true);
-          store.triggerAction('lamp-garden-toggle', true);
+          lastPhaseRef.current = 'eiffel';
+          if (isAutoCycle) applyLightingPreset('night');
         }
+        desiredFov = 32;
+        desiredPos.current.set(EIFFEL_LOOK_BASE.x + p * 120, EIFFEL_LOOK_BASE.y + Math.sin(p * Math.PI) * 28, EIFFEL_LOOK_BASE.z + p * 260);
+        desiredTarget.current.lerpVectors(EIFFEL_TOWER_WORLD_CENTER, EIFFEL_TOWER_WORLD_SUMMIT, Math.sin(p * Math.PI) * 0.45);
+      } else if (s < 104) {
+        stepLabel = lighting === 'day' ? 'Vue façade & jardin' : 'Nuit · Paris illuminé & bandeaux LED';
+        const p = (s - 90) / 14;
         const a = -0.35 + p * 0.9;
         desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 430, 145 + p * 45, -390 + Math.cos(a) * 80);
         desiredTarget.current.set(ROOM_W / 2, 115, 160);
       } else {
         const useSnow = loopRef.current % 2 === 1;
-        stepLabel = useSnow ? 'Nuit sous la neige · Traces au sol' : 'Nuit sous la pluie · Ambiance jardin';
+        stepLabel = useSnow ? 'Neige au jardin · Traces au sol' : 'Pluie au jardin · Reflets';
         const targetWeather = useSnow ? 'snow' : 'rain';
         if (weatherAppliedRef.current !== targetWeather) {
           weatherAppliedRef.current = targetWeather;
           lastPhaseRef.current = targetWeather;
           useWeather.setState({ ...(useSnow ? WEATHER_SNOW : WEATHER_RAIN), enabled: true, automatic: false });
         }
-        const p = (s - 102) / 18;
+        const p = (s - 104) / 16;
         const a = 0.55 - p * 0.95;
         desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 320, 112, -260 + Math.cos(a) * 160);
         desiredTarget.current.set(BATHTUB.position[0] + 55, 65, -40);
@@ -497,22 +594,25 @@ export function DemoTourController({
       const s = elapsedRef.current;
       const store = useSceneStore.getState();
 
-      if (s < 26) {
-        stepLabel = 'Maquette ouverte · Coupe Magazine 1,35 m';
-        const p = s / 26;
+      if (s < 24) {
+        stepLabel = 'Maquette Ortho · Coupe Magazine 1,35 m';
+        ensureProjection('ortho');
+        desiredOrthoZoom = 1.08;
         if (!store.layers.cutWalls) store.setLayers({ cutWalls: true });
+        const p = s / 24;
         const angle = -2.35 + p * Math.PI * 1.15;
         const radius = 830;
         desiredPos.current.set(DIORAMA_CENTER.x + Math.sin(angle) * radius, 610, DIORAMA_CENTER.z + Math.cos(angle) * radius);
         desiredTarget.current.copy(DIORAMA_CENTER);
-      } else if (s < 32) {
+      } else if (s < 30) {
         stepLabel = 'Connexion au drone Black Hornet…';
+        ensureProjection('persp');
         if (store.layers.cutWalls) store.setLayers({ cutWalls: false });
         if (!droneTourTriggeredRef.current) {
           droneTourTriggeredRef.current = true;
           document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'drone-patrol-all' } }));
         }
-        const p = easeInOutCubic((s - 26) / 6);
+        const p = easeInOutCubic((s - 24) / 6);
         const view = cameraState.animalViews.drone;
         if (view) {
           droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z);
@@ -525,6 +625,7 @@ export function DemoTourController({
         }
       } else if (s < 70) {
         stepLabel = 'Patrouille embarquée · Black Hornet';
+        ensureProjection('persp');
         const view = cameraState.animalViews.drone;
         if (view) {
           directPose = true;
@@ -533,19 +634,106 @@ export function DemoTourController({
           desiredPos.current.copy(droneEye.current);
           desiredTarget.current.copy(droneEye.current).addScaledVector(droneForward.current, 160);
         } else {
-          const p = (s - 32) / 38;
+          const p = (s - 30) / 40;
           const a = p * Math.PI * 1.4;
           desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 320, 175, ROOM_D / 2 + Math.cos(a) * 320);
           desiredTarget.current.copy(STUDIO_CENTER);
         }
       } else {
-        stepLabel = 'Vue panoramique de sortie';
-        const p = easeInOutCubic((s - 70) / 10);
+        stepLabel = 'Sortie panoramique · Vue Tour Eiffel';
+        ensureProjection('persp');
+        desiredFov = 36;
+        const p = easeInOutCubic((s - 70) / 15);
         const view = cameraState.animalViews.drone;
         const from = view
           ? droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z)
           : droneEye.current.set(ROOM_W / 2, 175, -180);
-        desiredPos.current.lerpVectors(from, DIORAMA_ORBIT_START, p);
+        desiredPos.current.lerpVectors(from, EIFFEL_LOOK_BASE, Math.min(1, p * 1.15));
+        desiredTarget.current.lerpVectors(STUDIO_CENTER, EIFFEL_TOWER_WORLD_CENTER, p);
+      }
+    } else if (mode === 'paris-eiffel-night') {
+      ensureProjection('persp');
+      const s = elapsedRef.current;
+
+      if (s < 18) {
+        stepLabel = lighting === 'day' ? 'Tour Eiffel · Panorama depuis le jardin' : 'Tour Eiffel scintillante & phare';
+        const p = s / 18;
+        desiredFov = 30;
+        desiredPos.current.set(EIFFEL_LOOK_BASE.x - 40 + p * 140, 330 + p * 40, -160 + p * 220);
+        desiredTarget.current.copy(EIFFEL_TOWER_WORLD_CENTER);
+      } else if (s < 32) {
+        stepLabel = 'Sommet de la Tour Eiffel & bateaux sur la Seine';
+        const p = easeInOutCubic((s - 18) / 14);
+        desiredFov = 26 + p * 8;
+        desiredPos.current.set(110 + p * 60, 355 - p * 35, 90 + p * 50);
+        desiredTarget.current.lerpVectors(EIFFEL_TOWER_WORLD_SUMMIT, EIFFEL_TOWER_WORLD_CENTER, p);
+      } else if (s < 46) {
+        stepLabel = 'Tour Montparnasse & Bibliothèque nationale';
+        const p = easeInOutCubic((s - 32) / 14);
+        desiredFov = 36;
+        desiredPos.current.set(140, 360, 120);
+        desiredTarget.current.lerpVectors(MONTPARNASSE_TARGET, BNF_TARGET, p);
+      } else if (s < 58) {
+        stepLabel = 'Arc de Triomphe & quais de Seine';
+        const p = easeInOutCubic((s - 46) / 12);
+        desiredFov = 36;
+        desiredPos.current.set(180 + p * 60, 340, 220 - p * 80);
+        desiredTarget.current.lerpVectors(BNF_TARGET, ARC_TARGET, p);
+      } else {
+        stepLabel = lighting === 'day' ? 'Retour vers la terrasse & le studio' : 'Façade LED arc-en-ciel & clair de lune';
+        const p = easeInOutCubic((s - 58) / 17);
+        desiredFov = 48;
+        const a = -0.5 + p * 1.1;
+        desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 420, 155 + Math.sin(p * Math.PI) * 35, -360 + Math.cos(a) * 90);
+        desiredTarget.current.set(ROOM_W / 2, 105, 110);
+      }
+    } else if (mode === 'iso-ortho') {
+      ensureProjection('ortho');
+      const s = elapsedRef.current;
+      const store = useSceneStore.getState();
+
+      if (s < 22) {
+        stepLabel = 'Vue isométrique 45° · Ensemble studio & jardin';
+        if (store.layers.cutWalls) store.setLayers({ cutWalls: false });
+        const p = s / 22;
+        const angle = -2.35 + p * Math.PI * 1.1;
+        const dist = 1150;
+        desiredOrthoZoom = 0.92 + p * 0.14;
+        desiredPos.current.set(DIORAMA_CENTER.x + Math.sin(angle) * dist, dist * Math.sin(Math.PI / 4), DIORAMA_CENTER.z + Math.cos(angle) * dist);
+        desiredTarget.current.copy(DIORAMA_CENTER);
+      } else if (s < 42) {
+        stepLabel = 'Vue isométrique 45° · Coupe Magazine 1,35 m';
+        if (!store.layers.cutWalls) store.setLayers({ cutWalls: true });
+        const p = (s - 22) / 20;
+        const angle = 1.1 + p * Math.PI * 0.85;
+        const dist = 1050;
+        desiredOrthoZoom = 1.28;
+        desiredPos.current.set(STUDIO_CENTER.x + Math.sin(angle) * dist, dist * Math.sin(Math.PI / 4), STUDIO_CENTER.z + Math.cos(angle) * dist);
+        desiredTarget.current.copy(STUDIO_CENTER).setY(35);
+      } else if (s < 58) {
+        stepLabel = 'Plongée orthographique 60° · Pièces intérieures';
+        if (!store.layers.cutWalls) store.setLayers({ cutWalls: true });
+        const p = (s - 42) / 16;
+        const angle = 3.77 + p * Math.PI * 0.7;
+        const horiz = 1000 * Math.cos(Math.PI / 3);
+        const vert = 1000 * Math.sin(Math.PI / 3);
+        desiredOrthoZoom = 1.42;
+        desiredPos.current.set(STUDIO_CENTER.x + Math.sin(angle) * horiz, vert, STUDIO_CENTER.z + 80 + Math.cos(angle) * horiz);
+        desiredTarget.current.set(STUDIO_CENTER.x, 30, STUDIO_CENTER.z + 80);
+      } else if (s < 70) {
+        stepLabel = 'Plan orthographique du dessus (Top)';
+        if (!store.layers.cutWalls) store.setLayers({ cutWalls: true });
+        const p = easeInOutCubic((s - 58) / 12);
+        desiredOrthoZoom = 1.04 + Math.sin(p * Math.PI) * 0.14;
+        // 88° au lieu de 90° pour préserver l'orientation `up = (0, 1, 0)` sans saut gimbal.
+        desiredPos.current.copy(ISO_TOP_POS);
+        desiredTarget.current.copy(DIORAMA_CENTER);
+      } else {
+        stepLabel = 'Retour isométrique Nord-Ouest 45°';
+        if (store.layers.cutWalls) store.setLayers({ cutWalls: false });
+        const p = easeInOutCubic((s - 70) / 10);
+        desiredOrthoZoom = 0.92;
+        desiredPos.current.lerpVectors(ISO_TOP_POS, DIORAMA_ORBIT_START, p);
         desiredTarget.current.copy(DIORAMA_CENTER);
       }
     }
@@ -554,7 +742,20 @@ export function DemoTourController({
     const targetAlpha = directPose ? 1 - Math.exp(-delta * 12) : 1 - Math.exp(-delta * 3.5);
     camera.position.lerp(desiredPos.current, posAlpha);
     currentTarget.current.lerp(desiredTarget.current, targetAlpha);
+    camera.up.set(0, 1, 0);
     camera.lookAt(currentTarget.current);
+
+    if (camera instanceof THREE.PerspectiveCamera) {
+      if (Math.abs(camera.fov - desiredFov) > 0.05) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, desiredFov, 1 - Math.exp(-delta * 3));
+        camera.updateProjectionMatrix();
+      }
+    } else if (camera instanceof THREE.OrthographicCamera) {
+      if (Math.abs(camera.zoom - desiredOrthoZoom) > 0.002) {
+        camera.zoom = THREE.MathUtils.lerp(camera.zoom, desiredOrthoZoom, 1 - Math.exp(-delta * 3));
+        camera.updateProjectionMatrix();
+      }
+    }
 
     cameraState.camX = camera.position.x;
     cameraState.camZ = camera.position.z;

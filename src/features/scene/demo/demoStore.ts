@@ -1,13 +1,22 @@
 import { create } from 'zustand';
 
-export type DemoMode = 'walkthrough' | 'living-day' | 'diorama-drone';
+export type DemoMode =
+  | 'walkthrough'
+  | 'living-day'
+  | 'diorama-drone'
+  | 'paris-eiffel-night'
+  | 'iso-ortho';
+
+export type DemoLighting = 'auto' | 'day' | 'night';
 
 export interface DemoTourMeta {
   id: DemoMode;
-  param: '1' | '2' | '3';
+  param: '1' | '2' | '3' | '4' | '5';
   icon: string;
   label: string;
   shortLabel: string;
+  defaultLighting: DemoLighting;
+  badge: string;
   durationSec: number;
   durationLabel: string;
   description: string;
@@ -20,9 +29,11 @@ export const DEMO_TOURS: readonly DemoTourMeta[] = [
     icon: 'bi-camera-reels',
     label: 'Plan-séquence continu',
     shortLabel: 'Plan-séquence',
-    durationSec: 105,
-    durationLabel: '1 min 45',
-    description: 'Traversée fluide depuis le ciel de Paris jusqu’au jardin, séjour, cuisine, couloir et salle de bain.',
+    defaultLighting: 'day',
+    badge: 'Jour',
+    durationSec: 115,
+    durationLabel: '1 min 55',
+    description: 'Ciel de Paris, panorama Tour Eiffel, jardin, baie vitrée, séjour, cuisine, couloir et salle de bain.',
   },
   {
     id: 'living-day',
@@ -30,9 +41,11 @@ export const DEMO_TOURS: readonly DemoTourMeta[] = [
     icon: 'bi-sun',
     label: 'Journée vivante',
     shortLabel: 'Journée vivante',
+    defaultLighting: 'auto',
+    badge: 'Cycle',
     durationSec: 120,
     durationLabel: '2 min',
-    description: 'Réalisateur automatique autour des Sims, d’Ushiro, des robots et des drones, du matin à la nuit sous la pluie ou la neige.',
+    description: 'Du matin à la nuit : Sims, Ushiro, 6 robots, Black Hornet, Tour Eiffel scintillante et pluie/neige.',
   },
   {
     id: 'diorama-drone',
@@ -40,9 +53,35 @@ export const DEMO_TOURS: readonly DemoTourMeta[] = [
     icon: 'bi-box',
     label: 'Maquette & drone Hornet',
     shortLabel: 'Maquette & Hornet',
+    defaultLighting: 'day',
+    badge: 'Ortho + FPV',
+    durationSec: 85,
+    durationLabel: '1 min 25',
+    description: 'Orbite isométrique en coupe Magazine 1,35 m, patrouille embarquée du Black Hornet et sortie sur la Tour Eiffel.',
+  },
+  {
+    id: 'paris-eiffel-night',
+    param: '4',
+    icon: 'bi-stars',
+    label: 'Tour Eiffel & Paris de nuit',
+    shortLabel: 'Tour Eiffel Nuit',
+    defaultLighting: 'night',
+    badge: 'Nuit',
+    durationSec: 75,
+    durationLabel: '1 min 15',
+    description: 'Tour Eiffel scintillante et son phare, Seine, Montparnasse, BnF, Arc de Triomphe et façade LED nocturne.',
+  },
+  {
+    id: 'iso-ortho',
+    param: '5',
+    icon: 'bi-easel2',
+    label: 'Architecture Isométrique (Ortho)',
+    shortLabel: 'Iso / Ortho',
+    defaultLighting: 'day',
+    badge: 'Ortho',
     durationSec: 80,
     durationLabel: '1 min 20',
-    description: 'Orbite diorama en coupe Magazine 1,35 m, puis immersion embarquée dans la patrouille autonome du Black Hornet.',
+    description: 'Vues orthographiques pures : rotation cardinale 45°, coupe Magazine 1,35 m, plongée 60° et plan du dessus.',
   },
 ] as const;
 
@@ -52,47 +91,81 @@ export function getDemoTourMeta(mode: DemoMode): DemoTourMeta {
   return meta;
 }
 
-export function parseUrlDemoMode(): DemoMode | null {
-  if (typeof window === 'undefined') return null;
+function readRawSearch(): URLSearchParams {
+  if (typeof window === 'undefined') return new URLSearchParams();
   let search = window.location.search;
   if (!search && window.location.hash.includes('?')) {
     search = window.location.hash.substring(window.location.hash.indexOf('?'));
   }
-  const raw = new URLSearchParams(search).get('demo')?.trim().toLowerCase();
+  return new URLSearchParams(search);
+}
+
+export function parseUrlDemoMode(): DemoMode | null {
+  if (typeof window === 'undefined') return null;
+  const raw = readRawSearch().get('demo')?.trim().toLowerCase();
   if (!raw || raw === '0' || raw === 'false') return null;
   const byParam = DEMO_TOURS.find(tour => tour.param === raw || tour.id === raw);
   return byParam ? byParam.id : null;
 }
 
-function updateUrlDemoMode(mode: DemoMode | null) {
+export function parseUrlDemoLighting(mode: DemoMode | null): DemoLighting {
+  const raw = readRawSearch().get('demoTime')?.trim().toLowerCase();
+  if (raw === 'day' || raw === 'night' || raw === 'auto') return raw;
+  return mode ? getDemoTourMeta(mode).defaultLighting : 'auto';
+}
+
+function updateUrlDemoParams(mode: DemoMode | null, lighting: DemoLighting) {
   if (typeof window === 'undefined') return;
   const url = new URL(window.location.href);
   if (mode) {
     url.searchParams.set('demo', getDemoTourMeta(mode).param);
+    if (lighting !== getDemoTourMeta(mode).defaultLighting) {
+      url.searchParams.set('demoTime', lighting);
+    } else {
+      url.searchParams.delete('demoTime');
+    }
   } else {
     url.searchParams.delete('demo');
+    url.searchParams.delete('demoTime');
   }
   window.history.replaceState(window.history.state, '', url.toString());
 }
 
+const initialDemoMode = parseUrlDemoMode();
+
 interface DemoStore {
   demoMode: DemoMode | null;
+  demoLighting: DemoLighting;
   stepLabel: string;
   progress: number;
   loopCount: number;
-  setDemoMode: (mode: DemoMode | null) => void;
+  setDemoMode: (mode: DemoMode | null, lighting?: DemoLighting) => void;
+  setDemoLighting: (lighting: DemoLighting) => void;
   setDemoStatus: (stepLabel: string, progress: number) => void;
   incrementLoop: () => void;
 }
 
-export const useDemoStore = create<DemoStore>((set) => ({
-  demoMode: parseUrlDemoMode(),
+export const useDemoStore = create<DemoStore>((set, get) => ({
+  demoMode: initialDemoMode,
+  demoLighting: parseUrlDemoLighting(initialDemoMode),
   stepLabel: '',
   progress: 0,
   loopCount: 0,
-  setDemoMode: (demoMode) => {
-    updateUrlDemoMode(demoMode);
-    set({ demoMode, stepLabel: demoMode ? 'Préparation de la visite…' : '', progress: 0, loopCount: 0 });
+  setDemoMode: (demoMode, lighting) => {
+    const nextLighting = demoMode ? (lighting ?? getDemoTourMeta(demoMode).defaultLighting) : 'auto';
+    updateUrlDemoParams(demoMode, nextLighting);
+    set({
+      demoMode,
+      demoLighting: nextLighting,
+      stepLabel: demoMode ? 'Préparation de la visite…' : '',
+      progress: 0,
+      loopCount: 0,
+    });
+  },
+  setDemoLighting: (demoLighting) => {
+    const { demoMode } = get();
+    updateUrlDemoParams(demoMode, demoLighting);
+    set({ demoLighting });
   },
   setDemoStatus: (stepLabel, progress) => set(state => (
     state.stepLabel === stepLabel && Math.abs(state.progress - progress) < 0.005

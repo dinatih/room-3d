@@ -3,7 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from './store/useSceneStore';
 import { daylight, simulatedHour } from './astronomy';
-import { SKY_CENTER } from './skyBounds';
+import { SKY_CENTER, SKY_RADIUS } from './skyBounds';
+
+const EIFFEL_RADIUS = SKY_RADIUS * 0.992;
+const EIFFEL_CENTER_PX = [3847, 2140] as const;
+const EIFFEL_SUMMIT_PX = [3847, 2008] as const;
 
 // Point visé dans le studio, converti dans le repère local du dôme.
 const STUDIO_BEACON_TARGET = new THREE.Vector3(300, 160, 50).sub(new THREE.Vector3(...SKY_CENTER));
@@ -34,6 +38,13 @@ function panoramaPoint(x: number, y: number, radius: number) {
   const az = x / 7978 * Math.PI * 2, el = (0.5 - y / 3989) * Math.PI;
   return new THREE.Vector3(-radius * Math.cos(az) * Math.cos(el), radius * Math.sin(el), radius * Math.sin(az) * Math.cos(el));
 }
+
+export function getEiffelWorldPoint(px: readonly [number, number], radius = EIFFEL_RADIUS): THREE.Vector3 {
+  return panoramaPoint(px[0], px[1], radius).add(new THREE.Vector3(...SKY_CENTER));
+}
+
+export const EIFFEL_TOWER_WORLD_CENTER = getEiffelWorldPoint(EIFFEL_CENTER_PX);
+export const EIFFEL_TOWER_WORLD_SUMMIT = getEiffelWorldPoint(EIFFEL_SUMMIT_PX);
 
 export function EiffelTowerLights({ skyRadius = 3600 }: { skyRadius?: number }) {
   const active = useSceneStore(state => state.currentHdri === 'default' && state.layers.eiffelSparkle);

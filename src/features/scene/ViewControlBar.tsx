@@ -295,17 +295,26 @@ export function ViewControlBar({
   );
 
   const demoMenu = showCharacterModes && (
-    <PopoverSelect<DemoMode | 'off'>
+    <PopoverSelect<`${DemoMode}:day` | `${DemoMode}:night` | DemoMode | 'off'>
       title="Visites guidées (Démo)"
       buttonLabel="Démo"
       defaultIcon="bi-play-circle"
       color="cyan"
       items={[
-        ...DEMO_TOURS.map(tour => ({ value: tour.id, icon: tour.icon, label: `${tour.param}. ${tour.shortLabel} (${tour.durationLabel})` })),
-        ...(demoMode ? [{ value: 'off' as const, icon: 'bi-stop-circle', label: 'Arrêter la démo' }] : []),
+        ...DEMO_TOURS.map(tour => ({ value: tour.id, icon: tour.icon, label: `${tour.param}. ${tour.shortLabel} · ${tour.badge} (${tour.durationLabel})` })),
+        ...(demoMode ? [
+          { value: `${demoMode}:day` as const, icon: 'bi-sun-fill', label: 'Passer cette démo en Jour' },
+          { value: `${demoMode}:night` as const, icon: 'bi-moon-stars-fill', label: 'Passer cette démo en Nuit' },
+          { value: 'off' as const, icon: 'bi-stop-circle', label: 'Arrêter la démo' },
+        ] : []),
       ]}
       value={demoMode}
-      onPick={choice => setDemoMode(choice === 'off' ? null : choice)}
+      onPick={choice => {
+        if (choice === 'off') setDemoMode(null);
+        else if (choice.endsWith(':day')) setDemoMode(choice.slice(0, -4) as DemoMode, 'day');
+        else if (choice.endsWith(':night')) setDemoMode(choice.slice(0, -6) as DemoMode, 'night');
+        else setDemoMode(choice as DemoMode);
+      }}
     />
   );
 
