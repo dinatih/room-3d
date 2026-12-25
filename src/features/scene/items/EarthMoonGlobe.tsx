@@ -25,6 +25,7 @@ import { DiagWall } from '../wallData';
 import { STUDIO_LAT, STUDIO_LNG, celestialState } from '../astronomy';
 import { cameraState } from '../cameraState';
 import { getObjectActionIds } from '../objectActions';
+import { useSceneStore } from '../store/useSceneStore';
 
 const DEG = Math.PI / 180;
 const OBLIQUITY = 23.4393 * DEG; // inclinaison réelle de l'axe terrestre par rapport à l'écliptique
@@ -380,6 +381,8 @@ export function EarthMoonGlobe() {
     () => ({ label: 'Terre, Lune & Soleil', actions: getObjectActionIds('earth-moon-globe') }),
     [],
   );
+  const syncSceneTime = useSceneStore(state => Boolean(state.extraStates['earth-sync-scene-time']));
+  const liveDate = useMemo(() => new Date(), []);
 
   // Position locale fixe de l'adresse du studio sur la sphère terrestre
   const addressLocalPos = useMemo(
@@ -575,8 +578,14 @@ export function EarthMoonGlobe() {
   }, [shadowTex, sunGlowTex, sunGlowMat, moonTether, sunRayLine]);
 
   useFrame(({ clock }, delta) => {
-    const sky = celestialState();
-    computeEclipticState(sky.date, sunDir, moonDir, spinQuat);
+    let date: Date;
+    if (syncSceneTime) {
+      date = celestialState().date;
+    } else {
+      liveDate.setTime(Date.now());
+      date = liveDate;
+    }
+    computeEclipticState(date, sunDir, moonDir, spinQuat);
 
     const cloudOffset = (clock.elapsedTime * 0.002) % 1;
     earthSpinRef.current.quaternion.copy(spinQuat);

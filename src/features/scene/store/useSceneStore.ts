@@ -248,6 +248,7 @@ const initialExtraStates: Record<string, boolean> = {
   aiFullTour: false,
   desk2Screen: false,
   tvClip: false,
+  'earth-sync-scene-time': false,
 };
 
 const FURNITURE_KEY_SET = new Set(Object.keys(initialFurniture));
