@@ -132,6 +132,11 @@ export function LayersSection({
           <button key={name} type="button" className="btn btn-sm btn-outline-secondary" onClick={() => applyDebugPreset(name)}>{label}</button>
         ))}
       </div>
+      {layerBtn(iconLabel('bi-thermometer-half', 'Heatmap animations au sol (Alt+H)'), 'debugAnimationHeatmap')}
+      {layerBtn(iconLabel('bi-box', 'Heatmap animations en volume (Alt+H)'), 'debugAnimationHeatmap3D')}
+      {(layers.debugAnimationHeatmap || layers.debugAnimationHeatmap3D) && (
+        <div className="small px-3 py-1">Plus la couleur est chaude, plus la zone est occupée. Rose vif pour les obstacles.</div>
+      )}
       {layerBtn(iconLabel('bi-people-fill', 'Personnages 3D'), 'character', 'characterWireframe')}
       <div className="d-flex align-items-center justify-content-between gap-2 px-3 py-1 border-bottom">
         <label htmlFor="scene-character-count" className="small">Nombre de personnages</label>
@@ -263,11 +268,6 @@ export function LayersSection({
       {layerBtn(iconLabel('bi-people', 'Collisions inter-PNJ'), 'npcCollisions')}
       {layerBtn(iconLabel('bi-circle', 'Debug gabarits PNJ'), 'debugNpcCollisions')}
       {layerBtn(iconLabel('bi-rulers', 'Debug trajets et obstacles'), 'debugFurnitureCollisions')}
-      {layerBtn(iconLabel('bi-thermometer-half', 'Heatmap animations au sol'), 'debugAnimationHeatmap')}
-      {layerBtn(iconLabel('bi-box', 'Heatmap animations en volume'), 'debugAnimationHeatmap3D')}
-      {(layers.debugAnimationHeatmap || layers.debugAnimationHeatmap3D) && (
-        <div className="small px-3 py-1">Plus la couleur est chaude, plus la zone est occupée. Rose vif pour les obstacles.</div>
-      )}
       {layerBtn(iconLabel('bi-arrow-bar-up', 'Marche fenêtre agents (Y)'), 'windowStepElevation')}
       {(layers.debugFurnitureCollisions || layers.debugNpcCollisions) && <div className="px-3 py-1">
         <CollisionDebugLegend furniture={layers.debugFurnitureCollisions} actors={layers.debugNpcCollisions} npcCollisions={layers.npcCollisions} />

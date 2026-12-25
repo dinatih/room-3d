@@ -30,7 +30,6 @@ export const LAYER_SHORTCUTS: readonly LayerShortcutEntry[] = [
   { layerKey: 'structure',          shortcut: 'Alt+Q',       key: 'q', alt: true,              modalLabel: 'Dalle et plafond' },
   { layerKey: 'furniture',          shortcut: 'Alt+F',       key: 'f', alt: true,              modalLabel: 'Mobilier' },
   { layerKey: 'decor',              shortcut: 'Alt+D',       key: 'd', alt: true,              modalLabel: 'Décoration' },
-  { layerKey: 'furnishings',        shortcut: 'Alt+H',       key: 'h', alt: true,              modalLabel: 'Habillage' },
   { layerKey: 'equipment',          shortcut: 'Alt+U',       key: 'u', alt: true,              modalLabel: 'Équipements' },
   { layerKey: 'wallEdges',          shortcut: 'Alt+A',       key: 'a', alt: true,              modalLabel: 'Arêtes des murs' },
   { layerKey: 'pillarsOnly',        shortcut: 'Alt+Shift+P', key: 'p', alt: true, shift: true, modalLabel: 'Piliers seuls' },

@@ -788,6 +788,17 @@ export function toggleNavigationDebug(): void {
   setLayers({ debugNpcCollisions: enabled, debugFurnitureCollisions: enabled });
 }
 
+export function cycleAnimationHeatmap(): void {
+  const { layers, setLayers } = useSceneStore.getState();
+  if (layers.debugAnimationHeatmap && !layers.debugAnimationHeatmap3D) {
+    setLayers({ debugAnimationHeatmap: false, debugAnimationHeatmap3D: true });
+  } else if (layers.debugAnimationHeatmap3D) {
+    setLayers({ debugAnimationHeatmap: false, debugAnimationHeatmap3D: false });
+  } else {
+    setLayers({ debugAnimationHeatmap: true, debugAnimationHeatmap3D: false });
+  }
+}
+
 if (typeof window !== 'undefined') {
   (window as any).useSceneStore = useSceneStore;
 }

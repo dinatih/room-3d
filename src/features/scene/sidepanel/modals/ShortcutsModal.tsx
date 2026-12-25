@@ -43,6 +43,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
           <div className="modal-body py-1">
             <div>
               <Section title="Global" />
+              <R label={<><i className="bi bi-thermometer-half me-1" aria-hidden="true" />Heatmap animations (2D → 3D → Off)</>} keys={['Alt+H']} />
               <R label={<>Sujet aléatoire (personnages, robots, animaux) <i className="bi bi-shuffle" aria-hidden="true" /></>} keys={['S']} />
               <R label="Changer de personnage humain (sans robots, animaux)" keys={['L']} />
               <R label={<><i className="bi bi-camera me-1" aria-hidden="true" />Photo Raytracing HD</>} keys={['F10']} />

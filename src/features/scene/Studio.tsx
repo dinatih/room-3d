@@ -60,7 +60,7 @@ import { HornetControls } from './HornetControls';
 import { PaperPlane, type PlaneModelKey, type PlaneViewMode } from '@features/scene/PaperPlane';
 import { AutopilotPlane }             from '@features/scene/AutopilotPlane';
 import { LandingStrips }              from '@features/scene/LandingStrips';
-import { getSceneActionValue, selectCharacterCount, useSceneStore } from '@features/scene/store/useSceneStore';
+import { cycleAnimationHeatmap, getSceneActionValue, selectCharacterCount, useSceneStore } from '@features/scene/store/useSceneStore';
 import type { LayerState } from './sidepanel/types';
 import { HDRI_LIST, getHdriById }  from '@features/scene/hdriConfig';
 import { resetAppIdle, useAppIdle }    from './idleState';
@@ -799,6 +799,14 @@ export function Studio() {
       if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
 
       if (cameraState.mode === 'plane' && ['w', 'a', 's', 'd'].includes(e.key.toLowerCase()) && !e.altKey && !e.shiftKey) return;
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        if (e.repeat) return;
+        cycleAnimationHeatmap();
+        cameraState.invalidate?.();
+        return;
+      }
 
       const layerShortcut = matchLayerShortcut(e);
       if (layerShortcut) {
