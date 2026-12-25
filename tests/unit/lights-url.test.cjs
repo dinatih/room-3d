@@ -110,3 +110,24 @@ it('lit les effectifs réduits et le foyer complet depuis les liens du Studio', 
   assert.equal(parseUrlLayerOverrides().characterCount, 6);
   assert.equal(camera.getUrlParams().get('target'), 'studio');
 });
+
+it('gère les 6 Lara extra en option via extraCharacters et le raccourci E', () => {
+  const { BASE_STUDIO_SIMS, EXTRA_CHARACTER_SIMS, getVisibleSims } = require('../../src/features/scene/character/simsProfiles.ts');
+  const { LAYER_SHORTCUT_BY_LAYER } = require('../../src/features/scene/layerShortcuts.ts');
+  assert.equal(BASE_STUDIO_SIMS.length, 11);
+  assert.equal(EXTRA_CHARACTER_SIMS.length, 6);
+  assert.deepEqual(EXTRA_CHARACTER_SIMS, ['angelina-sim', 'sandra-sim', 'safa-sim', 'rajaa-sim', 'lgbta-sim', 'romana-sim']);
+  assert.equal(LAYER_SHORTCUT_BY_LAYER.extraCharacters, 'E');
+  assert.equal(getVisibleSims(true, BASE_STUDIO_SIMS.length, false).length, 11);
+  assert.equal(getVisibleSims(true, BASE_STUDIO_SIMS.length, true).length, 17);
+  assert.equal(getVisibleSims(true, 4, true).length, 10);
+  assert.equal(getVisibleSims(false, 11, true).length, 0);
+
+  browser('https://room.test/');
+  assert.equal(parseUrlLayerOverrides().extraCharacters, undefined);
+  updateUrlLayer('extraCharacters', true);
+  assert.equal(window.location.search, '?extraCharacters=1');
+  assert.equal(parseUrlLayerOverrides().extraCharacters, true);
+  updateUrlLayer('extraCharacters', false);
+  assert.equal(window.location.search, '');
+});

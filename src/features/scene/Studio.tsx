@@ -79,7 +79,7 @@ import { createSimsUi } from './character/simsUiStore';
 import { createSimsMoods } from './character/simsMoods';
 import { createSimsDayCheckpoint } from './character/simsDayCheckpoint';
 import type { Needs } from './character/simsLife';
-import { SIMS_LABELS, STUDIO_SIMS, type StudioSimId } from './character/simsProfiles';
+import { getVisibleSims, SIMS_LABELS, type StudioSimId } from './character/simsProfiles';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsMultiActorScenes, defaultSimsPartner, requestedGuests } from './character/simsMultiActorScenes';
 import { createSimsYogaSession } from './character/simsYogaSession';
@@ -584,7 +584,11 @@ export function Studio() {
   const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const selectedSim = useSceneStore(state => state.activeSimId);
   const characterCount = useSceneStore(selectCharacterCount);
-  const visibleSims = useMemo(() => STUDIO_SIMS.slice(0, characterCount), [characterCount]);
+  const extraCharacters = useSceneStore(state => Boolean(state.layers.extraCharacters));
+  const visibleSims = useMemo(
+    () => getVisibleSims(characterCount > 0, characterCount, extraCharacters),
+    [characterCount, extraCharacters],
+  );
   const [preferredGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
   const selectedGuest = [preferredGuest, defaultSimsPartner[selectedSim], ...visibleSims]
     .find(id => id !== selectedSim && visibleSims.includes(id));
@@ -602,8 +606,9 @@ export function Studio() {
     }
   }, [visibleSims, simsCommandQueue]);
   const scheduleReason = useCallback((event: SimsAppointment, request?: SimsCommandRequest) => {
-    const count = selectCharacterCount(useSceneStore.getState());
-    const absent = [event.host, event.guest].find(id => STUDIO_SIMS.indexOf(id) >= count);
+    const state = useSceneStore.getState();
+    const present = getVisibleSims(state.layers.character, state.characterCount, Boolean(state.layers.extraCharacters));
+    const absent = [event.host, event.guest].find(id => !present.includes(id));
     if (absent) return `${SIMS_LABELS[absent]} est absent de la scène`;
     const hostHead = simsCommandQueue.head(event.host);
     if (hostHead && hostHead.id !== request?.id) return `${SIMS_LABELS[event.host]} termine sa file d’actions`;
@@ -1105,9 +1110,9 @@ export function Studio() {
             <Floor />
           </Suspense>
           {/* LAYER_WALKER (18) — Personnages 3D */}
-          {sessions.mounted && characterCount > 0 && (
+          {sessions.mounted && visibleSims.length > 0 && (
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
-              <SimsCharacters simsUi={simsUi} characterCount={characterCount} replayEpoch={replayEpoch} arrivals={simsArrivalStarts}
+              <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={replayEpoch} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
                 commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes} yogaSession={simsYogaSession}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />

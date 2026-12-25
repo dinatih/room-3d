@@ -26,7 +26,7 @@ type HudProps = ComponentProps<typeof Sims4StudioHudComponent>;
 
 interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'playArrival' | 'furnitureContacts' | 'onNeeds'> {
   simsUi: SimsUiStore;
-  characterCount: number;
+  visibleSims: readonly StudioSimId[];
   replayEpoch: number;
   onActorNeeds: ActorProps['onNeeds'];
 }
@@ -66,10 +66,13 @@ function SimsDiningProps({ simsUi }: { simsUi: SimsUiStore }) {
   return <SimsDiningPlacement plates={plates} trayTables={trayTables} />;
 }
 
-export const SimsCharacters = memo(function SimsCharacters({ simsUi, characterCount, replayEpoch, onActorNeeds, onActivity, ...shared }: SimsCharactersProps) {
+export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims, replayEpoch, onActorNeeds, onActivity, ...shared }: SimsCharactersProps) {
   const hugControls = useStore(simsUi, state => state.hugControls);
   const furnitureContacts = useStore(simsUi, state => state.furnitureContacts);
-  const actors = useMemo(() => [SIMSA_ACTOR, ...EXTRA_SIMS.slice(0, characterCount - 1)], [characterCount]);
+  const actors = useMemo(() => {
+    const visible = new Set(visibleSims);
+    return [SIMSA_ACTOR, ...EXTRA_SIMS].filter(actor => visible.has(actor.id));
+  }, [visibleSims]);
   const handleActivity = useCallback<ActorProps['onActivity']>((id, activity) => {
     onActivity(id, activity);
     if (id === 'simsa') {

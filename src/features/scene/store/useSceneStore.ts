@@ -7,7 +7,7 @@ import { isHomeAssistantLinked, isHomeAssistantAction, requestHomeAssistantActio
 import { cameraState } from '@features/scene/cameraState';
 import type { ArrowControl, CameraMovement, CameraTarget, OrbitMouseMode } from '@features/scene/camera/types';
 import { isSimsCameraSubject } from '../camera/cameraSubjects';
-import { STUDIO_SIMS, type StudioSimId } from '../character/simsProfiles';
+import { BASE_STUDIO_SIMS, getVisibleSims, type StudioSimId } from '../character/simsProfiles';
 import { DEFAULT_SIMS4_PHYSICS } from '../character/sims4Physics';
 import {
   parseUrlCameraMode,
@@ -313,7 +313,7 @@ const initialActiveChar = parseUrlActiveCharacter();
 const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : SIMS4_STANDARD.id;
 
 const { characterCount: urlCharacterCount, ...layerOverrides } = parseUrlLayerOverrides();
-const initialCharacterCount = urlCharacterCount || STUDIO_SIMS.length;
+const initialCharacterCount = urlCharacterCount || BASE_STUDIO_SIMS.length;
 Object.assign(initialLayers, layerOverrides);
 
 const urlGround = parseUrlGroundType();
@@ -326,7 +326,7 @@ if (urlGround.active !== undefined) {
 
 const requestedMode = parseUrlCameraMode();
 const requestedTarget = parseUrlCameraTarget() ?? (requestedMode === 'fpv' || requestedMode === 'follow' ? 'simsa' : 'studio');
-const initialVisibleSims = STUDIO_SIMS.slice(0, initialLayers.character ? initialCharacterCount : 0);
+const initialVisibleSims = getVisibleSims(initialLayers.character, initialCharacterCount, Boolean(initialLayers.extraCharacters));
 const initialTarget = (isSimsCameraSubject(requestedTarget) && !initialVisibleSims.includes(requestedTarget)
   || requestedTarget === 'character' && !initialVisibleSims.length) ? 'studio' : requestedTarget;
 if (initialTarget === 'inventoryObjectGrid') {
@@ -341,8 +341,8 @@ let laraOutfitNoticeCounter = 0;
 
 export const selectCharacterCount = (state: SceneStore) => state.layers.character ? state.characterCount : 0;
 
-function updateCharacters(state: SceneStore, enabled: boolean, count: number): Partial<SceneStore> {
-  const present = STUDIO_SIMS.slice(0, enabled ? count : 0);
+function updateCharacters(state: SceneStore, enabled: boolean, count: number, extraCharacters: boolean): Partial<SceneStore> {
+  const present = getVisibleSims(enabled, count, extraCharacters);
   const target = state.cameraTarget;
   cameraState.characterHidden = !enabled;
   updateUrlLayer('character', enabled, count);
@@ -364,9 +364,9 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
   activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'simsa',
   characterCount: initialCharacterCount,
   setCharacterCount: (count) => {
-    if (!Number.isInteger(count) || count < 0 || count > STUDIO_SIMS.length) throw new RangeError(`Nombre de personnages invalide : ${count}`);
+    if (!Number.isInteger(count) || count < 0 || count > BASE_STUDIO_SIMS.length) throw new RangeError(`Nombre de personnages invalide : ${count}`);
     set(state => ({
-      ...updateCharacters(state, count > 0, count || state.characterCount),
+      ...updateCharacters(state, count > 0, count || state.characterCount, Boolean(state.layers.extraCharacters)),
       layers: { ...state.layers, character: count > 0 },
     }));
     cameraState.invalidate?.();
@@ -629,6 +629,11 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
         updateUrlLayer('doors', true);
         updateUrlLayer('pillarsOnly', false);
       }
+      if (key === 'extraCharacters') {
+        const characters = updateCharacters(state, state.layers.character, state.characterCount, isActivating);
+        cameraState.invalidate?.();
+        return { ...characters, layers: nextLayers };
+      }
       cameraState.invalidate?.();
       return { layers: nextLayers };
     });
@@ -642,7 +647,9 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
           updateUrlLayer(key as keyof LayerState, value);
         }
       }
-      const characters = partial.character === undefined ? undefined : updateCharacters(state, partial.character, state.characterCount);
+      const characters = partial.character === undefined && partial.extraCharacters === undefined
+        ? undefined
+        : updateCharacters(state, nextLayers.character, state.characterCount, Boolean(nextLayers.extraCharacters));
       cameraState.invalidate?.();
       return { ...characters, layers: nextLayers };
     });

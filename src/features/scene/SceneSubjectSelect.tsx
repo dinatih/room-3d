@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CAMERA_SUBJECTS, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
 import { cameraState } from './cameraState';
-import { STUDIO_SIMS } from './character/simsProfiles';
+import { getVisibleSims } from './character/simsProfiles';
 import { PanelPopover } from './sidepanel/PanelPopover';
 import { chooseRandomCharacter } from './store/randomCharacter';
 import { isAnimalSubjectVisible, useAnimalVisibility } from './store/useAnimalVisibility';
@@ -18,11 +18,16 @@ export function SceneSubjectSelect({ compact = false, hideUI = false, onBeforePi
   const cameraSubject = useSceneStore(selectAnimalCameraTarget);
   const activeSim = useSceneStore(state => state.activeSimId);
   const characterCount = useSceneStore(selectCharacterCount);
+  const extraCharacters = useSceneStore(state => Boolean(state.layers.extraCharacters));
+  const visibleSims = useMemo(
+    () => getVisibleSims(characterCount > 0, characterCount, extraCharacters),
+    [characterCount, extraCharacters],
+  );
   const [availableSubjects, setAvailableSubjects] = useState(() => Object.keys(cameraState.animalViews));
-  const selected = cameraSubject ?? (characterCount > 0 ? activeSim : null);
+  const selected = cameraSubject ?? (visibleSims.length > 0 ? activeSim : null);
   const current = CAMERA_SUBJECTS.find(choice => choice.id === selected);
   const subjects = CAMERA_SUBJECTS.filter(choice => choice.id !== 'character'
-    && (!isSimsCameraSubject(choice.id) || STUDIO_SIMS.indexOf(choice.id) < characterCount
+    && (!isSimsCameraSubject(choice.id) || visibleSims.includes(choice.id)
       && (availableSubjects.includes(choice.id) || selected === choice.id))
     && isRobotSubjectVisible(choice.id, visibleRobots) && isAnimalSubjectVisible(choice.id, visibleAnimals));
   const closePicker = (button: HTMLButtonElement) => button.closest<HTMLDivElement>('[popover]')?.hidePopover();

@@ -5,9 +5,9 @@ import { CollisionDebugLegend } from '../../ai/CollisionDebugHelper';
 import { LAYER_SHORTCUT_BY_LAYER } from '../../layerShortcuts';
 import { DEBUG_PRESETS } from '../../store/debugPresets';
 import { LAYER_DEFAULTS } from '../../store/layerUrlParams';
-import { STUDIO_SIMS } from '../../character/simsProfiles';
+import { BASE_STUDIO_SIMS, EXTRA_CHARACTER_SIMS } from '../../character/simsProfiles';
 
-const CHARACTER_COUNT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 8, STUDIO_SIMS.length];
+const CHARACTER_COUNT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 8, BASE_STUDIO_SIMS.length];
 
 export interface LayersSectionProps {
   layers: LayerState;
@@ -144,10 +144,11 @@ export function LayersSection({
         >
           {!CHARACTER_COUNT_OPTIONS.includes(characterCount) && <option value={characterCount}>{characterCount}</option>}
           {CHARACTER_COUNT_OPTIONS.map(count => (
-            <option key={count} value={count}>{count === STUDIO_SIMS.length ? `All (${count})` : count}</option>
+            <option key={count} value={count}>{count === BASE_STUDIO_SIMS.length ? `All (${count})` : count}</option>
           ))}
         </select>
       </div>
+      {layerBtn(iconLabel('bi-person-plus', `Personnages Extra (${EXTRA_CHARACTER_SIMS.length})`), 'extraCharacters')}
       {layerBtn(iconLabel('bi-stars', 'Lumières HD'), 'lightsHD')}
       <div className="px-3 py-2 border-bottom d-flex flex-column gap-2">
         <div className="form-check form-switch small mb-0">

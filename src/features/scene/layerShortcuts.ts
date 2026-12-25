@@ -19,6 +19,7 @@ export interface LayerShortcutEntry {
  * - ShortcutsModal.tsx (liste des raccourcis dans la modale d'aide)
  */
 export const LAYER_SHORTCUTS: readonly LayerShortcutEntry[] = [
+  { layerKey: 'extraCharacters',    shortcut: 'E',           key: 'e',                         modalLabel: 'Personnages Extra (Lara)',         modalIcon: 'bi-person-plus' },
   { layerKey: 'aiZones',            shortcut: 'Shift+A',     key: 'a',            shift: true, modalLabel: 'Zones IA' },
   { layerKey: 'accessories',        shortcut: '8',           key: '8', codes: ['Digit8', 'Numpad8'], modalLabel: 'Accessoires Lara',          modalIcon: 'bi-handbag' },
   { layerKey: 'grid',               shortcut: 'Alt+B',       key: 'b', alt: true,              modalLabel: 'Afficher / masquer la grille' },

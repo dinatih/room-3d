@@ -2,7 +2,7 @@ import type { LayerState, GroundType, LaraClothing, LaraHoodieZip } from '../sid
 import { ALL_LARA_CLOTHING_VALUES, LARA_HOODIE_ZIP_IDS } from '../character/laraOutfits';
 import { getDebugPreset } from './debugPresets';
 import { getUrlParams } from '../camera/cameraUrlParams';
-import { STUDIO_SIMS } from '../character/simsProfiles';
+import { BASE_STUDIO_SIMS } from '../character/simsProfiles';
 
 /**
  * Source unique de vérité pour les valeurs par défaut de tous les calques booléens.
@@ -56,6 +56,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   moonShadows: false,
   // Personnages
   character: true,
+  extraCharacters: false,
   accessories: true,
   laraSocks: false,
   laraSneakers: false,
@@ -217,6 +218,7 @@ export const MONITORED_LAYERS: LayerUrlMapping[] = [
     urlParams: ['moonshadows'],
   },
   { layerKey: 'character', canonicalParam: 'characterCount', urlParams: ['characterCount'] },
+  { layerKey: 'extraCharacters', canonicalParam: 'extraCharacters', urlParams: ['extracharacters', 'extra'] },
   {
     layerKey: 'bermudaGrass',
     canonicalParam: 'bermudaGrass',
@@ -349,8 +351,8 @@ export function parseUrlLayerOverrides(): LayerOverrides {
         const val = lowerParams.get(canonLower) ?? null;
         if (mapping.layerKey === 'character') {
           const raw = val?.trim().toLowerCase() ?? '';
-          const count = raw === 'all' ? STUDIO_SIMS.length : /^\d+$/.test(raw) ? Number(raw) : NaN;
-          if (count >= 0 && count <= STUDIO_SIMS.length) {
+          const count = raw === 'all' ? BASE_STUDIO_SIMS.length : /^\d+$/.test(raw) ? Number(raw) : NaN;
+          if (count >= 0 && count <= BASE_STUDIO_SIMS.length) {
             overrides.character = count > 0;
             overrides.characterCount = count;
             continue;
@@ -386,7 +388,7 @@ export function parseUrlLayerOverrides(): LayerOverrides {
 /**
  * Met à jour le paramètre d'URL pour le calque spécifié
  */
-export function updateUrlLayer(key: keyof LayerState, value: boolean, characterCount = STUDIO_SIMS.length) {
+export function updateUrlLayer(key: keyof LayerState, value: boolean, characterCount = BASE_STUDIO_SIMS.length) {
   if (typeof window === 'undefined') return;
   try {
     const mapping = MONITORED_LAYERS.find(m => m.layerKey === key);
@@ -430,7 +432,7 @@ export function updateUrlLayer(key: keyof LayerState, value: boolean, characterC
     // Le preset debug définit les valeurs par défaut, les paramètres explicites les remplacent.
     const query = url.search || url.hash.split('?')[1] || '';
     const isDefault = value === (getDebugPreset(new URLSearchParams(query))?.layers[key] ?? LAYER_DEFAULTS[key as string] ?? true);
-    if (!isDefault || key === 'character' && value && characterCount !== STUDIO_SIMS.length) {
+    if (!isDefault || key === 'character' && value && characterCount !== BASE_STUDIO_SIMS.length) {
       const param = key === 'character' ? String(value ? characterCount : 0) : value ? '1' : '0';
       if (key === 'character' && !url.search && hashParams) {
         hashParams.set(mapping.canonicalParam, param);

@@ -54,6 +54,22 @@ export const EXTRA_SIMS = [
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type StudioSimId = 'simsa' | ExtraSim['id'];
 export const STUDIO_SIMS: readonly StudioSimId[] = ['simsa', ...EXTRA_SIMS.map(sim => sim.id)];
+export const EXTRA_CHARACTER_IDS = new Set<StudioSimId>([
+  'angelina-sim',
+  'sandra-sim',
+  'safa-sim',
+  'rajaa-sim',
+  'lgbta-sim',
+  'romana-sim',
+]);
+export const BASE_STUDIO_SIMS: readonly StudioSimId[] = STUDIO_SIMS.filter(id => !EXTRA_CHARACTER_IDS.has(id));
+export const EXTRA_CHARACTER_SIMS: readonly StudioSimId[] = STUDIO_SIMS.filter(id => EXTRA_CHARACTER_IDS.has(id));
+
+export function getVisibleSims(enabled: boolean, characterCount: number, extraCharacters: boolean): StudioSimId[] {
+  if (!enabled || characterCount <= 0) return [];
+  const base = BASE_STUDIO_SIMS.slice(0, characterCount);
+  return extraCharacters ? [...base, ...EXTRA_CHARACTER_SIMS] : base;
+}
 export const SIMS_LABELS: Record<StudioSimId, string> = {
   simsa: 'Simsa',
   dinatih: EXTRA_SIMS[0].label,

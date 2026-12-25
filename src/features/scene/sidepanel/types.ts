@@ -137,6 +137,7 @@ export interface LayerState {
   bermudaGrass: boolean;
   groundType?:  GroundType;
   character:    boolean;
+  extraCharacters?: boolean;
   animals:      boolean;
   robots:       boolean;
   accessories:  boolean;
