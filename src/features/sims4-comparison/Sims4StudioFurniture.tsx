@@ -47,8 +47,8 @@ import { VacuumCleanerPart } from '../scene/items/VacuumCleanerPart';
 import { ViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import type { Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
-import { SOFA_CUSHION_TOP } from '../scene/character/simsFurnitureContacts';
-import { SMART_OBJECTS } from '../scene/ai/smartObjectRegistry';
+import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/simsFurnitureContacts';
+import { SMART_OBJECTS } from '../scene/sims4/objects/smartObjectRegistry';
 
 const STUDIO_BED_STATE = { 'bed-double': true };
 const EAST_SOFA_STATE = { 'sofa-arm-left': true };

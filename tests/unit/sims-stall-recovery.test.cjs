@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createStallRecovery } = require('../../src/features/scene/ai/agent/stallRecovery.ts');
+const { createStallRecovery } = require('../../src/features/scene/sims4/routing/stallRecovery.ts');
 
 it('recalcule une fois puis abandonne un passage qui reste bloqué', () => {
   const inspect = createStallRecovery();

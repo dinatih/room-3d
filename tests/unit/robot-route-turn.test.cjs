@@ -2,9 +2,9 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { load } = require('../support/load-ts.cjs');
-const { computeRotYStep } = load('src/features/scene/ai/agent/agentAvoidance.ts', {
-  '../../cameraState': {}, '../../store/useSceneStore': {}, '../navigation/obstacles': {},
-  '../navigation/geometry': {}, '../duoSessionManager': {}, '@/devLog': {},
+const { computeRotYStep } = load('src/features/scene/sims4/routing/avoidance.ts', {
+  '../../cameraState': {}, '../../store/useSceneStore': {}, './obstacles': {},
+  './geometry': {}, '../duoSessionManager': {}, '@/devLog': {},
 });
 
 it('tourne puis repart sur un détour qui ne rappelle pas le steering, même avec un point derrière', () => {

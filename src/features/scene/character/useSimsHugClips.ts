@@ -3,11 +3,11 @@ import { useLoader } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { FileLoader } from 'three';
 import { hugClipNames, SEATED_HUG_PAIRS, type Sims4HugManifest } from '../../sims4-comparison/sims4Hug';
-import { getSims4StudioAurigUrl, SIMS4_HUG_MANIFEST } from './simsStudioAssetPaths';
+import { getSims4StudioAurigUrl, SIMS4_HUG_MANIFEST } from '../sims4/simsStudioAssetPaths';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
-import { LOCAL_HUG_URLS, prepareSimsHugClips } from './simsHugClips';
+import { LOCAL_HUG_URLS, prepareSimsHugClips } from '../sims4/interactions/simsHugClips';
 
-import { prepareAurigAnimationAsset } from './sims4AurigRuntime';
+import { prepareAurigAnimationAsset } from '../sims4/sims4AurigRuntime';
 
 const SEATED_HUG_URLS = SEATED_HUG_PAIRS.flat().map(getSims4StudioAurigUrl);
 

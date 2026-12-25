@@ -5,19 +5,19 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { useAgentController, resetAgentDeployment } from '/src/features/scene/ai/useAgentController.ts';
-import { OccupancyManager } from '/src/features/scene/ai/occupancyManager.ts';
+import { OccupancyManager } from '/src/features/scene/sims4/reservations/occupancyManager.ts';
 import { getAnimationDef } from '/src/features/scene/animations/animationResolver.ts';
 import { retargetClip } from '/src/features/scene/retargeting/retargetClip.ts';
 import { createPostureMotion, fitPostureTransition } from '/src/features/scene/animations/postureTransition.ts';
 import { extractCharacterParts } from '/src/features/scene/characterParts.ts';
-import { getSmartObject } from '/src/features/scene/ai/smartObjectRegistry.ts';
-import { setAgentProfile, removeAgentProfile, navigationDebug, furnitureObstacles, registerObstacle, unregisterObstacle } from '/src/features/scene/ai/navigation/obstacles.ts';
-import { releaseAgentDoors, getAgentDoorProtection, protectDoor } from '/src/features/scene/ai/navigation/doorRequests.ts';
-import { getZoneDestination } from '/src/features/scene/ai/navigation/destinations.ts';
+import { getSmartObject } from '/src/features/scene/sims4/objects/smartObjectRegistry.ts';
+import { setAgentProfile, removeAgentProfile, navigationDebug, furnitureObstacles, registerObstacle, unregisterObstacle } from '/src/features/scene/sims4/routing/obstacles.ts';
+import { releaseAgentDoors, getAgentDoorProtection, protectDoor } from '/src/features/scene/sims4/routing/doorRequests.ts';
+import { getZoneDestination } from '/src/features/scene/sims4/routing/destinations.ts';
 import { check, trace } from './apartment.mjs';
 import { cameraState } from '/src/features/scene/cameraState.ts';
-import { resolveNavigation } from '/src/features/scene/ai/navigation/navigationScope.ts';
-import { getKitchenTrashParking, KITCHEN_TRASH_POSITION } from '/src/features/scene/ai/diyChairClearance.ts';
+import { resolveNavigation } from '/src/features/scene/sims4/routing/navigationScope.ts';
+import { getKitchenTrashParking, KITCHEN_TRASH_POSITION } from '/src/features/scene/sims4/objects/diyChairClearance.ts';
 import { currentFurnitureTransforms, movingFurniture } from '/src/features/scene/furniturePositions.ts';
 
 export async function kitchenAccess(fixture) {
@@ -282,7 +282,7 @@ export async function failedAction(fixture) {
     const points = owned.flatMap(o => o.polygon), radius = fixture.profile.radius;
     const minX = Math.min(...points.map(p => p.x)) - radius, maxX = Math.max(...points.map(p => p.x)) + radius;
     const minZ = Math.min(...points.map(p => p.z)) - radius, maxZ = Math.max(...points.map(p => p.z)) + radius;
-    const { rectangle } = await import('/src/features/scene/ai/navigation/geometry.ts');
+    const { rectangle } = await import('/src/features/scene/sims4/routing/geometry.ts');
     const polygons = [rectangle(minX, (minZ + maxZ) / 2, radius, maxZ - minZ + 2 * radius), rectangle(maxX, (minZ + maxZ) / 2, radius, maxZ - minZ + 2 * radius), rectangle((minX + maxX) / 2, minZ, maxX - minX + 2 * radius, radius), rectangle((minX + maxX) / 2, maxZ, maxX - minX + 2 * radius, radius)];
     let actor;
     try {

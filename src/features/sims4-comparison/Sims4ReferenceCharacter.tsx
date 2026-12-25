@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { captureAnimationRig } from '../scene/character/animationSerialization';
 import { ActorAnimationHeatmap, type AnimationHeatmapDisplay } from '../scene/animations/ActorAnimationHeatmap';
-import { bindSims4Physics, DEFAULT_SIMS4_PHYSICS, type Sims4PhysicsSettings } from '../scene/character/sims4Physics';
-import { bindSims4CartoonFace } from '../scene/character/sims4CartoonFace';
-import { Sims4Pendant, sims4LaraPendantColorForGlb, type Sims4PendantHandle } from '../scene/character/Sims4Pendant';
+import { bindSims4Physics, DEFAULT_SIMS4_PHYSICS, type Sims4PhysicsSettings } from '../scene/sims4/sims4Physics';
+import { bindSims4CartoonFace } from '../scene/sims4/sims4CartoonFace';
+import { Sims4Pendant, sims4LaraPendantColorForGlb, type Sims4PendantHandle } from '../scene/sims4/Sims4Pendant';
 import {
   adaptClipToRootScale,
   computeAurigRootPosScale,
@@ -16,7 +16,7 @@ import {
   loadSims4ReferenceClips,
   previewPlaybackTime,
   useAurigClipPlayer,
-} from '../scene/character/sims4AurigRuntime';
+} from '../scene/sims4/sims4AurigRuntime';
 import {
   SIMS4_GLB_PATH,
   getSims4ComparisonAurigUrl,

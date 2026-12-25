@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { KitchenEquipment, KitchenFurniture, KitchenFurnishings } from '../../src/features/scene/placements/KitchenPlacements';
-import { kitchenCooking, type CookingRecipe } from '../../src/features/scene/ai/kitchenCooking';
+import { kitchenCooking, type CookingRecipe } from '../../src/features/scene/sims4/interactions/kitchenCooking';
 import { KITCHEN_WEST_WALL, ROOM_D } from '../../src/features/scene/wallData';
 import { OrbitControls } from '@react-three/drei';
 

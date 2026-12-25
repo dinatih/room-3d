@@ -2,9 +2,9 @@ import { Vector3, type Group } from 'three';
 import { cameraState } from '../cameraState';
 import { isFlyingSubject } from './cameraSubjects';
 import { HornetSpace } from '../hornetTour';
-import { createRouteState, moveManualStep, resetRoute } from '../ai/navigation/service';
-import { getWalkableGroundY } from '../ai/navigation/groundElevation';
-import { NavigationScope } from '../ai/navigation/navigationScope';
+import { createRouteState, moveManualStep, resetRoute } from '../sims4/routing/routeService';
+import { getWalkableGroundY } from '../sims4/routing/groundElevation';
+import { NavigationScope } from '../sims4/routing/navigationScope';
 import { DOOR_CONFIGS, doorCollisionState } from '../doorObstacles';
 
 export const SUBJECT_RESUME_MS = 12000;

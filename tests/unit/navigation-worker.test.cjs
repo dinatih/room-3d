@@ -1,17 +1,17 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const geometry = require('../../src/features/scene/ai/navigation/geometry.ts');
-const meshModule = require('../../src/features/scene/ai/navigation/mesh.ts');
-const queries = require('../../src/features/scene/ai/navigation/queries.ts');
-const scopes = require('../../src/features/scene/ai/navigation/navigationScope.ts');
+const geometry = require('../../src/features/scene/sims4/routing/geometry.ts');
+const meshModule = require('../../src/features/scene/sims4/routing/mesh.ts');
+const queries = require('../../src/features/scene/sims4/routing/queries.ts');
+const scopes = require('../../src/features/scene/sims4/routing/navigationScope.ts');
 const surfaces = [[geometry.rectangle(0, 0, 400, 400)]];
 const definition = { solids: [], surfaces };
 const snapshot = () => queries.buildNavigationGraph(definition).snapshot();
 const approach = { owner: 'fixture', goal: { x: 0, z: 0 }, start: { x: -80, z: 0 }, owned: [], surfaces,
   actors: [], exiting: false, flexible: false, escape: [] };
 const duo = { anchor: { x: 0, z: 0 }, offsets: [{ x: 20, z: 0 }], partner: definition, surfaces };
-const clientModule = (journal = []) => load('src/features/scene/ai/navigation/pathfindingClient.ts', {
+const clientModule = (journal = []) => load('src/features/scene/sims4/routing/pathfindingClient.ts', {
   '@/devLog': { devLog: entry => journal.push(entry), NAV_TRACE_ENABLED: true },
   './navigationScope': scopes, './mesh': meshModule, './queries': queries, '../../cameraState': { cameraState: {} },
 }, source => source.replaceAll('import.meta.url', "'file:///navigation.ts'").replace(/if \(import\.meta\.hot\)[\s\S]*$/, ''));
@@ -20,7 +20,7 @@ function withWorker(exercise) {
   const previous = globalThis.self, messages = [];
   globalThis.self = { postMessage: message => messages.push(message) };
   try {
-    load('src/features/scene/ai/navigation/pathfinding.worker.ts', { './geometry': geometry, './queries': queries, './mesh': meshModule });
+    load('src/features/scene/sims4/routing/pathfinding.worker.ts', { './geometry': geometry, './queries': queries, './mesh': meshModule });
     let id = 0;
     exercise(request => { globalThis.self.onmessage({ data: { id: ++id, sentAt: performance.timeOrigin + performance.now(), ...request } }); return messages.pop(); });
   } finally { if (previous === undefined) delete globalThis.self; else globalThis.self = previous; }

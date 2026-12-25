@@ -2,7 +2,7 @@ import type { LayerState, GroundType, LaraClothing, LaraHoodieZip } from '../sid
 import { ALL_LARA_CLOTHING_VALUES, LARA_HOODIE_ZIP_IDS } from '../character/laraOutfits';
 import { getDebugPreset } from './debugPresets';
 import { getUrlParams } from '../camera/cameraUrlParams';
-import { BASE_STUDIO_SIMS } from '../character/simsProfiles';
+import { BASE_STUDIO_SIMS } from '../sims4/autonomy/simsProfiles';
 
 /**
  * Source unique de vérité pour les valeurs par défaut de tous les calques booléens.

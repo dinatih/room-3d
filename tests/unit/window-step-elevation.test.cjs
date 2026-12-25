@@ -5,7 +5,7 @@ const { load } = require('../support/load-ts.cjs');
 
 let windowStepElevation = false;
 
-const groundElevation = load('src/features/scene/ai/navigation/groundElevation.ts', {
+const groundElevation = load('src/features/scene/sims4/routing/groundElevation.ts', {
   '../../wallData': require('../../src/features/scene/wallData.ts'),
   '../../store/useSceneStore': {
     useSceneStore: { getState: () => ({ layers: { windowStepElevation } }) },
@@ -22,15 +22,15 @@ const controls = load('src/features/scene/camera/subjectControls.ts', {
     moveManualStep: (_, __, ___, _start, goal) => goal,
     resetRoute() {},
   },
-  '../ai/navigation/groundElevation': groundElevation,
-  '../ai/navigation/navigationScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
+  '../sims4/routing/groundElevation': groundElevation,
+  '../sims4/routing/navigationScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
   '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': require('../../src/features/scene/items/dogLifeClips.ts'),
   three: THREE,
-  '../ai/SpatialZone': { SpatialZoneManager: { getZoneAt: () => null } },
+  '../sims4/objects/SpatialZone': { SpatialZoneManager: { getZoneAt: () => null } },
   '../ai/navigation/service': {
     randomReachableTarget: () => null,
     getNavigationGraph: () => ({ canReach: () => true }),
@@ -38,8 +38,8 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
     resetRoute() {},
     createRouteState: () => ({}),
   },
-  '../ai/navigation/groundElevation': groundElevation,
-  '../ai/navigation/obstacles': { getAgentProfile: () => ({ radius: 10, height: 30 }) },
+  '../sims4/routing/groundElevation': groundElevation,
+  '../sims4/routing/obstacles': { getAgentProfile: () => ({ radius: 10, height: 30 }) },
   '../ai/agent/agentAvoidance': {
     computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }),
     computeRotYStep: (_yaw, target) => target,
@@ -48,12 +48,12 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   },
   '@features/ui/AppConsole': { appLog() {} },
   './dogBowlData': { dogFeedingStation: { position: null } },
-  '../ai/navigation/navigationScope': { NavigationScope: class { poll(fn) { fn(); } clear() {} }, navigationValue: (_k, fn) => fn() },
+  '../sims4/routing/navigationScope': { NavigationScope: class { poll(fn) { fn(); } clear() {} }, navigationValue: (_k, fn) => fn() },
   '../camera/subjectControls': controls,
 });
 
 const { LAYER_DEFAULTS } = load('src/features/scene/store/layerUrlParams.ts', {
-  '../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+  '../sims4/autonomy/simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
   '../character/laraOutfits': require('../../src/features/scene/character/laraOutfits.ts'),
   './debugPresets': { getDebugPreset: () => null },
   '../camera/cameraUrlParams': { getUrlParams: () => new URLSearchParams() },

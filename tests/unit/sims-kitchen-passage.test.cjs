@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { createSimsFurnitureQueue, SIMS_KITCHEN_RESOURCE } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
+const { createSimsFurnitureQueue, SIMS_KITCHEN_RESOURCE } = require('../../src/features/scene/sims4/reservations/simsFurnitureQueue.ts');
 
 const work = () => [{ type: 'USE_OBJECT' }];
 const fridgeStance = { x: 90, z: 335 };
@@ -13,17 +13,17 @@ function fixture() {
   let destination = outside;
   let free = true;
   class NavigationBlockedError extends Error {}
-  const { kitchenClearanceRoute } = load('src/features/scene/character/simsKitchenPassage.ts', {
-    '../ai/navigation/destinations': { getZoneDestination: id => {
+  const { kitchenClearanceRoute } = load('src/features/scene/sims4/routing/simsKitchenPassage.ts', {
+    './destinations': { getZoneDestination: id => {
       assert.equal(id, 'living');
       if (!destination) throw new NavigationBlockedError();
       return destination;
     } },
-    '../ai/navigation/obstacles': { getAgentProfile: () => ({ radius: 6 }) },
-    '../ai/navigation/service': { NavigationBlockedError },
-    '../ai/agent/agentAvoidance': { isAgentDestinationFree: () => free },
-    '../ai/smartObjectRegistry': { getSmartObject: () => ({ slots: [{ slotId: 'open-pick', offset: [101.5, 0, 335] }] }) },
-    '../wallData': { KITCHEN_EAST_WALL: 126, KITCHEN_WEST_WALL: 33, ROOM_D: 400 },
+    './obstacles': { getAgentProfile: () => ({ radius: 6 }) },
+    './routeService': { NavigationBlockedError },
+    './avoidance': { isAgentDestinationFree: () => free },
+    '../objects/smartObjectRegistry': { getSmartObject: () => ({ slots: [{ slotId: 'open-pick', offset: [101.5, 0, 335] }] }) },
+    '../../wallData': { KITCHEN_EAST_WALL: 126, KITCHEN_WEST_WALL: 33, ROOM_D: 400 },
   });
   return { queue, route: (actor, start) => kitchenClearanceRoute(queue, actor, start),
     setDestination: target => { destination = target; }, occupy: () => { free = false; } };

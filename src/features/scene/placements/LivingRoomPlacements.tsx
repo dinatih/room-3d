@@ -20,8 +20,8 @@ import {
   Nasfjallet10558045,
   MllseG2Pro,
 } from '../items/staticGlbCatalog';
-import { NavigationObstacle } from '../ai/navigation/NavigationObstacle';
-import { getDiyChairParking } from '../ai/diyChairClearance';
+import { NavigationObstacle } from '../sims4/routing/NavigationObstacle';
+import { getDiyChairParking } from '../sims4/objects/diyChairClearance';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useState, useEffect, useRef } from 'react';
@@ -32,9 +32,9 @@ import { useSceneStore } from '../store/useSceneStore';
 import { useRobotVisibility } from '../store/useRobotVisibility';
 import { MergedStaticGroup } from '../Building';
 import { positionState } from '@features/scene/positionState';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 import { PositionTransition } from '../utils/PositionTransition';
-import { bedDaytimePositions } from '../ai/bedLayout';
+import { bedDaytimePositions } from '../sims4/objects/bedLayout';
 
 import { KallaxNE, KallaxNEDrona } from '../items/KallaxNE';
 import { KALLAX_NE_POSITION, KALLAX_NE_ROTATION } from '../items/kallaxNeDrona';

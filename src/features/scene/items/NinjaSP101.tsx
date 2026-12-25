@@ -7,7 +7,7 @@ import { glbLocalBBox } from '../glbUtils';
 import { getObjectActionIds } from '../objectActions';
 import type { SceneItemProps } from '@shared/types';
 import { useSceneGlass } from '../utils/useSceneGlass';
-import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
+import { FURNITURE_ANCHORS } from '../sims4/postures/simsFurnitureContacts';
 
 const GLB = 'items/ninja-sp101/ninja-sp101-animated.glb';
 export const NINJA_DOOR_DURATION = 0.8;

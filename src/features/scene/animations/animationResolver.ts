@@ -221,8 +221,8 @@ function parseSlotTags(input: string | string[]): string[] {
   return [input];
 }
 
-import { getLeisureSlotPool } from '../ai/leisureSlotPools';
-import { getSlotAnimation, getSlotDuration } from '../ai/slotInteractions';
+import { getLeisureSlotPool } from '../sims4/interactions/leisureSlotPools';
+import { getSlotAnimation, getSlotDuration } from '../sims4/interactions/slotInteractions';
 
 /**
  * Analyse un slot de Smart Object pour extraire les métadonnées d'animation

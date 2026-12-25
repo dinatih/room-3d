@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('typescript');
-const file = 'src/features/scene/ai/navigation/service.ts';
+const file = 'src/features/scene/sims4/routing/routeService.ts';
 const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
 const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name.text === 'advanceRoute');
 const code = ts.transpileModule(declaration.getText(source), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;

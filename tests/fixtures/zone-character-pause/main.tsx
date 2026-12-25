@@ -3,7 +3,7 @@ import { Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { CharacterGroup } from '../../../src/features/scene/character';
-import { NavigationEnabledContext } from '../../../src/features/scene/ai/navigation/NavigationContext';
+import { NavigationEnabledContext } from '../../../src/features/scene/sims4/routing/NavigationContext';
 import { cameraState } from '../../../src/features/scene/cameraState';
 import { useSceneStore } from '../../../src/features/scene/store/useSceneStore';
 

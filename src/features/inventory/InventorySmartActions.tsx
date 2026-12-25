@@ -1,4 +1,4 @@
-import { SMART_OBJECTS } from '@features/scene/ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '@features/scene/sims4/objects/smartObjectRegistry';
 import { INVENTORY_SMART_OBJECT_IDS } from '@features/scene/objectActions';
 
 export function getInventorySmartObjects(itemId: string) {

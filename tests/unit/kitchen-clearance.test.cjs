@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const geometry = require('../../src/features/scene/ai/navigation/geometry.ts');
+const geometry = require('../../src/features/scene/sims4/routing/geometry.ts');
 
 it('attend la chaise en retour, réserve le dégagement et restitue les deux meubles sans concurrence', () => {
   const previousDocument = global.document, events = [], reservations = new Map(), movingFurniture = new Set(['smorkull-position']);
@@ -12,17 +12,17 @@ it('attend la chaise en retour, réserve le dégagement et restitue les deux meu
   const furnitureObstacles = new Map();
   global.document = { dispatchEvent: event => events.push(event.type) };
   try {
-    const access = load('src/features/scene/ai/diyChairClearance.ts', {
-      '../furniturePositions': { currentFurnitureTransforms, movingFurniture },
-      '../wallData': { BATH_WEST_WALL: 0, ROOM_D: 400, FURNITURE_WALL_CLEARANCE: 3 },
-      '../items/kallaxCuisineDrona': { KALLAX_CUISINE_POSITION: [20, 0, 350] },
-      './occupancyManager': { OccupancyManager: {
+    const access = load('src/features/scene/sims4/objects/diyChairClearance.ts', {
+      '../../furniturePositions': { currentFurnitureTransforms, movingFurniture },
+      '../../wallData': { BATH_WEST_WALL: 0, ROOM_D: 400, FURNITURE_WALL_CLEARANCE: 3 },
+      '../../items/kallaxCuisineDrona': { KALLAX_CUISINE_POSITION: [20, 0, 350] },
+      '../reservations/occupancyManager': { OccupancyManager: {
         getOccupant: () => reservations.get('chair'),
         claimSlot: (object, slot, actor) => { if (reservations.has('chair')) return false; reservations.set('chair', actor); return true; },
         releaseSlot: () => reservations.delete('chair'),
       } },
-      './navigation/obstacles': { furnitureObstacles, furnitureClearance: profile => profile.radius / 4, getAgentProfile: () => ({ radius: 13.3, height: 170 }) },
-      './navigation/geometry': geometry,
+      '../routing/obstacles': { furnitureObstacles, furnitureClearance: profile => profile.radius / 4, getAgentProfile: () => ({ radius: 13.3, height: 170 }) },
+      '../routing/geometry': geometry,
       './smartObjectRegistry': { getSmartObject: () => ({ slots: [{ offset: [10, 0, 10] }] }) },
     });
     assert.equal(access.prepareKitchenStorageAccess('first'), false, 'A returning chair must settle before access can be evaluated');

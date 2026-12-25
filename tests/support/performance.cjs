@@ -52,7 +52,7 @@ exports.measure = async (page, result, system, fixture) => {
     await client.send('Performance.enable');
     async function snapshot(since, end) {
         return page.evaluate(async ({ since, end }) => {
-            const { pathfindingStats } = await import('/src/features/scene/ai/navigation/pathfindingClient.ts');
+            const { pathfindingStats } = await import('/src/features/scene/sims4/routing/pathfindingClient.ts');
             const { cameraState } = await import('/src/features/scene/cameraState.ts');
             const gl = window.__THREE_GL__;
             const rendered = since > 0 ? window.__testRenderedFrames?.filter(f => f.at >= since && f.at <= end) : undefined;

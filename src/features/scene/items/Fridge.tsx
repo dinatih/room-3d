@@ -1,5 +1,5 @@
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 /** LAGAN: right-hand door, sliding crisper and automatic interior bulb. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -8,7 +8,7 @@ import { useSceneStore } from '@features/scene/store/useSceneStore';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
-import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
+import { FURNITURE_ANCHORS } from '../sims4/postures/simsFurnitureContacts';
 
 const GLB = 'items/lagan_anim/LAGAN_anim.glb';
 

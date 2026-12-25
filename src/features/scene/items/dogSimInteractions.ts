@@ -1,5 +1,5 @@
-import { getSims4StudioAurigUrl } from '../character/simsStudioAssetPaths';
-import type { StudioSimId } from '../character/simsProfiles';
+import { getSims4StudioAurigUrl } from '../sims4/simsStudioAssetPaths';
+import type { StudioSimId } from '../sims4/autonomy/simsProfiles';
 import type { DogAction } from './dogLifeClips';
 
 export const DOG_SIM_INTERACTIONS = {

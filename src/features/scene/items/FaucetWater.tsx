@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { OccupancyManager } from '../ai/occupancyManager';
+import { OccupancyManager } from '../sims4/reservations/occupancyManager';
 import { cameraState } from '../cameraState';
 import { isSims4FaucetAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 

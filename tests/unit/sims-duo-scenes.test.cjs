@@ -1,14 +1,14 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const profiles = require('../../src/features/scene/character/simsProfiles.ts');
+const profiles = require('../../src/features/scene/sims4/autonomy/simsProfiles.ts');
 const dining = require('../../src/features/scene/simsDining.ts');
-const { createSimsHousehold } = require('../../src/features/scene/character/simsHousehold.ts');
-const { createSimsRelationships } = require('../../src/features/scene/character/simsRelationships.ts');
-const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/character/simsStudioAsm.ts');
+const { createSimsHousehold } = require('../../src/features/scene/sims4/autonomy/simsHousehold.ts');
+const { createSimsRelationships } = require('../../src/features/scene/sims4/autonomy/simsRelationships.ts');
+const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/sims4/postures/simsStudioAsm.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
-const { CARE_POSE, careDuration, completeSimsScene, SIMS_EXERCISE_CLIP } = require('../../src/features/scene/character/simsCare.ts');
-const { createSimsMoods } = require('../../src/features/scene/character/simsMoods.ts');
+const { CARE_POSE, careDuration, completeSimsScene, SIMS_EXERCISE_CLIP } = require('../../src/features/scene/sims4/interactions/simsCare.ts');
+const { createSimsMoods } = require('../../src/features/scene/sims4/autonomy/simsMoods.ts');
 
 const ids = ['simsa', 'dinatih', 'marissa-sim', 'rosanna-sim'];
 it('lit les rôles et les trois phases d’un apéro sur une horloge commune', () => {
@@ -25,17 +25,17 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
   const seats = new Map();
   const house = createSimsHousehold(() => {});
   const relationships = createSimsRelationships(onRelations);
-  const { createSimsMultiActorScenes, bindSimsMultiActor, multiActorMealProps } = load('src/features/scene/character/simsMultiActorScenes.ts', {
+  const { createSimsMultiActorScenes, bindSimsMultiActor, multiActorMealProps } = load('src/features/scene/sims4/interactions/simsMultiActorScenes.ts', {
     three: {},
-    '../ai/agent/agentAvoidance': { isAgentDestinationFree: () => true },
-    '../ai/navigation/destinations': { getZoneDestination: () => ({ x: 50, z: 50 }) },
-    '../ai/navigation/geometry': { segmentFree: () => true },
-    '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
-    '../ai/navigation/obstacles': { getAgentProfile: () => ({}) },
-    '../ai/navigation/service': { getNavigationGraph: () => ({ canReach: () => true }) },
-    '../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
-    '../ai/navigation/navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
-    '../ai/occupancyManager': { OccupancyManager: {
+    '../routing/avoidance': { isAgentDestinationFree: () => true },
+    '../routing/destinations': { getZoneDestination: () => ({ x: 50, z: 50 }) },
+    '../routing/geometry': { segmentFree: () => true },
+    '../routing/groundElevation': { getWalkableGroundY: () => 0 },
+    '../routing/obstacles': { getAgentProfile: () => ({}) },
+    '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
+    '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
+    '../routing/navigationScope': require('../../src/features/scene/sims4/routing/navigationScope.ts'),
+    '../reservations/occupancyManager': { OccupancyManager: {
       claimSlot(object, seat, actor) {
         const key = `${object}:${seat}`;
         if (seats.has(key)) return false;
@@ -44,12 +44,12 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       },
       releaseSlot(object, seat, actor) { const key = `${object}:${seat}`; if (seats.get(key) === actor) seats.delete(key); },
     } },
-    '../simsDining': dining,
-    './simsProfiles': profiles,
-    '../../sims4-comparison/sims4Hug': {}, '../../sims4-comparison/sims4HouseholdAnimations': {
+    '../../simsDining': dining,
+    '../autonomy/simsProfiles': profiles,
+    '../../../sims4-comparison/sims4Hug': {}, '../../../sims4-comparison/sims4HouseholdAnimations': {
       SIMS4_HOUSEHOLD: { tableTalk: ['tableTalk'], tableListen: ['tableListen'], visitDrink: ['sip'], eat: ['eat'] },
     },
-    './simsSeating': {
+    '../postures/simsSeating': {
       bedSeatObjects: () => ['bed-west', 'bed-east'], WEST_SOFA: 'sofa-garden-west', EAST_SOFA: 'sofa-garden-east',
       GARDEN_SOFAS: ['sofa-garden-west', 'sofa-garden-east'],
       isShelteredSeat: id => id.startsWith('bed') || id.startsWith('sofa') && covered(id),
@@ -57,15 +57,15 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
         Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))),
     },
-    './simsSmartLeisure': {},
-    '../animations/combatScenarios': {},
+    '../autonomy/simsSmartLeisure': {},
+    '../../animations/combatScenarios': {},
     './simsSpontaneousHugs': { createSimsSpontaneousHugs: () => ({ tick() {} }) },
-    './simsStudioAsm': require('../../src/features/scene/character/simsStudioAsm.ts'),
-    './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
-    './simsCare': require('../../src/features/scene/character/simsCare.ts'),
-    './simsSocial': require('../../src/features/scene/character/simsSocial.ts'),
-    './simsSalonSeat': { SALON_SEAT_DIAMETER: 36, SALON_SEAT_POSITION: [150, 0, 270], SIMS_SALON_SEAT: 'sims-salon-seat' },
-    './simsLife': {
+    '../postures/simsStudioAsm': require('../../src/features/scene/sims4/postures/simsStudioAsm.ts'),
+    './simsaCommands': require('../../src/features/scene/sims4/interactions/simsaCommands.ts'),
+    './simsCare': require('../../src/features/scene/sims4/interactions/simsCare.ts'),
+    './simsSocial': require('../../src/features/scene/sims4/interactions/simsSocial.ts'),
+    '../postures/simsSalonSeat': { SALON_SEAT_DIAMETER: 36, SALON_SEAT_POSITION: [150, 0, 270], SIMS_SALON_SEAT: 'sims-salon-seat' },
+    '../autonomy/simsLife': {
       preferredSimsTables: actor => [profiles.SIM_PROFILES[actor].table, ...dining.SIMS_TABLE_IDS.filter(table => table !== profiles.SIM_PROFILES[actor].table)],
       preferredTableSeat: actor => actor === 'simsa' || actor === 'marissa-sim' ? 'south' : 'north',
       tableRoute: (_actor, activity, seat, table) => [{ animation: activity, slotId: seat, smartObjectId: table, type: 'USE_OBJECT' }],

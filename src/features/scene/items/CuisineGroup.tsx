@@ -27,7 +27,7 @@ import { KitchenCabinet } from './KitchenCabinet';
 import { Fridge, FRIDGE_LOCAL_POSITION } from './Fridge';
 import { DroneCell, DF } from './Drona';
 import type { SceneModelProps } from '@shared/types';
-import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
+import { FURNITURE_ANCHORS } from '../sims4/postures/simsFurnitureContacts';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 // Wrapper world pos: (KITCHEN_WEST_WALL=30, 0, ROOM_D=400)

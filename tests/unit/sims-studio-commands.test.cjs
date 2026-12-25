@@ -1,11 +1,11 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createSimsCommandQueues, simsCommandLabel, simsMissingStock } = require('../../src/features/scene/character/simsaCommands.ts');
+const { createSimsCommandQueues, simsCommandLabel, simsMissingStock } = require('../../src/features/scene/sims4/interactions/simsaCommands.ts');
 const { load } = require('../support/load-ts.cjs');
-const { createSimsFurnitureQueue } = require('../../src/features/scene/character/simsFurnitureQueue.ts');
-const { createSimsAgenda } = require('../../src/features/scene/character/simsAgenda.ts');
-const { createSimsHousehold, simsGroceryWait, HOUSEHOLD_SIZE, DAILY_GROCERY_CREDITS } = require('../../src/features/scene/character/simsHousehold.ts');
+const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/simsFurnitureQueue.ts');
+const { createSimsAgenda } = require('../../src/features/scene/sims4/autonomy/simsAgenda.ts');
+const { createSimsHousehold, simsGroceryWait, HOUSEHOLD_SIZE, DAILY_GROCERY_CREDITS } = require('../../src/features/scene/sims4/autonomy/simsHousehold.ts');
 const { lifeClock, lifeWakeDay, LIFE_MINUTES_PER_SECOND } = require('../../src/features/scene/simulationTime.ts');
 
 const host = 'simsa', guest = 'lara-sim';
@@ -156,24 +156,24 @@ function loadInteractions(isSlotOccupied = () => false) {
     'sofa-garden-east': [{ slotId: 'lounge' }],
     'vasque-sdb': [{ slotId: 'shave-makeup', rotY: Math.PI }],
   };
-  return load('src/features/scene/character/simsInteractions.ts', {
-    '../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
-    '../simulationTime': require('../../src/features/scene/simulationTime.ts'),
+  return load('src/features/scene/sims4/interactions/simsInteractions.ts', {
+    '../../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
+    '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
     three: THREE,
-    '../ai/occupancyManager': { OccupancyManager: { isSlotOccupied, canUseObject: () => true } },
-    '../ai/navigation/obstacles': { furnitureObstacles: new Map(Object.keys(slots).map(owner => [owner, { owner }])) },
-    '../ai/smartObjectRegistry': { getSmartObject: id => ({ slots: slots[id] }) },
-    '../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
-    '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
-    './simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
-    './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
-    '../store/useSceneStore': { useSceneStore: {} },
-    '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
-    '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
-    '../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
-    '../items/toiletAnimation': require('../../src/features/scene/items/toiletAnimation.ts'),
-    './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
-    './simsSeatedAnimations': require('../../src/features/scene/character/simsSeatedAnimations.ts'),
+    '../reservations/occupancyManager': { OccupancyManager: { isSlotOccupied, canUseObject: () => true } },
+    '../routing/obstacles': { furnitureObstacles: new Map(Object.keys(slots).map(owner => [owner, { owner }])) },
+    '../objects/smartObjectRegistry': { getSmartObject: id => ({ slots: slots[id] }) },
+    '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
+    '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
+    '../autonomy/simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
+    '../reservations/simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
+    '../../store/useSceneStore': { useSceneStore: {} },
+    '../../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
+    '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
+    '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
+    '../../items/toiletAnimation': require('../../src/features/scene/items/toiletAnimation.ts'),
+    '../postures/simsToilet': require('../../src/features/scene/sims4/postures/simsToilet.ts'),
+    '../postures/simsSeatedAnimations': require('../../src/features/scene/sims4/postures/simsSeatedAnimations.ts'),
   });
 }
 
@@ -216,7 +216,7 @@ it('réserve la vasque pour le rasage et termine la routine au dernier clip', ()
     new THREE.VectorKeyframeTrack('b__ROOT_bind__.position', [0, 1], [0, 0, 0, 0, 0, 0]),
     new THREE.QuaternionKeyframeTrack('b__ROOT_bind__.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]),
   ])));
-  const { createSimsMorning } = require('../../src/features/scene/character/simsMorning.ts');
+  const { createSimsMorning } = require('../../src/features/scene/sims4/autonomy/simsMorning.ts');
   const morning = createSimsMorning('dinatih');
   const clock = { day: 1, time: '09:00' };
   for (const [index, clip] of clips.entries()) {

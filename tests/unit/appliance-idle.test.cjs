@@ -50,7 +50,7 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
     '@features/scene/store/useSceneStore': sceneStore, '../store/useSceneStore': sceneStore,
     '../ai/kitchenCooking': { kitchenCooking: { session: null } },
     '../objectActions': { getObjectActionIds: () => [primaryKey] }, '../ai/smartObjectRegistry': { SMART_OBJECTS: { fridge: { slots: [] } } },
-    '../character/simsFurnitureContacts': require('../../src/features/scene/character/simsFurnitureContacts.ts'),
+    '../sims4/postures/simsFurnitureContacts': require('../../src/features/scene/sims4/postures/simsFurnitureContacts.ts'),
     '../utils/useSceneGlass': { useSceneGlass() {} },
   });
   const render = (isPreview = true) => { effectIndex = 0; Component({ actionState, isPreview, onSize: size => sizes.push(size.toArray()) }); };

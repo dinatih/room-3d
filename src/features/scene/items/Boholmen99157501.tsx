@@ -4,7 +4,7 @@ import { glbLocalBBox, mergeGlbByMaterial, removeGlbLines } from '@features/scen
 import type { SceneModelProps } from '@shared/types';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { FaucetWater } from './FaucetWater';
-import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
+import { FURNITURE_ANCHORS } from '../sims4/postures/simsFurnitureContacts';
 
 const GLB_SINK   = '/items/boholmen99157501/Boholmen99157501.glb';
 const GLB_FAUCET = 'items/lagan mitigeur chromé/LAGAN Mitigeur chromé.glb';

@@ -1,13 +1,13 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const g = require('../../src/features/scene/ai/navigation/geometry.ts');
-const obstacles = require('../../src/features/scene/ai/navigation/obstacles.ts');
+const g = require('../../src/features/scene/sims4/routing/geometry.ts');
+const obstacles = require('../../src/features/scene/sims4/routing/obstacles.ts');
 const cameraState = { positions: {} };
-const requests = require('../../src/features/scene/ai/navigation/doorRequests.ts');
+const requests = require('../../src/features/scene/sims4/routing/doorRequests.ts');
 const doors = load('src/features/scene/doorObstacles.ts', {
-  './cameraState': { cameraState }, './ai/navigation/obstacles': obstacles, './ai/navigation/geometry': g,
-  './ai/navigation/doorRequests': requests,
+  './cameraState': { cameraState }, './sims4/routing/obstacles': obstacles, './sims4/routing/geometry': g,
+  './sims4/routing/doorRequests': requests,
   './wallData': require('../../src/features/scene/wallData.ts'),
 });
 const { useDoorSpring } = load('src/features/scene/items/useDoorSpring.ts', {

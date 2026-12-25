@@ -1,7 +1,7 @@
 import { useRef, useMemo, useEffect, type ReactNode, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { DataTexture, RGBAFormat, Group, Vector3, type Object3D } from 'three';
-import { kitchenCooking, type CookingRecipe } from '../ai/kitchenCooking';
+import { kitchenCooking, type CookingRecipe } from '../sims4/interactions/kitchenCooking';
 import { KALLAX_CUISINE_POSITION } from '../items/kallaxCuisineDrona';
 import { KITCHEN_WEST_WALL, ROOM_D } from '../wallData';
 

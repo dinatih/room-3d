@@ -1,11 +1,11 @@
 import { selectCharacterCount, useSceneStore } from '../../store/useSceneStore';
 import type { ScreenVideoQuality } from '../../screenVideoConfig';
 import { dispatchKey, type LayerState, type LidarMode } from '../types';
-import { CollisionDebugLegend } from '../../ai/CollisionDebugHelper';
+import { CollisionDebugLegend } from '../../sims4/routing/CollisionDebugHelper';
 import { LAYER_SHORTCUT_BY_LAYER } from '../../layerShortcuts';
 import { DEBUG_PRESETS } from '../../store/debugPresets';
 import { LAYER_DEFAULTS } from '../../store/layerUrlParams';
-import { BASE_STUDIO_SIMS, EXTRA_CHARACTER_SIMS } from '../../character/simsProfiles';
+import { BASE_STUDIO_SIMS, EXTRA_CHARACTER_SIMS } from '../../sims4/autonomy/simsProfiles';
 
 const CHARACTER_COUNT_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 8, BASE_STUDIO_SIMS.length];
 

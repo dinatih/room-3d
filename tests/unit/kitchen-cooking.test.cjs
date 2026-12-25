@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { startCooking, advanceCooking, cancelCooking, kitchenCooking, COOKING_RECIPES } = require('../../src/features/scene/ai/kitchenCooking.ts');
+const { startCooking, advanceCooking, cancelCooking, kitchenCooking, COOKING_RECIPES } = require('../../src/features/scene/sims4/interactions/kitchenCooking.ts');
 
 it('choisit chaque recette sur un tiers du tirage et réserve une seule cuisine', () => {
   const random = Math.random;

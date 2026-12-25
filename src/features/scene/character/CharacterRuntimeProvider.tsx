@@ -4,8 +4,8 @@ import { CharacterRuntime, characterRuntimeStats, type RuntimeParticipant } from
 import { APP_IDLE_TIMEOUT_SECONDS, isAppIdle, useAppIdle } from '../idleState';
 import { appLog } from '@features/ui/AppConsole';
 import { cameraState } from '../cameraState';
-import { pathfindingStats } from '../ai/navigation/pathfindingClient';
-import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
+import { pathfindingStats } from '../sims4/routing/pathfindingClient';
+import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
 
 const RuntimeContext = createContext<CharacterRuntime<RootState> | null>(null);
 

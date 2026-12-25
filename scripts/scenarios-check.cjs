@@ -4,7 +4,7 @@ module.exports = async function checkScenarios(page) {
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     const scenarios = await import('/src/features/scene/ai/scenarios.ts');
     const activities = await import('/src/features/scene/ai/autonomousActivities.ts');
-    const { SpatialZoneManager } = await import('/src/features/scene/ai/SpatialZone.ts');
+    const { SpatialZoneManager } = await import('/src/features/scene/sims4/objects/SpatialZone.ts');
     const { useAgentController } = await import('/src/features/scene/ai/useAgentController.ts');
     const React = (await import('/node_modules/.vite/deps/react.js')).default;
     const { createRoot } = (await import('/node_modules/.vite/deps/react-dom_client.js')).default;
@@ -132,7 +132,7 @@ module.exports = async function checkScenarios(page) {
       check(window.geom.distance(state,{x:160,z:330}) < 1e-6, 'Observation follows moved target');
       delete camera.positions['moved-check'];
       // Cover the walkable floor: no free approach or furniture exit can exist.
-      const { walkableSurfaces } = await import('/src/features/scene/ai/navigation/architecture.ts');
+      const { walkableSurfaces } = await import('/src/features/scene/sims4/routing/architecture.ts');
       const floorPoints = walkableSurfaces.flat(2);
       const xs = floorPoints.map(p => p.x), zs = floorPoints.map(p => p.z);
       const xMin = Math.min(...xs), xMax = Math.max(...xs), zMin = Math.min(...zs), zMax = Math.max(...zs);

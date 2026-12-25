@@ -17,7 +17,7 @@ import { cameraState } from '../cameraState';
 import { HornetTour } from '../hornetTour';
 import { SubjectDriver } from '../camera/subjectControls';
 import { useDroneControlStore } from '../droneControls';
-import { setAgentProfile, removeAgentProfile } from '../ai/navigation/obstacles';
+import { setAgentProfile, removeAgentProfile } from '../sims4/routing/obstacles';
 import { useSceneStore } from '../store/useSceneStore';
 import { BlobShadow } from '../BlobShadow';
 import { KALLAX_NE_POSITION, KALLAX_NE_ROTATION } from './kallaxNeDrona';

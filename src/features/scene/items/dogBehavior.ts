@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { DOG_PAUSES, DOG_ONE_SHOTS, DOG_LYING_ACTIONS, type DogAction } from './dogLifeClips';
 export type { DogAction } from './dogLifeClips';
-import { SpatialZoneManager } from '../ai/SpatialZone';
-import { randomReachableTarget, getNavigationGraph, followRoute, resetRoute, createRouteState } from '../ai/navigation/service';
-import { getWalkableGroundY } from '../ai/navigation/groundElevation';
-import { getAgentProfile } from '../ai/navigation/obstacles';
-import { computeSteeringVector, computeRotYStep, reserveAgentDestination, isAgentDestinationFree } from '../ai/agent/agentAvoidance';
+import { SpatialZoneManager } from '../sims4/objects/SpatialZone';
+import { randomReachableTarget, getNavigationGraph, followRoute, resetRoute, createRouteState } from '../sims4/routing/routeService';
+import { getWalkableGroundY } from '../sims4/routing/groundElevation';
+import { getAgentProfile } from '../sims4/routing/obstacles';
+import { computeSteeringVector, computeRotYStep, reserveAgentDestination, isAgentDestinationFree } from '../sims4/routing/avoidance';
 import { appLog } from '@features/ui/AppConsole';
 import { dogFeedingStation } from './dogBowlData';
-import { NavigationScope, navigationValue } from '../ai/navigation/navigationScope';
+import { NavigationScope, navigationValue } from '../sims4/routing/navigationScope';
 import { SubjectDriver } from '../camera/subjectControls';
 
 export const DOG_ACTIVITY = {

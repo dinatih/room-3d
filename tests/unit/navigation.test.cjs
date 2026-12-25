@@ -1,40 +1,40 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const g = require('../../src/features/scene/ai/navigation/geometry.ts');
-const obstacles = require('../../src/features/scene/ai/navigation/obstacles.ts');
-const requests = require('../../src/features/scene/ai/navigation/doorRequests.ts');
+const g = require('../../src/features/scene/sims4/routing/geometry.ts');
+const obstacles = require('../../src/features/scene/sims4/routing/obstacles.ts');
+const requests = require('../../src/features/scene/sims4/routing/doorRequests.ts');
 const cameraState = { positions: {} };
 const doors = load('src/features/scene/doorObstacles.ts', {
-    './cameraState': { cameraState }, './ai/navigation/obstacles': obstacles, './ai/navigation/geometry': g, './ai/navigation/doorRequests': requests,
+    './cameraState': { cameraState }, './sims4/routing/obstacles': obstacles, './sims4/routing/geometry': g, './sims4/routing/doorRequests': requests,
     './wallData': { pX: () => 0, pZ: () => 0, BATH_WEST_WALL: 0, SHOWER_SOUTH_WALL: 0, DiagWall: { p: () => ({ x: 1000, z: 1000 }), door: { start: 0, width: 90 }, rotY: 0 } },
 });
-const architecture = { studioRobotObstacle: require('../../src/features/scene/ai/navigation/architecture.ts').studioRobotObstacle, architectureObstacles: [], walkableSurfaces: [[g.rectangle(0, 0, 600, 600)]] };
-const queries = require('../../src/features/scene/ai/navigation/queries.ts');
+const architecture = { studioRobotObstacle: require('../../src/features/scene/sims4/routing/architecture.ts').studioRobotObstacle, architectureObstacles: [], walkableSurfaces: [[g.rectangle(0, 0, 600, 600)]] };
+const queries = require('../../src/features/scene/sims4/routing/queries.ts');
 let pathRequests = 0, cancelledGraphs = 0, holdBuilds = false;
 let roomFull = false, checkedRoom;
 const navigationDependencies = {
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
-    './simsPassing': require('../../src/features/scene/ai/navigation/simsPassing.ts'),
-    '../../character/simsProfiles': require('../../src/features/scene/character/simsProfiles.ts'),
+    './simsPassing': require('../../src/features/scene/sims4/routing/simsPassing.ts'),
+    '../autonomy/simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
     '../../wallData': require('../../src/features/scene/wallData.ts'),
-    './navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
-    '../occupancyManager': { OccupancyManager: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
+    './navigationScope': require('../../src/features/scene/sims4/routing/navigationScope.ts'),
+    '../reservations/occupancyManager': { OccupancyManager: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
     '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() }, './architecture': architecture, './obstacles': obstacles, './geometry': g,
-    '../../doorObstacles': doors, './doorRequests': requests, '../agent/agentAvoidance': { limitAgentMovement: (id, start, proposed) => proposed, isAgentDestinationFree: () => true, getAgentObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
+    '../../doorObstacles': doors, './doorRequests': requests, './avoidance': { limitAgentMovement: (id, start, proposed) => proposed, isAgentDestinationFree: () => true, getAgentObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
     './pathfindingClient': {
       prepareNavigationGraph: definition => { const graph = 'solids' in definition ? queries.buildNavigationGraph(definition) : new g.VisibilityGraph(g.mergeObstacles(definition.obstacles)); let ready = false; graph.definition = definition; graph.findReachable = (start, targets) => targets.find(target => graph.canReach(start, target)) ?? null; return { get pending() { return holdBuilds && !ready; }, retain: () => () => {}, read: () => { if (holdBuilds && !ready) throw new navigationDependencies['./navigationScope'].NavigationPending({ status: 'pending', settled: Promise.resolve(), cancel() {} }); ready = true; return graph; }, cancel() { cancelledGraphs++; } }; },
       readObjectApproach: (graph, query) => queries.objectApproachCandidates(query, graph),
       findPath: (graph, start, target) => { pathRequests++; return graph.find(start, target); },
     }, '../../cameraState': { cameraState },
 };
-navigationDependencies['./portals'] = load('src/features/scene/ai/navigation/portals.ts', navigationDependencies);
-navigationDependencies['./roomObstacles'] = load('src/features/scene/ai/navigation/roomObstacles.ts', navigationDependencies);
-const nav = load('src/features/scene/ai/navigation/service.ts', navigationDependencies);
-const loadAvoidance = (footprintScale = obstacles.AGENT_FOOTPRINT_SCALE) => load('src/features/scene/ai/agent/agentAvoidance.ts', {
+navigationDependencies['./portals'] = load('src/features/scene/sims4/routing/portals.ts', navigationDependencies);
+navigationDependencies['./roomObstacles'] = load('src/features/scene/sims4/routing/roomObstacles.ts', navigationDependencies);
+const nav = load('src/features/scene/sims4/routing/routeService.ts', navigationDependencies);
+const loadAvoidance = (footprintScale = obstacles.AGENT_FOOTPRINT_SCALE) => load('src/features/scene/sims4/routing/avoidance.ts', {
     '@/devLog': { devLog() {} }, '../../cameraState': { cameraState },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { npcCollisions: true } }) } },
-    '../navigation/obstacles': { ...obstacles, AGENT_FOOTPRINT_SCALE: footprintScale }, '../navigation/geometry': g,
+    './obstacles': { ...obstacles, AGENT_FOOTPRINT_SCALE: footprintScale }, './geometry': g,
     '../duoSessionManager': { duoSessionManager: { getSessionFor: () => undefined } },
 });
 function setup(active, gap) {
@@ -187,7 +187,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('acquiert le remplacement avant de libérer une préparation encore en cours', () => {
         setup({}, 83);
         const events = [];
-        const pending = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies,
+        const pending = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies,
             './pathfindingClient': { ...navigationDependencies['./pathfindingClient'], prepareNavigationGraph: definition => {
                 events.push('prepare');
                 const preparation = navigationDependencies['./pathfindingClient'].prepareNavigationGraph(definition);
@@ -261,7 +261,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('ne dégage pas un battant en entrant dans une pièce déjà pleine', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
         checkedRoom = 'bathroom'; roomFull = true;
-        navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS.bathroom = g.rectangle(150, 0, 300, 600);
+        navigationDependencies['../reservations/occupancyManager'].ROOM_FOOTPRINTS.bathroom = g.rectangle(150, 0, 300, 600);
         const route = nav.createRouteState();
         route.waitCode = 'door_opening';
         route.waitReason = "Battant living sur le trajet, attente d'ouverture";
@@ -274,12 +274,12 @@ describe('Navigation et portes — géométrie isolée', () => {
                 position = next;
             }
             assert(g.distance(position, { x: -41.5, z: 0 }) > leaf.length, 'A safe escape must still be available');
-        } finally { checkedRoom = undefined; roomFull = false; navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS.bathroom = g.rectangle(0, 0, 600, 600); nav.resetRoute(route, 'walker'); }
+        } finally { checkedRoom = undefined; roomFull = false; navigationDependencies['../reservations/occupancyManager'].ROOM_FOOTPRINTS.bathroom = g.rectangle(0, 0, 600, 600); nav.resetRoute(route, 'walker'); }
     });
     it('dégage trois PNJ du battant sans traverser les corps ni le mur, puis reprend les trajets', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
         const avoidance = loadAvoidance();
-        const recovery = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': avoidance });
+        const recovery = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const ids = ['escape-a', 'escape-b', 'escape-c'];
         const actors = ids.map((id, i) => {
             obstacles.setAgentProfile(id, obstacles.getAgentProfile('walker'));
@@ -334,9 +334,9 @@ describe('Navigation et portes — géométrie isolée', () => {
         const halfGap = obstacles.wallClearance(obstacles.getAgentProfile('walker')) + g.CLEARANCE_ERROR;
         architecture.architectureObstacles.splice(0, architecture.architectureObstacles.length,
             ...[-1, 1].map(side => ({ id: `neck-${side}`, polygon: g.rectangle(side * (150 + halfGap / 2), 0, 300 - halfGap, 80), yMin: 0, yMax: 250 })));
-        const avoidance = loadAvoidance(), { NavigationMesh } = require('../../src/features/scene/ai/navigation/mesh.ts');
-        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies,
-            '../agent/agentAvoidance': avoidance, './pathfindingClient': { ...navigationDependencies['./pathfindingClient'],
+        const avoidance = loadAvoidance(), { NavigationMesh } = require('../../src/features/scene/sims4/routing/mesh.ts');
+        const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies,
+            './avoidance': avoidance, './pathfindingClient': { ...navigationDependencies['./pathfindingClient'],
                 prepareNavigationGraph: definition => {
                     const graph = 'solids' in definition ? queries.buildNavigationGraph(definition) : new NavigationMesh(g.mergeObstacles(definition.obstacles), definition.surfaces);
                     return { pending: false, read: () => graph, retain: () => () => {}, cancel() {} };
@@ -387,7 +387,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 cameraState.positions.encounter = { ...other, y: 0 };
                 const next = avoidance.limitAgentMovement('walker', position, tangent);
                 const footprints = avoidance.getAgentObstacles('walker', position).map(polygon => [polygon]);
-                const { NavigationMesh } = require('../../src/features/scene/ai/navigation/mesh.ts');
+                const { NavigationMesh } = require('../../src/features/scene/sims4/routing/mesh.ts');
                 const graph = new NavigationMesh(g.mergeObstacles(footprints), [[g.rectangle(0, 0, 2000, 2000)]]);
                 assert(graph.canReach(position, position), 'Rounded overlap contours must not enclose the departure');
                 if (traversable) assert(g.distance(next, position) > 0, `The computed tangent must remain usable at ${JSON.stringify(position)}`);
@@ -401,7 +401,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({}, 83);
         architecture.architectureObstacles.length = 0;
         const avoidance = loadAvoidance();
-        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': avoidance });
+        const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         obstacles.setAgentProfile('encounter', { radius: 20, height: 170 });
         const target = { x: 100, z: 0 }, route = crowded.createRouteState();
         let position = { x: -100, z: 0 }, lateral = 0;
@@ -453,12 +453,12 @@ describe('Navigation et portes — géométrie isolée', () => {
         const footprint = [{ x: -20, z: -40 }, { x: 20, z: -40 }, { x: 20, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 40 }, { x: -20, z: 40 }];
         const isInRoom = (room, point) => room === 'living' && Math.abs(point.x) <= 20 && Math.abs(point.z) <= 40 && (point.x <= 0 || point.z <= 0);
         let full = true;
-        const deps = { ...navigationDependencies, '../occupancyManager': {
-            ...navigationDependencies['../occupancyManager'], isInRoom, ROOM_FOOTPRINTS: { ...navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS, living: footprint },
+        const deps = { ...navigationDependencies, '../reservations/occupancyManager': {
+            ...navigationDependencies['../reservations/occupancyManager'], isInRoom, ROOM_FOOTPRINTS: { ...navigationDependencies['../reservations/occupancyManager'].ROOM_FOOTPRINTS, living: footprint },
             OccupancyManager: { hasRoomCapacity: room => room !== 'living' || !full },
         } };
-        deps['./roomObstacles'] = load('src/features/scene/ai/navigation/roomObstacles.ts', deps);
-        const transit = load('src/features/scene/ai/navigation/service.ts', deps);
+        deps['./roomObstacles'] = load('src/features/scene/sims4/routing/roomObstacles.ts', deps);
+        const transit = load('src/features/scene/sims4/routing/routeService.ts', deps);
         const route = transit.createRouteState(), target = { x: 100, z: 0 };
         let position = { x: -100, z: 0 };
         try {
@@ -484,7 +484,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         architecture.architectureObstacles.length = 0;
         const surfaces = architecture.walkableSurfaces.splice(0, architecture.walkableSurfaces.length, [g.rectangle(0, 0, 2000, 2000)]);
         const avoidance = loadAvoidance();
-        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': avoidance });
+        const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const actors = [
             { id: 'walker', position: { x: 249.43726991434085, z: -413.99102991434086 }, target: { x: 400, z: -300 }, route: crowded.createRouteState() },
             { id: 'encounter', position: { x: 250.52280797221866, z: -412.24813860307967 }, target: { x: -300, z: -200 }, route: crowded.createRouteState() },
@@ -544,7 +544,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         architecture.architectureObstacles.length = 0;
         const avoidance = loadAvoidance();
         let limitStep = false;
-        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': { ...avoidance,
+        const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': { ...avoidance,
             limitAgentMovement: (id, start, proposed) => limitStep && g.distance(start, proposed) <= 3 + g.BOOLEAN_PRECISION ? start : avoidance.limitAgentMovement(id, start, proposed),
         } });
         const route = crowded.createRouteState(), target = { x: 100, z: -100 };
@@ -619,7 +619,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         cameraState.positions.sandra = { x: 500, z: -300, y: 0 };
         obstacles.setAgentProfile('sandra', obstacles.getAgentProfile('walker'));
         const surfaces = architecture.walkableSurfaces.splice(0, architecture.walkableSurfaces.length, [g.rectangle(0, 0, 2000, 2000)]);
-        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': avoidance });
+        const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const route = crowded.createRouteState();
         try {
             assert.deepEqual(avoidance.limitAgentMovement('walker', start, target), target, 'Separating from contact must remain possible');
@@ -644,7 +644,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({}, 83);
         architecture.architectureObstacles.length = 0;
         const avoidance = loadAvoidance();
-        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': avoidance });
+        const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const goal = { x: -100, z: -200 };
         obstacles.setAgentProfile('sandra', obstacles.getAgentProfile('walker'));
         cameraState.positions.walker = { ...goal, y: 2500 };
@@ -719,10 +719,10 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({}, 83);
         architecture.architectureObstacles.length = 0;
         const seat = { x: 96, z: 0 }, instruction = { type: 'USE_OBJECT', smartObjectId: 'chair-office', slotId: 'sit' };
-        const coords = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
-            '../navigation/service': nav, '../navigation/obstacles': obstacles, '../navigation/doorRequests': requests,
-            '../../cameraState': { cameraState }, '../navigation/destinations': {},
-            '../smartObjectRegistry': { getSmartObject: () => ({ id: 'chair-office', name: 'Chaise', category: 'seating',
+        const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
+            './routeService': nav, './obstacles': obstacles, './doorRequests': requests,
+            '../../cameraState': { cameraState }, './destinations': {},
+            '../objects/smartObjectRegistry': { getSmartObject: () => ({ id: 'chair-office', name: 'Chaise', category: 'seating',
                 slots: [{ slotId: 'sit', offset: [seat.x, 0, seat.z], approachOffset: [48, 0, 0], rotY: -Math.PI / 2,
                     entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' }] }) },
             '../../animations/animationResolver': { resolveSlotAnimation: () => null },
@@ -746,13 +746,13 @@ describe('Navigation et portes — géométrie isolée', () => {
         architecture.architectureObstacles.length = 0;
         const start = { x: -100, z: -50 }, goal = { x: 100, z: -50 };
         const route = nav.createRouteState();
-        const coords = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
-            '../aiTypes': {}, '../navigation/service': nav, '../navigation/obstacles': obstacles,
-            '../navigation/doorRequests': requests, '../../cameraState': { cameraState },
-            '../navigation/destinations': {}, '../smartObjectRegistry': { getSmartObject: () => ({
+        const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
+            '../objects/aiTypes': {}, './routeService': nav, './obstacles': obstacles,
+            './doorRequests': requests, '../../cameraState': { cameraState },
+            './destinations': {}, '../objects/smartObjectRegistry': { getSmartObject: () => ({
                 id: 'next-activity', name: 'Next activity', category: 'storage', position: [goal.x, 0, goal.z], rotationY: 0,
                 slots: [{ slotId: 'use', offset: [goal.x, 0, goal.z] }],
-            }) }, '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './agentTypes': {},
+            }) }, '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './routeTypes': {},
         });
         obstacles.registerObstacle({ id: 'departure-sofa', owner: 'departure-sofa', polygon: g.rectangle(start.x, start.z, 60, 60), yMin: 0, yMax: 90 });
         obstacles.registerObstacle({ id: 'next-activity', owner: 'next-activity', polygon: g.rectangle(goal.x, goal.z, 40, 40), yMin: 0, yMax: 90 });
@@ -781,7 +781,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const { NavigationScope, NavigationPending, navigationQuery } = navigationDependencies['./navigationScope'];
         const scope = new NavigationScope(), released = [], jobs = [];
         let built = 0;
-        const stable = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, './pathfindingClient': {
+        const stable = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './pathfindingClient': {
             ...navigationDependencies['./pathfindingClient'],
             prepareNavigationGraph(definition) {
                 const id = ++built, graph = queries.buildNavigationGraph(definition);
@@ -910,8 +910,8 @@ describe('Navigation et portes — géométrie isolée', () => {
             assert.equal(position.x, 3);
             assert.equal(pathRequests, planned, 'Admission must resume the existing path');
             roomFull = true;
-            const contact = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies,
-                '../agent/agentAvoidance': { ...navigationDependencies['../agent/agentAvoidance'], limitAgentMovement: (_id, start) => start } });
+            const contact = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies,
+                './avoidance': { ...navigationDependencies['./avoidance'], limitAgentMovement: (_id, start) => start } });
             assert.deepEqual(contact.followRoute(contact.createRouteState(), 'walker', { x: 0, z: -100 }, target, 3), { x: 0, z: -100 },
                 'Crossing an actor must still respect room admission even when contact clips the step before the entrance');
             position = nav.followRoute(route, 'walker', position, { x: -3, z: -100 }, 6);
@@ -989,10 +989,10 @@ describe('Navigation et portes — géométrie isolée', () => {
         assert.equal(doors.getDoorLimitDiagnostics('glassRight').angle, Math.PI / 2);
         assert.deepEqual(doors.getDoorLimitDiagnostics('glassRight').contacts, []);
         // Coordinate resolution protects the interaction pose and retains it while exiting.
-        const coords = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
-            '../aiTypes': {}, '../navigation/service': nav, '../navigation/obstacles': obstacles, '../navigation/doorRequests': requests, '../../cameraState': { cameraState },
-            '../navigation/destinations': { getZoneDestination: () => ({ x: 0, z: 100 }) }, '../smartObjectRegistry': { getSmartObject: () => ({ id: 'storage-fixture', name: 'Storage', category: 'storage', position: [0, 0, 100], rotationY: 0, slots: [{ slotId: 'use', offset: [40, 0, 50] }] }) },
-            '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './agentTypes': {},
+        const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
+            '../objects/aiTypes': {}, './routeService': nav, './obstacles': obstacles, './doorRequests': requests, '../../cameraState': { cameraState },
+            './destinations': { getZoneDestination: () => ({ x: 0, z: 100 }) }, '../objects/smartObjectRegistry': { getSmartObject: () => ({ id: 'storage-fixture', name: 'Storage', category: 'storage', position: [0, 0, 100], rotationY: 0, slots: [{ slotId: 'use', offset: [40, 0, 50] }] }) },
+            '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './routeTypes': {},
         });
         coords.resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'storage-fixture', slotId: 'use', protectedDoor: 'glassRight' }, null, 'walker', { x: -30, z: 100 });
         const protectedPoint = [...requests.getDoorProtections('glassRight')][0];
@@ -1040,7 +1040,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({}, 83);
         architecture.architectureObstacles.length = 0;
         const sourceLine = 'const steered = step === remaining || graph === route.crowd?.graph ? direction : steer?.(direction, remaining) ?? direction;';
-        const broken = load('src/features/scene/ai/navigation/service.ts', navigationDependencies, source => {
+        const broken = load('src/features/scene/sims4/routing/routeService.ts', navigationDependencies, source => {
             assert(source.includes(sourceLine), 'Mutation no longer matches the production source');
             return source.replace(sourceLine, 'const steered = steer?.(direction, remaining) ?? direction;').replace('const step = Math.min(travel, remaining);', 'const step = travel;');
         });
@@ -1089,7 +1089,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({}, 83);
         const avoidance = loadAvoidance(), ids = ['walker', 'stationary'];
         obstacles.setAgentProfile('stationary', obstacles.getAgentProfile('walker'));
-        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': avoidance });
+        const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const route = crowded.createRouteState();
         try {
             cameraState.positions.stationary = { x: 50, y: 0, z: 45 };

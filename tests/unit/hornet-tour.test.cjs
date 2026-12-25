@@ -2,22 +2,22 @@ const { it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { Vector3, Quaternion } = require('three');
 const { load } = require('../support/load-ts.cjs');
-const geometry = require('../../src/features/scene/ai/navigation/geometry.ts');
-const obstacles = require('../../src/features/scene/ai/navigation/obstacles.ts');
-const requests = require('../../src/features/scene/ai/navigation/doorRequests.ts');
+const geometry = require('../../src/features/scene/sims4/routing/geometry.ts');
+const obstacles = require('../../src/features/scene/sims4/routing/obstacles.ts');
+const requests = require('../../src/features/scene/sims4/routing/doorRequests.ts');
 const walls = require('../../src/features/scene/wallData.ts');
-const architecture = require('../../src/features/scene/ai/navigation/architecture.ts');
+const architecture = require('../../src/features/scene/sims4/routing/architecture.ts');
 const cameraState = { positions: {} };
 const doors = load('src/features/scene/doorObstacles.ts', {
-  './cameraState': { cameraState }, './ai/navigation/obstacles': obstacles,
-  './ai/navigation/geometry': geometry, './ai/navigation/doorRequests': requests, './wallData': walls,
+  './cameraState': { cameraState }, './sims4/routing/obstacles': obstacles,
+  './sims4/routing/geometry': geometry, './sims4/routing/doorRequests': requests, './wallData': walls,
 });
 const { HornetTour, HornetSpace, HORNET_BOB_CM } = load('src/features/scene/hornetTour.ts', {
   three: require('three'), './wallData': walls, './camera/cameraViews': require('../../src/features/scene/camera/cameraViews.ts'),
   './tvData': require('../../src/features/scene/tvData.ts'), './bathtubData': require('../../src/features/scene/bathtubData.ts'),
   './furniturePositions': require('../../src/features/scene/furniturePositions.ts'),
-  './ai/navigation/architecture': architecture, './ai/navigation/obstacles': obstacles,
-  './ai/navigation/geometry': geometry, './doorObstacles': doors, './ai/navigation/doorRequests': requests,
+  './sims4/routing/architecture': architecture, './sims4/routing/obstacles': obstacles,
+  './sims4/routing/geometry': geometry, './doorObstacles': doors, './sims4/routing/doorRequests': requests,
 });
 const radius = 10;
 const messages = [];

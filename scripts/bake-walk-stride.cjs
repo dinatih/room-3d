@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 require('../tests/support/load-ts.cjs');
 const T = require('three');
 const { ANIMATION_DEFINITIONS } = require('../src/features/scene/animations/animationRegistry.ts');
-const { ANIMATION_WALK_SPEEDS } = require('../src/features/scene/ai/agent/agentWalkAnimations.ts');
+const { ANIMATION_WALK_SPEEDS } = require('../src/features/scene/sims4/routing/walkAnimations.ts');
 const { retargetClip } = require('../src/features/scene/retargeting/retargetClip.ts');
 const { resolveTargetBoneName } = require('../src/features/scene/retargeting/boneResolver.ts');
 

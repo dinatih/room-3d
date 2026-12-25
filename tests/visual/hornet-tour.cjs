@@ -12,7 +12,7 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
     await page.goto(`${process.env.HORNET_TEST_URL || 'http://127.0.0.1:5173'}/?characterCount=0&skipIntro=1&target=studio`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(async () => {
       const { cameraState } = await import('/src/features/scene/cameraState.ts');
-      const { furnitureObstacles } = await import('/src/features/scene/ai/navigation/obstacles.ts');
+      const { furnitureObstacles } = await import('/src/features/scene/sims4/routing/obstacles.ts');
       return cameraState.isSceneLaunched && cameraState.positions.drone && furnitureObstacles.has('tv:0') && window.__THREE_SCENE__;
     }, { timeout: 180000 });
     const setup = await page.evaluate(async () => {
@@ -50,9 +50,9 @@ const launchBrowser = require('../../scripts/browser-test-options.cjs');
     const report = await page.evaluate(async () => {
       const { model, tour } = window.hornetTest;
       const { DOOR_CONFIGS, doorCollisionState, computeDoorAllowedAngle } = await import('/src/features/scene/doorObstacles.ts');
-      const { doorRequested } = await import('/src/features/scene/ai/navigation/doorRequests.ts');
+      const { doorRequested } = await import('/src/features/scene/sims4/routing/doorRequests.ts');
       const { HORNET_BOB_CM } = await import('/src/features/scene/hornetTour.ts');
-      const { furnitureObstacles } = await import('/src/features/scene/ai/navigation/obstacles.ts');
+      const { furnitureObstacles } = await import('/src/features/scene/sims4/routing/obstacles.ts');
       const log = [], visits = [], snapshots = {}, unsafe = [];
       tour.log = message => log.push(message);
       tour.reset();

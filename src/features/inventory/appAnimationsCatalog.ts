@@ -24,15 +24,15 @@ import {
 } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
 import domesticClips from '@features/sims4-comparison/sims4DomesticClips.json';
-import { SIMS_SEATED_DRINKS } from '@features/scene/character/simsSeatedDrinks';
-import { CHAIR_CLIPS } from '@features/scene/character/simsLife';
-import { INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
+import { SIMS_SEATED_DRINKS } from '@features/scene/sims4/postures/simsSeatedDrinks';
+import { CHAIR_CLIPS } from '@features/scene/sims4/autonomy/simsLife';
+import { INTERACTION_CLIPS } from '@features/scene/sims4/interactions/simsInteractions';
 import { SIMS_WALK_STYLE_LABELS } from '@features/scene/character/walkCadence';
 import { SEATED_HUG_PAIRS, STANDING_HUG_PAIRS } from '@features/sims4-comparison/sims4Hug';
 import type { Sims4MultiActorScene } from '@features/sims4-comparison/sims4MultiActors';
 import { sims4CatalogClipKey } from '@features/sims4-comparison/sims4Types';
-import { SIMS_EXERCISE_CLIP } from '@features/scene/character/simsCare';
-import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
+import { SIMS_EXERCISE_CLIP } from '@features/scene/sims4/interactions/simsCare';
+import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/sims4/postures/simsSeatedAnimations';
 import type { AnnotationStatus, ItemAnnotation } from './useItemAnnotations';
 
 export interface AppAnimationEntry {

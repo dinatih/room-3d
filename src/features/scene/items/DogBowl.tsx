@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { SceneItemProps } from '@shared/types';
-import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
 import { DOG_BOWL, dogFeedingStation } from './dogBowlData';
 
 export function DogBowl({ onSize, isPreview = false, feedingStation = false }: Partial<Omit<SceneItemProps, 'item' | 'actionState'>> & { feedingStation?: boolean }) {

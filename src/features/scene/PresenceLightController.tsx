@@ -4,7 +4,7 @@ import { cameraState } from './cameraState';
 import { getRaytracingPreset } from './camera/cameraUrlParams';
 import { useSceneStore } from './store/useSceneStore';
 import { isHomeAssistantLinked, isHomeAssistantLight, useHomeAssistant } from '../home-assistant/connection';
-import { isAgentInBathroom, isAgentInCorridor, isAgentInKitchen, SpatialZoneManager } from './ai/SpatialZone';
+import { isAgentInBathroom, isAgentInCorridor, isAgentInKitchen, SpatialZoneManager } from './sims4/objects/SpatialZone';
 
 const SHUTOFF_DELAY_MS = 4000;
 const PRESENCE_CHECK_INTERVAL_MS = 250;

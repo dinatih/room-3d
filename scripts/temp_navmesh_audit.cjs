@@ -63,7 +63,7 @@ if (process.argv[2] === '--benchmark') {
       fs.writeFileSync('/tmp/room-navigation-benchmark.json', JSON.stringify(fixture));
     }
     require('../tests/support/load-ts.cjs');
-    const g = require('../src/features/scene/ai/navigation/geometry.ts'), { NavigationMesh } = require('../src/features/scene/ai/navigation/mesh.ts');
+    const g = require('../src/features/scene/sims4/routing/geometry.ts'), { NavigationMesh } = require('../src/features/scene/sims4/routing/mesh.ts');
     const results = [];
     for (const item of fixture.cases) {
       const samples = [];
@@ -106,7 +106,7 @@ if (process.argv[2] === '--actor') {
 if (process.argv[2] === '--invalid') {
   (async () => {
     require('../tests/support/load-ts.cjs');
-    const g = require('../src/features/scene/ai/navigation/geometry.ts');
+    const g = require('../src/features/scene/sims4/routing/geometry.ts');
     const geometries = new Map(), staticObstacles = new Map();
     let world;
     for await (const line of require('node:readline').createInterface({ input: fs.createReadStream(process.argv[3] || '/tmp/room-3d-logs/latest.jsonl'), crlfDelay: Infinity })) {
@@ -165,13 +165,13 @@ if (process.argv[2] === '--stops') {
 }
 if (process.argv[2] === '--door') {
   const { load } = require('../tests/support/load-ts.cjs');
-  const g = require('../src/features/scene/ai/navigation/geometry.ts');
-  const obstacles = require('../src/features/scene/ai/navigation/obstacles.ts');
+  const g = require('../src/features/scene/sims4/routing/geometry.ts');
+  const obstacles = require('../src/features/scene/sims4/routing/obstacles.ts');
   const rows = fs.readFileSync(process.argv[3] || '/tmp/room-3d-logs/latest.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
   const world = rows.findLast(row => row.entry.action === 'nav_world').entry.data;
   const doors = load('src/features/scene/doorObstacles.ts', {
     './cameraState': { cameraState: { positions: {} } }, './ai/navigation/obstacles': obstacles,
-    './ai/navigation/geometry': g, './ai/navigation/doorRequests': require('../src/features/scene/ai/navigation/doorRequests.ts'),
+    './ai/navigation/geometry': g, './ai/navigation/doorRequests': require('../src/features/scene/sims4/routing/doorRequests.ts'),
     './wallData': require('../src/features/scene/wallData.ts'),
   });
   const door = world.doors.find(d => d.key === (process.argv[4] || 'living')).config;
@@ -217,9 +217,9 @@ const file = process.argv[2] || '/tmp/room-3d-logs/latest.jsonl';
 const rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(JSON.parse);
 const graphs = rows.filter(r => r.entry.action === 'nav_graph_created').map(r => r.entry.data);
 require('../tests/support/load-ts.cjs');
-const { mergeObstacles } = require('../src/features/scene/ai/navigation/geometry.ts');
-const { NavigationMesh } = require('../src/features/scene/ai/navigation/mesh.ts');
-const { buildNavigationGraph } = require('../src/features/scene/ai/navigation/queries.ts');
+const { mergeObstacles } = require('../src/features/scene/sims4/routing/geometry.ts');
+const { NavigationMesh } = require('../src/features/scene/sims4/routing/mesh.ts');
+const { buildNavigationGraph } = require('../src/features/scene/sims4/routing/queries.ts');
 const meshes = graphs.map(({ graphId, definition }) => {
   try {
     const mesh = definition.solids ? buildNavigationGraph(definition) : new NavigationMesh(mergeObstacles(definition.obstacles), definition.surfaces);

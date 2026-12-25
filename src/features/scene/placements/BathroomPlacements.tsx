@@ -24,16 +24,16 @@ import {
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { PointLight } from 'three';
-import { OccupancyManager } from '../ai/occupancyManager';
+import { OccupancyManager } from '../sims4/reservations/occupancyManager';
 import { cameraState } from '../cameraState';
 import { isSims4BasinAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
-import { NavigationObstacle } from '../ai/navigation/NavigationObstacle';
+import { NavigationObstacle } from '../sims4/routing/NavigationObstacle';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { useSceneStore } from '../store/useSceneStore';
 import { MergedStaticGroup } from '../Building';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 
 import { WaterHeater, WH_W, WH_D, WH_H } from '../items/WaterHeater';
 import { Toilet, TOILET_W, TOILET_D } from '../items/Toilet';

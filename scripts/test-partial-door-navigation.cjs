@@ -2,9 +2,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const ts=require('typescript');
 require.extensions['.ts']=(module,file)=>module._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);
-const g=require('../src/features/scene/ai/navigation/geometry.ts');
-const obstacles=require('../src/features/scene/ai/navigation/obstacles.ts');
-const requests=require('../src/features/scene/ai/navigation/doorRequests.ts');
+const g=require('../src/features/scene/sims4/routing/geometry.ts');
+const obstacles=require('../src/features/scene/sims4/routing/obstacles.ts');
+const requests=require('../src/features/scene/sims4/routing/doorRequests.ts');
 function load(file,deps){const exports={};new Function('exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(exports,name=>{assert(name in deps,`Unexpected dependency: ${name}`);return deps[name];});return exports;}
 const cameraState={positions:{}};
 const doors=load('src/features/scene/doorObstacles.ts',{
@@ -12,9 +12,9 @@ const doors=load('src/features/scene/doorObstacles.ts',{
   './wallData':{pX:()=>0,pZ:()=>0,BATH_WEST_WALL:0,SHOWER_SOUTH_WALL:0,DiagWall:{p:()=>({x:1000,z:1000}),door:{start:0,width:90},rotY:0}},
 });
 const architecture={architectureObstacles:[],walkableSurfaces:[[g.rectangle(0,0,600,600)]]};
-const nav=load('src/features/scene/ai/navigation/service.ts',{
+const nav=load('src/features/scene/sims4/routing/routeService.ts',{
   '../../positionState':{positionState:{}},'../../furniturePositions':{movingFurniture:new Set()},'./architecture':architecture,'./obstacles':obstacles,'./geometry':g,
-  '../../doorObstacles':doors,'./doorRequests':requests,'../agent/agentAvoidance':{limitAgentMovement:(id,start,proposed)=>proposed,isAgentDestinationFree:()=>true,getAgentObstacles:()=>[],beginActorBlockCheck:()=>{},endActorBlockCheck:()=>new Map(),actorBlocksUnchanged:()=>true},
+  '../../doorObstacles':doors,'./doorRequests':requests,'./avoidance':{limitAgentMovement:(id,start,proposed)=>proposed,isAgentDestinationFree:()=>true,getAgentObstacles:()=>[],beginActorBlockCheck:()=>{},endActorBlockCheck:()=>new Map(),actorBlocksUnchanged:()=>true},
   './comfort':require('../src/features/scene/ai/navigation/comfort.ts'),'./pathfindingClient':{requestPath:(graph,start,target)=>({graph,start,target,status:'ready',path:graph.find(start,target),cancel:()=>{}})},'../../cameraState':{cameraState},
 });
 function setup(active,gap){
@@ -69,10 +69,10 @@ assert.equal([...requests.getDoorProtections('glassLeft')].length,1,'Glass leave
 requests.releaseAgentDoors('storage');
 console.log('Double door: one protected partial leaf leaves the other passage usable',right*180/Math.PI);
 // Coordinate resolution protects the interaction pose and retains it while exiting.
-const coords=load('src/features/scene/ai/agent/agentInstructionCoords.ts',{
-  '../aiTypes':{},'../navigation/service':nav,'../navigation/obstacles':obstacles,'../navigation/doorRequests':requests,'../../cameraState':{cameraState},
-  '../navigation/destinations':{getZoneDestination:()=>({x:0,z:100})},'../smartObjectRegistry':{getSmartObject:()=>({id:'storage-fixture',name:'Storage',category:'storage',position:[0,0,100],rotationY:0,slots:[{slotId:'use',offset:[40,0,50]}]})},
-  '../../animations/animationResolver':{resolveSlotAnimation:()=>null},'./agentTypes':{},
+const coords=load('src/features/scene/sims4/routing/routeGoals.ts',{
+  '../objects/aiTypes':{},'./routeService':nav,'./obstacles':obstacles,'./doorRequests':requests,'../../cameraState':{cameraState},
+  './destinations':{getZoneDestination:()=>({x:0,z:100})},'../objects/smartObjectRegistry':{getSmartObject:()=>({id:'storage-fixture',name:'Storage',category:'storage',position:[0,0,100],rotationY:0,slots:[{slotId:'use',offset:[40,0,50]}]})},
+  '../../animations/animationResolver':{resolveSlotAnimation:()=>null},'./routeTypes':{},
 });
 coords.resolveInstructionCoords({type:'MOVE_TO',smartObjectId:'storage-fixture',slotId:'use',protectedDoor:'glassRight'},null,'walker',{x:-30,z:100});
 const protectedPoint=[...requests.getDoorProtections('glassRight')][0];assert.equal(protectedPoint.x,40);assert.equal(protectedPoint.z,50);
@@ -117,16 +117,16 @@ if(process.argv.includes('--browser'))(async()=>{
     await page.goto('http://127.0.0.1:5198/?characterCount=0&skipIntro=1&target=studio&projection=ortho&cameraPos=west&cameraElevation=90',{waitUntil:'domcontentloaded',timeout:120000});
     await page.waitForFunction(async()=>{const {cameraState}=await import('/src/features/scene/cameraState.ts');return cameraState.isSceneLaunched;},{timeout:180000});
     const result=await page.evaluate(async()=>{
-      const nav=await import('/src/features/scene/ai/navigation/service.ts');
-      const profiles=await import('/src/features/scene/ai/navigation/obstacles.ts');
-      const requests=await import('/src/features/scene/ai/navigation/doorRequests.ts');
+      const nav=await import('/src/features/scene/sims4/routing/routeService.ts');
+      const profiles=await import('/src/features/scene/sims4/routing/obstacles.ts');
+      const requests=await import('/src/features/scene/sims4/routing/doorRequests.ts');
       const doors=await import('/src/features/scene/doorObstacles.ts');
-      const registry=await import('/src/features/scene/ai/smartObjectRegistry.ts');
-      const {resolveInstructionCoords}=await import('/src/features/scene/ai/agent/agentInstructionCoords.ts');
-      const {getZoneDestination}=await import('/src/features/scene/ai/navigation/destinations.ts');
+      const registry=await import('/src/features/scene/sims4/objects/smartObjectRegistry.ts');
+      const {resolveInstructionCoords}=await import('/src/features/scene/sims4/routing/routeGoals.ts');
+      const {getZoneDestination}=await import('/src/features/scene/sims4/routing/destinations.ts');
       const {cameraState}=await import('/src/features/scene/cameraState.ts');
-      const avoidance=await import('/src/features/scene/ai/agent/agentAvoidance.ts');
-      const geometry=await import('/src/features/scene/ai/navigation/geometry.ts');
+      const avoidance=await import('/src/features/scene/sims4/routing/avoidance.ts');
+      const geometry=await import('/src/features/scene/sims4/routing/geometry.ts');
       const id='partial-door-holder',walker='partial-door-walker';profiles.setAgentProfile(id,{radius:13.3,height:170});profiles.setAgentProfile(walker,{radius:13.3,height:170});
       const results=[];
       try{for(const objectId of ['drona-se-linen','drona-ne-catchall']){

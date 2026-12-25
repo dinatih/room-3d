@@ -4,7 +4,7 @@ const { readFile } = require('node:fs/promises');
 const { load } = require('../support/load-ts.cjs');
 const { fitShowerTransition } = require('../../src/features/scene/animations/postureTransition.ts');
 const { SIMS4_SHOWER_START, SIMS4_SHOWER_STOP } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
-const { getSims4StudioAurigUrl } = require('../../src/features/scene/character/simsStudioAssetPaths.ts');
+const { getSims4StudioAurigUrl } = require('../../src/features/scene/sims4/simsStudioAssetPaths.ts');
 
 it('garde le personnage dans la cabine pendant les transitions de douche', async () => {
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
@@ -31,15 +31,15 @@ it('respecte une approche de douche explicite sans déplacer les poses de douche
     { slotId: 'right', offset: [8, 15, 650], approachOffset: [35.5, 0, 545] },
     { slotId: 'left', offset: [42, 15, 660], approachOffset: [35.5, 0, 545] },
   ] };
-  const { resolveInstructionCoords } = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
-    '../navigation/service': {
+  const { resolveInstructionCoords } = load('src/features/scene/sims4/routing/routeGoals.ts', {
+    './routeService': {
       getContainingObjectOwner: () => undefined,
       getDoorApproach: () => { throw Error('Generic door approach must not replace the shower approach'); },
       getObjectApproach: (owner, goal) => { approaches.push({ owner, goal }); return goal; },
     },
-    '../navigation/obstacles': { hasAgentProfile: () => true },
-    '../navigation/doorRequests': {}, '../../cameraState': {}, '../navigation/destinations': {},
-    '../smartObjectRegistry': { getSmartObject: () => object },
+    './obstacles': { hasAgentProfile: () => true },
+    './doorRequests': {}, '../../cameraState': {}, './destinations': {},
+    '../objects/smartObjectRegistry': { getSmartObject: () => object },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
   for (const slot of object.slots) {
@@ -52,14 +52,14 @@ it('respecte une approche de douche explicite sans déplacer les poses de douche
 });
 
 it('conserve l’approche frontale du WC lors du passage à la pose assise', () => {
-  const { object } = load('src/features/scene/ai/smartObjectRegistry.ts', {}, source => {
+  const { object } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', {}, source => {
     const begin = source.indexOf("  'toilet': {");
     const end = source.indexOf("  'vasque-sdb': {", begin);
     assert(begin > 0 && end > begin);
     return `const TOILET_BOWL_CENTER = [0, 17.5, 10], TOILET_D = 70, HUMAN_BODY_RADIUS = 28;
       export const object = ({${source.slice(begin, end)}}).toilet;`;
   });
-  const { frontObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/ai/navigation/obstacles.ts');
+  const { frontObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/sims4/routing/obstacles.ts');
   registerObstacle({
     id: 'toilet-test',
     owner: 'toilet',
@@ -67,11 +67,11 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
     yMax: 80,
     polygon: [{ x: -20, z: -35 }, { x: 20, z: -35 }, { x: 20, z: 35 }, { x: -20, z: 35 }],
   });
-  const { resolveInstructionCoords } = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
-    '../navigation/service': { getContainingObjectOwner: () => undefined, getObjectApproach: (owner, goal) => goal, isPostureTransitionFree: () => true },
-    '../navigation/obstacles': { hasAgentProfile: () => true, frontObstacleApproach, furnitureObstacles },
-    '../navigation/doorRequests': {}, '../../cameraState': {}, '../navigation/destinations': {},
-    '../smartObjectRegistry': { getSmartObject: () => object },
+  const { resolveInstructionCoords } = load('src/features/scene/sims4/routing/routeGoals.ts', {
+    './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (owner, goal) => goal, isPostureTransitionFree: () => true },
+    './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, furnitureObstacles },
+    './doorRequests': {}, '../../cameraState': {}, './destinations': {},
+    '../objects/smartObjectRegistry': { getSmartObject: () => object },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
   const move = resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'toilet', slotId: 'use' }, null, 'walker');
@@ -88,7 +88,7 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
 });
 
 it('choisit le côté libre le plus proche pour une chaise de table sans contourner par l’Est', () => {
-  const { frontObstacleApproach, lateralObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/ai/navigation/obstacles.ts');
+  const { frontObstacleApproach, lateralObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/sims4/routing/obstacles.ts');
   const { TABLE_SEATS } = require('../../src/features/scene/simsDining.ts');
   const seat = TABLE_SEATS[0];
   const worldSeat = {
@@ -103,11 +103,11 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
     polygon: [{ x: 225 - 36, z: -485 - 76 }, { x: 225 + 36, z: -485 - 76 }, { x: 225 + 36, z: -485 + 76 }, { x: 225 - 36, z: -485 + 76 }],
   });
   const tableObj = { id: 'sims-table', name: 'Table Est', category: 'seating', position: [225, 0, -485], slots: [worldSeat] };
-  const { resolveInstructionCoords } = load('src/features/scene/ai/agent/agentInstructionCoords.ts', {
-    '../navigation/service': { getContainingObjectOwner: () => undefined, getObjectApproach: (_, goal) => goal, isPostureTransitionFree: () => true },
-    '../navigation/obstacles': { hasAgentProfile: () => true, frontObstacleApproach, lateralObstacleApproach, furnitureObstacles },
-    '../navigation/doorRequests': {}, '../../cameraState': {}, '../navigation/destinations': {},
-    '../smartObjectRegistry': { getSmartObject: () => tableObj },
+  const { resolveInstructionCoords } = load('src/features/scene/sims4/routing/routeGoals.ts', {
+    './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (_, goal) => goal, isPostureTransitionFree: () => true },
+    './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, lateralObstacleApproach, furnitureObstacles },
+    './doorRequests': {}, '../../cameraState': {}, './destinations': {},
+    '../objects/smartObjectRegistry': { getSmartObject: () => tableObj },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
   const fromWest = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'sims-table', slotId: 'south' }, null, 'simsa', { x: 140, z: -430 });
@@ -119,7 +119,7 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
 });
 
 it('positionne le nettoyage de douche à l’intérieur de la cabine avec entrée et sortie', () => {
-  const { SMART_OBJECTS } = load('src/features/scene/ai/smartObjectRegistry.ts', {}, source => {
+  const { SMART_OBJECTS } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', {}, source => {
     const start = source.indexOf('const showerDoor = DOOR_CONFIGS.shower;');
     const mid = source.indexOf("  'shower': {", start);
     const end = source.indexOf("  'sdb-closet': {", mid);
@@ -138,24 +138,24 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec entré
 
   const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
   const { SIMS4_CLEAN_SHOWER } = householdAnimations;
-  const { interactionRoute } = load('src/features/scene/character/simsInteractions.ts', {
+  const { interactionRoute } = load('src/features/scene/sims4/interactions/simsInteractions.ts', {
     'three': { LoopOnce: 2200 },
-    '../ai/navigation/obstacles': { furnitureObstacles: new Map() },
-    '../ai/occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
-    '../ai/smartObjectRegistry': { getSmartObject: id => id === 'shower' ? SMART_OBJECTS.shower : undefined },
-    '../animations/postureTransition': {},
-    '../simulationTime': { LIFE_MINUTES_PER_SECOND: 1 },
-    '../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
-    '../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
-    './simsProfiles': { SIM_PROFILES: {} },
-    './simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
-    '../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction: () => {} }) } },
-    '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
-    '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
-    '../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
-    '../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
-    './simsToilet': { isBowelDue: () => false, nextToiletDuration: () => 5 },
-    './simsSeatedAnimations': { pickSimsVariant: () => undefined, SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
+    '../routing/obstacles': { furnitureObstacles: new Map() },
+    '../reservations/occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
+    '../objects/smartObjectRegistry': { getSmartObject: id => id === 'shower' ? SMART_OBJECTS.shower : undefined },
+    '../../animations/postureTransition': {},
+    '../../simulationTime': { LIFE_MINUTES_PER_SECOND: 1 },
+    '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
+    '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
+    '../autonomy/simsProfiles': { SIM_PROFILES: {} },
+    '../reservations/simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
+    '../../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction: () => {} }) } },
+    '../../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
+    '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
+    '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
+    '../../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
+    '../postures/simsToilet': { isBowelDue: () => false, nextToiletDuration: () => 5 },
+    '../postures/simsSeatedAnimations': { pickSimsVariant: () => undefined, SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
   });
   const route = interactionRoute('cleanShower', 'rosanna-sim', true);
   assert.equal(route.length, 3);

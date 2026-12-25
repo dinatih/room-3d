@@ -16,7 +16,7 @@ it('affiche les quatre robots activés par défaut et retire les autres sujets j
 });
 
 it('sépare les profils robots des profils humains de mêmes dimensions', () => {
-  const profiles = require('../../src/features/scene/ai/navigation/obstacles.ts');
+  const profiles = require('../../src/features/scene/sims4/routing/obstacles.ts');
   try {
     profiles.setAgentProfile('test-human', { radius: 10, height: 50 });
     profiles.setAgentProfile('test-robot', { radius: 10, height: 50, excludeStudio: true });
@@ -26,8 +26,8 @@ it('sépare les profils robots des profils humains de mêmes dimensions', () => 
 });
 
 it('bloque les destinations et traversées du studio tout en laissant les voisins et le jardin accessibles', () => {
-  const { studioRobotObstacle, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');
-  const { buildNavigationGraph } = require('../../src/features/scene/ai/navigation/queries.ts');
+  const { studioRobotObstacle, walkableSurfaces } = require('../../src/features/scene/sims4/routing/architecture.ts');
+  const { buildNavigationGraph } = require('../../src/features/scene/sims4/routing/queries.ts');
   const { NEIGHBOR_OFFSETS } = require('../../src/features/scene/environmentData.ts');
   const mesh = buildNavigationGraph({ surfaces: walkableSurfaces, solids: [{ polygon: studioRobotObstacle.polygon, radius: 6 }] });
   const garden = { x: 150, z: -200 };

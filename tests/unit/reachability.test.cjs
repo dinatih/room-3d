@@ -1,7 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const g = require('../../src/features/scene/ai/navigation/geometry.ts');
+const g = require('../../src/features/scene/sims4/routing/geometry.ts');
 
 describe('Accessibilité physique sans recherche du plus court chemin', () => {
     it('donne les mêmes réponses que le planificateur physique sur les trous, tangences et passages étroits', () => {

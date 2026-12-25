@@ -1,17 +1,17 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { createSimsMoods, activeSimsMood } = require('../../src/features/scene/character/simsMoods.ts');
-const { createSimsRelationships, relationship } = require('../../src/features/scene/character/simsRelationships.ts');
-const { createSimsDayCheckpoint } = load('src/features/scene/character/simsDayCheckpoint.ts', {
-  '../ai/navigation/service': { getContainingObjectOwner: () => undefined },
-  './simsToilet': require('../../src/features/scene/character/simsToilet.ts'),
+const { createSimsMoods, activeSimsMood } = require('../../src/features/scene/sims4/autonomy/simsMoods.ts');
+const { createSimsRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/simsRelationships.ts');
+const { createSimsDayCheckpoint } = load('src/features/scene/sims4/autonomy/simsDayCheckpoint.ts', {
+  '../routing/routeService': { getContainingObjectOwner: () => undefined },
+  '../postures/simsToilet': require('../../src/features/scene/sims4/postures/simsToilet.ts'),
 });
-const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/character/simsToilet.ts');
-const { collectSimsDayReport, SIMS_DAY_MINUTES } = require('../../src/features/scene/character/simsDayReport.ts');
-const { readSimsNamedSaves, storeSimsNamedSaves, captureSimsDay, restoreSimsDay } = require('../../src/features/scene/character/simsNamedSaves.ts');
+const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/sims4/postures/simsToilet.ts');
+const { collectSimsDayReport, SIMS_DAY_MINUTES } = require('../../src/features/scene/sims4/autonomy/simsDayReport.ts');
+const { readSimsNamedSaves, storeSimsNamedSaves, captureSimsDay, restoreSimsDay } = require('../../src/features/scene/sims4/autonomy/simsNamedSaves.ts');
 
-const { STUDIO_SIMS } = require('../../src/features/scene/character/simsProfiles.ts');
+const { STUDIO_SIMS } = require('../../src/features/scene/sims4/autonomy/simsProfiles.ts');
 const actor = 'simsa';
 const partner = 'marissa-sim';
 const other = 'rosanna-sim';

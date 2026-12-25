@@ -1,5 +1,5 @@
-import { SIMS_LABELS } from '../scene/character/simsProfiles';
-import { SIMS_DAY_MINUTES, type SimsDayReportData } from '../scene/character/simsDayReport';
+import { SIMS_LABELS } from '../scene/sims4/autonomy/simsProfiles';
+import { SIMS_DAY_MINUTES, type SimsDayReportData } from '../scene/sims4/autonomy/simsDayReport';
 
 export function SimsDayReport({ report }: { report: SimsDayReportData }) {
   return <div className="small" aria-label="Bilan de simulation">

@@ -2,9 +2,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('typescript');
 require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText, file);
-const g = require('../src/features/scene/ai/navigation/geometry.ts');
-const { NavigationMesh } = require('../src/features/scene/ai/navigation/mesh.ts');
-const scope = require('../src/features/scene/ai/navigation/navigationScope.ts');
+const g = require('../src/features/scene/sims4/routing/geometry.ts');
+const { NavigationMesh } = require('../src/features/scene/sims4/routing/mesh.ts');
+const scope = require('../src/features/scene/sims4/routing/navigationScope.ts');
 function load(file, deps) {
   const exports = {};
   new Function('exports', 'require', ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(exports, name => { assert(name in deps, name); return deps[name]; });
@@ -13,17 +13,17 @@ function load(file, deps) {
 const cameraState = { positions: {} };
 const profile = { radius: 13.3, height: 170 };
 const obstacles = { getAgentProfile: () => profile, hasAgentProfile: id => id in cameraState.positions, furnitureObstacles: new Map(), getObstacleRevision: () => 0, furnitureClearance: p => p.radius, navigationDebug: new Map(), agentProfileLifecycle: {} };
-const avoidance = load('src/features/scene/ai/agent/agentAvoidance.ts', {
-  '../../cameraState': { cameraState }, '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { npcCollisions: true } }) } }, '../navigation/obstacles': obstacles, '../navigation/geometry': g,
+const avoidance = load('src/features/scene/sims4/routing/avoidance.ts', {
+  '../../cameraState': { cameraState }, '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { npcCollisions: true } }) } }, './obstacles': obstacles, './geometry': g,
   '../duoSessionManager': { duoSessionManager: { getSessionFor: () => undefined } },
 });
-const nav = load('src/features/scene/ai/navigation/service.ts', {
+const nav = load('src/features/scene/sims4/routing/routeService.ts', {
   '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() },
   './architecture': { architectureObstacles: [], walkableSurfaces: [[g.rectangle(0, 0, 1000, 1000)]] }, './obstacles': obstacles, './geometry': g,
   '../../doorObstacles': { DOOR_CONFIGS: {}, glassShutterState: { clearHeight: 1000 } },
-  './doorRequests': { releaseAgentDoors() {}, doorOpeningKey: key => key }, '../agent/agentAvoidance': avoidance,
+  './doorRequests': { releaseAgentDoors() {}, doorOpeningKey: key => key }, './avoidance': avoidance,
   './comfort': { NAVIGATION_COMFORT_CM: 0 }, './navigationScope': scope,
-  '../occupancyManager': { LIMITED_ROOMS: [] },
+  '../reservations/occupancyManager': { LIMITED_ROOMS: [] },
   './pathfindingClient': {
     prepareNavigationGraph(definition) {
       const graph = new NavigationMesh(g.mergeObstacles(definition.obstacles ?? definition.solids.map(s => [g.inflate(s.polygon, s.radius)])), definition.surfaces);

@@ -25,8 +25,8 @@ import {
   type WallDef,
 } from '../wallData';
 import { DOOR_CONFIGS, doorCollisionState, doorPolygon } from '../doorObstacles';
-import { furnitureObstacles } from '../ai/navigation/obstacles';
-import type { Point } from '../ai/navigation/geometry';
+import { furnitureObstacles } from '../sims4/routing/obstacles';
+import type { Point } from '../sims4/routing/geometry';
 import { MAGAZINE_CUT_HEIGHT } from '../photo/clipGeometryY';
 import { CEILING_Y, roofHeightAt } from '../building/roofData';
 

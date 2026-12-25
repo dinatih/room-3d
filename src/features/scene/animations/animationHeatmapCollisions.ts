@@ -1,9 +1,9 @@
 import { Vector3, type Matrix4 } from 'three';
-import { architectureObstacles } from '../ai/navigation/architecture';
-import { furnitureObstacles, getObstacleRevision } from '../ai/navigation/obstacles';
-import { inflate, pointInRing } from '../ai/navigation/geometry';
+import { architectureObstacles } from '../sims4/routing/architecture';
+import { furnitureObstacles, getObstacleRevision } from '../sims4/routing/obstacles';
+import { inflate, pointInRing } from '../sims4/routing/geometry';
 import { DOOR_CONFIGS, doorCollisionState, doorPolygon } from '../doorObstacles';
-import type { DoorKey } from '../ai/navigation/doorRequests';
+import type { DoorKey } from '../sims4/routing/doorRequests';
 import { HEATMAP_VOXEL_CM, type AnimationHeatmapData } from './animationHeatmap';
 
 const doorKeys = Object.keys(DOOR_CONFIGS) as DoorKey[];

@@ -1,4 +1,4 @@
-import { kitchenCooking } from '../ai/kitchenCooking';
+import { kitchenCooking } from '../sims4/interactions/kitchenCooking';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';

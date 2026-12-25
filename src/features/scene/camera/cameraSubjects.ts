@@ -1,6 +1,6 @@
 import type { CameraMode, CameraTarget } from './types';
 
-import { EXTRA_SIMS, SIMS_APPEARANCE, type StudioSimId } from '../character/simsProfiles';
+import { EXTRA_SIMS, SIMS_APPEARANCE, type StudioSimId } from '../sims4/autonomy/simsProfiles';
 
 export const CHARACTER_CONTROL_ANIMATIONS = {
   Elevate: 'miley-armature-cheer-feminine-jump',

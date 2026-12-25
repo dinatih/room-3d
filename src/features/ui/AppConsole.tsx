@@ -7,7 +7,7 @@
  */
 import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CHARACTERS, findCharacter } from '@features/scene/characterConfig';
-import { isStudioSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/character/simsProfiles';
+import { isStudioSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/sims4/autonomy/simsProfiles';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { getDebugPreset } from '@features/scene/store/debugPresets';
 import { useIsMobile } from '@shared/hooks/useIsMobile';

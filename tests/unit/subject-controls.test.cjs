@@ -12,19 +12,19 @@ const controls = load('src/features/scene/camera/subjectControls.ts', {
     moveManualStep: (_, __, ___, start, goal) => blocked ? start : goal,
     resetRoute() {},
   },
-  '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
-  '../ai/navigation/navigationScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
+  '../sims4/routing/groundElevation': { getWalkableGroundY: () => 0 },
+  '../sims4/routing/navigationScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
   '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': require('../../src/features/scene/items/dogLifeClips.ts'),
-  three: THREE, '../ai/SpatialZone': {},
+  three: THREE, '../sims4/objects/SpatialZone': {},
   '../ai/navigation/service': { createRouteState: () => ({}), resetRoute() {} },
-  '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
-  '../ai/navigation/obstacles': {},
+  '../sims4/routing/groundElevation': { getWalkableGroundY: () => 0 },
+  '../sims4/routing/obstacles': {},
   '../ai/agent/agentAvoidance': { reserveAgentDestination() {} },
   '@features/ui/AppConsole': {}, './dogBowlData': {},
-  '../ai/navigation/navigationScope': { NavigationScope: class { clear() {} } },
+  '../sims4/routing/navigationScope': { NavigationScope: class { clear() {} } },
   '../camera/subjectControls': controls,
 });
 it('fait sauter puis asseoir Ushiro sans répéter le saut pendant un appui long', () => {

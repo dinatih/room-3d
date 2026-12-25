@@ -6,7 +6,7 @@ import { useSceneStore } from '@features/scene/store/useSceneStore';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 import type { SceneItemProps } from '@shared/types';
 
 const GLB = 'items/tillreda_anim/TILLREDA_anim.glb';

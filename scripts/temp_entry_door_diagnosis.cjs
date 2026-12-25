@@ -9,13 +9,13 @@ const launch = require('./browser-test-options.cjs');
     const page = await browser.newPage();
     await page.goto('http://127.0.0.1:5197/?characterCount=0&skipIntro=1&target=studio&projection=ortho&cameraPos=west&cameraElevation=90');
     await page.waitForFunction(async () => {
-      const { furnitureObstacles } = await import('/src/features/scene/ai/navigation/obstacles.ts');
+      const { furnitureObstacles } = await import('/src/features/scene/sims4/routing/obstacles.ts');
       return furnitureObstacles.size > 30;
     }, { timeout: 180000 });
     await page.waitForFunction(async () => (await import('/src/features/scene/cameraState.ts')).cameraState.isSceneLaunched, { timeout: 180000 });
     const result = await page.evaluate(async () => {
       const doors = await import('/src/features/scene/doorObstacles.ts');
-      const { furnitureObstacles } = await import('/src/features/scene/ai/navigation/obstacles.ts');
+      const { furnitureObstacles } = await import('/src/features/scene/sims4/routing/obstacles.ts');
       const door = doors.DOOR_CONFIGS.living;
       return { rack: furnitureObstacles.get('kallax-se:3'), allowedDegrees: doors.computeDoorAllowedAngle(door) * 180 / Math.PI, door, contacts: [...furnitureObstacles.values()].filter(o => o.yMax >= door.yMin && o.yMin <= door.yMax).map(o => ({ id: o.id, owner: o.owner, polygon: o.polygon, degrees: doors.getDoorContactAngle(door, o.polygon) })).filter(o => o.degrees !== null).map(o => ({ ...o, degrees: o.degrees * 180 / Math.PI })) };
     });

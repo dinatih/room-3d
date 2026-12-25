@@ -21,8 +21,8 @@ function load(source, filename, overrides) {
   return mod.exports;
 }
 function navigation() {
-  const obstacles=require('../src/features/scene/ai/navigation/obstacles.ts');
-  const g=require('../src/features/scene/ai/navigation/geometry.ts');
+  const obstacles=require('../src/features/scene/sims4/routing/obstacles.ts');
+  const g=require('../src/features/scene/sims4/routing/geometry.ts');
   const profile={radius:13.3,height:170}, otherProfile={radius:20,height:170};
   const box={id:'cache-fixture',polygon:g.rectangle(10,20,30,40),yMin:0,yMax:100,owner:'box'};
   obstacles.registerObstacle(box);

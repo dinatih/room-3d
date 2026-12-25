@@ -3,19 +3,19 @@ const assert = require('node:assert/strict');
 const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
 
-const geometry = require('../../src/features/scene/ai/navigation/geometry.ts');
+const geometry = require('../../src/features/scene/sims4/routing/geometry.ts');
 const furniture = require('../../src/features/scene/furniturePositions.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const bedRig = require('../../src/features/scene/items/utakerBedRig.ts');
 const { utakerSeatAnchors, utakerFreeSide, utakerPreviewEastX, utakerPreviewWestX } = bedRig;
 const positionState = {};
-const obstacles = load('src/features/scene/ai/navigation/obstacles.ts', {
+const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', {
   './geometry': geometry,
 });
-const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('src/features/scene/ai/smartObjectRegistry.ts', {
-  '../simsDining': { CHAIR_SEAT_HEIGHT: 45, SIMS_TABLE_IDS: [], SIMS_TABLES: {}, TABLE_SEATS: [] },
-  './occupancyManager': { OccupancyManager: {} },
-  '../objectTransforms': { getObjectTransform(id) {
+const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', {
+  '../../simsDining': { CHAIR_SEAT_HEIGHT: 45, SIMS_TABLE_IDS: [], SIMS_TABLES: {}, TABLE_SEATS: [] },
+  '../reservations/occupancyManager': { OccupancyManager: {} },
+  '../../objectTransforms': { getObjectTransform(id) {
     const side = id.slice(4);
     if (side === 'west' || side === 'east') {
       const { x, z } = positionState['bed-double']?.idx === 1
@@ -26,32 +26,32 @@ const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('s
     return { position: [0, 0, 0], rotationY: 0 };
   } },
   '../animations/duoAnimations': { DUO_ANIMATIONS: [], getAllDuoAnimationIds: () => [] },
-  '../doorObstacles': { DOOR_CONFIGS: { shower: { pivot: { x: 0, z: 0 }, closedDir: { x: 1, z: 0 }, length: 70, margin: 5 } }, HUMAN_BODY_RADIUS },
-  '../wallData': { BATH_WEST_WALL: 0, KITCHEN_WEST_WALL: 0, ROOM_D: 600, ROOM_W: 300, pNorth: () => 500 },
+  '../../doorObstacles': { DOOR_CONFIGS: { shower: { pivot: { x: 0, z: 0 }, closedDir: { x: 1, z: 0 }, length: 70, margin: 5 } }, HUMAN_BODY_RADIUS },
+  '../../wallData': { BATH_WEST_WALL: 0, KITCHEN_WEST_WALL: 0, ROOM_D: 600, ROOM_W: 300, pNorth: () => 500 },
   '../items/toiletAnimation': { TOILET_HINGE_DURATION: 0.5 },
-  '../items/Toilet': { TOILET_BOWL_CENTER: [50, 0, 518], TOILET_D: 60 },
+  '../../items/Toilet': { TOILET_BOWL_CENTER: [50, 0, 518], TOILET_D: 60 },
   '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
   '../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },
   '../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5, FRIDGE_CRISPER_DURATION: 0.5 },
-  '../items/kallaxNeDrona': { DRONA_CATCHALL_POSITION: [0, 0, 0] },
-  '../items/kallaxSeDrona': { DRONA_SE_ITEMS: [], KALLAX_SE_DRONA_POSITIONS: {} },
-  '../items/dronaStorage': { DRONA_SPECIAL_ITEMS: [] },
-  '../positionState': { positionState },
-  '../furniturePositions': furniture,
-  '../items/utakerBedRig': bedRig,
-  '../character/simsFurnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
-  '../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [], BATHROOM_BOX_APPROACH: [0, 0, 0] },
-  '../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [], KALLAX_CUISINE_DRONA_POSITIONS: {} },
-  '../bathtubData': require('../../src/features/scene/bathtubData.ts'),
+  '../../items/kallaxNeDrona': { DRONA_CATCHALL_POSITION: [0, 0, 0] },
+  '../../items/kallaxSeDrona': { DRONA_SE_ITEMS: [], KALLAX_SE_DRONA_POSITIONS: {} },
+  '../../items/dronaStorage': { DRONA_SPECIAL_ITEMS: [] },
+  '../../positionState': { positionState },
+  '../../furniturePositions': furniture,
+  '../../items/utakerBedRig': bedRig,
+  '../postures/simsFurnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
+  '../../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [], BATHROOM_BOX_APPROACH: [0, 0, 0] },
+  '../../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [], KALLAX_CUISINE_DRONA_POSITIONS: {} },
+  '../../bathtubData': require('../../src/features/scene/bathtubData.ts'),
   '../tvData': { TV_POSITION: [0, 0, 0] },
-  '../environmentData': { EXTERIOR_GROUND: {} },
-  '../character/simsSalonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SIMS_SALON_SEAT: 'sims-salon-seat' },
+  '../../environmentData': { EXTERIOR_GROUND: {} },
+  '../postures/simsSalonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SIMS_SALON_SEAT: 'sims-salon-seat' },
 });
 
 const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
-  '@features/scene/ai/smartObjectRegistry': { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform },
-  '@features/scene/ai/navigation/geometry': geometry,
-  '@features/scene/ai/navigation/obstacles': obstacles,
+  '@features/scene/sims4/objects/smartObjectRegistry': { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform },
+  '@features/scene/sims4/routing/geometry': geometry,
+  '@features/scene/sims4/routing/obstacles': obstacles,
   '@features/scene/furniturePositions': furniture,
   '@features/scene/items/utakerBedRig': bedRig,
 });

@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
-const settingsModule = require('../../src/features/scene/character/simsFurnitureContacts.ts');
+const settingsModule = require('../../src/features/scene/sims4/postures/simsFurnitureContacts.ts');
 const { SIMS4_HOUSEHOLD, isSims4ShowerAnimation } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { FURNITURE_ANCHORS, editFurnitureOffset, furnitureOffset, initialFurnitureContacts, saveFurnitureContacts } = settingsModule;
 const defaults = { target: 'counter', show: true, paused: false, ik: true, calibrations: { furniture: {}, animations: {}, models: {} } };
@@ -66,13 +66,13 @@ function fixture() {
     node(foot, `b__${side}_Toe__`, 0, -3, 6);
   }
   const calls = [];
-  const { bindObjectContacts } = load('src/features/scene/character/simsaObjectContacts.ts', {
+  const { bindObjectContacts } = load('src/features/scene/sims4/interactions/simsaObjectContacts.ts', {
     three: THREE,
-    '../../sims4-comparison/sims4CuddlePose': { solveLimb(chain, goal) { calls.push({ chain, goal: goal.position.clone(), weight: goal.weight }); chain[0].rotateZ(0.1); } },
-    '../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, isSims4ShowerAnimation },
-    '../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.8 },
-    './simsFurnitureContacts': settingsModule,
-    '../utils/sceneAnchorCache': require('../../src/features/scene/utils/sceneAnchorCache.ts'),
+    '../../../sims4-comparison/sims4CuddlePose': { solveLimb(chain, goal) { calls.push({ chain, goal: goal.position.clone(), weight: goal.weight }); chain[0].rotateZ(0.1); } },
+    '../../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD, isSims4ShowerAnimation },
+    '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.8 },
+    '../postures/simsFurnitureContacts': settingsModule,
+    '../../utils/sceneAnchorCache': require('../../src/features/scene/utils/sceneAnchorCache.ts'),
   });
   const action = clip => ({ getClip: () => ({ name: clip, duration: 1 }), time: 0.5, getEffectiveWeight: () => 1 });
   return { world, body, node, bones, calls, action, contacts: bindObjectContacts(world, rig, body) };

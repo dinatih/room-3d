@@ -117,7 +117,7 @@ const donorDurations=Object.fromEntries(donorJson.animations.map(animation=>{
    const {useGLTF}=await import('/node_modules/.vite/deps/@react-three_drei.js?v='+metadata.browserHash);
    useGLTF.setDecoderPath('/draco/');
    const {ShibaInu}=await import('/src/features/scene/items/ShibaInu.tsx');
-   const {NavigationEnabledContext}=await import('/src/features/scene/ai/navigation/NavigationContext.ts');
+   const {NavigationEnabledContext}=await import('/src/features/scene/sims4/routing/NavigationContext.ts');
    const {cameraState}=await import('/src/features/scene/cameraState.ts');
    function Ready(){useFrame(()=>{if(cameraState.animalViews.shiba)window.__shibaReady=true;});return null;}
    const container=document.createElement('div');container.style.cssText='width:800px;height:600px';document.body.replaceChildren(container);

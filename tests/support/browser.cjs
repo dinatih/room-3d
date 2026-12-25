@@ -94,7 +94,7 @@ exports.withBrowser = async (fixture, exercise) => {
                                 .replace('export const simulationClock = { minutes: 0,', `export const simulationClock = { minutes: ${fixedMinutes},`)
                                 .replace('export function advanceSimulationClock(seconds: number, limit = Infinity) {', 'export function advanceSimulationClock(seconds: number, limit = Infinity) { return;'), map: null };
                         }
-                        if (!fixture.fixedEnvironment && id.split('?')[0].endsWith('/src/features/scene/ai/agentController.ts'))
+                        if (!fixture.fixedEnvironment && id.split('?')[0].endsWith('/src/features/scene/sims4/autonomy/agentController.ts'))
                             return { code: instrumentController(source), map: null };
                     } }],
         });
@@ -217,7 +217,7 @@ exports.withBrowser = async (fixture, exercise) => {
             await page.goto(`http://127.0.0.1:${address.port}/?${query}`, { waitUntil: 'domcontentloaded', timeout: fixture.readinessTimeoutMs });
             await page.waitForFunction(async (count) => {
                 const { cameraState } = await import('/src/features/scene/cameraState.ts');
-                const { furnitureObstacles } = await import('/src/features/scene/ai/navigation/obstacles.ts');
+                const { furnitureObstacles } = await import('/src/features/scene/sims4/routing/obstacles.ts');
                 const { CHARACTERS } = await import('/src/features/scene/characterConfig.ts');
                 window.__testReadiness = (count === 0 ? [] : CHARACTERS).map(({ id, name }) => {
                     const model = window.__THREE_SCENE__?.getObjectByName(name);

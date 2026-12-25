@@ -2,8 +2,8 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const { AnimationClip, AnimationMixer, Object3D } = require('three');
-const { createSeatedIdlePlayback } = require('../../src/features/scene/character/simsSeatedAnimations.ts');
-const { SIMS_SEATED_DRINKS, heldSeatedDrink } = require('../../src/features/scene/character/simsSeatedDrinks.ts');
+const { createSeatedIdlePlayback } = require('../../src/features/scene/sims4/postures/simsSeatedAnimations.ts');
+const { SIMS_SEATED_DRINKS, heldSeatedDrink } = require('../../src/features/scene/sims4/postures/simsSeatedDrinks.ts');
 
 it('termine le téléphone en trois phases et ne le ressort pas pendant la même attente', t => {
   const rig = new Object3D();

@@ -14,8 +14,8 @@ import {
 import { Vector3 } from 'three';
 import { useEffect, useState, useRef } from 'react';
 import { PositionTransition } from '../utils/PositionTransition';
-import { getKitchenTrashParking, KITCHEN_TRASH_POSITION } from '../ai/diyChairClearance';
-import { NavigationObstacle } from '../ai/navigation/NavigationObstacle';
+import { getKitchenTrashParking, KITCHEN_TRASH_POSITION } from '../sims4/objects/diyChairClearance';
+import { NavigationObstacle } from '../sims4/routing/NavigationObstacle';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
 

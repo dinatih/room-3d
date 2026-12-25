@@ -161,7 +161,7 @@ if (process.argv.includes('--inspect')) {
         scene.traverse(o=>{if(o.userData.gltfPath)models.push({path:o.userData.gltfPath,name:o.name});if(o.isMesh){meshes++;geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const value of Object.values(m))if(value?.isTexture)textures.add(value);}if(o.skeleton)skeletons.add(o.skeleton);}});
         let geometryBytes=0;const arrays=new Set();for(const g of geometries)for(const a of [...Object.values(g.attributes),...(g.index?[g.index]:[])]){const data=a.array||a.data?.array;if(data&&!arrays.has(data.buffer)){arrays.add(data.buffer);geometryBytes+=data.buffer.byteLength;}}
         const textureInfo=[...textures].map(t=>({name:t.name,url:t.image?.src,width:t.image?.width,height:t.image?.height,mipmaps:t.generateMipmaps,type:t.type,format:t.format}));
-        const {useSceneStore}=await import('/src/features/scene/store/useSceneStore.ts');const {pathfindingStats}=await import('/src/features/scene/ai/navigation/pathfindingClient.ts');
+        const {useSceneStore}=await import('/src/features/scene/store/useSceneStore.ts');const {pathfindingStats}=await import('/src/features/scene/sims4/routing/pathfindingClient.ts');
         return {models,meshes,geometries:geometries.size,geometryBytes,materials:materials.size,skeletons:skeletons.size,textures:textureInfo,layers:useSceneStore.getState().layers,pathfindingStats,resources:performance.getEntriesByType('resource').map(r=>({url:r.name,duration:r.duration,transfer:r.transferSize,decoded:r.decodedBodySize}))};
       });
       await page.screenshot({path:`${directory}/${count}-scene.png`});

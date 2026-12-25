@@ -10,7 +10,7 @@ import { cameraState } from '@features/scene/cameraState';
 import { droneInput, droneMovement, useDroneControlStore } from '../droneControls';
 import { useDroneControls } from '../camera/useDroneControls';
 import { HornetTour, type TourRoom } from '../hornetTour';
-import { setAgentProfile, removeAgentProfile } from '../ai/navigation/obstacles';
+import { setAgentProfile, removeAgentProfile } from '../sims4/routing/obstacles';
 import { SubjectDriver, readSubjectInput, recordSubjectCommand } from '../camera/subjectControls';
 import { BlobShadow } from '../BlobShadow';
 

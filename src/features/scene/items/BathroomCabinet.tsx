@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 import { useDoorOpen } from './useDoorOpen';
 
 const GLB        = 'items/metod10205534/Metod10205534.glb';

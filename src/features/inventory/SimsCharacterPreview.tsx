@@ -5,11 +5,11 @@ import { getDuoAnimationTransformOverride, resolveAnimationId } from '@features/
 import type { DuoAnimation } from '@features/scene/animations/duoAnimations';
 import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
 import type { PreviewPlayback } from '@features/scene/character/characterTypes';
-import { resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
-import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
-import { heldSeatedDrink, seatedDrinkForClip, SIMS_DRINK_GRIP } from '@features/scene/character/simsSeatedDrinks';
-import { SimsDrinkVessel } from '@features/scene/character/SimsDrinkVessel';
-import { getSims4StudioAurigUrl, SIMS4_HUG_MANIFEST, SIMS_PHONE_URL } from '@features/scene/character/simsStudioAssetPaths';
+import { resolveSims4ClipName } from '@features/scene/sims4/sims4AurigRuntime';
+import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/sims4/postures/simsSeatedAnimations';
+import { heldSeatedDrink, seatedDrinkForClip, SIMS_DRINK_GRIP } from '@features/scene/sims4/postures/simsSeatedDrinks';
+import { SimsDrinkVessel } from '@features/scene/sims4/objects/SimsDrinkVessel';
+import { getSims4StudioAurigUrl, SIMS4_HUG_MANIFEST, SIMS_PHONE_URL } from '@features/scene/sims4/simsStudioAssetPaths';
 import { parseHugManifest } from '@features/scene/character/useSimsHugClips';
 import { findCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';

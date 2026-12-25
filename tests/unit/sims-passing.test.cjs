@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createSimsPassing } = require('../../src/features/scene/ai/navigation/simsPassing.ts');
+const { createSimsPassing } = require('../../src/features/scene/sims4/routing/simsPassing.ts');
 
 const doorway = { label: 'au seuil', center: { x: 0, z: 0 }, across: { x: 1, z: 0 }, width: 70 };
 const person = (id, x, z, target) => ({ id, from: { x, z }, toward: { x: 0, z: target }, radius: 25 });

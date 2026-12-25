@@ -2,13 +2,13 @@ import { AIR_PERFORMER_CONTROLS, isAirPerformerAction } from '../../home-assista
 import { APPLIANCES, applianceValue } from '../../home-assistant/appliances';
 import { getActionDef, getNextActionValue, toggleObjectAction } from '../objectActionRegistry';
 import { create } from 'zustand';
-import { setNeighborArchitectureVisible } from '../ai/navigation/architecture';
+import { setNeighborArchitectureVisible } from '../sims4/routing/architecture';
 import { isHomeAssistantLinked, isHomeAssistantAction, requestHomeAssistantAction, useHomeAssistant } from '../../home-assistant/connection';
 import { cameraState } from '@features/scene/cameraState';
 import type { ArrowControl, CameraMovement, CameraTarget, OrbitMouseMode } from '@features/scene/camera/types';
 import { isSimsCameraSubject } from '../camera/cameraSubjects';
-import { BASE_STUDIO_SIMS, getVisibleSims, type StudioSimId } from '../character/simsProfiles';
-import { DEFAULT_SIMS4_PHYSICS } from '../character/sims4Physics';
+import { BASE_STUDIO_SIMS, getVisibleSims, type StudioSimId } from '../sims4/autonomy/simsProfiles';
+import { DEFAULT_SIMS4_PHYSICS } from '../sims4/sims4Physics';
 import {
   parseUrlCameraMode,
   parseUrlCameraProjection,

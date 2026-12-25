@@ -42,7 +42,7 @@ const launch = require('./browser-test-options.cjs');
     const { retargetClip } = require('../src/features/scene/retargeting/retargetClip.ts');
     const { getWalkCycleSpeed } = require('../src/features/scene/character/walkCadence.ts');
     const { ANIMATION_DEFINITIONS } = require('../src/features/scene/animations/animationRegistry.ts');
-    const { ANIMATION_WALK_SPEEDS, NPC_WALK_ANIMATIONS } = require('../src/features/scene/ai/agent/agentWalkAnimations.ts');
+    const { ANIMATION_WALK_SPEEDS, NPC_WALK_ANIMATIONS } = require('../src/features/scene/sims4/routing/walkAnimations.ts');
     const read = async path => {
       const loader = new GLTFLoader();
       loader.setDRACOLoader({ preload() {} });

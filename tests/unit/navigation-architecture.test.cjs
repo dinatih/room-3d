@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 
 it('removes hidden neighbor architecture and restores it when shown', () => {
-    const architecture = require('../../src/features/scene/ai/navigation/architecture.ts');
+    const architecture = require('../../src/features/scene/sims4/routing/architecture.ts');
     architecture.setNeighborArchitectureVisible(false);
     const local = architecture.architectureObstacles;
     architecture.setNeighborArchitectureVisible(true);

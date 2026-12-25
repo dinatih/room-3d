@@ -15,8 +15,8 @@ import { LAYER_NEIGHBORS, LAYER_LIDAR } from '@config';
 import { getActionDef, getActionLabel, type ActionDef } from './objectActionRegistry';
 import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
 import { isHaUrl } from './camera/cameraUrlParams';
-import { SimsFurnitureReservations, type SimsReservations } from './character/SimsFurnitureReservations';
-import type { SimsCommandInput } from './character/simsaCommands';
+import { SimsFurnitureReservations, type SimsReservations } from './sims4/reservations/SimsFurnitureReservations';
+import type { SimsCommandInput } from './sims4/interactions/simsaCommands';
 
 export function isDomoticHoverAction(actionId: string): boolean {
   if (actionId === 'ceiling-camera-fisheye') return true;

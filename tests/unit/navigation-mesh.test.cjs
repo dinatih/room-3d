@@ -1,8 +1,8 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const g = require('../../src/features/scene/ai/navigation/geometry.ts');
-const { NavigationMesh } = require('../../src/features/scene/ai/navigation/mesh.ts');
+const g = require('../../src/features/scene/sims4/routing/geometry.ts');
+const { NavigationMesh } = require('../../src/features/scene/sims4/routing/mesh.ts');
 
 describe('Réseau permanent de passages au sol', () => {
   it('fusionne les trois obstacles responsables du crash SweepLine enregistré le 27 octobre', () => {
@@ -62,9 +62,9 @@ describe('Réseau permanent de passages au sol', () => {
     assert.equal(g.segmentFree(a, { x: b.x, z: b.z + 1 }, obstacles), false);
   });
   it('rejette un départ avec épaule dans le montant de la porte et passe par le séjour et la douche avec la marge complète', () => {
-    const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');
-    const { buildNavigationGraph } = require('../../src/features/scene/ai/navigation/queries.ts');
-    const { wallClearance, NAVIGATION_RADIUS_CM } = require('../../src/features/scene/ai/navigation/obstacles.ts');
+    const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/sims4/routing/architecture.ts');
+    const { buildNavigationGraph } = require('../../src/features/scene/sims4/routing/queries.ts');
+    const { wallClearance, NAVIGATION_RADIUS_CM } = require('../../src/features/scene/sims4/routing/obstacles.ts');
     const { pX, pZ, BATH_WEST_WALL, SHOWER_SOUTH_WALL } = require('../../src/features/scene/wallData.ts');
     // Sara's recorded departure (204.6, 391.5) sits 14.54 cm from door-living-w, inside her 20.14 cm standing shoulder radius.
     const clippedStart = { x: 204.6, z: 391.5 }, clearStart = { x: (pX('door-living-w') + pX('door-living-e')) / 2, z: 360 };
@@ -86,8 +86,8 @@ describe('Réseau permanent de passages au sol', () => {
     assert(graph.find({ x: 50, z: 518.7 }, { x: 50, z: 567.9 }), 'L’accès debout et la sortie des WC doivent rester libres');
   });
   it('calcule les patrouilles des robots autour de l’architecture réelle', () => {
-    const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');
-    const { buildNavigationGraph } = require('../../src/features/scene/ai/navigation/queries.ts');
+    const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/sims4/routing/architecture.ts');
+    const { buildNavigationGraph } = require('../../src/features/scene/sims4/routing/queries.ts');
     let seed = 20261024;
     const random = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 2 ** 32; };
     for (const radius of [5, 10, 20, 40]) {

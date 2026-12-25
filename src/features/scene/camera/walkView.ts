@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { cameraState } from '../cameraState';
-import { getWalkableGroundY } from '../ai/navigation/groundElevation';
+import { getWalkableGroundY } from '../sims4/routing/groundElevation';
 import { useSceneStore } from '../store/useSceneStore';
 import { activeFollowH, CX, CZ, WALK_SPEED } from './cameraConstants';
 

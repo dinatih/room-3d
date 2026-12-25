@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 
 it('déploie le PNJ à l’approche de sa première interaction', () => {
-  const { spawn } = load('src/features/scene/ai/agentController.ts', {}, source => {
+  const { spawn } = load('src/features/scene/sims4/autonomy/agentController.ts', {}, source => {
     const begin = source.indexOf('  const spawnInstruction =');
     const end = source.indexOf('  let state:', begin);
     assert(begin > 0 && end > begin);

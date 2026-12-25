@@ -4,7 +4,7 @@ const fs = require('node:fs');
 require('../support/load-ts.cjs');
 const THREE = require('three');
 const { retargetH2FromAurig } = require('../../src/features/scene/retargeting/unitreeH2Retarget.ts');
-const { measureHumanProfile } = require('../../src/features/scene/ai/navigation/profiles.ts');
+const { measureHumanProfile } = require('../../src/features/scene/sims4/routing/profiles.ts');
 const { measureWalkCycleSpeed } = require('../../src/features/scene/character/walkCadence.ts');
 const { resolveTargetBoneName } = require('../../src/features/scene/retargeting/boneResolver.ts');
 const { captureAnimationRig, restoreAnimationRig } = require('../../src/features/scene/character/animationSerialization.ts');

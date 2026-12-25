@@ -1,5 +1,5 @@
-import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
-import { doorRequested } from '../ai/navigation/doorRequests';
+import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { doorRequested } from '../sims4/routing/doorRequests';
 /**
  * Porte blanche intérieure — Refondue pour s'adapter aux ouvertures de 80cm.
  * 75cm (panneau) + 2.5cm * 2 (dormant) = 80cm total.

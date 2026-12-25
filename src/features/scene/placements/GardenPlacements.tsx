@@ -5,15 +5,15 @@ import { USHIRO_ALRIG_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
 import { useRobotVisibility } from '../store/useRobotVisibility';
 import { useAnimalVisibility } from '../store/useAnimalVisibility';
 import { WindPlant } from '../WindPlant';
-import { NavigationObstacle } from '../ai/navigation/NavigationObstacle';
+import { NavigationObstacle } from '../sims4/routing/NavigationObstacle';
 import { getObjectActionIds } from '../objectActions';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 
 import { SimsDiningServicePlates, SimsDiningTable } from '../items/SimsDiningTable';
 import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
-import type { ServicePlate } from '../character/simsMealService';
+import type { ServicePlate } from '../sims4/interactions/simsMealService';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';

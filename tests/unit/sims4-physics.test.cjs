@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { it } = require('node:test');
 const THREE = require('three');
 require('../support/load-ts.cjs');
-const { bindSims4Physics, DEFAULT_SIMS4_PHYSICS } = require('../../src/features/scene/character/sims4Physics.ts');
+const { bindSims4Physics, DEFAULT_SIMS4_PHYSICS } = require('../../src/features/scene/sims4/sims4Physics.ts');
 
 function makeSim(scale) {
   const rig = new THREE.Group();

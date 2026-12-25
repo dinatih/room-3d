@@ -1,5 +1,5 @@
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 /**
  * Placard couloir — géométrie procédurale fidèle à js/structure/corridor.js.
  * Rendu en coordonnées locales : X/Z centrés sur le caisson, Y=0 = sol.

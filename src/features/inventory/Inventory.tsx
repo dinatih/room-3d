@@ -11,7 +11,7 @@ import { InventoryPreview } from './InventoryPreview';
 import { ModelFileStats } from './ModelFileStats';
 import { getInventorySmartObjects } from './InventorySmartActions';
 import { SpatialZonePreview, SpatialZoneAiToggle } from './SpatialZonePreview';
-import { SpatialZoneManager, SpatialZone } from '@features/scene/ai/SpatialZone';
+import { SpatialZoneManager, SpatialZone } from '@features/scene/sims4/objects/SpatialZone';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';

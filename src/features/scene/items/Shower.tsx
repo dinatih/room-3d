@@ -1,5 +1,5 @@
-import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
-import { doorRequested } from '../ai/navigation/doorRequests';
+import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { doorRequested } from '../sims4/routing/doorRequests';
 import { getObjectActionIds } from '../objectActions';
 /**
  * Shower.tsx — Receveur de douche + équipements VALLAMOSSE IKEA.
@@ -17,12 +17,12 @@ import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
-import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
 import { createCondensationMaterial, ShowerEffects } from './ShowerEffects';
 import { DOOR_CONFIGS, computeDoorDynamics, doorCollisionState } from '../doorObstacles';
 import { useDoorOpen } from './useDoorOpen';
 import { useDoorSpring } from './useDoorSpring';
-import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
+import { FURNITURE_ANCHORS } from '../sims4/postures/simsFurnitureContacts';
 
 
 const GLB_TRAY   = 'items/shower/shower.glb';

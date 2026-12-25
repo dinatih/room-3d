@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const geometry = require('../../src/features/scene/ai/navigation/geometry.ts');
+const geometry = require('../../src/features/scene/sims4/routing/geometry.ts');
 const positions = require('../../src/features/scene/furniturePositions.ts');
 
 function fixture() {
@@ -11,11 +11,11 @@ function fixture() {
     'desk1-position': { ...positions.DESK1_POSITIONS[0] }, 'desk2-position': { ...positions.DESK2_POSITIONS[0] }, 'smorkull-position': { ...positions.SMORKULL_POSITIONS[0] },
   };
   const movingFurniture = new Set();
-  const safety = load('src/features/scene/ai/bedLayout.ts', {
-    '../cameraState': { cameraState }, '../positionState': { positionState: {} },
-    '../furniturePositions': { ...positions, currentFurnitureTransforms, movingFurniture },
-    './navigation/obstacles': { furnitureObstacles, hasAgentProfile: () => true, getAgentProfile: () => ({ radius: 14, height: 170 }) },
-    './navigation/geometry': geometry, './occupancyManager': { OccupancyManager: { getReservations: () => reservations } },
+  const safety = load('src/features/scene/sims4/objects/bedLayout.ts', {
+    '../../cameraState': { cameraState }, '../../positionState': { positionState: {} },
+    '../../furniturePositions': { ...positions, currentFurnitureTransforms, movingFurniture },
+    '../routing/obstacles': { furnitureObstacles, hasAgentProfile: () => true, getAgentProfile: () => ({ radius: 14, height: 170 }) },
+    '../routing/geometry': geometry, '../reservations/occupancyManager': { OccupancyManager: { getReservations: () => reservations } },
     '@features/ui/AppConsole': { appLog() {} },
   });
   for (const side of ['west', 'east']) {

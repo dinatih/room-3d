@@ -9,17 +9,17 @@ const clips = require('../../src/features/scene/items/dogLifeClips.ts');
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': clips,
   three: THREE,
-  '../ai/SpatialZone': { SpatialZoneManager: { getZoneAt: () => null } },
-  '../ai/navigation/service': {
+  '../sims4/objects/SpatialZone': { SpatialZoneManager: { getZoneAt: () => null } },
+  '../sims4/routing/routeService': {
     randomReachableTarget: () => ({ x: 100, z: 100 }),
     getNavigationGraph: () => ({ canReach: () => true }),
     followRoute: (_route, _id, _start, target) => ({ x: target.x, z: target.z }),
     resetRoute() {},
     createRouteState: () => ({}),
   },
-  '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
-  '../ai/navigation/obstacles': { getAgentProfile: () => ({ radius: 10, height: 30 }) },
-  '../ai/agent/agentAvoidance': {
+  '../sims4/routing/groundElevation': { getWalkableGroundY: () => 0 },
+  '../sims4/routing/obstacles': { getAgentProfile: () => ({ radius: 10, height: 30 }) },
+  '../sims4/routing/avoidance': {
     computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }),
     computeRotYStep: (_yaw, target) => target,
     reserveAgentDestination() {},
@@ -27,7 +27,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   },
   '@features/ui/AppConsole': { appLog() {} },
   './dogBowlData': { dogFeedingStation: { position: null } },
-  '../ai/navigation/navigationScope': {
+  '../sims4/routing/navigationScope': {
     NavigationScope: class { poll(fn) { fn(); } clear() {} },
     navigationValue: (_k, fn) => fn(),
   },
