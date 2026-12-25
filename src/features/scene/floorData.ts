@@ -10,6 +10,7 @@ import {
   SEG_DIAG_ENTRY_DOOR,
   DiagWall,
 } from './wallData';
+import { DOOR_CONFIGS } from './doorObstacles';
 
 export type Seg = [number, number, number, number]; // x1, z1, x2, z2
 
@@ -104,13 +105,13 @@ export const DOOR_SWINGS: DoorSwingDef[] = [
       anticlockwise: false,
     };
   })(),
-  // 5. Porte de douche — pivot à 20cm du mur Ouest (shower-nw), s'ouvre vers la SDB (Nord)
+  // 5. Porte de douche CADA — pivot côté Est, s'ouvre vers la SDB (Nord)
   {
-    pivot: { x: pEast('shower-nw') + 20, z: pNorth('shower-ne') + 3 },
-    radius: pWest('shower-ne') - (pEast('shower-nw') + 20),
-    startAngle: 0,
-    endAngle: Math.PI * 1.5,
-    anticlockwise: true,
+    pivot: DOOR_CONFIGS.shower.pivot,
+    radius: DOOR_CONFIGS.shower.length,
+    startAngle: Math.PI,
+    endAngle: Math.PI + DOOR_CONFIGS.shower.maxAngle,
+    anticlockwise: false,
     color: '#3b82f6',
     fillColor: 'rgba(59, 130, 246, 0.05)',
   },

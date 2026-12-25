@@ -190,7 +190,7 @@ function drawMinimap(
   
   if (layers.character) CHARACTERS.forEach(char => {
     if (char.id !== activeCharacterId) {
-      const currentPos = cameraState.headPositions[char.id];
+      const currentPos = cameraState.positions[char.id];
       if (!currentPos) return;
       const rawX = tx(currentPos.x);
       const rawZ = tz(currentPos.z);
@@ -433,10 +433,10 @@ function drawMinimap(
     );
   }
 
-  // ── Character icon (position XZ réelle de la tête ; sans tête publiée : non dessiné) ──
-  const characterHead = cameraState.headPositions[activeCharacterId];
-  if (!layers.character || !characterHead) return;
-  const w = { x: characterHead.x, z: characterHead.z, yaw: cameraState.characterYaw };
+  // ── Character icon (position XZ publiée dans cameraState.positions) ──
+  const characterPos = cameraState.positions[activeCharacterId];
+  if (!layers.character || !characterPos) return;
+  const w = { x: characterPos.x, z: characterPos.z, yaw: characterPos.yaw };
 
   // Bornage sur le bord : même logique que les PNJ, appliquée par décalage à tout le bloc character
   const characterRawX = tx(w.x);
