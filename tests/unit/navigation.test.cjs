@@ -28,6 +28,8 @@ const navigationDependencies = {
       findPath: (graph, start, target) => { pathRequests++; return graph.find(start, target); },
     }, '../../cameraState': { cameraState },
 };
+navigationDependencies['./portals'] = load('src/features/scene/ai/navigation/portals.ts', navigationDependencies);
+navigationDependencies['./roomObstacles'] = load('src/features/scene/ai/navigation/roomObstacles.ts', navigationDependencies);
 const nav = load('src/features/scene/ai/navigation/service.ts', navigationDependencies);
 const loadAvoidance = (footprintScale = obstacles.AGENT_FOOTPRINT_SCALE) => load('src/features/scene/ai/agent/agentAvoidance.ts', {
     '@/devLog': { devLog() {} }, '../../cameraState': { cameraState },
@@ -451,10 +453,12 @@ describe('Navigation et portes — géométrie isolée', () => {
         const footprint = [{ x: -20, z: -40 }, { x: 20, z: -40 }, { x: 20, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 40 }, { x: -20, z: 40 }];
         const isInRoom = (room, point) => room === 'living' && Math.abs(point.x) <= 20 && Math.abs(point.z) <= 40 && (point.x <= 0 || point.z <= 0);
         let full = true;
-        const transit = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../occupancyManager': {
+        const deps = { ...navigationDependencies, '../occupancyManager': {
             ...navigationDependencies['../occupancyManager'], isInRoom, ROOM_FOOTPRINTS: { ...navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS, living: footprint },
             OccupancyManager: { hasRoomCapacity: room => room !== 'living' || !full },
-        } });
+        } };
+        deps['./roomObstacles'] = load('src/features/scene/ai/navigation/roomObstacles.ts', deps);
+        const transit = load('src/features/scene/ai/navigation/service.ts', deps);
         const route = transit.createRouteState(), target = { x: 100, z: 0 };
         let position = { x: -100, z: 0 };
         try {

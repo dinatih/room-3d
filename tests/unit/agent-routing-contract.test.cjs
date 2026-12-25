@@ -45,6 +45,12 @@ function makeController({ approach, target, rotY = 0 }) {
     '../cameraState': { cameraState: { positions: {} } },
     './agent/agentInstructionCoords': { resolveInstructionCoords: () => ({ tx: target.x, ty: 0, tz: target.z, approach, entryAnimation: 'stand-to-sit', rotY, label: 'Toilettes WC' }) },
     './agent/stallRecovery': { createStallRecovery: () => () => undefined },
+    './agent/agentDiagnostics': { createAgentDiagnostics: () => ({
+      stop: undefined, hasError: false, beginFrame() {}, clearError() {},
+      reportStop: ({ reason, label }) => logs.push({ action: 'nav_blocked', reason, label }),
+      reportResumed() {}, traceFrame() {},
+    }) },
+    './agent/objectHooks': { isCookingSlot: () => false, isKitchenPreparedObject: () => false, onSlotEnter() {}, onSlotExit() {}, onSlotRelease() {} },
     './agent/agentAvoidance': {
       computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }),
       computeRotYStep: (c) => c,
@@ -58,10 +64,8 @@ function makeController({ approach, target, rotY = 0 }) {
       beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true,
     },
     './navigation/doorRequests': { releaseAgentDoors() {} },
-    '@features/scene/utils/deskScreenVideo': { setDesk2SmartActionState() {} },
     './navigation/navigationScope': { NavigationScope: class { run(fn) { return fn(); } clear() {} }, NavigationPending: class extends Error {} },
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
-    '../idleState': { isAppIdle: () => false },
   });
   const controller = createAgentController('simsa', [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], false, () => ({ x: pos.x, y: 0, z: pos.z, rotY: 0 }));
   controller.setPostureDistance('stand-to-sit', 48);

@@ -1,10 +1,9 @@
-import { positionState } from '../../positionState';
 import { movingFurniture } from '../../furniturePositions';
 import { architectureObstacles, walkableSurfaces, studioRobotObstacle } from './architecture';
 import { furnitureObstacles, getObstacleRevision, furnitureClearance, wallClearance, furnitureFootprint, getAgentProfile, hasAgentProfile, navigationDebug, agentProfileLifecycle, NAVIGATION_RADIUS_CM, type AgentProfile } from './obstacles';
-import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
+import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance, BOOLEAN_PRECISION, type Point, type Polygon } from './geometry';
 import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutterState, glassDoorState, getDoorLimitDiagnostics, doorPolygon } from '../../doorObstacles';
-import { requestDoor, releaseDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
+import { requestDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
 import { limitAgentMovement, isAgentDestinationFree, getAgentObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from '../agent/agentAvoidance';
 import { NAVIGATION_COMFORT_CM } from './comfort';
 import type { GraphDefinition, ApproachRegion } from './queries';
@@ -12,47 +11,15 @@ import { NavigationScope, NavigationPending, navigationValue, getNavigationScope
 import { findPath, prepareNavigationGraph, readObjectApproach, getNavigationJobDiagnostics, type NavigationGraph } from './pathfindingClient';
 import { OccupancyManager, isInRoom, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS } from '../occupancyManager';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
-import { createSimsPassing } from './simsPassing';
 import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../../character/simsProfiles';
-import { KITCHEN_EAST_WALL, KITCHEN_WEST_WALL, ROOM_D } from '../../wallData';
+import { doorKeys, portalPassing, clearSimsPassing, doorFootprint, doorSwingRadius, releaseClearedDoors, passDoors } from './portals';
+import { getInteractionOwner, precomputedRoomPolygons, getCachedLiveFurniture, getCachedOwnedFurniture } from './roomObstacles';
 
-export { architectureObstacles };
-export const doorKeys = Object.keys(DOOR_CONFIGS) as DoorKey[];
-const passing = createSimsPassing([
-  ...(['bath', 'living', 'shower'] as const).map(key => {
-    const door = DOOR_CONFIGS[key];
-    return { label: key === 'living' ? 'dans le passage du séjour' : 'à la salle de bains',
-      center: { x: door.pivot.x + door.closedDir.x * door.length / 2, z: door.pivot.z + door.closedDir.z * door.length / 2 },
-      across: door.closedDir, width: door.length };
-  }),
-  { label: 'dans le passage de la cuisine', center: { x: (KITCHEN_EAST_WALL + KITCHEN_WEST_WALL) / 2,
-    z: ROOM_D - (KITCHEN_EAST_WALL - KITCHEN_WEST_WALL) / 2 }, across: { x: 1, z: 0 }, width: KITCHEN_EAST_WALL - KITCHEN_WEST_WALL },
-]);
-export const clearSimsPassing = (agentId: string) => passing.forget(agentId);
+export { architectureObstacles, doorKeys, clearSimsPassing, getInteractionOwner };
 export class NavigationBlockedError extends Error {
   actorBlockers: ActorBlockers = new Map();
   constructor(message: string, readonly target: Point) { super(message); this.name = 'NavigationBlockedError'; }
 }
-// Keep only the closed pose and the latest moving pose, never every angle
-// visited during an animation. Equal agent profiles share these footprints.
-const doorFootprints = new WeakMap<AgentProfile, Map<DoorKey, { closed: Polygon[][]; angle: number; actual: Polygon[][] }>>();
-function doorFootprint(profile: AgentProfile, key: DoorKey, angle = 0): Polygon[][] {
-  let footprints = doorFootprints.get(profile);
-  if (!footprints) { footprints = new Map(); doorFootprints.set(profile, footprints); }
-  let footprint = footprints.get(key);
-  if (!footprint) {
-    const closed = [[inflate(doorPolygon(key, 0), NAVIGATION_RADIUS_CM)]];
-    footprint = { closed, angle: 0, actual: closed };
-    footprints.set(key, footprint);
-  }
-  if (angle === 0) return footprint.closed;
-  if (footprint.angle !== angle) {
-    footprint.actual = [[inflate(doorPolygon(key, angle), NAVIGATION_RADIUS_CM)]];
-    footprint.angle = angle;
-  }
-  return footprint.actual;
-}
-export const getInteractionOwner = (owner: string) => (owner === 'bed-west' || owner === 'bed-east') && positionState['bed-double']?.idx === 1 ? 'bed-double' : owner;
 /** Prepare the local entry network while the actor is still walking to its approach. */
 export function prepareInteractionNavigation(agentId: string, owner: string, goal: Point): void {
   const profile = getAgentProfile(agentId);
@@ -97,58 +64,6 @@ export function getDoorApproach(key: DoorKey, agentId?: string, preferred?: Poin
   if (!candidate) throw new NavigationBlockedError(`No safe approach for door ${key}`, goal);
   return candidate;
 }
-const precomputedRoomPolygons = Object.fromEntries(LIMITED_ROOMS.map(room => {
-  const polygon = ROOM_FOOTPRINTS[room];
-  const polygons = [polygon, ...polygon.map((point, i) => inflate([point, polygon[(i + 1) % polygon.length]], BOOLEAN_PRECISION, BOOLEAN_PRECISION))];
-  return [room, { polygons, obstacles: polygons.map(p => [p]) }];
-})) as Record<typeof LIMITED_ROOMS[number], { polygons: Polygon[]; obstacles: Polygon[][] }>;
-
-let cachedFurnitureRev = -1;
-const liveFurnitureCache = new Map<string, Polygon[][]>();
-const ownedFurnitureCache = new Map<string, Polygon[]>();
-
-function getCachedLiveFurniture(profile: AgentProfile, owner?: string): Polygon[][] {
-  const rev = getObstacleRevision();
-  if (rev !== cachedFurnitureRev) {
-    cachedFurnitureRev = rev;
-    liveFurnitureCache.clear();
-    ownedFurnitureCache.clear();
-  }
-  const key = `${profile.height}:${profile.radius}:${owner ?? ''}`;
-  let cached = liveFurnitureCache.get(key);
-  if (!cached) {
-    cached = [];
-    for (const o of furnitureObstacles.values()) {
-      if (o.yMin < profile.height && o.yMax > 0 && (!owner || !o.owner || getInteractionOwner(o.owner) !== owner)) {
-        cached.push([furnitureFootprint(o, profile)]);
-      }
-    }
-    liveFurnitureCache.set(key, cached);
-  }
-  return cached;
-}
-
-function getCachedOwnedFurniture(profile: AgentProfile, ownerId: string): Polygon[] {
-  const rev = getObstacleRevision();
-  if (rev !== cachedFurnitureRev) {
-    cachedFurnitureRev = rev;
-    liveFurnitureCache.clear();
-    ownedFurnitureCache.clear();
-  }
-  const key = `${profile.height}:${profile.radius}:${ownerId}`;
-  let cached = ownedFurnitureCache.get(key);
-  if (!cached) {
-    cached = [];
-    for (const o of furnitureObstacles.values()) {
-      if (o.owner === ownerId && o.yMin < profile.height && o.yMax > 0) {
-        cached.push(furnitureFootprint(o, profile));
-      }
-    }
-    ownedFurnitureCache.set(key, cached);
-  }
-  return cached;
-}
-
 function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string | string[] | Set<string>) {
   const excludeSet = excludeOwner
     ? (excludeOwner instanceof Set ? excludeOwner : new Set((Array.isArray(excludeOwner) ? excludeOwner : excludeOwner.split('+')).map(getInteractionOwner)))
@@ -317,11 +232,6 @@ function clearCrowd(route: RouteState): void {
 }
 export const createRouteState = (): RouteState => ({ path: [], index: 0, target: null, graph: null, error: null, doors: new Set() });
 
-function doorSwingRadius(key: DoorKey): number {
-  const d = DOOR_CONFIGS[key];
-  return NAVIGATION_RADIUS_CM + Math.max(Math.hypot(d.length, d.thickness / 2) + CLEARANCE_ERROR, d.length + d.thickness / 2) + BOOLEAN_PRECISION;
-}
-
 /** Leave a leaf's swing before asking it to open; never cross static geometry. */
 export function recoverDoorContact(route: RouteState, agentId: string, start: Point, travel: number, manual?: { requester: string; retreat: Point }): Point | undefined {
   const profile = getAgentProfile(agentId);
@@ -452,58 +362,6 @@ export function planRoute(route: RouteState, agentId: string, start: Point, targ
   return false;
 }
 
-function releaseClearedDoors(route: RouteState, agentId: string, profile: AgentProfile, position: Point): void {
-  for (const opening of route.doors) {
-    if (route.protectedDoor && opening === doorOpeningKey(route.protectedDoor)) continue;
-    const leaves = doorKeys.filter(k => doorOpeningKey(k) === opening);
-    const points = [position, ...route.path.slice(route.index)];
-    const crossingAhead = leaves.some(k => {
-      const closed = doorFootprint(profile, k);
-      return points.some((p, i) => i > 0 && !segmentFree(points[i - 1], p, closed));
-    });
-    const clear = leaves.every(k => {
-      const d = DOOR_CONFIGS[k], clearance = NAVIGATION_RADIUS_CM + d.thickness / 2;
-      const across = (position.x - d.pivot.x) * d.openNormal.x + (position.z - d.pivot.z) * d.openNormal.z;
-      return across < -clearance || distance(position, d.pivot) > d.length + clearance;
-    });
-    if (!crossingAhead && clear) {
-      releaseDoor(opening, agentId);
-      route.doors.delete(opening);
-    }
-  }
-}
-
-function passDoors(route: RouteState, agentId: string, profile: AgentProfile, start: Point, proposed: Point, y = 0): Point {
-  releaseClearedDoors(route, agentId, profile, start);
-  // Open the next crossing before approaching the leaf's swing area.
-  const points = [start, ...route.path.slice(route.index)];
-  const crossings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < y + profile.height && DOOR_CONFIGS[key].yMax > y)
-    .map(key => ({ key, index: points.findIndex((point, i) => i > 0 && !segmentFree(points[i - 1], point, doorFootprint(profile, key))) }))
-    .filter(crossing => crossing.index > 0);
-  const first = Math.min(...crossings.map(crossing => crossing.index));
-  for (const { key, index } of crossings) if (index === first) {
-    requestDoor(key, agentId);
-    route.doors.add(doorOpeningKey(key));
-  }
-  for (const key of doorKeys) {
-    const d = DOOR_CONFIGS[key];
-    const opening = doorOpeningKey(key);
-    if (d.yMin >= y + profile.height || d.yMax <= y) continue;
-    const actual = doorFootprint(profile, key, doorCollisionState[key].angle);
-    // Entering too soon would stop the leaf again and restart the same escape.
-    const swingRadius = doorSwingRadius(key) - BOOLEAN_PRECISION;
-    const enteringSwing = distance(start, d.pivot) > swingRadius && distance(proposed, d.pivot) <= swingRadius;
-    const blocked = !segmentFree(start, proposed, actual) || enteringSwing && points.some((point, i) => i > 0 && !segmentFree(points[i - 1], point, actual));
-    if (route.doors.has(opening) || blocked) {
-      requestDoor(opening, agentId);
-      route.doors.add(opening);
-    }
-    if (blocked) { route.waitCode = 'door_opening'; route.waitReason = `Battant ${key} sur le trajet, attente d'ouverture`; return start; }
-  }
-  releaseClearedDoors(route, agentId, profile, proposed);
-  return proposed;
-}
-
 /** Reuse the same leaf requests for a straight step under manual control. */
 export function moveManualStep(route: RouteState, agentId: string, requester: string, start: Point & { y: number }, goal: Point): Point {
   const profile = getAgentProfile(agentId);
@@ -558,7 +416,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   if (Object.prototype.hasOwnProperty.call(SIM_PROFILES, agentId) && !route.error && travel > 0) {
     const profile = getAgentProfile(agentId);
     const toward = route.path[route.index] ?? target;
-    const yieldStep = passing.step({ id: agentId, from: start, toward, radius: profile.radius }, point => {
+    const yieldStep = portalPassing.step({ id: agentId, from: start, toward, radius: profile.radius }, point => {
       const graph = getNavigationGraph(profile);
       return inSurface(point) && graph.canReach(start, point) && segmentFree(start, point, graph.obstacles)
         && isAgentDestinationFree(agentId, point)

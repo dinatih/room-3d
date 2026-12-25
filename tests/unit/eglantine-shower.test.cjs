@@ -44,11 +44,11 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
     './agent/agentInstructionCoords': { resolveInstructionCoords: instr => ({ tx: 0, ty: 0, tz: 0, label: instr.smartObjectId ?? 'test' }) },
     './agent/stallRecovery': { createStallRecovery: () => () => undefined },
     './agent/agentAvoidance': { computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }), computeRotYStep: (c) => c, turnInPlace: (c) => c, setAgentVelocity() {}, reserveAgentDestination() {}, beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true },
+    './agent/agentDiagnostics': { createAgentDiagnostics: () => ({ stop: undefined, hasError: false, beginFrame() {}, clearError() {}, reportStop() {}, reportResumed() {}, traceFrame() {} }) },
+    './agent/objectHooks': { isCookingSlot: () => false, isKitchenPreparedObject: () => false, onSlotEnter() {}, onSlotExit() {}, onSlotRelease() {} },
     './navigation/doorRequests': { releaseAgentDoors() {} },
-    '@features/scene/utils/deskScreenVideo': { setDesk2SmartActionState() {} },
     './navigation/navigationScope': { NavigationScope: class { run(fn) { return fn(); } clear() {} }, NavigationPending: class extends Error {} },
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
-    '../idleState': { isAppIdle: () => false },
   });
 
   const fixtureController = createAgentController('simsa', [{ type: 'MOVE_TO', smartObjectId: 'eglantine-shower', slotId: 'take-shower-1', skipWhenUnavailable: true }], false, () => ({ x: -300, y: 0, z: 580, rotY: 0 }));

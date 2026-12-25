@@ -8,6 +8,7 @@ import { DRONA_SPECIAL_ITEMS } from '../items/dronaStorage';
 import { KITCHEN_DRONA_ITEMS } from '../items/kallaxCuisineDrona';
 import { DRONA_SE_ITEMS } from '../items/kallaxSeDrona';
 import { ROOM_W } from '../wallData';
+import { buildClosetDoorSequence, CLOSET_DOOR_KEYS, isKitchenPreparedObject } from './agent/objectHooks';
 
 export const CLOSET_DOOR_DURATION = 0.8;
 
@@ -52,15 +53,16 @@ export function buildSmartObjectInstructionSequence(
 
   const storageInteraction = BATHROOM_STORAGE_ITEMS[objectId as keyof typeof BATHROOM_STORAGE_ITEMS] ?? KITCHEN_DRONA_ITEMS[objectId as keyof typeof KITCHEN_DRONA_ITEMS];
   if (storageInteraction) {
+    const needsPrep = isKitchenPreparedObject(objectId);
     return [
       { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-      ...((objectId === 'drona-kitchen-diy' || objectId === 'drona-kitchen-electronics') ? [
+      ...(needsPrep ? [
         { type: 'PREPARE_OBJECT' as const, smartObjectId: obj.id, slotId: slot.slotId },
         { type: 'MOVE_TO' as const, smartObjectId: obj.id, slotId: slot.slotId },
       ] : []),
       { ...baseInstruction, repeatCount: 1, waitForAnimation: true },
       // Leave the chair's original footprint before restoring it.
-      ...((objectId === 'drona-kitchen-diy' || objectId === 'drona-kitchen-electronics') ? [{ type: 'MOVE_TO' as const, smartObjectId: obj.id, slotId: slot.slotId, targetPos: [ROOM_W * 2 / 3, 0, slot.offset![2]] as [number, number, number] }] : []),
+      ...(needsPrep ? [{ type: 'MOVE_TO' as const, smartObjectId: obj.id, slotId: slot.slotId, targetPos: [ROOM_W * 2 / 3, 0, slot.offset![2]] as [number, number, number] }] : []),
     ];
   }
 
@@ -82,60 +84,10 @@ export function buildSmartObjectInstructionSequence(
     ];
   }
 
-  if (objectId === 'sdb-closet') {
-    const doorKey = 'sdbClosetR';
-    return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-      {
-        type: 'WAIT',
-        smartObjectId: obj.id,
-        slotId: slot.slotId,
-        animation: 'idle',
-        duration: CLOSET_DOOR_DURATION,
-        rotY: slot.rotY,
-        triggerEventKey: doorKey,
-        triggerEventValue: true,
-      },
-      { ...baseInstruction, waitForAnimation: true },
-      {
-        type: 'WAIT',
-        smartObjectId: obj.id,
-        slotId: slot.slotId,
-        animation: 'idle',
-        duration: CLOSET_DOOR_DURATION,
-        rotY: slot.rotY,
-        triggerEventKey: doorKey,
-        triggerEventValue: false,
-      },
-    ];
-  }
-
-  if (objectId === 'corridor-closet') {
-    const doorKey = 'corrDoors';
-    return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
-      {
-        type: 'WAIT',
-        smartObjectId: obj.id,
-        slotId: slot.slotId,
-        animation: 'idle',
-        duration: CLOSET_DOOR_DURATION,
-        rotY: slot.rotY,
-        triggerEventKey: doorKey,
-        triggerEventValue: true,
-      },
-      baseInstruction,
-      {
-        type: 'WAIT',
-        smartObjectId: obj.id,
-        slotId: slot.slotId,
-        animation: 'idle',
-        duration: CLOSET_DOOR_DURATION,
-        rotY: slot.rotY,
-        triggerEventKey: doorKey,
-        triggerEventValue: false,
-      },
-    ];
+  const closetDoorKey = CLOSET_DOOR_KEYS[objectId as keyof typeof CLOSET_DOOR_KEYS];
+  if (closetDoorKey) {
+    const use = objectId === 'sdb-closet' ? { ...baseInstruction, waitForAnimation: true } : baseInstruction;
+    return buildClosetDoorSequence(obj.id, slot.slotId, closetDoorKey, slot.rotY, CLOSET_DOOR_DURATION, use);
   }
 
   return [baseInstruction];
