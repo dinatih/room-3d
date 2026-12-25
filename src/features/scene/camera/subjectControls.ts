@@ -4,7 +4,7 @@ import { isFlyingSubject } from './cameraSubjects';
 import { HornetSpace } from '../hornetTour';
 import { createRouteState, moveManualStep, resetRoute } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
-import { NavigationScope } from '../sims4/routing/navigationScope';
+import { NavigationScope } from '../sims4/routing/routingScope';
 import { DOOR_CONFIGS, doorCollisionState } from '../doorObstacles';
 
 export const SUBJECT_RESUME_MS = 12000;

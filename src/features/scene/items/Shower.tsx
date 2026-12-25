@@ -1,4 +1,4 @@
-import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
 import { doorRequested } from '../sims4/routing/doorRequests';
 import { getObjectActionIds } from '../objectActions';
 /**
@@ -17,12 +17,12 @@ import { useGLTFClone } from '@features/scene/useGLTFClone';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
-import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
 import { createCondensationMaterial, ShowerEffects } from './ShowerEffects';
 import { DOOR_CONFIGS, computeDoorDynamics, doorCollisionState } from '../doorObstacles';
 import { useDoorOpen } from './useDoorOpen';
 import { useDoorSpring } from './useDoorSpring';
-import { FURNITURE_ANCHORS } from '../sims4/postures/simsFurnitureContacts';
+import { FURNITURE_ANCHORS } from '../sims4/postures/furnitureContacts';
 
 
 const GLB_TRAY   = 'items/shower/shower.glb';

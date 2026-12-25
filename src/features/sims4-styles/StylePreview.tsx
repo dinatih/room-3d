@@ -4,7 +4,7 @@ import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode
 import { AnimationMixer, Bone, Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture, type AnimationClip, type Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { adaptClipToRootScale, computeAurigRootPosScale, loadSims4ReferenceClips } from '../scene/character/sims4AurigRuntime';
+import { adaptClipToRootScale, computeAurigRootPosScale, loadSims4ReferenceClips } from '../scene/sims4/aurigRuntime';
 import { SIMS4_META_PATH, type Sims4ReferenceMeta } from '../sims4-comparison/sims4Types';
 import { fetchStyle } from './stylesCatalog';
 import { FacePresetFrames } from './FacePresetFrames';

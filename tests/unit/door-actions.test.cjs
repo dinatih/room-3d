@@ -6,14 +6,14 @@ const actions = load('src/features/scene/objectActionRegistry.ts', {
   '../home-assistant/airPerformer': load('src/features/home-assistant/airPerformer.ts', {}),
   './positionState': { positionState: {} },
   './furniturePositions': { DOUBLE_BED_POSITIONS: [] },
-  './sims4/objects/smartObjectRegistry': {
+  './sims4/objects/definitionManager': {
     getSmartObject: id => id === 'sofa-garden-east' ? {
       id, name: 'Canapé Jardin Est',
       slots: [{ slotId: 'lounge', name: 'Se détendre au centre' }],
     } : undefined,
   },
   './objectActions': {},
-  './sims4/interactions/simsaCommands': require('../../src/features/scene/sims4/interactions/simsaCommands.ts'),
+  './sims4/interactions/commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
   './simsDining': require('../../src/features/scene/simsDining.ts'),
   '@features/inventory/inventoryData': { WIGS_ITEMS: [] },
 });

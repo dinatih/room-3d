@@ -1,5 +1,5 @@
 import type { ApproachRegion } from './queries';
-import { AgentInstruction } from '../objects/aiTypes';
+import { AgentInstruction } from '../objects/types';
 import { getObjectApproach, getDoorApproach, getContainingObjectOwner, isPostureTransitionFree, NavigationBlockedError } from './routeService';
 import { frontObstacleApproach, getAgentProfile, hasAgentProfile, lateralObstacleApproach, NAVIGATION_RADIUS_CM } from './obstacles';
 import { protectDoor } from './doorRequests';
@@ -7,7 +7,7 @@ import { cameraState } from '../../cameraState';
 import { getZoneDestination } from './destinations';
 import { getLeisureSlotPool } from '../interactions/leisureSlotPools';
 import { getSlotAnimation, getSlotDuration } from '../interactions/slotInteractions';
-import { getSmartObject } from '../objects/smartObjectRegistry';
+import { getSmartObject } from '../objects/definitionManager';
 import { resolveSlotAnimation } from '../../animations/animationResolver';
 import { ResolvedInstructionCoords } from './routeTypes';
 

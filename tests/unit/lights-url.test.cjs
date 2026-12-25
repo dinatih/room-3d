@@ -8,7 +8,7 @@ const previousWindow = global.window;
 afterEach(() => { if (previousWindow === undefined) delete global.window; else global.window = previousWindow; });
 const { parseUrlLayerOverrides, updateUrlLayer } = load('src/features/scene/store/layerUrlParams.ts', {
   '../character/laraOutfits': require('../../src/features/scene/character/laraOutfits.ts'),
-  '../sims4/autonomy/simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
+  '../sims4/autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
   './debugPresets': require('../../src/features/scene/store/debugPresets.ts'),
   '../camera/cameraUrlParams': camera,
 });
@@ -112,7 +112,7 @@ it('lit les effectifs réduits et le foyer complet depuis les liens du Studio', 
 });
 
 it('gère les 6 Lara extra en option via extraCharacters et le raccourci E', () => {
-  const { BASE_STUDIO_SIMS, EXTRA_CHARACTER_SIMS, getVisibleSims } = require('../../src/features/scene/sims4/autonomy/simsProfiles.ts');
+  const { BASE_STUDIO_SIMS, EXTRA_CHARACTER_SIMS, getVisibleSims } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
   const { LAYER_SHORTCUT_BY_LAYER } = require('../../src/features/scene/layerShortcuts.ts');
   assert.equal(BASE_STUDIO_SIMS.length, 11);
   assert.equal(EXTRA_CHARACTER_SIMS.length, 6);

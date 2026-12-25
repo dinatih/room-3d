@@ -9,31 +9,31 @@ const objects = {
     slots: [{ slotId: 'inspect', offset: [205, 0, 320], animation: 'take-book-shelf', rotY: Math.PI / 2 }] },
 };
 const occupancy = { canUseObject: () => true, isSlotOccupied: () => false };
-const { buildSmartObjectInstructionSequence } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', {
+const { buildSmartObjectInstructionSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', {
   fixtures: { getSmartObject: id => objects[id], OccupancyManager: occupancy },
 }, source => `
 import { getSmartObject, OccupancyManager } from 'fixtures';
 const SMART_OBJECTS = {}, BATHROOM_STORAGE_ITEMS = {}, KITCHEN_DRONA_ITEMS = {}, DRONA_SPECIAL_ITEMS = {}, DRONA_SE_ITEMS = {};
 ${source.slice(source.indexOf('export function buildSmartObjectInstructionSequence('), source.indexOf('export function getSmartObject('))}
 `);
-const { interactionRoute } = load('src/features/scene/sims4/interactions/simsInteractions.ts', {
+const { interactionRoute } = load('src/features/scene/sims4/interactions/registry.ts', {
   three: require('three'),
   '../../animations/postureTransition': {},
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
-  '../reservations/occupancyManager': { OccupancyManager: occupancy },
+  '../reservations/reservationHandler': { OccupancyManager: occupancy },
   '../routing/obstacles': { furnitureObstacles: new Map([['freezer', { owner: 'kallax-se' }]]) },
-  '../objects/smartObjectRegistry': { getSmartObject: id => objects[id] },
+  '../objects/definitionManager': { getSmartObject: id => objects[id] },
   '../../../sims4-comparison/sims4HouseholdAnimations': require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts'),
   '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
-  '../autonomy/simsProfiles': {},
-  '../reservations/simsFurnitureQueue': {},
+  '../autonomy/simInfo': {},
+  '../reservations/furnitureQueue': {},
   '../../store/useSceneStore': {},
   '../../items/Fridge': { FRIDGE_DOOR_DURATION: 1 },
   '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 1 },
   '../../items/Freezer': { FREEZER_DOOR_DURATION: 1 },
   '../../items/toiletAnimation': {},
-  '../postures/simsToilet': {},
-  '../postures/simsSeatedAnimations': { SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
+  '../postures/toilet': {},
+  '../postures/seatedAnimations': { SIMS_CHAT_CLIP_LABELS: {}, SIMS_SEATED_CLIPS: [] },
 });
 const freezerRoute = () => interactionRoute('freezer', 'simsa', false);
 
@@ -76,7 +76,7 @@ it('arrive au point de l’animation avant ouverture, sans étape de dégagement
     './doorRequests': { protectDoor: (key, id, body) => protections.push({ key, body }) },
     '../../cameraState': { cameraState: { positions: {} } },
     './destinations': {},
-    '../objects/smartObjectRegistry': { getSmartObject: id => objects[id] },
+    '../objects/definitionManager': { getSmartObject: id => objects[id] },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
   const sequence = freezerRoute();

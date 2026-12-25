@@ -10,10 +10,10 @@ function fixture() {
     for (const id of ['toilet', 'vasque-sdb', 'sdb-closet', 'shower', 'storage-box']) objects[id] = { id, position: [100, 0, 550], slots: [{ slotId: 'use', offset: [100, 0, 550], approachOffset: [250, 0, 550] }] };
     const camera = { positions: {} }, store = { activeCharacterId: 'player', furniture: { bedDouble: false }, extraStates: {} };
     const movingFurniture = new Set();
-    const module = load('src/features/scene/sims4/reservations/occupancyManager.ts', {
-        '../autonomy/simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
+    const module = load('src/features/scene/sims4/reservations/reservationHandler.ts', {
+        '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
         '../../simsDining': require('../../src/features/scene/simsDining.ts'),
-        '../objects/smartObjectRegistry': { SMART_OBJECTS: objects, getSmartObject: id => objects[id] },
+        '../objects/definitionManager': { SMART_OBJECTS: objects, getSmartObject: id => objects[id] },
         '../../cameraState': { cameraState: camera }, '../../characterConfig': { CHARACTERS: [...ids, 'player', 'ybot'].map(id => ({ id })) },
         '../../store/useSceneStore': { useSceneStore: { getState: () => store } },
         '../../furniturePositions': { movingFurniture },
@@ -37,7 +37,7 @@ it('interdit de réserver lits bureaux et chaise pendant leur déplacement', () 
 
 it('réserve la table à tous les Sims du Studio', () => {
     const { manager } = fixture();
-    for (const id of Object.keys(require('../../src/features/scene/sims4/autonomy/simsProfiles.ts').SIMS_LABELS)) assert(manager.canUseObject('sims-table', id));
+    for (const id of Object.keys(require('../../src/features/scene/sims4/autonomy/simInfo.ts').SIMS_LABELS)) assert(manager.canUseObject('sims-table', id));
     assert.equal(manager.canUseObject('sims-table', 'npc-0'), false);
 });
 
@@ -202,7 +202,7 @@ describe('Capacité des pièces', () => {
 
 it('réserve le bureau à un seul Sim et ne lui impose aucune marche après utilisation', () => {
     const { objects, manager, ids } = fixture();
-    const { desk, buildSmartObjectInstructionSequence } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', { fixture: { objects, manager } }, source => {
+    const { desk, buildSmartObjectInstructionSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', { fixture: { objects, manager } }, source => {
         const deskStart = source.indexOf("  'desk-bollsidan-2': {");
         const deskEnd = source.indexOf('// ── HYGIÈNE', deskStart);
         assert(deskStart > 0 && deskEnd > deskStart);

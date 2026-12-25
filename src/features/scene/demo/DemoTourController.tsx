@@ -22,13 +22,13 @@ import {
   CORRIDOR_NORTH_WALL,
 } from '../wallData';
 import { DOOR_CONFIGS } from '../doorObstacles';
-import { requestDoor, releaseDoor, releaseAgentDoors, type DoorKey } from '../ai/navigation/doorRequests';
+import { requestDoor, releaseDoor, releaseAgentDoors, type DoorKey } from '../sims4/routing/doorRequests';
 import { BATHTUB } from '../bathtubData';
 import { TV_POSITION } from '../tvData';
 import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, DESK1_POSITIONS } from '../furniturePositions';
 import { advanceToTime, restoreSimulationClock, simulationClock, useSimulationTime } from '../simulationTime';
 import { useWeather, WEATHER_PHASES } from '../Weather';
-import { STUDIO_SIMS } from '../character/simsProfiles';
+import { STUDIO_SIMS } from '../sims4/autonomy/simInfo';
 import { EIFFEL_TOWER_WORLD_CENTER, EIFFEL_TOWER_WORLD_SUMMIT } from '../EiffelTowerLights';
 import { useDemoStore, getDemoTourMeta, type DemoLighting, type DemoMode } from './demoStore';
 

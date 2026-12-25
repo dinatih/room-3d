@@ -7,7 +7,7 @@ import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone } from '../useGLTFClone';
 import { useDoorOpen } from './useDoorOpen';
 import { SmartObjectSlotBones } from './SmartObjectSlotBones';
-import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../sims4/postures/simsFurnitureContacts';
+import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../sims4/postures/furnitureContacts';
 
 const PATH = '/items/armrest-sofa-gris/TectakeSintra.glb';
 const ARMS = [

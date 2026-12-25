@@ -5,7 +5,7 @@ import { resolveTargetBoneName } from './boneResolver';
 import { buildFingerRestFrames } from './fingerRestFrames';
 import { bakeFootContacts } from './footContacts';
 import { groundWalkClip } from './walkGrounding';
-import { ANIMATION_WALK_SPEEDS } from '../ai/agent/agentWalkAnimations';
+import { ANIMATION_WALK_SPEEDS } from '../sims4/routing/walkAnimations';
 
 // Sternoclavicular joint anatomical depression limit from neutral/T-pose (~5°; blocked by the 1st rib).
 // Excessive clavicle depression authored on CC4/Mixamo rigs collapses shoulders on external characters,

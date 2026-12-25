@@ -7,9 +7,9 @@
  */
 
 import { cameraState } from './cameraState';
-import { furnitureObstacles, getObstacleRevision, getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from './ai/navigation/obstacles';
-import { inflate, pointInRing, rectangle, CLEARANCE_ERROR, type Polygon } from './ai/navigation/geometry';
-import { getDoorProtections, getDoorProtectionRevision, type DoorKey, type DoorProtection } from './ai/navigation/doorRequests';
+import { furnitureObstacles, getObstacleRevision, getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from './sims4/routing/obstacles';
+import { inflate, pointInRing, rectangle, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
+import { getDoorProtections, getDoorProtectionRevision, type DoorKey, type DoorProtection } from './sims4/routing/doorRequests';
 import { pX, pZ, DiagWall, BATH_WEST_WALL, SHOWER_SOUTH_WALL } from './wallData';
 
 export const HUMAN_BODY_RADIUS = 28;

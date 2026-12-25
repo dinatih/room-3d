@@ -6,11 +6,11 @@ import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutter
 import { requestDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
 import { limitAgentMovement, isAgentDestinationFree, getAgentObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from './avoidance';
 import type { GraphDefinition, ApproachRegion } from './queries';
-import { NavigationScope, NavigationPending, navigationValue, getNavigationScope } from './navigationScope';
+import { NavigationScope, NavigationPending, navigationValue, getNavigationScope } from './routingScope';
 import { findPath, prepareNavigationGraph, readObjectApproach, getNavigationJobDiagnostics, type NavigationGraph } from './pathfindingClient';
-import { OccupancyManager, isInRoom, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS } from '../reservations/occupancyManager';
+import { OccupancyManager, isInRoom, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS } from '../reservations/reservationHandler';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
-import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../autonomy/simsProfiles';
+import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../autonomy/simInfo';
 import { doorKeys, portalPassing, clearSimsPassing, doorFootprint, doorSwingRadius, releaseClearedDoors, passDoors } from './portals';
 import { getInteractionOwner, precomputedRoomPolygons, getCachedLiveFurniture, getCachedOwnedFurniture } from './roomObstacles';
 

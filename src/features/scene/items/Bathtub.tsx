@@ -8,7 +8,7 @@ import type { SceneModelProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone } from '../useGLTFClone';
 import { BATHTUB } from '../bathtubData';
-import { FURNITURE_ANCHORS } from '../sims4/postures/simsFurnitureContacts';
+import { FURNITURE_ANCHORS } from '../sims4/postures/furnitureContacts';
 import { SmartObjectSlotBones } from './SmartObjectSlotBones';
 
 const PATH = '/items/bathtub/bathtub.glb';

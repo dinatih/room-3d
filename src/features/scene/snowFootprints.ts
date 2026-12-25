@@ -1,5 +1,5 @@
 import { CanvasTexture, LinearFilter, Vector3, type Object3D } from 'three';
-import { SPATIAL_ZONES_CONFIG } from './ai/SpatialZone';
+import { SPATIAL_ZONES_CONFIG } from './sims4/objects/lotZone';
 import { weatherSurface } from './weatherSurface';
 import { EXTERIOR_GROUND } from './environmentData';
 import { resolveTargetBoneName } from './retargeting/boneResolver';

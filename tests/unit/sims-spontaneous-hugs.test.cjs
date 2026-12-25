@@ -2,9 +2,9 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { AnimationClip, VectorKeyframeTrack, Vector3 } = require('three');
-const { createSimsRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/simsRelationships.ts');
-const { careDuration } = require('../../src/features/scene/sims4/interactions/simsCare.ts');
-const { prepareStandingHug } = require('../../src/features/scene/sims4/interactions/simsHugClips.ts');
+const { createSimsRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
+const { careDuration } = require('../../src/features/scene/sims4/interactions/care.ts');
+const { prepareStandingHug } = require('../../src/features/scene/sims4/interactions/hugClips.ts');
 const { SEATED_HUG_PAIRS } = require('../../src/features/sims4-comparison/sims4Hug.ts');
 
 const pair = ['simsa', 'dinatih'];
@@ -17,18 +17,18 @@ const nativeClips = {
 function fixture(t) {
   let time = 0, roll = 0.4, rolls = 0, canReturn = true;
   const relations = createSimsRelationships(() => {});
-  const { createSimsSpontaneousHugs } = load('src/features/scene/sims4/interactions/simsSpontaneousHugs.ts', {
+  const { createSimsSpontaneousHugs } = load('src/features/scene/sims4/interactions/spontaneousHugs.ts', {
     three: require('three'),
     '../routing/avoidance': { isAgentDestinationFree: () => true },
     '../routing/geometry': { BOOLEAN_PRECISION: 1e-6, distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../routing/obstacles': { getAgentProfile: id => id },
-    '../routing/navigationScope': require('../../src/features/scene/sims4/routing/navigationScope.ts'),
+    '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
     '../routing/routeService': { getNavigationGraph: () => ({ canReach: (_start, goal) => canReturn || Math.abs(goal.x) < 100 }) },
     '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
-    '../autonomy/simsRelationships': { relationship },
-    '../postures/simsSeating': { neighbouringSimsSeats: (a, b) => a.smartObjectId === b.smartObjectId && a.slotId !== b.slotId },
-    './simsCare': { careDuration },
+    '../autonomy/relationships': { relationship },
+    '../postures/seating': { neighbouringSimsSeats: (a, b) => a.smartObjectId === b.smartObjectId && a.slotId !== b.slotId },
+    './care': { careDuration },
   });
   const hugs = createSimsSpontaneousHugs(relations, () => time);
   const members = pair.map((id, index) => {

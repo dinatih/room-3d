@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { MAX_SIMS_FRAME_DELTA } from './sims4/autonomy/simsProfiles';
+import { MAX_SIMS_FRAME_DELTA } from './sims4/autonomy/simInfo';
 import { advanceSimulationClock, simulationClock } from './simulationTime';
 import { cameraState } from './cameraState';
 import { isAppIdle } from './idleState';

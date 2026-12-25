@@ -2,7 +2,7 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { CAMERA_SUBJECTS, selectAnimalCameraTarget } = load('src/features/scene/camera/cameraSubjects.ts', {
-  '../sims4/autonomy/simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
+  '../sims4/autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
 });
 
 it('déduit la cible observée du store, sans événement DOM ni copie d’état React', () => {

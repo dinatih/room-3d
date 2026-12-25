@@ -70,8 +70,8 @@ requests.releaseAgentDoors('storage');
 console.log('Double door: one protected partial leaf leaves the other passage usable',right*180/Math.PI);
 // Coordinate resolution protects the interaction pose and retains it while exiting.
 const coords=load('src/features/scene/sims4/routing/routeGoals.ts',{
-  '../objects/aiTypes':{},'./routeService':nav,'./obstacles':obstacles,'./doorRequests':requests,'../../cameraState':{cameraState},
-  './destinations':{getZoneDestination:()=>({x:0,z:100})},'../objects/smartObjectRegistry':{getSmartObject:()=>({id:'storage-fixture',name:'Storage',category:'storage',position:[0,0,100],rotationY:0,slots:[{slotId:'use',offset:[40,0,50]}]})},
+  '../objects/types':{},'./routeService':nav,'./obstacles':obstacles,'./doorRequests':requests,'../../cameraState':{cameraState},
+  './destinations':{getZoneDestination:()=>({x:0,z:100})},'../objects/definitionManager':{getSmartObject:()=>({id:'storage-fixture',name:'Storage',category:'storage',position:[0,0,100],rotationY:0,slots:[{slotId:'use',offset:[40,0,50]}]})},
   '../../animations/animationResolver':{resolveSlotAnimation:()=>null},'./routeTypes':{},
 });
 coords.resolveInstructionCoords({type:'MOVE_TO',smartObjectId:'storage-fixture',slotId:'use',protectedDoor:'glassRight'},null,'walker',{x:-30,z:100});
@@ -121,7 +121,7 @@ if(process.argv.includes('--browser'))(async()=>{
       const profiles=await import('/src/features/scene/sims4/routing/obstacles.ts');
       const requests=await import('/src/features/scene/sims4/routing/doorRequests.ts');
       const doors=await import('/src/features/scene/doorObstacles.ts');
-      const registry=await import('/src/features/scene/sims4/objects/smartObjectRegistry.ts');
+      const registry=await import('/src/features/scene/sims4/objects/definitionManager.ts');
       const {resolveInstructionCoords}=await import('/src/features/scene/sims4/routing/routeGoals.ts');
       const {getZoneDestination}=await import('/src/features/scene/sims4/routing/destinations.ts');
       const {cameraState}=await import('/src/features/scene/cameraState.ts');

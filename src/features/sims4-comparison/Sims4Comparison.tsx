@@ -8,7 +8,7 @@ import { getPlayableAudioClipSet, loadSims4AudioManifest, Sims4AudioPlayer } fro
 import { AUDIO_NAME_RE } from './sims4Tags';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Html, Line } from '@react-three/drei';
-import { SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/sims4/sims4AurigRuntime';
+import { SIMS4_AURIG_DEFAULT_ROOT_Y } from '../scene/sims4/aurigRuntime';
 import { GlobalSkeletonHelpers } from '../scene/utils/GlobalSkeletonHelpers';
 import { SIMS4_REAL_VARIANTS } from './sims4Variants';
 import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from './sims4Lucia';
@@ -16,8 +16,8 @@ import { SIMS4_MARISSA_GLB_PATH, SIMS4_MARISSA_HEIGHT_CM, SIMS4_MARISSA_SCALE } 
 import { SIMS4_EXTRA_PRESETS } from './sims4Characters';
 import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
-import { Sims4PhysicsControls } from '../scene/sims4/Sims4PhysicsControls';
-import { DEFAULT_SIMS4_PHYSICS } from '../scene/sims4/sims4Physics';
+import { Sims4PhysicsControls } from '../scene/sims4/PhysicsControls';
+import { DEFAULT_SIMS4_PHYSICS } from '../scene/sims4/physics';
 import { Sims4CatalogPanel } from './Sims4CatalogPanel';
 import { Sims4ImportedProps, sims4ImportedPropGuid } from './Sims4ImportedProps';
 import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';

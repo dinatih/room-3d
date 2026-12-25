@@ -26,16 +26,16 @@ const {
 const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = householdAnimations;
 
-const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/simsLife.ts', {
-  '../reservations/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
+const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.ts', {
+  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
   '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../../simulationTime': simulationTime,
   '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
-  '../interactions/simsInteractions': {},
-  './simsProfiles': require(root + 'simsProfiles.ts'),
-  './simsHousehold': require(root + 'simsHousehold.ts'),
-  '../postures/simsToilet': simsToilet,
+  '../interactions/registry': {},
+  './simInfo': require(root + 'simsProfiles.ts'),
+  './household': require(root + 'simsHousehold.ts'),
+  '../postures/toilet': simsToilet,
 });
 
 it('fait évoluer les besoins et le délai des toilettes de la même façon à ×1 et ×10', () => {
@@ -62,13 +62,13 @@ it('fait évoluer les besoins et le délai des toilettes de la même façon à �
   }
 });
 
-const { interactionRoute } = load('src/features/scene/sims4/interactions/simsInteractions.ts', {
+const { interactionRoute } = load('src/features/scene/sims4/interactions/registry.ts', {
   '../../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   three: require('three'),
-  '../reservations/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
+  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../routing/obstacles': { furnitureObstacles: new Map([['wc', { owner: 'toilet' }]]) },
-  '../objects/smartObjectRegistry': {
+  '../objects/definitionManager': {
     getSmartObject: id => id === 'toilet' ? { slots: [
       { slotId: 'use' },
       { slotId: 'use-standing', rotY: Math.PI },
@@ -77,15 +77,15 @@ const { interactionRoute } = load('src/features/scene/sims4/interactions/simsInt
   },
   '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
   '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
-  '../autonomy/simsProfiles': require(root + 'simsProfiles.ts'),
-  '../reservations/simsFurnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
+  '../autonomy/simInfo': require(root + 'simsProfiles.ts'),
+  '../reservations/furnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
   '../../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction() {} }) } },
   '../../items/Fridge': { FRIDGE_DOOR_DURATION: 1 },
   '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 1 },
   '../../items/Freezer': { FREEZER_DOOR_DURATION: 1 },
   '../../items/toiletAnimation': require('../../src/features/scene/items/toiletAnimation.ts'),
-  '../postures/simsToilet': simsToilet,
-  '../postures/simsSeatedAnimations': require(root + 'simsSeatedAnimations.ts'),
+  '../postures/toilet': simsToilet,
+  '../postures/seatedAnimations': require(root + 'simsSeatedAnimations.ts'),
 });
 
 it('ralentit l’évolution du besoin Toilette pour rester entre 4 et 8 passages par jour virtuel', () => {

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/sims4/objects/smartObjectRegistry';
+import { SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
 import { SeatSlotBones } from './SeatSlotBones';
 
 export interface SmartObjectSlotBonesProps {

@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createSimsMealService, bindSimsMealWork } = require('../../src/features/scene/sims4/interactions/simsMealService.ts');
+const { createSimsMealService, bindSimsMealWork } = require('../../src/features/scene/sims4/interactions/mealService.ts');
 
 it('confie la mise de table au convive puis le débarrassage et la vaisselle à deux Sims', () => {
   let visible = [];

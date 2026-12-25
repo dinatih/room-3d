@@ -4,7 +4,7 @@ module.exports = async function checkScenarios(page) {
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     const scenarios = await import('/src/features/scene/ai/scenarios.ts');
     const activities = await import('/src/features/scene/ai/autonomousActivities.ts');
-    const { SpatialZoneManager } = await import('/src/features/scene/sims4/objects/SpatialZone.ts');
+    const { SpatialZoneManager } = await import('/src/features/scene/sims4/objects/lotZone.ts');
     const { useAgentController } = await import('/src/features/scene/ai/useAgentController.ts');
     const React = (await import('/node_modules/.vite/deps/react.js')).default;
     const { createRoot } = (await import('/node_modules/.vite/deps/react-dom_client.js')).default;

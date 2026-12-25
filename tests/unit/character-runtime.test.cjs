@@ -2,7 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { CharacterRuntime, characterRuntimeStats } = require('../../src/features/scene/character/characterRuntime.ts');
-const { NavigationScope, NavigationPending, navigationQuery, navigationValue, resolveNavigation } = require('../../src/features/scene/sims4/routing/navigationScope.ts');
+const { NavigationScope, NavigationPending, navigationQuery, navigationValue, resolveNavigation } = require('../../src/features/scene/sims4/routing/routingScope.ts');
 const THREE = require('three');
 const serialization = require('../../src/features/scene/character/animationSerialization.ts');
 const { retargetClip } = require('../../src/features/scene/retargeting/retargetClip.ts');
@@ -43,7 +43,7 @@ describe('Moteur commun des personnages', () => {
         '@features/ui/AppConsole': { appLog: (tag, message, meta) => logs.push({ tag, message, ...meta }) },
         '../cameraState': { cameraState: { positions: { lewis: { x: 0, z: 0 } } } },
         '../sims4/routing/pathfindingClient': { pathfindingStats: {} },
-        '../sims4/routing/NavigationContext': { useNavigationEnabled: () => true },
+        '../sims4/routing/RoutingContext': { useNavigationEnabled: () => true },
       }, source => source.replace('return <RuntimeContext.Provider value={runtime}>{children}</RuntimeContext.Provider>;', 'return null;'));
       const render = () => { cursor = 0; CharacterRuntimeProvider({ children: null }); effects.splice(0).forEach(effect => effect()); };
       render(); assert.equal(logs.length, 0);

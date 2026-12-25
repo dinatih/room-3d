@@ -1,4 +1,4 @@
-import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
 import { doorRequested } from '../sims4/routing/doorRequests';
 /**
  * Porte blanche intérieure — Refondue pour s'adapter aux ouvertures de 80cm.

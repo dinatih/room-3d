@@ -14,8 +14,8 @@ import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 import { BATHTUB } from '../bathtubData';
 import { cameraState } from '../cameraState';
-import { OccupancyManager } from '../sims4/reservations/occupancyManager';
-import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
+import { OccupancyManager } from '../sims4/reservations/reservationHandler';
+import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
 import { HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { isAppIdle } from '../idleState';
 

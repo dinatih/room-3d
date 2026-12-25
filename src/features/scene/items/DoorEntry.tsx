@@ -1,4 +1,4 @@
-import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
 import { doorRequested } from '../sims4/routing/doorRequests';
 /**
  * Porte d'entrée rouge — 90×204cm, charnière gauche, ouvre à -120°.

@@ -1,11 +1,11 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { createSimsDayCheckpoint, restoreSimsActor } = load('src/features/scene/sims4/autonomy/simsDayCheckpoint.ts', {
+const { createSimsDayCheckpoint, restoreSimsActor } = load('src/features/scene/sims4/autonomy/dayCheckpoint.ts', {
   '../routing/routeService': { getContainingObjectOwner: () => undefined },
-  '../postures/simsToilet': require('../../src/features/scene/sims4/postures/simsToilet.ts'),
+  '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
 });
-const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/sims4/postures/simsToilet.ts');
+const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/sims4/postures/toilet.ts');
 const { Object3D } = require('three');
 
 it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => {

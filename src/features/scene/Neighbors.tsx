@@ -27,8 +27,8 @@ import {
   pSouth,
   pX,
 } from './wallData';
-import { SMART_OBJECTS } from './sims4/objects/smartObjectRegistry';
-import { NavigationObstacle } from './sims4/routing/NavigationObstacle';
+import { SMART_OBJECTS } from './sims4/objects/definitionManager';
+import { NavigationObstacle } from './sims4/routing/RoutingObstacle';
 import { Havback49514017, HAVBACK_D } from './items/Havback49514017';
 import { Shower, SHOWER_D, SHOWER_W } from './items/Shower';
 import { Toilet, TOILET_D, TOILET_W } from './items/Toilet';

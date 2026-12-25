@@ -30,7 +30,7 @@ import {
   resetSceneSkeletonToRest,
   resolveSims4ClipName,
   useAurigClipPlayer,
-} from '../sims4/sims4AurigRuntime';
+} from '../sims4/aurigRuntime';
 import { useAnimPreviewStore } from '@features/inventory/useAnimPreviewStore';
 
 export function Character({

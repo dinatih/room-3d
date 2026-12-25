@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { lifeClock } from '../scene/simulationTime';
-import { SIMS_DAY_MINUTES } from '../scene/sims4/autonomy/simsDayReport';
+import { SIMS_DAY_MINUTES } from '../scene/sims4/autonomy/dayReport';
 import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
 import { SimsDayComparison, SimsDayReport } from './SimsDayReport';
 

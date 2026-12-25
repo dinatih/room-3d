@@ -20,9 +20,9 @@ import { BuildingPipes } from './items/BuildingPipes';
 import { MergedStaticGroup } from './Building';
 import { useSceneStore } from './store/useSceneStore';
 import { GardenLightStrips } from './placements/GardenLightStrips';
-import { NavigationObstacle } from './sims4/routing/NavigationObstacle';
+import { NavigationObstacle } from './sims4/routing/RoutingObstacle';
 import { CHAIR_SEAT_HEIGHT } from './simsDining';
-import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from './sims4/postures/simsSalonSeat';
+import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from './sims4/postures/salonSeat';
 
 export function SimsSalonSeatPlacement() {
   const radius = SALON_SEAT_DIAMETER / 2;

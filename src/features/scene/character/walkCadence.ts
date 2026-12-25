@@ -3,8 +3,8 @@ import { captureAnimationRig, restoreAnimationRig } from './animationSerializati
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import walkStyles from '../../sims4-comparison/sims4WalkStyles.json';
 import { ANIMATION_WALK_SPEEDS } from '../sims4/routing/walkAnimations';
-import type { AgentInstruction } from '../sims4/objects/aiTypes';
-import { isToiletObject } from '../sims4/interactions/simsInteractions';
+import type { AgentInstruction } from '../sims4/objects/types';
+import { isToiletObject } from '../sims4/interactions/registry';
 
 const speeds = new WeakMap<THREE.AnimationClip, number>();
 

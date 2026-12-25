@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/simsFurnitureQueue.ts');
+const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/furnitureQueue.ts');
 
 const route = [{ type: 'USE_OBJECT' }];
 const available = () => route;

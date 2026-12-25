@@ -1,4 +1,4 @@
-import { NavigationObstacle } from '../sims4/routing/NavigationObstacle';
+import { NavigationObstacle } from '../sims4/routing/RoutingObstacle';
 import { useCallback, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { TradfriBulb } from '../items/TradfriBulb';
 import { Linky } from '../items/staticGlbCatalog';
 import { Scooter } from '../items/Scooter';
 import { RugSmall } from '../items/Rugs';
-import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 

@@ -1,4 +1,4 @@
-import type { AgentInstruction } from '../objects/aiTypes';
+import type { AgentInstruction } from '../objects/types';
 import { cancelCooking, startCooking } from './kitchenCooking';
 import { useSceneStore } from '../../store/useSceneStore';
 import { setDesk2SmartActionState } from '@features/scene/utils/deskScreenVideo';

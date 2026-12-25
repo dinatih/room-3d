@@ -1,4 +1,4 @@
-import type { AgentInstruction } from '../objects/aiTypes';
+import type { AgentInstruction } from '../objects/types';
 import type { RouteWaitCode } from './routeService';
 
 // Give steering and the asynchronous crowd detour several seconds to resume a step.

@@ -1,7 +1,7 @@
 import { positionState } from '../../positionState';
 import { furnitureObstacles, getObstacleRevision, furnitureFootprint, type AgentProfile } from './obstacles';
 import { inflate, BOOLEAN_PRECISION, type Polygon } from './geometry';
-import { LIMITED_ROOMS, ROOM_FOOTPRINTS } from '../reservations/occupancyManager';
+import { LIMITED_ROOMS, ROOM_FOOTPRINTS } from '../reservations/reservationHandler';
 
 export const getInteractionOwner = (owner: string) =>
   (owner === 'bed-west' || owner === 'bed-east') && positionState['bed-double']?.idx === 1 ? 'bed-double' : owner;

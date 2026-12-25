@@ -15,11 +15,11 @@ function makeController({ approach, target, rotY = 0 }) {
       slots: [{ slotId: 'use', name: 'Aller aux WC', approachOffset: [approach.x, 0, approach.z], offset: [target.x, 0, target.z], rotY }],
     },
   };
-  const { createAgentController } = load('src/features/scene/sims4/autonomy/agentController.ts', {
+  const { createAgentController } = load('src/features/scene/sims4/autonomy/simController.ts', {
     '../interactions/kitchenCooking': { startCooking() {}, cancelCooking() {}, advanceCooking: () => true, kitchenCooking: {}, COOKING_DURATION: 1 },
-    '../objects/smartObjectRegistry': { SMART_OBJECTS: smartObjects, getSmartObject: id => smartObjects[id] },
-    '../reservations/occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false, claimSlot() {}, releaseSlot() {}, releaseAllForCharacter() {} } },
-    '../interactions/buildSlotSequence': { buildSmartObjectInstructionSequence: () => [] },
+    '../objects/definitionManager': { SMART_OBJECTS: smartObjects, getSmartObject: id => smartObjects[id] },
+    '../reservations/reservationHandler': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false, claimSlot() {}, releaseSlot() {}, releaseAllForCharacter() {} } },
+    '../interactions/slotSequence': { buildSmartObjectInstructionSequence: () => [] },
     '../interactions/slotInteractions': { getSlotDuration: () => 5 },
     '../routing/routeService': {
       clearSimsPassing() {}, createRouteState: () => ({ path: [], index: 0, target: null, graph: null, error: null, doors: new Set() }),
@@ -35,7 +35,7 @@ function makeController({ approach, target, rotY = 0 }) {
       describeNavigationBlock: () => '', prepareInteractionNavigation() {}, navigationDiagnostics: () => ({}),
     },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
-    '../objects/diyChairClearance': { prepareKitchenStorageAccess: () => true, releaseKitchenStorageAccess() {} },
+    '../objects/kitchenStorageClearance': { prepareKitchenStorageAccess: () => true, releaseKitchenStorageAccess() {} },
     '../routing/obstacles': { hasAgentProfile: () => true, getObstacleRevision: () => 0, furnitureClearance: () => 6, getAgentProfile: () => ({ radius: 20, height: 170 }), navigationDebug: new Map(), furnitureObstacles: new Map() },
     '../routing/geometry': { distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), inflate: p => p, pointInRing: () => false, BOOLEAN_PRECISION: 0.01 },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction() {}, layers: { npcCollisions: true } }) } },
@@ -64,7 +64,7 @@ function makeController({ approach, target, rotY = 0 }) {
       beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true,
     },
     '../routing/doorRequests': { releaseAgentDoors() {} },
-    '../routing/navigationScope': { NavigationScope: class { run(fn) { return fn(); } clear() {} }, NavigationPending: class extends Error {} },
+    '../routing/routingScope': { NavigationScope: class { run(fn) { return fn(); } clear() {} }, NavigationPending: class extends Error {} },
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
   });
   const controller = createAgentController('simsa', [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], false, () => ({ x: pos.x, y: 0, z: pos.z, rotY: 0 }));

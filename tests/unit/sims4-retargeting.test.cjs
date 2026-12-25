@@ -40,7 +40,7 @@ it('corrige les épaules affaissées de Stand & Talk en conservant les gestes', 
     setDRACOLoader() { return this; }
     loadAsync(url) { return loadGlb(url.slice(1)); }
   }
-  const { loadAurigAnimationAsset, prepareAurigAnimationAsset } = load('src/features/scene/sims4/sims4AurigRuntime.ts', {
+  const { loadAurigAnimationAsset, prepareAurigAnimationAsset } = load('src/features/scene/sims4/aurigRuntime.ts', {
     react: require('react'),
     three: THREE,
     'three/examples/jsm/loaders/GLTFLoader.js': { GLTFLoader: Loader },

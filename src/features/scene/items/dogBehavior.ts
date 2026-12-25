@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { DOG_PAUSES, DOG_ONE_SHOTS, DOG_LYING_ACTIONS, type DogAction } from './dogLifeClips';
 export type { DogAction } from './dogLifeClips';
-import { SpatialZoneManager } from '../sims4/objects/SpatialZone';
+import { SpatialZoneManager } from '../sims4/objects/lotZone';
 import { randomReachableTarget, getNavigationGraph, followRoute, resetRoute, createRouteState } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
 import { getAgentProfile } from '../sims4/routing/obstacles';
 import { computeSteeringVector, computeRotYStep, reserveAgentDestination, isAgentDestinationFree } from '../sims4/routing/avoidance';
 import { appLog } from '@features/ui/AppConsole';
 import { dogFeedingStation } from './dogBowlData';
-import { NavigationScope, navigationValue } from '../sims4/routing/navigationScope';
+import { NavigationScope, navigationValue } from '../sims4/routing/routingScope';
 import { SubjectDriver } from '../camera/subjectControls';
 
 export const DOG_ACTIVITY = {

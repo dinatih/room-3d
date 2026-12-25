@@ -94,7 +94,7 @@ exports.withBrowser = async (fixture, exercise) => {
                                 .replace('export const simulationClock = { minutes: 0,', `export const simulationClock = { minutes: ${fixedMinutes},`)
                                 .replace('export function advanceSimulationClock(seconds: number, limit = Infinity) {', 'export function advanceSimulationClock(seconds: number, limit = Infinity) { return;'), map: null };
                         }
-                        if (!fixture.fixedEnvironment && id.split('?')[0].endsWith('/src/features/scene/sims4/autonomy/agentController.ts'))
+                        if (!fixture.fixedEnvironment && id.split('?')[0].endsWith('/src/features/scene/sims4/autonomy/simController.ts'))
                             return { code: instrumentController(source), map: null };
                     } }],
         });

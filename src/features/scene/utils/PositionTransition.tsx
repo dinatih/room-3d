@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ReactNode } from 'react';
 import { currentFurnitureTransforms, movingFurniture } from '../furniturePositions';
-import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
 
 const SPEED    = 0.09;  // lerp factor (ease-out)
 const SNAP_POS = 0.4;   // cm — seuil de snap

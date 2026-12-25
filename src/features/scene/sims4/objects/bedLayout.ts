@@ -3,7 +3,7 @@ import { positionState } from '../../positionState';
 import { currentFurnitureTransforms, movingFurniture, SINGLE_BED_POSITIONS, DOUBLE_BED_POSITIONS, DESK1_POSITIONS, DESK2_POSITIONS, SMORKULL_POSITIONS, type FurnitureTransform } from '../../furniturePositions';
 import { furnitureObstacles, hasAgentProfile, getAgentProfile } from '../routing/obstacles';
 import { convexHull, inflate, pointInRing } from '../routing/geometry';
-import { OccupancyManager } from '../reservations/occupancyManager';
+import { OccupancyManager } from '../reservations/reservationHandler';
 import { appLog } from '@features/ui/AppConsole';
 
 export const BED_LAYOUT_OBJECTS: Record<string, string> = {

@@ -9,18 +9,18 @@ const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4Ho
 const dining = require('../../src/features/scene/simsDining.ts');
 const {
   createNeeds, startSimsMeal, finishMealStep, reserveMealStep, tryMealToiletBreak, observeMealToiletBreak,
-} = load('src/features/scene/sims4/autonomy/simsLife.ts', {
-  '../reservations/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
+} = load('src/features/scene/sims4/autonomy/life.ts', {
+  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map([
     ...dining.SIMS_TABLE_IDS.map(id => [id, { owner: id }]), ['sink', { owner: 'vasque-sdb' }],
   ]) },
   '../../simsDining': dining,
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
-  '../interactions/simsInteractions': {},
-  './simsProfiles': require(root + 'simsProfiles.ts'),
-  './simsHousehold': require(root + 'simsHousehold.ts'),
-  '../postures/simsToilet': require(root + 'simsToilet.ts'),
+  '../interactions/registry': {},
+  './simInfo': require(root + 'simsProfiles.ts'),
+  './household': require(root + 'simsHousehold.ts'),
+  '../postures/toilet': require(root + 'simsToilet.ts'),
 });
 
 it('termine l’étape en cours avant de faire une pause et reprend au même endroit', () => {

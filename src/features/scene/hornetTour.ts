@@ -4,11 +4,11 @@ import { CARDINAL_ANGLES } from './camera/cameraViews';
 import { TV_H, TV_POSITION } from './tvData';
 import { BATHTUB } from './bathtubData';
 import { currentFurnitureTransforms, DESK1_POSITIONS, SINGLE_BED_POSITIONS } from './furniturePositions';
-import { architectureObstacles } from './ai/navigation/architecture';
-import { furnitureObstacles, getObstacleRevision, type NavigationObstacleDef } from './ai/navigation/obstacles';
-import { inflate, convexHull, segmentFree, GEOMETRY_EPSILON, CLEARANCE_ERROR, type Polygon } from './ai/navigation/geometry';
+import { architectureObstacles } from './sims4/routing/architecture';
+import { furnitureObstacles, getObstacleRevision, type NavigationObstacleDef } from './sims4/routing/obstacles';
+import { inflate, convexHull, segmentFree, GEOMETRY_EPSILON, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
 import { DOOR_CONFIGS, doorPolygon, doorCollisionState, glassShutterState } from './doorObstacles';
-import { requestDoor, releaseAgentDoors, type DoorKey } from './ai/navigation/doorRequests';
+import { requestDoor, releaseAgentDoors, type DoorKey } from './sims4/routing/doorRequests';
 
 export type TourRoom = 'garden' | 'living' | 'kitchen' | 'bathroom' | 'corridor';
 export interface HornetObservation {

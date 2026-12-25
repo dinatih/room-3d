@@ -2,11 +2,11 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const { isSimsCameraSubject, selectAnimalCameraTarget } = require('../../src/features/scene/camera/cameraSubjects.ts');
-const { SIMS_WAIT_ON_SEAT, simsActivity, simsDuoWait, sameSimsActivity } = require('../../src/features/scene/sims4/autonomy/simsActivity.ts');
-const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/simsFurnitureQueue.ts');
+const { SIMS_WAIT_ON_SEAT, simsActivity, simsDuoWait, sameSimsActivity } = require('../../src/features/scene/sims4/autonomy/activity.ts');
+const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/furnitureQueue.ts');
 
 it('reconnaît les Sims parmi les sujets disponibles en suivi et en FPV', () => {
-  for (const id of Object.keys(require('../../src/features/scene/sims4/autonomy/simsProfiles.ts').SIMS_LABELS)) {
+  for (const id of Object.keys(require('../../src/features/scene/sims4/autonomy/simInfo.ts').SIMS_LABELS)) {
     assert.equal(isSimsCameraSubject(id), true);
     assert.equal(selectAnimalCameraTarget({ cameraMode: 'follow', cameraTarget: id }), id);
     assert.equal(selectAnimalCameraTarget({ cameraMode: 'fpv', cameraTarget: id }), id);

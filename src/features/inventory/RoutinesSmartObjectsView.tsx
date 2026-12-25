@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { SMART_OBJECTS } from '@features/scene/sims4/objects/smartObjectRegistry';
+import { SMART_OBJECTS } from '@features/scene/sims4/objects/definitionManager';
 import { getLeisureSlotPool } from '@features/scene/sims4/interactions/leisureSlotPools';
 import { getSlotAnimation, getSlotDuration } from '@features/scene/sims4/interactions/slotInteractions';
-import type { SmartObjectCategory, SmartObjectDef } from '@features/scene/sims4/objects/aiTypes';
+import type { SmartObjectCategory, SmartObjectDef } from '@features/scene/sims4/objects/types';
 import {
   ROUTINE_BLOCKS,
   SIMS_ROUTINES,
   resolveRoutineSteps,
   type RoutineBlock,
   type RoutineDef,
-} from '@features/scene/sims4/autonomy/simsRoutines';
-import { OUTFIT_LABELS, type AsmStateMachine, type AsmStateNode, type SuperInteraction } from '@features/scene/sims4/sims4Tuning';
+} from '@features/scene/sims4/autonomy/routines';
+import { OUTFIT_LABELS, type AsmStateMachine, type AsmStateNode, type SuperInteraction } from '@features/scene/sims4/tuning';
 import { INVENTORY } from './inventoryData';
 import { getInventorySmartObjects } from './InventorySmartActions';
 import { findAppAnimation } from './appAnimationsCatalog';

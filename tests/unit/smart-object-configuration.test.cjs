@@ -4,7 +4,7 @@ const { load } = require('../support/load-ts.cjs');
 
 it('garde les activités du bâtiment B à l’intérieur du sol, avec un dégagement pour le corps', () => {
   const { EXTERIOR_GROUND } = require('../../src/features/scene/environmentData.ts');
-  const { object } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', { fixture: { EXTERIOR_GROUND } }, source => {
+  const { object } = load('src/features/scene/sims4/objects/definitionManager.ts', { fixture: { EXTERIOR_GROUND } }, source => {
     const begin = source.indexOf("  'building-b-corridor': {");
     const end = source.indexOf("  'building-b-garden':", begin);
     return `import { EXTERIOR_GROUND } from 'fixture'; const HUMAN_BODY_RADIUS = 20;
@@ -21,7 +21,7 @@ it('garde les activités du bâtiment B à l’intérieur du sol, avec un dégag
 
 it('expose uniquement les lits présents dans la configuration active', () => {
   const positionState = {};
-  const { getAllSmartObjectIds } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', { '../../positionState': { positionState } }, source => {
+  const { getAllSmartObjectIds } = load('src/features/scene/sims4/objects/definitionManager.ts', { '../../positionState': { positionState } }, source => {
     const begin = source.indexOf('export function getAllSmartObjectIds()');
     const end = source.indexOf('export function getSmartObjectsByCategory', begin);
     return `import { positionState } from '../positionState';
@@ -36,7 +36,7 @@ it('expose uniquement les lits présents dans la configuration active', () => {
 });
 
 it('déclare des places de couchage qui autorisent les assises simultanées', () => {
-  const { beds } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', {
+  const { beds } = load('src/features/scene/sims4/objects/definitionManager.ts', {
     furniture: require('../../src/features/scene/furniturePositions.ts'),
     rig: require('../../src/features/scene/items/utakerBedRig.ts'),
   }, source => {

@@ -1,6 +1,6 @@
 import type { Box3 } from 'three';
-import type { SmartObjectDef } from '@features/scene/sims4/objects/aiTypes';
-import { getSmartObject, SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/sims4/objects/smartObjectRegistry';
+import type { SmartObjectDef } from '@features/scene/sims4/objects/types';
+import { getSmartObject, SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/sims4/routing/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/sims4/routing/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';

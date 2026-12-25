@@ -1,10 +1,10 @@
 import { AIR_PERFORMER_CONTROLS } from '../home-assistant/airPerformer';
 import { positionState } from './positionState';
 import { DOUBLE_BED_POSITIONS } from './furniturePositions';
-import { getSmartObject } from './ai/smartObjectRegistry';
+import { getSmartObject } from './sims4/objects/definitionManager';
 import { getObjectActionIds } from './objectActions';
 import { WIGS_ITEMS } from '@features/inventory/inventoryData';
-import { SIMS_COMMANDS, type SimsCommandInput } from './character/simsaCommands';
+import { SIMS_COMMANDS, type SimsCommandInput } from './sims4/interactions/commands';
 import { isSimsTable } from './simsDining';
 
 export interface ActionDef {

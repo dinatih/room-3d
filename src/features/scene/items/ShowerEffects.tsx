@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { OccupancyManager } from '../sims4/reservations/occupancyManager';
-import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
+import { OccupancyManager } from '../sims4/reservations/reservationHandler';
+import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
 import { cameraState } from '../cameraState';
 import { isSims4ShowerAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 

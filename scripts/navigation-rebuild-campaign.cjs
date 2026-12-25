@@ -89,7 +89,7 @@ async function run(version, seed, visible = false) {
     while (Date.now() - began < report.sessionMs) {
       await sleep(Math.min(10000, report.sessionMs - (Date.now() - began)));
       report.progress = await deadline(page.evaluate(async () => {
-        const { OccupancyManager, LIMITED_ROOMS, ROOM_CAPACITIES } = await import('/src/features/scene/sims4/reservations/occupancyManager.ts');
+        const { OccupancyManager, LIMITED_ROOMS, ROOM_CAPACITIES } = await import('/src/features/scene/sims4/reservations/reservationHandler.ts');
         const rooms = LIMITED_ROOMS.map(room => ({ room, count: OccupancyManager.getRoomOccupants(room).size, capacity: ROOM_CAPACITIES[room] }));
         if (rooms.some(r => r.count > r.capacity)) throw Error('Room capacity exceeded: ' + JSON.stringify(rooms));
         const { pathfindingStats } = await import('/src/features/scene/sims4/routing/pathfindingClient.ts');

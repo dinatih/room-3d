@@ -6,7 +6,7 @@ const THREE = require('three');
 const { fitBathClip, fitPostureTransition, measureSims4ClipRootTravel, mirrorSims4ClipX, unwrapSlotTransition } = require('../../src/features/scene/animations/postureTransition.ts');
 const { BATHTUB, BATH_CLIP_ORIGIN_Z, BATH_CLIP_STAND, BATH_STANDING_POSITION, BATH_STANDING_YAW } = require('../../src/features/scene/bathtubData.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
-const { getSims4StudioAurigUrl } = require('../../src/features/scene/sims4/simsStudioAssetPaths.ts');
+const { getSims4StudioAurigUrl } = require('../../src/features/scene/sims4/assetPaths.ts');
 const { postureMotionCurve } = require('../../src/features/scene/character/walkCadence.ts');
 const { turnInPlace } = load('src/features/scene/sims4/routing/avoidance.ts', {
   '../../cameraState': {}, '../../store/useSceneStore': {}, './obstacles': {},
@@ -41,7 +41,7 @@ it('laisse le déplacement au sol à la navigation même avec un bassin dans un 
 });
 
 it('applique l’ancrage du siège dès la première image et attend la fin réelle du relèvement', () => {
-  const { harness } = load('src/features/scene/sims4/autonomy/agentController.ts', {}, source => {
+  const { harness } = load('src/features/scene/sims4/autonomy/simController.ts', {}, source => {
     const begin = source.indexOf('  const beginSlotExit =');
     const end = source.indexOf('  const releaseClaimedSlot =', begin);
     const update = source.indexOf("    if (agentStatus === 'TRANSITIONING') {");

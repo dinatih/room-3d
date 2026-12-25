@@ -4,7 +4,7 @@ const ts = require('typescript');
 require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText, file);
 const g = require('../src/features/scene/sims4/routing/geometry.ts');
 const { NavigationMesh } = require('../src/features/scene/sims4/routing/mesh.ts');
-const scope = require('../src/features/scene/sims4/routing/navigationScope.ts');
+const scope = require('../src/features/scene/sims4/routing/routingScope.ts');
 function load(file, deps) {
   const exports = {};
   new Function('exports', 'require', ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(exports, name => { assert(name in deps, name); return deps[name]; });
@@ -22,8 +22,8 @@ const nav = load('src/features/scene/sims4/routing/routeService.ts', {
   './architecture': { architectureObstacles: [], walkableSurfaces: [[g.rectangle(0, 0, 1000, 1000)]] }, './obstacles': obstacles, './geometry': g,
   '../../doorObstacles': { DOOR_CONFIGS: {}, glassShutterState: { clearHeight: 1000 } },
   './doorRequests': { releaseAgentDoors() {}, doorOpeningKey: key => key }, './avoidance': avoidance,
-  './comfort': { NAVIGATION_COMFORT_CM: 0 }, './navigationScope': scope,
-  '../reservations/occupancyManager': { LIMITED_ROOMS: [] },
+  './comfort': { NAVIGATION_COMFORT_CM: 0 }, './routingScope': scope,
+  '../reservations/reservationHandler': { LIMITED_ROOMS: [] },
   './pathfindingClient': {
     prepareNavigationGraph(definition) {
       const graph = new NavigationMesh(g.mergeObstacles(definition.obstacles ?? definition.solids.map(s => [g.inflate(s.polygon, s.radius)])), definition.surfaces);

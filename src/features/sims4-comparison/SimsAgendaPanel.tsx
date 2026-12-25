@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { simulationClock, lifeClock } from '../scene/simulationTime';
-import { canEditAppointment, simsAppointmentMinute, type SimsAppointment, type SimsAppointmentInput } from '../scene/sims4/autonomy/simsAgenda';
-import { SIMS_LABELS, type StudioSimId } from '../scene/sims4/autonomy/simsProfiles';
+import { canEditAppointment, simsAppointmentMinute, type SimsAppointment, type SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
+import { SIMS_LABELS, type StudioSimId } from '../scene/sims4/autonomy/simInfo';
 
 const LABELS = { dinner: 'Dîner', visit: 'Visite' };
 const STATUSES = { planned: 'Prévu', waiting: 'En attente', started: 'Lancé', missed: 'Manqué', cancelled: 'Annulé' };

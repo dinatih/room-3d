@@ -4,32 +4,32 @@ const { load } = require('../support/load-ts.cjs');
 const three = require('three');
 const { AnimationClip, AnimationMixer, BoxGeometry, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Object3D } = three;
 const simulationTime = require('../../src/features/scene/simulationTime.ts');
-const { dinatihWakeMinute } = require('../../src/features/scene/sims4/autonomy/simsRoutines.ts');
+const { dinatihWakeMinute } = require('../../src/features/scene/sims4/autonomy/routines.ts');
 const { SLEEP_BLOCK_MINUTES, advanceSimulationClock, lifeClock, restoreSimulationClock, simulationClock,
   sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
 const cuddlePose = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
-const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames } = load('src/features/scene/sims4/postures/simsaDomestic.ts', {
+const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticClipNames } = load('src/features/scene/sims4/postures/domestic.ts', {
   three,
-  './simsSeatedAnimations': require('../../src/features/scene/sims4/postures/simsSeatedAnimations.ts'),
+  './seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
   '../../../sims4-comparison/sims4CuddlePose': cuddlePose,
   '../routing/avoidance': { isAgentDestinationFree: () => true },
-  '../reservations/occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
-  '../objects/smartObjectRegistry': { getSmartObject: () => undefined },
+  '../reservations/reservationHandler': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
+  '../objects/definitionManager': { getSmartObject: () => undefined },
   '../routing/groundElevation': { getWalkableGroundY: () => 0 },
   '../../items/KitchenCabinet': { KITCHEN_CABINET_HINGE: 'hinge', KITCHEN_CABINET_OPEN_ANGLE: 1, KITCHEN_CUP: 'cup', KITCHEN_CUP_SHELF: 'shelf' },
   '../../simulationTime': simulationTime,
   '../../store/useSceneStore': { useSceneStore: { getState: () => ({ furniture: { bedDouble: false, cabinet: false }, triggerAction() {} }) } },
 });
-const { createNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/simsLife.ts', {
-  '../reservations/occupancyManager': { OccupancyManager: { isSlotOccupied: () => false } },
+const { createNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.ts', {
+  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
   '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../../simulationTime': simulationTime,
   '../../../sims4-comparison/sims4HouseholdAnimations': require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts'),
-  '../interactions/simsInteractions': {},
-  './simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
-  './simsHousehold': require('../../src/features/scene/sims4/autonomy/simsHousehold.ts'),
-  '../postures/simsToilet': require('../../src/features/scene/sims4/postures/simsToilet.ts'),
+  '../interactions/registry': {},
+  './simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
+  './household': require('../../src/features/scene/sims4/autonomy/household.ts'),
+  '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
 });
 
 const { sleep: { idle: SIMS_SLEEP_LABELS } } = require('../../src/features/sims4-comparison/sims4DomesticClips.json');

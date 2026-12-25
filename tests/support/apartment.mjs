@@ -1,16 +1,16 @@
 // Imported by Vite inside the loaded apartment; these are the production modules.
-import { resolveNavigation, NavigationScope, NavigationPending } from '/src/features/scene/sims4/routing/navigationScope.ts';
+import { resolveNavigation, NavigationScope, NavigationPending } from '/src/features/scene/sims4/routing/routingScope.ts';
 import * as nav from '/src/features/scene/sims4/routing/routeService.ts';
 import * as profiles from '/src/features/scene/sims4/routing/obstacles.ts';
 import * as requests from '/src/features/scene/sims4/routing/doorRequests.ts';
 import * as doors from '/src/features/scene/doorObstacles.ts';
-import * as registry from '/src/features/scene/sims4/objects/smartObjectRegistry.ts';
+import * as registry from '/src/features/scene/sims4/objects/definitionManager.ts';
 import * as avoidance from '/src/features/scene/sims4/routing/avoidance.ts';
 import * as geometry from '/src/features/scene/sims4/routing/geometry.ts';
 import { getZoneDestination } from '/src/features/scene/sims4/routing/destinations.ts';
 import { cameraState } from '/src/features/scene/cameraState.ts';
 import { pathfindingStats } from '/src/features/scene/sims4/routing/pathfindingClient.ts';
-import { OccupancyManager, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS, isInRoom } from '/src/features/scene/sims4/reservations/occupancyManager.ts';
+import { OccupancyManager, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS, isInRoom } from '/src/features/scene/sims4/reservations/reservationHandler.ts';
 export const check = (condition, message) => { if (!condition)
     throw Error(message); };
 export const trace = entry => window.__testTrace.push({ at: performance.now(), ...entry });
@@ -260,7 +260,7 @@ export async function snapshotChurn(fixture) {
 }
 
 export async function locomotion(fixture) {
-    const { createAgentController, resetAgentDeployment, NAVIGATION_WAIT_ANIMATION } = await import('/src/features/scene/sims4/autonomy/agentController.ts');
+    const { createAgentController, resetAgentDeployment, NAVIGATION_WAIT_ANIMATION } = await import('/src/features/scene/sims4/autonomy/simController.ts');
     const { resolveAnimationId } = await import('/src/features/scene/animations/animationResolver.ts');
     const { APP_LOG_HISTORY } = await import('/src/features/ui/AppConsole.tsx');
     const actors = Array.from({ length: fixture.actors }, (_, i) => ({ id: `suite-locomotion-${i}` }));

@@ -1,7 +1,7 @@
 import type { Point } from './geometry';
 import { directObjectApproach, objectApproachCandidates, type GraphSnapshot, type ApproachQuery, type DuoQuery } from './queries';
 import type { PathRequest, PathResponse, NavigationQuery, NavigationResult, WorkerDefinition } from './pathfinding.worker';
-import { navigationQuery, readNavigationJob, type NavigationJob } from './navigationScope';
+import { navigationQuery, readNavigationJob, type NavigationJob } from './routingScope';
 import { cameraState } from '../../cameraState';
 import { NavigationMesh } from './mesh';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';

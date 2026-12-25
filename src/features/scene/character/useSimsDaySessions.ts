@@ -4,9 +4,9 @@ import { cameraState } from '../cameraState';
 import { resetAppIdle } from '../idleState';
 import { setSimsTrialWeather } from '../Weather';
 import type { AppLogEntry } from '../../ui/AppConsole';
-import { collectSimsDayReport, SIMS_REPORT_SPEED, type SimsDayReportData } from '../sims4/autonomy/simsDayReport';
+import { collectSimsDayReport, SIMS_REPORT_SPEED, type SimsDayReportData } from '../sims4/autonomy/dayReport';
 import { captureSimsDay, readSimsNamedSaves, restoreSimsDay, storeSimsNamedSaves,
-  type SimsDayServices, type SimsNamedSave, type SimsSavedDay } from '../sims4/autonomy/simsNamedSaves';
+  type SimsDayServices, type SimsNamedSave, type SimsSavedDay } from '../sims4/autonomy/namedSaves';
 
 type Speed = ReturnType<typeof useSimulationTime.getState>['speed'];
 type Run = ReturnType<typeof collectSimsDayReport>;

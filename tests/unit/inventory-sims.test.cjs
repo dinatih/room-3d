@@ -6,14 +6,14 @@ const { load } = require('../support/load-ts.cjs');
 
 const ROOT = path.resolve(__dirname, '../..');
 
-const { SIMS_LABELS } = require('../../src/features/scene/sims4/autonomy/simsProfiles.ts');
+const { SIMS_LABELS } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
 const { SIMS4_EXTRA_PRESETS } = require('../../src/features/sims4-comparison/sims4Characters.ts');
 const { SIMS4_REAL_VARIANTS } = require('../../src/features/sims4-comparison/sims4Variants.ts');
 const loadInventory = mode => load('src/features/inventory/inventoryData.ts', {
   '@features/scene/shoeHatRackData': { SHOE_HAT_RACK: { width: 60, depth: 30, height: 170 } },
   './householdShowcaseItems.json': [],
   './inventoryCategories': require('../../src/features/inventory/inventoryCategories.ts'),
-  '@features/scene/sims4/autonomy/simsProfiles': require('../../src/features/scene/sims4/autonomy/simsProfiles.ts'),
+  '@features/scene/sims4/autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
   '@features/scene/characterConfig': require('../../src/features/scene/characterConfig.ts'),
   '@features/sims4-comparison/sims4Characters': { SIMS4_EXTRA_PRESETS },
   '@features/sims4-comparison/sims4Lucia': require('../../src/features/sims4-comparison/sims4Lucia.ts'),

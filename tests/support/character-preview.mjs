@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Canvas, useThree } from '@react-three/fiber';
 import { CharacterGroup } from '/src/features/scene/character/CharacterGroup.tsx';
-import { NavigationEnabledContext } from '/src/features/scene/sims4/routing/NavigationContext.ts';
+import { NavigationEnabledContext } from '/src/features/scene/sims4/routing/RoutingContext.ts';
 import { cameraState } from '/src/features/scene/cameraState.ts';
 
 export async function verifyCharacterPreview() {

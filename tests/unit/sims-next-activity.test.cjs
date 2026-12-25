@@ -2,9 +2,9 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const root = '../../src/features/scene/character/';
-const { nextSimsActivity } = load('src/features/scene/sims4/autonomy/simsNextActivity.ts', {
-  './simsActivity': require(root + 'simsActivity.ts'),
-  '../interactions/simsaCommands': require(root + 'simsaCommands.ts'),
+const { nextSimsActivity } = load('src/features/scene/sims4/autonomy/nextActivity.ts', {
+  './activity': require(root + 'simsActivity.ts'),
+  '../interactions/commands': require(root + 'simsaCommands.ts'),
 });
 const routine = () => 'bath';
 

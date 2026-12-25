@@ -2,7 +2,7 @@ import { DOOR_CONFIGS, doorCollisionState, doorPolygon } from '../../doorObstacl
 import { requestDoor, releaseDoor, doorOpeningKey, type DoorKey } from './doorRequests';
 import { inflate, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
 import { NAVIGATION_RADIUS_CM, type AgentProfile } from './obstacles';
-import { createSimsPassing } from './simsPassing';
+import { createSimsPassing } from './passing';
 import { KITCHEN_EAST_WALL, KITCHEN_WEST_WALL, ROOM_D } from '../../wallData';
 import type { RouteWaitCode } from './routeService';
 

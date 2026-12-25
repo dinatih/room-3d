@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CAMERA_SUBJECTS, isSimsCameraSubject, selectAnimalCameraTarget } from './camera/cameraSubjects';
 import { cameraState } from './cameraState';
-import { getVisibleSims } from './sims4/autonomy/simsProfiles';
+import { getVisibleSims } from './sims4/autonomy/simInfo';
 import { PanelPopover } from './sidepanel/PanelPopover';
 import { chooseRandomCharacter } from './store/randomCharacter';
 import { isAnimalSubjectVisible, useAnimalVisibility } from './store/useAnimalVisibility';

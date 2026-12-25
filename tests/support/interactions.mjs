@@ -5,19 +5,19 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { useAgentController, resetAgentDeployment } from '/src/features/scene/ai/useAgentController.ts';
-import { OccupancyManager } from '/src/features/scene/sims4/reservations/occupancyManager.ts';
+import { OccupancyManager } from '/src/features/scene/sims4/reservations/reservationHandler.ts';
 import { getAnimationDef } from '/src/features/scene/animations/animationResolver.ts';
 import { retargetClip } from '/src/features/scene/retargeting/retargetClip.ts';
 import { createPostureMotion, fitPostureTransition } from '/src/features/scene/animations/postureTransition.ts';
 import { extractCharacterParts } from '/src/features/scene/characterParts.ts';
-import { getSmartObject } from '/src/features/scene/sims4/objects/smartObjectRegistry.ts';
+import { getSmartObject } from '/src/features/scene/sims4/objects/definitionManager.ts';
 import { setAgentProfile, removeAgentProfile, navigationDebug, furnitureObstacles, registerObstacle, unregisterObstacle } from '/src/features/scene/sims4/routing/obstacles.ts';
 import { releaseAgentDoors, getAgentDoorProtection, protectDoor } from '/src/features/scene/sims4/routing/doorRequests.ts';
 import { getZoneDestination } from '/src/features/scene/sims4/routing/destinations.ts';
 import { check, trace } from './apartment.mjs';
 import { cameraState } from '/src/features/scene/cameraState.ts';
-import { resolveNavigation } from '/src/features/scene/sims4/routing/navigationScope.ts';
-import { getKitchenTrashParking, KITCHEN_TRASH_POSITION } from '/src/features/scene/sims4/objects/diyChairClearance.ts';
+import { resolveNavigation } from '/src/features/scene/sims4/routing/routingScope.ts';
+import { getKitchenTrashParking, KITCHEN_TRASH_POSITION } from '/src/features/scene/sims4/objects/kitchenStorageClearance.ts';
 import { currentFurnitureTransforms, movingFurniture } from '/src/features/scene/furniturePositions.ts';
 
 export async function kitchenAccess(fixture) {

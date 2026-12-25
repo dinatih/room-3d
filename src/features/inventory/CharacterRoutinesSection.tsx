@@ -2,11 +2,11 @@ import {
   getActorRoutines,
   resolveRoutineSteps,
   type RoutineCategory,
-} from '@features/scene/sims4/autonomy/simsRoutines';
+} from '@features/scene/sims4/autonomy/routines';
 import {
   OUTFIT_LABELS,
   type InteractionAvailability,
-} from '@features/scene/sims4/sims4Tuning';
+} from '@features/scene/sims4/tuning';
 
 export const AVAILABILITY_META: Record<InteractionAvailability, { label: string; className: string }> = {
   ready: { label: 'Prêt', className: 'bg-success-subtle text-success-emphasis border border-success-subtle' },

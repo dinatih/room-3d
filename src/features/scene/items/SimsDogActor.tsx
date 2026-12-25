@@ -8,7 +8,7 @@ import { BlobShadow } from '../BlobShadow';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
 import { createGroundTrail } from '../snowFootprints';
 import { setAgentProfile, removeAgentProfile } from '../sims4/routing/obstacles';
-import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
 import { useAnimalCamera } from '../camera/useAnimalCamera';
 import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
@@ -16,7 +16,7 @@ import { adaptSims4DogClip, captureDogRigRestProfile, prepareDogTarget } from '.
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { getObjectActionIds } from '../objectActions';
 import { SIMS4_DOG_AL_REFERENCE_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
-import { getSims4StudioDogUrl } from '../sims4/simsStudioAssetPaths';
+import { getSims4StudioDogUrl } from '../sims4/assetPaths';
 import { DOG_ONE_SHOTS, SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
 import { DOG_SIM_INTERACTIONS, dogSimSession, type DogSimInteractionKind } from './dogSimInteractions';
 import {

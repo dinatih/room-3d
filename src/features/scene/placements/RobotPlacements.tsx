@@ -15,7 +15,7 @@ import { RaphRover } from '../items/RaphRover';
 import { RAPH_DRIVE_SPEED } from '../items/raphMotion';
 import { getObjectActionIds } from '../objectActions';
 import { getActionDef } from '../objectActionRegistry';
-import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
 import { randomReachableTarget, createRouteState, followRoute, resetRoute } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
 import { setAgentProfile, removeAgentProfile, type AgentProfile } from '../sims4/routing/obstacles';
@@ -23,7 +23,7 @@ import { computeSteeringVector, computeRotYStep, isAgentDestinationFree, reserve
 import type { Point } from '../sims4/routing/geometry';
 import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
-import { NavigationScope, navigationValue } from '../sims4/routing/navigationScope';
+import { NavigationScope, navigationValue } from '../sims4/routing/routingScope';
 import { appLog } from '@features/ui/AppConsole';
 import { SubjectDriver } from '../camera/subjectControls';
 import { BlobShadow } from '../BlobShadow';

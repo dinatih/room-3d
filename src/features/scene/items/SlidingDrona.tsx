@@ -4,7 +4,7 @@ import type * as THREE from 'three';
 import { DroneCell, DRONA_DEPTH } from './Drona';
 import { useDoorOpen } from './useDoorOpen';
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../sims4/objects/smartObjectRegistry';
+import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
 
 /** One independently controlled box, sliding along the Kallax's local front. */
 export function SlidingDrona({ objectId, duration, isPreview = false, actionState = {}, children }: {

@@ -1,5 +1,5 @@
-import type { StudioSimId } from '../scene/sims4/autonomy/simsProfiles';
-import type { SimsDanceTempo, SimsSocialDecision, SimsSocialInteraction } from '../scene/sims4/interactions/simsSocial';
+import type { StudioSimId } from '../scene/sims4/autonomy/simInfo';
+import type { SimsDanceTempo, SimsSocialDecision, SimsSocialInteraction } from '../scene/sims4/interactions/social';
 
 export function Sims4SocialControls({ interaction, disabled, label, onDecision }: {
   interaction?: SimsSocialInteraction;

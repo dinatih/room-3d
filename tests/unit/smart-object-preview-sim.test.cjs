@@ -12,9 +12,9 @@ const positionState = {};
 const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', {
   './geometry': geometry,
 });
-const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('src/features/scene/sims4/objects/smartObjectRegistry.ts', {
+const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('src/features/scene/sims4/objects/definitionManager.ts', {
   '../../simsDining': { CHAIR_SEAT_HEIGHT: 45, SIMS_TABLE_IDS: [], SIMS_TABLES: {}, TABLE_SEATS: [] },
-  '../reservations/occupancyManager': { OccupancyManager: {} },
+  '../reservations/reservationHandler': { OccupancyManager: {} },
   '../../objectTransforms': { getObjectTransform(id) {
     const side = id.slice(4);
     if (side === 'west' || side === 'east') {
@@ -39,17 +39,17 @@ const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('s
   '../../positionState': { positionState },
   '../../furniturePositions': furniture,
   '../../items/utakerBedRig': bedRig,
-  '../postures/simsFurnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
+  '../postures/furnitureContacts': { SOFA_CUSHION_TOP: 48.4 },
   '../../items/bathroomStorage': { BATHROOM_STORAGE_ITEMS: [], BATHROOM_BOX_APPROACH: [0, 0, 0] },
   '../../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [], KALLAX_CUISINE_DRONA_POSITIONS: {} },
   '../../bathtubData': require('../../src/features/scene/bathtubData.ts'),
   '../tvData': { TV_POSITION: [0, 0, 0] },
   '../../environmentData': { EXTERIOR_GROUND: {} },
-  '../postures/simsSalonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SIMS_SALON_SEAT: 'sims-salon-seat' },
+  '../postures/salonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SIMS_SALON_SEAT: 'sims-salon-seat' },
 });
 
 const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
-  '@features/scene/sims4/objects/smartObjectRegistry': { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform },
+  '@features/scene/sims4/objects/definitionManager': { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform },
   '@features/scene/sims4/routing/geometry': geometry,
   '@features/scene/sims4/routing/obstacles': obstacles,
   '@features/scene/furniturePositions': furniture,

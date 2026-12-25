@@ -1,5 +1,5 @@
 import { BATH_EAST_WALL, BATH_WEST_WALL, BATH_NORTH_WALL, CORRIDOR_NORTH_WALL, ROOM_EAST_WALL, ROOM_SOUTH_WALL, ROOM_NORTH_WALL, DiagWall } from '../../wallData';
-import { SPATIAL_ZONES_CONFIG } from '../objects/SpatialZone';
+import { SPATIAL_ZONES_CONFIG } from '../objects/lotZone';
 import { DOOR_CONFIGS } from '../../doorObstacles';
 import { architectureObstacles, walkableSurfaces } from './architecture';
 import { getNavigationGraph, getObjectApproach, NavigationBlockedError } from './routeService';

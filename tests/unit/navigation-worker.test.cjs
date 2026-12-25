@@ -4,7 +4,7 @@ const { load } = require('../support/load-ts.cjs');
 const geometry = require('../../src/features/scene/sims4/routing/geometry.ts');
 const meshModule = require('../../src/features/scene/sims4/routing/mesh.ts');
 const queries = require('../../src/features/scene/sims4/routing/queries.ts');
-const scopes = require('../../src/features/scene/sims4/routing/navigationScope.ts');
+const scopes = require('../../src/features/scene/sims4/routing/routingScope.ts');
 const surfaces = [[geometry.rectangle(0, 0, 400, 400)]];
 const definition = { solids: [], surfaces };
 const snapshot = () => queries.buildNavigationGraph(definition).snapshot();
@@ -13,7 +13,7 @@ const approach = { owner: 'fixture', goal: { x: 0, z: 0 }, start: { x: -80, z: 0
 const duo = { anchor: { x: 0, z: 0 }, offsets: [{ x: 20, z: 0 }], partner: definition, surfaces };
 const clientModule = (journal = []) => load('src/features/scene/sims4/routing/pathfindingClient.ts', {
   '@/devLog': { devLog: entry => journal.push(entry), NAV_TRACE_ENABLED: true },
-  './navigationScope': scopes, './mesh': meshModule, './queries': queries, '../../cameraState': { cameraState: {} },
+  './routingScope': scopes, './mesh': meshModule, './queries': queries, '../../cameraState': { cameraState: {} },
 }, source => source.replaceAll('import.meta.url', "'file:///navigation.ts'").replace(/if \(import\.meta\.hot\)[\s\S]*$/, ''));
 
 function withWorker(exercise) {

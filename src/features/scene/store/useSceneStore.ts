@@ -7,8 +7,8 @@ import { isHomeAssistantLinked, isHomeAssistantAction, requestHomeAssistantActio
 import { cameraState } from '@features/scene/cameraState';
 import type { ArrowControl, CameraMovement, CameraTarget, OrbitMouseMode } from '@features/scene/camera/types';
 import { isSimsCameraSubject } from '../camera/cameraSubjects';
-import { BASE_STUDIO_SIMS, getVisibleSims, type StudioSimId } from '../sims4/autonomy/simsProfiles';
-import { DEFAULT_SIMS4_PHYSICS } from '../sims4/sims4Physics';
+import { BASE_STUDIO_SIMS, getVisibleSims, type StudioSimId } from '../sims4/autonomy/simInfo';
+import { DEFAULT_SIMS4_PHYSICS } from '../sims4/physics';
 import {
   parseUrlCameraMode,
   parseUrlCameraProjection,

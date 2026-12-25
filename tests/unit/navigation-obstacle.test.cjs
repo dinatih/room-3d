@@ -8,7 +8,7 @@ function fixture() {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(10, 20, 30)); root.add(mesh);
   const refs = [], effects = [], pending = [], obstacles = new Map();
   let cursor, effectIndex, frame, measures = 0, enabled = true;
-  const { NavigationObstacle } = load('src/features/scene/sims4/routing/NavigationObstacle.tsx', {
+  const { NavigationObstacle } = load('src/features/scene/sims4/routing/RoutingObstacle.tsx', {
     three: THREE, 'react/jsx-runtime': require('react/jsx-runtime'),
     react: {
       useRef: value => refs[cursor++] ??= { current: value === null ? root : value },
@@ -20,7 +20,7 @@ function fixture() {
       },
     },
     '@react-three/fiber': { useFrame: callback => { frame = callback; } },
-    './NavigationContext': { useNavigationEnabled: () => enabled },
+    './RoutingContext': { useNavigationEnabled: () => enabled },
     '../../glbUtils': { glbLocalBBox: object => { measures++; return new THREE.Box3().setFromObject(object); } },
     './geometry': require('../../src/features/scene/sims4/routing/geometry.ts'),
     './obstacles': { registerObstacle: value => obstacles.set(value.id, value), unregisterObstacle: id => obstacles.delete(id) },

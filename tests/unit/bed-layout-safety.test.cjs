@@ -15,7 +15,7 @@ function fixture() {
     '../../cameraState': { cameraState }, '../../positionState': { positionState: {} },
     '../../furniturePositions': { ...positions, currentFurnitureTransforms, movingFurniture },
     '../routing/obstacles': { furnitureObstacles, hasAgentProfile: () => true, getAgentProfile: () => ({ radius: 14, height: 170 }) },
-    '../routing/geometry': geometry, '../reservations/occupancyManager': { OccupancyManager: { getReservations: () => reservations } },
+    '../routing/geometry': geometry, '../reservations/reservationHandler': { OccupancyManager: { getReservations: () => reservations } },
     '@features/ui/AppConsole': { appLog() {} },
   });
   for (const side of ['west', 'east']) {

@@ -1,4 +1,4 @@
-import { useNavigationEnabled } from '../sims4/routing/NavigationContext';
+import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
 import { doorProtected, doorRequested } from '../sims4/routing/doorRequests';
 /**
  * Porte-fenêtre double battant PVC blanc — 160×210cm total (seuil 20cm).
