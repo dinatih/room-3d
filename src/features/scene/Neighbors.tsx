@@ -6,16 +6,20 @@
  * - Voisin Est (Damien) : dalle à Y = 0, terrasse bois au nord, uniquement les piliers béton
  *   et le tracé rouge au sol des murs béton (aucun mur placo ni face verticale de mur).
  */
-import { useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
 import { NEIGHBOR_OFFSETS } from './environmentData';
 import {
+  BATH_EAST_WALL,
+  BATH_NORTH_WALL,
+  BATH_WEST_WALL,
   DIAG_WALL_DEFS,
   DiagWall,
   PILLAR_DEFS,
   PILLAR_KITE_NE,
   PILLAR_KITE_SW,
+  SHOWER_SOUTH_WALL,
   WALL_DEFS,
   WALL_H,
   WALL_THICKNESS,
@@ -23,6 +27,10 @@ import {
   pSouth,
   pX,
 } from './wallData';
+import { NavigationObstacle } from './ai/navigation/NavigationObstacle';
+import { Havback49514017, HAVBACK_D } from './items/Havback49514017';
+import { Shower, SHOWER_D, SHOWER_W } from './items/Shower';
+import { Toilet, TOILET_D, TOILET_W } from './items/Toilet';
 import { SLAB_FOOTPRINT } from './building/roofData';
 import { boxFaceMats, makeExtrudeGeo } from './building/buildingCommon';
 import { Baseboards, BathSkirting, Parquet, Tile, createInteriorFloorHoles } from './building/Floor';
@@ -30,8 +38,16 @@ import { MergedStaticGroup } from './building/MergedStaticGroup';
 import { useSceneStore } from './store/useSceneStore';
 
 const FLOOR_TRACE_Y = 0.25;
+// Retrait de 5 cm identique à BathroomPlacements pour dégager l'accès autour du WC.
+const EGLANTINE_TOILET_INSET = 5;
+const EGLANTINE_TOILET_FOOTPRINT = [
+  { x: -TOILET_W / 2 + EGLANTINE_TOILET_INSET, z: -TOILET_D / 2 + EGLANTINE_TOILET_INSET },
+  { x: TOILET_W / 2 - EGLANTINE_TOILET_INSET, z: -TOILET_D / 2 + EGLANTINE_TOILET_INSET },
+  { x: TOILET_W / 2 - EGLANTINE_TOILET_INSET, z: TOILET_D / 2 - EGLANTINE_TOILET_INSET },
+  { x: -TOILET_W / 2 + EGLANTINE_TOILET_INSET, z: TOILET_D / 2 - EGLANTINE_TOILET_INSET },
+];
 // Terrasse en bois partagée (Damien & Églantine) : entre la façade nord (z = -30) et la fin du mur jardin (z = -230).
-const NEIGHBOR_TERRACE = { x: (-20 + 316) / 2, z: (-230 + -30) / 2, width: 336, depth: 200 };
+export const NEIGHBOR_TERRACE = { x: (-20 + 316) / 2, z: (-230 + -30) / 2, width: 336, depth: 200 };
 
 const neighborWallMat = new THREE.MeshStandardMaterial({
   color: 0xefece6,
@@ -180,6 +196,22 @@ function NeighborApartment({
             <BathSkirting />
           </MergedStaticGroup>
         </>
+      )}
+
+      {!isDamien && (
+        <Suspense fallback={null}>
+          <group name="eglantine-bathroom-equipment">
+            <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB (Églantine)' }}>
+              <NavigationObstacle id="eglantine-vasque-sdb"><Havback49514017 isPreview showSlotBones={false} /></NavigationObstacle>
+            </group>
+            <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President (Églantine)' }}>
+              <NavigationObstacle id="eglantine-toilet" footprint={EGLANTINE_TOILET_FOOTPRINT}><Toilet isPreview showSlotBones={false} /></NavigationObstacle>
+            </group>
+            <group position={[BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Cabine de Douche (Églantine)' }}>
+              <Shower isPreview />
+            </group>
+          </group>
+        </Suspense>
       )}
 
       <MergedStaticGroup key={`neighbor-pillars-${offsetX}-${effectiveWallH}`} name="merged-neighbor-pillars" userData={{ magazineCut: true }}>

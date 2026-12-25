@@ -14,9 +14,9 @@ import type { StudioSimId } from './simsProfiles';
 const YOGA_SESSION_WAIT = 'sims-yoga-session';
 const POSES_PER_SESSION = 6;
 const MAX_YOGA_PARTICIPANTS = 3;
-/** Wall inset (cm) inside Églantine's 296 × 385 cm clear room for a spacious 5-mat quincunx. */
+/** Wall insets (cm) inside Églantine's 296 × 385 cm clear room for a spacious 3-mat triangle. */
 const YOGA_WALL_INSET_X = 55;
-const YOGA_WALL_INSET_Z = 60;
+const YOGA_WALL_INSET_Z = 95;
 /** Subtle random lag (seconds) so participants move more or less together. */
 const MAX_JOIN_LAG_SECONDS = 1.4;
 const YOGA_CLASS_FACING_Y = 0;
@@ -53,19 +53,20 @@ function yogaRoomCandidates(): Point[] {
   const north = YOGA_ROOM_BOUNDS.minZ + YOGA_WALL_INSET_Z;
   const south = YOGA_ROOM_BOUNDS.maxZ - YOGA_WALL_INSET_Z;
   const centerX = (left + right) / 2;
-  const centerZ = (north + south) / 2;
-  // Center first, then 4 corners (~162 cm center-to-corner, 186 cm side-to-side, 265 cm front-to-back).
+  // Balanced triangle filling the room: 186 cm side-to-side, ~216 cm front-to-corners, ~65/105 cm wall clearance.
   return [
-    { x: centerX, z: centerZ },
+    { x: centerX, z: south },
     { x: left, z: north },
     { x: right, z: north },
-    { x: left, z: south },
-    { x: right, z: south },
   ];
 }
 
 const YOGA_ROOM_CANDIDATES = yogaRoomCandidates();
-const YOGA_MIN_MAT_DISTANCE = distance(YOGA_ROOM_CANDIDATES[0], YOGA_ROOM_CANDIDATES[1]) - 1;
+const YOGA_MIN_MAT_DISTANCE = Math.min(
+  distance(YOGA_ROOM_CANDIDATES[0], YOGA_ROOM_CANDIDATES[1]),
+  distance(YOGA_ROOM_CANDIDATES[0], YOGA_ROOM_CANDIDATES[2]),
+  distance(YOGA_ROOM_CANDIDATES[1], YOGA_ROOM_CANDIDATES[2]),
+) - 1;
 
 export const isYogaRoomVisible = () => useSceneStore.getState().layers.neighbors;
 

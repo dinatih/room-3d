@@ -40,7 +40,7 @@ function animateHinge(hinge: THREE.Group | null, open: boolean, delta: number): 
   return true;
 }
 
-export function Toilet({ onSize, actionState = {}, isPreview = false }: Partial<Omit<SceneItemProps, 'item'>>) {
+export function Toilet({ onSize, actionState = {}, isPreview = false, showSlotBones = true }: Partial<Omit<SceneItemProps, 'item'>> & { showSlotBones?: boolean }) {
   const { scene } = useGLTFClone(GLB);
   const { invalidate } = useThree();
 
@@ -166,7 +166,7 @@ export function Toilet({ onSize, actionState = {}, isPreview = false }: Partial<
         receiveShadow
         renderOrder={2}
       />
-      <SmartObjectSlotBones objectId="toilet" slotIds={['use']} />
+      {showSlotBones && <SmartObjectSlotBones objectId="toilet" slotIds={['use']} />}
     </group>
   );
 }
