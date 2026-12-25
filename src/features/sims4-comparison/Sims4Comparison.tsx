@@ -37,6 +37,7 @@ import { Sims4CombatSimulator } from './Sims4CombatSimulator';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
 import { useSims4Favorites, useSims4ToDelete } from './sims4Favorites';
+import { inventoryUrl } from '../inventory/inventoryUrlParams';
 import {
   SIMS4_CAMERA_ACTORS,
   SIMS4_DEFAULT_DISTANCE,
@@ -655,6 +656,16 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   );
   const selectedRole = simsAnim.endsWith('_y') ? 'y' : 'x';
   const currentClipName = importedScene?.actors[0].clip ?? cuddleVariant?.controllers[selectedRole].clip ?? activeClipMeta?.sourceClip ?? simsAnim;
+  const inventoryAnimId = importedScene?.id.startsWith('duo-')
+    ? importedScene.id.slice(4)
+    : (catalogClip?.name ?? currentClipName);
+  const inventoryAnimMode = importedScene && importedScene.actors.length > 1 ? 'duo' : 'solo';
+  const inventoryAnimUrl = inventoryAnimId
+    ? inventoryUrl(
+        { open: true, category: 'animations', target: { type: 'animation', mode: inventoryAnimMode, id: inventoryAnimId } },
+        `${window.location.origin}/`,
+      )
+    : null;
   const [audioManifestLoaded, setAudioManifestLoaded] = useState(false);
   const [audioClipSet, setAudioClipSet] = useState<Set<string>>(() => new Set());
   useEffect(() => {
@@ -1845,9 +1856,23 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                   </button>
                 </div>
                 <div className="small text-secondary mt-1 d-flex flex-column gap-1">
-                  <div className="font-monospace text-truncate" title={catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}>
-                    {catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}
-                    {catalogClip?.displayName && catalogClip.displayName !== catalogClip.name ? ` (${catalogClip.name})` : ''}
+                  <div className="d-flex align-items-center gap-1 min-w-0">
+                    <div className="font-monospace text-truncate" title={catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}>
+                      {catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}
+                      {catalogClip?.displayName && catalogClip.displayName !== catalogClip.name ? ` (${catalogClip.name})` : ''}
+                    </div>
+                    {inventoryAnimUrl && (
+                      <a
+                        className="btn btn-sm btn-outline-danger py-0 px-1 lh-1 flex-shrink-0"
+                        href={inventoryAnimUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Ouvrir l'animation "${catalogClip?.displayName ?? activeClipMeta?.label ?? currentClipName}" dans Inventaire > Animations`}
+                        aria-label={`Ouvrir l'animation ${currentClipName} dans Inventaire > Animations`}
+                      >
+                        <i className="bi bi-film" aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
                   <div className="d-flex flex-wrap gap-1 align-items-center">
                     {catalogClip && (

@@ -22,6 +22,7 @@ import { DuoAnimSelector } from '@features/scene/DuoAnimSelector';
 import { DuoPartnerSelector } from '@features/scene/DuoPartnerSelector';
 import { DUO_ANIMATIONS, type DuoAnimation } from '@features/scene/animations/duoAnimations';
 import { CHARACTERS } from '@features/scene/characterConfig';
+import { openInventoryTarget } from '@features/ui/AppConsole';
 
 const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2];
 
@@ -1230,6 +1231,30 @@ export function AnimFrameController({
               >
                 <i className="bi bi-shuffle" aria-hidden="true" />
               </button>
+
+              {isHumanCharacter && !isTPose && (duoAnimDef?.id || activeAnimValue) && (
+                <button
+                  type="button"
+                  className="btn py-0 px-1 btn-outline-danger lh-1"
+                  onClick={() => {
+                    const targetId = duoAnimDef ? duoAnimDef.id : activeAnimValue;
+                    openInventoryTarget({
+                      type: 'animation',
+                      animation: {
+                        id: targetId,
+                        mode: duoAnimDef ? 'duo' : 'solo',
+                        label: displayName,
+                        actorId: characterId,
+                        partnerId: duoPartnerId,
+                      },
+                    });
+                  }}
+                  title={`Ouvrir l'animation "${displayName}" dans Inventaire > Animations`}
+                  aria-label={`Ouvrir l'animation ${displayName} dans Inventaire > Animations`}
+                >
+                  <i className="bi bi-film" aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
 
