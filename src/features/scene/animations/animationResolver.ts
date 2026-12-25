@@ -221,28 +221,29 @@ function parseSlotTags(input: string | string[]): string[] {
   return [input];
 }
 
+import { getLeisureSlotPool } from '../ai/leisureSlotPools';
+
 /**
  * Analyse un slot de Smart Object pour extraire les métadonnées d'animation
  * (ID canonique, durée, alias, tags, variantes).
  */
 export function resolveSlotAnimationInfo(slot: {
   animation?: string;
-  animationsRandom?: string | string[];
   availableAnims?: string[];
   isDuo?: boolean;
   duoAnimId?: string;
-  duoPool?: string[];
   slotId?: string;
   duration?: number;
-}): SlotAnimationMeta {
+}, objectId?: string): SlotAnimationMeta {
+  const leisurePool = getLeisureSlotPool(objectId, slot.slotId);
   // ── Duo ──────────────────────────────────────────────────────────────────
   if (slot.isDuo) {
-    if (slot.duoPool?.length) {
-      const duoDefs = slot.duoPool
+    if (leisurePool?.duoPool?.length) {
+      const duoDefs = leisurePool.duoPool
         .map((id) => getDuoAnimationDef(id))
         .filter((d): d is DuoAnimationDef => d !== undefined);
       const first = duoDefs[0];
-      const id = first?.id ?? slot.duoPool[0];
+      const id = first?.id ?? leisurePool.duoPool[0];
       return {
         canonicalId: id,
         tags: ['duo'],
@@ -285,8 +286,8 @@ export function resolveSlotAnimationInfo(slot: {
   }
 
   // ── animationsRandom (tag pool ou liste d'animations) ─────────────────────
-  if (slot.animationsRandom) {
-    const rawList = Array.isArray(slot.animationsRandom) ? slot.animationsRandom : parseSlotTags(slot.animationsRandom);
+  if (leisurePool?.animationsRandom) {
+    const rawList = Array.isArray(leisurePool.animationsRandom) ? leisurePool.animationsRandom : parseSlotTags(leisurePool.animationsRandom);
     const defSet = new Set<AnimationDefinition>();
     for (const item of rawList) {
       const byDef = getAnimationDef(item);
@@ -300,7 +301,7 @@ export function resolveSlotAnimationInfo(slot: {
     }
     const matchingDefs = Array.from(defSet);
     const first = matchingDefs[0];
-    const fallbackLabel = Array.isArray(slot.animationsRandom) ? slot.animationsRandom.join(', ') : slot.animationsRandom;
+    const fallbackLabel = Array.isArray(leisurePool.animationsRandom) ? leisurePool.animationsRandom.join(', ') : leisurePool.animationsRandom;
 
     const pool = matchingDefs.length > 0
       ? matchingDefs.slice(0, 16)
@@ -322,14 +323,13 @@ export function resolveSlotAnimationInfo(slot: {
  * pour un slot d'interaction donné.
  */
 export function resolveSlotAnimation(slot: {
+  slotId?: string;
   animation?: string;
   rotY?: number;
-  animationsRandom?: string | string[];
-  animations_random?: string | string[];
   availableAnims?: string[];
-}): { animation: string; rotY: number; offset?: [number, number, number] } {
+}, objectId?: string): { animation: string; rotY: number; offset?: [number, number, number] } {
   const baseRotY = slot.rotY ?? 0;
-  const animRandom = slot.animationsRandom ?? slot.animations_random;
+  const animRandom = getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom;
 
   // 1. Requête par tags ou alias via animationsRandom (ex: 'seated-front', 'dance', 'tag:sitting', etc.)
   if (typeof animRandom === 'string') {

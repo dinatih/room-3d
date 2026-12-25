@@ -33,11 +33,9 @@ export interface InteractionSlot {
   repeatCount?: number;       // Nombre de fois où l'animation est jouée si duration est omis (défaut: 1)
   repeatVariation?: boolean;  // Si repeatCount > 1 avec animationsRandom : true = animation différente tirée à chaque répétition, false = même anim répétée X fois (défaut: false)
   availableAnims?: string[];  // Variantes possibles pour l'aléatoire
-  animationsRandom?: string | string[]; // Tag (ex: 'seated-front', 'dance'), tableau de tags/alias, ou alias unique
   // ── Support Duo Animation ──
   isDuo?: boolean;            // Indique une interaction à deux personnages synchronisés
   duoAnimId?: string;         // Identifiant de l'animation duo (dans DUO_ANIMATIONS, ex: 'sit_cuddle')
-  duoPool?: string[];         // Liste restreinte d'IDs pour tirage aléatoire (ex: hugs ou combat)
   duoCount?: number;          // Nombre d'animations à enchaîner dans la session (défaut: 1 ou 3)
   duoRole?: 'roleA' | 'roleB'; // Rôle assigné au slot
 }

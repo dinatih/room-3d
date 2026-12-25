@@ -219,7 +219,7 @@ function AiZonesHelperContent() {
               // Construction des données du sprite de détails complets pour le slot survolé
               let detailProps: { title: string; lines: string[]; color: string; scale: number } | null = null;
               if (isHovered) {
-                const animMeta = resolveSlotAnimationInfo(slot);
+                const animMeta = resolveSlotAnimationInfo(slot, obj.id);
                 const duration = slot.duration ?? animMeta.duration;
                 const durationStr = duration !== undefined ? ` (${duration.toFixed(1)}s)` : '';
                 const lines: string[] = [

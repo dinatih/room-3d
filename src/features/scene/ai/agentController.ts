@@ -496,7 +496,7 @@ export function createAgentController(
               currentInstruction.slotId = altSlotId;
               const newSlot = SMART_OBJECTS[objId]?.slots.find(s => s.slotId === altSlotId);
               if (newSlot) {
-                const resolved = resolveSlotAnimation(newSlot);
+                const resolved = resolveSlotAnimation(newSlot, objId);
                 currentInstruction.animation = resolved.animation;
                 currentInstruction.duration = newSlot.duration;
                 currentInstruction.rotY = resolved.rotY;
@@ -574,7 +574,7 @@ export function createAgentController(
             claimedSlot = { objectId: objId, slotId: reqSlotId };
             const chosenSlot = SMART_OBJECTS[objId]?.slots.find(s => s.slotId === reqSlotId);
             if (chosenSlot && !currentInstruction.animation) {
-              const resolved = resolveSlotAnimation(chosenSlot);
+              const resolved = resolveSlotAnimation(chosenSlot, objId);
               currentInstruction.animation = resolved.animation;
               if (chosenSlot.duration && !currentInstruction.duration) currentInstruction.duration = chosenSlot.duration;
               if (currentInstruction.rotY === undefined) currentInstruction.rotY = resolved.rotY;
@@ -584,7 +584,7 @@ export function createAgentController(
           const targetSlotId = reqSlotId || claimedSlot?.slotId;
           const chosenSlot = SMART_OBJECTS[objId]?.slots.find(s => s.slotId === targetSlotId);
           if (chosenSlot) {
-            const resolved = resolveSlotAnimation(chosenSlot);
+            const resolved = resolveSlotAnimation(chosenSlot, objId);
             currentInstruction.animation = resolved.animation;
             if (chosenSlot.duration && !currentInstruction.duration) currentInstruction.duration = chosenSlot.duration;
             if (currentInstruction.rotY === undefined) currentInstruction.rotY = resolved.rotY;
@@ -985,7 +985,7 @@ export function createAgentController(
             const obj = getSmartObject(currentInstruction.smartObjectId);
             const slot = obj?.slots?.find(s => s.slotId === currentInstruction.slotId);
             if (slot) {
-              const res = resolveSlotAnimation(slot);
+              const res = resolveSlotAnimation(slot, currentInstruction.smartObjectId);
               if (res.animation) {
                 currentInstruction.animation = res.animation;
                 state.animation = res.animation;

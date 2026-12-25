@@ -28,7 +28,7 @@ export function resolveInstructionCoords(
     const pos = getZoneDestination(instr.targetZoneId, agentId, currentPosition, departureOwner);
     const object = instr.smartObjectId ? getSmartObject(instr.smartObjectId) : undefined;
     const slot = object?.slots.find(slot => slot.slotId === instr.slotId);
-    const resolved = slot ? resolveSlotAnimation(slot) : undefined;
+    const resolved = slot ? resolveSlotAnimation(slot, object?.id) : undefined;
     return { tx: pos.x, ty: 0, tz: pos.z, label: object?.name ?? instr.targetZoneId,
       rotY: instr.rotY ?? resolved?.rotY, anim: resolved?.animation, duration: slot?.duration };
   }
@@ -73,7 +73,7 @@ export function resolveInstructionCoords(
       ? (obj.slots.find(s => s.slotId === instr.slotId) ?? obj.slots[0])
       : obj.slots[0];
     const isMoveOnly = instr.type === 'MOVE_TO';
-    const resolved = slot ? resolveSlotAnimation(slot) : null;
+    const resolved = slot ? resolveSlotAnimation(slot, obj.id) : null;
     const profileId = agentId && hasAgentProfile(agentId) ? agentId : undefined;
     const owner = slot?.navigationOwner ?? obj.id;
     let finalRotY = resolved?.rotY ?? slot?.rotY;

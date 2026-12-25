@@ -2,8 +2,8 @@ import { CHAIR_SEAT_HEIGHT, SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SEATS } from '../
 import { SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { SmartObjectDef, SmartObjectCategory, AgentInstruction, ResolvedSmartObject } from './aiTypes';
 import { OccupancyManager } from './occupancyManager';
+import { getLeisureSlotPool } from './leisureSlotPools';
 import { getObjectTransform } from '../objectTransforms';
-import { DUO_ANIMATIONS, getAllDuoAnimationIds } from '../animations/duoAnimations';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
 import { TOILET_BOWL_CENTER } from '../items/Toilet';
@@ -35,8 +35,6 @@ const SHOWER_INSIDE: [number, number, number] = [
   (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
 ];
 
-// At 90°, p2 starts in the chest-bench; date_bearhug's walk crosses the fence and garden furniture.
-const INYEONG_CHA_DUO_IDS = ['slow_dance', 'eye_to_eye', 'farewell_kiss', 'kiss_man_woman', 'kiss', 'pop_dance', 'energetic_dance'];
 /**
  * SMART_OBJECTS — Registre des objets intelligents avec affordances (Sims-like).
  * Chaque meuble déclare ses slots d'interaction, ses animations, ses positions et ses orientations.
@@ -54,8 +52,7 @@ function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): SmartObject
 export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   'garden-conversation': {
     id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
-    slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isDuo: true,
-      duoPool: ['conversation'], duoCount: 1 }],
+    slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isDuo: true, duoCount: 1 }],
   },
   // ── LITS ───────────────────────────────────────────────────────────────────
   'bed-double': {
@@ -586,7 +583,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Prendre l\'air au fond',
         offset: [150, 0, -600],
         rotY: 0,
-        animationsRandom: 'dance',
         repeatCount: 2,
         repeatVariation: false,
       }
@@ -602,7 +598,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'watchdog',
         name: 'Gardien',
         rotY: Math.PI / 2,
-        animationsRandom: 'dance',
       },
       {
         slotId: 'visit',
@@ -623,7 +618,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'trash',
         name: 'Jeter les poubelles',
         rotY: Math.PI / 2,
-        animationsRandom: 'dance',
       },
       {
         slotId: 'visit',
@@ -655,7 +649,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Observer la cour',
         offset: [-300, 0, -200],
         rotY: Math.PI / 2,
-        animationsRandom: 'dance',
       }
     ]
   },
@@ -669,7 +662,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga',
         name: 'Yoga',
         offset: [-160, 0, 500],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -677,7 +669,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga-3',
         name: 'Yoga Terasse (Églantine)',
         offset: [-160, 0, 100],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -685,7 +676,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga-2',
         name: 'Yoga 2',
         offset: [-160, 0, 300],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -693,7 +683,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga-4',
         name: 'Yoga Ouest',
         offset: [-300, 0, 500],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -701,7 +690,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga-5',
         name: 'Yoga Terasse (Églantine)',
         offset: [-300, 0, 100],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -709,7 +697,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga-6',
         name: 'Yoga 2',
         offset: [-300, 0, 300],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -717,7 +704,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga-7',
         name: 'Yoga 7',
         offset: [-200, 0, 700],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -725,7 +711,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'yoga-8',
         name: 'Yoga 8',
         offset: [-300, 0, 700],
-        animationsRandom: 'yoga',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -740,7 +725,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'salsa-samba',
         name: 'Salsa Samba',
-        animationsRandom: ['salsa', 'samba'],
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -748,7 +732,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'bachata-2',
         name: 'Bachata 2',
         offset: [500, 0, -300],
-        animationsRandom: ['bachata'],
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -756,7 +739,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'combat-3',
         name: 'Combat 3',
         offset: [500, 0, -100],
-        animationsRandom: 'combat',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -764,7 +746,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'locomotion-4',
         name: 'Locomotion 4',
         offset: [400, 0, 100],
-        animationsRandom: 'locomotion',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -772,7 +753,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'interactions-5',
         name: 'Interactions 5',
         offset: [400, 0, -300],
-        animationsRandom: 'interactions',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -780,7 +760,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'poses-6',
         name: 'Poses 6',
         offset: [400, 0, -100],
-        animationsRandom: 'poses-idles',
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -788,7 +767,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'hip-hop-breakdance',
         name: 'Hip-hop Breakdance',
         offset: [500, 0, 300],
-        animationsRandom: ['hiphop', 'breakdance'],
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -796,7 +774,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'pnz',
         name: 'PNZ',
         offset: [400, 0, 300],
-        animationsRandom: ['reggaeton', 'musical-theater', 'zumba', 'oriental'],
         repeatCount: 6,
         repeatVariation: true,
       },
@@ -813,7 +790,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'dance-in-rain',
         name: 'Danser sous la pluie',
         rotY: 0,
-        animationsRandom: 'dance-from-npz',
         repeatCount: 4,
         repeatVariation: true,
       }
@@ -831,9 +807,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         isDuo: true,
         offset: [-100, 0, -200],
         rotY: 0,
-        get duoPool() {
-          return getAllDuoAnimationIds();
-        },
         duoCount: 3,
       }
     ]
@@ -850,7 +823,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Enchaîner 3 Câlins & Baisers',
         isDuo: true,
         rotY: 0,
-        duoPool: ['pop_dance', 'eye_to_eye', 'kiss_man_woman', 'kiss'],
         duoCount: 3,
       }
     ]
@@ -865,9 +837,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'interx-random',
       name: 'Jouer un duo Inter-X aléatoire',
       isDuo: true,
-      duoPool: [],
       duoCount: 1,
-    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoPool: [], duoCount: 1 }],
+    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoCount: 1 }],
   },
   'interx-affection-sequence-point': {
     id: 'interx-affection-sequence-point',
@@ -878,7 +849,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'interx-random-10',
       name: 'Enchaîner 10 duos Inter-X aléatoires',
       isDuo: true,
-      duoPool: [],
       duoCount: 10,
     }],
   },
@@ -892,9 +862,8 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'interx-random',
       name: 'Jouer un duo Inter-X aléatoire',
       isDuo: true,
-      duoPool: [],
       duoCount: 1,
-    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoPool: [], duoCount: 1 }],
+    }, { slotId: 'massage', name: 'Massage', isDuo: true, duoRole: 'roleB', duoCount: 1 }],
   },
   'inyeong-cha-hugs-point': {
     id: 'inyeong-cha-hugs-point',
@@ -907,7 +876,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'hugs-6',
         name: 'Enchaîner 3 Câlins & Baisers',
         isDuo: true,
-        duoPool: INYEONG_CHA_DUO_IDS,
         duoCount: 6,
       }
     ]
@@ -923,55 +891,12 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Duo Combat Aléatoire',
         isDuo: true,
         rotY: 0,
-        duoPool: DUO_ANIMATIONS.filter(def => def.isCombat).map(def => def.id),
         duoCount: 3,
       }
     ]
   },
 
   // ── POINTS DE DANSE (SALON & SDB) ──────────────────────────────────────────
-  // 'dance-bed-west-north': {
-  //   id: 'dance-bed-west-north',
-  //   name: 'Danse (Lit Ouest Nord)',
-  //   category: 'dance',
-  //   position: [150, 0, 80],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse devant Lit Ouest (Nord)',
-  //       rotY: Math.PI / 2,
-  //       animationsRandom: 'dance-tight',
-  //     }
-  //   ]
-  // },
-  // 'dance-bed-west-mid': {
-  //   id: 'dance-bed-west-mid',
-  //   name: 'Danse (Lit Ouest Milieu)',
-  //   category: 'dance',
-  //   position: [150, 0, 150],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse devant Lit Ouest (Milieu)',
-  //       rotY: Math.PI / 2,
-  //       animationsRandom: 'dance-tight',
-  //     }
-  //   ]
-  // },
-  // 'dance-bed-west-south': {
-  //   id: 'dance-bed-west-south',
-  //   name: 'Danse (Lit Ouest Sud)',
-  //   category: 'dance',
-  //   position: [140, 0, 220],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse devant Lit Ouest (Sud)',
-  //       rotY: Math.PI / 2,
-  //       animationsRandom: 'dance-tight',
-  //     }
-  //   ]
-  // },
   'dance-bed-east-north': {
     id: 'dance-bed-east-north',
     name: 'Danse (Lit Est Nord)',
@@ -982,56 +907,9 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'dance',
         name: 'Danse devant Lit Est (Nord)',
         rotY: -Math.PI / 2,
-        animationsRandom: 'dance-tight',
       }
     ]
   },
-  // 'dance-bed-east-mid': {
-  //   id: 'dance-bed-east-mid',
-  //   name: 'Danse (Lit Est Milieu)',
-  //   category: 'dance',
-  //   position: [195, 0, 190],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse devant Lit Est (Milieu)',
-  //       rotY: -Math.PI / 2,
-  //       animationsRandom: 'dance-tight',
-  //     }
-  //   ]
-  // },
-  // 'dance-bed-east-south': {
-  //   id: 'dance-bed-east-south',
-  //   name: 'Danse (Lit Est Sud)',
-  //   category: 'dance',
-  //   position: [195, 0, 260],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse devant Lit Est (Sud)',
-  //       rotY: -Math.PI / 2,
-  //       animationsRandom: 'dance-tight',
-  //       repeatCount: 4,
-  //       repeatVariation: false,
-  //     }
-  //   ]
-  // },
-  // 'dance-chair-office': {
-  //   id: 'dance-chair-office',
-  //   name: 'Danse (Devant Chaise Bureau)',
-  //   category: 'dance',
-  //   position: [135, 0, 280],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse devant Chaise Bureau',
-  //       rotY: Math.PI / 2,
-  //       animationsRandom: 'dance-tight',
-  //       repeatCount: 4,
-  //       repeatVariation: true,
-  //     }
-  //   ]
-  // },
   'dance-mirror-south': {
     id: 'dance-mirror-south',
     name: 'Danse (Devant Miroir Sud)',
@@ -1042,42 +920,9 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'dance',
         name: 'Danse devant Miroir Sud',
         rotY: 0,
-        animationsRandom: 'dance-tight',
       }
     ]
   },
-  // 'dance-glass-door-right': {
-  //   id: 'dance-glass-door-right',
-  //   name: 'Danse (Devant Porte-fenêtre Droite)',
-  //   category: 'dance',
-  //   position: [215, 0, 50],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse devant Porte-fenêtre Droite',
-  //       offset: [215, 0, 50],
-  //       rotY: Math.PI,
-  //       animationsRandom: 'dance-tight',
-  //       duration: 15.0,
-  //     }
-  //   ]
-  // },
-  // 'dance-bathroom': {
-  //   id: 'dance-bathroom',
-  //   name: 'Danse (Salle de Bain)',
-  //   category: 'dance',
-  //   position: [100, 0, 530],
-  //   slots: [
-  //     {
-  //       slotId: 'dance',
-  //       name: 'Danse dans la Salle de Bain',
-  //       offset: [100, 0, 530],
-  //       rotY: Math.PI,
-  //       animationsRandom: 'dance-tight',
-  //       duration: 15.0,
-  //     }
-  //   ]
-  // }
 };
 
 /**
@@ -1138,7 +983,7 @@ export function buildSmartObjectInstructionSequence(
     type: 'USE_OBJECT',
     smartObjectId: obj.id,
     slotId: slot.slotId,
-    animation: slot.animationsRandom ? undefined : slot.animation,
+    animation: getLeisureSlotPool(obj.id, slot.slotId)?.animationsRandom ? undefined : slot.animation,
     duration: slot.duration,
     repeatCount: slot.repeatCount,
     repeatVariation: slot.repeatVariation,

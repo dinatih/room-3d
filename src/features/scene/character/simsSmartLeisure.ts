@@ -1,6 +1,7 @@
 import type { AgentInstruction, InteractionSlot } from '../ai/aiTypes';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { getAllSmartObjects, getSmartObject } from '../ai/smartObjectRegistry';
+import { getLeisureSlotPool } from '../ai/leisureSlotPools';
 import { getAnimationDef, getAnimationsByTags } from '../animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../animations/animationRegistry';
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '../animations/duoAnimations';
@@ -39,9 +40,10 @@ const danceGenres: Record<string, RegExp> = {
   'dance-from-npz': /^dancedb-/,
 };
 
-function soloPool(slot: InteractionSlot) {
-  const queries = slot.animationsRandom
-    ? [slot.animationsRandom].flat()
+function soloPool(objectId: string, slot: InteractionSlot) {
+  const poolDef = getLeisureSlotPool(objectId, slot.slotId);
+  const queries = poolDef?.animationsRandom
+    ? [poolDef.animationsRandom].flat()
     : [slot.animation === 'texting-while-standing' ? 'mixamo-texting-while-standing' : slot.animation!];
   return [...new Set(queries.flatMap(query => {
     const genre = danceGenres[query];
@@ -53,7 +55,7 @@ function soloPool(slot: InteractionSlot) {
 }
 
 const supported = (objectId: string, slot: InteractionSlot) =>
-  slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(slot.animation || slot.animationsRandom);
+  slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(slot.animation || getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom);
 
 export function simsSmartLeisureSlot({ objectId, slotId }: SimsSmartObjectTarget) {
   const object = getSmartObject(objectId);
@@ -100,7 +102,7 @@ const soloPools = new WeakMap<InteractionSlot, AnimationDefinition[]>();
 export function simsSmartSoloRoute(target: SimsSmartObjectTarget, slot: InteractionSlot): AgentInstruction[] {
   let pool = soloPools.get(slot);
   if (!pool) {
-    pool = soloPool(slot);
+    pool = soloPool(target.objectId, slot);
     if (!pool.length) throw new Error(`Aucun clip auRig pour ${target.objectId} / ${target.slotId}`);
     soloPools.set(slot, pool);
   }
@@ -115,8 +117,8 @@ export function simsSmartSoloRoute(target: SimsSmartObjectTarget, slot: Interact
   }));
 }
 
-export function simsSmartDuoClips(slot: InteractionSlot) {
-  const ids = slot.duoAnimId ? [slot.duoAnimId] : slot.duoPool;
+export function simsSmartDuoClips(slot: InteractionSlot, objectId?: string) {
+  const ids = slot.duoAnimId ? [slot.duoAnimId] : getLeisureSlotPool(objectId, slot.slotId)?.duoPool;
   const pool = ids?.length ? ids.map(id => {
     const duo = duoById.get(id);
     if (!duo) throw new Error(`Duo auRig inconnu : ${id}`);

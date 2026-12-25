@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { SMART_OBJECTS } from '@features/scene/ai/smartObjectRegistry';
+import { getLeisureSlotPool } from '@features/scene/ai/leisureSlotPools';
 import type { SmartObjectCategory, SmartObjectDef } from '@features/scene/ai/aiTypes';
 import {
   ROUTINE_BLOCKS,
@@ -252,7 +253,7 @@ export function RoutinesSmartObjectsView({
           obj.category,
           SMART_OBJECT_CATEGORY_LABELS[obj.category],
           obj.exclusiveGroup ?? '',
-          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, slot.animation ?? '', ...(slot.duoPool ?? [])]),
+          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, slot.animation ?? '', ...(getLeisureSlotPool(obj.id, slot.slotId)?.duoPool ?? [])]),
         ].join(' ')),
         data: obj,
       }));
@@ -505,9 +506,10 @@ export function RoutinesSmartObjectsView({
             <div className="list-group list-group-flush">
               {obj.slots.map(slot => {
                 const anims = slot.availableAnims ?? [];
-                const randomTags = Array.isArray(slot.animationsRandom)
-                  ? slot.animationsRandom
-                  : slot.animationsRandom ? [slot.animationsRandom] : [];
+                const leisurePool = getLeisureSlotPool(obj.id, slot.slotId);
+                const randomTags = Array.isArray(leisurePool?.animationsRandom)
+                  ? leisurePool.animationsRandom
+                  : leisurePool?.animationsRandom ? [leisurePool.animationsRandom] : [];
                 return (
                   <div key={slot.slotId} className="list-group-item py-2 px-3 small">
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -538,8 +540,8 @@ export function RoutinesSmartObjectsView({
                       {slot.exitAnimation && <span className="badge bg-light text-dark border">sortie : {slot.exitAnimation}</span>}
                       {slot.animation && <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">anim : {slot.animation}</span>}
                       {slot.duoAnimId && <span className="badge bg-danger-subtle text-danger-emphasis">duo : {slot.duoAnimId}</span>}
-                      {slot.duoPool && slot.duoPool.length > 0 && (
-                        <span className="badge bg-danger-subtle text-danger-emphasis">pool : {slot.duoPool.join(', ')}</span>
+                      {leisurePool?.duoPool && leisurePool.duoPool.length > 0 && (
+                        <span className="badge bg-danger-subtle text-danger-emphasis">pool : {leisurePool.duoPool.join(', ')}</span>
                       )}
                       {randomTags.length > 0 && (
                         <span className="badge bg-info-subtle text-info-emphasis">random : {randomTags.join(', ')}</span>

@@ -412,7 +412,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         if (!segmentFree(a, center, hostGraph.obstacles) || !segmentFree(b, center, guestGraph.obstacles)
           || !hostGraph.canReach(leader.position(), a) || !guestGraph.canReach(partner.position(), b)
           || !isAgentDestinationFree(host, a, guest) || !isAgentDestinationFree(guest, b, host)) continue;
-        const clips = simsSmartDuoClips(slot);
+        const clips = simsSmartDuoClips(slot, target.objectId);
         const routes = [standingRoute(a, yaw, SMART_DUO_WAIT), standingRoute(b, yaw, SMART_DUO_WAIT)];
         for (const step of routes[0]) {
           step.smartObjectId = target.objectId;
