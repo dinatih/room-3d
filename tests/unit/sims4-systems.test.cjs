@@ -88,3 +88,107 @@ it('calcule les transitions multi-étapes du PostureGraph et les métadonnées d
     hasUpright: false, hasTableStep: false, useToilet: false, useSofa: true, useChair: true,
   }), 'sofa');
 });
+
+const {
+  pickBestAutonomyCandidate,
+  rankAutonomyCandidates,
+} = require('../../src/features/scene/sims4/autonomy/autonomyScorer.ts');
+const {
+  createRouteEventRunner,
+} = require('../../src/features/scene/sims4/routing/routeEvents.ts');
+const {
+  createJigReservationManager,
+} = require('../../src/features/scene/sims4/routing/jigs.ts');
+const {
+  createInteractionQueue,
+} = require('../../src/features/scene/sims4/interactions/interactionQueue.ts');
+const {
+  createSocialBroadcaster,
+} = require('../../src/features/scene/sims4/autonomy/broadcasters.ts');
+const {
+  createSimsRelationships,
+  relationship,
+  activeSentiments,
+} = require('../../src/features/scene/sims4/autonomy/relationships.ts');
+
+it('note les annonces d’autonomie selon besoins, émotion et distance', () => {
+  const needs = { hunger: 0.9, hygiene: 0.2, rest: 0.4, company: 0.3, toilet: 0.1 };
+  const candidates = [
+    { id: 'shower', position: { x: 0, z: 0 } },
+    { id: 'oven', position: { x: 100, z: 0 } },
+    { id: 'sofa-garden-east', position: { x: 0, z: 0 }, available: false },
+  ];
+  const best = pickBestAutonomyCandidate(candidates, needs, 'fine', { x: 0, z: 0 });
+  assert.equal(best.id, 'oven');
+  assert.ok(best.score > 0.9);
+  const ranked = rankAutonomyCandidates(candidates, needs, 'tense', { x: 0, z: 0 });
+  assert.equal(ranked.some(item => item.id === 'sofa-garden-east'), false);
+  const energizedBest = pickBestAutonomyCandidate(
+    [{ id: 'dance' }, { id: 'shower' }],
+    { hunger: 0.1, hygiene: 0.2, rest: 0.1, company: 0.3, toilet: 0.1 },
+    'energized',
+  );
+  assert.equal(energizedBest.id, 'dance');
+});
+
+it('déclenche les RouteEvents au bon seuil sans doublon', () => {
+  const seen = [];
+  const runner = createRouteEventRunner([
+    { id: 'open-door', atDistanceRemaining: 120, onTrigger: ctx => seen.push(`door:${Math.round(ctx.remainingDistance)}`) },
+    { id: 'halfway', atProgress: 0.5, onTrigger: () => seen.push('half') },
+  ]);
+  assert.deepEqual(runner.evaluate({ x: 0, z: 0 }, 300, 400), []);
+  assert.deepEqual(runner.evaluate({ x: 0, z: 100 }, 200, 400), ['halfway']);
+  assert.deepEqual(runner.evaluate({ x: 0, z: 200 }, 100, 400), ['open-door']);
+  assert.deepEqual(runner.evaluate({ x: 0, z: 250 }, 50, 400), []);
+  runner.reset();
+  assert.deepEqual(runner.evaluate({ x: 0, z: 250 }, 50, 400), ['open-door', 'halfway']);
+  assert.deepEqual(seen, ['half', 'door:100', 'door:50', 'half']);
+});
+
+it('réserve et libère les empreintes Jigs sans chevauchement', () => {
+  const manager = createJigReservationManager();
+  const hug = manager.reserve({ id: 'hug-1', center: { x: 0, z: 0 }, width: 120, depth: 80, participants: ['simsa', 'lara-sim'] });
+  assert.ok(hug);
+  assert.equal(manager.reserve({ id: 'hug-2', center: { x: 40, z: 0 }, width: 120, depth: 80, participants: ['marissa-sim', 'rosanna-sim'] }), undefined);
+  assert.ok(manager.reserve({ id: 'hug-3', center: { x: 200, z: 0 }, width: 100, depth: 80, participants: ['marissa-sim', 'rosanna-sim'] }));
+  assert.equal(manager.isPointInsideOtherJig({ x: 10, z: 10 }, 'simsa'), false);
+  assert.equal(manager.isPointInsideOtherJig({ x: 10, z: 10 }, 'marissa-sim'), true);
+  assert.deepEqual(manager.releaseActor('simsa'), ['hug-1']);
+  assert.equal(manager.active().length, 1);
+});
+
+it('arbitre les priorités et motifs d’annulation dans la file d’interactions', () => {
+  const cancelled = [];
+  const queue = createInteractionQueue((entry, reason) => cancelled.push(`${entry.label}:${reason}`));
+  const auto = queue.enqueue({ label: 'Loisir', priority: 'autonomy', payload: 'lounge' });
+  const urgent = queue.enqueue({ label: 'WC urgent', priority: 'urgent_need', payload: 'toilet' });
+  assert.equal(urgent.preempted.id, auto.entry.id);
+  assert.equal(queue.current().label, 'WC urgent');
+  const social = queue.enqueue({ label: 'Discussion', priority: 'social', payload: 'talk' });
+  const user = queue.enqueue({ label: 'Ordre joueur', priority: 'user', payload: 'shower' });
+  assert.equal(user.preempted.id, urgent.entry.id);
+  assert.equal(queue.list().map(item => item.label).join(','), 'Ordre joueur,Discussion');
+  queue.cancel(social.entry.id, 'target_unavailable');
+  assert.equal(queue.complete(user.entry.id).cancelReason, 'completed');
+  assert.deepEqual(cancelled, ['Loisir:preempted', 'WC urgent:preempted', 'Discussion:target_unavailable']);
+});
+
+it('diffuse les événements sociaux de proximité et gère les pistes relationnelles + sentiments', () => {
+  let now = 20;
+  const broadcaster = createSocialBroadcaster(() => now);
+  broadcaster.emit({ id: 'dance-1', source: 'simsa', kind: 'dancing', position: { x: 0, z: 0 }, radiusCm: 200, ttlMinutes: 15 });
+  assert.equal(broadcaster.sampleForListener('simsa', { x: 0, z: 0 }).length, 0);
+  assert.equal(broadcaster.sampleForListener('lara-sim', { x: 150, z: 0 }).length, 1);
+  assert.equal(broadcaster.sampleForListener('marissa-sim', { x: 300, z: 0 }).length, 0);
+  now = 35;
+  assert.equal(broadcaster.sampleForListener('lara-sim', { x: 0, z: 0 }).length, 0);
+
+  const relations = createSimsRelationships(() => {}, () => now);
+  relations.met(['simsa', 'lara-sim'], 2, ['danceTogether'], { friendship: 15, romance: 10, sentiment: 'inspired' });
+  const rel = relationship(relations.snapshot(), 'simsa', 'lara-sim');
+  assert.equal(rel.friendship, 15);
+  assert.equal(rel.romance, 10);
+  assert.deepEqual(activeSentiments(rel, now), [{ kind: 'inspired', until: 215 }]);
+  assert.deepEqual(activeSentiments(rel, 215), []);
+});

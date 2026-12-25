@@ -1,0 +1,102 @@
+import type { Need, Needs } from './life';
+import type { SimsEmotion } from './moods';
+
+export interface AutonomyAdvertisement {
+  need?: Need;
+  relief?: number;
+  baseScore?: number;
+  emotionBonus?: Partial<Record<SimsEmotion, number>>;
+}
+
+export interface AutonomyCandidate {
+  id: string;
+  objectId?: string;
+  available?: boolean;
+  position?: { x: number; z: number };
+  advertisement?: AutonomyAdvertisement;
+}
+
+export interface ScoredAutonomyCandidate extends AutonomyCandidate {
+  score: number;
+  breakdown: {
+    needScore: number;
+    emotionBonus: number;
+    baseScore: number;
+    distancePenalty: number;
+  };
+}
+
+/** Distance penalty in score units per meter (100 cm). */
+const DISTANCE_PENALTY_PER_METRE = 0.08;
+
+export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisement>> = {
+  fridge: { need: 'hunger', relief: 0.7, baseScore: 0.1 },
+  oven: { need: 'hunger', relief: 1.0, baseScore: 0.15 },
+  eat: { need: 'hunger', relief: 1.0, baseScore: 0.2 },
+  shower: { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25 } },
+  'eglantine-shower': { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25 } },
+  'bathtub-garden': { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.35, happy: 0.15 } },
+  'vasque-sdb': { need: 'hygiene', relief: 0.4 },
+  toilet: { need: 'toilet', relief: 1.0, baseScore: 0.1 },
+  'eglantine-toilet': { need: 'toilet', relief: 1.0, baseScore: 0.1 },
+  'bed-west': { need: 'rest', relief: 1.0, emotionBonus: { tense: 0.2 } },
+  'bed-east': { need: 'rest', relief: 1.0, emotionBonus: { tense: 0.2 } },
+  'sofa-garden-east': { need: 'rest', relief: 0.55, emotionBonus: { tense: 0.3, happy: 0.1 } },
+  social: { need: 'company', relief: 0.9, emotionBonus: { happy: 0.2, energized: 0.2 } },
+  dance: { need: 'company', relief: 0.6, baseScore: 0.15, emotionBonus: { energized: 0.45, happy: 0.2 } },
+  yoga: { need: 'rest', relief: 0.3, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
+  dishes: { baseScore: 0.35, emotionBonus: { energized: 0.1 } },
+  cleanShower: { baseScore: 0.35, emotionBonus: { energized: 0.1 } },
+  cleanToilet: { baseScore: 0.4, emotionBonus: { energized: 0.1 } },
+};
+
+export function scoreAutonomyCandidate(
+  candidate: AutonomyCandidate,
+  needs: Needs,
+  emotion: SimsEmotion,
+  from?: { x: number; z: number },
+): ScoredAutonomyCandidate {
+  const zero = { needScore: 0, emotionBonus: 0, baseScore: 0, distancePenalty: 0 };
+  if (candidate.available === false) return { ...candidate, score: 0, breakdown: zero };
+  const ad = candidate.advertisement
+    ?? OBJECT_ADVERTISEMENTS[candidate.id]
+    ?? (candidate.objectId ? OBJECT_ADVERTISEMENTS[candidate.objectId] : undefined);
+  if (!ad) return { ...candidate, score: 0, breakdown: zero };
+
+  const urgency = ad.need ? Math.max(0, Math.min(1, needs[ad.need])) : 0;
+  const needScore = urgency * (ad.relief ?? 0);
+  const emotionBonus = ad.emotionBonus?.[emotion] ?? 0;
+  const baseScore = ad.baseScore ?? 0;
+  const distanceCm = from && candidate.position
+    ? Math.hypot(candidate.position.x - from.x, candidate.position.z - from.z)
+    : 0;
+  const distancePenalty = (distanceCm / 100) * DISTANCE_PENALTY_PER_METRE;
+  const score = Math.max(0, needScore + emotionBonus + baseScore - distancePenalty);
+
+  return {
+    ...candidate,
+    score,
+    breakdown: { needScore, emotionBonus, baseScore, distancePenalty },
+  };
+}
+
+export function rankAutonomyCandidates(
+  candidates: readonly AutonomyCandidate[],
+  needs: Needs,
+  emotion: SimsEmotion,
+  from?: { x: number; z: number },
+): ScoredAutonomyCandidate[] {
+  return candidates
+    .map(candidate => scoreAutonomyCandidate(candidate, needs, emotion, from))
+    .filter(candidate => candidate.score > 0)
+    .sort((a, b) => b.score - a.score);
+}
+
+export function pickBestAutonomyCandidate(
+  candidates: readonly AutonomyCandidate[],
+  needs: Needs,
+  emotion: SimsEmotion,
+  from?: { x: number; z: number },
+): ScoredAutonomyCandidate | undefined {
+  return rankAutonomyCandidates(candidates, needs, emotion, from)[0];
+}
