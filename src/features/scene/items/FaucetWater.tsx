@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { OccupancyManager } from '../sims4/reservations/reservationHandler';
+import { ReservationHandler } from '../sims4/reservations/reservationHandler';
 import { cameraState } from '../cameraState';
 import { isSims4FaucetAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 
@@ -19,7 +19,7 @@ export function FaucetWater({ objectId, slotIds, position, basinY, isPreview = f
   const height = position[1] - basinY;
   useFrame(({ clock, invalidate }) => {
     const running = !isPreview && slotIds.some(slotId => {
-      const occupant = OccupancyManager.getOccupant(objectId, slotId);
+      const occupant = ReservationHandler.getOccupant(objectId, slotId);
       const animation = occupant && cameraState.positions[occupant]?.anim;
       return !!animation && isSims4FaucetAnimation(slotId, animation);
     });

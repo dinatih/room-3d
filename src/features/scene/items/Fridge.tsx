@@ -1,5 +1,5 @@
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 /** LAGAN: right-hand door, sliding crisper and automatic interior bulb. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -60,7 +60,7 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
       label: 'Réfrigérateur LAGAN',
       actions: [
         ...getObjectActionIds('fridge'),
-        ...(!isPreview ? SMART_OBJECTS.fridge.slots.map(slot => `smart-object:::fridge:::${slot.slotId}`) : []),
+        ...(!isPreview ? OBJECT_DEFINITIONS.fridge.slots.map(slot => `smart-object:::fridge:::${slot.slotId}`) : []),
       ],
     };
     // The recessed pull is at the top corner opposite the hinge.

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { OccupancyManager } from '../sims4/reservations/reservationHandler';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { ReservationHandler } from '../sims4/reservations/reservationHandler';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import { cameraState } from '../cameraState';
 import { isSims4ShowerAnimation } from '../../sims4-comparison/sims4HouseholdAnimations';
 
@@ -115,8 +115,8 @@ export function ShowerEffects({ origin, humidity, condensation, isPreview }: {
   }, [waterGeometry, waterMaterial, steamGeometry, steamMaterial]);
 
   useFrame((state, delta) => {
-    const running = !isPreview && SMART_OBJECTS.shower.slots.some(slot => {
-      const occupant = OccupancyManager.getOccupant('shower', slot.slotId);
+    const running = !isPreview && OBJECT_DEFINITIONS.shower.slots.some(slot => {
+      const occupant = ReservationHandler.getOccupant('shower', slot.slotId);
       if (!occupant) return false;
       const occupantAnim = cameraState.positions[occupant]?.anim;
       return !!occupantAnim && isSims4ShowerAnimation(occupantAnim);

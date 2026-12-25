@@ -13,7 +13,7 @@ const controls = load('src/features/scene/camera/subjectControls.ts', {
     resetRoute() {},
   },
   '../sims4/routing/groundElevation': { getWalkableGroundY: () => 0 },
-  '../sims4/routing/routingScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
+  '../sims4/routing/routingScope': { RoutingScope: class { poll(fn) { fn(); return true; } clear() {} } },
   '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
@@ -24,7 +24,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   '../sims4/routing/obstacles': {},
   '../ai/agent/agentAvoidance': { reserveAgentDestination() {} },
   '@features/ui/AppConsole': {}, './dogBowlData': {},
-  '../sims4/routing/routingScope': { NavigationScope: class { clear() {} } },
+  '../sims4/routing/routingScope': { RoutingScope: class { clear() {} } },
   '../camera/subjectControls': controls,
 });
 it('fait sauter puis asseoir Ushiro sans répéter le saut pendant un appui long', () => {

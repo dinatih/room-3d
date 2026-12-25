@@ -1,8 +1,8 @@
 import { advanceCooking, kitchenCooking, COOKING_DURATION } from '../interactions/kitchenCooking';
-import { AgentInstruction } from '../objects/types';
-import { SMART_OBJECTS, getSmartObject } from '../objects/definitionManager';
-import { OccupancyManager } from '../reservations/reservationHandler';
-import { buildSmartObjectInstructionSequence } from '../interactions/slotSequence';
+import { SimInstruction } from '../objects/types';
+import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
+import { ReservationHandler } from '../reservations/reservationHandler';
+import { buildSlotSequence } from '../interactions/slotSequence';
 import { getSlotDuration } from '../interactions/slotInteractions';
 import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, prepareInteractionNavigation } from '../routing/routeService';
 import { getWalkableGroundY } from '../routing/groundElevation';
@@ -21,7 +21,7 @@ import { computeSteeringVector, computeRotYStep, turnInPlace, setAgentVelocity, 
 import { createAgentDiagnostics } from '../routing/routeDiagnostics';
 import { isCookingSlot, isKitchenPreparedObject, onSlotEnter, onSlotExit, onSlotRelease } from '../interactions/objectHooks';
 import { releaseAgentDoors } from '../routing/doorRequests';
-import { NavigationScope, NavigationPending, type NavigationJob } from '../routing/routingScope';
+import { RoutingScope, RoutingPending, type RoutingJob } from '../routing/routingScope';
 import { devLog } from '@/devLog';
 
 
@@ -30,20 +30,20 @@ export type { AgentState };
 export const NAVIGATION_WAIT_ANIMATION = resolveAnimationId('idle');
 const NAVIGATION_BLOCKED_ANIMATION = resolveAnimationId('sad-idle');
 
-export function resetAgentDeployment(characterId?: string) {
+export function resetSimDeployment(characterId?: string) {
   if (characterId) clearSimsPassing(characterId);
 }
 
-export function createAgentController(
+export function createSimController(
   _characterId: string,
-  scenario: AgentInstruction[] | null,
+  scenario: SimInstruction[] | null,
   loop: boolean = false,
   getRealPosition: () => { x: number; y: number; z: number; rotY: number },
   onComplete?: () => void,
   enabled: boolean = true,
   walk?: { animation: string; speed: number; recoverStalls?: boolean },
 ) {
-  const navigationScope = new NavigationScope();
+  const navigationScope = new RoutingScope();
 
   const spawnInstruction = scenario?.[0]?.type === 'USE_OBJECT' ? { ...scenario[0], type: 'MOVE_TO' as const } : scenario?.[0];
   const firstCoords = spawnInstruction && spawnInstruction.type !== 'OBSERVE_OBJECT' ? resolveInstructionCoords(spawnInstruction, null) : null;
@@ -72,16 +72,16 @@ export function createAgentController(
     destination?: { x: number; z: number };
     standingYaw?: number;
   } | null = null;
-  let prevScenario: AgentInstruction[] | null | undefined = undefined;
+  let prevScenario: SimInstruction[] | null | undefined = undefined;
   let startPos: { x: number; y: number; z: number; rotY: number; owner?: string } = initialPos;
   let claimedSlot: { objectId: string; slotId: string } | null = null;
 
   // Instructions temporaires (actions demandées, rendez-vous et interactions duo).
-  let dynamicNavQueue: AgentInstruction[] = [];
+  let dynamicNavQueue: SimInstruction[] = [];
   let dynamicNavIndex = 0;
-  let hugApproach: { steps: AgentInstruction[]; restoreTarget: () => void } | undefined;
+  let hugApproach: { steps: SimInstruction[]; restoreTarget: () => void } | undefined;
   let route = createRouteState();
-  let routeInstruction: AgentInstruction | null = null;
+  let routeInstruction: SimInstruction | null = null;
   const diagnostics = createAgentDiagnostics(_characterId);
   const reportNavigationStop = (reason: string, label: string, target: { x: number; z: number }, actorBlockers?: ActorBlockers, pending = false) => {
     diagnostics.reportStop({
@@ -91,7 +91,7 @@ export function createAgentController(
     });
   };
   let initialProfileResolved = false;
-  let blockedCoords: { instruction: AgentInstruction; graph: ReturnType<typeof getNavigationGraph>; x: number; z: number; owner?: string; status: AgentStatus; actorBlockers: ActorBlockers } | null = null;
+  let blockedCoords: { instruction: SimInstruction; graph: ReturnType<typeof getNavigationGraph>; x: number; z: number; owner?: string; status: AgentStatus; actorBlockers: ActorBlockers } | null = null;
 
   // Animation de marche courante pour les trajets
   const chooseWalkAnimation = () => walk?.animation ?? 'walk_default';
@@ -110,20 +110,20 @@ export function createAgentController(
 
   // Cache de la résolution de l'instruction en cours pour éviter de réallouer / recalculer resolveInstructionCoords à chaque frame
   let cachedCoords: ReturnType<typeof resolveInstructionCoords> | null = null;
-  let cachedCoordsInstruction: AgentInstruction | null = null;
+  let cachedCoordsInstruction: SimInstruction | null = null;
   let cachedCoordsRevision = -1;
-  let cachedTargetObject: ReturnType<typeof getSmartObject> | undefined;
-  let cachedTargetSlot: NonNullable<ReturnType<typeof getSmartObject>>['slots'][number] | undefined;
+  let cachedTargetObject: ReturnType<typeof getObjectDefinition> | undefined;
+  let cachedTargetSlot: NonNullable<ReturnType<typeof getObjectDefinition>>['slots'][number] | undefined;
   const recoverStall = walk?.recoverStalls ? createStallRecovery() : undefined;
-  let failedApproach: { instruction: AgentInstruction; point: { x: number; z: number } } | undefined;
-  let abandonedMove: AgentInstruction | undefined;
+  let failedApproach: { instruction: SimInstruction; point: { x: number; z: number } } | undefined;
+  let abandonedMove: SimInstruction | undefined;
   const postureDistances = new Map<string, number>();
   const postureYawOffsets = new Map<string, number>();
   const postureCurves = new Map<string, (progress: number) => number>();
 
-  const getResolvedCoords = (instr: AgentInstruction) => {
+  const getResolvedCoords = (instr: SimInstruction) => {
     const revision = getObstacleRevision();
-    const object = instr.smartObjectId && !instr.targetPos ? getSmartObject(instr.smartObjectId) : undefined;
+    const object = instr.objectId && !instr.targetPos ? getObjectDefinition(instr.objectId) : undefined;
     const slot = object ? object.slots.find(slot => slot.slotId === instr.slotId) ?? object.slots[0] : undefined;
     const targetChanged = cachedTargetObject !== object || cachedTargetSlot !== slot;
     const coords = cachedCoords;
@@ -180,7 +180,7 @@ export function createAgentController(
     resetRoute(route, _characterId);
     if (claimedSlot) {
       onSlotRelease(_characterId, claimedSlot.objectId, claimedSlot.slotId);
-      OccupancyManager.releaseSlot(claimedSlot.objectId, claimedSlot.slotId, _characterId);
+      ReservationHandler.releaseSlot(claimedSlot.objectId, claimedSlot.slotId, _characterId);
       claimedSlot = null;
     }
   };
@@ -198,7 +198,7 @@ export function createAgentController(
     updateGoalReservation(null);
     setAgentVelocity(_characterId, null);
     releaseClaimedSlot();
-    OccupancyManager.releaseAllForCharacter(_characterId);
+    ReservationHandler.releaseAllForCharacter(_characterId);
     onSlotExit(_characterId, 'desk-bollsidan-2');
   };
 
@@ -211,7 +211,7 @@ export function createAgentController(
         ?? (hasAgentProfile(_characterId) ? getContainingObjectOwner(_characterId, getRealPosition()) : undefined);
       if (claimedSlot) {
         releaseClaimedSlot();
-        OccupancyManager.releaseAllForCharacter(_characterId);
+        ReservationHandler.releaseAllForCharacter(_characterId);
         onSlotExit(_characterId, 'desk-bollsidan-2');
         claimedSlot = null;
       }
@@ -256,7 +256,7 @@ export function createAgentController(
   };
   const ROT_SPEED = 5;
 
-  const triggerInstructionEvent = (instruction: AgentInstruction) => {
+  const triggerInstructionEvent = (instruction: SimInstruction) => {
     if (instruction.waitForAnimation) animationPlayback = null;
     if (!instruction.triggerEventKey) return;
     useSceneStore.getState().triggerAction(instruction.triggerEventKey, instruction.triggerEventValue);
@@ -274,19 +274,19 @@ export function createAgentController(
         dynamicNavQueue = [];
         dynamicNavIndex = 0;
         const nextInstr = scenario && stepIndex < scenario.length ? scenario[stepIndex] : null;
-        if (claimedSlot && (!nextInstr || nextInstr.smartObjectId !== claimedSlot.objectId || (nextInstr.slotId && nextInstr.slotId !== claimedSlot.slotId))) {
+        if (claimedSlot && (!nextInstr || nextInstr.objectId !== claimedSlot.objectId || (nextInstr.slotId && nextInstr.slotId !== claimedSlot.slotId))) {
           releaseClaimedSlot();
         }
       } else {
         const nextDynamicInstr = dynamicNavQueue[dynamicNavIndex];
-        if (claimedSlot && nextDynamicInstr?.smartObjectId && (nextDynamicInstr.smartObjectId !== claimedSlot.objectId || (nextDynamicInstr.slotId && nextDynamicInstr.slotId !== claimedSlot.slotId))) {
+        if (claimedSlot && nextDynamicInstr?.objectId && (nextDynamicInstr.objectId !== claimedSlot.objectId || (nextDynamicInstr.slotId && nextDynamicInstr.slotId !== claimedSlot.slotId))) {
           releaseClaimedSlot();
         }
       }
     } else {
       stepIndex++;
       const nextInstr = scenario && stepIndex < scenario.length ? scenario[stepIndex] : null;
-      if (claimedSlot && (!nextInstr || nextInstr.smartObjectId !== claimedSlot.objectId || (nextInstr.slotId && nextInstr.slotId !== claimedSlot.slotId))) {
+      if (claimedSlot && (!nextInstr || nextInstr.objectId !== claimedSlot.objectId || (nextInstr.slotId && nextInstr.slotId !== claimedSlot.slotId))) {
         if (postureTransition?.nextStatus === 'IDLE') postureTransition.releaseSlot = true;
         else releaseClaimedSlot();
       }
@@ -296,7 +296,7 @@ export function createAgentController(
 
   const retrySmartAction = (objectId: string) => {
     const departureOwner = route.owner;
-    OccupancyManager.releaseAllForCharacter(_characterId);
+    ReservationHandler.releaseAllForCharacter(_characterId);
     route.owner = departureOwner;
     routeInstruction = null;
     blockedCoords = null;
@@ -306,12 +306,12 @@ export function createAgentController(
     targetRepeats = 1;
     state.animation = 'idle';
     // Skip the remaining steps of the failed action, including its exit steps.
-    while (scenario?.[stepIndex]?.smartObjectId === objectId) stepIndex++;
+    while (scenario?.[stepIndex]?.objectId === objectId) stepIndex++;
     appLog(_characterId, `Action abandonnée (${objectId})`, {
       category: 'object',
       action: 'retry_smartaction',
       actors: [_characterId],
-      object: { id: objectId, label: SMART_OBJECTS[objectId]?.name },
+      object: { id: objectId, label: OBJECT_DEFINITIONS[objectId]?.name },
     });
   };
 
@@ -333,7 +333,7 @@ export function createAgentController(
           state.z = first.tz;
           state.y = first.ty ?? 0;
           startPos = { ...state, y: first.ty ?? 0 };
-          const owner = first.owner ?? scenario[0].smartObjectId;
+          const owner = first.owner ?? scenario[0].objectId;
           route.owner = owner ? getInteractionOwner(owner) : undefined;
         }
       }
@@ -428,45 +428,45 @@ export function createAgentController(
 
     // ── 3. État IDLE : Initialisation et réservation de l'instruction ──
     if (agentStatus === 'IDLE') {
-      if (currentInstruction.smartObjectId && currentInstruction.type !== 'OBSERVE_OBJECT') {
+      if (currentInstruction.objectId && currentInstruction.type !== 'OBSERVE_OBJECT') {
         if (currentInstruction.skipWhenUnavailable) {
-          const object = SMART_OBJECTS[currentInstruction.smartObjectId];
+          const object = OBJECT_DEFINITIONS[currentInstruction.objectId];
           const slot = object?.slots.find(slot => slot.slotId === currentInstruction.slotId);
-          const owner = slot?.navigationOwner ?? currentInstruction.smartObjectId;
+          const owner = slot?.navigationOwner ?? currentInstruction.objectId;
           // A built-in fixture such as a shower is not registered as a furniture obstacle.
           if (!object?.approachDoor && !object?.builtInFixture && ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) {
             advanceToNextStep(hasNavStep);
             return state;
           }
         }
-        if (!OccupancyManager.canUseObject(currentInstruction.smartObjectId, _characterId)) {
-          appLog(_characterId, `⚠️ Activité devenue indisponible : ${currentInstruction.smartObjectId}`, {
+        if (!ReservationHandler.canUseObject(currentInstruction.objectId, _characterId)) {
+          appLog(_characterId, `⚠️ Activité devenue indisponible : ${currentInstruction.objectId}`, {
             category: 'object', action: 'access_denied', actors: [_characterId],
-            object: { id: currentInstruction.smartObjectId, slotId: currentInstruction.slotId },
+            object: { id: currentInstruction.objectId, slotId: currentInstruction.slotId },
           });
-          retrySmartAction(currentInstruction.smartObjectId);
+          retrySmartAction(currentInstruction.objectId);
           return state;
         }
-        const objId = currentInstruction.smartObjectId;
-        let reqSlotId = currentInstruction.slotId || SMART_OBJECTS[objId]?.slots[0]?.slotId || 'default';
+        const objId = currentInstruction.objectId;
+        let reqSlotId = currentInstruction.slotId || OBJECT_DEFINITIONS[objId]?.slots[0]?.slotId || 'default';
         if (claimedSlot?.objectId !== objId || (currentInstruction.slotId && claimedSlot?.slotId !== reqSlotId)) {
           if (claimedSlot && (claimedSlot.objectId !== objId || claimedSlot.slotId !== reqSlotId)) {
             releaseClaimedSlot();
           }
-          if (OccupancyManager.isSlotOccupied(objId, reqSlotId, _characterId)) {
+          if (ReservationHandler.isSlotOccupied(objId, reqSlotId, _characterId)) {
 
             const altSlotId = currentInstruction.skipWhenUnavailable ? null
-              : OccupancyManager.getAvailableSlot(objId, _characterId, currentInstruction.slotId);
+              : ReservationHandler.getAvailableSlot(objId, _characterId, currentInstruction.slotId);
             if (altSlotId) {
               currentInstruction.slotId = altSlotId;
-              const newSlot = SMART_OBJECTS[objId]?.slots.find(s => s.slotId === altSlotId);
+              const newSlot = OBJECT_DEFINITIONS[objId]?.slots.find(s => s.slotId === altSlotId);
               if (newSlot) {
                 const resolved = resolveSlotAnimation(newSlot, objId);
                 currentInstruction.animation = resolved.animation;
                 currentInstruction.duration = getSlotDuration(objId, altSlotId);
                 currentInstruction.rotY = resolved.rotY;
               }
-              OccupancyManager.claimSlot(objId, altSlotId, _characterId);
+              ReservationHandler.claimSlot(objId, altSlotId, _characterId);
               claimedSlot = { objectId: objId, slotId: altSlotId };
               cachedCoordsInstruction = null;
               cachedCoords = null;
@@ -477,14 +477,14 @@ export function createAgentController(
                 if (!queue) throw new Error(`Missing instruction queue for ${objId}`);
                 const index = hasNavStep ? dynamicNavIndex : stepIndex;
                 let end = index;
-                while (end < queue.length && queue[end].smartObjectId === objId) end++;
-                queue.splice(index, end - index, ...buildSmartObjectInstructionSequence(objId, altSlotId, _characterId));
+                while (end < queue.length && queue[end].objectId === objId) end++;
+                queue.splice(index, end - index, ...buildSlotSequence(objId, altSlotId, _characterId));
                 resetRoute(route, _characterId);
                 return state;
               }
             } else {
-              const occupant = OccupancyManager.getOccupant(objId, reqSlotId);
-              const objName = SMART_OBJECTS[objId]?.name || objId;
+              const occupant = ReservationHandler.getOccupant(objId, reqSlotId);
+              const objName = OBJECT_DEFINITIONS[objId]?.name || objId;
 
               if (hasNavStep) {
                 appLog(_characterId, `⚠️ ${objName} est occupé${occupant ? ` (${occupant})` : ''}, action ignorée`, {
@@ -494,7 +494,7 @@ export function createAgentController(
                   object: { id: objId, label: objName, slotId: reqSlotId },
                 });
                 while (dynamicNavIndex < dynamicNavQueue.length &&
-                       dynamicNavQueue[dynamicNavIndex].smartObjectId === objId) {
+                       dynamicNavQueue[dynamicNavIndex].objectId === objId) {
                   dynamicNavIndex++;
                 }
                 if (dynamicNavIndex >= dynamicNavQueue.length) {
@@ -512,7 +512,7 @@ export function createAgentController(
                   actors: [_characterId],
                   object: { id: objId, label: objName, slotId: reqSlotId },
                 });
-                while (stepIndex < scenario.length && scenario[stepIndex].smartObjectId === objId) {
+                while (stepIndex < scenario.length && scenario[stepIndex].objectId === objId) {
                   stepIndex++;
                 }
                 dynamicNavQueue = [];
@@ -535,9 +535,9 @@ export function createAgentController(
               }
             }
           } else {
-            OccupancyManager.claimSlot(objId, reqSlotId, _characterId);
+            ReservationHandler.claimSlot(objId, reqSlotId, _characterId);
             claimedSlot = { objectId: objId, slotId: reqSlotId };
-            const chosenSlot = SMART_OBJECTS[objId]?.slots.find(s => s.slotId === reqSlotId);
+            const chosenSlot = OBJECT_DEFINITIONS[objId]?.slots.find(s => s.slotId === reqSlotId);
             if (chosenSlot && !currentInstruction.animation) {
               const resolved = resolveSlotAnimation(chosenSlot, objId);
               currentInstruction.animation = resolved.animation;
@@ -548,7 +548,7 @@ export function createAgentController(
           }
         } else if (!currentInstruction.animation) {
           const targetSlotId = reqSlotId || claimedSlot?.slotId;
-          const chosenSlot = SMART_OBJECTS[objId]?.slots.find(s => s.slotId === targetSlotId);
+          const chosenSlot = OBJECT_DEFINITIONS[objId]?.slots.find(s => s.slotId === targetSlotId);
           if (chosenSlot) {
             const resolved = resolveSlotAnimation(chosenSlot, objId);
             currentInstruction.animation = resolved.animation;
@@ -560,7 +560,7 @@ export function createAgentController(
       }
 
       if (currentInstruction.type === 'PREPARE_OBJECT') {
-        const objectId = currentInstruction.smartObjectId;
+        const objectId = currentInstruction.objectId;
         if (!isKitchenPreparedObject(objectId)) throw new Error(`Unknown object preparation ${objectId}`);
         state.animation = 'idle';
         const logKey = `prepare-${stepIndex}-${dynamicNavIndex}`;
@@ -577,9 +577,9 @@ export function createAgentController(
       if (currentInstruction.type === 'MOVE_TO' || currentInstruction.type === 'RETURN_TO_START' || currentInstruction.type === 'USE_OBJECT' || currentInstruction.type === 'OBSERVE_OBJECT') {
         const target = getResolvedCoords(currentInstruction);
         const next = hasNavStep ? dynamicNavQueue[dynamicNavIndex + 1] : scenario?.[stepIndex + 1];
-        if (currentInstruction.type === 'MOVE_TO' && next?.smartObjectId && next.smartObjectId === currentInstruction.smartObjectId
+        if (currentInstruction.type === 'MOVE_TO' && next?.objectId && next.objectId === currentInstruction.objectId
           && (next.navigation === 'interaction' || next.type === 'USE_OBJECT') && hasAgentProfile(_characterId)) {
-          const object = getSmartObject(next.smartObjectId), slot = object?.slots.find(slot => slot.slotId === next.slotId);
+          const object = getObjectDefinition(next.objectId), slot = object?.slots.find(slot => slot.slotId === next.slotId);
           if (object && slot?.offset) prepareInteractionNavigation(_characterId, slot.navigationOwner ?? object.id, { x: slot.offset[0], z: slot.offset[2] });
         }
 
@@ -592,13 +592,13 @@ export function createAgentController(
           const walkAnimDef = getAnimationDef(walkAnimId);
           const animName = walkAnimDef?.label || (currentWalkAnim || 'walk')
             .split('/').pop()?.replace('.glb', '').replace(/^(anim_|miley_armature_)/, '').replace(/_/g, ' ') || 'walk';
-          const objId = currentInstruction.smartObjectId;
+          const objId = currentInstruction.objectId;
           appLog(_characterId, `🚶‍♂️ Marche vers ${target.label} (${target.tx.toFixed(0)}, ${target.tz.toFixed(0)}) [${animName}]`, {
             category: 'nav',
             action: 'walk_to',
             actors: [_characterId],
             animation: { id: walkAnimDef?.id ?? walkAnimId, mode: 'solo', label: animName, actorId: _characterId },
-            object: objId ? { id: objId, label: SMART_OBJECTS[objId]?.name || target.label, slotId: currentInstruction.slotId } : undefined,
+            object: objId ? { id: objId, label: OBJECT_DEFINITIONS[objId]?.name || target.label, slotId: currentInstruction.slotId } : undefined,
           });
         }
       } else if (currentInstruction.type === 'INTERACT' || currentInstruction.type === 'WAIT') {
@@ -606,7 +606,7 @@ export function createAgentController(
         triggerInstructionEvent(currentInstruction);
 
         agentStatus = 'INTERACTING';
-        onSlotEnter(_characterId, currentInstruction.smartObjectId);
+        onSlotEnter(_characterId, currentInstruction.objectId);
         if (!currentInstruction.animation && target.anim) currentInstruction.animation = target.anim;
         if (currentInstruction.rotY === undefined && target.rotY !== undefined) currentInstruction.rotY = target.rotY;
         if (!currentInstruction.duration && target.duration) currentInstruction.duration = target.duration;
@@ -616,8 +616,8 @@ export function createAgentController(
         state.animation = resolvedAnimId;
 
         const animation = currentInstruction.animation || target.anim || '';
-        const objId = currentInstruction.smartObjectId;
-        const objName = objId ? (SMART_OBJECTS[objId]?.name || objId) : '';
+        const objId = currentInstruction.objectId;
+        const objName = objId ? (OBJECT_DEFINITIONS[objId]?.name || objId) : '';
         const logKey = `interact-${stepIndex}-${dynamicNavIndex}-${animation}-${objName}`;
         if (lastLog !== logKey) {
           lastLog = logKey;
@@ -683,7 +683,7 @@ export function createAgentController(
         (direction, remaining) => {
           const steering = computeSteeringVector(_characterId, oldPosition.x, oldPosition.z, direction.x, direction.z, remaining);
           return { x: steering.steerX, z: steering.steerZ };
-        }, target.owner ?? currentInstruction.smartObjectId, currentInstruction.type === 'USE_OBJECT' || currentInstruction.navigation === 'interaction'
+        }, target.owner ?? currentInstruction.objectId, currentInstruction.type === 'USE_OBJECT' || currentInstruction.navigation === 'interaction'
           || (currentInstruction.type === 'RETURN_TO_START' && Boolean(target.owner)), currentInstruction.protectedDoor);
       state.x = position.x;
       state.z = position.z;
@@ -701,8 +701,8 @@ export function createAgentController(
         state.animation = NAVIGATION_BLOCKED_ANIMATION;
         agentStatus = 'BLOCKED';
         reportNavigationStop(route.error, target.label, { x: target.tx, z: target.tz });
-        if (currentInstruction.smartObjectId) {
-          retrySmartAction(currentInstruction.smartObjectId ?? 'garden-fresh-air');
+        if (currentInstruction.objectId) {
+          retrySmartAction(currentInstruction.objectId ?? 'garden-fresh-air');
         }
         return state;
       }
@@ -721,7 +721,7 @@ export function createAgentController(
       if (recovery === 'abandon') {
         updateGoalReservation(null);
         reportNavigationStop('Trajet abandonné après recalcul', target.label, goal);
-        if (currentInstruction.smartObjectId) retrySmartAction(currentInstruction.smartObjectId);
+        if (currentInstruction.objectId) retrySmartAction(currentInstruction.objectId);
         else {
           abandonedMove = currentInstruction;
           resetRoute(route, _characterId);
@@ -758,7 +758,7 @@ export function createAgentController(
             nextStatus: 'MOVING',
             targetAnimation: resolveAnimationId(currentInstruction.animation ?? target.anim ?? 'idle'),
             y: state.y, departure: { ...position },
-            destination: { x: target.tx, z: target.tz }, owner: target.owner ?? currentInstruction.smartObjectId,
+            destination: { x: target.tx, z: target.tz }, owner: target.owner ?? currentInstruction.objectId,
           };
           // The lounge clip expects the seat anchor before its first frame is rendered.
           const alpha = postureCurves.get(animation)?.(0) ?? 0;
@@ -775,7 +775,7 @@ export function createAgentController(
           state.z = target.approach.z;
           state.seatOffset = { x: target.tx - target.approach.x, z: target.tz - target.approach.z };
         } else {
-          if (currentInstruction.smartObjectId) { state.x = target.tx; state.z = target.tz; }
+          if (currentInstruction.objectId) { state.x = target.tx; state.z = target.tz; }
           state.seatOffset = undefined;
         }
         state.y = target.ty !== undefined ? target.ty : getWalkableGroundY(state.x, state.z);
@@ -785,7 +785,7 @@ export function createAgentController(
           timer = currentInstruction.duration!;
           const idleAnimId = resolveAnimationId('idle');
           state.animation = idleAnimId;
-          const objId = currentInstruction.smartObjectId;
+          const objId = currentInstruction.objectId;
           appLog(_characterId, `👀 Observation : ${target.label}`, {
             category: 'object',
             action: 'observe',
@@ -794,12 +794,12 @@ export function createAgentController(
             object: objId ? { id: objId, label: target.label, slotId: currentInstruction.slotId } : undefined,
           });
         } else if (currentInstruction.type === 'USE_OBJECT') {
-          const objId = currentInstruction.smartObjectId;
+          const objId = currentInstruction.objectId;
           if (objId) route.owner = getInteractionOwner(target.owner ?? objId);
-          const slotId = currentInstruction.slotId || (objId ? SMART_OBJECTS[objId]?.slots[0]?.slotId : undefined) || 'default';
-          if (objId && OccupancyManager.isSlotOccupied(objId, slotId, _characterId)) {
-            const occupant = OccupancyManager.getOccupant(objId, slotId);
-            const objName = SMART_OBJECTS[objId]?.name || objId;
+          const slotId = currentInstruction.slotId || (objId ? OBJECT_DEFINITIONS[objId]?.slots[0]?.slotId : undefined) || 'default';
+          if (objId && ReservationHandler.isSlotOccupied(objId, slotId, _characterId)) {
+            const occupant = ReservationHandler.getOccupant(objId, slotId);
+            const objName = OBJECT_DEFINITIONS[objId]?.name || objId;
             appLog(_characterId, `⚠️ ${objName} est déjà occupé${occupant ? ` (${occupant})` : ''} à l'arrivée, passage à la suite`, {
               category: 'object',
               action: 'slot_occupied',
@@ -813,7 +813,7 @@ export function createAgentController(
           }
 
           if (objId && (!claimedSlot || claimedSlot.objectId !== objId)) {
-            OccupancyManager.claimSlot(objId, slotId, _characterId);
+            ReservationHandler.claimSlot(objId, slotId, _characterId);
             claimedSlot = { objectId: objId, slotId };
           }
 
@@ -839,7 +839,7 @@ export function createAgentController(
 
           const animation = currentInstruction.animation || target.anim || '';
           {
-            const objName = currentInstruction.smartObjectId ? (SMART_OBJECTS[currentInstruction.smartObjectId]?.name || currentInstruction.smartObjectId) : '';
+            const objName = currentInstruction.objectId ? (OBJECT_DEFINITIONS[currentInstruction.objectId]?.name || currentInstruction.objectId) : '';
             const logKey = `interact-${stepIndex}-${animation}-${objName}`;
             if (lastLog !== logKey) {
               lastLog = logKey;
@@ -902,7 +902,7 @@ export function createAgentController(
       }
 
       const target = getResolvedCoords(currentInstruction);
-      const cooking = isCookingSlot(currentInstruction.smartObjectId, currentInstruction.slotId);
+      const cooking = isCookingSlot(currentInstruction.objectId, currentInstruction.slotId);
       const cookingTime = kitchenCooking.session?.elapsed ?? 0;
       const cookingGesture = cookingTime < 5 || cookingTime >= 13 ? 'take-book-shelf' : 'cooking-stir-pan';
       state.animation = resolveAnimationId(cooking ? cookingGesture : currentInstruction.animation || target.anim || 'idle');
@@ -912,7 +912,7 @@ export function createAgentController(
           state.z = target.approach.z;
           state.seatOffset = { x: target.tx - target.approach.x, z: target.tz - target.approach.z };
         } else {
-          if (currentInstruction.smartObjectId) { state.x = target.tx; state.z = target.tz; }
+          if (currentInstruction.objectId) { state.x = target.tx; state.z = target.tz; }
           state.seatOffset = undefined;
         }
         state.y = target.ty !== undefined ? target.ty : getWalkableGroundY(state.x, state.z);
@@ -942,11 +942,11 @@ export function createAgentController(
           repeatIndex++;
           state.animationCycle = (state.animationCycle ?? 0) + 1;
           animationPlayback = null;
-          if (repeatVariation && currentInstruction.smartObjectId && currentInstruction.slotId) {
-            const obj = getSmartObject(currentInstruction.smartObjectId);
+          if (repeatVariation && currentInstruction.objectId && currentInstruction.slotId) {
+            const obj = getObjectDefinition(currentInstruction.objectId);
             const slot = obj?.slots?.find(s => s.slotId === currentInstruction.slotId);
             if (slot) {
-              const res = resolveSlotAnimation(slot, currentInstruction.smartObjectId);
+              const res = resolveSlotAnimation(slot, currentInstruction.objectId);
               if (res.animation) {
                 currentInstruction.animation = res.animation;
                 state.animation = res.animation;
@@ -976,7 +976,7 @@ export function createAgentController(
         targetRepeats = 1;
 
         if (!beginSlotExit()) agentStatus = 'IDLE';
-        onSlotExit(_characterId, currentInstruction.smartObjectId);
+        onSlotExit(_characterId, currentInstruction.objectId);
         advanceToNextStep(hasNavStep);
       }
     }
@@ -1015,10 +1015,10 @@ export function createAgentController(
       blockedCoords = { instruction, graph: getNavigationGraph(getAgentProfile(_characterId), undefined), x:state.x, z:state.z, owner:route.owner, status, actorBlockers:error.actorBlockers };
       state.animation = NAVIGATION_BLOCKED_ANIMATION;
       agentStatus = 'BLOCKED';
-      const label = instruction.smartObjectId ? (SMART_OBJECTS[instruction.smartObjectId]?.name ?? instruction.smartObjectId) : instruction.targetZoneId ?? instruction.type;
+      const label = instruction.objectId ? (OBJECT_DEFINITIONS[instruction.objectId]?.name ?? instruction.objectId) : instruction.targetZoneId ?? instruction.type;
       reportNavigationStop(error.message, label, error.target, error.actorBlockers);
-      if (instruction.smartObjectId) {
-        retrySmartAction(instruction.smartObjectId ?? 'garden-fresh-air');
+      if (instruction.objectId) {
+        retrySmartAction(instruction.objectId ?? 'garden-fresh-air');
         return state;
       }
       resetRoute(route, _characterId);
@@ -1033,7 +1033,7 @@ export function createAgentController(
     navigationScope.clear();
     updateGoalReservation(null);
     releaseClaimedSlot();
-    OccupancyManager.releaseAllForCharacter(_characterId);
+    ReservationHandler.releaseAllForCharacter(_characterId);
     resetRoute(route, _characterId);
     route.owner = undefined;
     routeInstruction = cachedCoordsInstruction = null;
@@ -1056,12 +1056,12 @@ export function createAgentController(
     const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
     let waitingForNavigation = false;
     let pendingReason: string | undefined;
-    let pendingJob: NavigationJob<unknown> | undefined;
+    let pendingJob: RoutingJob<unknown> | undefined;
     try {
       return navigationScope.run(() => updateCurrent(dt));
     }
     catch (error) {
-      if (!(error instanceof NavigationPending)) {
+      if (!(error instanceof RoutingPending)) {
         devLog({ tag: _characterId, category: 'nav', action: 'nav_exception', data: { error, state, instruction, status: agentStatus } });
         throw error;
       }
@@ -1078,12 +1078,12 @@ export function createAgentController(
       }
       setAgentVelocity(_characterId, dt > 0 ? { x: (state.x - x) / dt, z: (state.z - z) / dt } : null);
       const next = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
-      const continuingInteraction = instruction?.waitForAnimation && instruction.smartObjectId && next?.smartObjectId === instruction.smartObjectId && next.slotId === instruction.slotId;
+      const continuingInteraction = instruction?.waitForAnimation && instruction.objectId && next?.objectId === instruction.objectId && next.slotId === instruction.slotId;
       if ((agentStatus === 'MOVING' || (agentStatus === 'IDLE' && !continuingInteraction)) && state.x === x && state.z === z) state.animation = NAVIGATION_WAIT_ANIMATION;
       if (pendingReason) {
         const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
-        const objId = instruction?.smartObjectId;
-        const label = objId ? SMART_OBJECTS[objId]?.name ?? objId : instruction?.targetZoneId ?? instruction?.type ?? 'navigation';
+        const objId = instruction?.objectId;
+        const label = objId ? OBJECT_DEFINITIONS[objId]?.name ?? objId : instruction?.targetZoneId ?? instruction?.type ?? 'navigation';
         reportNavigationStop(pendingReason, label, state, undefined, true);
       }
       diagnostics.traceFrame({
@@ -1120,8 +1120,8 @@ export function createAgentController(
     get navigationAbandoned() { return Boolean(abandonedMove && agentStatus === 'BLOCKED'); },
     get currentObject() {
       const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
-      const id = instruction?.smartObjectId;
-      return id ? { id, label: SMART_OBJECTS[id]?.name ?? id, slotId: instruction.slotId } : undefined;
+      const id = instruction?.objectId;
+      return id ? { id, label: OBJECT_DEFINITIONS[id]?.name ?? id, slotId: instruction.slotId } : undefined;
     },
     get hasResolvedSpawn() { return initialProfileResolved; },
     get initialPos() { return startPos; },
@@ -1133,7 +1133,7 @@ export function createAgentController(
       return { from: { x: state.x, z: state.z }, toward, destination, speed: walkSpeed() };
     },
     startPassingHug(targetPos: [number, number, number], rotY: number, animation: string) {
-      const steps: AgentInstruction[] = [{ type: 'MOVE_TO', targetPos },
+      const steps: SimInstruction[] = [{ type: 'MOVE_TO', targetPos },
         { type: 'WAIT', targetPos, rotY, animation, waitForAnimation: true }];
       const { coords, instruction, revision, targetObject, targetSlot } = {
         coords: cachedCoords, instruction: cachedCoordsInstruction, revision: cachedCoordsRevision,
@@ -1178,7 +1178,7 @@ export function createAgentController(
       resetRoute(route, _characterId);
       clearSimsPassing(_characterId);
     },
-    configure(next: { scenario: AgentInstruction[] | null; loop: boolean; onComplete?: () => void }) {
+    configure(next: { scenario: SimInstruction[] | null; loop: boolean; onComplete?: () => void }) {
       if (recoverStall) clearSimsPassing(_characterId);
       abandonedMove = undefined;
       failedApproach = undefined;

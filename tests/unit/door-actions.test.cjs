@@ -7,7 +7,7 @@ const actions = load('src/features/scene/objectActionRegistry.ts', {
   './positionState': { positionState: {} },
   './furniturePositions': { DOUBLE_BED_POSITIONS: [] },
   './sims4/objects/definitionManager': {
-    getSmartObject: id => id === 'sofa-garden-east' ? {
+    getObjectDefinition: id => id === 'sofa-garden-east' ? {
       id, name: 'Canapé Jardin Est',
       slots: [{ slotId: 'lounge', name: 'Se détendre au centre' }],
     } : undefined,

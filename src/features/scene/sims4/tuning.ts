@@ -96,7 +96,7 @@ export function sampleAsmState<TRole extends string>(
 export interface SuperInteraction {
   id: string;
   label: string;
-  smartObjectId?: string;
+  objectId?: string;
   slotId?: string;
   asmState?: string;
   asm?: AsmStateMachine<string>;

@@ -1,5 +1,5 @@
 import type { ApproachRegion } from './queries';
-import { AgentInstruction } from '../objects/types';
+import { SimInstruction } from '../objects/types';
 import { getObjectApproach, getDoorApproach, getContainingObjectOwner, isPostureTransitionFree, NavigationBlockedError } from './routeService';
 import { frontObstacleApproach, getAgentProfile, hasAgentProfile, lateralObstacleApproach, NAVIGATION_RADIUS_CM } from './obstacles';
 import { protectDoor } from './doorRequests';
@@ -7,12 +7,12 @@ import { cameraState } from '../../cameraState';
 import { getZoneDestination } from './destinations';
 import { getLeisureSlotPool } from '../interactions/leisureSlotPools';
 import { getSlotAnimation, getSlotDuration } from '../interactions/slotInteractions';
-import { getSmartObject } from '../objects/definitionManager';
+import { getObjectDefinition } from '../objects/definitionManager';
 import { resolveSlotAnimation } from '../../animations/animationResolver';
 import { ResolvedInstructionCoords } from './routeTypes';
 
 export function resolveInstructionCoords(
-  instr: AgentInstruction,
+  instr: SimInstruction,
   startPos: { x: number; y?: number; z: number; rotY?: number; owner?: string } | null,
   agentId?: string,
   currentPosition?: { x: number; z: number },
@@ -28,14 +28,14 @@ export function resolveInstructionCoords(
   }
   if (instr.targetZoneId) {
     const pos = getZoneDestination(instr.targetZoneId, agentId, currentPosition, departureOwner);
-    const object = instr.smartObjectId ? getSmartObject(instr.smartObjectId) : undefined;
+    const object = instr.objectId ? getObjectDefinition(instr.objectId) : undefined;
     const slot = object?.slots.find(slot => slot.slotId === instr.slotId);
     const resolved = slot ? resolveSlotAnimation(slot, object?.id) : undefined;
     return { tx: pos.x, ty: 0, tz: pos.z, label: object?.name ?? instr.targetZoneId,
       rotY: instr.rotY ?? resolved?.rotY, anim: resolved?.animation, duration: getSlotDuration(object?.id, slot?.slotId) };
   }
   if (instr.targetLocalPos) {
-    const obj = instr.smartObjectId ? getSmartObject(instr.smartObjectId) : undefined;
+    const obj = instr.objectId ? getObjectDefinition(instr.objectId) : undefined;
     if (!obj) throw new Error('A local navigation target requires a SmartObject');
     const [x, y, z] = instr.targetLocalPos, c = Math.cos(obj.rotationY), s = Math.sin(obj.rotationY);
     const target = { x: obj.position[0] + x * c + z * s, z: obj.position[2] - x * s + z * c };
@@ -45,7 +45,7 @@ export function resolveInstructionCoords(
   }
   // Si targetPos est fourni explicitement, il est prioritaire (ex: Rôle A ou B d'une animation Duo sur SmartObject)
   if (instr.targetPos) {
-    const obj2 = instr.smartObjectId ? getSmartObject(instr.smartObjectId) : undefined;
+    const obj2 = instr.objectId ? getObjectDefinition(instr.objectId) : undefined;
     const roleSuffix = instr.slotId?.includes('roleB')
       ? ' (posB)'
       : instr.slotId?.includes('roleA')
@@ -59,9 +59,9 @@ export function resolveInstructionCoords(
       rotY: instr.rotY,
     };
   }
-  const obj = instr.smartObjectId ? getSmartObject(instr.smartObjectId) : undefined;
+  const obj = instr.objectId ? getObjectDefinition(instr.objectId) : undefined;
   if (instr.type === 'OBSERVE_OBJECT') {
-    if (!obj) throw new Error(`Unknown observation target ${instr.smartObjectId}`);
+    if (!obj) throw new Error(`Unknown observation target ${instr.objectId}`);
     const goal = { x: obj.position[0], z: obj.position[2] };
     const approach = agentId && hasAgentProfile(agentId)
       ? getObjectApproach(obj.id, goal, agentId, currentPosition, false, departureOwner, true)

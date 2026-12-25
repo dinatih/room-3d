@@ -15,7 +15,7 @@ it('déploie le PNJ à l’approche de sa première interaction', () => {
       return initialPos;
     }`;
   });
-  const instruction = { type: 'USE_OBJECT', smartObjectId: 'sofa-garden-east', slotId: 'seat-1' };
+  const instruction = { type: 'USE_OBJECT', objectId: 'sofa-garden-east', slotId: 'seat-1' };
   assert.deepEqual(spawn([instruction]), { x:200, y:0, z:-80, rotY:0 });
   assert.equal(instruction.type, 'USE_OBJECT', 'Le scénario conserve son interaction après l’atterrissage');
 });

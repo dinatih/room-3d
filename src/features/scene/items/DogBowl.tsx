@@ -1,12 +1,12 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { SceneItemProps } from '@shared/types';
-import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
+import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 import { DOG_BOWL, dogFeedingStation } from './dogBowlData';
 
 export function DogBowl({ onSize, isPreview = false, feedingStation = false }: Partial<Omit<SceneItemProps, 'item' | 'actionState'>> & { feedingStation?: boolean }) {
   const root = useRef<THREE.Group>(null);
-  const navigationEnabled = useNavigationEnabled();
+  const navigationEnabled = useRoutingEnabled();
   const profile = useMemo(() => [
     new THREE.Vector2(0, 0), new THREE.Vector2(8, 0), new THREE.Vector2(DOG_BOWL.radius, DOG_BOWL.height),
     new THREE.Vector2(9, DOG_BOWL.height), new THREE.Vector2(7, 1), new THREE.Vector2(0, 1),

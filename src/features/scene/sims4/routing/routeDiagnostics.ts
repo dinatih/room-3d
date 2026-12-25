@@ -2,9 +2,9 @@ import { appLog } from '@features/ui/AppConsole';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 import { describeNavigationBlock, navigationDiagnostics, type RouteState } from './routeService';
 import type { ActorBlockers } from './avoidance';
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import type { AgentState, AgentStatus } from './routeTypes';
-import type { NavigationJob } from './routingScope';
+import type { RoutingJob } from './routingScope';
 import { cameraState } from '../../cameraState';
 import { useSceneStore } from '../../store/useSceneStore';
 import { isAppIdle } from '../../idleState';
@@ -26,7 +26,7 @@ export function createAgentDiagnostics(characterId: string) {
   let lastDiagnosticUpdateAt = performance.now();
   let diagnosticX = NaN;
   let diagnosticZ = NaN;
-  let diagnosticInstruction: AgentInstruction | undefined;
+  let diagnosticInstruction: SimInstruction | undefined;
 
   return {
     get stop() { return navigationStop; },
@@ -37,7 +37,7 @@ export function createAgentDiagnostics(characterId: string) {
       reason: string;
       label: string;
       target: { x: number; z: number };
-      instruction: AgentInstruction | null | undefined;
+      instruction: SimInstruction | null | undefined;
       claimedSlot: { objectId: string; slotId: string } | null;
       state: AgentState;
       status: AgentStatus;
@@ -46,7 +46,7 @@ export function createAgentDiagnostics(characterId: string) {
       pending?: boolean;
     }) {
       const { reason, label, target, instruction, claimedSlot, state, status, route, actorBlockers, pending = false } = params;
-      const objId = instruction?.smartObjectId ?? claimedSlot?.objectId;
+      const objId = instruction?.objectId ?? claimedSlot?.objectId;
       navigationStop = { reason, label, pending, objectId: objId, slotId: instruction?.slotId ?? claimedSlot?.slotId };
       const key = `${label}:${reason}`;
       if (navigationError === key && (!NAV_TRACE_ENABLED || diagnosticStop)) return;
@@ -76,8 +76,8 @@ export function createAgentDiagnostics(characterId: string) {
         },
       );
     },
-    reportResumed(label: string, instruction: AgentInstruction) {
-      const objId = instruction.smartObjectId;
+    reportResumed(label: string, instruction: SimInstruction) {
+      const objId = instruction.objectId;
       appLog(characterId, `✅ Navigation reprise vers ${label}`, {
         category: 'nav',
         action: 'nav_resumed',
@@ -92,13 +92,13 @@ export function createAgentDiagnostics(characterId: string) {
       prevZ: number;
       state: AgentState;
       status: AgentStatus;
-      next: AgentInstruction | undefined;
+      next: SimInstruction | undefined;
       stepIndex: number;
       dynamicNavIndex: number;
-      dynamicNavQueue: AgentInstruction[];
+      dynamicNavQueue: SimInstruction[];
       waitingForNavigation: boolean;
       pendingReason: string | undefined;
-      pendingJob: NavigationJob<unknown> | undefined;
+      pendingJob: RoutingJob<unknown> | undefined;
       initialProfileResolved: boolean;
       claimedSlot: { objectId: string; slotId: string } | null;
       postureTransition: unknown;

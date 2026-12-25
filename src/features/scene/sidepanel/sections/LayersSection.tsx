@@ -1,7 +1,7 @@
 import { selectCharacterCount, useSceneStore } from '../../store/useSceneStore';
 import type { ScreenVideoQuality } from '../../screenVideoConfig';
 import { dispatchKey, type LayerState, type LidarMode } from '../types';
-import { CollisionDebugLegend } from '../../sims4/routing/RoutingDebugHelper';
+import { RoutingDebugLegend } from '../../sims4/routing/RoutingDebugHelper';
 import { LAYER_SHORTCUT_BY_LAYER } from '../../layerShortcuts';
 import { DEBUG_PRESETS } from '../../store/debugPresets';
 import { LAYER_DEFAULTS } from '../../store/layerUrlParams';
@@ -270,7 +270,7 @@ export function LayersSection({
       {layerBtn(iconLabel('bi-rulers', 'Debug trajets et obstacles'), 'debugFurnitureCollisions')}
       {layerBtn(iconLabel('bi-arrow-bar-up', 'Marche fenêtre agents (Y)'), 'windowStepElevation')}
       {(layers.debugFurnitureCollisions || layers.debugNpcCollisions) && <div className="px-3 py-1">
-        <CollisionDebugLegend furniture={layers.debugFurnitureCollisions} actors={layers.debugNpcCollisions} npcCollisions={layers.npcCollisions} />
+        <RoutingDebugLegend furniture={layers.debugFurnitureCollisions} actors={layers.debugNpcCollisions} npcCollisions={layers.npcCollisions} />
       </div>}
       {layerBtn('Ombres',        'shadows')}
       {layerBtn(iconLabel('bi-moon', 'Ombres de la lune'), 'moonShadows')}

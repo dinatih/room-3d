@@ -37,8 +37,8 @@ import { MagazineCutController } from './building/MagazineCutController';
 import { Neighbors }        from '@features/scene/Neighbors';
 import { CategoryLayerGroup, SceneLayerController } from '@features/scene/sceneLayer';
 import { Equipment, Furniture, Furnishings, Decor, Animals, Robots } from './Placements';
-import { AiZonesHelper } from './sims4/objects/LotZonesHelper';
-import { CollisionDebugHelper } from './sims4/routing/RoutingDebugHelper';
+import { LotZonesHelper } from './sims4/objects/LotZonesHelper';
+import { RoutingDebugHelper } from './sims4/routing/RoutingDebugHelper';
 import { WireframeLayer }   from '@features/scene/WireframeLayer';
 import { WallEdgesLayer, EdgeHoverRaycaster, EdgeHoverOverlay } from '@features/scene/WallEdgesLayer';
 import { GridLayer }        from '@features/scene/Grid';
@@ -1076,8 +1076,8 @@ export function Studio() {
         {layers.wireframe   && <WireframeLayer />}
         <SceneModelContext.Provider value={true}>
         <Suspense fallback={null}>
-          {layers.aiZones && <AiZonesHelper />}
-          {(layers.debugNpcCollisions || layers.debugFurnitureCollisions) && <CollisionDebugHelper />}
+          {layers.aiZones && <LotZonesHelper />}
+          {(layers.debugNpcCollisions || layers.debugFurnitureCollisions) && <RoutingDebugHelper />}
         </Suspense>
         {layers.wallEdges   && <WallEdgesLayer />}
         {layers.measuredDimensions && <RealMeasurementsLayer />}

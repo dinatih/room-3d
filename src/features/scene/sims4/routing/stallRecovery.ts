@@ -1,14 +1,14 @@
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import type { RouteWaitCode } from './routeService';
 
 // Give steering and the asynchronous crowd detour several seconds to resume a step.
 const STALL_SECONDS = 3;
 
 export function createStallRecovery() {
-  let current: AgentInstruction | undefined;
+  let current: SimInstruction | undefined;
   let elapsed = 0;
   let retried = false;
-  return (instruction: AgentInstruction, dt: number, moving: boolean, waitCode?: RouteWaitCode) => {
+  return (instruction: SimInstruction, dt: number, moving: boolean, waitCode?: RouteWaitCode) => {
     if (instruction !== current) { current = instruction; elapsed = 0; retried = false; }
     if (moving) { elapsed = 0; return; }
     if (waitCode && waitCode !== 'step_rejected' && waitCode !== 'geometry_blocked') {

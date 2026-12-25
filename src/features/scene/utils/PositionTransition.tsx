@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ReactNode } from 'react';
 import { currentFurnitureTransforms, movingFurniture } from '../furniturePositions';
-import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
+import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 
 const SPEED    = 0.09;  // lerp factor (ease-out)
 const SNAP_POS = 0.4;   // cm — seuil de snap
@@ -26,7 +26,7 @@ export function PositionTransition({
   furnitureKey?: string;
   children: ReactNode;
 }) {
-  const furnitureKey = useNavigationEnabled() ? sourceFurnitureKey : undefined;
+  const furnitureKey = useRoutingEnabled() ? sourceFurnitureKey : undefined;
   const groupRef       = useRef<THREE.Group>(null!);
   const { invalidate } = useThree();
   const current        = useRef({ x, y, z, ry });

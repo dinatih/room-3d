@@ -1,6 +1,6 @@
 import { CHAIR_SEAT_HEIGHT, SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SEATS } from '../../simsDining';
 import { SOFA_CUSHION_TOP } from '../postures/furnitureContacts';
-import { SmartObjectDef, SmartObjectCategory, ResolvedSmartObject } from './types';
+import { ObjectDefinition, ObjectCategory, ResolvedObjectDefinition } from './types';
 import { getObjectTransform } from '../../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../../wallData';
@@ -39,10 +39,10 @@ const EGLANTINE_SHOWER_APPROACH = shiftEglantine(SHOWER_APPROACH);
 const EGLANTINE_SHOWER_INSIDE = shiftEglantine(SHOWER_INSIDE);
 
 /**
- * SMART_OBJECTS — Registre des objets intelligents avec affordances (Sims-like).
+ * OBJECT_DEFINITIONS — Registre des objets intelligents avec affordances (Sims-like).
  * Chaque meuble déclare ses slots d'interaction, ses animations, ses positions et ses orientations.
  */
-function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): SmartObjectDef['slots'] {
+function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): ObjectDefinition['slots'] {
   return utakerSeatAnchors(side, doubleWall).map(({ label, ...anchor }) => ({
     ...anchor,
     name: doubleWall ? `S’asseoir au bord libre (${label})` : `S’asseoir (${label})`,
@@ -52,7 +52,7 @@ function utakerSeatSlots(side: UtakerSide, doubleWall?: UtakerSide): SmartObject
   }));
 }
 
-export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
+export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
   'garden-conversation': {
     id: 'garden-conversation', name: 'Discussion au jardin', category: 'outdoor', position: [150, 0, -250],
     slots: [{ slotId: 'chat', name: 'Discuter', offset: [150, 0, -250], isDuo: true }],
@@ -834,24 +834,24 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
 /**
  * Utilitaires d'accès et de requêtage pour les Smart Objects
  */
-export function getAllSmartObjects(): ResolvedSmartObject[] {
-  return getAllSmartObjectIds()
-    .map(id => getSmartObject(id))
-    .filter((obj): obj is ResolvedSmartObject => Boolean(obj));
+export function getAllObjectDefinitions(): ResolvedObjectDefinition[] {
+  return getAllObjectIds()
+    .map(id => getObjectDefinition(id))
+    .filter((obj): obj is ResolvedObjectDefinition => Boolean(obj));
 }
 
-export function getAllSmartObjectIds(): string[] {
+export function getAllObjectIds(): string[] {
   const isDouble = positionState['bed-double']?.idx === 1;
-  return Object.keys(SMART_OBJECTS).filter(id => id !== 'laundry-living').filter(id => id === 'bed-double' ? isDouble : (id !== 'bed-west' && id !== 'bed-east') || !isDouble);
+  return Object.keys(OBJECT_DEFINITIONS).filter(id => id !== 'laundry-living').filter(id => id === 'bed-double' ? isDouble : (id !== 'bed-west' && id !== 'bed-east') || !isDouble);
 }
 
-export function getSmartObjectsByCategory(category: SmartObjectCategory): ResolvedSmartObject[] {
-  return getAllSmartObjects().filter(obj => obj.category === category);
+export function getObjectDefinitionsByCategory(category: ObjectCategory): ResolvedObjectDefinition[] {
+  return getAllObjectDefinitions().filter(obj => obj.category === category);
 }
 
 export function isDuoSlot(objectId?: string, slotId?: string): boolean {
   if (!objectId) return false;
-  const obj = SMART_OBJECTS[objectId];
+  const obj = OBJECT_DEFINITIONS[objectId];
   if (!obj) return false;
   if (!slotId) return obj.slots.some(s => s.isDuo);
   // Accepter les slotIds avec suffixe ':roleA' / ':roleB' (ex: 'sit-cuddle:roleB')
@@ -864,7 +864,7 @@ type SmartObjectCacheEntry = {
   x: number; y: number; z: number; ry: number;
   bedDouble: number; bedPos: number;
   seatX?: number; seatZ?: number;
-  value: ResolvedSmartObject;
+  value: ResolvedObjectDefinition;
 };
 const smartObjectCache = new Map<string, SmartObjectCacheEntry>();
 
@@ -874,8 +874,8 @@ const smartObjectCache = new Map<string, SmartObjectCacheEntry>();
  * sont résolues dynamiquement, et tous les slots déclarés comme `relative` voient leur offset
  * et rotY transformés dans le repère monde de l'objet.
  */
-export function getSmartObject(objectId: string): ResolvedSmartObject | undefined {
-  const base = SMART_OBJECTS[objectId];
+export function getObjectDefinition(objectId: string): ResolvedObjectDefinition | undefined {
+  const base = OBJECT_DEFINITIONS[objectId];
   if (!base) return undefined;
 
   const bedDouble = positionState['bed-double']?.idx ?? 0;
@@ -886,7 +886,7 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
   if (bedDouble === 1) {
     if (objectId === 'interx-affection-point' || objectId === 'hugs-point') {
       // Inter-X includes travelling duos: use the existing open garden area.
-      transform = { position: SMART_OBJECTS['interx-affection-garden-point'].position!, rotationY: 0 };
+      transform = { position: OBJECT_DEFINITIONS['interx-affection-garden-point'].position!, rotationY: 0 };
     } else if (objectId === 'clean-floor-living' || objectId === 'dance-mirror-south' || objectId === 'dance-bed-east-north') {
       const bed = DOUBLE_BED_POSITIONS[bedPos];
       const westDesk = getObjectTransform('desk-bollsidan-1')!;
@@ -947,7 +947,7 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
     };
   });
 
-  const value: ResolvedSmartObject = {
+  const value: ResolvedObjectDefinition = {
     ...base,
     position: [objX, objY, objZ],
     rotationY: objRy,
@@ -958,9 +958,9 @@ export function getSmartObject(objectId: string): ResolvedSmartObject | undefine
 }
 
 /** Convert a SmartObject slot definition into furniture-local coordinates and yaw. */
-export function smartObjectSlotLocalTransform(
-  smartObject: Pick<SmartObjectDef, 'position' | 'rotationY' | 'itemId'>,
-  slot: SmartObjectDef['slots'][number],
+export function objectSlotLocalTransform(
+  smartObject: Pick<ObjectDefinition, 'position' | 'rotationY' | 'itemId'>,
+  slot: ObjectDefinition['slots'][number],
 ): { localOffset: [number, number, number]; localRotY: number } {
   const isRelative = slot.relative !== undefined ? slot.relative : Boolean(smartObject.itemId);
   if (isRelative) {

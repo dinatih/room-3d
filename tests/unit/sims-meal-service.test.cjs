@@ -9,7 +9,7 @@ it('confie la mise de table au convive puis le débarrassage et la vaisselle à 
   const places = [{ table: 'sims-table', seat: 'south' }, { table: 'sims-table', seat: 'north' }];
   const helper = bindSimsMealWork('lara-sim', service, 'idle_standing');
   const washer = bindSimsMealWork('simsa', service, 'idle_standing');
-  const wash = () => [{ type: 'USE_OBJECT', smartObjectId: 'cuisine-group', slotId: 'wash-dishes' }];
+  const wash = () => [{ type: 'USE_OBJECT', objectId: 'cuisine-group', slotId: 'wash-dishes' }];
   service.prepare('simsa', 'lara-sim', places);
   assert(!washer.boundary(true, false, wash, () => assert.fail('Le cuisinier ne met pas la table')));
   assert(helper.boundary(true, false, wash, route => assert.equal(route[0].type, 'MOVE_TO')));
@@ -21,7 +21,7 @@ it('confie la mise de table au convive puis le débarrassage et la vaisselle à 
   service.afterMeal(places, 'lara-sim', 'simsa');
   assert(visible.every(plate => plate.dirty));
   assert(!washer.boundary(true, false, wash, () => assert.fail('Le débarrassage est en cours')));
-  assert(helper.boundary(true, false, wash, route => assert.equal(route.at(-1).smartObjectId, 'cuisine-group')));
+  assert(helper.boundary(true, false, wash, route => assert.equal(route.at(-1).objectId, 'cuisine-group')));
   helper.boundary(true, false, wash, () => {});
   assert.deepEqual(visible, []);
   assert(washer.boundary(true, false, wash, route => assert.deepEqual(route, wash())));
@@ -34,7 +34,7 @@ it('empêche un autre Sim de débarrasser ou faire la vaisselle sans allowClean 
   const places = [{ table: 'sims-table', seat: 'south' }, { table: 'sims-table', seat: 'north' }];
   const simsa = bindSimsMealWork('simsa', service, 'idle_standing');
   const dinatih = bindSimsMealWork('dinatih', service, 'idle_standing');
-  const wash = () => [{ type: 'USE_OBJECT', smartObjectId: 'cuisine-group', slotId: 'wash-dishes' }];
+  const wash = () => [{ type: 'USE_OBJECT', objectId: 'cuisine-group', slotId: 'wash-dishes' }];
   const takeOver = id => assigned => id === 'dinatih' ? assigned !== 'dinatih' : assigned === 'dinatih';
 
   service.prepare('simsa', 'marissa-sim', places);
@@ -45,7 +45,7 @@ it('empêche un autre Sim de débarrasser ou faire la vaisselle sans allowClean 
 
   service.afterMeal(places, 'dinatih', 'dinatih');
   assert(!simsa.boundary(true, false, wash, () => assert.fail('Simsa ne doit pas débarrasser'), true, undefined, false, takeOver('simsa')));
-  assert(simsa.boundary(true, false, wash, route => assert.equal(route.at(-1).smartObjectId, 'cuisine-group'), true, undefined, true, takeOver('simsa')));
+  assert(simsa.boundary(true, false, wash, route => assert.equal(route.at(-1).objectId, 'cuisine-group'), true, undefined, true, takeOver('simsa')));
   simsa.boundary(true, false, wash, () => {}, true, undefined, true, takeOver('simsa'));
 
   assert(!simsa.boundary(true, false, wash, () => assert.fail('Simsa ne doit pas faire la vaisselle'), true, undefined, false, takeOver('simsa')));
@@ -55,5 +55,5 @@ it('empêche un autre Sim de débarrasser ou faire la vaisselle sans allowClean 
 
   service.afterMeal(places, 'marissa-sim', 'simsa');
   assert(!marissa.boundary(true, false, wash, () => assert.fail('Marissa ne doit pas reprendre au réveil de Dinatih'), true, undefined, false, takeOver('marissa-sim')));
-  assert(dinatih.boundary(true, false, wash, route => assert.equal(route.at(-1).smartObjectId, 'cuisine-group'), true, undefined, true, takeOver('dinatih')));
+  assert(dinatih.boundary(true, false, wash, route => assert.equal(route.at(-1).objectId, 'cuisine-group'), true, undefined, true, takeOver('dinatih')));
 });

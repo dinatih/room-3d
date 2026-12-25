@@ -27,7 +27,7 @@ function fixture(t) {
     '../routing/routeService': { getNavigationGraph: () => ({ canReach: (_start, goal) => canReturn || Math.abs(goal.x) < 100 }) },
     '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
     '../autonomy/relationships': { relationship },
-    '../postures/seating': { neighbouringSimsSeats: (a, b) => a.smartObjectId === b.smartObjectId && a.slotId !== b.slotId },
+    '../postures/seating': { neighbouringSimsSeats: (a, b) => a.objectId === b.objectId && a.slotId !== b.slotId },
     './care': { careDuration },
   });
   const hugs = createSimsSpontaneousHugs(relations, () => time);
@@ -37,7 +37,7 @@ function fixture(t) {
     const crossingWalk = { from: state, toward: { x: -side * 200, z: 0 }, destination: { x: -side * 200, z: 0 }, speed: 110 };
     const member = {
       seated: false, available: true, walking: false, phase: undefined, state, resume: [],
-      step: { type: 'USE_OBJECT', smartObjectId: 'sofa-garden-east', slotId: `seat-${index + 1}` },
+      step: { type: 'USE_OBJECT', objectId: 'sofa-garden-east', slotId: `seat-${index + 1}` },
     };
     hugs.register(id, {
       available: () => member.available,

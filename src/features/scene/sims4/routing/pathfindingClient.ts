@@ -1,7 +1,7 @@
 import type { Point } from './geometry';
 import { directObjectApproach, objectApproachCandidates, type GraphSnapshot, type ApproachQuery, type DuoQuery } from './queries';
 import type { PathRequest, PathResponse, NavigationQuery, NavigationResult, WorkerDefinition } from './pathfinding.worker';
-import { navigationQuery, readNavigationJob, type NavigationJob } from './routingScope';
+import { routingQuery, readRoutingJob, type RoutingJob } from './routingScope';
 import { cameraState } from '../../cameraState';
 import { NavigationMesh } from './mesh';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
@@ -14,7 +14,7 @@ export interface NavigationGraph extends GraphSnapshot {
   findReachable(start: Point, targets: Point[]): Point | null;
   find(start: Point, target: Point): Point[] | null;
 }
-interface Job extends NavigationJob<NavigationResult> {
+interface Job extends RoutingJob<NavigationResult> {
   id: number;
   graphId: number;
   definition: WorkerDefinition;
@@ -204,7 +204,7 @@ export function prepareNavigationGraph(definition: WorkerDefinition, precomputed
     cancel: () => { if (!cancelled) { cancelled = true; release(); } },
     read() {
       if (!graph) {
-        const snapshot = readNavigationJob(job) as GraphSnapshot;
+        const snapshot = readRoutingJob(job) as GraphSnapshot;
         const mesh = NavigationMesh.restore(snapshot);
         graph = { ...snapshot, id, epoch: navigationEpoch, definition,
           canReach: (start, target) => mesh.canReach(start, target),
@@ -233,7 +233,7 @@ export function readObjectApproach(graph: NavigationGraph, approach: ApproachQue
   return candidates;
 }
 export function readDuoAnchor(graph: NavigationGraph, duo: DuoQuery): Point | null {
-  return navigationQuery(`${graph.id}:duo:${JSON.stringify(duo)}`, () => request(graph.id, graph.definition, { kind: 'duo', duo })) as Point | null;
+  return routingQuery(`${graph.id}:duo:${JSON.stringify(duo)}`, () => request(graph.id, graph.definition, { kind: 'duo', duo })) as Point | null;
 }
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {

@@ -20,7 +20,7 @@ import { BuildingPipes } from './items/BuildingPipes';
 import { MergedStaticGroup } from './Building';
 import { useSceneStore } from './store/useSceneStore';
 import { GardenLightStrips } from './placements/GardenLightStrips';
-import { NavigationObstacle } from './sims4/routing/RoutingObstacle';
+import { RoutingObstacle } from './sims4/routing/RoutingObstacle';
 import { CHAIR_SEAT_HEIGHT } from './simsDining';
 import { SALON_SEAT_DIAMETER, SALON_SEAT_POSITION, SIMS_SALON_SEAT } from './sims4/postures/salonSeat';
 
@@ -28,7 +28,7 @@ export function SimsSalonSeatPlacement() {
   const radius = SALON_SEAT_DIAMETER / 2;
   const cushion = 5;
   return <group position={SALON_SEAT_POSITION}>
-    <NavigationObstacle id={SIMS_SALON_SEAT}>
+    <RoutingObstacle id={SIMS_SALON_SEAT}>
       <mesh position-y={CHAIR_SEAT_HEIGHT - cushion / 2} castShadow>
         <cylinderGeometry args={[radius, radius, cushion, 24]} />
         <meshStandardMaterial color="#574641" roughness={0.85} />
@@ -41,7 +41,7 @@ export function SimsSalonSeatPlacement() {
         <cylinderGeometry args={[radius, radius, 3, 24]} />
         <meshStandardMaterial color="#231f20" roughness={0.6} />
       </mesh>
-    </NavigationObstacle>
+    </RoutingObstacle>
   </group>;
 }
 

@@ -1,4 +1,4 @@
-import { NavigationObstacle } from '../sims4/routing/RoutingObstacle';
+import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
 import { useCallback, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { TradfriBulb } from '../items/TradfriBulb';
 import { Linky } from '../items/staticGlbCatalog';
 import { Scooter } from '../items/Scooter';
 import { RugSmall } from '../items/Rugs';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 
@@ -165,7 +165,7 @@ export function CorridorEquipment() {
       <CorridorLamp isOn={!!as['lamp-corridor-toggle']} lightsHD={lightsHD} />
 
       {/* Gaine plastique couloir mur est + Linky */}
-      <NavigationObstacle id="linky"><LinkyGaine /></NavigationObstacle>
+      <RoutingObstacle id="linky"><LinkyGaine /></RoutingObstacle>
 
       {/* Placard Couloir */}
       <group position={[(KITCHEN_EAST_WALL + PARTITION_THICKNESS + DOOR_START) / 2, 0, (CORRIDOR_NORTH_WALL + KITCHEN_SOUTH_WALL) / 2]} userData={{
@@ -175,11 +175,11 @@ export function CorridorEquipment() {
           label: 'Placard Couloir',
           actions: [
             ...getObjectActionIds('corridor-closet'),
-            ...SMART_OBJECTS['corridor-closet'].slots.map(s => `smart-object:::corridor-closet:::${s.slotId}`),
+            ...OBJECT_DEFINITIONS['corridor-closet'].slots.map(s => `smart-object:::corridor-closet:::${s.slotId}`),
           ],
         },
       }}>
-        <NavigationObstacle id="corridor-closet"><CorridorCloset actionState={as} /></NavigationObstacle>
+        <RoutingObstacle id="corridor-closet"><CorridorCloset actionState={as} /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
   );
@@ -210,7 +210,7 @@ export function CorridorFurnishings() {
       </group>
       {/* Trottinette Xiaomi Electric Scooter 5 Pro */}
       <group position={[parking.x, 0, parking.z]} rotation-y={parking.angle} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Trottinette Xiaomi Electric Scooter 5 Pro' }}>
-        <NavigationObstacle id="scooter" hull><Scooter onWheels={parkScooter} /></NavigationObstacle>
+        <RoutingObstacle id="scooter" hull><Scooter onWheels={parkScooter} /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
   );

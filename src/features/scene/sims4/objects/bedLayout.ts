@@ -3,7 +3,7 @@ import { positionState } from '../../positionState';
 import { currentFurnitureTransforms, movingFurniture, SINGLE_BED_POSITIONS, DOUBLE_BED_POSITIONS, DESK1_POSITIONS, DESK2_POSITIONS, SMORKULL_POSITIONS, type FurnitureTransform } from '../../furniturePositions';
 import { furnitureObstacles, hasAgentProfile, getAgentProfile } from '../routing/obstacles';
 import { convexHull, inflate, pointInRing } from '../routing/geometry';
-import { OccupancyManager } from '../reservations/reservationHandler';
+import { ReservationHandler } from '../reservations/reservationHandler';
 import { appLog } from '@features/ui/AppConsole';
 
 export const BED_LAYOUT_OBJECTS: Record<string, string> = {
@@ -30,7 +30,7 @@ export function furnitureActorBlock(key: string, from: FurnitureTransform, to: F
 }
 
 export function bedLayoutBlock(double: boolean, index = positionState['bed-position']?.idx ?? 0): string | undefined {
-  const reservations = OccupancyManager.getReservations();
+  const reservations = ReservationHandler.getReservations();
   const occupied = reservations.find(r => ['bed-double', ...Object.values(BED_LAYOUT_OBJECTS)].includes(r.slot.split(':')[0]));
   if (occupied) return `Mobilier réservé par ${occupied.characterId}`;
   if (Object.keys(BED_LAYOUT_OBJECTS).some(key => movingFurniture.has(key))) return 'Mobilier en déplacement';

@@ -1,9 +1,9 @@
 import { ROOM_EAST_WALL, ROOM_NORTH_WALL, WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS, WALL_H, DiagWall, GARDEN_PANEL_DEFS, BATH_WEST_WALL, pNorth, pSouth, pX } from '../../wallData';
 import { NEIGHBOR_OFFSETS, EXTERIOR_GROUND, EXTERIOR_CORRIDOR } from '../../environmentData';
 import { rectangle, union, type Polygon } from './geometry';
-import type { NavigationObstacleDef } from './obstacles';
+import type { RoutingObstacleDef } from './obstacles';
 
-const wallObstacles: (NavigationObstacleDef & { isConcrete: boolean; isGardenBrickWall: boolean })[] = WALL_DEFS
+const wallObstacles: (RoutingObstacleDef & { isConcrete: boolean; isGardenBrickWall: boolean })[] = WALL_DEFS
   .filter(w => !w.segKind || w.segKind === 'wall')
   .map((w, i) => ({
     id: `wall-${i}`,
@@ -15,7 +15,7 @@ const wallObstacles: (NavigationObstacleDef & { isConcrete: boolean; isGardenBri
       ? rectangle((w.x1 + w.x2) / 2, w.zc, w.x2 - w.x1, w.t ?? WALL_THICKNESS)
       : rectangle(w.xc, (w.z1 + w.z2) / 2, w.t ?? WALL_THICKNESS, w.z2 - w.z1),
   }));
-const pillarObstacles: (NavigationObstacleDef & { isConcrete: boolean })[] = PILLAR_DEFS.map(p => {
+const pillarObstacles: (RoutingObstacleDef & { isConcrete: boolean })[] = PILLAR_DEFS.map(p => {
   const pillar = p as { id: string; x: number; z: number; w?: number; d?: number; rot?: number };
   const w = pillar.w ?? WALL_THICKNESS;
   const d = pillar.d ?? WALL_THICKNESS;
@@ -27,26 +27,26 @@ const pillarObstacles: (NavigationObstacleDef & { isConcrete: boolean })[] = PIL
     polygon: rectangle(p.x, p.z, w, d, pillar.rot ?? 0),
   };
 });
-const diagonalObstacles: NavigationObstacleDef[] = [];
+const diagonalObstacles: RoutingObstacleDef[] = [];
 for (const [start, end] of [[0, DiagWall.door.start], [DiagWall.door.end, DiagWall.len]]) {
   const p = DiagWall.p((start + end) / 2, DiagWall.depth / 2);
   diagonalObstacles.push({ id: `diagonal-${start}`, yMin: 0, yMax: WALL_H, polygon: rectangle(p.x, p.z, DiagWall.depth, end - start, DiagWall.rotY) });
 }
-const fenceObstacles: NavigationObstacleDef[] = GARDEN_PANEL_DEFS.map((p, i) => ({
+const fenceObstacles: RoutingObstacleDef[] = GARDEN_PANEL_DEFS.map((p, i) => ({
   id: `fence-${i}`,
   polygon: rectangle(p.cx, p.cz, p.w, p.d),
   yMin: p.cy - p.h / 2,
   yMax: p.cy + p.h / 2,
 }));
-const local: NavigationObstacleDef[] = [...wallObstacles, ...pillarObstacles, ...diagonalObstacles, ...fenceObstacles];
+const local: RoutingObstacleDef[] = [...wallObstacles, ...pillarObstacles, ...diagonalObstacles, ...fenceObstacles];
 // Églantine (voisin Ouest, index 1) : sans mur/poteau de séparation jardin (garden-e) ni palissade côté studio.
-const eglantineLocal: NavigationObstacleDef[] = [
+const eglantineLocal: RoutingObstacleDef[] = [
   ...wallObstacles.filter(o => !o.isGardenBrickWall),
   ...pillarObstacles.filter(o => o.id !== 'garden-e'),
   ...diagonalObstacles,
 ];
 // Damien (voisin Est, index 2) n'a ni cloisons placo ni vitre de douche ni clôtures bois : uniquement les murs/piliers béton.
-const damienConcreteLocal: NavigationObstacleDef[] = [
+const damienConcreteLocal: RoutingObstacleDef[] = [
   ...wallObstacles.filter(o => o.isConcrete),
   ...pillarObstacles.filter(o => o.isConcrete),
   ...diagonalObstacles,
@@ -69,7 +69,7 @@ export const walkableSurfaces: Polygon[][] = union([
   rectangle(corridorCenter.x, corridorCenter.z, width, length, DiagWall.rotY),
 ]);
 
-export const studioRobotObstacle: NavigationObstacleDef = {
+export const studioRobotObstacle: RoutingObstacleDef = {
   id: 'studio-interdit-robots', yMin: 0, yMax: WALL_H,
   polygon: [
     { x: BATH_WEST_WALL, z: ROOM_NORTH_WALL }, { x: ROOM_EAST_WALL, z: ROOM_NORTH_WALL },

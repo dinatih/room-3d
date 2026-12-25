@@ -4,12 +4,12 @@ module.exports = async function checkScenarios(page) {
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     const scenarios = await import('/src/features/scene/ai/scenarios.ts');
     const activities = await import('/src/features/scene/ai/autonomousActivities.ts');
-    const { SpatialZoneManager } = await import('/src/features/scene/sims4/objects/lotZone.ts');
+    const { LotZoneManager } = await import('/src/features/scene/sims4/objects/lotZone.ts');
     const { useAgentController } = await import('/src/features/scene/ai/useAgentController.ts');
     const React = (await import('/node_modules/.vite/deps/react.js')).default;
     const { createRoot } = (await import('/node_modules/.vite/deps/react-dom_client.js')).default;
     const { flushSync } = (await import('/node_modules/.vite/deps/react-dom.js')).default;
-    const { SMART_OBJECTS, getAllSmartObjects, buildSmartObjectInstructionSequence, getSmartObject } = window.smartObjects;
+    const { OBJECT_DEFINITIONS, getAllObjectDefinitions, buildSlotSequence, getObjectDefinition } = window.smartObjects;
     const nav = window.nav, occupancy = window.occupancy, camera = window.cameraState;
     const privateId = 'xbot-garden-rest';
     const origin = { x: 160, y: 0, z: 300, rotY: 0 };
@@ -20,31 +20,31 @@ module.exports = async function checkScenarios(page) {
     window.duoManager.leaveAllSessions();
 
     const tour = scenarios.buildGuidedTour(origin);
-    const expected = getAllSmartObjects().filter(obj => !obj.ownerCharacterId).map(obj => obj.id).sort();
-    check(JSON.stringify(tour.slice(0,-1).map(i => i.smartObjectId).sort()) === JSON.stringify(expected), 'Visit every public active object once');
+    const expected = getAllObjectDefinitions().filter(obj => !obj.ownerCharacterId).map(obj => obj.id).sort();
+    check(JSON.stringify(tour.slice(0,-1).map(i => i.objectId).sort()) === JSON.stringify(expected), 'Visit every public active object once');
     check(tour.at(-1).type === 'RETURN_TO_START', 'Return to original position');
     check(tour.slice(0,-1).every(i => i.type === 'OBSERVE_OBJECT' && i.duration === 2 && !i.slotId && !i.triggerEventKey && !i.animation), 'Observation has no interactions');
-    check(tour.some(i => i.smartObjectId === 'desk-bollsidan-1'), 'Objects with no actions remain in tour');
+    check(tour.some(i => i.objectId === 'desk-bollsidan-1'), 'Objects with no actions remain in tour');
     const second = scenarios.buildGuidedTour(origin);
     tour[0].duration = 500;
     check(second[0].duration === 2, 'Tours cannot mutate each other');
-    check(!activities.buildAutonomousActivities('native').some(i => i.smartObjectId === privateId), 'Autonomous NPC cannot select private rest');
-    check(activities.buildAutonomousActivities('sara').some(i => i.smartObjectId === 'inyeong-cha-hugs-point'), 'Duo activities retained');
+    check(!activities.buildAutonomousActivities('native').some(i => i.objectId === privateId), 'Autonomous NPC cannot select private rest');
+    check(activities.buildAutonomousActivities('sara').some(i => i.objectId === 'inyeong-cha-hugs-point'), 'Duo activities retained');
     for (const char of ['native', 'rosanna', undefined]) {
       check(!occupancy.canUseObject(privateId, char), 'Non-owner access denied');
       check(!occupancy.claimSlot(privateId, 'visit', char ?? 'anonymous'), 'Non-owner reservation denied');
       check(occupancy.getAvailableSlot(privateId, char ?? 'anonymous') === null, 'No alternate private slot');
-      check(buildSmartObjectInstructionSequence(privateId, 'visit', char).length === 0, 'No private action sequence');
+      check(buildSlotSequence(privateId, 'visit', char).length === 0, 'No private action sequence');
     }
     check(occupancy.canUseObject(privateId, 'xbot'), 'Xbot permanently allowed');
     check(occupancy.claimSlot(privateId, 'visit', 'xbot'), 'Xbot can claim rest');
     occupancy.releaseAllForCharacter('xbot');
     check(!occupancy.claimSlot(privateId, 'watchdog', 'native'), 'Released owner reservation stays private');
     check(occupancy.getOccupant(privateId, 'visit') === null, 'Access restriction is distinct from occupation');
-    check(SpatialZoneManager.getZone('living'), 'Zone module initializes without circular import errors');
+    check(LotZoneManager.getZone('living'), 'Zone module initializes without circular import errors');
     const round = scenarios.buildConciergeTour(), anotherRound = scenarios.buildConciergeTour();
     check(round.filter(i => i.type === 'ROTATE_360').length === 4, 'Four inspected zones');
-    check(round.at(-1).duration === 90 && round.at(-1).smartObjectId === privateId, '90 second rest with persistent claim');
+    check(round.at(-1).duration === 90 && round.at(-1).objectId === privateId, '90 second rest with persistent claim');
     round[0].targetZoneId = 'invalid';
     check(anotherRound[0].targetZoneId === 'entrance-outside', 'Concierge tours cannot mutate each other');
 
@@ -93,11 +93,11 @@ module.exports = async function checkScenarios(page) {
     try {
       // Real furniture, occupied slot, duo point, zero-slot object, and return.
       check(claim.call(occupancy,'bed-west','seat-middle','bed-user'), 'Occupancy fixture');
-      const object = getSmartObject('bed-west');
+      const object = getObjectDefinition('bed-west');
       const bedSlot = object.slots.find(s => s.slotId === 'seat-middle');
       nav.setAgentProfile('bed-user',profile);
       camera.positions['bed-user'] = { x:bedSlot.offset[0],y:0,z:bedSlot.offset[2],yaw:0 };
-      const sequence = ['bed-west','desk-bollsidan-1','hugs-point'].map(smartObjectId => ({type:'OBSERVE_OBJECT',smartObjectId,duration:2}));
+      const sequence = ['bed-west','desk-bollsidan-1','hugs-point'].map(objectId => ({type:'OBSERVE_OBJECT',objectId,duration:2}));
       sequence.push({ type:'RETURN_TO_START' });
       mount('tour-check',sequence);
       const initial = { ...handle.initialPos };
@@ -123,10 +123,10 @@ module.exports = async function checkScenarios(page) {
       delete camera.positions['tour-check'];
 
       // Observe a moved public marker and report inaccessible destinations explicitly.
-      SMART_OBJECTS['observation-fixture'] = {id:'observation-fixture',name:'Observation fixture',category:'decor',position:[160,0,310],slots:[]};
-      mount('moved-check',[{type:'OBSERVE_OBJECT',smartObjectId:'observation-fixture',duration:2}]);
+      OBJECT_DEFINITIONS['observation-fixture'] = {id:'observation-fixture',name:'Observation fixture',category:'decor',position:[160,0,310],slots:[]};
+      mount('moved-check',[{type:'OBSERVE_OBJECT',objectId:'observation-fixture',duration:2}]);
       tick('moved-check');
-      SMART_OBJECTS['observation-fixture'].position = [160,0,330];
+      OBJECT_DEFINITIONS['observation-fixture'].position = [160,0,330];
       nav.registerObstacle({id:'revision-fixture',owner:'revision-fixture',polygon:window.geom.rectangle(-400,-600,10,10),yMin:0,yMax:200});
       await run('moved-check');
       check(window.geom.distance(state,{x:160,z:330}) < 1e-6, 'Observation follows moved target');
@@ -137,11 +137,11 @@ module.exports = async function checkScenarios(page) {
       const xs = floorPoints.map(p => p.x), zs = floorPoints.map(p => p.z);
       const xMin = Math.min(...xs), xMax = Math.max(...xs), zMin = Math.min(...zs), zMax = Math.max(...zs);
       nav.registerObstacle({id:'blocked-fixture',owner:'blocked-fixture',polygon:window.geom.rectangle((xMin+xMax)/2,(zMin+zMax)/2,xMax-xMin,zMax-zMin),yMin:0,yMax:profile.height});
-      SMART_OBJECTS['observation-fixture'].position = [160,0,-100];
-      mount('blocked-check',[{type:'OBSERVE_OBJECT',smartObjectId:'observation-fixture',duration:2}]);
+      OBJECT_DEFINITIONS['observation-fixture'].position = [160,0,-100];
+      mount('blocked-check',[{type:'OBSERVE_OBJECT',objectId:'observation-fixture',duration:2}]);
       tick('blocked-check');
       check(handle.getStatus() === 'BLOCKED', 'Inaccessible observation is explicitly blocked');
-      delete SMART_OBJECTS['observation-fixture']; nav.unregisterObstacle('revision-fixture'); nav.unregisterObstacle('blocked-fixture'); delete camera.positions['blocked-check'];
+      delete OBJECT_DEFINITIONS['observation-fixture']; nav.unregisterObstacle('revision-fixture'); nav.unregisterObstacle('blocked-fixture'); delete camera.positions['blocked-check'];
 
       if (!window.scenariosSeatedOnly) {
         mount('full-tour-check',scenarios.buildGuidedTour(origin));
@@ -151,10 +151,10 @@ module.exports = async function checkScenarios(page) {
         delete camera.positions['full-tour-check'];
       }
 
-      const chair = window.resolveCoords({type:'USE_OBJECT',smartObjectId:'chair-office',slotId:'sit'},null);
+      const chair = window.resolveCoords({type:'USE_OBJECT',objectId:'chair-office',slotId:'sit'},null);
       const seated = {x:chair.tx,y:chair.ty ?? 0,z:chair.tz,rotY:chair.rotY ?? 0};
       interactionOwner = 'chair-office';
-      mount('seated-check',[{type:'OBSERVE_OBJECT',smartObjectId:'mirror-south',duration:2},{type:'RETURN_TO_START'}],false,seated);
+      mount('seated-check',[{type:'OBSERVE_OBJECT',objectId:'mirror-south',duration:2},{type:'RETURN_TO_START'}],false,seated);
       check(window.geom.distance(handle.initialPos,seated) < 1e-6, 'Seated start preserved');
       await run('seated-check');
       check(done === 1 && window.geom.distance(state,seated) < 1e-6, 'Exit furniture and return to original seat');

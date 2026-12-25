@@ -117,12 +117,12 @@ const donorDurations=Object.fromEntries(donorJson.animations.map(animation=>{
    const {useGLTF}=await import('/node_modules/.vite/deps/@react-three_drei.js?v='+metadata.browserHash);
    useGLTF.setDecoderPath('/draco/');
    const {ShibaInu}=await import('/src/features/scene/items/ShibaInu.tsx');
-   const {NavigationEnabledContext}=await import('/src/features/scene/sims4/routing/RoutingContext.ts');
+   const {RoutingEnabledContext}=await import('/src/features/scene/sims4/routing/RoutingContext.ts');
    const {cameraState}=await import('/src/features/scene/cameraState.ts');
    function Ready(){useFrame(()=>{if(cameraState.animalViews.shiba)window.__shibaReady=true;});return null;}
    const container=document.createElement('div');container.style.cssText='width:800px;height:600px';document.body.replaceChildren(container);
    const e=React.createElement;
-   createRoot(container).render(e(Canvas,{camera:{position:[180,60,80],far:2000}},e(React.Suspense,{fallback:null},e(NavigationEnabledContext.Provider,{value:false},e(ShibaInu),e(Ready)))));
+   createRoot(container).render(e(Canvas,{camera:{position:[180,60,80],far:2000}},e(React.Suspense,{fallback:null},e(RoutingEnabledContext.Provider,{value:false},e(ShibaInu),e(Ready)))));
   });
   await page.waitForFunction(()=>window.__shibaReady,{timeout:30000});
   fs.writeFileSync('/tmp/dog-rig-blocked.json',JSON.stringify(blocked,null,2));

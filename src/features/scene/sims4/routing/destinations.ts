@@ -1,5 +1,5 @@
 import { BATH_EAST_WALL, BATH_WEST_WALL, BATH_NORTH_WALL, CORRIDOR_NORTH_WALL, ROOM_EAST_WALL, ROOM_SOUTH_WALL, ROOM_NORTH_WALL, DiagWall } from '../../wallData';
-import { SPATIAL_ZONES_CONFIG } from '../objects/lotZone';
+import { LOT_ZONES_CONFIG } from '../objects/lotZone';
 import { DOOR_CONFIGS } from '../../doorObstacles';
 import { architectureObstacles, walkableSurfaces } from './architecture';
 import { getNavigationGraph, getObjectApproach, NavigationBlockedError } from './routeService';
@@ -81,7 +81,7 @@ export function getZoneDestination(id: string, agentId?: string, start?: Point, 
   const entry = DOOR_CONFIGS.entry;
   const entryClearance = entry.length + radius + entry.thickness / 2 + entry.margin;
   const roomX = ROOM_EAST_WALL / 2, bathX = (BATH_WEST_WALL + BATH_EAST_WALL) / 2, corridorX = (BATH_EAST_WALL + ROOM_EAST_WALL) / 2;
-  const garden = SPATIAL_ZONES_CONFIG.find(zone => zone.id === 'garden')!.bounds;
+  const garden = LOT_ZONES_CONFIG.find(zone => zone.id === 'garden')!.bounds;
   const centers: Record<string, Point> = {
     garden: { x: (garden.min[0] + garden.max[0]) / 2, z: (garden.min[2] + garden.max[2]) / 2 },
     living: { x: roomX, z: (ROOM_NORTH_WALL + ROOM_SOUTH_WALL) / 2 },

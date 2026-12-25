@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
-import type { AgentInstruction } from '../objects/types';
-import type { createAgentController } from './simController';
+import type { SimInstruction } from '../objects/types';
+import type { createSimController } from './simController';
 import { getContainingObjectOwner } from '../routing/routeService';
 import { isPointInsideWallOrObstacle } from '../routing/destinations';
 import type { SimsMorningProgress } from './morning';
@@ -8,13 +8,13 @@ import { type StudioSimId } from './simInfo';
 import type { MealProgress, Needs } from './life';
 import { bowelTimeRemaining, restoreToiletSchedule } from '../postures/toilet';
 
-type Agent = ReturnType<typeof createAgentController>;
+type Agent = ReturnType<typeof createSimController>;
 type Position = { x: number; z: number; y: number; rotY: number };
-type ActorCheckpoint = { needs: Needs; position: Position; morning: SimsMorningProgress; bowelDueIn?: number; movement?: AgentInstruction };
+type ActorCheckpoint = { needs: Needs; position: Position; morning: SimsMorningProgress; bowelDueIn?: number; movement?: SimInstruction };
 export type StableSimsActor = Omit<ActorCheckpoint, 'movement'> & { meal?: MealProgress; sleepDay: number };
 export type StableSimsActors = Record<StudioSimId, StableSimsActor>;
 type Day = { minutes: number; actors: Partial<Record<StudioSimId, ActorCheckpoint>>; doors?: Record<string, boolean> };
-type Block = { day: Day; actor: StudioSimId; reason: string; instruction: AgentInstruction; doors?: Record<string, boolean> };
+type Block = { day: Day; actor: StudioSimId; reason: string; instruction: SimInstruction; doors?: Record<string, boolean> };
 type File = { day?: Day; block?: Block };
 const KEY = 'studio-sims-day';
 
@@ -39,8 +39,8 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
   const allReady = () => attached.size > 0 && ready.size === attached.size;
   const notify = () => listeners.forEach(listener => listener());
   const persist = () => storage.setItem(KEY, JSON.stringify(file));
-  const movement = (instruction: AgentInstruction | undefined) => instruction?.type === 'MOVE_TO'
-    && !instruction.smartObjectId && !instruction.navigation ? { ...instruction } : undefined;
+  const movement = (instruction: SimInstruction | undefined) => instruction?.type === 'MOVE_TO'
+    && !instruction.objectId && !instruction.navigation ? { ...instruction } : undefined;
   const save = () => {
     if (temporary || !Object.keys(actors).length) return;
     file.day = { minutes: clock(), actors: { ...actors }, doors: doors?.read() };
@@ -119,9 +119,9 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
       if (previous.get(id) === label) return;
       previous.set(id, label);
       const { x, y, z, rotY } = agent.state;
-      const { targetPos, targetZoneId, targetLocalPos, smartObjectId, slotId, navigation, doorKey, protectedDoor } = step;
+      const { targetPos, targetZoneId, targetLocalPos, objectId, slotId, navigation, doorKey, protectedDoor } = step;
       file.block = { actor: id, reason: label, day: { minutes: clock(), actors: { ...actors, [id]: { ...actors[id]!, position: { x, y, z, rotY } } } },
-        instruction: { type: 'MOVE_TO', targetPos, targetZoneId, targetLocalPos, smartObjectId, slotId, navigation, doorKey, protectedDoor },
+        instruction: { type: 'MOVE_TO', targetPos, targetZoneId, targetLocalPos, objectId, slotId, navigation, doorKey, protectedDoor },
         doors: doors?.read() };
       persist();
       notify();
@@ -150,7 +150,7 @@ export function createSimsDayCheckpoint(storage: Storage, clock: () => number, d
 export type SimsDayCheckpoint = ReturnType<typeof createSimsDayCheckpoint>;
 
 export function restoreSimsActor(checkpoint: SimsDayCheckpoint, id: StudioSimId, agent: Agent, body: Object3D,
-  configure: (steps: AgentInstruction[]) => void, idle: string) {
+  configure: (steps: SimInstruction[]) => void, idle: string) {
   const saved = checkpoint.actor(id);
   if (!saved) return;
   if (saved.bowelDueIn !== undefined) restoreToiletSchedule(id, saved.bowelDueIn);
@@ -162,6 +162,6 @@ export function restoreSimsActor(checkpoint: SimsDayCheckpoint, id: StudioSimId,
   agent.setPosition(x, y, z);
   agent.setRotation(rotY);
   const move = checkpoint.takeReplay(id) ?? (checkpoint.reviewing ? undefined : saved.movement);
-  const pause: AgentInstruction = { type: 'WAIT', animation: idle, duration: 2 };
+  const pause: SimInstruction = { type: 'WAIT', animation: idle, duration: 2 };
   configure(move ? [move, pause] : [pause]);
 }

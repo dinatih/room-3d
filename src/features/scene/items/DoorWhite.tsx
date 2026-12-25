@@ -1,4 +1,4 @@
-import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
+import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 import { doorRequested } from '../sims4/routing/doorRequests';
 /**
  * Porte blanche intérieure — Refondue pour s'adapter aux ouvertures de 80cm.
@@ -127,7 +127,7 @@ function DoorImpl({
   isPreview = false,
   showFrame = true,
 }: DoorImplProps) {
-  const navigationEnabled = useNavigationEnabled() && !isPreview;
+  const navigationEnabled = useRoutingEnabled() && !isPreview;
   const doorRef = useRef<THREE.Group>(null!);
   const { invalidate } = useThree();
   const spring = useDoorSpring();

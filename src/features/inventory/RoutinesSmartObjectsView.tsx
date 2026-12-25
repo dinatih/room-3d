@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { SMART_OBJECTS } from '@features/scene/sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '@features/scene/sims4/objects/definitionManager';
 import { getLeisureSlotPool } from '@features/scene/sims4/interactions/leisureSlotPools';
 import { getSlotAnimation, getSlotDuration } from '@features/scene/sims4/interactions/slotInteractions';
-import type { SmartObjectCategory, SmartObjectDef } from '@features/scene/sims4/objects/types';
+import type { ObjectCategory, ObjectDefinition } from '@features/scene/sims4/objects/types';
 import {
   ROUTINE_BLOCKS,
   SIMS_ROUTINES,
@@ -21,9 +21,9 @@ type EntryKind = 'all' | 'routine' | 'block' | 'smartObject';
 type ListEntry =
   | { key: string; kind: 'routine'; id: string; title: string; subtitle: string; searchText: string; data: RoutineDef }
   | { key: string; kind: 'block'; id: string; title: string; subtitle: string; searchText: string; data: RoutineBlock }
-  | { key: string; kind: 'smartObject'; id: string; title: string; subtitle: string; searchText: string; data: SmartObjectDef };
+  | { key: string; kind: 'smartObject'; id: string; title: string; subtitle: string; searchText: string; data: ObjectDefinition };
 
-const SMART_OBJECT_CATEGORY_LABELS: Record<SmartObjectCategory, string> = {
+const SMART_OBJECT_CATEGORY_LABELS: Record<ObjectCategory, string> = {
   seating: 'Assise',
   bed: 'Lit',
   hygiene: 'Hygiène',
@@ -66,7 +66,7 @@ function listAsmNodes(asm: AsmStateMachine<string>): AsmStateNode<string>[] {
   return nodes;
 }
 
-function findLinkedInventoryItem(obj: SmartObjectDef) {
+function findLinkedInventoryItem(obj: ObjectDefinition) {
   const directId = obj.itemId ?? obj.id;
   return INVENTORY.find(item => item.id === directId)
     ?? INVENTORY.find(item => getInventorySmartObjects(item.id).some(so => so.id === obj.id));
@@ -91,7 +91,7 @@ function StepCard({
 }) {
   const status = AVAILABILITY_META[step.availability];
   const asmNodes = step.asm ? listAsmNodes(step.asm) : [];
-  const targetObject = step.smartObjectId ? SMART_OBJECTS[step.smartObjectId] : undefined;
+  const targetObject = step.objectId ? OBJECT_DEFINITIONS[step.objectId] : undefined;
 
   return (
     <li className="list-group-item bg-transparent py-2 px-3 small">
@@ -104,7 +104,7 @@ function StepCard({
       </div>
 
       <div className="d-flex flex-wrap gap-1 mt-1">
-        {step.smartObjectId && (
+        {step.objectId && (
           targetObject ? (
             <button
               type="button"
@@ -112,11 +112,11 @@ function StepCard({
               onClick={() => onSelectSmartObject(targetObject.id)}
               title="Inspecter ce SmartObject"
             >
-              {step.smartObjectId}{step.slotId ? ` / ${step.slotId}` : ''}
+              {step.objectId}{step.slotId ? ` / ${step.slotId}` : ''}
             </button>
           ) : (
             <span className="badge bg-light text-dark border">
-              {step.smartObjectId}{step.slotId ? ` / ${step.slotId}` : ''}
+              {step.objectId}{step.slotId ? ` / ${step.slotId}` : ''}
             </span>
           )
         )}
@@ -219,7 +219,7 @@ export function RoutinesSmartObjectsView({
           routine.actor,
           CATEGORY_LABELS[routine.category],
           routine.scheduleTime ?? '',
-          ...steps.flatMap(s => [s.id, s.label, s.smartObjectId ?? '', s.slotId ?? '', s.asmState ?? '']),
+          ...steps.flatMap(s => [s.id, s.label, s.objectId ?? '', s.slotId ?? '', s.asmState ?? '']),
         ].join(' ')),
         data: routine,
       };
@@ -234,12 +234,12 @@ export function RoutinesSmartObjectsView({
       searchText: normalizeText([
         block.id,
         block.label,
-        ...block.steps.flatMap(s => [s.id, s.label, s.smartObjectId ?? '', s.slotId ?? '', s.asmState ?? '']),
+        ...block.steps.flatMap(s => [s.id, s.label, s.objectId ?? '', s.slotId ?? '', s.asmState ?? '']),
       ].join(' ')),
       data: block,
     }));
 
-    const smartObjectEntries: ListEntry[] = Object.values(SMART_OBJECTS)
+    const smartObjectEntries: ListEntry[] = Object.values(OBJECT_DEFINITIONS)
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
       .map(obj => ({
         key: `smartObject:${obj.id}`,
@@ -297,8 +297,8 @@ export function RoutinesSmartObjectsView({
     if (isMobile) setShowMobileDetail(true);
   };
 
-  const selectSmartObject = (smartObjectId: string) => {
-    selectEntry(`smartObject:${smartObjectId}`);
+  const selectSmartObject = (objectId: string) => {
+    selectEntry(`smartObject:${objectId}`);
   };
 
   const renderDetail = (entry: ListEntry) => {
@@ -416,10 +416,10 @@ export function RoutinesSmartObjectsView({
     const obj = entry.data;
     const linkedItem = findLinkedInventoryItem(obj);
     const linkedRoutines = SIMS_ROUTINES.filter(routine =>
-      resolveRoutineSteps(routine).some(step => step.smartObjectId === obj.id),
+      resolveRoutineSteps(routine).some(step => step.objectId === obj.id),
     );
     const linkedBlocks = Object.values(ROUTINE_BLOCKS).filter(block =>
-      block.steps.some(step => step.smartObjectId === obj.id),
+      block.steps.some(step => step.objectId === obj.id),
     );
 
     return (

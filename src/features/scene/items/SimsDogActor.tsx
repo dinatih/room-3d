@@ -8,7 +8,7 @@ import { BlobShadow } from '../BlobShadow';
 import { enableAnimatedFrustumCulling } from '../utils/animatedFrustumCulling';
 import { createGroundTrail } from '../snowFootprints';
 import { setAgentProfile, removeAgentProfile } from '../sims4/routing/obstacles';
-import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
+import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 import { useAnimalCamera } from '../camera/useAnimalCamera';
 import { cameraState } from '../cameraState';
 import { useSceneStore } from '../store/useSceneStore';
@@ -67,7 +67,7 @@ export function SimsDogActor({
   const [shadowSize, setShadowSize] = useState<[number, number] | null>(null);
   const showSkeletonGlobal = useSceneStore((s) => s.layers.skeleton);
   const showSkeleton = isPreview ? showSkeletonPreview : showSkeletonGlobal;
-  const navigationEnabled = useNavigationEnabled();
+  const navigationEnabled = useRoutingEnabled();
   const muzzleRef = useRef<Vector3 | undefined>(undefined);
   const lastManualAction = useRef<DogAction | 'auto'>('auto');
   const manualOneShot = useRef(false);

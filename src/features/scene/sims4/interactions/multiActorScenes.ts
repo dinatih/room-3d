@@ -1,18 +1,18 @@
 import { Vector3 } from 'three';
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { actorClearance, isAgentDestinationFree } from '../routing/avoidance';
 import { getZoneDestination } from '../routing/destinations';
 import { CLEARANCE_ERROR, segmentFree, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { getAgentProfile } from '../routing/obstacles';
-import { NavigationPending } from '../routing/routingScope';
+import { RoutingPending } from '../routing/routingScope';
 import { getNavigationGraph } from '../routing/routeService';
-import { OccupancyManager } from '../reservations/reservationHandler';
+import { ReservationHandler } from '../reservations/reservationHandler';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { SIMS_TABLE_IDS, type SimsTableId } from '../../simsDining';
 import { hugPartnerTransform, type Sims4Hug, type Sims4HugManifest } from '../../../sims4-comparison/sims4Hug';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
-import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type SimsSmartObjectTarget, type SimsVenue } from './commands';
+import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type ObjectSlotTarget, type SimsVenue } from './commands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './care';
 import { preferredSimsTables, preferredTableSeat, startSimsMeal, tableRoute, type MealProgress, type TableSeat } from '../autonomy/life';
 import type { MealProps } from '../objects/MealProps';
@@ -25,12 +25,12 @@ import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction 
 import type { ServicePlace, SimsMealService } from './mealService';
 import { studioSequenceDuration, studioSequenceFrame } from '../postures/asm';
 import { createSimsSpontaneousHugs } from './spontaneousHugs';
-import { simsSmartDuoClips, simsSmartLeisureSlot } from '../autonomy/smartLeisure';
+import { simsSmartDuoClips, smartLeisureSlot } from '../autonomy/smartLeisure';
 import { combatScenarioToDuoClips, generateCombatScenario, getCombatPreset } from '../../animations/combatScenarios';
 
 const SMART_DUO_WAIT = 'sims-smart-duo';
 type SmartDuo = {
-  target: SimsSmartObjectTarget;
+  target: ObjectSlotTarget;
   origin: [number, number, number];
   yaw: number;
   roleB: StudioSimId;
@@ -43,7 +43,7 @@ export function smartDuoClips(scene: SimsMultiActorScene, actor: StudioSimId) {
   return duo ? duo.clips.map(clip => actor === duo.roleB ? clip.animB : clip.animA) : [];
 }
 
-type Place = { route: AgentInstruction[]; seat?: TableSeat; table?: SimsTableId; arrived: boolean; played: boolean; left: boolean;
+type Place = { route: SimInstruction[]; seat?: TableSeat; table?: SimsTableId; arrived: boolean; played: boolean; left: boolean;
   departing?: boolean; replacement?: Place; toiletBreak?: 'leaving' | 'away' | 'returning'; eatTime?: number };
 type Group = { venue: SimsVenue; joining: Set<StudioSimId>; breaks: Set<StudioSimId>; talked: Set<StudioSimId>; closing: boolean; settledTime: number };
 type VisitStage = 'welcome' | 'table' | 'farewell';
@@ -64,7 +64,7 @@ export type SimsMultiActorScene = {
   venue?: SimsVenue;
   storedMeal?: boolean;
   group?: Group;
-  hugGroup?: { third: AgentInstruction[]; joining?: StudioSimId };
+  hugGroup?: { third: SimInstruction[]; joining?: StudioSimId };
   social?: SimsSocialInteraction;
   socialDone?: boolean;
   declined?: boolean;
@@ -105,7 +105,7 @@ export function requestedGuests(host: StudioSimId, request: SimsCommandRequest) 
     : [request.partner ?? defaultSimsPartner[host]];
 }
 
-export function multiActorMealProps(scene: SimsMultiActorScene | undefined, id: StudioSimId, clip: string, instruction?: AgentInstruction): MealProps | undefined {
+export function multiActorMealProps(scene: SimsMultiActorScene | undefined, id: StudioSimId, clip: string, instruction?: SimInstruction): MealProps | undefined {
   const prop = scene?.request?.aperitif ? 'cup' : scene?.request?.prop;
   if (scene && prop && !scene.aborted) {
     const place = scene.places.get(id);
@@ -134,18 +134,18 @@ export function multiActorMealProps(scene: SimsMultiActorScene | undefined, id: 
   return id === scene.host ? { plate: 'hand' } : {};
 }
 
-function visitRoute(scene: SimsMultiActorScene, id: StudioSimId): AgentInstruction[] {
+function visitRoute(scene: SimsMultiActorScene, id: StudioSimId): SimInstruction[] {
   const { stage, meal } = scene.visit!;
   const host = id === scene.host;
-  const door: AgentInstruction = { type: 'MOVE_TO', targetZoneId: host ? 'entrance-host' : 'entrance-outside' };
+  const door: SimInstruction = { type: 'MOVE_TO', targetZoneId: host ? 'entrance-host' : 'entrance-outside' };
   if (stage === 'welcome') return [door];
   if (stage === 'farewell') return host && !meal
-    ? [{ type: 'MOVE_TO', smartObjectId: 'cuisine-group', slotId: 'wash-dishes' }, door] : [door];
+    ? [{ type: 'MOVE_TO', objectId: 'cuisine-group', slotId: 'wash-dishes' }, door] : [door];
   const seats = scene.places.get(id)!.route;
   return host ? seats : [{ type: 'MOVE_TO', targetZoneId: 'entrance-inside' }, ...seats];
 }
 
-function standingRoute(point: Point, rotY: number, animation: string, y = getWalkableGroundY(point.x, point.z)): AgentInstruction[] {
+function standingRoute(point: Point, rotY: number, animation: string, y = getWalkableGroundY(point.x, point.z)): SimInstruction[] {
   const targetPos: [number, number, number] = [point.x, y, point.z];
   return [{ type: 'MOVE_TO', targetPos }, { type: 'WAIT', targetPos, rotY, animation, waitForAnimation: true }];
 }
@@ -203,8 +203,8 @@ function salonRoutes(host: StudioSimId, guest: StudioSimId) {
   for (const bearing of [Math.PI, Math.PI * 3 / 4, -Math.PI * 3 / 4]) {
     const target = { x: x + Math.sin(bearing) * clearance, z: z + Math.cos(bearing) * clearance };
     if (!isAgentDestinationFree(guest, target) || !graph.canReach({ x: seat.approach[0], z: seat.approach[2] }, target)) continue;
-    return [{ route: [{ type: 'USE_OBJECT', smartObjectId: seat.id, slotId: seat.slot, animation: CARE_POSE,
-      waitForAnimation: true, repeatCount: 1, skipWhenUnavailable: true } satisfies AgentInstruction] },
+    return [{ route: [{ type: 'USE_OBJECT', objectId: seat.id, slotId: seat.slot, animation: CARE_POSE,
+      waitForAnimation: true, repeatCount: 1, skipWhenUnavailable: true } satisfies SimInstruction] },
     { route: standingRoute(target, bearing + Math.PI, CARE_POSE) }];
   }
 }
@@ -282,7 +282,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
   };
   const release = (id: StudioSimId, place: Place) => {
     const step = place.route[0];
-    if (step.smartObjectId && step.slotId) OccupancyManager.releaseSlot(step.smartObjectId, step.slotId, id);
+    if (step.objectId && step.slotId) ReservationHandler.releaseSlot(step.objectId, step.slotId, id);
     if (place.replacement) release(id, place.replacement);
   };
   const sitOnFurniture = (venue: SimsVenue, participants: StudioSimId[], used = new Set<string>()) => {
@@ -307,7 +307,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         const key = `${id}:${slot}`;
         taken.add(key);
         const remaining = assign(index + 1);
-        if (remaining) return [{ route: [{ type: 'USE_OBJECT', smartObjectId: id, slotId: slot, waitForAnimation: true,
+        if (remaining) return [{ route: [{ type: 'USE_OBJECT', objectId: id, slotId: slot, waitForAnimation: true,
           animation: SIMS4_HOUSEHOLD[index === 0 ? 'tableTalk' : 'tableListen'][0], skipWhenUnavailable: true, repeatCount: 1 }] }, ...remaining];
         taken.delete(key);
       }
@@ -325,7 +325,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
           Math.hypot(a.approach[0] - seat.approach[0], a.approach[2] - seat.approach[2])
           - Math.hypot(b.approach[0] - seat.approach[0], b.approach[2] - seat.approach[2]))[0];
         if (beside) return [seat, beside].map(({ id, slot }): Pick<Place, 'route'> => ({ route: [{
-          type: 'USE_OBJECT', smartObjectId: id, slotId: slot, animation: CARE_POSE,
+          type: 'USE_OBJECT', objectId: id, slotId: slot, animation: CARE_POSE,
           waitForAnimation: true, skipWhenUnavailable: true, repeatCount: 1,
         }] }));
       }
@@ -386,7 +386,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     for (const [index, actor] of participants.entries()) {
       const place = placement[index];
       const step = place.route[0];
-      if (step.smartObjectId && step.slotId && !OccupancyManager.claimSlot(step.smartObjectId, step.slotId, actor)) {
+      if (step.objectId && step.slotId && !ReservationHandler.claimSlot(step.objectId, step.slotId, actor)) {
         for (const [id, reserved] of places) release(id, reserved);
         return;
       }
@@ -394,11 +394,11 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     }
     return places;
   };
-  const inviteSmartObject = (host: StudioSimId, target: SimsSmartObjectTarget, request?: SimsCommandRequest) => {
+  const inviteSmartObject = (host: StudioSimId, target: ObjectSlotTarget, request?: SimsCommandRequest) => {
     if (current || cook && !request || spontaneous.standingFrame(host)) return false;
-    const resolved = simsSmartLeisureSlot(target);
-    if (!resolved?.slot.isDuo || !OccupancyManager.canUseObject(target.objectId, host)
-      || OccupancyManager.isSlotOccupied(target.objectId, target.slotId, host)) return false;
+    const resolved = smartLeisureSlot(target);
+    if (!resolved?.slot.isDuo || !ReservationHandler.canUseObject(target.objectId, host)
+      || ReservationHandler.isSlotOccupied(target.objectId, target.slotId, host)) return false;
     const { slot } = resolved;
     const origin = slot.offset!;
     const [x, , z] = origin;
@@ -425,7 +425,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         const clips = simsSmartDuoClips(slot, target.objectId);
         const routes = [standingRoute(a, yaw, SMART_DUO_WAIT), standingRoute(b, yaw, SMART_DUO_WAIT)];
         for (const step of routes[0]) {
-          step.smartObjectId = target.objectId;
+          step.objectId = target.objectId;
           step.slotId = target.slotId;
         }
         const places = reservePlaces([host, guest], routes.map(route => ({ route })));
@@ -617,7 +617,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     if (!scene || !group || group.closing || !group.joining.has(id) || !actors.get(id)?.canAccept()) return;
     const venue = group.venue;
     const held = new Set([...scene.places.values()].filter(place => !place.left)
-      .map(place => (place.replacement ?? place).route[0]).map(step => `${step.smartObjectId}:${step.slotId}`));
+      .map(place => (place.replacement ?? place).route[0]).map(step => `${step.objectId}:${step.slotId}`));
     const best = venue === 'tables' ? SIMS_TABLE_IDS.flatMap(table => {
       if (tableReserved(table)) return [];
       return (['south', 'north'] as const).filter(seat => !held.has(`${table}:${seat}`))
@@ -625,7 +625,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     }).find(place => place.route.length) : sitOnFurniture(venue, [id], held)?.[0];
     if (!best) return;
     const step = best.route[0];
-    if (!OccupancyManager.claimSlot(step.smartObjectId!, step.slotId!, id)) return;
+    if (!ReservationHandler.claimSlot(step.objectId!, step.slotId!, id)) return;
     scene.places.set(id, { ...best, arrived: false, played: false, left: false });
     group.joining.delete(id);
     publishGroup();
@@ -634,8 +634,8 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     get current() { return current; },
     get preparingMeal() { return cook !== undefined; },
     spontaneous,
-    spontaneousSeat(id: StudioSimId, step: AgentInstruction | undefined, remaining: number) {
-      if (!step || !isRestSeat(step) || seekShelter() && !isShelteredSeat(step.smartObjectId, step.slotId)) return;
+    spontaneousSeat(id: StudioSimId, step: SimInstruction | undefined, remaining: number) {
+      if (!step || !isRestSeat(step) || seekShelter() && !isShelteredSeat(step.objectId, step.slotId)) return;
       const place = current?.places.get(id);
       if (!place) return step.animation === SIMS_SEAT_IDLE ? { step, seconds: remaining } : undefined;
       if ((current?.kind === 'table' || current?.kind === 'groupTable') && !current.aborted && !current.group?.closing
@@ -880,7 +880,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         const participants = [...scene.places].filter(([, place]) => !place.left && !place.departing);
         const exposed = participants.some(([, place]) => {
           const step = (place.replacement ?? place).route[0];
-          return !isShelteredSeat(step.smartObjectId, step.slotId);
+          return !isShelteredSeat(step.objectId, step.slotId);
         });
         if (exposed && participants.length > 1) {
           if (!scene.request?.aperitif) {
@@ -898,7 +898,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
                 return;
               }
             } catch (error) {
-              if (error instanceof NavigationPending) return;
+              if (error instanceof RoutingPending) return;
               throw error;
             }
           }
@@ -952,7 +952,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
 }
 
 export function bindSimsMultiActor(id: StudioSimId, scenes: ReturnType<typeof createSimsMultiActorScenes>,
-  configure: (route: AgentInstruction[]) => void, cancelled: (request: SimsCommandRequest) => boolean,
+  configure: (route: SimInstruction[]) => void, cancelled: (request: SimsCommandRequest) => boolean,
   settled: (scene: SimsMultiActorScene, success: boolean) => void, ate?: () => void) {
   let scene: SimsMultiActorScene | undefined;
   let suspended: SimsMultiActorScene | undefined;
@@ -1001,7 +1001,7 @@ export function bindSimsMultiActor(id: StudioSimId, scenes: ReturnType<typeof cr
       if (place.toiletBreak === 'away') return false;
       if (place.toiletBreak === 'returning') {
         const step = place.route[0];
-        if (step.smartObjectId && step.slotId && !OccupancyManager.claimSlot(step.smartObjectId, step.slotId, id)) return false;
+        if (step.objectId && step.slotId && !ReservationHandler.claimSlot(step.objectId, step.slotId, id)) return false;
       }
       scene = next;
       suspended = undefined;
@@ -1009,8 +1009,8 @@ export function bindSimsMultiActor(id: StudioSimId, scenes: ReturnType<typeof cr
       const route = next.visit ? visitRoute(next, id) : place.route;
       configure(route.map(instruction => ({ ...instruction })));
       const first = place.route[0];
-      if (first?.smartObjectId && first.slotId && (!next.visit || next.visit.stage === 'table')) {
-        OccupancyManager.claimSlot(first.smartObjectId, first.slotId, id);
+      if (first?.objectId && first.slotId && (!next.visit || next.visit.stage === 'table')) {
+        ReservationHandler.claimSlot(first.objectId, first.slotId, id);
       }
       return true;
     },

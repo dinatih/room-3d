@@ -1,5 +1,5 @@
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 /**
  * Placard couloir — géométrie procédurale fidèle à js/structure/corridor.js.
  * Rendu en coordonnées locales : X/Z centrés sur le caisson, Y=0 = sol.
@@ -58,7 +58,7 @@ export function CorridorCloset({ actionState = {}, onSize }: Partial<Omit<SceneI
     }
   });
 
-  const smartActions = SMART_OBJECTS['corridor-closet'].slots.map(s => `smart-object:::corridor-closet:::${s.slotId}`);
+  const smartActions = OBJECT_DEFINITIONS['corridor-closet'].slots.map(s => `smart-object:::corridor-closet:::${s.slotId}`);
   const closetActions = [...getObjectActionIds('corridor-closet'), ...smartActions];
 
   return (

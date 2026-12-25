@@ -1,6 +1,6 @@
 import { isSimsTable } from '../../simsDining';
 import { SIM_PROFILES } from '../autonomy/simInfo';
-import { SMART_OBJECTS, getSmartObject } from '../objects/definitionManager';
+import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
 import { cameraState } from '../../cameraState';
 import { CHARACTERS } from '../../characterConfig';
 import { useSceneStore } from '../../store/useSceneStore';
@@ -10,7 +10,7 @@ import { movingFurniture } from '../../furniturePositions';
 import { positionState } from '../../positionState';
 
 /**
- * OccupancyManager — Système central de réservation et d'occupation des places assises et objets 3D.
+ * ReservationHandler — Système central de réservation et d'occupation des places assises et objets 3D.
  * Empêche que plusieurs personnages (joueur ou PNJs) s'assoient au même endroit (chaise de bureau, WC, canapé, lit...).
  */
 
@@ -51,7 +51,7 @@ export function isInRoom(room: LimitedRoom, { x, y = 0, z }: { x: number; y?: nu
     && (z <= ROOM_SOUTH_WALL || (x <= BATH_EAST_WALL && z <= BATH_NORTH_WALL));
 }
 
-class SmartObjectOccupancyManager {
+class ObjectReservationHandler {
   // Clef: `${objectId}:${slotId}` -> { characterId, claimedAt }
   private occupiedSlots = new Map<string, SlotReservation>();
 
@@ -67,12 +67,12 @@ class SmartObjectOccupancyManager {
     if (objectId in MOVING_OBJECT_KEYS && (LAYOUT_KEYS.some(key => movingFurniture.has(key))
       || state.furniture.bedDouble !== (positionState['bed-double']?.idx === 1)
       || Boolean(state.extraStates['bed-position']) !== (positionState['bed-position']?.idx === 1))) return false;
-    const owner = SMART_OBJECTS[objectId]?.ownerCharacterId;
+    const owner = OBJECT_DEFINITIONS[objectId]?.ownerCharacterId;
     return !owner || owner === characterId;
   }
 
   isRoomObject(room: LimitedRoom, objectId: string, slotId?: string): boolean {
-    const object = getSmartObject(objectId);
+    const object = getObjectDefinition(objectId);
     if (!object) return false;
     const slot = object.slots.find(candidate => candidate.slotId === slotId?.split(':')[0]);
     const point = slot?.offset ?? object.position;
@@ -107,7 +107,7 @@ class SmartObjectOccupancyManager {
    */
   isExclusiveObject(objectId: string): boolean {
     if (objectId === 'vasque-sdb' || objectId === 'toilet') return true;
-    const obj = SMART_OBJECTS[objectId];
+    const obj = OBJECT_DEFINITIONS[objectId];
     return !!obj?.exclusive;
   }
 
@@ -120,8 +120,8 @@ class SmartObjectOccupancyManager {
 
   /** The same conflict rules serve availability checks and their diagnostic. */
   getOccupant(objectId: string, slotId: string, forCharacterId?: string): string | null {
-    const group = SMART_OBJECTS[objectId]?.exclusiveGroup;
-    const slots = SMART_OBJECTS[objectId]?.slots;
+    const group = OBJECT_DEFINITIONS[objectId]?.exclusiveGroup;
+    const slots = OBJECT_DEFINITIONS[objectId]?.slots;
     const requested = slots?.find(slot => slot.slotId === slotId);
     for (const room of LIMITED_ROOMS) {
       if (this.isRoomObject(room, objectId, slotId) && (forCharacterId
@@ -134,7 +134,7 @@ class SmartObjectOccupancyManager {
       if (reservation.characterId === forCharacterId) continue;
       const separator = key.indexOf(':');
       const occupiedObject = key.slice(0, separator), occupiedSlot = key.slice(separator + 1);
-      if (group && SMART_OBJECTS[occupiedObject]?.exclusiveGroup === group) return reservation.characterId;
+      if (group && OBJECT_DEFINITIONS[occupiedObject]?.exclusiveGroup === group) return reservation.characterId;
       if (occupiedObject !== objectId) continue;
       const occupied = slots?.find(slot => slot.slotId === occupiedSlot);
       if (occupiedSlot === slotId || this.isExclusiveObject(objectId)
@@ -187,7 +187,7 @@ class SmartObjectOccupancyManager {
    * Sinon, cherche un autre slot libre du même objet.
    */
   getAvailableSlot(objectId: string, characterId: string, preferredSlotId?: string): string | null {
-    const obj = SMART_OBJECTS[objectId];
+    const obj = OBJECT_DEFINITIONS[objectId];
     if (!obj || !obj.slots.length || !this.canUseObject(objectId, characterId)) return null;
     if (this.isExclusiveObject(objectId) && this.isObjectFullyOccupied(objectId, characterId)) {
       return null;
@@ -217,7 +217,7 @@ class SmartObjectOccupancyManager {
    * Vérifie si un objet est totalement complet (aucun slot disponible).
    */
   isObjectFullyOccupied(objectId: string, characterId?: string): boolean {
-    const obj = SMART_OBJECTS[objectId];
+    const obj = OBJECT_DEFINITIONS[objectId];
     if (!obj || !obj.slots.length) return false;
     if (this.isExclusiveObject(objectId)) {
       for (const [k, r] of this.occupiedSlots.entries()) {
@@ -230,4 +230,4 @@ class SmartObjectOccupancyManager {
   }
 }
 
-export const OccupancyManager = new SmartObjectOccupancyManager();
+export const ReservationHandler = new ObjectReservationHandler();

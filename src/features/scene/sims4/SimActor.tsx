@@ -14,17 +14,17 @@ import { glbLocalBBox } from '../glbUtils';
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { useSimsSharedAssets } from './sharedAssets';
 import { DOG_SIM_INTERACTIONS, dogSimSession } from '../items/dogSimInteractions';
-import { createAgentController, resetAgentDeployment } from './autonomy/simController';
+import { createSimController, resetSimDeployment } from './autonomy/simController';
 import { setAgentVelocity } from './routing/avoidance';
-import type { AgentInstruction } from './objects/types';
-import { OccupancyManager } from './reservations/reservationHandler';
-import { SpatialZoneManager } from './objects/lotZone';
-import { useNavigationEnabled } from './routing/RoutingContext';
+import type { SimInstruction } from './objects/types';
+import { ReservationHandler } from './reservations/reservationHandler';
+import { LotZoneManager } from './objects/lotZone';
+import { useRoutingEnabled } from './routing/RoutingContext';
 import { getRandomSceneSpawn, getZoneDestination } from './routing/destinations';
 import { removeAgentProfile, setAgentProfile, getAgentProfile } from './routing/obstacles';
 import { measureHumanProfile } from './routing/profiles';
 import { getNavigationGraph, NavigationBlockedError } from './routing/routeService';
-import { NavigationPending } from './routing/routingScope';
+import { RoutingPending } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
 import { createInteractionPlayback, interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
@@ -43,12 +43,12 @@ import type { FurnitureContacts } from './postures/furnitureContacts';
 import { createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './autonomy/life';
 import { resetToiletSchedule } from './postures/toilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './interactions/commands';
-import { resolveSmartObjectCommand } from './objects/objectInteractions';
+import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { isHouseholdChore, type SimsHousehold } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
 import { bindSimsMultiActor, multiActorMealProps, requestedGuests, smartDuoClips, type createSimsMultiActorScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
-import { availableSimsSmartLeisure, availableSimsSmartLeisureSlot, simsSmartLeisureSlot, simsSmartSoloRoute } from './autonomy/smartLeisure';
+import { availableSimsSmartLeisure, availableSmartLeisureSlot, smartLeisureSlot, smartSoloRoute } from './autonomy/smartLeisure';
 import { getAnimationDef } from '../animations/animationResolver';
 import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
 import { captureAnimationRig } from '../character/animationSerialization';
@@ -93,7 +93,7 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods, mealService }: {
+export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods, mealService }: {
   actor: StudioActorConfig; arrivals: Map<StudioSimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
@@ -133,7 +133,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const showPendant = hasSims4LaraPendant(id);
   const world = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
-  const enabled = useNavigationEnabled();
+  const enabled = useRoutingEnabled();
   const heatmapGround = useSceneStore(state => state.layers.debugAnimationHeatmap);
   const heatmapVolume = useSceneStore(state => state.layers.debugAnimationHeatmap3D);
   const useRealHeight = useSceneStore(state => state.layers.characterRealHeight ?? true);
@@ -211,9 +211,9 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     const speed = measureWalkCycleSpeed(walkClip, supportRig);
     setAgentProfile(id, profile);
     const spawn = getRandomSceneSpawn(id);
-    const first: AgentInstruction[] = [{ type: 'WAIT', animation: IDLE, duration: 0.5 }];
+    const first: SimInstruction[] = [{ type: 'WAIT', animation: IDLE, duration: 0.5 }];
     body.position.set(spawn.x, 0, spawn.z);
-    const controller = createAgentController(id, first, false, () => ({
+    const controller = createSimController(id, first, false, () => ({
       x: body.position.x, y: body.position.y, z: body.position.z, rotY: body.rotation.y,
     }), undefined, true, { animation: walkClipName, speed, recoverStalls: true });
     const disconnect = controller.connect();
@@ -251,10 +251,10 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       });
       return load;
     };
-    const configure = (scenario: AgentInstruction[]) => postures.configureRoute(scenario);
+    const configure = (scenario: SimInstruction[]) => postures.configureRoute(scenario);
     let active = idle;
     let activeCycle = 0;
-    let activeSoloStep: AgentInstruction | undefined;
+    let activeSoloStep: SimInstruction | undefined;
     let preparedDuo: SimsMultiActorScene | undefined;
     let duoLoads: ReturnType<typeof loadLeisureAction>[] = [];
     let activity: SimsActivity = SIM_LOADING;
@@ -301,7 +301,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       configure(yogaSessionRoute(joined.spot, joined.rotY));
       return true;
     };
-    const startSoloLeisure = (route: AgentInstruction[]) => {
+    const startSoloLeisure = (route: SimInstruction[]) => {
       route.forEach(step => loadLeisureAction(step.animation!));
       configure(route);
       soloLeisure = true;
@@ -310,7 +310,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
       [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
         !(sheltered && simsOutdoorLeisure(activity))
-        && !(activity === 'garden' && SpatialZoneManager.getZone('garden')?.contains(controller.state))));
+        && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))));
     let rested = false;
     const urgentActivity = () => needs.toilet >= TOILET_NEED_THRESHOLD ? 'toilet'
       : needs.hygiene >= 0.7 ? (hasShower() || isYogaRoomVisible() ? 'shower' : 'bath') : undefined;
@@ -498,7 +498,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           if (invite(command, request)) return;
         } else if (command === 'smartObject') {
           if (!request.smartObject) throw new Error('SmartObject manquant');
-          const leisure = simsSmartLeisureSlot(request.smartObject);
+          const leisure = smartLeisureSlot(request.smartObject);
           if (leisure) {
             if (leisure.slot.isDuo) {
               if (!duoScenes.inviteSmartObject(id, request.smartObject, request)) { wait('Attend un partenaire et une place libre'); return; }
@@ -506,14 +506,14 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
               duo.boundary();
               return;
             }
-            if (!availableSimsSmartLeisureSlot(id, request.smartObject)) { wait('Attend que la place se libère'); return; }
-            const route = simsSmartSoloRoute(request.smartObject, leisure.slot);
+            if (!availableSmartLeisureSlot(id, request.smartObject)) { wait('Attend que la place se libère'); return; }
+            const route = smartSoloRoute(request.smartObject, leisure.slot);
             direct = { request, done: false, completeOnRouteEnd: true };
             commands.phase(id, request.id, 'running');
             startSoloLeisure(route);
             return;
           }
-          const resolved = resolveSmartObjectCommand({
+          const resolved = resolveObjectInteractionCommand({
             actor: id,
             target: request.smartObject,
             hasShower: hasShower(),
@@ -632,7 +632,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       }
       const sheltered = simsSeekShelter();
       if (!request && simsNeedsShelter(controller.state)) {
-        let canEnterLiving = OccupancyManager.hasRoomCapacity('living', id);
+        let canEnterLiving = ReservationHandler.hasRoomCapacity('living', id);
         if (canEnterLiving) {
           try {
             getZoneDestination('living', id, controller.state);
@@ -684,11 +684,11 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         if (activity === 'smartLeisure') {
           if (duoScenes.hasIncomingRequest(id)) continue;
           for (const target of availableSimsSmartLeisure(id, previousLeisure)) {
-            const leisure = simsSmartLeisureSlot(target)!;
+            const leisure = smartLeisureSlot(target)!;
             if (leisure.slot.isDuo) {
               if (!duoScenes.inviteSmartObject(id, target)) continue;
               duo.boundary();
-            } else startSoloLeisure(simsSmartSoloRoute(target, leisure.slot));
+            } else startSoloLeisure(smartSoloRoute(target, leisure.slot));
             previousLeisure = target.objectId;
             return;
           }
@@ -825,7 +825,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       if (controller.hasResolvedSpawn && !controller.passingHug && ['FINISHED', 'BLOCKED'].includes(controller.getStatus())) {
         try { choose(); }
         catch (error) {
-          if (error instanceof NavigationPending) { activity = { status: 'waiting', reason: error.job.description }; return; }
+          if (error instanceof RoutingPending) { activity = { status: 'waiting', reason: error.job.description }; return; }
           if (!(error instanceof NavigationBlockedError)) throw error;
           wait(error.message);
         }
@@ -1140,7 +1140,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       manual.dispose();
       disconnect();
       commands.resetActor(id);
-      resetAgentDeployment(id);
+      resetSimDeployment(id);
       removeAgentProfile(id);
       delete cameraState.positions[id];
       camera.dispose();

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS, objectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
 import { SeatSlotBones } from './SeatSlotBones';
 
 export interface SmartObjectSlotBonesProps {
@@ -12,7 +12,7 @@ export interface SmartObjectSlotBonesProps {
 /** Render SeatSlotBones for a SmartObject's slots from smartObjectRegistry (shared by Studio and Preview3D). */
 export function SmartObjectSlotBones({ objectId, slotIds, seatY, approachZ }: SmartObjectSlotBonesProps) {
   const slots = useMemo(() => {
-    const def = SMART_OBJECTS[objectId];
+    const def = OBJECT_DEFINITIONS[objectId];
     if (!def) return [];
     const allowed = slotIds ? new Set(slotIds) : null;
     return def.slots
@@ -21,7 +21,7 @@ export function SmartObjectSlotBones({ objectId, slotIds, seatY, approachZ }: Sm
         slotId: slot.slotId,
         seatY: slot.seatY,
         approachZ: slot.approachZ,
-        ...smartObjectSlotLocalTransform(def, slot),
+        ...objectSlotLocalTransform(def, slot),
       }));
   }, [objectId, slotIds]);
 

@@ -19,11 +19,11 @@ const navigationDependencies = {
     '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
     '../../wallData': require('../../src/features/scene/wallData.ts'),
     './routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
-    '../reservations/reservationHandler': { OccupancyManager: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
+    '../reservations/reservationHandler': { ReservationHandler: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
     '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() }, './architecture': architecture, './obstacles': obstacles, './geometry': g,
     '../../doorObstacles': doors, './doorRequests': requests, './avoidance': { limitAgentMovement: (id, start, proposed) => proposed, isAgentDestinationFree: () => true, getAgentObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
     './pathfindingClient': {
-      prepareNavigationGraph: definition => { const graph = 'solids' in definition ? queries.buildNavigationGraph(definition) : new g.VisibilityGraph(g.mergeObstacles(definition.obstacles)); let ready = false; graph.definition = definition; graph.findReachable = (start, targets) => targets.find(target => graph.canReach(start, target)) ?? null; return { get pending() { return holdBuilds && !ready; }, retain: () => () => {}, read: () => { if (holdBuilds && !ready) throw new navigationDependencies['./routingScope'].NavigationPending({ status: 'pending', settled: Promise.resolve(), cancel() {} }); ready = true; return graph; }, cancel() { cancelledGraphs++; } }; },
+      prepareNavigationGraph: definition => { const graph = 'solids' in definition ? queries.buildNavigationGraph(definition) : new g.VisibilityGraph(g.mergeObstacles(definition.obstacles)); let ready = false; graph.definition = definition; graph.findReachable = (start, targets) => targets.find(target => graph.canReach(start, target)) ?? null; return { get pending() { return holdBuilds && !ready; }, retain: () => () => {}, read: () => { if (holdBuilds && !ready) throw new navigationDependencies['./routingScope'].RoutingPending({ status: 'pending', settled: Promise.resolve(), cancel() {} }); ready = true; return graph; }, cancel() { cancelledGraphs++; } }; },
       readObjectApproach: (graph, query) => queries.objectApproachCandidates(query, graph),
       findPath: (graph, start, target) => { pathRequests++; return graph.find(start, target); },
     }, '../../cameraState': { cameraState },
@@ -197,9 +197,9 @@ describe('Navigation et portes — géométrie isolée', () => {
         holdBuilds = true;
         try {
             const profile = obstacles.getAgentProfile('walker');
-            assert.throws(() => pending.getNavigationGraph(profile), navigationDependencies['./routingScope'].NavigationPending);
+            assert.throws(() => pending.getNavigationGraph(profile), navigationDependencies['./routingScope'].RoutingPending);
             obstacles.registerObstacle({ id: 'replacement-order', polygon: g.rectangle(0, 0, 40, 40), yMin: 0, yMax: 200 });
-            assert.throws(() => pending.getNavigationGraph(profile), navigationDependencies['./routingScope'].NavigationPending);
+            assert.throws(() => pending.getNavigationGraph(profile), navigationDependencies['./routingScope'].RoutingPending);
             assert.deepEqual(events, ['prepare', 'prepare', 'cancel']);
         } finally { holdBuilds = false; obstacles.unregisterObstacle('replacement-order'); obstacles.removeAgentProfile('walker'); }
     });
@@ -455,7 +455,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         let full = true;
         const deps = { ...navigationDependencies, '../reservations/reservationHandler': {
             ...navigationDependencies['../reservations/reservationHandler'], isInRoom, ROOM_FOOTPRINTS: { ...navigationDependencies['../reservations/reservationHandler'].ROOM_FOOTPRINTS, living: footprint },
-            OccupancyManager: { hasRoomCapacity: room => room !== 'living' || !full },
+            ReservationHandler: { hasRoomCapacity: room => room !== 'living' || !full },
         } };
         deps['./roomObstacles'] = load('src/features/scene/sims4/routing/roomObstacles.ts', deps);
         const transit = load('src/features/scene/sims4/routing/routeService.ts', deps);
@@ -718,11 +718,11 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('refuse une assise dont l’entrée ou le relèvement traverse le Mackapär', () => {
         setup({}, 83);
         architecture.architectureObstacles.length = 0;
-        const seat = { x: 96, z: 0 }, instruction = { type: 'USE_OBJECT', smartObjectId: 'chair-office', slotId: 'sit' };
+        const seat = { x: 96, z: 0 }, instruction = { type: 'USE_OBJECT', objectId: 'chair-office', slotId: 'sit' };
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             './routeService': nav, './obstacles': obstacles, './doorRequests': requests,
             '../../cameraState': { cameraState }, './destinations': {},
-            '../objects/definitionManager': { getSmartObject: () => ({ id: 'chair-office', name: 'Chaise', category: 'seating',
+            '../objects/definitionManager': { getObjectDefinition: () => ({ id: 'chair-office', name: 'Chaise', category: 'seating',
                 slots: [{ slotId: 'sit', offset: [seat.x, 0, seat.z], approachOffset: [48, 0, 0], rotY: -Math.PI / 2,
                     entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' }] }) },
             '../../animations/animationResolver': { resolveSlotAnimation: () => null },
@@ -749,7 +749,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             '../objects/types': {}, './routeService': nav, './obstacles': obstacles,
             './doorRequests': requests, '../../cameraState': { cameraState },
-            './destinations': {}, '../objects/definitionManager': { getSmartObject: () => ({
+            './destinations': {}, '../objects/definitionManager': { getObjectDefinition: () => ({
                 id: 'next-activity', name: 'Next activity', category: 'storage', position: [goal.x, 0, goal.z], rotationY: 0,
                 slots: [{ slotId: 'use', offset: [goal.x, 0, goal.z] }],
             }) }, '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './routeTypes': {},
@@ -758,7 +758,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         obstacles.registerObstacle({ id: 'next-activity', owner: 'next-activity', polygon: g.rectangle(goal.x, goal.z, 40, 40), yMin: 0, yMax: 90 });
         try {
             for (const rememberedOwner of [undefined, 'old-unrelated-object']) {
-                const target = coords.resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'next-activity', slotId: 'use' }, null, 'walker', start, rememberedOwner);
+                const target = coords.resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'next-activity', slotId: 'use' }, null, 'walker', start, rememberedOwner);
                 const destination = { x: target.tx, z: target.tz };
                 assert(!g.insideObstacle(destination, nav.getNavigationGraph(obstacles.getAgentProfile('walker')).obstacles));
                 let position = start;
@@ -778,8 +778,8 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('termine une accessibilité sur le même graphe malgré des reconstructions par d’autres acteurs', () => {
         setup({}, 83);
         architecture.architectureObstacles.length = 0;
-        const { NavigationScope, NavigationPending, navigationQuery } = navigationDependencies['./routingScope'];
-        const scope = new NavigationScope(), released = [], jobs = [];
+        const { RoutingScope, RoutingPending, routingQuery } = navigationDependencies['./routingScope'];
+        const scope = new RoutingScope(), released = [], jobs = [];
         let built = 0;
         const stable = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './pathfindingClient': {
             ...navigationDependencies['./pathfindingClient'],
@@ -787,7 +787,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 const id = ++built, graph = queries.buildNavigationGraph(definition);
                 let users = 1;
                 graph.definition = definition;
-                graph.canReach = () => navigationQuery(`reach:${id}`, () => {
+                graph.canReach = () => routingQuery(`reach:${id}`, () => {
                     const job = { description: 'reach', status: 'pending', settled: Promise.resolve(), cancel() {} };
                     jobs.push(job); return job;
                 });
@@ -798,11 +798,11 @@ describe('Navigation et portes — géométrie isolée', () => {
         const profile = obstacles.getAgentProfile('walker');
         const operation = () => stable.getNavigationGraph(profile).canReach({ x: -100, z: 0 }, { x: 100, z: 0 });
         try {
-            assert.throws(() => scope.run(operation), NavigationPending);
+            assert.throws(() => scope.run(operation), RoutingPending);
             for (let change = 0; change < 3; change++) {
                 obstacles.registerObstacle({ id: 'remote-snapshot-change', polygon: g.rectangle(change * 10, 200, 4, 4), yMin: 0, yMax: 250 });
                 stable.getNavigationGraph(profile);
-                assert.throws(() => scope.run(operation), NavigationPending);
+                assert.throws(() => scope.run(operation), RoutingPending);
             }
             assert.equal(jobs.length, 1, 'The same accessibility query must not restart for each global revision');
             assert(!released.includes(1), 'An active operation still owns its original graph');
@@ -991,14 +991,14 @@ describe('Navigation et portes — géométrie isolée', () => {
         // Coordinate resolution protects the interaction pose and retains it while exiting.
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             '../objects/types': {}, './routeService': nav, './obstacles': obstacles, './doorRequests': requests, '../../cameraState': { cameraState },
-            './destinations': { getZoneDestination: () => ({ x: 0, z: 100 }) }, '../objects/definitionManager': { getSmartObject: () => ({ id: 'storage-fixture', name: 'Storage', category: 'storage', position: [0, 0, 100], rotationY: 0, slots: [{ slotId: 'use', offset: [40, 0, 50] }] }) },
+            './destinations': { getZoneDestination: () => ({ x: 0, z: 100 }) }, '../objects/definitionManager': { getObjectDefinition: () => ({ id: 'storage-fixture', name: 'Storage', category: 'storage', position: [0, 0, 100], rotationY: 0, slots: [{ slotId: 'use', offset: [40, 0, 50] }] }) },
             '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './routeTypes': {},
         });
-        coords.resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'storage-fixture', slotId: 'use', protectedDoor: 'glassRight' }, null, 'walker', { x: -30, z: 100 });
+        coords.resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'storage-fixture', slotId: 'use', protectedDoor: 'glassRight' }, null, 'walker', { x: -30, z: 100 });
         const protectedPoint = [...requests.getDoorProtections('glassRight')][0];
         assert.equal(protectedPoint.x, 40);
         assert.equal(protectedPoint.z, 50);
-        coords.resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'storage-fixture', slotId: 'use', doorKey: 'glassRight', protectedDoor: 'glassRight' }, null, 'walker', { x: -30, z: 100 });
+        coords.resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'storage-fixture', slotId: 'use', doorKey: 'glassRight', protectedDoor: 'glassRight' }, null, 'walker', { x: -30, z: 100 });
         assert.deepEqual([...requests.getDoorProtections('glassRight')][0], protectedPoint, 'Exit must keep the interaction footprint until clear');
         requests.releaseAgentDoors('walker');
         console.log('Interaction coordinates: protected pose registered and retained through exit');

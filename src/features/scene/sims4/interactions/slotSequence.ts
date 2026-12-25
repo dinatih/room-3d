@@ -1,8 +1,8 @@
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { getLeisureSlotPool } from './leisureSlotPools';
-import { OccupancyManager } from '../reservations/reservationHandler';
+import { ReservationHandler } from '../reservations/reservationHandler';
 import { getSlotAnimation, getSlotDuration } from './slotInteractions';
-import { SMART_OBJECTS, getSmartObject } from '../objects/definitionManager';
+import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
 import { BATHROOM_STORAGE_ITEMS } from '../../items/bathroomStorage';
 import { DRONA_SPECIAL_ITEMS } from '../../items/dronaStorage';
 import { KITCHEN_DRONA_ITEMS } from '../../items/kallaxCuisineDrona';
@@ -15,20 +15,20 @@ export const CLOSET_DOOR_DURATION = 0.8;
 /**
  * Convertit une interaction de Smart Object en instruction d'agent prête pour le contrôleur.
  */
-export function buildSmartObjectInstructionSequence(
+export function buildSlotSequence(
   objectId: string,
   slotId?: string,
   characterId?: string
-): AgentInstruction[] {
-  const obj = getSmartObject(objectId) || SMART_OBJECTS[objectId];
-  if (!obj || !obj.slots.length || !OccupancyManager.canUseObject(objectId, characterId)) return [];
+): SimInstruction[] {
+  const obj = getObjectDefinition(objectId) || OBJECT_DEFINITIONS[objectId];
+  if (!obj || !obj.slots.length || !ReservationHandler.canUseObject(objectId, characterId)) return [];
 
   // Trouver un slot disponible si un characterId est fourni, ou utiliser le slot demandé
   let chosenSlotId = slotId;
   if (!chosenSlotId && characterId) {
-    chosenSlotId = OccupancyManager.getAvailableSlot(objectId, characterId) ?? undefined;
+    chosenSlotId = ReservationHandler.getAvailableSlot(objectId, characterId) ?? undefined;
     // Duo-only objects still participate in free activities through the duo manager.
-    chosenSlotId ??= obj.slots.find(slot => slot.isDuo && !OccupancyManager.isSlotOccupied(objectId, slot.slotId, characterId))?.slotId;
+    chosenSlotId ??= obj.slots.find(slot => slot.isDuo && !ReservationHandler.isSlotOccupied(objectId, slot.slotId, characterId))?.slotId;
     if (!chosenSlotId) return [];
   }
 
@@ -38,9 +38,9 @@ export function buildSmartObjectInstructionSequence(
     : obj.slots[Math.floor(Math.random() * obj.slots.length)];
 
   const leisurePool = getLeisureSlotPool(obj.id, slot.slotId);
-  const baseInstruction: AgentInstruction = {
+  const baseInstruction: SimInstruction = {
     type: 'USE_OBJECT',
-    smartObjectId: obj.id,
+    objectId: obj.id,
     slotId: slot.slotId,
     animation: leisurePool?.animationsRandom ? undefined : getSlotAnimation(obj.id, slot.slotId),
     duration: getSlotDuration(obj.id, slot.slotId),
@@ -55,14 +55,14 @@ export function buildSmartObjectInstructionSequence(
   if (storageInteraction) {
     const needsPrep = isKitchenPreparedObject(objectId);
     return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
+      { type: 'MOVE_TO', objectId: obj.id, slotId: slot.slotId },
       ...(needsPrep ? [
-        { type: 'PREPARE_OBJECT' as const, smartObjectId: obj.id, slotId: slot.slotId },
-        { type: 'MOVE_TO' as const, smartObjectId: obj.id, slotId: slot.slotId },
+        { type: 'PREPARE_OBJECT' as const, objectId: obj.id, slotId: slot.slotId },
+        { type: 'MOVE_TO' as const, objectId: obj.id, slotId: slot.slotId },
       ] : []),
       { ...baseInstruction, repeatCount: 1, waitForAnimation: true },
       // Leave the chair's original footprint before restoring it.
-      ...(needsPrep ? [{ type: 'MOVE_TO' as const, smartObjectId: obj.id, slotId: slot.slotId, targetPos: [ROOM_W * 2 / 3, 0, slot.offset![2]] as [number, number, number] }] : []),
+      ...(needsPrep ? [{ type: 'MOVE_TO' as const, objectId: obj.id, slotId: slot.slotId, targetPos: [ROOM_W * 2 / 3, 0, slot.offset![2]] as [number, number, number] }] : []),
     ];
   }
 
@@ -71,16 +71,16 @@ export function buildSmartObjectInstructionSequence(
     const protectedDoor = storage?.shelf === 'nw' ? undefined
       : DRONA_SE_ITEMS[objectId] || storage?.shelf === 'se' ? 'living' as const : 'glassRight' as const;
     return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId, protectedDoor },
+      { type: 'MOVE_TO', objectId: obj.id, slotId: slot.slotId, protectedDoor },
       { ...baseInstruction, repeatCount: 1, waitForAnimation: true, protectedDoor },
     ];
   }
 
   if (objectId === 'kallax-ne') {
     return [
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId, doorKey: 'glassRight' },
+      { type: 'MOVE_TO', objectId: obj.id, slotId: slot.slotId, doorKey: 'glassRight' },
       { ...baseInstruction, repeatCount: 1, waitForAnimation: true, protectedDoor: 'glassRight' },
-      { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId, doorKey: 'glassRight', protectedDoor: 'glassRight' },
+      { type: 'MOVE_TO', objectId: obj.id, slotId: slot.slotId, doorKey: 'glassRight', protectedDoor: 'glassRight' },
     ];
   }
 

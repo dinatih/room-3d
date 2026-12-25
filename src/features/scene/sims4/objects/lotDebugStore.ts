@@ -6,7 +6,7 @@ export interface SelectedSlotInfo {
   actionId?: string;
 }
 
-interface ZoneAiDebugState {
+interface LotDebugState {
   selectedSlot: SelectedSlotInfo | null;
   setSelectedSlot: (slot: SelectedSlotInfo | null) => void;
   selectedActionId: string | null;
@@ -18,7 +18,7 @@ interface ZoneAiDebugState {
   setSelectedCharId: (id: string) => void;
 }
 
-export const useZoneAiDebugStore = create<ZoneAiDebugState>((set) => ({
+export const useLotDebugStore = create<LotDebugState>((set) => ({
   selectedSlot: null,
   setSelectedSlot: (slot) => set({ selectedSlot: slot, selectedActionId: slot?.actionId ?? null, isOpen: true }),
   selectedActionId: null,

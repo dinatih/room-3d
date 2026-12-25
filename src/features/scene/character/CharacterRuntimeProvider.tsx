@@ -5,7 +5,7 @@ import { APP_IDLE_TIMEOUT_SECONDS, isAppIdle, useAppIdle } from '../idleState';
 import { appLog } from '@features/ui/AppConsole';
 import { cameraState } from '../cameraState';
 import { pathfindingStats } from '../sims4/routing/pathfindingClient';
-import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
+import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 
 const RuntimeContext = createContext<CharacterRuntime<RootState> | null>(null);
 
@@ -14,7 +14,7 @@ export function CharacterRuntimeProvider({ children, isPreview, framePriority = 
   isPreview?: boolean;
   framePriority?: number;
 }) {
-  const navigationEnabled = useNavigationEnabled();
+  const navigationEnabled = useRoutingEnabled();
   const secondary = isPreview || !navigationEnabled;
   const idle = useAppIdle();
   const previousIdle = useRef(false);

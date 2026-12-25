@@ -15,7 +15,7 @@ import { RaphRover } from '../items/RaphRover';
 import { RAPH_DRIVE_SPEED } from '../items/raphMotion';
 import { getObjectActionIds } from '../objectActions';
 import { getActionDef } from '../objectActionRegistry';
-import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
+import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 import { randomReachableTarget, createRouteState, followRoute, resetRoute } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
 import { setAgentProfile, removeAgentProfile, type AgentProfile } from '../sims4/routing/obstacles';
@@ -23,7 +23,7 @@ import { computeSteeringVector, computeRotYStep, isAgentDestinationFree, reserve
 import type { Point } from '../sims4/routing/geometry';
 import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
-import { NavigationScope, navigationValue } from '../sims4/routing/routingScope';
+import { RoutingScope, routingValue } from '../sims4/routing/routingScope';
 import { appLog } from '@features/ui/AppConsole';
 import { SubjectDriver } from '../camera/subjectControls';
 import { BlobShadow } from '../BlobShadow';
@@ -39,7 +39,7 @@ const ROBOTS = [
 
 function Robot({ config }: { config: typeof ROBOTS[number] }) {
   const { id, Component } = config;
-  const navigationEnabled = useNavigationEnabled();
+  const navigationEnabled = useRoutingEnabled();
   const group = useRef<Group>(null);
   const driver = useRef(new SubjectDriver(id));
   const cameraMount = useRef(new Vector3());
@@ -55,7 +55,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
     wheeled ? 5 : (profile?.height ?? 1) / 4), [wheeled, profile]);
   const halfTrack = useRef(0);
   const route = useRef(createRouteState());
-  const navigation = useRef(new NavigationScope());
+  const navigation = useRef(new RoutingScope());
   const life = useRef({ automatic: ('automatic' in config ? config.automatic : true), target: null as Point | null, wait: config.pause, searching: false });
   const [actions, setActions] = useState<Record<string, any>>({});
   const soloActive = useRef(false);
@@ -180,7 +180,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
         ai.wait -= delta;
         if (ai.wait <= 0) {
           selectMotion('idle');
-          if (id === 'unitree-h2' || ai.searching || navigationValue('robot-trip', () => Math.random()) < 2 / 3) {
+          if (id === 'unitree-h2' || ai.searching || routingValue('robot-trip', () => Math.random()) < 2 / 3) {
             ai.searching = true;
             const start = { x: root.position.x, z: root.position.z };
             const target = randomReachableTarget(id, start);

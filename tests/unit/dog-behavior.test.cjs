@@ -9,7 +9,7 @@ const clips = require('../../src/features/scene/items/dogLifeClips.ts');
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': clips,
   three: THREE,
-  '../sims4/objects/lotZone': { SpatialZoneManager: { getZoneAt: () => null } },
+  '../sims4/objects/lotZone': { LotZoneManager: { getZoneAt: () => null } },
   '../sims4/routing/routeService': {
     randomReachableTarget: () => ({ x: 100, z: 100 }),
     getNavigationGraph: () => ({ canReach: () => true }),
@@ -28,8 +28,8 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   '@features/ui/AppConsole': { appLog() {} },
   './dogBowlData': { dogFeedingStation: { position: null } },
   '../sims4/routing/routingScope': {
-    NavigationScope: class { poll(fn) { fn(); } clear() {} },
-    navigationValue: (_k, fn) => fn(),
+    RoutingScope: class { poll(fn) { fn(); } clear() {} },
+    routingValue: (_k, fn) => fn(),
   },
   '../camera/subjectControls': { SubjectDriver: class {} },
 });

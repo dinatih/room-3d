@@ -12,9 +12,9 @@ const positionState = {};
 const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', {
   './geometry': geometry,
 });
-const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('src/features/scene/sims4/objects/definitionManager.ts', {
+const { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform } = load('src/features/scene/sims4/objects/definitionManager.ts', {
   '../../simsDining': { CHAIR_SEAT_HEIGHT: 45, SIMS_TABLE_IDS: [], SIMS_TABLES: {}, TABLE_SEATS: [] },
-  '../reservations/reservationHandler': { OccupancyManager: {} },
+  '../reservations/reservationHandler': { ReservationHandler: {} },
   '../../objectTransforms': { getObjectTransform(id) {
     const side = id.slice(4);
     if (side === 'west' || side === 'east') {
@@ -49,7 +49,7 @@ const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('s
 });
 
 const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
-  '@features/scene/sims4/objects/definitionManager': { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform },
+  '@features/scene/sims4/objects/definitionManager': { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform },
   '@features/scene/sims4/routing/geometry': geometry,
   '@features/scene/sims4/routing/obstacles': obstacles,
   '@features/scene/furniturePositions': furniture,
@@ -58,7 +58,7 @@ const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
 
 it('résout les slots du canapé Est en repère aperçu et place un départ libre contournant le meuble', () => {
   const sofa = sim.getPreviewSmartObject('armrest-sofa');
-  assert.equal(sofa?.id, SMART_OBJECTS['sofa-garden-east'].id);
+  assert.equal(sofa?.id, OBJECT_DEFINITIONS['sofa-garden-east'].id);
 
   const box = new THREE.Box3(
     new THREE.Vector3(-78.5, 0, -35),
@@ -145,7 +145,7 @@ it('projette les mêmes cibles Utåker en scène et en aperçu, quel que soit le
       const id = doubleWall ? 'bed-double' : `bed-${side}`;
       const frame = doubleWall ? DOUBLE_BED_POSITIONS[index][side] : SINGLE_BED_POSITIONS[side];
       const anchors = utakerSeatAnchors(side, doubleWall);
-      const object = getSmartObject(id);
+      const object = getObjectDefinition(id);
       const seats = object.slots.filter(slot => slot.seatAnchor);
       assert.equal(seats.length, 3);
       for (const anchor of anchors) {

@@ -25,8 +25,8 @@ const launch = require('./browser-test-options.cjs');
       const { useSceneStore } = await import(source.match(/"([^"\n]*store\/useSceneStore\.ts[^"\n]*)"/)[1]);
       const { positionState } = await import(source.match(/"([^"\n]*positionState\.ts[^"\n]*)"/)[1]);
       const furniture = await import(source.match(/"([^"\n]*furniturePositions\.ts[^"\n]*)"/)[1]);
-      const { getSmartObject } = await import(source.match(/"([^"\n]*smartObjectRegistry\.ts[^"\n]*)"/)[1]);
-      window.bedTest = { useSceneStore, positionState, furniture, getSmartObject };
+      const { getObjectDefinition } = await import(source.match(/"([^"\n]*smartObjectRegistry\.ts[^"\n]*)"/)[1]);
+      window.bedTest = { useSceneStore, positionState, furniture, getObjectDefinition };
       const host = document.createElement('div'); host.style.cssText = 'width:1100px;height:900px'; document.body.replaceChildren(host);
       createRoot(host).render(React.createElement(React.StrictMode, null,
         React.createElement(Canvas, { orthographic: true, camera: { position: [158, 700, 200], zoom: 1.8, near: 0.1, far: 2000 }, onCreated: ({ camera }) => camera.lookAt(158, 0, 200) },
@@ -50,8 +50,8 @@ const launch = require('./browser-test-options.cjs');
         throw error;
       }
       return page.evaluate(() => {
-        const { positionState, furniture, getSmartObject } = window.bedTest;
-        return { state: structuredClone(positionState), poses: structuredClone(furniture.currentFurnitureTransforms), bed: getSmartObject('bed-double'), hugs: getSmartObject('hugs-point').position };
+        const { positionState, furniture, getObjectDefinition } = window.bedTest;
+        return { state: structuredClone(positionState), poses: structuredClone(furniture.currentFurnitureTransforms), bed: getObjectDefinition('bed-double'), hugs: getObjectDefinition('hugs-point').position };
       });
     };
     await page.evaluate(() => window.bedTest.useSceneStore.getState().toggleFurniture('bedDouble'));

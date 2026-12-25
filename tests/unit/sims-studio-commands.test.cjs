@@ -41,7 +41,7 @@ it('exécute uniquement la tête de chaque file et permet de déplacer ou retire
 
 it('attend la sortie du meuble avant de remettre la file en marche après une annulation', () => {
   const furniture = createSimsFurnitureQueue();
-  const route = () => [{ type: 'USE_OBJECT', smartObjectId: 'shower' }];
+  const route = () => [{ type: 'USE_OBJECT', objectId: 'shower' }];
   const target = { id: 'shower', label: 'Douche' };
   const queue = createSimsCommandQueues(() => {}, furniture.cancel, () => {});
   const shower = queue.enqueue(host, { command: 'shower' });
@@ -160,9 +160,9 @@ function loadInteractions(isSlotOccupied = () => false) {
     '../../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
     '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
     three: THREE,
-    '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied, canUseObject: () => true } },
+    '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied, canUseObject: () => true } },
     '../routing/obstacles': { furnitureObstacles: new Map(Object.keys(slots).map(owner => [owner, { owner }])) },
-    '../objects/definitionManager': { getSmartObject: id => ({ slots: slots[id] }) },
+    '../objects/definitionManager': { getObjectDefinition: id => ({ slots: slots[id] }) },
     '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
     '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
     '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
@@ -202,7 +202,7 @@ it('réserve la vasque pour le rasage et termine la routine au dernier clip', ()
   occupied = false;
   const [step] = interactionRoute('shaveFace', 'dinatih', true);
   assert.equal(step.type, 'USE_OBJECT');
-  assert.equal(step.smartObjectId, 'vasque-sdb');
+  assert.equal(step.objectId, 'vasque-sdb');
   assert.equal(step.slotId, 'shave-makeup');
   assert.equal(step.waitForAnimation, true);
   assert.equal(step.animation, clips[0]);

@@ -9,7 +9,7 @@ import { furnitureObstacles, getObstacleRevision, navigationDebug, getAgentProfi
 import { doorKeys, getNavigationGraph } from './routeService';
 import { doorPolygon, doorCollisionState } from '../../doorObstacles';
 import { inflate, type Point } from './geometry';
-import { NavigationPending } from './routingScope';
+import { RoutingPending } from './routingScope';
 
 const colors = {
   obstacle: '#ff9100', door: '#e040fb', forbidden: '#ff3d00',
@@ -47,7 +47,7 @@ function drawLines(group: THREE.Group, outlines: Outline[]): void {
   }
 }
 
-export function CollisionDebugLegend({ furniture, actors, npcCollisions }: { furniture: boolean; actors: boolean; npcCollisions: boolean }) {
+export function RoutingDebugLegend({ furniture, actors, npcCollisions }: { furniture: boolean; actors: boolean; npcCollisions: boolean }) {
   const keys: [Color, string][] = [];
   if (furniture) keys.push(['obstacle', 'Murs et objets'], ['door', 'Battants (pose actuelle)'], ['forbidden', 'Limites du trajet du Sim sélectionné']);
   if (actors) keys.push(['body', 'Marge de navigation aux murs']);
@@ -58,7 +58,7 @@ export function CollisionDebugLegend({ furniture, actors, npcCollisions }: { fur
   </ul>;
 }
 
-export function CollisionDebugHelper() {
+export function RoutingDebugHelper() {
   const fixed = useRef<THREE.Group>(null!);
   const live = useRef<THREE.Group>(null!);
   const last = useRef<{ fixedKey?: string; liveKey?: string; graph?: ReturnType<typeof getNavigationGraph> }>({});
@@ -78,7 +78,7 @@ export function CollisionDebugHelper() {
     let graph: ReturnType<typeof getNavigationGraph> | undefined;
     if (furniture && hasAgentProfile(activeSimId)) {
       try { graph = getNavigationGraph(getAgentProfile(activeSimId), undefined, true); }
-      catch (error) { if (!(error instanceof NavigationPending)) throw error; }
+      catch (error) { if (!(error instanceof RoutingPending)) throw error; }
     }
 
     const fixedKey = JSON.stringify([furniture, getObstacleRevision(), architectureObstacles.length]);

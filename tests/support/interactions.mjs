@@ -4,13 +4,13 @@ import { flushSync } from 'react-dom';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { useAgentController, resetAgentDeployment } from '/src/features/scene/ai/useAgentController.ts';
-import { OccupancyManager } from '/src/features/scene/sims4/reservations/reservationHandler.ts';
+import { useAgentController, resetSimDeployment } from '/src/features/scene/ai/useAgentController.ts';
+import { ReservationHandler } from '/src/features/scene/sims4/reservations/reservationHandler.ts';
 import { getAnimationDef } from '/src/features/scene/animations/animationResolver.ts';
 import { retargetClip } from '/src/features/scene/retargeting/retargetClip.ts';
 import { createPostureMotion, fitPostureTransition } from '/src/features/scene/animations/postureTransition.ts';
 import { extractCharacterParts } from '/src/features/scene/characterParts.ts';
-import { getSmartObject } from '/src/features/scene/sims4/objects/definitionManager.ts';
+import { getObjectDefinition } from '/src/features/scene/sims4/objects/definitionManager.ts';
 import { setAgentProfile, removeAgentProfile, navigationDebug, furnitureObstacles, registerObstacle, unregisterObstacle } from '/src/features/scene/sims4/routing/obstacles.ts';
 import { releaseAgentDoors, getAgentDoorProtection, protectDoor } from '/src/features/scene/sims4/routing/doorRequests.ts';
 import { getZoneDestination } from '/src/features/scene/sims4/routing/destinations.ts';
@@ -59,7 +59,7 @@ export async function kitchenAccess(fixture) {
     } finally {
         document.removeEventListener('kitchen-trash-clearance', onClearance);
         actor?.close();
-        OccupancyManager.releaseAllForCharacter(id);
+        ReservationHandler.releaseAllForCharacter(id);
         releaseAgentDoors(id); removeAgentProfile(id); delete cameraState.positions[id];
     }
 }
@@ -69,7 +69,7 @@ export async function exercise(fixture) {
     const start = getZoneDestination(fixture.startZone);
     const instructions = [
         { type: 'WAIT', duration: fixture.interaction.initialWaitSeconds, animation: 'idle', targetPos: [start.x, 0, start.z] },
-        { type: 'USE_OBJECT', smartObjectId: objectId, slotId, animation: 'sitting-idle', duration: fixture.interaction.useSeconds, repeatCount: 1 },
+        { type: 'USE_OBJECT', objectId: objectId, slotId, animation: 'sitting-idle', duration: fixture.interaction.useSeconds, repeatCount: 1 },
         { type: 'MOVE_TO', targetPos: [exit.x, 0, exit.z] },
     ];
     trace({ actor: id, instructions, synchronization: 'React effect, GLB load, mixer finished' });
@@ -166,12 +166,12 @@ export async function exercise(fixture) {
             if (fixture.activity === 'interruption' && status === 'INTERACTING' && state.animation === 'sitting-idle' && !didInterrupt) {
                 // Exercise the event path which really claims reservations, then interrupt it.
                 document.dispatchEvent(new CustomEvent('agent-force-smartobject', { detail: { targetId: id, objectId, slotId, animation: 'sitting-idle' } }));
-                check(OccupancyManager.getOccupant(objectId, slotId) === id, 'Direct order did not claim its slot');
+                check(ReservationHandler.getOccupant(objectId, slotId) === id, 'Direct order did not claim its slot');
                 protectDoor('living', id, { x: state.x, y: state.y, z: state.z, ...fixture.profile });
                 sequence = [{ type: 'MOVE_TO', targetPos: [exit.x, 0, exit.z] }];
                 flushSync(() => root.render(React.createElement(Harness)));
                 check(controller.update(0).x === realPosition.x && controller.update(0).z === realPosition.z, 'Interruption teleported its actor');
-                check(OccupancyManager.getOccupant(objectId, slotId) === null, 'Interruption retained its slot');
+                check(ReservationHandler.getOccupant(objectId, slotId) === null, 'Interruption retained its slot');
                 check(!getAgentDoorProtection('living', id), 'Interruption retained a door protection');
                 didInterrupt = true;
             }
@@ -179,10 +179,10 @@ export async function exercise(fixture) {
         }
         const final = { ...controller.update(0) };
         check(states.includes('MOVING') && states.includes('INTERACTING'), `Incomplete lifecycle: ${states}`);
-        const entry = getSmartObject(objectId)?.slots.find(slot => slot.slotId === slotId)?.entryAnimation;
+        const entry = getObjectDefinition(objectId)?.slots.find(slot => slot.slotId === slotId)?.entryAnimation;
         check(entry ? completedEntry && delayedPlaybackChecked : !states.includes('TRANSITIONING'), 'Only explicitly configured entries may transition');
         check(Math.hypot(final.x - exit.x, final.z - exit.z) <= 1e-6 && final.y === 0, 'Did not completely leave its interaction');
-        check(getSmartObject(objectId), 'Missing production object');
+        check(getObjectDefinition(objectId), 'Missing production object');
         if (fixture.activity === 'interruption')
             check(didInterrupt, 'Interruption not executed');
         return { states, animations, final, completedEntry, delayedPlaybackChecked, didInterrupt, model: 'characters/lara/lara_native.glb' };
@@ -190,7 +190,7 @@ export async function exercise(fixture) {
     finally {
         flushSync(() => root.unmount());
         host.remove();
-        check(OccupancyManager.getOccupant(objectId, slotId) !== id, 'Unmount leaked a reservation');
+        check(ReservationHandler.getOccupant(objectId, slotId) !== id, 'Unmount leaked a reservation');
         check(!getAgentDoorProtection('living', id), 'Unmount leaked a protected door');
         mixer?.stopAllAction();
         if (model)
@@ -203,7 +203,7 @@ export async function exercise(fixture) {
         releaseAgentDoors(id);
         removeAgentProfile(id);
         navigationDebug.delete(id);
-        resetAgentDeployment(id);
+        resetSimDeployment(id);
     }
 }
 // Mount a real controller and mixer for a concurrent Kallax actor in navigation cases.
@@ -229,7 +229,7 @@ export async function mountKallaxActor(id, fixture, start) {
         model?.traverse(o => { o.geometry?.dispose(); if (o.material)
             for (const mat of Array.isArray(o.material) ? o.material : [o.material])
                 mat.dispose(); });
-        resetAgentDeployment(id);
+        resetSimDeployment(id);
     };
     try {
         flushSync(() => root.render(React.createElement(Harness)));
@@ -289,11 +289,11 @@ export async function failedAction(fixture) {
         for (const [i, polygon] of polygons.entries())
             registerObstacle({ id: `suite-seal-${i}`, polygon, yMin: 0, yMax: fixture.profile.height });
         actor = await mountKallaxActor(id, fixture, start);
-        check(OccupancyManager.getOccupant(fixture.objectId, slotId) === id, 'Failed action did not initially claim its slot');
+        check(ReservationHandler.getOccupant(fixture.objectId, slotId) === id, 'Failed action did not initially claim its slot');
         protectDoor('living', id, { x: start.x, z: start.z, y: 0, ...fixture.profile });
         trace({ actor: id, expected: 'navigation-error-and-release', objectId: fixture.objectId, seal: polygons });
         const deadline = performance.now() + fixture.timeoutMs;
-        while (OccupancyManager.getOccupant(fixture.objectId, slotId) === id) {
+        while (ReservationHandler.getOccupant(fixture.objectId, slotId) === id) {
             check(performance.now() < deadline, 'Failed action retained its reservation');
             await actor.tick();
             await new Promise(resolve => setTimeout(resolve, 0));
@@ -305,7 +305,7 @@ export async function failedAction(fixture) {
         actor?.close();
         for (const i of polygons.keys())
             unregisterObstacle(`suite-seal-${i}`);
-        OccupancyManager.releaseAllForCharacter(id);
+        ReservationHandler.releaseAllForCharacter(id);
         releaseAgentDoors(id);
         removeAgentProfile(id);
         navigationDebug.delete(id);

@@ -2,10 +2,10 @@ import { Box3, Euler, LoopOnce, AnimationMixer, MathUtils, Object3D, Quaternion,
 import type { AnimationClip } from 'three';
 import type { Contact, Quat, Vec3 } from '../../../sims4-comparison/sims4Asm';
 import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from '../../../sims4-comparison/sims4CuddlePose';
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { isAgentDestinationFree } from '../routing/avoidance';
-import { OccupancyManager } from '../reservations/reservationHandler';
-import { getSmartObject } from '../objects/definitionManager';
+import { ReservationHandler } from '../reservations/reservationHandler';
+import { getObjectDefinition } from '../objects/definitionManager';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import type { Point } from '../routing/geometry';
 import type { NavigationGraph } from '../routing/pathfindingClient';
@@ -92,8 +92,8 @@ function findBone(rig: Object3D, name: string) {
   return bone;
 }
 
-export function domesticRoute(plan: DomesticPlan): AgentInstruction[] {
-  const target = { smartObjectId: plan.objectId, slotId: plan.slotId, targetPos: plan.position,
+export function domesticRoute(plan: DomesticPlan): SimInstruction[] {
+  const target = { objectId: plan.objectId, slotId: plan.slotId, targetPos: plan.position,
     rotY: plan.yaw, skipWhenUnavailable: true };
   return [{ ...target, type: 'MOVE_TO' }, { ...target, type: 'WAIT', animation: DOMESTIC_WAIT, duration: 1 }];
 }
@@ -226,8 +226,8 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
 
   const placeAvailable = (plan: Place, actor: string, start: Point, graph: NavigationGraph) => {
     const [x, , z] = plan.position;
-    return OccupancyManager.canUseObject(plan.objectId, actor)
-      && !OccupancyManager.isSlotOccupied(plan.objectId, plan.slotId, actor)
+    return ReservationHandler.canUseObject(plan.objectId, actor)
+      && !ReservationHandler.isSlotOccupied(plan.objectId, plan.slotId, actor)
       && isAgentDestinationFree(actor, { x, z }) && graph.canReach(start, { x, z });
   };
 
@@ -261,7 +261,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       if (!surface) continue;
       const surfacePosition = surface.getWorldPosition(new Vector3());
       const objectId = double ? 'bed-double' : `bed-${side}`;
-      const slots = getSmartObject(objectId)?.slots;
+      const slots = getObjectDefinition(objectId)?.slots;
       const slot = target
         ? slots?.find(item => item.slotId === target.slotId && item.offset)
         : slots?.filter(slot => slot.slotId.startsWith('lie-down') && slot.offset)

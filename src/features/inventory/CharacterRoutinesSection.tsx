@@ -65,9 +65,9 @@ export function CharacterRoutinesSection({ actorId }: { actorId: string }) {
                         <span className={`badge ${status.className}`}>{status.label}</span>
                       </div>
                       <div className="d-flex flex-wrap gap-1 mt-1">
-                        {step.smartObjectId && (
+                        {step.objectId && (
                           <span className="badge bg-light text-dark border">
-                            {step.smartObjectId}{step.slotId ? ` / ${step.slotId}` : ''}
+                            {step.objectId}{step.slotId ? ` / ${step.slotId}` : ''}
                           </span>
                         )}
                         {step.outfitChange && (

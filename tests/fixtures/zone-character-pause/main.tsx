@@ -3,7 +3,7 @@ import { Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { CharacterGroup } from '../../../src/features/scene/character';
-import { NavigationEnabledContext } from '../../../src/features/scene/sims4/routing/RoutingContext';
+import { RoutingEnabledContext } from '../../../src/features/scene/sims4/routing/RoutingContext';
 import { cameraState } from '../../../src/features/scene/cameraState';
 import { useSceneStore } from '../../../src/features/scene/store/useSceneStore';
 
@@ -19,9 +19,9 @@ function Fixture() {
     Object.assign(window, { characterScene: scene });
   }}>
     <ambientLight intensity={1} onUpdate={light => light.layers.enableAll()} />
-    <NavigationEnabledContext.Provider value={false}>
+    <RoutingEnabledContext.Provider value={false}>
       <Suspense fallback={null}><CharacterGroup isPaused={paused} /></Suspense>
-    </NavigationEnabledContext.Provider>
+    </RoutingEnabledContext.Provider>
   </Canvas>;
 }
 createRoot(document.getElementById('root')!).render(<Fixture />);

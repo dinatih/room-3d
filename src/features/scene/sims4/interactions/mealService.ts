@@ -1,6 +1,6 @@
 import { SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../../simsDining';
 import { lateralObstacleApproach } from '../routing/obstacles';
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import type { StudioSimId } from '../autonomy/simInfo';
 import type { TableSeat } from '../autonomy/life';
 
@@ -80,8 +80,8 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
   return {
     get active() { return task !== undefined; },
     get reason() { return task ? LABELS[task.kind] : undefined; },
-    carriesPlate(step?: AgentInstruction) { return task?.kind === 'set' || task?.kind === 'clear' && step?.smartObjectId === 'cuisine-group'; },
-    boundary(reached: boolean, clean: boolean, wash: () => AgentInstruction[], configure: (steps: AgentInstruction[]) => void,
+    carriesPlate(step?: SimInstruction) { return task?.kind === 'set' || task?.kind === 'clear' && step?.objectId === 'cuisine-group'; },
+    boundary(reached: boolean, clean: boolean, wash: () => SimInstruction[], configure: (steps: SimInstruction[]) => void,
       allowStart = true, from?: { x: number; z: number }, allowClean = true, takeover?: (assigned: StudioSimId) => boolean) {
       if (task) {
         service.finish(task, task.kind === 'wash' ? clean : reached);
@@ -92,7 +92,7 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
       if (!next || next.running) return false;
       if (next.kind !== 'set' && !allowClean) return false;
       if (next.kind === 'wash' && clean) { service.finish(next, true); return false; }
-      const route: AgentInstruction[] = next.kind === 'wash' ? wash() : [...new Set(next.places.map(place => place.table))].flatMap(table => {
+      const route: SimInstruction[] = next.kind === 'wash' ? wash() : [...new Set(next.places.map(place => place.table))].flatMap(table => {
         const [x, y, z] = SIMS_TABLES[table].position;
         const edge = lateralObstacleApproach(table, { x, z }, 0, undefined, from)?.point;
         const target: [number, number, number] = edge ? [edge.x, y, edge.z] : [x + TABLE_SIZE[0] / 2 + 28, y, z];
@@ -102,7 +102,7 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
         ];
       });
       if (!route.length) return false;
-      if (next.kind === 'clear') route.push({ type: 'MOVE_TO', smartObjectId: 'cuisine-group', slotId: 'wash-dishes' });
+      if (next.kind === 'clear') route.push({ type: 'MOVE_TO', objectId: 'cuisine-group', slotId: 'wash-dishes' });
       next.actor = id;
       next.running = true;
       task = next;

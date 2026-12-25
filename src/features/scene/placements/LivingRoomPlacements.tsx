@@ -20,8 +20,8 @@ import {
   Nasfjallet10558045,
   MllseG2Pro,
 } from '../items/staticGlbCatalog';
-import { NavigationObstacle } from '../sims4/routing/RoutingObstacle';
-import { getDiyChairParking } from '../sims4/objects/kitchenStorageClearance';
+import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
+import { getKitchenChairParking } from '../sims4/objects/kitchenStorageClearance';
 import { getObjectActionIds } from '../objectActions';
 import { useLightAppearance } from '../../home-assistant/useLightAppearance';
 import { useState, useEffect, useRef } from 'react';
@@ -32,7 +32,7 @@ import { useSceneStore } from '../store/useSceneStore';
 import { useRobotVisibility } from '../store/useRobotVisibility';
 import { MergedStaticGroup } from '../Building';
 import { positionState } from '@features/scene/positionState';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import { PositionTransition } from '../utils/PositionTransition';
 import { bedDaytimePositions } from '../sims4/objects/bedLayout';
 
@@ -207,14 +207,14 @@ export function Beds() {
     : SINGLE_BED_POSITIONS.east;
 
   const hoverActions = getObjectActionIds('utaker-stack').filter(id => isDouble || id !== 'bed-position');
-  const doubleBedActions = isDouble ? SMART_OBJECTS['bed-double'].slots.map(slot => `smart-object:::bed-double:::${slot.slotId}`) : [];
+  const doubleBedActions = isDouble ? OBJECT_DEFINITIONS['bed-double'].slots.map(slot => `smart-object:::bed-double:::${slot.slotId}`) : [];
   const westHoverActions = [
     ...hoverActions,
-    ...(isDouble ? doubleBedActions : SMART_OBJECTS['bed-west'].slots.map(slot => `smart-object:::bed-west:::${slot.slotId}`)),
+    ...(isDouble ? doubleBedActions : OBJECT_DEFINITIONS['bed-west'].slots.map(slot => `smart-object:::bed-west:::${slot.slotId}`)),
   ];
   const eastHoverActions = [
     ...hoverActions,
-    ...(isDouble ? doubleBedActions : SMART_OBJECTS['bed-east'].slots.map(slot => `smart-object:::bed-east:::${slot.slotId}`)),
+    ...(isDouble ? doubleBedActions : OBJECT_DEFINITIONS['bed-east'].slots.map(slot => `smart-object:::bed-east:::${slot.slotId}`)),
   ];
   const hoverLabel = isDouble
     ? `Lit Utåker Double (${currentDoublePos.label})`
@@ -228,13 +228,13 @@ export function Beds() {
     <>
       <PositionTransition furnitureKey="bed-west-position" x={westPos.x} z={westPos.z} ry={0}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: westHoverActions } }}>
-          <NavigationObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="west" doubleWall={doubleWall} /></NavigationObstacle>
+          <RoutingObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="west" doubleWall={doubleWall} /></RoutingObstacle>
         </group>
       </PositionTransition>
 
       <PositionTransition furnitureKey="bed-east-position" x={eastPos.x} z={eastPos.z} ry={0}>
         <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: eastHoverActions } }}>
-          <NavigationObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="east" doubleWall={doubleWall} /></NavigationObstacle>
+          <RoutingObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="east" doubleWall={doubleWall} /></RoutingObstacle>
         </group>
       </PositionTransition>
 
@@ -309,7 +309,7 @@ export function Desks() {
       <PositionTransition furnitureKey="desk1-position" x={p1.x} z={p1.z} ry={p1.ry}>
         <group userData={{ hoverAction: { label: 'Bureau 1', actions: getObjectActionIds('desk-bollsidan-1') } }}>
           <group userData={{ sceneItemRoot: true }}>
-            <NavigationObstacle id="desk-bollsidan-1" geometryKey={d1Size?.y}><Bollsidan30574370 height={d1H} onSize={setD1Size} /></NavigationObstacle>
+            <RoutingObstacle id="desk-bollsidan-1" geometryKey={d1Size?.y}><Bollsidan30574370 height={d1H} onSize={setD1Size} /></RoutingObstacle>
           </group>
         </group>
       </PositionTransition>
@@ -324,7 +324,7 @@ export function Desks() {
           }
         }}>
           <group userData={{ sceneItemRoot: true }}>
-            <NavigationObstacle id="desk-bollsidan-2" geometryKey={d2Size?.y}><Bollsidan30574370 height={d2H} onSize={setD2Size} /></NavigationObstacle>
+            <RoutingObstacle id="desk-bollsidan-2" geometryKey={d2Size?.y}><Bollsidan30574370 height={d2H} onSize={setD2Size} /></RoutingObstacle>
           </group>
         </group>
       </PositionTransition>
@@ -390,9 +390,9 @@ export function DeskDecor() {
 
 export function OfficeChair() {
   const [posIdx, setPosIdx] = useState(0);
-  const [parking, setParking] = useState(getDiyChairParking);
+  const [parking, setParking] = useState(getKitchenChairParking);
   useEffect(() => {
-    const update = () => setParking(getDiyChairParking());
+    const update = () => setParking(getKitchenChairParking());
     document.addEventListener('diy-chair-clearance', update);
     return () => document.removeEventListener('diy-chair-clearance', update);
   }, []);
@@ -431,9 +431,9 @@ export function OfficeChair() {
           ]
         }
       }}>
-        <NavigationObstacle id="chair-office" footprint={SMORKULL_FOOTPRINT}>
+        <RoutingObstacle id="chair-office" footprint={SMORKULL_FOOTPRINT}>
           <Smorkull autoFitSitter />
-        </NavigationObstacle>
+        </RoutingObstacle>
       </group>
     </PositionTransition>
   );
@@ -466,7 +466,7 @@ function AirPerformerPlacement() {
     <>
       <PositionTransition furnitureKey="airperformer-position" x={p.x} z={p.z} ry={p.ry}>
         <group userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Air Performer', hoverAction: { label: 'Air Performer', actions: getObjectActionIds('air-performer') } }}>
-          <NavigationObstacle id="air-performer"><AirPerformer remoteDocked={remoteIdx === 0} /></NavigationObstacle>
+          <RoutingObstacle id="air-performer"><AirPerformer remoteDocked={remoteIdx === 0} /></RoutingObstacle>
         </group>
       </PositionTransition>
       {remoteIdx !== 0 && <PositionTransition furnitureKey="airperformer-remote-position" x={rp.x} y={rp.y ?? 0} z={rp.z} ry={rp.ry}>
@@ -518,15 +518,15 @@ export function LivingRoomFurniture() {
     <MergedStaticGroup name="merged-living-room-furniture">
       {/* Meubles Kallax (structure sans Drona ni Mannequins) */}
       <group position={KALLAX_NW_POSITION} rotation={[0, KALLAX_NW_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NW' }}>
-        <NavigationObstacle id="kallax-nw"><KallaxNW noDrona noMannequins /></NavigationObstacle>
+        <RoutingObstacle id="kallax-nw"><KallaxNW noDrona noMannequins /></RoutingObstacle>
       </group>
 
       <group position={KALLAX_NE_POSITION} rotation={[0, KALLAX_NE_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax NE' }}>
-        <NavigationObstacle id="kallax-ne"><KallaxNE noDrona /></NavigationObstacle>
+        <RoutingObstacle id="kallax-ne"><KallaxNE noDrona /></RoutingObstacle>
       </group>
 
       <group position={KALLAX_SE_TRANSFORM.position} rotation={[0, KALLAX_SE_TRANSFORM.rotationY + Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax SE' }}>
-        <NavigationObstacle id="kallax-se" compound><KallaxSE noDrona noCaps /></NavigationObstacle>
+        <RoutingObstacle id="kallax-se" compound><KallaxSE noDrona noCaps /></RoutingObstacle>
       </group>
 
       {/* Lits et Bureaux */}
@@ -541,13 +541,13 @@ export function LivingRoomFurniture() {
 
       {/* Meuble Mackapär (structure sans Drona ni cintres) */}
       <group position={[MACK_X, 0, MACK_Z]} rotation-y={Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Meuble Mackapär' }}>
-        <NavigationObstacle id="mackapar"><MackaparGroup noDrona noHangers /></NavigationObstacle>
+        <RoutingObstacle id="mackapar"><MackaparGroup noDrona noHangers /></RoutingObstacle>
       </group>
 
       {/* Rangement chaussures Grejig */}
       {[0, 18].map(y => (
         <group key={y} position={[MIRROR_CX, y, ROOM_D - 14]} userData={{ sceneItemRoot: true, itemName: `Range-chaussures Grejig ${y / 18 + 1}` }}>
-          <NavigationObstacle id={`grejig-${y}`} owner="grejig"><Grejig40329868 /></NavigationObstacle>
+          <RoutingObstacle id={`grejig-${y}`} owner="grejig"><Grejig40329868 /></RoutingObstacle>
         </group>
       ))}
 
@@ -563,15 +563,15 @@ export function LivingRoomFurniture() {
 
       {/* Poubelle Fniss Séjour */}
       <group position={[21, 1, 110]} userData={{ sceneItemRoot: true, itemName: 'Poubelle Fniss Séjour' }}>
-        <NavigationObstacle id="fniss-living"><Fniss40295439 /></NavigationObstacle>
+        <RoutingObstacle id="fniss-living"><Fniss40295439 /></RoutingObstacle>
       </group>
 
       {/* Sacs Dimpa mur Ouest recouverts chacun d'un drap rouge (sacs d'origine masqués pour économiser ~133k tris) */}
       <group position={[DIMPA_X, 0, 155]} rotation-y={Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Sac Dimpa Ouest 1' }}>
-        <NavigationObstacle id="dimpa-1"><DimpaCover /></NavigationObstacle>
+        <RoutingObstacle id="dimpa-1"><DimpaCover /></RoutingObstacle>
       </group>
       <group position={[DIMPA_X, 0, 220]} rotation-y={Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Sac Dimpa Ouest 2' }}>
-        <NavigationObstacle id="dimpa-2"><DimpaCover /></NavigationObstacle>
+        <RoutingObstacle id="dimpa-2"><DimpaCover /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
   );
@@ -647,7 +647,7 @@ export function LivingRoomFurnishings() {
             actions: getObjectActionIds('tv')
           }
         }}>
-        <NavigationObstacle id="tv"><TV actionState={as} /></NavigationObstacle>
+        <RoutingObstacle id="tv"><TV actionState={as} /></RoutingObstacle>
       </group>
 
       {/* Mini PC */}

@@ -1,7 +1,7 @@
 import { AIR_PERFORMER_CONTROLS } from '../home-assistant/airPerformer';
 import { positionState } from './positionState';
 import { DOUBLE_BED_POSITIONS } from './furniturePositions';
-import { getSmartObject } from './sims4/objects/definitionManager';
+import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { getObjectActionIds } from './objectActions';
 import { WIGS_ITEMS } from '@features/inventory/inventoryData';
 import { SIMS_COMMANDS, type SimsCommandInput } from './sims4/interactions/commands';
@@ -364,7 +364,7 @@ export function getActionDef(id: string): ActionDef | undefined {
   if (id.startsWith('select-character-')) return { id, label: '🎯 Définir comme personnage actif' };
   if (id.startsWith('smart-object:::')) {
     const [, objectId, slotId] = id.split(':::');
-    const obj = getSmartObject(objectId);
+    const obj = getObjectDefinition(objectId);
     const slot = obj?.slots.find(s => s.slotId === slotId);
     const slotName = slot?.name || slotId || 'Interagir';
     return {

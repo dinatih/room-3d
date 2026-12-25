@@ -39,13 +39,13 @@ it('respecte une approche de douche explicite sans déplacer les poses de douche
     },
     './obstacles': { hasAgentProfile: () => true },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
-    '../objects/definitionManager': { getSmartObject: () => object },
+    '../objects/definitionManager': { getObjectDefinition: () => object },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
   for (const slot of object.slots) {
-    const move = resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'shower', slotId: slot.slotId }, null, 'walker', { x: 100, z: 550 });
+    const move = resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'shower', slotId: slot.slotId }, null, 'walker', { x: 100, z: 550 });
     assert.deepEqual([move.tx, move.ty, move.tz], slot.approachOffset);
-    const use = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'shower', slotId: slot.slotId }, null, 'walker');
+    const use = resolveInstructionCoords({ type: 'USE_OBJECT', objectId: 'shower', slotId: slot.slotId }, null, 'walker');
     assert.deepEqual([use.tx, use.ty, use.tz], slot.offset);
   }
   assert.equal(approaches.length, 4, 'Les approches restent validées par la navigation et ses obstacles');
@@ -71,18 +71,18 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
     './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (owner, goal) => goal, isPostureTransitionFree: () => true },
     './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, furnitureObstacles },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
-    '../objects/definitionManager': { getSmartObject: () => object },
+    '../objects/definitionManager': { getObjectDefinition: () => object },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
-  const move = resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'toilet', slotId: 'use' }, null, 'walker');
-  const use = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }, null, 'walker');
+  const move = resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'toilet', slotId: 'use' }, null, 'walker');
+  const use = resolveInstructionCoords({ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }, null, 'walker');
   assert.deepEqual([move.tx, move.tz], [0, 63]);
   assert.deepEqual([use.tx, use.tz], [0, 10]);
   assert.equal(use.entryAnimation, 'stand-to-sit');
   assert.equal(use.exitAnimation, 'sit-to-stand', 'Le WC doit déclarer sa sortie depuis la suppression des relèvements automatiques');
   assert.deepEqual(use.approach, { x: 0, z: 63 }, 'L’entrée et la sortie restent devant la cuvette plutôt que sur le bord latéral le plus proche');
-  const measuredMove = resolveInstructionCoords({ type: 'MOVE_TO', smartObjectId: 'toilet', slotId: 'use' }, null, 'walker', undefined, undefined, -40);
-  const measuredUse = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }, null, 'walker', undefined, undefined, -40);
+  const measuredMove = resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'toilet', slotId: 'use' }, null, 'walker', undefined, undefined, -40);
+  const measuredUse = resolveInstructionCoords({ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }, null, 'walker', undefined, undefined, -40);
   assert.deepEqual([measuredMove.tx, measuredMove.tz], [0, 50], 'La marche rejoint l’approche mesurée avant de plier les jambes');
   assert.deepEqual(measuredUse.approach, { x: 0, z: 50 }, 'L’assise commence au même point, sans reprendre l’ancien dégagement');
 });
@@ -107,19 +107,19 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
     './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (_, goal) => goal, isPostureTransitionFree: () => true },
     './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, lateralObstacleApproach, furnitureObstacles },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
-    '../objects/definitionManager': { getSmartObject: () => tableObj },
+    '../objects/definitionManager': { getObjectDefinition: () => tableObj },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
-  const fromWest = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'sims-table', slotId: 'south' }, null, 'simsa', { x: 140, z: -430 });
+  const fromWest = resolveInstructionCoords({ type: 'USE_OBJECT', objectId: 'sims-table', slotId: 'south' }, null, 'simsa', { x: 140, z: -430 });
   assert.equal(fromWest.approach.x, 225 - 36 - 28, 'Approche ouest retenue quand la Sim arrive de l’Ouest');
   assert(Math.abs(fromWest.rotY - 3 * Math.PI / 2) < 1e-6);
-  const fromEast = resolveInstructionCoords({ type: 'USE_OBJECT', smartObjectId: 'sims-table', slotId: 'south' }, null, 'simsa', { x: 310, z: -430 });
+  const fromEast = resolveInstructionCoords({ type: 'USE_OBJECT', objectId: 'sims-table', slotId: 'south' }, null, 'simsa', { x: 310, z: -430 });
   assert.equal(fromEast.approach.x, 225 + 36 + 28, 'Approche est retenue quand la Sim arrive de l’Est');
   assert(Math.abs(fromEast.rotY - Math.PI / 2) < 1e-6);
 });
 
 it('positionne le nettoyage de douche à l’intérieur de la cabine avec entrée et sortie', () => {
-  const { SMART_OBJECTS } = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
+  const { OBJECT_DEFINITIONS } = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
     const start = source.indexOf('const showerDoor = DOOR_CONFIGS.shower;');
     const mid = source.indexOf("  'shower': {", start);
     const end = source.indexOf("  'sdb-closet': {", mid);
@@ -127,10 +127,10 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec entré
     return `const DOOR_CONFIGS = { shower: { pivot: { x: 10, z: 612.8 }, length: 51, closedDir: { x: 1, z: 0 }, margin: 1.5 } };
       const BATH_WEST_WALL = -10, HUMAN_BODY_RADIUS = 28, SHOWER_SOUTH_WALL = 683.8, pNorth = () => 613.2;
       ${source.slice(start, source.indexOf('// At 90°', start))}
-      export const SMART_OBJECTS = {${source.slice(mid, end)}};`;
+      export const OBJECT_DEFINITIONS = {${source.slice(mid, end)}};`;
   });
-  const takeShower = SMART_OBJECTS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
-  const cleanShower = SMART_OBJECTS.shower.slots.find(slot => slot.slotId === 'clean-shower');
+  const takeShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
+  const cleanShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'clean-shower');
   assert.deepEqual(takeShower.offset, [25.5, 15, 648.3]);
   assert.deepEqual(cleanShower.offset, takeShower.offset);
   assert.deepEqual(cleanShower.approachOffset, takeShower.approachOffset);
@@ -141,8 +141,8 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec entré
   const { interactionRoute } = load('src/features/scene/sims4/interactions/registry.ts', {
     'three': { LoopOnce: 2200 },
     '../routing/obstacles': { furnitureObstacles: new Map() },
-    '../reservations/reservationHandler': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
-    '../objects/definitionManager': { getSmartObject: id => id === 'shower' ? SMART_OBJECTS.shower : undefined },
+    '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false } },
+    '../objects/definitionManager': { getObjectDefinition: id => id === 'shower' ? OBJECT_DEFINITIONS.shower : undefined },
     '../../animations/postureTransition': {},
     '../../simulationTime': { LIFE_MINUTES_PER_SECOND: 1 },
     '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,

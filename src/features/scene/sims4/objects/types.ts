@@ -1,5 +1,5 @@
 
-export type SmartObjectCategory =
+export type ObjectCategory =
   | 'seating'      // Canapés, chaises, fauteuils
   | 'bed'          // Lits (repos, sommeil)
   | 'hygiene'      // Douche, lavabo, baignoire, WC
@@ -33,10 +33,10 @@ export interface InteractionSlot {
   duoRole?: 'roleA' | 'roleB'; // Rôle assigné au slot
 }
 
-export interface SmartObjectDef {
+export interface ObjectDefinition {
   id: string;                 // Identifiant unique (ex: 'bed-west', 'toilet', 'sofa-garden-east')
   name: string;               // Nom affiché (ex: 'Lit Utåker Ouest')
-  category: SmartObjectCategory;
+  category: ObjectCategory;
   itemId?: string;            // Identifiant de l'objet 3D / inventaire lié (ex: 'sdb-closet', 'desk-bollsidan-1', 'bed-double')
   position?: [number, number, number]; // Position monde de référence [x, y, z] (optionnel si itemId présent)
   rotationY?: number;         // Orientation monde de l'objet (optionnel si itemId présent)
@@ -48,12 +48,12 @@ export interface SmartObjectDef {
   approachDoor?: import('../routing/doorRequests').DoorKey;
 }
 
-export type ResolvedSmartObject = SmartObjectDef & {
+export type ResolvedObjectDefinition = ObjectDefinition & {
   position: [number, number, number];
   rotationY: number;
 };
 
-export interface SmartAction {
+export interface ObjectAction {
   actionId: string;
   position: [number, number, number]; // [x, y, z] target
   rotationY: number; // orientation target
@@ -76,7 +76,7 @@ export type InteractionType =
 /**
  * SPATIAL ZONE : Volume englobant 3D (Pièce, Jardin, etc.)
  */
-export interface SpatialZoneDef {
+export interface LotZoneDef {
   id: string;
   name: string;
   environment: 'indoor' | 'outdoor';
@@ -88,7 +88,7 @@ export interface SpatialZoneDef {
 
 export type InstructionType = 'MOVE_TO' | 'PREPARE_OBJECT' | 'INTERACT' | 'WAIT' | 'RETURN_TO_START' | 'USE_OBJECT' | 'ROTATE_360' | 'OBSERVE_OBJECT';
 
-export interface AgentInstruction {
+export interface SimInstruction {
   /** Skip a missing fixture or an occupied target without substituting a different slot. */
   skipWhenUnavailable?: boolean;
   /** Departure step consumed when the rise already reached free standing space. */
@@ -96,7 +96,7 @@ export interface AgentInstruction {
   /** Déplacement de dégagement hors du débattement d'une porte. */
   doorKey?: 'living' | 'glassRight';
   protectedDoor?: 'living' | 'glassRight'; // Limiter le débattement autour de l'interaction jusqu'au dégagement
-  smartObjectId?: string; // target smart object ID
+  objectId?: string; // target smart object ID
   slotId?: string; // specific slot inside the smart object
   targetZoneId?: string; // Destination intentionnelle déduite de la géométrie de zone
   navigation?: 'interaction'; // Transition locale autorisée uniquement avec son objet

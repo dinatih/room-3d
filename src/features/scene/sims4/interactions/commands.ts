@@ -33,10 +33,10 @@ export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' |
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
 export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId; hair?: SimsHairChoice; combatPreset?: string };
-export type SimsSmartObjectTarget = { objectId: string; slotId: string; label?: string };
+export type ObjectSlotTarget = { objectId: string; slotId: string; label?: string };
 export type SimsCommandInput = SimsSceneOptions & {
   command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number;
-  smartObject?: SimsSmartObjectTarget;
+  smartObject?: ObjectSlotTarget;
 };
 export type SimsCommandRequest = SimsCommandInput & { id: number; phase: SimsCommandPhase };
 export type SimsCommandQueues = Partial<Record<StudioSimId, readonly SimsCommandRequest[]>>;

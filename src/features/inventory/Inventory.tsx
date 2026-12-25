@@ -11,7 +11,7 @@ import { InventoryPreview } from './InventoryPreview';
 import { ModelFileStats } from './ModelFileStats';
 import { getInventorySmartObjects } from './InventorySmartActions';
 import { SpatialZonePreview, SpatialZoneAiToggle } from './SpatialZonePreview';
-import { SpatialZoneManager, SpatialZone } from '@features/scene/sims4/objects/lotZone';
+import { LotZoneManager, LotZone } from '@features/scene/sims4/objects/lotZone';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
@@ -26,7 +26,7 @@ import { parseUrlInventory, updateUrlInventory } from './inventoryUrlParams';
 
 const isActionable = (id: string) => getObjectActionIds(id).length > 0 || getInventorySmartObjects(id).some(object => object.slots.length > 0);
 
-type PreviewTarget = InventoryItem | StorageSpace | SpatialZone | null;
+type PreviewTarget = InventoryItem | StorageSpace | LotZone | null;
 
 // Helper to determine the category icon/emoji
 function getCategoryEmoji(cat: string) {
@@ -107,11 +107,11 @@ function ItemDetailContent({ item, wigColor, wigBustVariant, onSelectItemId }: {
     setGlbStats(null);
   }, [item?.id]);
 
-  const isZone = item instanceof SpatialZone;
+  const isZone = item instanceof LotZone;
   const isStorage = !isZone && !('category' in item);
 
   if (isZone) {
-    const zone = item as SpatialZone;
+    const zone = item as LotZone;
     const smartObjects = zone.getSmartObjects();
     const min = zone.bounds.min;
     const max = zone.bounds.max;
@@ -473,9 +473,9 @@ export function Inventory({
   const resolveInitialTarget = (): PreviewTarget => {
     if (initialUrl.target?.type !== 'item') return null;
     const id = initialUrl.target.id;
-    if (initialCategory === 'spaces') return SpatialZoneManager.getAllZones().find(z => z.id === id) ?? null;
+    if (initialCategory === 'spaces') return LotZoneManager.getAllZones().find(z => z.id === id) ?? null;
     if (initialCategory === 'all') {
-      const zone = SpatialZoneManager.getAllZones().find(z => z.id === id);
+      const zone = LotZoneManager.getAllZones().find(z => z.id === id);
       if (zone) return zone;
     }
     return INVENTORY.find(i => i.id === id && (initialCategory === 'all' || initialCategory === 'actionnable' || initialCategory === 'glbs' || i.category === initialCategory))
@@ -579,7 +579,7 @@ export function Inventory({
       if (directItem) return directItem;
       const space = STORAGE_SPACES.find(s => s.id === rawId || s.id === cleanId);
       if (space) return space;
-      const zone = SpatialZoneManager.getAllZones().find(z => z.id === rawId || z.id === cleanId);
+      const zone = LotZoneManager.getAllZones().find(z => z.id === rawId || z.id === cleanId);
       if (zone) return zone;
       return null;
     };
@@ -597,7 +597,7 @@ export function Inventory({
         const found = resolveObjectTarget(targetId, detail.object.label);
         setSearch('');
         if (found) {
-          const category = found instanceof SpatialZone ? 'spaces' : !('category' in found) ? 'storage' : 'all';
+          const category = found instanceof LotZone ? 'spaces' : !('category' in found) ? 'storage' : 'all';
           setActiveCatState(category);
           setSelected(found, category);
           setShowMobileModal(isMobile);
@@ -663,7 +663,7 @@ function normalizeSearchStr(str: string): string {
 
   // SpatialZones list
   const spatialZones = useMemo(() => {
-    const all = SpatialZoneManager.getAllZones();
+    const all = LotZoneManager.getAllZones();
     const q = normalizeSearchStr(search);
     if (!q) return all;
     return all.filter(z => normalizeSearchStr(z.name).includes(q) || normalizeSearchStr(z.id).includes(q));
@@ -1007,14 +1007,14 @@ function normalizeSearchStr(str: string): string {
               ) : (
                 navList.map(target => {
                   if (!target) return null;
-                  const isZone = target instanceof SpatialZone;
+                  const isZone = target instanceof LotZone;
                   const isStorage = !isZone && !('category' in target);
                   const id = target.id;
                   const isSelected = selected && selected.id === id;
                   const isFocused  = focusedId === id;
 
                   if (isZone) {
-                    const zone = target as SpatialZone;
+                    const zone = target as LotZone;
                     const smartObjectsCount = zone.getSmartObjects().length;
                     return (
                       <div

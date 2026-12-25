@@ -1,4 +1,4 @@
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { isAgentDestinationFree } from '../routing/avoidance';
 import { distance, insideObstacle, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
@@ -82,7 +82,7 @@ export function bathroomQueueRoute(
   graph: NavigationGraph,
   idleClip: string,
   waitSeconds: number,
-): AgentInstruction[] | undefined {
+): SimInstruction[] | undefined {
   const arriveRadius = getAgentProfile(actor).radius * 2;
   if (distance(start, slot.spot) <= arriveRadius) {
     return [{

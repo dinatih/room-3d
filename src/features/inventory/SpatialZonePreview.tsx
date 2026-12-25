@@ -7,8 +7,8 @@ import { OrbitControls } from '@features/scene/camera/OrbitControls';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { getOrbitMouseButtons, getOrbitTouches } from '@features/scene/camera/orbitMouseButtons';
 import * as THREE from 'three';
-import { NavigationEnabledContext } from '@features/scene/sims4/routing/RoutingContext';
-import { SpatialZone } from '@features/scene/sims4/objects/lotZone';
+import { RoutingEnabledContext } from '@features/scene/sims4/routing/RoutingContext';
+import { LotZone } from '@features/scene/sims4/objects/lotZone';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
 import { DevToolsCollector } from '@features/scene/DevToolsCollector';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
@@ -62,7 +62,7 @@ function PreviewCategoryLayerGroup({
 /**
  * Rendu officiel du Studio croppé en local pour que la SkySphere et le fond céleste restent intacts
  */
-function StudioCroppedScene({ zone }: { zone: SpatialZone }) {
+function StudioCroppedScene({ zone }: { zone: LotZone }) {
   const layers = useSceneStore(state => state.layers);
   const showZoneUi = layers.aiZones;
   const min = zone.bounds.min;
@@ -639,7 +639,7 @@ export function SpatialZonePreview({
   height = '100%',
   onStats,
 }: {
-  zone: SpatialZone;
+  zone: LotZone;
   height?: number | string;
   onStats?: (s: { triangles: number; drawCalls: number }) => void;
 }) {
@@ -691,7 +691,7 @@ export function SpatialZonePreview({
 
         <Suspense fallback={null}>
           <SceneModelContext.Provider value={true}>
-            <NavigationEnabledContext.Provider value={false}><MemoizedStudioCroppedScene zone={zone} /></NavigationEnabledContext.Provider>
+            <RoutingEnabledContext.Provider value={false}><MemoizedStudioCroppedScene zone={zone} /></RoutingEnabledContext.Provider>
           </SceneModelContext.Provider>
           <ZoneGpuWarmup key={`warmup-${zone.id}`} channel={warmupChannel} onReady={handleSceneReady} />
         </Suspense>

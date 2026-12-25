@@ -1,4 +1,4 @@
-import { useNavigationEnabled } from '../sims4/routing/RoutingContext';
+import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 import { doorProtected, doorRequested } from '../sims4/routing/doorRequests';
 /**
  * Porte-fenêtre double battant PVC blanc — 160×210cm total (seuil 20cm).
@@ -123,7 +123,7 @@ const darkMetalMaterial = new THREE.MeshStandardMaterial({ color: '#555555', met
 const shutterMaterial = new THREE.MeshStandardMaterial({ color: '#dcdcdc', roughness: 0.4, metalness: 0.1 });
 
 export function GlassDoor({ actionState = {}, onSize, isPreview = false }: Partial<Omit<SceneItemProps, 'item'>>) {
-  const navigationEnabled = useNavigationEnabled() && !isPreview;
+  const navigationEnabled = useRoutingEnabled() && !isPreview;
   const { invalidate } = useThree();
   const rightDoorRef = useRef<THREE.Group>(null!);
   const leftDoorRef = useRef<THREE.Group>(null!);

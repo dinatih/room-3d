@@ -11,14 +11,14 @@ import { HOUSEHOLD_SIZE } from './autonomy/household';
 import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIMS_LABELS, type StudioSimId } from './autonomy/simInfo';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision } from './interactions/social';
 import { isPausableSimsHug } from './autonomy/activity';
-import type { SimsStudioActor as SimsStudioActorComponent } from './SimActor';
+import type { SimActor as SimsStudioActorComponent } from './SimActor';
 import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comparison/Sims4StudioHud';
 import { SimsHouseholdProps } from './objects/HouseholdProps';
 import { SimsDiningPlacement } from '../placements/GardenPlacements';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
 
-const SimsStudioActor = lazy(() => import('./SimActor').then(module => ({ default: module.SimsStudioActor })));
+const SimActor = lazy(() => import('./SimActor').then(module => ({ default: module.SimActor })));
 const Sims4StudioHud = lazy(() => import('../../sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
 
 type ActorProps = ComponentProps<typeof SimsStudioActorComponent>;
@@ -87,7 +87,7 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
       <SimsDiningProps simsUi={simsUi} />
     </Suspense>
     {actors.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
-      <SimsStudioActor actor={actor} playArrival={replayEpoch === 0} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />
+      <SimActor actor={actor} playArrival={replayEpoch === 0} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />
     </Suspense>)}
   </>;
 });

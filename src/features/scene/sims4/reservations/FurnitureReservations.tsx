@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore, type StoreApi } from 'zustand';
-import { OccupancyManager } from './reservationHandler';
+import { ReservationHandler } from './reservationHandler';
 import { findCharacter } from '../../characterConfig';
 import { simsName, type SimsActivities } from '../autonomy/activity';
 import { KITCHEN_CLEARANCE_REASON } from '../routing/kitchenPassage';
@@ -30,7 +30,7 @@ export function SimsFurnitureReservations({ actions, queue, activitiesStore }: S
     if (activity.status === 'walking') return 'En route';
     return activity.status === 'waiting' || activity.status === 'loading' ? 'Réservé' : 'En cours d’utilisation';
   };
-  for (const { slot, characterId } of OccupancyManager.getReservations()) {
+  for (const { slot, characterId } of ReservationHandler.getReservations()) {
     const [id, ...parts] = slot.split(':');
     const slotId = parts.join(':');
     if (matches(id, slotId)) rows.set(characterId, progress(characterId, id, slotId));

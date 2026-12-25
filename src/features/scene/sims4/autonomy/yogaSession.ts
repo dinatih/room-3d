@@ -1,4 +1,4 @@
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { isAgentDestinationFree } from '../routing/avoidance';
 import { distance, insideObstacle, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
@@ -96,7 +96,7 @@ type YogaSessionState = {
   participants: Map<StudioSimId, YogaParticipant>;
 };
 
-export function yogaSessionRoute(spot: Point, rotY: number): AgentInstruction[] {
+export function yogaSessionRoute(spot: Point, rotY: number): SimInstruction[] {
   const targetPos: [number, number, number] = [spot.x, getWalkableGroundY(spot.x, spot.z), spot.z];
   return [
     { type: 'MOVE_TO', targetPos },

@@ -1,4 +1,4 @@
-export interface NavigationJob<T> {
+export interface RoutingJob<T> {
   readonly id?: number;
   readonly graphId?: number;
   readonly description: string;
@@ -8,19 +8,19 @@ export interface NavigationJob<T> {
   onWait?: () => void;
 }
 /** A pending computation is an explicit wait, never an inaccessible destination. */
-export class NavigationPending {
-  constructor(readonly job: NavigationJob<unknown>) {}
+export class RoutingPending {
+  constructor(readonly job: RoutingJob<unknown>) {}
 }
-export function readNavigationJob<T>(job: NavigationJob<T>): T {
-  if (job.status === 'pending') { job.onWait?.(); throw new NavigationPending(job); }
+export function readRoutingJob<T>(job: RoutingJob<T>): T {
+  if (job.status === 'pending') { job.onWait?.(); throw new RoutingPending(job); }
   if (job.status === 'error') throw job.error;
   if (job.status === 'cancelled') throw new Error('Cancelled navigation computation still in use');
   job.onRead?.();
   return job.result!;
 }
-let activeScope: NavigationScope | undefined;
-export class NavigationScope {
-  private jobs = new Map<string, NavigationJob<unknown>>();
+let activeScope: RoutingScope | undefined;
+export class RoutingScope {
+  private jobs = new Map<string, RoutingJob<unknown>>();
   private values = new Map<string, unknown>();
   private disposers = new Map<string, () => void>();
   value<T>(key: string, create: () => T, dispose?: (value: T) => void): T {
@@ -31,10 +31,10 @@ export class NavigationScope {
     }
     return this.values.get(key) as T;
   }
-  read<T>(key: string, create: () => NavigationJob<T>): T {
-    let job = this.jobs.get(key) as NavigationJob<T> | undefined;
+  read<T>(key: string, create: () => RoutingJob<T>): T {
+    let job = this.jobs.get(key) as RoutingJob<T> | undefined;
     if (!job) { job = create(); this.jobs.set(key, job); }
-    return readNavigationJob(job);
+    return readRoutingJob(job);
   }
   clear(): void {
     for (const job of this.jobs.values()) job.cancel();
@@ -46,32 +46,32 @@ export class NavigationScope {
   run<T>(operation: () => T): T {
     const previous = activeScope; activeScope = this;
     try { const result = operation(); this.clear(); return result; }
-    catch (error) { if (!(error instanceof NavigationPending)) this.clear(); throw error; }
+    catch (error) { if (!(error instanceof RoutingPending)) this.clear(); throw error; }
     finally { activeScope = previous; }
   }
   poll(operation: () => void): boolean {
     try { this.run(operation); return true; }
-    catch (error) { if (!(error instanceof NavigationPending)) throw error; return false; }
+    catch (error) { if (!(error instanceof RoutingPending)) throw error; return false; }
   }
 }
-export const getNavigationScope = (): NavigationScope | undefined => activeScope;
-export function navigationValue<T>(key: string, create: () => T): T {
-  if (!activeScope) throw new Error('Navigation value requires a NavigationScope');
+export const getRoutingScope = (): RoutingScope | undefined => activeScope;
+export function routingValue<T>(key: string, create: () => T): T {
+  if (!activeScope) throw new Error('Navigation value requires a RoutingScope');
   return activeScope.value(key, create);
 }
-export function navigationQuery<T>(key: string, create: () => NavigationJob<T>): T {
-  if (!activeScope) throw new Error('Navigation query requires a NavigationScope');
+export function routingQuery<T>(key: string, create: () => RoutingJob<T>): T {
+  if (!activeScope) throw new Error('Navigation query requires a RoutingScope');
   return activeScope.read(key, create);
 }
 
 /** UI commands wait for geometry before committing reservations or dispatching events. */
 export async function resolveNavigation<T>(operation: () => T): Promise<T> {
-  const scope = new NavigationScope();
+  const scope = new RoutingScope();
   try {
     for (;;) {
       try { return scope.run(operation); }
       catch (error) {
-        if (!(error instanceof NavigationPending)) throw error;
+        if (!(error instanceof RoutingPending)) throw error;
         await error.job.settled;
       }
     }

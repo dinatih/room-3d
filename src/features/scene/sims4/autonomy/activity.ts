@@ -1,4 +1,4 @@
-import type { createAgentController } from './simController';
+import type { createSimController } from './simController';
 import type { AppLogAnimationRef, AppLogObjectRef } from '../../../ui/AppConsole';
 import type { DomesticStatus } from '../postures/domestic';
 import type { InteractionStatus } from '../interactions/registry';
@@ -83,7 +83,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   dishes: 'Fait la vaisselle',
 };
 
-type Agent = ReturnType<typeof createAgentController>;
+type Agent = ReturnType<typeof createSimController>;
 export function simsBetweenActions(agent: Agent) {
   const status = agent.getStatus();
   return status === 'FINISHED' || status === 'BLOCKED' || (!agent.currentObject && status !== 'TRANSITIONING');

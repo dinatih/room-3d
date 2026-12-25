@@ -2,13 +2,13 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { glbLocalBBox } from '../../glbUtils';
-import { useNavigationEnabled } from './RoutingContext';
+import { useRoutingEnabled } from './RoutingContext';
 import { registerObstacle, unregisterObstacle } from './obstacles';
 import { convexHull, type Polygon } from './geometry';
 
 /** Measure on mount or geometryKey changes; follow placement without remeasuring vertices. */
-export function NavigationObstacle({ id, owner = id, compound = false, hull = false, solidOnly = false, footprint, geometryKey, children }: { id: string; owner?: string; compound?: boolean; hull?: boolean; solidOnly?: boolean; footprint?: Polygon; geometryKey?: string | number; children: ReactNode }) {
-  const enabled = useNavigationEnabled();
+export function RoutingObstacle({ id, owner = id, compound = false, hull = false, solidOnly = false, footprint, geometryKey, children }: { id: string; owner?: string; compound?: boolean; hull?: boolean; solidOnly?: boolean; footprint?: Polygon; geometryKey?: string | number; children: ReactNode }) {
+  const enabled = useRoutingEnabled();
   const ref = useRef<THREE.Group>(null!);
   const bounds = useRef<THREE.Box3[]>([]);
   const footprints = useRef<Polygon[]>([]);

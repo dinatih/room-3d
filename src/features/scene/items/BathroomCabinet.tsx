@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox, mergeGlbByMaterial } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import { useDoorOpen } from './useDoorOpen';
 
 const GLB        = 'items/metod10205534/Metod10205534.glb';
@@ -85,7 +85,7 @@ function MetodCabinet({ actionState = {}, onSize, mirrorHandle = false, openKey,
 
     const ha = { label: hoverLabel, actions: [
       ...getObjectActionIds(hoverObjectId),
-      ...(!isPreview ? SMART_OBJECTS[hoverObjectId].slots.map(slot => `smart-object:::${hoverObjectId}:::${slot.slotId}`) : []),
+      ...(!isPreview ? OBJECT_DEFINITIONS[hoverObjectId].slots.map(slot => `smart-object:::${hoverObjectId}:::${slot.slotId}`) : []),
     ] };
     scene.userData.hoverAction  = ha;
     door.userData.hoverAction   = ha;

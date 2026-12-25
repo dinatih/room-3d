@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Canvas, useThree } from '@react-three/fiber';
 import { CharacterGroup } from '/src/features/scene/character/CharacterGroup.tsx';
-import { NavigationEnabledContext } from '/src/features/scene/sims4/routing/RoutingContext.ts';
+import { RoutingEnabledContext } from '/src/features/scene/sims4/routing/RoutingContext.ts';
 import { cameraState } from '/src/features/scene/cameraState.ts';
 
 export async function verifyCharacterPreview() {
@@ -28,7 +28,7 @@ export async function verifyCharacterPreview() {
   }
   try {
     flushSync(() => root.render(React.createElement(Canvas, { camera: { position: [0, 120, 400] } },
-      React.createElement(NavigationEnabledContext.Provider, { value: false },
+      React.createElement(RoutingEnabledContext.Provider, { value: false },
         React.createElement(Suspense, { fallback: null }, React.createElement(CharacterGroup, { isPreview: true, previewCharacterId: 'native', characterAnim: 'idle' })),
         React.createElement(Loaded)))));
     await mounted;

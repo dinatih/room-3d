@@ -10,7 +10,7 @@ const dining = require('../../src/features/scene/simsDining.ts');
 const {
   createNeeds, startSimsMeal, finishMealStep, reserveMealStep, tryMealToiletBreak, observeMealToiletBreak,
 } = load('src/features/scene/sims4/autonomy/life.ts', {
-  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false } },
+  '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map([
     ...dining.SIMS_TABLE_IDS.map(id => [id, { owner: id }]), ['sink', { owner: 'vasque-sdb' }],
   ]) },
@@ -26,7 +26,7 @@ const {
 it('termine l’étape en cours avant de faire une pause et reprend au même endroit', () => {
   const portions = createSimsHousehold(() => {});
   const meal = startSimsMeal('simsa', portions);
-  const toilet = [{ type: 'USE_OBJECT', smartObjectId: 'toilet' }];
+  const toilet = [{ type: 'USE_OBJECT', objectId: 'toilet' }];
   const hungry = { ...createNeeds(), toilet: 0.9 };
   meal.playing = meal.completed = true;
   assert.equal(finishMealStep('simsa', meal, portions), false);
@@ -99,10 +99,10 @@ it('assoit les quatre Sims sur des places distinctes', () => {
   const queue = createSimsFurnitureQueue();
   const first = {}, second = {}, third = {};
   assert.equal(reserveMealStep(queue, 'simsa', 'eat', first)[0].slotId, 'south');
-  assert.equal(reserveMealStep(queue, 'marissa-sim', 'eat', second)[0].smartObjectId, 'sims-table-west');
-  assert.equal(reserveMealStep(queue, 'delphina-sim', 'eat', third)[0].smartObjectId, 'sims-table-west');
+  assert.equal(reserveMealStep(queue, 'marissa-sim', 'eat', second)[0].objectId, 'sims-table-west');
+  assert.equal(reserveMealStep(queue, 'delphina-sim', 'eat', third)[0].objectId, 'sims-table-west');
   const fourth = {};
-  assert.equal(reserveMealStep(queue, 'dinatih', 'eat', fourth)[0].smartObjectId, 'sims-table');
+  assert.equal(reserveMealStep(queue, 'dinatih', 'eat', fourth)[0].objectId, 'sims-table');
   assert.equal(new Set([first, second, third, fourth].map(meal => `${meal.table}:${meal.seat}`)).size, 4);
   assert.equal(queue.getWait('delphina-sim'), undefined);
 });

@@ -1,11 +1,11 @@
 import { CanvasTexture, LinearFilter, Vector3, type Object3D } from 'three';
-import { SPATIAL_ZONES_CONFIG } from './sims4/objects/lotZone';
+import { LOT_ZONES_CONFIG } from './sims4/objects/lotZone';
 import { weatherSurface } from './weatherSurface';
 import { EXTERIOR_GROUND } from './environmentData';
 import { resolveTargetBoneName } from './retargeting/boneResolver';
 
 const LIFETIME_MS = 30_000;
-const { min, max } = SPATIAL_ZONES_CONFIG.find(zone => zone.id === 'garden')!.bounds;
+const { min, max } = LOT_ZONES_CONFIG.find(zone => zone.id === 'garden')!.bounds;
 const { x, z, width, depth } = EXTERIOR_GROUND;
 const shapes = {
   foot: [6, 2.5],

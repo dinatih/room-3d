@@ -71,12 +71,12 @@ console.log('Double door: one protected partial leaf leaves the other passage us
 // Coordinate resolution protects the interaction pose and retains it while exiting.
 const coords=load('src/features/scene/sims4/routing/routeGoals.ts',{
   '../objects/types':{},'./routeService':nav,'./obstacles':obstacles,'./doorRequests':requests,'../../cameraState':{cameraState},
-  './destinations':{getZoneDestination:()=>({x:0,z:100})},'../objects/definitionManager':{getSmartObject:()=>({id:'storage-fixture',name:'Storage',category:'storage',position:[0,0,100],rotationY:0,slots:[{slotId:'use',offset:[40,0,50]}]})},
+  './destinations':{getZoneDestination:()=>({x:0,z:100})},'../objects/definitionManager':{getObjectDefinition:()=>({id:'storage-fixture',name:'Storage',category:'storage',position:[0,0,100],rotationY:0,slots:[{slotId:'use',offset:[40,0,50]}]})},
   '../../animations/animationResolver':{resolveSlotAnimation:()=>null},'./routeTypes':{},
 });
-coords.resolveInstructionCoords({type:'MOVE_TO',smartObjectId:'storage-fixture',slotId:'use',protectedDoor:'glassRight'},null,'walker',{x:-30,z:100});
+coords.resolveInstructionCoords({type:'MOVE_TO',objectId:'storage-fixture',slotId:'use',protectedDoor:'glassRight'},null,'walker',{x:-30,z:100});
 const protectedPoint=[...requests.getDoorProtections('glassRight')][0];assert.equal(protectedPoint.x,40);assert.equal(protectedPoint.z,50);
-coords.resolveInstructionCoords({type:'MOVE_TO',smartObjectId:'storage-fixture',slotId:'use',doorKey:'glassRight',protectedDoor:'glassRight'},null,'walker',{x:-30,z:100});
+coords.resolveInstructionCoords({type:'MOVE_TO',objectId:'storage-fixture',slotId:'use',doorKey:'glassRight',protectedDoor:'glassRight'},null,'walker',{x:-30,z:100});
 assert.deepEqual([...requests.getDoorProtections('glassRight')][0],protectedPoint,'Exit must keep the interaction footprint until clear');
 requests.releaseAgentDoors('walker');
 console.log('Interaction coordinates: protected pose registered and retained through exit');
@@ -130,8 +130,8 @@ if(process.argv.includes('--browser'))(async()=>{
       const id='partial-door-holder',walker='partial-door-walker';profiles.setAgentProfile(id,{radius:13.3,height:170});profiles.setAgentProfile(walker,{radius:13.3,height:170});
       const results=[];
       try{for(const objectId of ['drona-se-linen','drona-ne-catchall']){
-        const obj=registry.getSmartObject(objectId);if(!obj)throw Error('Missing '+objectId);
-        const sequence=registry.buildSmartObjectInstructionSequence(objectId,obj.slots[0].slotId);
+        const obj=registry.getObjectDefinition(objectId);if(!obj)throw Error('Missing '+objectId);
+        const sequence=registry.buildSlotSequence(objectId,obj.slots[0].slotId);
         if(sequence.some(i=>i.type==='WAIT'&&i.doorKey))throw Error('Sequence still requires complete closure');
         const step=sequence.find(i=>i.type==='MOVE_TO'&&i.protectedDoor&&!i.doorKey);if(!step)throw Error('Missing protected approach for '+objectId);
         const target=resolveInstructionCoords(step,null,id);const key=step.protectedDoor;

@@ -35,7 +35,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
     '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
     '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
-    '../reservations/reservationHandler': { OccupancyManager: {
+    '../reservations/reservationHandler': { ReservationHandler: {
       claimSlot(object, seat, actor) {
         const key = `${object}:${seat}`;
         if (seats.has(key)) return false;
@@ -68,7 +68,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     '../autonomy/life': {
       preferredSimsTables: actor => [profiles.SIM_PROFILES[actor].table, ...dining.SIMS_TABLE_IDS.filter(table => table !== profiles.SIM_PROFILES[actor].table)],
       preferredTableSeat: actor => actor === 'simsa' || actor === 'marissa-sim' ? 'south' : 'north',
-      tableRoute: (_actor, activity, seat, table) => [{ animation: activity, slotId: seat, smartObjectId: table, type: 'USE_OBJECT' }],
+      tableRoute: (_actor, activity, seat, table) => [{ animation: activity, slotId: seat, objectId: table, type: 'USE_OBJECT' }],
       startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
   });
@@ -274,7 +274,7 @@ it('déplace une discussion du jardin aux assises intérieures quand il pleut', 
   actors.forEach(actor => assert(actor.boundary()));
   assert.equal(scenes.current, scene);
   assert.equal(settled.length, 0);
-  assert([...routes.values()].every(([step]) => step.smartObjectId.startsWith('bed')));
+  assert([...routes.values()].every(([step]) => step.objectId.startsWith('bed')));
   assert.equal(seats.size, 3);
   frame(0);
   scenes.tick(1);
@@ -561,7 +561,7 @@ for (const weather of ['rain', 'snow']) it(`replie une conversation exposée par
     assert.equal(scenes.current.venue, destination);
     actors.forEach((actor, index) => { assert(frame(index).complete); assert(actor.boundary()); frame(index); });
     assert.equal(seats.size, 2);
-    assert([...routes.values()].every(([step]) => step.smartObjectId.startsWith(destination === 'beds' ? 'bed-' : 'sofa-')));
+    assert([...routes.values()].every(([step]) => step.objectId.startsWith(destination === 'beds' ? 'bed-' : 'sofa-')));
     scenes.tick(1);
     assert.equal(scenes.current.time, 0);
     assert(actors.every((_, index) => !frame(index).complete));
@@ -580,7 +580,7 @@ it('inscrit le désaccord et la réconciliation seulement après une discussion 
     assert(scenes.invite(members[0], command, {}, request));
     actors.forEach(actor => assert(actor.boundary()));
     const [west, east] = [...routes.values()].map(([step]) => step);
-    assert.deepEqual([west.smartObjectId, east.smartObjectId], ['bed-west', 'bed-east']);
+    assert.deepEqual([west.objectId, east.objectId], ['bed-west', 'bed-east']);
     assert.equal(west.slotId, east.slotId);
     const frames = () => actors.map((actor, index) => actor.frame(index === 0 ? 'tableTalk' : 'tableListen', true));
     frames();
@@ -673,7 +673,7 @@ it('interrompt une conversation à la table choisie et reprend au même moment',
   const b = bindSimsMultiActor(guest, scenes, route => routes.set(guest, route), () => false, () => {});
   assert(scenes.invite(host, 'table', {}, request));
   a.boundary(); b.boundary();
-  assert([...routes.values()].every(([step]) => step.smartObjectId === 'sims-table-west'));
+  assert([...routes.values()].every(([step]) => step.objectId === 'sims-table-west'));
   a.frame('tableTalk', true); b.frame('tableListen', true);
   scenes.tick(1);
   scenes.tick(1);

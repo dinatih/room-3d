@@ -5,7 +5,7 @@ import { TV_H, TV_POSITION } from './tvData';
 import { BATHTUB } from './bathtubData';
 import { currentFurnitureTransforms, DESK1_POSITIONS, SINGLE_BED_POSITIONS } from './furniturePositions';
 import { architectureObstacles } from './sims4/routing/architecture';
-import { furnitureObstacles, getObstacleRevision, type NavigationObstacleDef } from './sims4/routing/obstacles';
+import { furnitureObstacles, getObstacleRevision, type RoutingObstacleDef } from './sims4/routing/obstacles';
 import { inflate, convexHull, segmentFree, GEOMETRY_EPSILON, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
 import { DOOR_CONFIGS, doorPolygon, doorCollisionState, glassShutterState } from './doorObstacles';
 import { requestDoor, releaseAgentDoors, type DoorKey } from './sims4/routing/doorRequests';
@@ -71,7 +71,7 @@ export function hornetObservations(radius: number): HornetObservation[] {
 /** Height-clipped segment test against the existing extruded scene geometry. */
 export class HornetSpace {
   private footprints = new Map<number, WeakMap<Polygon, Polygon>>();
-  private leaves = new Map<DoorKey, { angle: number; obstacle: NavigationObstacleDef }>();
+  private leaves = new Map<DoorKey, { angle: number; obstacle: RoutingObstacleDef }>();
   private closed = new Map(DOORS.map(key => [key, { ...DOOR_CONFIGS[key], id: key, polygon: doorPolygon(key, 0) }]));
   private lintels = (['glassRight', 'glassLeft', 'living', 'bath', 'entry'] as const).map(key => ({
     id: `linteau-${key}`, polygon: doorPolygon(key, 0), yMin: DOOR_CONFIGS[key].yMax, yMax: WALL_H,
@@ -89,7 +89,7 @@ export class HornetSpace {
   constructor(readonly radius: number) {
     if (!Number.isFinite(radius) || radius <= 0) throw new Error('Hornet : gabarit invalide');
   }
-  hits(a: Vector3, b: Vector3, obstacle: NavigationObstacleDef, margin = 0): boolean {
+  hits(a: Vector3, b: Vector3, obstacle: RoutingObstacleDef, margin = 0): boolean {
     const radius = this.radius + margin;
     const low = obstacle.yMin - radius, high = obstacle.yMax + radius;
     let from = 0, to = 1;

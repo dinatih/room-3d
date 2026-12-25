@@ -1,6 +1,6 @@
-import { SmartObjectDef, ResolvedSmartObject, SpatialZoneDef, InteractionType } from './types';
-import { SMART_OBJECTS, getSmartObject } from './definitionManager';
-import { OccupancyManager, isInRoom } from '../reservations/reservationHandler';
+import { ObjectDefinition, ResolvedObjectDefinition, LotZoneDef, InteractionType } from './types';
+import { OBJECT_DEFINITIONS, getObjectDefinition } from './definitionManager';
+import { ReservationHandler, isInRoom } from '../reservations/reservationHandler';
 
 /**
  * Boîte englobante 3D [minX, minY, minZ, maxX, maxY, maxZ] (en cm)
@@ -28,15 +28,15 @@ export function isPointInBounds(pos: [number, number, number] | { x: number; y?:
 /**
  * Classe représentant un volume 3D spatial (Pièce, Jardin, Terrasse, etc.)
  */
-export class SpatialZone {
+export class LotZone {
   public id: string;
   public name: string;
   public environment: 'indoor' | 'outdoor';
   public bounds: BoundingBox3D;
 
-  private smartObjects: Map<string, ResolvedSmartObject> = new Map();
+  private smartObjects: Map<string, ResolvedObjectDefinition> = new Map();
 
-  constructor(def: SpatialZoneDef) {
+  constructor(def: LotZoneDef) {
     this.id = def.id;
     this.name = def.name;
     this.environment = def.environment;
@@ -50,7 +50,7 @@ export class SpatialZone {
     return isPointInBounds(position, this.bounds);
   }
 
-  public registerSmartObject(obj: ResolvedSmartObject): void {
+  public registerSmartObject(obj: ResolvedObjectDefinition): void {
     this.smartObjects.set(obj.id, obj);
   }
 
@@ -58,7 +58,7 @@ export class SpatialZone {
     this.smartObjects.delete(objectId);
   }
 
-  public getSmartObjects(): ResolvedSmartObject[] {
+  public getSmartObjects(): ResolvedObjectDefinition[] {
     return Array.from(this.smartObjects.values());
   }
 
@@ -70,9 +70,9 @@ export class SpatialZone {
     interactionTypeOrCategory: InteractionType | string,
     agentPosition?: [number, number, number] | { x: number; y?: number; z: number },
     characterId?: string
-  ): { smartObject: SmartObjectDef; slotId: string; approachPosition: { x: number; y: number; z: number; rotationY?: number } } | null {
+  ): { smartObject: ObjectDefinition; slotId: string; approachPosition: { x: number; y: number; z: number; rotationY?: number } } | null {
     const candidates: Array<{
-      smartObject: SmartObjectDef;
+      smartObject: ObjectDefinition;
       slotId: string;
       approachPosition: { x: number; y: number; z: number; rotationY?: number };
       distance: number;
@@ -82,8 +82,8 @@ export class SpatialZone {
     const agentZ = agentPosition ? (Array.isArray(agentPosition) ? agentPosition[2] : agentPosition.z) : 0;
 
     for (const rawObj of this.smartObjects.values()) {
-      const obj = getSmartObject(rawObj.id) || rawObj;
-      if (!obj || !obj.position || !OccupancyManager.canUseObject(obj.id, characterId)) continue;
+      const obj = getObjectDefinition(rawObj.id) || rawObj;
+      if (!obj || !obj.position || !ReservationHandler.canUseObject(obj.id, characterId)) continue;
       // Filtrage par catégorie ou par slots d'interaction
       const matchesCategory = obj.category === interactionTypeOrCategory;
       const matchingSlots = obj.slots.filter(slot => {
@@ -97,7 +97,7 @@ export class SpatialZone {
 
       for (const slot of matchingSlots) {
         const isOccupied = characterId
-          ? OccupancyManager.isSlotOccupied(obj.id, slot.slotId, characterId)
+          ? ReservationHandler.isSlotOccupied(obj.id, slot.slotId, characterId)
           : false;
 
         if (!isOccupied) {
@@ -133,7 +133,7 @@ export class SpatialZone {
  * Définition des volumes 3D des pièces de l'appartement et de l'environnement,
  * directement indexés et délimités par les piliers architecturaux (PILLAR_DEFS).
  */
-export const SPATIAL_ZONES_CONFIG: SpatialZoneDef[] = [
+export const LOT_ZONES_CONFIG: LotZoneDef[] = [
   {
     id: 'living',
     name: 'Séjour / Salon',
@@ -216,8 +216,8 @@ export const SPATIAL_ZONES_CONFIG: SpatialZoneDef[] = [
 /**
  * Gestionnaire global des zones spatiales
  */
-class SpatialZoneManagerClass {
-  private zones: Map<string, SpatialZone> = new Map();
+class LotZoneManagerClass {
+  private zones: Map<string, LotZone> = new Map();
 
   constructor() {
     this.init();
@@ -225,16 +225,16 @@ class SpatialZoneManagerClass {
 
   public init(): void {
     this.zones.clear();
-    for (const conf of SPATIAL_ZONES_CONFIG) {
-      this.zones.set(conf.id, new SpatialZone(conf));
+    for (const conf of LOT_ZONES_CONFIG) {
+      this.zones.set(conf.id, new LotZone(conf));
     }
     this.indexSmartObjects();
   }
 
   public indexSmartObjects(): void {
     // Indexation des SmartObjects
-    for (const key of Object.keys(SMART_OBJECTS)) {
-      const obj = getSmartObject(key);
+    for (const key of Object.keys(OBJECT_DEFINITIONS)) {
+      const obj = getObjectDefinition(key);
       if (!obj || !obj.position) continue;
       for (const zone of this.zones.values()) {
         if (zone.contains(obj.position)) {
@@ -244,18 +244,18 @@ class SpatialZoneManagerClass {
     }
   }
 
-  public getZone(id: string): SpatialZone | undefined {
+  public getZone(id: string): LotZone | undefined {
     return this.zones.get(id);
   }
 
-  public getAllZones(): SpatialZone[] {
+  public getAllZones(): LotZone[] {
     return Array.from(this.zones.values());
   }
 
   /**
    * Identifie dans quelle Zone se trouve une position donnée.
    */
-  public getZoneAt(position: [number, number, number] | { x: number; y?: number; z: number }): SpatialZone | undefined {
+  public getZoneAt(position: [number, number, number] | { x: number; y?: number; z: number }): LotZone | undefined {
     for (const zone of this.zones.values()) {
       if (zone.contains(position)) {
         return zone;
@@ -265,26 +265,26 @@ class SpatialZoneManagerClass {
   }
 }
 
-export const SpatialZoneManager = new SpatialZoneManagerClass();
+export const LotZoneManager = new LotZoneManagerClass();
 
 /**
  * Détecte si un agent se trouve dans le volume intérieur de la salle de bain.
  */
-export function isAgentInBathroom(pos: [number, number, number] | { x: number; y?: number; z: number }): boolean {
+export function isSimInBathroom(pos: [number, number, number] | { x: number; y?: number; z: number }): boolean {
   return isInRoom('bathroom', Array.isArray(pos) ? { x: pos[0], y: pos[1], z: pos[2] } : pos);
 }
 
 /**
  * Détecte si un agent se trouve dans le volume intérieur du couloir d'entrée.
  */
-export function isAgentInCorridor(pos: [number, number, number] | { x: number; y?: number; z: number }): boolean {
+export function isSimInCorridor(pos: [number, number, number] | { x: number; y?: number; z: number }): boolean {
   return isInRoom('corridor', Array.isArray(pos) ? { x: pos[0], y: pos[1], z: pos[2] } : pos);
 }
 
 /**
  * Détecte si un agent se trouve dans le coin cuisine.
  */
-export function isAgentInKitchen(pos: [number, number, number] | { x: number; y?: number; z: number }): boolean {
+export function isSimInKitchen(pos: [number, number, number] | { x: number; y?: number; z: number }): boolean {
   const x = Array.isArray(pos) ? pos[0] : pos.x;
   const y = Array.isArray(pos) ? pos[1] : (pos.y ?? 0);
   const z = Array.isArray(pos) ? pos[2] : pos.z;

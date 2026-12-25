@@ -48,13 +48,13 @@ import { ViledaSprayOne } from '../scene/items/ViledaSprayOne';
 import type { Sims4ObjectMeta } from './sims4Types';
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { SOFA_CUSHION_TOP } from '../scene/sims4/postures/furnitureContacts';
-import { SMART_OBJECTS } from '../scene/sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../scene/sims4/objects/definitionManager';
 
 const STUDIO_BED_STATE = { 'bed-double': true };
 const EAST_SOFA_STATE = { 'sofa-arm-left': true };
 const OPEN_TOILET_LID = { 'wc-lid-toggle': true };
-const SHOWER_FLOOR_Y = SMART_OBJECTS.shower.slots[0].offset![1];
-const TOILET_SEAT_Y = SMART_OBJECTS.toilet.slots[0].seatY!;
+const SHOWER_FLOOR_Y = OBJECT_DEFINITIONS.shower.slots[0].offset![1];
+const TOILET_SEAT_Y = OBJECT_DEFINITIONS.toilet.slots[0].seatY!;
 const BRUSH_REACH = 9;
 const BRUSH_TILT = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0, 2, BRUSH_REACH).normalize());
 

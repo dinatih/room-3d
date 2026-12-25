@@ -4,17 +4,17 @@ import { cameraState } from './cameraState';
 import { getRaytracingPreset } from './camera/cameraUrlParams';
 import { useSceneStore } from './store/useSceneStore';
 import { isHomeAssistantLinked, isHomeAssistantLight, useHomeAssistant } from '../home-assistant/connection';
-import { isAgentInBathroom, isAgentInCorridor, isAgentInKitchen, SpatialZoneManager } from './sims4/objects/lotZone';
+import { isSimInBathroom, isSimInCorridor, isSimInKitchen, LotZoneManager } from './sims4/objects/lotZone';
 
 const SHUTOFF_DELAY_MS = 4000;
 const PRESENCE_CHECK_INTERVAL_MS = 250;
 
-const isAgentInGarden = (pos: { x: number; y?: number; z: number }) => pos.z < 0 && SpatialZoneManager.getZone('garden')!.contains(pos);
+const isAgentInGarden = (pos: { x: number; y?: number; z: number }) => pos.z < 0 && LotZoneManager.getZone('garden')!.contains(pos);
 
 const LIGHT_ZONES = [
-  { key: 'lampBath', check: isAgentInBathroom },
-  { key: 'lampCorridor', check: isAgentInCorridor },
-  { key: 'lampKitchen', check: isAgentInKitchen },
+  { key: 'lampBath', check: isSimInBathroom },
+  { key: 'lampCorridor', check: isSimInCorridor },
+  { key: 'lampKitchen', check: isSimInKitchen },
   { key: 'socketGarden', check: isAgentInGarden },
   { key: 'lampWindow', check: isAgentInGarden },
 ] as const;

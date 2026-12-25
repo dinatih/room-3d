@@ -1,5 +1,5 @@
-import type { AgentInstruction } from '../objects/types';
-import { OccupancyManager } from '../reservations/reservationHandler';
+import type { SimInstruction } from '../objects/types';
+import { ReservationHandler } from '../reservations/reservationHandler';
 import { furnitureObstacles } from '../routing/obstacles';
 import { SIMS_TABLE_IDS, SIMS_TABLES, type SimsTableId } from '../../simsDining';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
@@ -42,10 +42,10 @@ export const preferredSimsTables = (actor: StudioSimId): SimsTableId[] => {
 };
 
 export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | 'tableListen',
-  slot: TableSeat, table: SimsTableId): AgentInstruction[] {
+  slot: TableSeat, table: SimsTableId): SimInstruction[] {
   if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === table)
-    || OccupancyManager.isSlotOccupied(table, slot, actor)) return [];
-  return [{ type: 'USE_OBJECT', smartObjectId: table, slotId: slot, animation: SIMS4_HOUSEHOLD[activity][0],
+    || ReservationHandler.isSlotOccupied(table, slot, actor)) return [];
+  return [{ type: 'USE_OBJECT', objectId: table, slotId: slot, animation: SIMS4_HOUSEHOLD[activity][0],
     waitForAnimation: true, repeatCount: activity === 'eat' ? 4 : 1, skipWhenUnavailable: true }];
 }
 
@@ -119,7 +119,7 @@ export function releaseSimsMeal(actor: StudioSimId, meal: MealProgress | undefin
 }
 
 export const URGENT_TOILET_NEED = 0.85;
-export function tryMealToiletBreak(meal: MealProgress, needs: Needs, route: (task: 'toilet' | 'hands') => AgentInstruction[]) {
+export function tryMealToiletBreak(meal: MealProgress, needs: Needs, route: (task: 'toilet' | 'hands') => SimInstruction[]) {
   if (meal.waitingToWash && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'vasque-sdb' || obstacle.owner === 'eglantine-vasque-sdb')) return route('hands');
   meal.pausedForToilet = meal.waitingToWash = false;
   if (needs.toilet < URGENT_TOILET_NEED || meal.toiletBreakStep === meal.step) return;

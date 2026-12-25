@@ -48,7 +48,7 @@ it('charge le dernier blocage avec la position de départ et le trajet sans év�
   const day = create();
   const agent = { hasResolvedSpawn: true, state: { x: 40, y: 0, z: 80, rotY: 0 }, getStatus: () => 'BLOCKED',
     navigationStop: { label: 'Cuisine', reason: 'Trajet obstrué', pending: false },
-    currentInstruction: { type: 'USE_OBJECT', smartObjectId: 'fridge', slotId: 'open-pick', triggerEventKey: 'fridge' } };
+    currentInstruction: { type: 'USE_OBJECT', objectId: 'fridge', slotId: 'open-pick', triggerEventKey: 'fridge' } };
   day.record('simsa', { hunger: 0.53 }, agent, { day: 1, done: [] });
   day.save();
   const blocks = [];
@@ -62,7 +62,7 @@ it('charge le dernier blocage avec la position de départ et le trajet sans év�
   assert.equal(loaded.actor('simsa').position.x, 40);
   const target = loaded.takeReplay('simsa');
   assert.equal(target.type, 'MOVE_TO');
-  assert.equal(target.smartObjectId, 'fridge');
+  assert.equal(target.objectId, 'fridge');
   assert.equal(target.triggerEventKey, undefined);
   assert.equal(loaded.takeReplay('simsa'), undefined);
   agent.state.x = 100;

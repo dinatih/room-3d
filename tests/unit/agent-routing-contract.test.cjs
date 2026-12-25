@@ -15,11 +15,11 @@ function makeController({ approach, target, rotY = 0 }) {
       slots: [{ slotId: 'use', name: 'Aller aux WC', approachOffset: [approach.x, 0, approach.z], offset: [target.x, 0, target.z], rotY }],
     },
   };
-  const { createAgentController } = load('src/features/scene/sims4/autonomy/simController.ts', {
+  const { createSimController } = load('src/features/scene/sims4/autonomy/simController.ts', {
     '../interactions/kitchenCooking': { startCooking() {}, cancelCooking() {}, advanceCooking: () => true, kitchenCooking: {}, COOKING_DURATION: 1 },
-    '../objects/definitionManager': { SMART_OBJECTS: smartObjects, getSmartObject: id => smartObjects[id] },
-    '../reservations/reservationHandler': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false, claimSlot() {}, releaseSlot() {}, releaseAllForCharacter() {} } },
-    '../interactions/slotSequence': { buildSmartObjectInstructionSequence: () => [] },
+    '../objects/definitionManager': { OBJECT_DEFINITIONS: smartObjects, getObjectDefinition: id => smartObjects[id] },
+    '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false, claimSlot() {}, releaseSlot() {}, releaseAllForCharacter() {} } },
+    '../interactions/slotSequence': { buildSlotSequence: () => [] },
     '../interactions/slotInteractions': { getSlotDuration: () => 5 },
     '../routing/routeService': {
       clearSimsPassing() {}, createRouteState: () => ({ path: [], index: 0, target: null, graph: null, error: null, doors: new Set() }),
@@ -64,17 +64,17 @@ function makeController({ approach, target, rotY = 0 }) {
       beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true,
     },
     '../routing/doorRequests': { releaseAgentDoors() {} },
-    '../routing/routingScope': { NavigationScope: class { run(fn) { return fn(); } clear() {} }, NavigationPending: class extends Error {} },
+    '../routing/routingScope': { RoutingScope: class { run(fn) { return fn(); } clear() {} }, RoutingPending: class extends Error {} },
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
   });
-  const controller = createAgentController('simsa', [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], false, () => ({ x: pos.x, y: 0, z: pos.z, rotY: 0 }));
+  const controller = createSimController('simsa', [{ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }], false, () => ({ x: pos.x, y: 0, z: pos.z, rotY: 0 }));
   controller.setPostureDistance('stand-to-sit', 48);
   return { controller, logs, reservations };
 }
 
 it('n’émet pas de faux nav_blocked pendant turnInPlace à l’approche d’un objet', () => {
   const { controller, logs } = makeController({ approach: { x: 50, z: 566.7 }, target: { x: 50, z: 518.7 }, rotY: Math.PI });
-  controller.configure({ scenario: [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], loop: false });
+  controller.configure({ scenario: [{ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }], loop: false });
   // Step 1: start moving & arrive at approach facing 0, must turn in place toward Math.PI.
   controller.update(0.016);
   controller.update(0.016);
@@ -85,7 +85,7 @@ it('réserve la destination active du Sim puis la libère à l’arrivée et au 
   const { controller, reservations } = makeController({ approach: { x: 50, z: 566.7 }, target: { x: 50, z: 518.7 }, rotY: 0 });
   controller.setPosition(50, 0, 580);
   reservations.length = 0;
-  controller.configure({ scenario: [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], loop: false });
+  controller.configure({ scenario: [{ type: 'USE_OBJECT', objectId: 'toilet', slotId: 'use' }], loop: false });
   controller.update(0.05);
   assert.deepEqual(reservations[0], { id: 'simsa', goal: { x: 50, z: 566.7 } });
   controller.update(0.5);

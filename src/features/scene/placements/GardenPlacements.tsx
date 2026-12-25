@@ -5,11 +5,11 @@ import { USHIRO_ALRIG_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
 import { useRobotVisibility } from '../store/useRobotVisibility';
 import { useAnimalVisibility } from '../store/useAnimalVisibility';
 import { WindPlant } from '../WindPlant';
-import { NavigationObstacle } from '../sims4/routing/RoutingObstacle';
+import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
 import { getObjectActionIds } from '../objectActions';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 
 import { SimsDiningServicePlates, SimsDiningTable } from '../items/SimsDiningTable';
 import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
@@ -33,7 +33,7 @@ import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
 // Pass 1 — Furniture (Structure & gros volumes)
 export function SimsDiningPlacement({ plates, trayTables }: { plates: ServicePlate[]; trayTables?: SimsTableId[] }) {
   return <>{SIMS_TABLE_IDS.map(id => <group key={id} position={SIMS_TABLES[id].position}>
-    <NavigationObstacle id={id}><SimsDiningTable id={id} /></NavigationObstacle>
+    <RoutingObstacle id={id}><SimsDiningTable id={id} /></RoutingObstacle>
     <SimsDiningServicePlates id={id} plates={plates} />
     {trayTables?.includes(id) && <group position-y={TABLE_SIZE[1]}>
       <mesh position-y={1}><boxGeometry args={[34, 2, 20]} /><meshStandardMaterial color="#574234" /></mesh>
@@ -51,32 +51,32 @@ export function GardenFurniture() {
     <MergedStaticGroup name="merged-garden-furniture">
       {/* Canapé Jardin Est avec accoudoirs togglables */}
       <group position={[SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z]} rotation={[0, SOFA_EAST_TRANSFORM.ry, 0]}
-             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', hoverAction: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...SMART_OBJECTS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
-        <NavigationObstacle id="sofa-garden-east">
+             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', hoverAction: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
+        <RoutingObstacle id="sofa-garden-east">
           <ArmrestSofa actionState={as} />
-        </NavigationObstacle>
+        </RoutingObstacle>
       </group>
 
       {/* Canapé Jardin Ouest */}
-      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...SMART_OBJECTS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
-        <NavigationObstacle id="sofa-garden-west">
+      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
+        <RoutingObstacle id="sofa-garden-west">
           <ArmlessSofa />
-        </NavigationObstacle>
+        </RoutingObstacle>
       </group>
 
       {/* Banc Coffre */}
       <group position={[40, 0, -94]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'chest', kind: 'furniture' }, itemName: 'Banc Coffre Jardin', hoverAction: { label: 'Banc coffre jardin', actions: getObjectActionIds('chest-bench') } }}>
-        <NavigationObstacle id="chest-bench"><ChestBench actionState={as} /></NavigationObstacle>
+        <RoutingObstacle id="chest-bench"><ChestBench actionState={as} /></RoutingObstacle>
       </group>
 
       {/* Baignoire Balnéo */}
-      <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', hoverAction: { label: 'Baignoire Balnéo', actions: SMART_OBJECTS['bathtub-garden'].slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
-        <NavigationObstacle id="bathtub-garden"><Bathtub /></NavigationObstacle>
+      <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', hoverAction: { label: 'Baignoire Balnéo', actions: OBJECT_DEFINITIONS['bathtub-garden'].slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
+        <RoutingObstacle id="bathtub-garden"><Bathtub /></RoutingObstacle>
       </group>
 
       {/* Boîte de rangement Vättersö */}
       <group position={[280, 0, -300]} rotation={[0, -Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, birdSupport: { id: 'storage', kind: 'lid' }, itemName: 'Boîte de Rangement Vättersö', hoverAction: { label: 'Boîte Vättersö', actions: getObjectActionIds('vatterso20562909') } }}>
-        <NavigationObstacle id="garden-storage"><Vatterso20562909 actionState={as} /></NavigationObstacle>
+        <RoutingObstacle id="garden-storage"><Vatterso20562909 actionState={as} /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
   );
@@ -93,7 +93,7 @@ export function GardenDecor() {
       </group>
 
       <group position={ULOTTE_BOWL_POSITION} userData={{ skipMerge: true, itemName: 'Gamelle d’Ulotte — jardin voisin Est' }}>
-        <NavigationObstacle id="ulotte-bowl"><DogBowl feedingStation /></NavigationObstacle>
+        <RoutingObstacle id="ulotte-bowl"><DogBowl feedingStation /></RoutingObstacle>
       </group>
       {/* Mangeoire / nid à oiseaux sous le balcon */}
       <group position={[95, 214, -165]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'feeder', kind: 'feeder' }, itemName: 'Mangeoire à Oiseaux' }}>
@@ -102,12 +102,12 @@ export function GardenDecor() {
 
       {/* Yucca Elephantipes en pot (derrière la baignoire) */}
       <group position={[155, 0, -355]} rotation={[0, Math.PI, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'yucca', kind: 'plant' }, itemName: 'Yucca Elephantipes' }}>
-        <NavigationObstacle id="yucca"><WindPlant rootHeight={35}><PottedYucca /></WindPlant></NavigationObstacle>
+        <RoutingObstacle id="yucca"><WindPlant rootHeight={35}><PottedYucca /></WindPlant></RoutingObstacle>
       </group>
 
       {/* Palmier en pot */}
       <group position={[100, 0, -145]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'palm', kind: 'plant' }, itemName: 'Palmier en Pot' }}>
-        <NavigationObstacle id="palm" solidOnly><WindPlant rootHeight={35}><PottedPalm /></WindPlant></NavigationObstacle>
+        <RoutingObstacle id="palm" solidOnly><WindPlant rootHeight={35}><PottedPalm /></WindPlant></RoutingObstacle>
       </group>
 
       {/* Planète Terre & Lune temps réel au centre du triangle d'herbe Sud-Est */}

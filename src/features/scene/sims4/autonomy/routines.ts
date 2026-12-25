@@ -131,7 +131,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'take_bath_random',
         label: 'Prendre un bain (10 min à 1 h, animations aléatoires)',
-        smartObjectId: 'bathtub-garden',
+        objectId: 'bathtub-garden',
         slotId: 'native-bath',
         asmState: 'bath',
         asm: buildActorAsm([
@@ -157,7 +157,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'take_shower_random',
         label: 'Prendre une douche (5 à 15 min, aléatoire + rasage ~30 %)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shower',
         asm: buildActorAsm([
@@ -183,7 +183,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'clean_bathtub',
         label: 'Nettoyer la baignoire',
-        smartObjectId: 'bathtub-garden',
+        objectId: 'bathtub-garden',
         slotId: 'clean-bathtub',
         asmState: 'cleanBathtub',
         asm: buildActorAsm([
@@ -205,7 +205,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'clean_shower',
         label: 'Nettoyer la cabine de douche',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'clean-shower',
         asmState: 'cleanShower',
         asm: buildActorAsm([
@@ -228,7 +228,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_arm_shower',
         label: 'Se raser les bras (douche)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveArm',
         asm: buildActorAsm([
@@ -242,7 +242,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_back_shower',
         label: 'Se raser le dos (douche)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveBack',
         asm: buildActorAsm([
@@ -256,7 +256,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_chest_shower',
         label: 'Se raser le torse (douche, homme)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveChest',
         asm: buildActorAsm([
@@ -270,7 +270,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_chest_f_shower',
         label: 'Se raser le torse / poitrine (douche, femme)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveChestF',
         asm: buildActorAsm([
@@ -284,7 +284,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_face_mirror',
         label: 'Se raser le visage (miroir / vasque)',
-        smartObjectId: 'vasque-sdb',
+        objectId: 'vasque-sdb',
         slotId: 'shave-makeup',
         asmState: 'shaveFace',
         asm: SHAVE_FACE_MIRROR_ASM,
@@ -294,7 +294,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_face_mirror_nick',
         label: 'Se raser le visage — coupure (miroir / vasque)',
-        smartObjectId: 'vasque-sdb',
+        objectId: 'vasque-sdb',
         slotId: 'shave-makeup',
         asmState: 'shaveFaceNick',
         asm: buildActorAsm([
@@ -306,7 +306,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_face_shower',
         label: 'Se raser le visage (douche)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveFaceShower',
         asm: SHAVE_FACE_SHOWER_ASM,
@@ -316,7 +316,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_face_shower_nick',
         label: 'Se raser le visage — coupure (douche)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveFaceShowerNick',
         asm: buildActorAsm([
@@ -328,7 +328,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_leg_shower',
         label: 'Se raser les jambes (douche)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveLeg',
         asm: buildActorAsm([
@@ -342,7 +342,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'shave_leg_shower_nick',
         label: 'Se raser les jambes — coupure (douche)',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shaveLegNick',
         asm: buildActorAsm([
@@ -360,7 +360,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'toilet_bowel',
         label: 'Aller aux toilettes (selles)',
-        smartObjectId: 'toilet',
+        objectId: 'toilet',
         slotId: 'use',
         asmState: 'toilet',
         availability: 'ready',
@@ -369,7 +369,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'undress_pajamas_drona',
         label: 'Retirer le pyjama (t-shirt, caleçon, bas de survêtement) et le déposer sur le Dröna Est',
-        smartObjectId: 'drona-se-pyjama',
+        objectId: 'drona-se-pyjama',
         slotId: 'pick-item',
         outfitChange: 'BATHING',
         availability: 'missing_outfit',
@@ -378,7 +378,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'take_shower',
         label: 'Prendre une douche',
-        smartObjectId: 'shower',
+        objectId: 'shower',
         slotId: 'take-shower-1',
         asmState: 'shower',
         availability: 'ready',
@@ -392,7 +392,7 @@ export const ROUTINE_BLOCKS: Record<string, RoutineBlock> = {
       {
         id: 'brush_teeth',
         label: 'Se brosser les dents',
-        smartObjectId: 'vasque-sdb',
+        objectId: 'vasque-sdb',
         slotId: 'brush-teeth',
         asmState: 'teeth',
         availability: 'ready',
@@ -426,7 +426,7 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
       {
         id: 'shave_face_morning',
         label: 'Se raser le visage après la douche',
-        smartObjectId: 'vasque-sdb',
+        objectId: 'vasque-sdb',
         slotId: 'shave-makeup',
         asmState: 'shaveFace',
         asm: SHAVE_FACE_MIRROR_ASM,
@@ -462,7 +462,7 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
       {
         id: 'eat_breakfast',
         label: 'Prendre le petit-déjeuner',
-        smartObjectId: 'fridge',
+        objectId: 'fridge',
         slotId: 'open-pick',
         asmState: 'breakfast',
         availability: 'ready',
@@ -470,7 +470,7 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
       {
         id: 'wash_dishes',
         label: 'Faire la vaisselle',
-        smartObjectId: 'cuisine-group',
+        objectId: 'cuisine-group',
         slotId: 'wash-dishes',
         asmState: 'dishes',
         availability: 'ready',
@@ -485,7 +485,7 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
       {
         id: 'job_search_computer',
         label: 'Rentrer et faire ses recherches d’emploi sur l’ordinateur',
-        smartObjectId: 'desk-bollsidan-2',
+        objectId: 'desk-bollsidan-2',
         slotId: 'work-standing',
         asmState: 'computer',
         availability: 'ready',
@@ -509,7 +509,7 @@ export const SIMS_ROUTINES: readonly RoutineDef[] = [
       {
         id: 'go_to_sleep',
         label: 'Aller se coucher',
-        smartObjectId: 'bed-east',
+        objectId: 'bed-east',
         slotId: 'lie-down',
         asmState: 'sleeping',
         availability: 'ready',

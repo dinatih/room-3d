@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { DOG_PAUSES, DOG_ONE_SHOTS, DOG_LYING_ACTIONS, type DogAction } from './dogLifeClips';
 export type { DogAction } from './dogLifeClips';
-import { SpatialZoneManager } from '../sims4/objects/lotZone';
+import { LotZoneManager } from '../sims4/objects/lotZone';
 import { randomReachableTarget, getNavigationGraph, followRoute, resetRoute, createRouteState } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
 import { getAgentProfile } from '../sims4/routing/obstacles';
 import { computeSteeringVector, computeRotYStep, reserveAgentDestination, isAgentDestinationFree } from '../sims4/routing/avoidance';
 import { appLog } from '@features/ui/AppConsole';
 import { dogFeedingStation } from './dogBowlData';
-import { NavigationScope, navigationValue } from '../sims4/routing/routingScope';
+import { RoutingScope, routingValue } from '../sims4/routing/routingScope';
 import { SubjectDriver } from '../camera/subjectControls';
 
 export const DOG_ACTIVITY = {
@@ -23,7 +23,7 @@ export const mealInterval = () => THREE.MathUtils.lerp(DOG_ACTIVITY.minMealInter
 export function createDogBehavior() {
   return {
     position: new THREE.Vector3(), target: new THREE.Vector3(), local: new THREE.Vector3(),
-    navigation: new NavigationScope(),
+    navigation: new RoutingScope(),
     rotation: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ'), route: createRouteState(),
     autonomous: true, mode: 'rest' as 'rest' | 'move' | 'meal-approach' | 'meal-align' | 'eat',
     action: 'idle' as DogAction, lastPause: 'idle' as DogAction,
@@ -106,9 +106,9 @@ export function startDogTrip(state: DogBehavior, context: DogContext, target: { 
   context.play(gait);
 }
 function pickDestination(state: DogBehavior, id: string) {
-  const zone = SpatialZoneManager.getZoneAt(state.position);
-  if (!zone || navigationValue('dog-local-trip', () => Math.random()) >= DOG_ACTIVITY.localTripChance) return randomReachableTarget(id, state.position);
-  const target = navigationValue('dog-target', () => ({
+  const zone = LotZoneManager.getZoneAt(state.position);
+  if (!zone || routingValue('dog-local-trip', () => Math.random()) >= DOG_ACTIVITY.localTripChance) return randomReachableTarget(id, state.position);
+  const target = routingValue('dog-target', () => ({
     x: THREE.MathUtils.lerp(zone.bounds.min[0], zone.bounds.max[0], Math.random()),
     z: THREE.MathUtils.lerp(zone.bounds.min[2], zone.bounds.max[2], Math.random()),
   }));

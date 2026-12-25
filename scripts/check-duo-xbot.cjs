@@ -69,7 +69,7 @@ for (const [id, pool] of [['dance', ['slow_dance']], ['fight', ['fist_fight']], 
 const manager = load('src/features/scene/ai/duoSessionManager.ts', {
   '../animations/duoAnimations': duo,
   '../animations/duoWorldTransform': load('src/features/scene/animations/duoWorldTransform.ts', {}),
-  './occupancyManager': { OccupancyManager: {
+  './occupancyManager': { ReservationHandler: {
     canUseObject(object, id) { return !objects[object]?.ownerCharacterId || objects[object].ownerCharacterId === id; },
     claimSlot(object, slot, id) { reservations.set(`${object}:${slot}`, id); return true; },
     releaseSlot(object, slot, id) { if (reservations.get(`${object}:${slot}`) === id) reservations.delete(`${object}:${slot}`); },
@@ -77,7 +77,7 @@ const manager = load('src/features/scene/ai/duoSessionManager.ts', {
   '@features/ui/AppConsole': { appLog() {} },
   '../cameraState': { cameraState },
   '../characterConfig': { AUTONOMOUS_NPC_IDS: npcIds, isCharacterVisibleInMode: id => visible.has(id) },
-  './smartObjectRegistry': { getSmartObject: id => objects[id] },
+  './smartObjectRegistry': { getObjectDefinition: id => objects[id] },
   './autonomousActivities': { INITIAL_SMART_OBJECT_BY_CHAR: {} },
   './navigation/duoPlacement': { findDuoAnchor: anchor => anchor },
   './navigation/service': { getNavigationGraph: () => ({}) },

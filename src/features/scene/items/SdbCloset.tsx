@@ -14,7 +14,7 @@ import type { SceneItemProps } from '@shared/types';
 import { DiagWall, pEast, pWest, pNorth, WALL_H } from '../wallData';
 import { boxFaceMats, noCapMat } from '../building/buildingCommon';
 import { Grejig40329868 } from './staticGlbCatalog';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import { getObjectActionIds } from '../objectActions';
 
 export const SDB_CLOSET_W = pWest('bath-se') - pEast('shower-ne');
@@ -119,7 +119,7 @@ export function SdbCloset({ actionState = {}, onSize }: Partial<Omit<SceneItemPr
     if (changed) invalidate();
   });
 
-  const sdbSmartActions = SMART_OBJECTS['sdb-closet'].slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`);
+  const sdbSmartActions = OBJECT_DEFINITIONS['sdb-closet'].slots.map(s => `smart-object:::sdb-closet:::${s.slotId}`);
 
   return (
     <group userData={{ magazineCut: false, sceneItemRoot: true, hoverAction: { label: 'Placard SDB', actions: [...getObjectActionIds('sdb-closet'), ...sdbSmartActions] } }}>

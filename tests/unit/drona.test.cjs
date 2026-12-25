@@ -52,7 +52,7 @@ it('une DRONA coulissante peut inverser sa course et garder sa preview indépend
     '@react-three/fiber': { useThree: () => ({ invalidate() {} }), useFrame: fn => { frame = fn; } },
     './Drona': { DroneCell() {}, DRONA_DEPTH: 38 },
     './useDoorOpen': { useDoorOpen: (key, preview, actions) => preview ? !!actions[key] : !!state.extraStates[key] },
-    '../objectActions': { getObjectActionIds: () => actions }, '../sims4/objects/definitionManager': { SMART_OBJECTS: { box: { name: 'Boîte', slots: [{ slotId: 'pick-item' }] } } },
+    '../objectActions': { getObjectActionIds: () => actions }, '../sims4/objects/definitionManager': { OBJECT_DEFINITIONS: { box: { name: 'Boîte', slots: [{ slotId: 'pick-item' }] } } },
   });
   const render = props => { cursor = 0; return SlidingDrona({ objectId: 'box', duration: 1, ...props }); };
   const closed = render({}); frame(null, .25); assert(group.position.z === 0);

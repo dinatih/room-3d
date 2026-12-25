@@ -1,6 +1,6 @@
-import type { AgentInstruction, InteractionSlot } from '../objects/types';
-import { OccupancyManager } from '../reservations/reservationHandler';
-import { getAllSmartObjects, getSmartObject } from '../objects/definitionManager';
+import type { SimInstruction, InteractionSlot } from '../objects/types';
+import { ReservationHandler } from '../reservations/reservationHandler';
+import { getAllObjectDefinitions, getObjectDefinition } from '../objects/definitionManager';
 import { getLeisureSlotPool } from '../interactions/leisureSlotPools';
 import { getSlotAnimation } from '../interactions/slotInteractions';
 import { getAnimationDef, getAnimationsByTags } from '../../animations/animationResolver';
@@ -9,7 +9,7 @@ import { DUO_ANIMATIONS, type DuoAnimationDef } from '../../animations/duoAnimat
 import { getInterXAurigAction, INTERX_AURIG_DUOS } from '../../animations/interxAurigManifest';
 import { useWeather } from '../../Weather';
 import { simsNeedsShelter } from './comfort';
-import type { SimsSmartObjectTarget } from '../interactions/commands';
+import type { ObjectSlotTarget } from '../interactions/commands';
 import type { StudioSimId } from './simInfo';
 
 const SOLO_SPOTS = new Set([
@@ -59,20 +59,20 @@ function soloPool(objectId: string, slot: InteractionSlot) {
 const supported = (objectId: string, slot: InteractionSlot) =>
   slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom);
 
-export function simsSmartLeisureSlot({ objectId, slotId }: SimsSmartObjectTarget) {
-  const object = getSmartObject(objectId);
+export function smartLeisureSlot({ objectId, slotId }: ObjectSlotTarget) {
+  const object = getObjectDefinition(objectId);
   const slot = object?.slots.find(item => item.slotId === slotId);
   if (object && slot && supported(objectId, slot)) return { object, slot };
 }
 
-export const availableSimsSmartLeisureSlot = (actor: StudioSimId, { objectId, slotId }: SimsSmartObjectTarget) =>
-  OccupancyManager.canUseObject(objectId, actor) && !OccupancyManager.isSlotOccupied(objectId, slotId, actor);
+export const availableSmartLeisureSlot = (actor: StudioSimId, { objectId, slotId }: ObjectSlotTarget) =>
+  ReservationHandler.canUseObject(objectId, actor) && !ReservationHandler.isSlotOccupied(objectId, slotId, actor);
 
 export function* availableSimsSmartLeisure(actor: StudioSimId, previous?: string) {
   const { enabled, rain } = useWeather.getState();
-  const candidates = getAllSmartObjects().flatMap(object => {
+  const candidates = getAllObjectDefinitions().flatMap(object => {
     const slots = object.slots.filter(slot => {
-      if (!supported(object.id, slot) || !availableSimsSmartLeisureSlot(actor, { objectId: object.id, slotId: slot.slotId })) return false;
+      if (!supported(object.id, slot) || !availableSmartLeisureSlot(actor, { objectId: object.id, slotId: slot.slotId })) return false;
       if (object.id === 'rain-dance') return enabled && rain > 0;
       const [x, y, z] = slot.offset!;
       return !simsNeedsShelter({ x, y, z });
@@ -101,7 +101,7 @@ export function drawWithoutReplacement<T>(pool: readonly T[], count: number): T[
 
 const soloPools = new WeakMap<InteractionSlot, AnimationDefinition[]>();
 
-export function simsSmartSoloRoute(target: SimsSmartObjectTarget, slot: InteractionSlot): AgentInstruction[] {
+export function smartSoloRoute(target: ObjectSlotTarget, slot: InteractionSlot): SimInstruction[] {
   let pool = soloPools.get(slot);
   if (!pool) {
     pool = soloPool(target.objectId, slot);
@@ -113,7 +113,7 @@ export function simsSmartSoloRoute(target: SimsSmartObjectTarget, slot: Interact
   const clips = drawWithoutReplacement(pool, varied ? poolDef.repeatCount ?? 1 : 1);
   return clips.map((clip, index) => ({
     type: index ? 'WAIT' : 'USE_OBJECT',
-    smartObjectId: target.objectId, slotId: target.slotId,
+    objectId: target.objectId, slotId: target.slotId,
     animation: clip.id, rotY: (slot.rotY ?? 0) + (clip.defaultRotYOffset ?? 0),
     repeatCount: varied ? 1 : poolDef?.repeatCount ?? 1, repeatVariation: false,
     waitForAnimation: true,

@@ -14,8 +14,8 @@ import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import type { SceneItemProps } from '@shared/types';
 import { BATHTUB } from '../bathtubData';
 import { cameraState } from '../cameraState';
-import { OccupancyManager } from '../sims4/reservations/reservationHandler';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { ReservationHandler } from '../sims4/reservations/reservationHandler';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import { HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { isAppIdle } from '../idleState';
 
@@ -90,10 +90,10 @@ export function BeachBall({ onSize, isPreview = false }: Partial<Omit<SceneItemP
     const tub = groupRef.current.parent!;
     if (!isPreview) {
       // Le menu hover et les scénarios IA réservent les mêmes slots.
-      for (const slot of SMART_OBJECTS['bathtub-garden'].slots) {
-        const occupant = OccupancyManager.getOccupant('bathtub-garden', slot.slotId);
+      for (const slot of OBJECT_DEFINITIONS['bathtub-garden'].slots) {
+        const occupant = ReservationHandler.getOccupant('bathtub-garden', slot.slotId);
         if (occupant && occupantsRef.current.get(slot.slotId) !== occupant) {
-          const source = slot.offset ?? SMART_OBJECTS['bathtub-garden'].position;
+          const source = slot.offset ?? OBJECT_DEFINITIONS['bathtub-garden'].position;
           if (!source) throw new Error('Bathtub slot requires a world position');
           tub.worldToLocal(charLocalRef.current.set(...source));
           const direction = directionRef.current.set(pos.x - charLocalRef.current.x, pos.y - charLocalRef.current.z);

@@ -6,7 +6,7 @@ import { useSceneStore } from '@features/scene/store/useSceneStore';
 import * as THREE from 'three';
 import { removeGlbLines, glbLocalBBox } from '@features/scene/glbUtils';
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 import type { SceneItemProps } from '@shared/types';
 
 const GLB = 'items/tillreda_anim/TILLREDA_anim.glb';
@@ -43,7 +43,7 @@ export function Freezer({ actionState = {}, onSize, isPreview = false }: Partial
       label: 'Congélateur CHIQ',
       actions: [
         ...getObjectActionIds('freezer'),
-        ...(!isPreview ? SMART_OBJECTS.freezer.slots.map(slot => `smart-object:::freezer:::${slot.slotId}`) : []),
+        ...(!isPreview ? OBJECT_DEFINITIONS.freezer.slots.map(slot => `smart-object:::freezer:::${slot.slotId}`) : []),
       ],
     };
     scene.traverse(obj => {

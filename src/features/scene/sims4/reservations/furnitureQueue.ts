@@ -1,4 +1,4 @@
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import type { StudioSimId } from '../autonomy/simInfo';
 import { simsName, type SimsWait } from '../autonomy/activity';
 
@@ -10,7 +10,7 @@ export function createSimsFurnitureQueue() {
   const waiting = new Map<StudioSimId, { resource: string; target?: SimsFurnitureTarget }>();
   const active = new Map<string, { actor: StudioSimId; target?: SimsFurnitureTarget }>();
   return {
-    take(actor: StudioSimId, resource: string, buildRoute: () => AgentInstruction[], wait: boolean, target?: SimsFurnitureTarget) {
+    take(actor: StudioSimId, resource: string, buildRoute: () => SimInstruction[], wait: boolean, target?: SimsFurnitureTarget) {
       if (wait) {
         if (waiting.get(actor)?.resource !== resource) waiting.delete(actor);
         waiting.set(actor, { resource, target });

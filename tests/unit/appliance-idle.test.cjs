@@ -49,7 +49,7 @@ for (const [name, primaryKey, secondaryKey, clipNames] of [
     '@features/scene/glbUtils': utils, '../glbUtils': utils,
     '@features/scene/store/useSceneStore': sceneStore, '../store/useSceneStore': sceneStore,
     '../ai/kitchenCooking': { kitchenCooking: { session: null } },
-    '../objectActions': { getObjectActionIds: () => [primaryKey] }, '../ai/smartObjectRegistry': { SMART_OBJECTS: { fridge: { slots: [] } } },
+    '../objectActions': { getObjectActionIds: () => [primaryKey] }, '../ai/smartObjectRegistry': { OBJECT_DEFINITIONS: { fridge: { slots: [] } } },
     '../sims4/postures/simsFurnitureContacts': require('../../src/features/scene/sims4/postures/furnitureContacts.ts'),
     '../utils/useSceneGlass': { useSceneGlass() {} },
   });

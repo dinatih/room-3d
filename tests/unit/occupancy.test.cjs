@@ -13,14 +13,14 @@ function fixture() {
     const module = load('src/features/scene/sims4/reservations/reservationHandler.ts', {
         '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
         '../../simsDining': require('../../src/features/scene/simsDining.ts'),
-        '../objects/definitionManager': { SMART_OBJECTS: objects, getSmartObject: id => objects[id] },
+        '../objects/definitionManager': { OBJECT_DEFINITIONS: objects, getObjectDefinition: id => objects[id] },
         '../../cameraState': { cameraState: camera }, '../../characterConfig': { CHARACTERS: [...ids, 'player', 'ybot'].map(id => ({ id })) },
         '../../store/useSceneStore': { useSceneStore: { getState: () => store } },
         '../../furniturePositions': { movingFurniture },
         '../../positionState': { positionState: {} },
         '../../wallData': { BATH_WEST_WALL: -10, BATH_EAST_WALL: 195, BATH_NORTH_WALL: 465, ROOM_NORTH_WALL: 0, ROOM_SOUTH_WALL: 400, ROOM_EAST_WALL: 316, CORRIDOR_WEST_WALL: 200, CORRIDOR_EAST_WALL: 316, CORRIDOR_NORTH_WALL: 410, WALL_H: 250, DiagWall: { A: { x: 0, z: 700 }, slope: -0.2 } },
     });
-    return { ids, camera, store, objects, movingFurniture, ...module, manager: module.OccupancyManager };
+    return { ids, camera, store, objects, movingFurniture, ...module, manager: module.ReservationHandler };
 }
 
 it('interdit de réserver lits bureaux et chaise pendant leur déplacement', () => {
@@ -202,21 +202,21 @@ describe('Capacité des pièces', () => {
 
 it('réserve le bureau à un seul Sim et ne lui impose aucune marche après utilisation', () => {
     const { objects, manager, ids } = fixture();
-    const { desk, buildSmartObjectInstructionSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', { fixture: { objects, manager } }, source => {
+    const { desk, buildSlotSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', { fixture: { objects, manager } }, source => {
         const deskStart = source.indexOf("  'desk-bollsidan-2': {");
         const deskEnd = source.indexOf('// ── HYGIÈNE', deskStart);
         assert(deskStart > 0 && deskEnd > deskStart);
-        const fnStart = source.indexOf('export function buildSmartObjectInstructionSequence(');
-        const fnEnd = source.indexOf('export function getSmartObject(', fnStart);
+        const fnStart = source.indexOf('export function buildSlotSequence(');
+        const fnEnd = source.indexOf('export function getObjectDefinition(', fnStart);
         return `import { objects, manager } from 'fixture';
-            const SMART_OBJECTS = objects, OccupancyManager = manager, getSmartObject = id => objects[id];
+            const OBJECT_DEFINITIONS = objects, ReservationHandler = manager, getObjectDefinition = id => objects[id];
             const BATHROOM_STORAGE_ITEMS = {}, KITCHEN_DRONA_ITEMS = {}, DRONA_SPECIAL_ITEMS = {}, DRONA_SE_ITEMS = {};
             export const desk = ({${source.slice(deskStart, deskEnd)}})['desk-bollsidan-2'];
             ${source.slice(fnStart, fnEnd)}`;
     });
     objects[desk.id] = { ...desk, position: [100, 0, 100] };
     const slot = 'work-standing';
-    const route = buildSmartObjectInstructionSequence(desk.id, slot, ids[0]);
+    const route = buildSlotSequence(desk.id, slot, ids[0]);
     assert.deepEqual(route.map(step => step.type), ['USE_OBJECT']);
     assert.equal(route[0].slotId, slot);
     assert.equal(desk.exclusive, true);

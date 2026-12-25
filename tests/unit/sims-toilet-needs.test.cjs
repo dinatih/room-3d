@@ -27,7 +27,7 @@ const householdAnimations = require('../../src/features/sims4-comparison/sims4Ho
 const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = householdAnimations;
 
 const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.ts', {
-  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
+  '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
   '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../../simulationTime': simulationTime,
@@ -66,10 +66,10 @@ const { interactionRoute } = load('src/features/scene/sims4/interactions/registr
   '../../animations/postureTransition': require('../../src/features/scene/animations/postureTransition.ts'),
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   three: require('three'),
-  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false, canUseObject: () => true } },
+  '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../routing/obstacles': { furnitureObstacles: new Map([['wc', { owner: 'toilet' }]]) },
   '../objects/definitionManager': {
-    getSmartObject: id => id === 'toilet' ? { slots: [
+    getObjectDefinition: id => id === 'toilet' ? { slots: [
       { slotId: 'use' },
       { slotId: 'use-standing', rotY: Math.PI },
       { slotId: 'flush', rotY: Math.PI, duration: 2, triggerEventKey: 'wc-flush', triggerEventValue: true },
@@ -187,7 +187,7 @@ it('anime Dinatih debout pour uriner et assis pour aller à la selle', () => {
   try {
     resetToiletSchedule(actor);
     const visit = () => interactionRoute('toilet', actor, false).find(step =>
-      step.type === 'USE_OBJECT' && step.smartObjectId === 'toilet');
+      step.type === 'USE_OBJECT' && step.objectId === 'toilet');
     const standing = visit();
     assert.equal(standing.slotId, 'use-standing');
     assert.equal(standing.animation, SIMS4_HOUSEHOLD.toiletStanding[0]);

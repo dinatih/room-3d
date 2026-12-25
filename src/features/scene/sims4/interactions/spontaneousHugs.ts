@@ -1,12 +1,12 @@
 import { Vector3 } from 'three';
 import type { SeatedHugClip, SpontaneousHugClips, StandingHugClip } from './hugClips';
 import { isAgentDestinationFree } from '../routing/avoidance';
-import type { createAgentController } from '../autonomy/simController';
-import type { AgentInstruction } from '../objects/types';
+import type { createSimController } from '../autonomy/simController';
+import type { SimInstruction } from '../objects/types';
 import { distance, segmentFree, BOOLEAN_PRECISION, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { getAgentProfile } from '../routing/obstacles';
-import { NavigationPending } from '../routing/routingScope';
+import { RoutingPending } from '../routing/routingScope';
 import { getNavigationGraph } from '../routing/routeService';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { relationship, type createSimsRelationships } from '../autonomy/relationships';
@@ -14,10 +14,10 @@ import { neighbouringSimsSeats } from '../postures/seating';
 import { careDuration } from './care';
 import type { StudioSimId } from '../autonomy/simInfo';
 
-type Agent = ReturnType<typeof createAgentController>;
+type Agent = ReturnType<typeof createSimController>;
 type Walk = NonNullable<Agent['crossingWalk']>;
 type Pair = [StudioSimId, StudioSimId];
-type Seat = { step: AgentInstruction; seconds: number };
+type Seat = { step: SimInstruction; seconds: number };
 type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
 type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
   placements: NonNullable<ReturnType<typeof standingPositions>> };
@@ -192,7 +192,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
             }
           }
           catch (error) {
-            if (error instanceof NavigationPending) continue;
+            if (error instanceof RoutingPending) continue;
             throw error;
           }
           if (!placement) continue;

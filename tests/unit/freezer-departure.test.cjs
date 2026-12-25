@@ -9,20 +9,20 @@ const objects = {
     slots: [{ slotId: 'inspect', offset: [205, 0, 320], animation: 'take-book-shelf', rotY: Math.PI / 2 }] },
 };
 const occupancy = { canUseObject: () => true, isSlotOccupied: () => false };
-const { buildSmartObjectInstructionSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', {
-  fixtures: { getSmartObject: id => objects[id], OccupancyManager: occupancy },
+const { buildSlotSequence } = load('src/features/scene/sims4/objects/definitionManager.ts', {
+  fixtures: { getObjectDefinition: id => objects[id], ReservationHandler: occupancy },
 }, source => `
-import { getSmartObject, OccupancyManager } from 'fixtures';
-const SMART_OBJECTS = {}, BATHROOM_STORAGE_ITEMS = {}, KITCHEN_DRONA_ITEMS = {}, DRONA_SPECIAL_ITEMS = {}, DRONA_SE_ITEMS = {};
-${source.slice(source.indexOf('export function buildSmartObjectInstructionSequence('), source.indexOf('export function getSmartObject('))}
+import { getObjectDefinition, ReservationHandler } from 'fixtures';
+const OBJECT_DEFINITIONS = {}, BATHROOM_STORAGE_ITEMS = {}, KITCHEN_DRONA_ITEMS = {}, DRONA_SPECIAL_ITEMS = {}, DRONA_SE_ITEMS = {};
+${source.slice(source.indexOf('export function buildSlotSequence('), source.indexOf('export function getObjectDefinition('))}
 `);
 const { interactionRoute } = load('src/features/scene/sims4/interactions/registry.ts', {
   three: require('three'),
   '../../animations/postureTransition': {},
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
-  '../reservations/reservationHandler': { OccupancyManager: occupancy },
+  '../reservations/reservationHandler': { ReservationHandler: occupancy },
   '../routing/obstacles': { furnitureObstacles: new Map([['freezer', { owner: 'kallax-se' }]]) },
-  '../objects/definitionManager': { getSmartObject: id => objects[id] },
+  '../objects/definitionManager': { getObjectDefinition: id => objects[id] },
   '../../../sims4-comparison/sims4HouseholdAnimations': require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts'),
   '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
   '../autonomy/simInfo': {},
@@ -50,13 +50,13 @@ it('repart du congélateur après fermeture sans imposer un détour par la porte
 });
 
 it('conserve le dégagement de sortie du KALLAX nord-est', () => {
-  const sequence = buildSmartObjectInstructionSequence('kallax-ne', 'inspect');
+  const sequence = buildSlotSequence('kallax-ne', 'inspect');
   assert.equal(sequence.at(-1).type, 'MOVE_TO');
   assert.equal(sequence.at(-1).doorKey, 'glassRight');
 });
 
 it('attend une seule lecture réelle pour le livre KALLAX et la prise au congélateur', () => {
-  for (const route of [buildSmartObjectInstructionSequence('kallax-ne', 'inspect'), freezerRoute()]) {
+  for (const route of [buildSlotSequence('kallax-ne', 'inspect'), freezerRoute()]) {
     const actions = route.filter(step => step.type === 'USE_OBJECT');
     assert.equal(actions.length, 1);
     assert.equal(actions[0].repeatCount, 1);
@@ -76,7 +76,7 @@ it('arrive au point de l’animation avant ouverture, sans étape de dégagement
     './doorRequests': { protectDoor: (key, id, body) => protections.push({ key, body }) },
     '../../cameraState': { cameraState: { positions: {} } },
     './destinations': {},
-    '../objects/definitionManager': { getSmartObject: id => objects[id] },
+    '../objects/definitionManager': { getObjectDefinition: id => objects[id] },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
   const sequence = freezerRoute();

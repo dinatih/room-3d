@@ -450,7 +450,7 @@ it('le placard SDB suit les nouveaux états des deux portes sans références in
     '@react-three/fiber': { useFrame: fn => { frame = fn; }, useThree: () => ({ invalidate() {} }) },
     '../wallData': { pWest: () => 100, pEast: () => 0, pNorth: () => 500, WALL_H: 250 },
     '../building/buildingCommon': { boxFaceMats: () => [], noCapMat: null }, './staticGlbCatalog': { Grejig40329868: () => null },
-    '../sims4/objects/definitionManager': { SMART_OBJECTS: { 'sdb-closet': { slots: [] } } },
+    '../sims4/objects/definitionManager': { OBJECT_DEFINITIONS: { 'sdb-closet': { slots: [] } } },
     '../objectActions': { getObjectActionIds: () => [] },
   });
   const render = actionState => {

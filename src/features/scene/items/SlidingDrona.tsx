@@ -4,7 +4,7 @@ import type * as THREE from 'three';
 import { DroneCell, DRONA_DEPTH } from './Drona';
 import { useDoorOpen } from './useDoorOpen';
 import { getObjectActionIds } from '../objectActions';
-import { SMART_OBJECTS } from '../sims4/objects/definitionManager';
+import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
 
 /** One independently controlled box, sliding along the Kallax's local front. */
 export function SlidingDrona({ objectId, duration, isPreview = false, actionState = {}, children }: {
@@ -17,7 +17,7 @@ export function SlidingDrona({ objectId, duration, isPreview = false, actionStat
   const actions = getObjectActionIds(objectId);
   const [actionId] = actions;
   if (!actionId) throw new Error('DRONA: missing opening action for ' + objectId);
-  const storage = SMART_OBJECTS[objectId];
+  const storage = OBJECT_DEFINITIONS[objectId];
   const open = useDoorOpen(actionId, isPreview, actionState);
   const { invalidate } = useThree();
   const travel = DRONA_DEPTH * 2 / 3;

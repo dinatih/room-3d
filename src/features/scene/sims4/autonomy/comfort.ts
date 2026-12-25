@@ -1,7 +1,7 @@
 import { useWeather } from '../../Weather';
 import { roofHeightAt } from '../../building/roofData';
 import { useSceneStore } from '../../store/useSceneStore';
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { EAST_SOFA, isShelteredSeat } from '../postures/seating';
 
 export function simsSeekShelter() {
@@ -9,7 +9,7 @@ export function simsSeekShelter() {
   return enabled && (rain > 0 || snow > 0);
 }
 
-export function simsShelterRoute(position: { x: number; y: number; z: number }): AgentInstruction[] {
+export function simsShelterRoute(position: { x: number; y: number; z: number }): SimInstruction[] {
   return simsNeedsShelter(position)
     ? [{ type: 'MOVE_TO', targetZoneId: 'living' }] : [];
 }

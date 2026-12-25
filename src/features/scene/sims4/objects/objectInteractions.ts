@@ -1,12 +1,12 @@
-import type { AgentInstruction } from './types';
+import type { SimInstruction } from './types';
 import type { Point } from '../routing/geometry';
 import { furnitureObstacles } from '../routing/obstacles';
 import type { NavigationGraph } from '../routing/pathfindingClient';
-import { OccupancyManager } from '../reservations/reservationHandler';
-import { getSmartObject } from './definitionManager';
-import { buildSmartObjectInstructionSequence } from '../interactions/slotSequence';
+import { ReservationHandler } from '../reservations/reservationHandler';
+import { getObjectDefinition } from './definitionManager';
+import { buildSlotSequence } from '../interactions/slotSequence';
 import { isSimsTable, SIMS_TABLES } from '../../simsDining';
-import type { SimsSmartObjectTarget } from '../interactions/commands';
+import type { ObjectSlotTarget } from '../interactions/commands';
 import type { DomesticPlan } from '../postures/domestic';
 import { interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget } from '../interactions/registry';
 import { tableRoute, type TableSeat } from '../autonomy/life';
@@ -14,23 +14,23 @@ import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from '../reserva
 import type { StudioSimId } from '../autonomy/simInfo';
 import { isRestSeat, SIMS_SEAT_IDLE } from '../postures/seating';
 
-export type SmartObjectResolution =
+export type ObjectInteractionResolution =
   | { kind: 'wait'; reason: string }
-  | { kind: 'route'; route: AgentInstruction[] }
-  | { kind: 'domestic'; plan: DomesticPlan; route: AgentInstruction[] };
+  | { kind: 'route'; route: SimInstruction[] }
+  | { kind: 'domestic'; plan: DomesticPlan; route: SimInstruction[] };
 
 /** Resolve a hover-triggered SmartObject slot into an executable Sims 4 household route. */
-export function resolveSmartObjectCommand(params: {
+export function resolveObjectInteractionCommand(params: {
   actor: StudioSimId;
-  target: SimsSmartObjectTarget;
+  target: ObjectSlotTarget;
   hasShower: boolean;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   position: Point;
   graph: NavigationGraph;
   cupPlan: (actor: StudioSimId, start: Point, graph: NavigationGraph) => DomesticPlan | undefined;
   sleepPlan: (actor: StudioSimId, start: Point, graph: NavigationGraph, target: { objectId: string; slotId: string }) => DomesticPlan | undefined;
-  domesticRoute: (plan: DomesticPlan) => AgentInstruction[];
-}): SmartObjectResolution {
+  domesticRoute: (plan: DomesticPlan) => SimInstruction[];
+}): ObjectInteractionResolution {
   const { actor, target, hasShower, furnitureQueue, position, graph, cupPlan, sleepPlan, domesticRoute } = params;
   const { objectId, slotId } = target;
 
@@ -76,24 +76,24 @@ export function resolveSmartObjectCommand(params: {
     return route.length ? { kind: 'route', route } : { kind: 'wait', reason: 'Place à table occupée' };
   }
 
-  const seatStep: AgentInstruction = {
-    type: 'USE_OBJECT', smartObjectId: objectId, slotId, animation: SIMS_SEAT_IDLE,
+  const seatStep: SimInstruction = {
+    type: 'USE_OBJECT', objectId: objectId, slotId, animation: SIMS_SEAT_IDLE,
     duration: objectId === 'chair-office' ? 5 : 12, repeatCount: 1, skipWhenUnavailable: true,
   };
   if (isRestSeat(seatStep) || (objectId === 'chair-office' && slotId === 'sit')) {
     const hasObstacle = [...furnitureObstacles.values()].some(obstacle => obstacle.owner === objectId);
-    if (!hasObstacle || OccupancyManager.isSlotOccupied(objectId, slotId, actor)) {
+    if (!hasObstacle || ReservationHandler.isSlotOccupied(objectId, slotId, actor)) {
       return { kind: 'wait', reason: 'Assise occupée ou inaccessible' };
     }
     return { kind: 'route', route: [seatStep] };
   }
 
-  const slot = getSmartObject(objectId)?.slots.find(item => item.slotId === slotId);
+  const slot = getObjectDefinition(objectId)?.slots.find(item => item.slotId === slotId);
   if (!slot) return { kind: 'wait', reason: 'Emplacement introuvable' };
-  if (OccupancyManager.isSlotOccupied(objectId, slotId, actor)) {
+  if (ReservationHandler.isSlotOccupied(objectId, slotId, actor)) {
     return { kind: 'wait', reason: 'Attend une place libre' };
   }
-  const route = buildSmartObjectInstructionSequence(objectId, slotId, actor)
+  const route = buildSlotSequence(objectId, slotId, actor)
     .map(step => ({ ...step, skipWhenUnavailable: true }));
   return route.length ? { kind: 'route', route } : { kind: 'wait', reason: 'Interaction indisponible' };
 }

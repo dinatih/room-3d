@@ -15,7 +15,7 @@ import { Vector3 } from 'three';
 import { useEffect, useState, useRef } from 'react';
 import { PositionTransition } from '../utils/PositionTransition';
 import { getKitchenTrashParking, KITCHEN_TRASH_POSITION } from '../sims4/objects/kitchenStorageClearance';
-import { NavigationObstacle } from '../sims4/routing/RoutingObstacle';
+import { RoutingObstacle } from '../sims4/routing/RoutingObstacle';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
 
@@ -136,7 +136,7 @@ export function KitchenEquipment() {
     <MergedStaticGroup name="merged-kitchen-equipment">
       {/* Meubles Cuisine (évier, structure) */}
       <group position={[KITCHEN_WEST_WALL + 50, 0, ROOM_D + 30]} rotation-y={Math.PI} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Meubles Cuisine' }}>
-        <NavigationObstacle id="cuisine-group"><CuisineGroup noDrona /></NavigationObstacle>
+        <RoutingObstacle id="cuisine-group"><CuisineGroup noDrona /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
   );
@@ -150,7 +150,7 @@ export function KitchenFurniture() {
     <MergedStaticGroup name="merged-kitchen-furniture">
       {/* Kallax Cuisine en séparation (structure sans Drona) */}
       <group position={KALLAX_CUISINE_POSITION} rotation={[0, KALLAX_CUISINE_ROTATION + Math.PI, 0]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Kallax Cuisine' }}>
-        <NavigationObstacle id="kallax-cuisine"><KallaxCuisine actionState={as} noDrona /></NavigationObstacle>
+        <RoutingObstacle id="kallax-cuisine"><KallaxCuisine actionState={as} noDrona /></RoutingObstacle>
       </group>
 
       {/* Poubelle TATAY — angle KallaxCuisine × Mackapar */}
@@ -170,7 +170,7 @@ export function KitchenTrashBin() {
   const p = parking ?? KITCHEN_TRASH_POSITION;
   return <PositionTransition furnitureKey="trash-bin-position" x={p.x} z={p.z} ry={p.ry}>
     <group userData={{ sceneItemRoot: true, itemName: 'Poubelle Tatay' }}>
-      <NavigationObstacle id="trash-bin"><TrashBin actionState={actionState} /></NavigationObstacle>
+      <RoutingObstacle id="trash-bin"><TrashBin actionState={actionState} /></RoutingObstacle>
     </group>
   </PositionTransition>;
 }
@@ -187,7 +187,7 @@ export function KitchenFurnishings() {
     <MergedStaticGroup name="merged-kitchen-furnishings">
       {/* Boîtes Drona intégrées à la cuisine */}
       <group position={[KITCHEN_WEST_WALL, 0, ROOM_D]} userData={{ sceneItemRoot: true, itemName: 'Boîtes Drona Cuisine' }}>
-        <NavigationObstacle id="cuisine-drona"><CuisineDrona /></NavigationObstacle>
+        <RoutingObstacle id="cuisine-drona"><CuisineDrona /></RoutingObstacle>
       </group>
 
       {/* Boîtes Drona intégrées au Kallax Cuisine */}

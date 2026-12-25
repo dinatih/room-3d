@@ -27,8 +27,8 @@ import {
   pSouth,
   pX,
 } from './wallData';
-import { SMART_OBJECTS } from './sims4/objects/definitionManager';
-import { NavigationObstacle } from './sims4/routing/RoutingObstacle';
+import { OBJECT_DEFINITIONS } from './sims4/objects/definitionManager';
+import { RoutingObstacle } from './sims4/routing/RoutingObstacle';
 import { Havback49514017, HAVBACK_D } from './items/Havback49514017';
 import { Shower, SHOWER_D, SHOWER_W } from './items/Shower';
 import { Toilet, TOILET_D, TOILET_W } from './items/Toilet';
@@ -202,13 +202,13 @@ function NeighborApartment({
       {!isDamien && (
         <Suspense fallback={null}>
           <group name="eglantine-bathroom-equipment">
-            <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB (Églantine)', hoverAction: { label: 'Lavabo Salle de bain (Églantine)', actions: SMART_OBJECTS['eglantine-vasque-sdb'].slots.map(slot => `smart-object:::eglantine-vasque-sdb:::${slot.slotId}`) } }}>
-              <NavigationObstacle id="eglantine-vasque-sdb"><Havback49514017 isPreview showSlotBones={false} /></NavigationObstacle>
+            <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB (Églantine)', hoverAction: { label: 'Lavabo Salle de bain (Églantine)', actions: OBJECT_DEFINITIONS['eglantine-vasque-sdb'].slots.map(slot => `smart-object:::eglantine-vasque-sdb:::${slot.slotId}`) } }}>
+              <RoutingObstacle id="eglantine-vasque-sdb"><Havback49514017 isPreview showSlotBones={false} /></RoutingObstacle>
             </group>
-            <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President (Églantine)', hoverAction: { label: 'WC President (Églantine)', actions: SMART_OBJECTS['eglantine-toilet'].slots.map(slot => `smart-object:::eglantine-toilet:::${slot.slotId}`) } }}>
-              <NavigationObstacle id="eglantine-toilet" footprint={EGLANTINE_TOILET_FOOTPRINT}><Toilet isPreview showSlotBones={false} /></NavigationObstacle>
+            <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President (Églantine)', hoverAction: { label: 'WC President (Églantine)', actions: OBJECT_DEFINITIONS['eglantine-toilet'].slots.map(slot => `smart-object:::eglantine-toilet:::${slot.slotId}`) } }}>
+              <RoutingObstacle id="eglantine-toilet" footprint={EGLANTINE_TOILET_FOOTPRINT}><Toilet isPreview showSlotBones={false} /></RoutingObstacle>
             </group>
-            <group position={[BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Cabine de Douche (Églantine)', hoverAction: { label: 'Cabine de Douche (Églantine)', actions: SMART_OBJECTS['eglantine-shower'].slots.map(slot => `smart-object:::eglantine-shower:::${slot.slotId}`) } }}>
+            <group position={[BATH_WEST_WALL + SHOWER_W / 2, 0, SHOWER_SOUTH_WALL - SHOWER_D / 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Cabine de Douche (Églantine)', hoverAction: { label: 'Cabine de Douche (Églantine)', actions: OBJECT_DEFINITIONS['eglantine-shower'].slots.map(slot => `smart-object:::eglantine-shower:::${slot.slotId}`) } }}>
               <Shower isPreview />
             </group>
           </group>

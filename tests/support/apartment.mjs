@@ -1,5 +1,5 @@
 // Imported by Vite inside the loaded apartment; these are the production modules.
-import { resolveNavigation, NavigationScope, NavigationPending } from '/src/features/scene/sims4/routing/routingScope.ts';
+import { resolveNavigation, RoutingScope, RoutingPending } from '/src/features/scene/sims4/routing/routingScope.ts';
 import * as nav from '/src/features/scene/sims4/routing/routeService.ts';
 import * as profiles from '/src/features/scene/sims4/routing/obstacles.ts';
 import * as requests from '/src/features/scene/sims4/routing/doorRequests.ts';
@@ -10,7 +10,7 @@ import * as geometry from '/src/features/scene/sims4/routing/geometry.ts';
 import { getZoneDestination } from '/src/features/scene/sims4/routing/destinations.ts';
 import { cameraState } from '/src/features/scene/cameraState.ts';
 import { pathfindingStats } from '/src/features/scene/sims4/routing/pathfindingClient.ts';
-import { OccupancyManager, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS, isInRoom } from '/src/features/scene/sims4/reservations/reservationHandler.ts';
+import { ReservationHandler, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS, isInRoom } from '/src/features/scene/sims4/reservations/reservationHandler.ts';
 export const check = (condition, message) => { if (!condition)
     throw Error(message); };
 export const trace = entry => window.__testTrace.push({ at: performance.now(), ...entry });
@@ -37,7 +37,7 @@ export async function autonomous(fixture) {
             positions.set(id, { ...position });
         }
         for (const room of LIMITED_ROOMS) {
-            const count = OccupancyManager.getRoomOccupants(room).size;
+            const count = ReservationHandler.getRoomOccupants(room).size;
             roomMax[room] = Math.max(roomMax[room], count);
             check(count <= ROOM_CAPACITIES[room], `Room overflow ${room}: ${count}`);
         }
@@ -51,7 +51,7 @@ export async function duoFencePlacement(fixture) {
     const { duoSessionManager } = await import('/src/features/scene/ai/duoSessionManager.ts');
     const { computeWorldTransform } = await import('/src/features/scene/animations/duoWorldTransform.ts');
     const { getDuoAnimationDef } = await import('/src/features/scene/animations/duoAnimations.ts');
-    const objectId = 'interx-affection-sequence-point', object = registry.SMART_OBJECTS[objectId];
+    const objectId = 'interx-affection-sequence-point', object = registry.OBJECT_DEFINITIONS[objectId];
     const original = object.slots[0], anchor = [0, 0, -250];
     const ids = ['native', 'sara'], route = nav.createRouteState();
     const def = getDuoAnimationDef('interx-g053t006a026r012');
@@ -90,13 +90,13 @@ export async function fullLivingTransit(fixture) {
     try {
         for (const holder of holders) {
             const objectId = `suite-full-room-${holder.id}`;
-            registry.SMART_OBJECTS[objectId] = { id: objectId, name: 'Reserved living place', category: 'storage', position: [100, 0, 100], rotationY: 0,
+            registry.OBJECT_DEFINITIONS[objectId] = { id: objectId, name: 'Reserved living place', category: 'storage', position: [100, 0, 100], rotationY: 0,
                 slots: [{ slotId: 'held', offset: [100, 0, 100] }] };
-            check(OccupancyManager.claimSlot(objectId, 'held', holder.id), 'Could not fill living room reservations');
+            check(ReservationHandler.claimSlot(objectId, 'held', holder.id), 'Could not fill living room reservations');
         }
-        check(!OccupancyManager.hasRoomCapacity('living', id), 'The living room must remain full');
+        check(!ReservationHandler.hasRoomCapacity('living', id), 'The living room must remain full');
         const start = await resolveNavigation(() => nav.getObjectApproach('suite-start', { x: 177.5, z: -80 }, id, undefined, false, undefined, true));
-        const toilet = registry.getSmartObject('toilet'), point = toilet.slots[0].offset;
+        const toilet = registry.getObjectDefinition('toilet'), point = toilet.slots[0].offset;
         const target = await resolveNavigation(() => nav.getObjectApproach('toilet', { x: point[0], z: point[2] }, id, start, false, undefined, true));
         check(start && target && isInRoom('bathroom', target), 'Missing garden-to-bathroom endpoints');
         check(await resolveNavigation(() => nav.planRoute(route, id, start, target)), route.error);
@@ -112,7 +112,7 @@ export async function fullLivingTransit(fixture) {
         return { actors, entryUsed, avoidedRoom: 'living', reservedPlaces: ROOM_CAPACITIES.living };
     } finally {
         nav.resetRoute(route, id); release(id);
-        for (const holder of holders) { OccupancyManager.releaseAllForCharacter(holder.id); delete registry.SMART_OBJECTS[`suite-full-room-${holder.id}`]; }
+        for (const holder of holders) { ReservationHandler.releaseAllForCharacter(holder.id); delete registry.OBJECT_DEFINITIONS[`suite-full-room-${holder.id}`]; }
     }
 }
 const release = id => {
@@ -209,7 +209,7 @@ export async function soloDoors(fixture) {
         for (const zone of ['entrance-outside', 'building-b-corridor-end', 'living']) {
             const target = await resolveNavigation(() => {
                 if (zone !== 'building-b-corridor-end') return getZoneDestination(zone, id, position);
-                const object = registry.getSmartObject(zone);
+                const object = registry.getObjectDefinition(zone);
                 check(object, 'Missing building corridor activity');
                 const [x, , z] = object.slots[0].offset;
                 const point = nav.getObjectApproach(zone, { x, z }, id, position, false, undefined, true);
@@ -228,7 +228,7 @@ export async function soloDoors(fixture) {
     } finally { nav.resetRoute(route, id); release(id); }
 }
 export async function snapshotChurn(fixture) {
-    const id = 'suite-snapshot-reader', marker = 'suite-snapshot-churn', scope = new NavigationScope(), phases = [];
+    const id = 'suite-snapshot-reader', marker = 'suite-snapshot-churn', scope = new RoutingScope(), phases = [];
     register(id, fixture);
     try {
         const start = await resolveNavigation(() => getZoneDestination('garden', id));
@@ -245,7 +245,7 @@ export async function snapshotChurn(fixture) {
                 check(scope.run(() => nav.getNavigationGraph(profiles.getAgentProfile(id)).canReach(start, target)), 'Clear target became inaccessible');
                 break;
             } catch (error) {
-                if (!(error instanceof NavigationPending)) throw error;
+                if (!(error instanceof RoutingPending)) throw error;
                 phases.push(error.job.description);
                 changeGeometry();
                 // A different operation replaces the shared graph before this reader resumes.
@@ -260,7 +260,7 @@ export async function snapshotChurn(fixture) {
 }
 
 export async function locomotion(fixture) {
-    const { createAgentController, resetAgentDeployment, NAVIGATION_WAIT_ANIMATION } = await import('/src/features/scene/sims4/autonomy/simController.ts');
+    const { createSimController, resetSimDeployment, NAVIGATION_WAIT_ANIMATION } = await import('/src/features/scene/sims4/autonomy/simController.ts');
     const { resolveAnimationId } = await import('/src/features/scene/animations/animationResolver.ts');
     const { APP_LOG_HISTORY } = await import('/src/features/ui/AppConsole.tsx');
     const actors = Array.from({ length: fixture.actors }, (_, i) => ({ id: `suite-locomotion-${i}` }));
@@ -273,16 +273,16 @@ export async function locomotion(fixture) {
         const target = fixture.arrivalOffsets.map(d => ({ x: start.x + d.x, z: start.z + d.z }))
             .find(p => geometry.segmentFree(start, p, graph.obstacles));
         check(target, 'No clear locomotion test segment');
-        registry.SMART_OBJECTS[objectId] = { id: objectId, name: 'Locomotion target', category: 'outdoor', ownerCharacterId: actors[0].id,
+        registry.OBJECT_DEFINITIONS[objectId] = { id: objectId, name: 'Locomotion target', category: 'outdoor', ownerCharacterId: actors[0].id,
             position: [target.x, 0, target.z], rotationY: 0, slots: [{ slotId: 'use', name: 'Approach', offset: [target.x, 0, target.z], animation: 'idle' }] };
         for (const actor of actors) {
             const scenario = [
                 { type: 'WAIT', duration: fixture.dt, animation: 'idle', targetPos: [start.x, 0, start.z] },
-                { type: 'MOVE_TO', ...(actor === actors[0] ? { smartObjectId: objectId, slotId: 'use' } : { targetPos: [target.x, 0, target.z] }) },
+                { type: 'MOVE_TO', ...(actor === actors[0] ? { objectId: objectId, slotId: 'use' } : { targetPos: [target.x, 0, target.z] }) },
                 { type: 'MOVE_TO', targetZoneId: 'garden' },
                 { type: 'WAIT', targetZoneId: 'garden', animation: 'sad-idle', duration: fixture.dt * 4 },
             ];
-            actor.controller = createAgentController(actor.id, scenario, false, () => ({ ...start, y: 0, rotY: 0 }));
+            actor.controller = createSimController(actor.id, scenario, false, () => ({ ...start, y: 0, rotY: 0 }));
             actor.controller.configure({ scenario, loop: false });
             actor.close = actor.controller.connect();
         }
@@ -329,8 +329,8 @@ export async function locomotion(fixture) {
     }
     finally {
         profiles.unregisterObstacle(marker);
-        delete registry.SMART_OBJECTS[objectId];
-        for (const actor of actors) { actor.close?.(); release(actor.id); resetAgentDeployment(actor.id); }
+        delete registry.OBJECT_DEFINITIONS[objectId];
+        for (const actor of actors) { actor.close?.(); release(actor.id); resetSimDeployment(actor.id); }
     }
 }
 export async function reachability(fixture) {
@@ -345,7 +345,7 @@ export async function reachability(fixture) {
         // Use the registered interaction positions and physical corners, not
         // manually selected easy routes. Some targets must remain inaccessible.
         const targets = fixture.objects.flatMap(objectId => {
-            const object = registry.getSmartObject(objectId);
+            const object = registry.getObjectDefinition(objectId);
             check(object, 'Missing reachability fixture object: ' + objectId);
             const point = { x: object.position[0], z: object.position[2] };
             const corner = snapshot.obstacles.flat(2).reduce((nearest, p) => geometry.distance(p, point) < geometry.distance(nearest, point) ? p : nearest);
@@ -401,9 +401,9 @@ export async function door(fixture) {
     try {
         register(holder, fixture);
         register(id, fixture);
-        const object = registry.getSmartObject(fixture.objectId);
+        const object = registry.getObjectDefinition(fixture.objectId);
         check(object, `Missing ${fixture.objectId}`);
-        const sequence = registry.buildSmartObjectInstructionSequence(fixture.objectId, object.slots[0].slotId, holder);
+        const sequence = registry.buildSlotSequence(fixture.objectId, object.slots[0].slotId, holder);
         trace({ actor: holder, instructions: sequence });
         const approach = sequence.find(i => i.type === 'MOVE_TO' && i.protectedDoor && !i.doorKey);
         check(approach, 'Missing protected Kallax approach');
@@ -430,7 +430,7 @@ export async function door(fixture) {
         const actors = await walk([{ id, route, position: start, target }], fixture, undefined, async () => {
             const state = await liveActor.tick();
             cameraState.positions[holder] = { x: state.x, y: state.y, z: state.z, yaw: state.rotY };
-            if (state.status === 'INTERACTING' && OccupancyManager.getOccupant(fixture.objectId, object.slots[0].slotId) === holder) {
+            if (state.status === 'INTERACTING' && ReservationHandler.getOccupant(fixture.objectId, object.slots[0].slotId) === holder) {
                 check(requests.getAgentDoorProtection(key, holder), 'Lost protection while the Kallax interaction is active');
                 check(state.animation !== 'sad-idle', 'Door pressure interrupted the protected Kallax animation');
                 protectedFrames++;

@@ -23,14 +23,14 @@ const controls = load('src/features/scene/camera/subjectControls.ts', {
     resetRoute() {},
   },
   '../sims4/routing/groundElevation': groundElevation,
-  '../sims4/routing/routingScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
+  '../sims4/routing/routingScope': { RoutingScope: class { poll(fn) { fn(); return true; } clear() {} } },
   '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': require('../../src/features/scene/items/dogLifeClips.ts'),
   three: THREE,
-  '../sims4/objects/lotZone': { SpatialZoneManager: { getZoneAt: () => null } },
+  '../sims4/objects/lotZone': { LotZoneManager: { getZoneAt: () => null } },
   '../ai/navigation/service': {
     randomReachableTarget: () => null,
     getNavigationGraph: () => ({ canReach: () => true }),
@@ -48,7 +48,7 @@ const dogs = load('src/features/scene/items/dogBehavior.ts', {
   },
   '@features/ui/AppConsole': { appLog() {} },
   './dogBowlData': { dogFeedingStation: { position: null } },
-  '../sims4/routing/routingScope': { NavigationScope: class { poll(fn) { fn(); } clear() {} }, navigationValue: (_k, fn) => fn() },
+  '../sims4/routing/routingScope': { RoutingScope: class { poll(fn) { fn(); } clear() {} }, routingValue: (_k, fn) => fn() },
   '../camera/subjectControls': controls,
 });
 

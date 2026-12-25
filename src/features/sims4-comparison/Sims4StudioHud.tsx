@@ -6,7 +6,7 @@ import { Sims4SocialControls } from './Sims4SocialControls';
 import type { SimsSocialDecision } from '../scene/sims4/interactions/social';
 import { cameraState } from '../scene/cameraState';
 import { toggleNavigationDebug, useSceneStore } from '../scene/store/useSceneStore';
-import { CollisionDebugLegend } from '../scene/sims4/routing/RoutingDebugHelper';
+import { RoutingDebugLegend } from '../scene/sims4/routing/RoutingDebugHelper';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/sims4/autonomy/activity';
 import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
@@ -416,7 +416,7 @@ export function Sims4StudioHud({
           <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={debugActors && debugFurniture} onClick={toggleNavigationDebug}>
             Contours de navigation (J)
           </button>
-          {(debugActors || debugFurniture) && <CollisionDebugLegend furniture={debugFurniture} actors={debugActors} npcCollisions={npcCollisions} />}
+          {(debugActors || debugFurniture) && <RoutingDebugLegend furniture={debugFurniture} actors={debugActors} npcCollisions={npcCollisions} />}
           <SimsSavedDays sessions={sessions} disabled={!allReady || checkpoint.reviewing} />
           <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing || sessions.busy}
             onClick={() => { checkpoint.save(); setSavedDay(true); }}>

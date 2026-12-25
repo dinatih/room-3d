@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Line } from '@react-three/drei';
 import { useMemo, useState, useEffect } from 'react';
 import { useSceneStore } from '../../store/useSceneStore';
-import { getAllSmartObjects } from './definitionManager';
+import { getAllObjectDefinitions } from './definitionManager';
 
 const CATEGORY_COLORS: Record<string, string> = {
   bed: '#ff4081',
@@ -106,8 +106,8 @@ function makeLabelSprite(
 }
 
 import { useThree } from '@react-three/fiber';
-import { OccupancyManager } from '../reservations/reservationHandler';
-import { useZoneAiDebugStore } from './lotDebugStore';
+import { ReservationHandler } from '../reservations/reservationHandler';
+import { useLotDebugStore } from './lotDebugStore';
 import { getLeisureSlotPool } from '../interactions/leisureSlotPools';
 import { getSlotDuration } from '../interactions/slotInteractions';
 import { resolveSlotAnimationInfo } from '../../animations/animationResolver';
@@ -124,7 +124,7 @@ function HoveredSlotSprite({ title, lines, color, scale, y }: {
   return <primitive object={sprite} position={[0, y, 0]} />;
 }
 
-export function AiZonesHelper() {
+export function LotZonesHelper() {
   const visible = useSceneStore(s => s.layers.aiZones);
   if (!visible) return null;
   return <AiZonesHelperContent />;
@@ -139,8 +139,8 @@ function AiZonesHelperContent() {
     raycaster.layers.enableAll();
   }, [raycaster]);
   const [hoveredSlotKey, setHoveredSlotKey] = useState<string | null>(null);
-  const selectedSlot = useZoneAiDebugStore(s => s.selectedSlot);
-  const setSelectedSlot = useZoneAiDebugStore(s => s.setSelectedSlot);
+  const selectedSlot = useLotDebugStore(s => s.selectedSlot);
+  const setSelectedSlot = useLotDebugStore(s => s.setSelectedSlot);
 
   useEffect(() => {
     const handler = () => setToggleVersion(v => v + 1);
@@ -157,7 +157,7 @@ function AiZonesHelperContent() {
   }, []);
 
   // Liste résolue des SmartObjects (monde / dynamique)
-  const resolvedSmartObjects = useMemo(() => getAllSmartObjects(), [toggleVersion]);
+  const resolvedSmartObjects = useMemo(() => getAllObjectDefinitions(), [toggleVersion]);
 
   useEffect(() => {
     if (hoveredSlotKey && !resolvedSmartObjects.some(obj => obj.slots.some(slot => `${obj.id}:::${slot.slotId}` === hoveredSlotKey))) {
@@ -207,8 +207,8 @@ function AiZonesHelperContent() {
               const slotKey = `${obj.id}:::${slot.slotId}`;
               const isHovered = hoveredSlotKey === slotKey;
               const isSelected = selectedSlot?.objectId === obj.id && selectedSlot?.slotId === slot.slotId;
-              const isOccupied = OccupancyManager.isSlotOccupied(obj.id, slot.slotId);
-              const occupant = OccupancyManager.getOccupant(obj.id, slot.slotId);
+              const isOccupied = ReservationHandler.isSlotOccupied(obj.id, slot.slotId);
+              const occupant = ReservationHandler.getOccupant(obj.id, slot.slotId);
 
               // Si un slot est survolé et que ce n'est pas celui-ci, le cacher
               if (hoveredSlotKey && !isHovered) {
@@ -259,7 +259,7 @@ function AiZonesHelperContent() {
                   const otherSlots = obj.slots
                     .filter(s => s.slotId !== slot.slotId)
                     .map(s => {
-                      const occ = OccupancyManager.isSlotOccupied(obj.id, s.slotId);
+                      const occ = ReservationHandler.isSlotOccupied(obj.id, s.slotId);
                       return `${s.name} [${occ ? 'Occupé' : 'Libre'}]`;
                     });
                   lines.push(`Autres slots : ${otherSlots.join(' | ')}`);

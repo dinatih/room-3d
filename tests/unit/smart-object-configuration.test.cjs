@@ -21,18 +21,18 @@ it('garde les activités du bâtiment B à l’intérieur du sol, avec un dégag
 
 it('expose uniquement les lits présents dans la configuration active', () => {
   const positionState = {};
-  const { getAllSmartObjectIds } = load('src/features/scene/sims4/objects/definitionManager.ts', { '../../positionState': { positionState } }, source => {
-    const begin = source.indexOf('export function getAllSmartObjectIds()');
-    const end = source.indexOf('export function getSmartObjectsByCategory', begin);
+  const { getAllObjectIds } = load('src/features/scene/sims4/objects/definitionManager.ts', { '../../positionState': { positionState } }, source => {
+    const begin = source.indexOf('export function getAllObjectIds()');
+    const end = source.indexOf('export function getObjectDefinitionsByCategory', begin);
     return `import { positionState } from '../positionState';
-      const SMART_OBJECTS = { 'bed-double': {}, 'bed-west': {}, 'bed-east': {}, shower: {} };
+      const OBJECT_DEFINITIONS = { 'bed-double': {}, 'bed-west': {}, 'bed-east': {}, shower: {} };
       ${source.slice(begin, end)}`;
   });
-  assert.deepEqual(getAllSmartObjectIds(), ['bed-west', 'bed-east', 'shower']);
+  assert.deepEqual(getAllObjectIds(), ['bed-west', 'bed-east', 'shower']);
   positionState['bed-double'] = { idx: 1 };
-  assert.deepEqual(getAllSmartObjectIds(), ['bed-double', 'shower']);
+  assert.deepEqual(getAllObjectIds(), ['bed-double', 'shower']);
   positionState['bed-double'].idx = 0;
-  assert.deepEqual(getAllSmartObjectIds(), ['bed-west', 'bed-east', 'shower']);
+  assert.deepEqual(getAllObjectIds(), ['bed-west', 'bed-east', 'shower']);
 });
 
 it('déclare des places de couchage qui autorisent les assises simultanées', () => {
@@ -40,7 +40,7 @@ it('déclare des places de couchage qui autorisent les assises simultanées', ()
     furniture: require('../../src/features/scene/furniturePositions.ts'),
     rig: require('../../src/features/scene/items/utakerBedRig.ts'),
   }, source => {
-    const makeSeats = source.slice(source.indexOf('function utakerSeatSlots('), source.indexOf('export const SMART_OBJECTS'));
+    const makeSeats = source.slice(source.indexOf('function utakerSeatSlots('), source.indexOf('export const OBJECT_DEFINITIONS'));
     const begin = source.indexOf("  'bed-double': {");
     const end = source.indexOf("\n  },", source.indexOf("  'bed-east': {", begin)) + 5;
     return `import { BED_FRAME_WIDTH, SINGLE_BED_POSITIONS } from 'furniture';

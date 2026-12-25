@@ -1,8 +1,8 @@
 import { LoopOnce, type AnimationAction, type AnimationClip, type AnimationMixer } from 'three';
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { furnitureObstacles } from '../routing/obstacles';
-import { OccupancyManager } from '../reservations/reservationHandler';
-import { getSmartObject } from '../objects/definitionManager';
+import { ReservationHandler } from '../reservations/reservationHandler';
+import { getObjectDefinition } from '../objects/definitionManager';
 import { fitBathClip, fitShowerTransition } from '../../animations/postureTransition';
 import { LIFE_MINUTES_PER_SECOND } from '../../simulationTime';
 import {
@@ -169,8 +169,8 @@ export function pickInteractionObject(
   const available = candidates.filter(id => isInteractionObjectAvailable(activity, id, hasShower));
   const free = available.find(id =>
     !isBusy?.(interactionResource(activity, id))
-    && OccupancyManager.canUseObject(id, actor)
-    && !OccupancyManager.isSlotOccupied(id, slot, actor));
+    && ReservationHandler.canUseObject(id, actor)
+    && !ReservationHandler.isSlotOccupied(id, slot, actor));
   return free ?? available[0] ?? primary;
 }
 
@@ -183,12 +183,12 @@ export function interactionActivityForSlot(objectId: string, slotId: string): In
 
 export function interactionResource(activity: InteractionActivity, objectId: string = LOCATIONS[activity][0]) {
   if (objectId === 'fridge') return SIMS_KITCHEN_RESOURCE;
-  return getSmartObject(objectId)?.exclusiveGroup ?? objectId;
+  return getObjectDefinition(objectId)?.exclusiveGroup ?? objectId;
 }
 
 export function interactionTarget(activity: InteractionActivity, objectId: string = LOCATIONS[activity][0]) {
   const [, slotId] = LOCATIONS[activity];
-  const object = getSmartObject(objectId);
+  const object = getObjectDefinition(objectId);
   const kitchenLabels: Partial<Record<InteractionActivity, string>> = {
     cleanSink: 'Évier', dishes: 'Évier', prepare: 'Plan de travail', cleanCounter: 'Plan de travail', oven: 'Four', computer: 'Ordinateur',
   };
@@ -199,19 +199,19 @@ export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...S
   ...new Set(SIMS4_LOUNGE_VARIATIONS.flatMap(([, clips]) => [...clips])), ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
-export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind, targetObjectId?: string): AgentInstruction[] {
+export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind, targetObjectId?: string): SimInstruction[] {
   const [, defaultSlot] = LOCATIONS[activity];
   const object = targetObjectId ?? pickInteractionObject(activity, actor, hasShower, undefined, undefined, toiletVisit);
   const { standingToilet, slot } = toiletSlotFor(activity, actor, defaultSlot, toiletVisit);
   if (!isInteractionObjectAvailable(activity, object, hasShower)) return [];
-  if (!OccupancyManager.canUseObject(object, actor) || OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
-  const definition = getSmartObject(object)?.slots.find(item => item.slotId === slot);
+  if (!ReservationHandler.canUseObject(object, actor) || ReservationHandler.isSlotOccupied(object, slot, actor)) return [];
+  const definition = getObjectDefinition(object)?.slots.find(item => item.slotId === slot);
   if (!definition) throw new Error(`Interaction Sims introuvable pour ${object}/${slot}`);
-  const target = { smartObjectId: object, slotId: slot, skipWhenUnavailable: true };
+  const target = { objectId: object, slotId: slot, skipWhenUnavailable: true };
   const phase = standingToilet ? 'toiletStanding' : activity === 'cleanBasin' ? 'cleanSink' : activity === 'oven' && cookMeal ? 'cookMeal' : activity;
   const spec = INTERACTION_EVENTS[activity];
   const triggerEvents = activity !== 'flush' || object === 'toilet';
-  const use: AgentInstruction = {
+  const use: SimInstruction = {
     ...target, type: 'USE_OBJECT', rotY: definition.rotY,
     animation: activity === 'lounge' ? nextSofaClip(actor) : SIMS4_HOUSEHOLD[phase][0],
     duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration,
@@ -242,7 +242,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
     const hinge = { ...target, type: 'WAIT', slotId: LOCATIONS.flush[1], animation: 'idle',
       duration: TOILET_HINGE_DURATION, rotY: Math.PI } as const;
     const raiseSeat = standingToilet || activity === 'cleanToilet';
-    const sequence: AgentInstruction[] = [
+    const sequence: SimInstruction[] = [
       { ...target, type: 'MOVE_TO' },
       { ...hinge, ...(isMainToilet ? { triggerEventKey: 'wc-lid-toggle', triggerEventValue: true } : {}) },
       ...(raiseSeat ? [{ ...hinge, ...(isMainToilet ? { triggerEventKey: 'wc-seat-toggle', triggerEventValue: true } : {}) }] : []),
@@ -257,7 +257,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
     return [
       ...sequence,
       ...interactionRoute('flush', actor, hasShower, false, undefined, object),
-      { ...target, type: 'USE_OBJECT', smartObjectId: sink, slotId: washHands,
+      { ...target, type: 'USE_OBJECT', objectId: sink, slotId: washHands,
         animation: SIMS4_HOUSEHOLD.hands[0], waitForAnimation: true, repeatCount: 1, repeatVariation: false },
     ];
   }

@@ -1,6 +1,6 @@
 import type { Box3 } from 'three';
-import type { SmartObjectDef } from '@features/scene/sims4/objects/types';
-import { getSmartObject, SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
+import type { ObjectDefinition } from '@features/scene/sims4/objects/types';
+import { getObjectDefinition, OBJECT_DEFINITIONS, objectSlotLocalTransform } from '@features/scene/sims4/objects/definitionManager';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/sims4/routing/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/sims4/routing/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
@@ -32,7 +32,7 @@ export interface PreviewSmartObjectSlot {
 }
 
 export interface PreviewSimPlan {
-  smartObject: SmartObjectDef;
+  smartObject: ObjectDefinition;
   slot: PreviewSmartObjectSlot;
   obstaclePolys: Polygon[];
   inflatedPolys: Polygon[];
@@ -42,10 +42,10 @@ export interface PreviewSimPlan {
   spawnDistanceCm: number;
 }
 
-export function getPreviewSmartObject(itemId: string, actionState?: Record<string, unknown>): SmartObjectDef | undefined {
+export function getPreviewSmartObject(itemId: string, actionState?: Record<string, unknown>): ObjectDefinition | undefined {
   if (itemId === 'utaker-stack') {
     const isDouble = Boolean(actionState?.['bed-double']);
-    const bed = SMART_OBJECTS[isDouble ? 'bed-double' : 'bed-west'];
+    const bed = OBJECT_DEFINITIONS[isDouble ? 'bed-double' : 'bed-west'];
     const frameX = isDouble ? utakerPreviewEastX(true) : utakerPreviewWestX(false);
     const toStack = ([x, y, z]: [number, number, number]): [number, number, number] =>
       [x + frameX, y, z];
@@ -56,10 +56,10 @@ export function getPreviewSmartObject(itemId: string, actionState?: Record<strin
         : slot),
     };
   }
-  if (itemId === 'utaker-upper') return SMART_OBJECTS['bed-west'];
-  if (itemId === 'utaker-lower') return SMART_OBJECTS['bed-east'];
-  const smartObjectId = PREVIEW_FURNITURE_SMART_OBJECTS[itemId];
-  return smartObjectId ? getSmartObject(smartObjectId) : undefined;
+  if (itemId === 'utaker-upper') return OBJECT_DEFINITIONS['bed-west'];
+  if (itemId === 'utaker-lower') return OBJECT_DEFINITIONS['bed-east'];
+  const objectId = PREVIEW_FURNITURE_SMART_OBJECTS[itemId];
+  return objectId ? getObjectDefinition(objectId) : undefined;
 }
 
 export function normalizeAngle(angle: number): number {
@@ -70,12 +70,12 @@ export function normalizeAngle(angle: number): number {
 }
 
 /** Build obstacle polygons in furniture-local XZ (splits separated Utåker beds across their gap). */
-export function buildPreviewObstaclePolygons(smartObjectId: string, box: Box3): Polygon[] {
+export function buildPreviewObstaclePolygons(objectId: string, box: Box3): Polygon[] {
   const cx = (box.min.x + box.max.x) / 2;
   const cz = (box.min.z + box.max.z) / 2;
   const width = Math.max(1, box.max.x - box.min.x);
   const depth = Math.max(1, box.max.z - box.min.z);
-  if (smartObjectId === 'bed-west' && width > 2 * BED_FRAME_WIDTH) {
+  if (objectId === 'bed-west' && width > 2 * BED_FRAME_WIDTH) {
     return [
       rectangle(box.min.x + BED_FRAME_WIDTH / 2, cz, BED_FRAME_WIDTH, depth, 0),
       rectangle(box.max.x - BED_FRAME_WIDTH / 2, cz, BED_FRAME_WIDTH, depth, 0),
@@ -86,13 +86,13 @@ export function buildPreviewObstaclePolygons(smartObjectId: string, box: Box3): 
 
 /** Convert a SmartObject slot from Studio world placement into preview-local coordinates. */
 export function resolvePreviewSmartObjectSlot(
-  smartObject: SmartObjectDef,
-  slot: SmartObjectDef['slots'][number],
+  smartObject: ObjectDefinition,
+  slot: ObjectDefinition['slots'][number],
   obstaclePolys: Polygon[],
   furnitureBox?: Box3,
   inflatedPolys?: Polygon[],
 ): PreviewSmartObjectSlot {
-  let { localOffset: [localX, localY, localZ], localRotY } = smartObjectSlotLocalTransform(smartObject, slot);
+  let { localOffset: [localX, localY, localZ], localRotY } = objectSlotLocalTransform(smartObject, slot);
   localRotY = normalizeAngle(localRotY);
 
   const isBedSleep = smartObject.category === 'bed' && (slot.slotId === 'lie-down' || slot.slotId.startsWith('lie-down-'));
@@ -202,7 +202,7 @@ export function planLocalPathAroundObstacle(start: Point, goal: Point, inflatedP
 }
 
 export function buildPreviewSimPlan(
-  smartObject: SmartObjectDef,
+  smartObject: ObjectDefinition,
   slotId: string,
   furnitureBox: Box3,
   rng: () => number = Math.random,

@@ -4,7 +4,7 @@ import { isFlyingSubject } from './cameraSubjects';
 import { HornetSpace } from '../hornetTour';
 import { createRouteState, moveManualStep, resetRoute } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
-import { NavigationScope } from '../sims4/routing/routingScope';
+import { RoutingScope } from '../sims4/routing/routingScope';
 import { DOOR_CONFIGS, doorCollisionState } from '../doorObstacles';
 
 export const SUBJECT_RESUME_MS = 12000;
@@ -47,7 +47,7 @@ export class SubjectDriver {
   private next = new Vector3();
   private direction = new Vector3();
   private up = new Vector3(0, 1, 0);
-  private navigation = new NavigationScope();
+  private navigation = new RoutingScope();
   private route = createRouteState();
   // A manual passage must coexist with any requests made by the actor’s AI.
   private requester: string;

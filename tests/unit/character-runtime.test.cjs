@@ -2,7 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { CharacterRuntime, characterRuntimeStats } = require('../../src/features/scene/character/characterRuntime.ts');
-const { NavigationScope, NavigationPending, navigationQuery, navigationValue, resolveNavigation } = require('../../src/features/scene/sims4/routing/routingScope.ts');
+const { RoutingScope, RoutingPending, routingQuery, routingValue, resolveNavigation } = require('../../src/features/scene/sims4/routing/routingScope.ts');
 const THREE = require('three');
 const serialization = require('../../src/features/scene/character/animationSerialization.ts');
 const { retargetClip } = require('../../src/features/scene/retargeting/retargetClip.ts');
@@ -43,7 +43,7 @@ describe('Moteur commun des personnages', () => {
         '@features/ui/AppConsole': { appLog: (tag, message, meta) => logs.push({ tag, message, ...meta }) },
         '../cameraState': { cameraState: { positions: { lewis: { x: 0, z: 0 } } } },
         '../sims4/routing/pathfindingClient': { pathfindingStats: {} },
-        '../sims4/routing/RoutingContext': { useNavigationEnabled: () => true },
+        '../sims4/routing/RoutingContext': { useRoutingEnabled: () => true },
       }, source => source.replace('return <RuntimeContext.Provider value={runtime}>{children}</RuntimeContext.Provider>;', 'return null;'));
       const render = () => { cursor = 0; CharacterRuntimeProvider({ children: null }); effects.splice(0).forEach(effect => effect()); };
       render(); assert.equal(logs.length, 0);
@@ -69,15 +69,15 @@ describe('Moteur commun des personnages', () => {
   });
 
   it('attend une requête sans la dupliquer, conserve le choix puis libère ses résultats', () => {
-    const scope = new NavigationScope();
+    const scope = new RoutingScope();
     let created = 0, choices = 0, cancelled = 0;
     const job = { status: 'pending', settled: Promise.resolve(), cancel() { cancelled++; } };
     const operation = () => {
-      const choice = navigationValue('choice', () => ++choices);
-      return choice + navigationQuery('route', () => { created++; return job; });
+      const choice = routingValue('choice', () => ++choices);
+      return choice + routingQuery('route', () => { created++; return job; });
     };
-    assert.throws(() => scope.run(operation), NavigationPending);
-    assert.throws(() => scope.run(operation), NavigationPending);
+    assert.throws(() => scope.run(operation), RoutingPending);
+    assert.throws(() => scope.run(operation), RoutingPending);
     assert.equal(created, 1); assert.equal(choices, 1);
     job.status = 'ready'; job.result = 7;
     assert.equal(scope.run(operation), 8); assert.equal(cancelled, 1);
@@ -87,12 +87,12 @@ describe('Moteur commun des personnages', () => {
   it('reprend les commandes asynchrones et propage les erreurs du worker', async () => {
     let settle;
     const job = { status: 'pending', settled: new Promise(resolve => { settle = resolve; }), cancel() {} };
-    const result = resolveNavigation(() => navigationQuery('reach', () => job));
+    const result = resolveNavigation(() => routingQuery('reach', () => job));
     job.status = 'ready'; job.result = false; settle();
     assert.equal(await result, false);
-    const scope = new NavigationScope();
-    assert.throws(() => scope.poll(() => navigationQuery('invalid', () => ({ ...job, status: 'error', error: Error('invalid coordinates') }))), /invalid coordinates/);
-    assert.throws(() => navigationQuery('outside', () => job), /requires a NavigationScope/);
+    const scope = new RoutingScope();
+    assert.throws(() => scope.poll(() => routingQuery('invalid', () => ({ ...job, status: 'error', error: Error('invalid coordinates') }))), /invalid coordinates/);
+    assert.throws(() => routingQuery('outside', () => job), /requires a RoutingScope/);
   });
 
   it('conserve les données du retargeting après transfert du squelette et des pistes', () => {

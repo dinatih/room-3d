@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { RedPlate, Kejserlig90511501 } from '../../items/staticGlbCatalog';
 import { SIMS_TABLE, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../../simsDining';
-import { getSmartObject } from './definitionManager';
+import { getObjectDefinition } from './definitionManager';
 import { PLATE_RADIUS, PLATE_TILT } from '../interactions/objectContacts';
 import { preferredTableSeat, tableSide, type TableSeat } from '../autonomy/life';
 import type { StudioSimId } from '../autonomy/simInfo';
@@ -56,7 +56,7 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
     }
     const source = pose.ingredient === 'fridge' || pose.plate === 'fridge' ? getCachedSceneObject(world, 'SimsFridgeIngredient') : undefined;
     const needsKitchenAnchor = pose.ingredient === 'board' || pose.ingredient === 'oven';
-    const slots = needsKitchenAnchor ? getSmartObject('cuisine-group')?.slots : undefined;
+    const slots = needsKitchenAnchor ? getObjectDefinition('cuisine-group')?.slots : undefined;
     const board = slots?.find(slot => slot.slotId === 'clean-counter')?.offset;
     const oven = slots?.find(slot => slot.slotId === 'cook-oven')?.offset;
     const sink = pose.plate === 'sink' ? getCachedSceneObject(world, FURNITURE_ANCHORS.sink) : undefined;

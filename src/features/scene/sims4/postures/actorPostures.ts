@@ -1,7 +1,7 @@
 import { LoopOnce, Quaternion, Vector3, type AnimationAction, type AnimationClip, type AnimationMixer, type Object3D } from 'three';
-import type { AgentInstruction } from '../objects/types';
-import type { createAgentController } from '../autonomy/simController';
-import { getSmartObject } from '../objects/definitionManager';
+import type { SimInstruction } from '../objects/types';
+import type { createSimController } from '../autonomy/simController';
+import { getObjectDefinition } from '../objects/definitionManager';
 import { resolveAnimationId } from '../../animations/animationResolver';
 import { fitPostureTransition, mirrorSims4ClipX, unwrapSlotTransition } from '../../animations/postureTransition';
 import { cameraState } from '../../cameraState';
@@ -17,7 +17,7 @@ import { postureMotionCurve } from '../../character/walkCadence';
 const CM_PER_METRE = 100;
 const CHAIR_ID = 'chair-office';
 
-type Agent = ReturnType<typeof createAgentController>;
+type Agent = ReturnType<typeof createSimController>;
 type AgentState = ReturnType<Agent['update']>;
 type PostureKind = 'table' | 'chair' | 'toilet' | 'sofa' | 'upright';
 
@@ -46,9 +46,9 @@ export function createSimsPostureClips(
   mirrorRig: Object3D,
 ) {
   const [sitClip, seatedClip, riseClip] = chairAssets.map(asset => asset.animations[0]);
-  const chair = getSmartObject(CHAIR_ID)?.slots.find(slot => slot.slotId === 'sit');
-  const toilet = getSmartObject('toilet')?.slots.find(slot => slot.slotId === 'use');
-  const sofa = getSmartObject('sofa-garden-east')?.slots.find(slot => slot.slotId === 'lounge');
+  const chair = getObjectDefinition(CHAIR_ID)?.slots.find(slot => slot.slotId === 'sit');
+  const toilet = getObjectDefinition('toilet')?.slots.find(slot => slot.slotId === 'use');
+  const sofa = getObjectDefinition('sofa-garden-east')?.slots.find(slot => slot.slotId === 'lounge');
   if (!sitClip || !seatedClip || !riseClip || !chair?.entryAnimation || !chair.exitAnimation || !sofa?.entryAnimation || !sofa.exitAnimation) {
     throw new Error('Données d’assise auRig incomplètes');
   }
@@ -153,18 +153,18 @@ export function createSimsPostureDriver(params: {
   let seatedWeight = 0;
   let seatFloorContact = false;
 
-  const configureRoute = (scenario: AgentInstruction[], forceToilet = false) => {
+  const configureRoute = (scenario: SimInstruction[], forceToilet = false) => {
     seatedIdle.stop();
     upright = uprightSupport(world, scenario, rig.scale.y);
-    const tableStep = scenario.find(step => isSimsTable(step.smartObjectId));
+    const tableStep = scenario.find(step => isSimsTable(step.objectId));
     usingTable = Boolean(tableStep);
-    const standingToilet = scenario.some(step => isToiletObject(step.smartObjectId) && step.slotId === 'use-standing');
-    const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.smartObjectId)));
-    const useSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge');
+    const standingToilet = scenario.some(step => isToiletObject(step.objectId) && step.slotId === 'use-standing');
+    const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.objectId)));
+    const useSofa = scenario.some(step => step.objectId === 'sofa-garden-east' && step.slotId === 'lounge');
     posture = upright ? 'upright' : tableStep ? 'table' : useToilet ? 'toilet' : useSofa ? 'sofa'
-      : scenario.some(step => step.smartObjectId === CHAIR_ID) ? 'chair' : 'upright';
-    const travel = upright?.travel ?? (posture === 'table' && tableStep?.smartObjectId
-      ? slotApproachDistance(tableStep.smartObjectId, tableStep.slotId ?? 'south', agent.state)
+      : scenario.some(step => step.objectId === CHAIR_ID) ? 'chair' : 'upright';
+    const travel = upright?.travel ?? (posture === 'table' && tableStep?.objectId
+      ? slotApproachDistance(tableStep.objectId, tableStep.slotId ?? 'south', agent.state)
       : posture === 'chair' ? slotApproachDistance(CHAIR_ID, 'sit')
         : posture === 'toilet' ? slotApproachDistance('toilet', 'use')
           : posture === 'sofa' ? clips.sofaTravel : undefined);

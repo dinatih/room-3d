@@ -13,15 +13,15 @@ const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticCl
   './seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
   '../../../sims4-comparison/sims4CuddlePose': cuddlePose,
   '../routing/avoidance': { isAgentDestinationFree: () => true },
-  '../reservations/reservationHandler': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false } },
-  '../objects/definitionManager': { getSmartObject: () => undefined },
+  '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false } },
+  '../objects/definitionManager': { getObjectDefinition: () => undefined },
   '../routing/groundElevation': { getWalkableGroundY: () => 0 },
   '../../items/KitchenCabinet': { KITCHEN_CABINET_HINGE: 'hinge', KITCHEN_CABINET_OPEN_ANGLE: 1, KITCHEN_CUP: 'cup', KITCHEN_CUP_SHELF: 'shelf' },
   '../../simulationTime': simulationTime,
   '../../store/useSceneStore': { useSceneStore: { getState: () => ({ furniture: { bedDouble: false, cabinet: false }, triggerAction() {} }) } },
 });
 const { createNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.ts', {
-  '../reservations/reservationHandler': { OccupancyManager: { isSlotOccupied: () => false } },
+  '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
   '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../../simulationTime': simulationTime,

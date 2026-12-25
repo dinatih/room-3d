@@ -4,17 +4,17 @@ import { inflate, BOOLEAN_PRECISION, type Point, type Polygon } from './geometry
 export const NAVIGATION_RADIUS_CM = 6;
 export const AGENT_FOOTPRINT_SCALE = 0.5;
 
-export interface NavigationObstacleDef {
+export interface RoutingObstacleDef {
   id: string;
   polygon: Polygon;
   yMin: number;
   yMax: number;
   owner?: string;
 }
-export const furnitureObstacles = new Map<string, NavigationObstacleDef>();
+export const furnitureObstacles = new Map<string, RoutingObstacleDef>();
 let revision = 0;
 export const getObstacleRevision = () => revision;
-export function registerObstacle(obstacle: NavigationObstacleDef): void {
+export function registerObstacle(obstacle: RoutingObstacleDef): void {
   if (obstacle.polygon.length < 3 || !obstacle.polygon.every(p => Number.isFinite(p.x) && Number.isFinite(p.z))) throw new Error(`Invalid obstacle ${obstacle.id}`);
   const old = furnitureObstacles.get(obstacle.id);
   if (old && old.owner === obstacle.owner && old.polygon.length === obstacle.polygon.length && old.yMin === obstacle.yMin && old.yMax === obstacle.yMax && old.polygon.every((p, i) => p.x === obstacle.polygon[i]?.x && p.z === obstacle.polygon[i]?.z)) return;
@@ -132,9 +132,9 @@ export function lateralObstacleApproach(
   return candidates[0];
 }
 
-const footprintCaches = new WeakMap<AgentProfile, { revision: number; polygons: WeakMap<NavigationObstacleDef, Polygon> }>();
+const footprintCaches = new WeakMap<AgentProfile, { revision: number; polygons: WeakMap<RoutingObstacleDef, Polygon> }>();
 /** Reuse exact furniture footprints until registered geometry changes. */
-export function furnitureFootprint(obstacle: NavigationObstacleDef, profile: AgentProfile): Polygon {
+export function furnitureFootprint(obstacle: RoutingObstacleDef, profile: AgentProfile): Polygon {
   let cache = footprintCaches.get(profile);
   if (!cache || cache.revision !== revision) {
     cache = { revision, polygons: new WeakMap() };

@@ -6,9 +6,9 @@ import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutter
 import { requestDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
 import { limitAgentMovement, isAgentDestinationFree, getAgentObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from './avoidance';
 import type { GraphDefinition, ApproachRegion } from './queries';
-import { NavigationScope, NavigationPending, navigationValue, getNavigationScope } from './routingScope';
+import { RoutingScope, RoutingPending, routingValue, getRoutingScope } from './routingScope';
 import { findPath, prepareNavigationGraph, readObjectApproach, getNavigationJobDiagnostics, type NavigationGraph } from './pathfindingClient';
-import { OccupancyManager, isInRoom, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS } from '../reservations/reservationHandler';
+import { ReservationHandler, isInRoom, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS } from '../reservations/reservationHandler';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../autonomy/simInfo';
 import { doorKeys, portalPassing, clearSimsPassing, doorFootprint, doorSwingRadius, releaseClearedDoors, passDoors } from './portals';
@@ -111,7 +111,7 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
 
 export function getNavigationGraph(profile: AgentProfile, excludeOwner?: string | string[] | Set<string>, continuingRoute = false): NavigationGraph {
   const owners = excludeOwner instanceof Set ? [...excludeOwner] : Array.isArray(excludeOwner) ? excludeOwner : excludeOwner?.split('+') ?? [];
-  const scope = getNavigationScope();
+  const scope = getRoutingScope();
   // One asynchronous operation must finish against one immutable snapshot.
   // Other actors may replace the shared cache without cancelling this reader.
   const entry = scope ? scope.value(`graph:${profile.radius}:${profile.height}:${profile.excludeStudio}:${owners.map(getInteractionOwner).sort().join('+')}`, () => {
@@ -210,7 +210,7 @@ export function navigationDiagnostics(route: RouteState, agentId: string, start:
       doors: doorKeys.map(key => ({ key, actualAngle: doorCollisionState[key].angle, allowedAngle: computeDoorAllowedAngle(DOOR_CONFIGS[key]), limits: getDoorLimitDiagnostics(key), config: DOOR_CONFIGS[key] })),
       glassDoor: glassDoorState,
       doorRequests: getDoorRequestDiagnostics(), shutter: glassShutterState,
-      slots: OccupancyManager.getReservations(), rooms: LIMITED_ROOMS.map(room => ({ room, capacity: ROOM_CAPACITIES[room], occupants: [...OccupancyManager.getRoomOccupants(room)] })),
+      slots: ReservationHandler.getReservations(), rooms: LIMITED_ROOMS.map(room => ({ room, capacity: ROOM_CAPACITIES[room], occupants: [...ReservationHandler.getRoomOccupants(room)] })),
       jobs: getNavigationJobDiagnostics(),
     } });
   }
@@ -253,7 +253,7 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
   }
   // An existing penetration may leave its convex leaf, but cannot enter another leaf.
   const barriers = [...solids, ...actual.flatMap(rings => insideObstacle(start, rings) ? [] : rings),
-    ...LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !OccupancyManager.hasRoomCapacity(room, agentId)).map(room => [ROOM_FOOTPRINTS[room]])];
+    ...LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !ReservationHandler.hasRoomCapacity(room, agentId)).map(room => [ROOM_FOOTPRINTS[room]])];
   if (!route.doorEscape) {
     const key = blocking!, d = DOOR_CONFIGS[key];
     const radius = doorSwingRadius(key);
@@ -419,7 +419,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
       const graph = getNavigationGraph(profile);
       return inSurface(point) && graph.canReach(start, point) && segmentFree(start, point, graph.obstacles)
         && isAgentDestinationFree(agentId, point)
-        && LIMITED_ROOMS.every(room => isInRoom(room, start) || !isInRoom(room, point) || OccupancyManager.hasRoomCapacity(room, agentId));
+        && LIMITED_ROOMS.every(room => isInRoom(room, start) || !isInRoom(room, point) || ReservationHandler.hasRoomCapacity(room, agentId));
     }, travel);
     if (yieldStep) {
       route.waitCode = 'yielding';
@@ -430,7 +430,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   const crowd = route.crowd;
   const segments = [[start, route.path[route.index] ?? target], ...(crowd ? [[crowd.resume.start, crowd.resume.next]] : [])];
   const fullTransitRooms = LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !isInRoom(room, target)
-    && !OccupancyManager.hasRoomCapacity(room, agentId) && segments.some(([a, b]) => !segmentFree(a, b, [[ROOM_FOOTPRINTS[room]]])));
+    && !ReservationHandler.hasRoomCapacity(room, agentId) && segments.some(([a, b]) => !segmentFree(a, b, [[ROOM_FOOTPRINTS[room]]])));
   const roomPolygons = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].polygons);
   const roomObstacles = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].obstacles);
   if (crowd?.graph || crowd?.planning || crowd?.preparing) {
@@ -483,7 +483,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   try { limited = fullTransitRooms.length ? position : limitAgentMovement(agentId, start, position); }
   finally { endActorBlockCheck(agentId); }
   for (const room of LIMITED_ROOMS) {
-    if (!isInRoom(room, start) && isInRoom(room, position) && !OccupancyManager.hasRoomCapacity(room, agentId)) {
+    if (!isInRoom(room, start) && isInRoom(room, position) && !ReservationHandler.hasRoomCapacity(room, agentId)) {
       route.waitCode = 'room_full';
       route.waitReason = `${{ living: 'Séjour complet', bathroom: 'Salle de bains complète', corridor: 'Couloir complet' }[room]} (${ROOM_CAPACITIES[room]} ${room === 'living' ? 'PNJ' : 'personnages'})`;
       if (isInRoom(room, target) || !fullTransitRooms.includes(room)) return start;
@@ -548,14 +548,14 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   return limited;
 }
 
-const routeScopes = new WeakMap<RouteState, NavigationScope>();
+const routeScopes = new WeakMap<RouteState, RoutingScope>();
 export function followRoute(...args: Parameters<typeof advanceWithNavigation>): Point {
   const route = args[0];
   let scope = routeScopes.get(route);
-  if (!scope) { scope = new NavigationScope(); routeScopes.set(route, scope); }
+  if (!scope) { scope = new RoutingScope(); routeScopes.set(route, scope); }
   try { return scope.run(() => advanceWithNavigation(...args)); }
   catch (error) {
-    if (!(error instanceof NavigationPending)) throw error;
+    if (!(error instanceof RoutingPending)) throw error;
     route.waitCode = 'planning';
     route.waitReason = 'Calcul de navigation en cours';
     return args[2];
@@ -707,6 +707,6 @@ export function randomReachableTarget(agentId: string, start: Point): Point | nu
   const rings = walkableSurfaces.flat();
   const xs = rings.flat().map(p => p.x), zs = rings.flat().map(p => p.z);
   const xMin = Math.min(...xs), xMax = Math.max(...xs), zMin = Math.min(...zs), zMax = Math.max(...zs);
-  const candidate = navigationValue('random-navigation-target', () => ({ x: xMin + Math.random() * (xMax - xMin), z: zMin + Math.random() * (zMax - zMin) }));
+  const candidate = routingValue('random-navigation-target', () => ({ x: xMin + Math.random() * (xMax - xMin), z: zMin + Math.random() * (zMax - zMin) }));
   return inSurface(candidate) && graph.canReach(start, candidate) ? candidate : null;
 }

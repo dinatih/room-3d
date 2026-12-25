@@ -3,7 +3,7 @@ import { captureAnimationRig, restoreAnimationRig } from './animationSerializati
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import walkStyles from '../../sims4-comparison/sims4WalkStyles.json';
 import { ANIMATION_WALK_SPEEDS } from '../sims4/routing/walkAnimations';
-import type { AgentInstruction } from '../sims4/objects/types';
+import type { SimInstruction } from '../sims4/objects/types';
 import { isToiletObject } from '../sims4/interactions/registry';
 
 const speeds = new WeakMap<THREE.AnimationClip, number>();
@@ -71,9 +71,9 @@ export function bindSimsWalkStyles(
   const root = rig.getObjectByName('b__ROOT_bind__');
   if (!root) throw new Error('Repère de locomotion auRig introuvable');
   let action = defaultWalk;
-  let previousStep: AgentInstruction | undefined;
-  return (step: AgentInstruction | undefined, distance: number, delta: number) => {
-    const goingToToilet = isToiletObject(step?.smartObjectId) && (step.slotId === 'use' || step.slotId === 'use-standing');
+  let previousStep: SimInstruction | undefined;
+  return (step: SimInstruction | undefined, distance: number, delta: number) => {
+    const goingToToilet = isToiletObject(step?.objectId) && (step.slotId === 'use' || step.slotId === 'use-standing');
     if (goingToToilet && peeAction) {
       previousStep = step;
       action = peeAction;

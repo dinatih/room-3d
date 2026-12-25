@@ -1,4 +1,4 @@
-import type { AgentInstruction } from '../objects/types';
+import type { SimInstruction } from '../objects/types';
 import { cancelCooking, startCooking } from './kitchenCooking';
 import { useSceneStore } from '../../store/useSceneStore';
 import { setDesk2SmartActionState } from '@features/scene/utils/deskScreenVideo';
@@ -60,11 +60,11 @@ export function buildClosetDoorSequence(
   doorKey: string,
   rotY: number | undefined,
   doorDuration: number,
-  useInstruction: AgentInstruction,
-): AgentInstruction[] {
-  const hinge: AgentInstruction = {
+  useInstruction: SimInstruction,
+): SimInstruction[] {
+  const hinge: SimInstruction = {
     type: 'WAIT',
-    smartObjectId: objectId,
+    objectId: objectId,
     slotId,
     animation: 'idle',
     duration: doorDuration,
@@ -72,7 +72,7 @@ export function buildClosetDoorSequence(
     triggerEventKey: doorKey,
   };
   return [
-    { type: 'MOVE_TO', smartObjectId: objectId, slotId },
+    { type: 'MOVE_TO', objectId: objectId, slotId },
     { ...hinge, triggerEventValue: true },
     useInstruction,
     { ...hinge, triggerEventValue: false },
