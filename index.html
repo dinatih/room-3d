@@ -124,23 +124,78 @@
         width: 112px;
         height: 112px;
       }
+      .editorial-portrait .main-photo,
+      .editorial-portrait .gh-photo {
+        position: absolute;
+        object-fit: cover;
+        will-change: transform, width, height, border-radius;
+      }
       .editorial-portrait .main-photo {
+        left: 0;
+        top: 0;
         width: 112px;
         height: 112px;
         border-radius: 18px;
-        object-fit: cover;
+        border: 0 solid #ffffff;
         box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+        z-index: 1;
+        animation: portrait-swap-main 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
       }
       .editorial-portrait .gh-photo {
-        position: absolute;
         right: -6px;
         bottom: -6px;
         width: 34px;
         height: 34px;
         border-radius: 50%;
-        object-fit: cover;
         border: 2.5px solid #ffffff;
         box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+        z-index: 2;
+        animation: portrait-swap-gh 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+
+      @keyframes portrait-swap-main {
+        0%, 38%, 100% {
+          left: 0;
+          top: 0;
+          width: 112px;
+          height: 112px;
+          border-radius: 18px;
+          border-width: 0;
+          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+          z-index: 1;
+        }
+        46%, 86% {
+          left: 84px;
+          top: 84px;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border-width: 2.5px;
+          box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+          z-index: 2;
+        }
+      }
+      @keyframes portrait-swap-gh {
+        0%, 38%, 100% {
+          right: -6px;
+          bottom: -6px;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border-width: 2.5px;
+          box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+          z-index: 2;
+        }
+        46%, 86% {
+          right: 0;
+          bottom: 0;
+          width: 112px;
+          height: 112px;
+          border-radius: 18px;
+          border-width: 0;
+          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+          z-index: 1;
+        }
       }
 
       .editorial-kicker {
@@ -272,6 +327,8 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #loading-card, #loading-card.exiting { animation: none; }
+        .editorial-portrait .main-photo,
+        .editorial-portrait .gh-photo { animation: none; }
         #loading-card.exiting { visibility: hidden; }
         #loading-envelope::after { display: none; }
       }
