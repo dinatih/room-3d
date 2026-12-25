@@ -30,7 +30,6 @@ import { advanceToTime, restoreSimulationClock, simulationClock, useSimulationTi
 import { useWeather, WEATHER_PHASES } from '../Weather';
 import { STUDIO_SIMS } from '../character/simsProfiles';
 import { EIFFEL_TOWER_WORLD_CENTER, EIFFEL_TOWER_WORLD_SUMMIT } from '../EiffelTowerLights';
-import { PARIS_LANDMARK_TARGETS } from '../ParisLandmarkLights';
 import { useDemoStore, getDemoTourMeta, type DemoLighting, type DemoMode } from './demoStore';
 
 const DEMO_DOOR_AGENT = 'demo-tour';
@@ -44,9 +43,6 @@ const DIORAMA_ORBIT_START = new THREE.Vector3(
 );
 const ISO_TOP_POS = new THREE.Vector3(DIORAMA_CENTER.x, 1500, DIORAMA_CENTER.z - 52);
 const EIFFEL_LOOK_BASE = new THREE.Vector3(-40, 345, -180);
-const MONTPARNASSE_TARGET = new THREE.Vector3(...PARIS_LANDMARK_TARGETS.montparnasse);
-const BNF_TARGET = new THREE.Vector3(...PARIS_LANDMARK_TARGETS.bnf);
-const ARC_TARGET = new THREE.Vector3(...PARIS_LANDMARK_TARGETS.arcDeTriomphe);
 const DEFAULT_PERSP_FOV = 50;
 const DAY_MINUTE = 13 * 60 + 30;
 const NIGHT_MINUTE = 23 * 60;
@@ -65,6 +61,7 @@ function doorMidpoint(key: DoorKey): { x: number; z: number } {
 interface DemoSnapshot {
   cutWalls: boolean;
   hideUI: boolean;
+  characterCount: number;
   cameraProjection: 'persp' | 'ortho';
   perspFov: number;
   currentHdri: string;
@@ -204,6 +201,14 @@ function getLiveSimFocus(): THREE.Vector3 | null {
   return null;
 }
 
+function getRoomLabel(x: number, z: number): string {
+  if (z < 0) return 'Jardin';
+  if (z <= ROOM_D) return 'Séjour';
+  if (x <= KITCHEN_EAST_WALL && z <= KITCHEN_SOUTH_WALL) return 'Cuisine';
+  if (x <= BATH_EAST_WALL && z > BATH_NORTH_WALL) return 'Salle de bain';
+  return 'Couloir';
+}
+
 function setDoorState(key: DoorKey, open: boolean) {
   if (open) requestDoor(key, DEMO_DOOR_AGENT);
   else releaseDoor(key, DEMO_DOOR_AGENT);
@@ -265,6 +270,7 @@ export function DemoTourController({
   const currentTarget = useRef(new THREE.Vector3(...STUDIO_CENTER));
   const droneEye = useRef(new THREE.Vector3());
   const droneForward = useRef(new THREE.Vector3());
+  const dinatihFocus = useRef(new THREE.Vector3(...STUDIO_CENTER));
   const nightAppliedRef = useRef(false);
   const weatherAppliedRef = useRef<'none' | 'rain' | 'snow'>('none');
   const fridgeOpenedRef = useRef(false);
@@ -277,6 +283,7 @@ export function DemoTourController({
     snapshotRef.current = null;
     const store = useSceneStore.getState();
     store.setLayers({ cutWalls: snap.cutWalls, eiffelSparkle: snap.eiffelSparkle });
+    if (store.characterCount !== snap.characterCount) store.setCharacterCount(snap.characterCount);
     if (store.currentHdri !== snap.currentHdri) store.setHdri(snap.currentHdri);
     store.setCameraProjection(snap.cameraProjection);
     if (camera instanceof THREE.PerspectiveCamera && camera.fov !== snap.perspFov) {
@@ -342,6 +349,7 @@ export function DemoTourController({
       snapshotRef.current = {
         cutWalls: Boolean(store.layers.cutWalls),
         hideUI: getHideUI(),
+        characterCount: store.characterCount,
         cameraProjection: store.cameraProjection,
         perspFov: camera instanceof THREE.PerspectiveCamera ? camera.fov : DEFAULT_PERSP_FOV,
         currentHdri: store.currentHdri,
@@ -398,17 +406,16 @@ export function DemoTourController({
       ensureParisSkyForEiffel();
       store.setLayers({ cutWalls: true });
       currentTarget.current.copy(DIORAMA_CENTER);
-    } else if (demoMode === 'paris-eiffel-night') {
-      ensureProjection('persp');
-      ensureParisSkyForEiffel();
-      store.setLayers({ cutWalls: false });
-      if (activeLightingRef.current === 'auto') applyLightingPreset('night');
-      useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
-      currentTarget.current.copy(EIFFEL_TOWER_WORLD_CENTER);
     } else if (demoMode === 'iso-ortho') {
       ensureProjection('ortho');
       store.setLayers({ cutWalls: false });
       currentTarget.current.copy(DIORAMA_CENTER);
+    } else if (demoMode === 'dinatih-life') {
+      ensureProjection('ortho');
+      if (store.characterCount < 2) store.setCharacterCount(2);
+      const dinatih = cameraState.positions.dinatih;
+      if (dinatih) currentTarget.current.set(dinatih.x, dinatih.y + 85, dinatih.z);
+      else currentTarget.current.copy(STUDIO_CENTER);
     }
 
     const stopDemo = () => {
@@ -651,42 +658,6 @@ export function DemoTourController({
         desiredPos.current.lerpVectors(from, EIFFEL_LOOK_BASE, Math.min(1, p * 1.15));
         desiredTarget.current.lerpVectors(STUDIO_CENTER, EIFFEL_TOWER_WORLD_CENTER, p);
       }
-    } else if (mode === 'paris-eiffel-night') {
-      ensureProjection('persp');
-      const s = elapsedRef.current;
-
-      if (s < 18) {
-        stepLabel = lighting === 'day' ? 'Tour Eiffel · Panorama depuis le jardin' : 'Tour Eiffel scintillante & phare';
-        const p = s / 18;
-        desiredFov = 30;
-        desiredPos.current.set(EIFFEL_LOOK_BASE.x - 40 + p * 140, 330 + p * 40, -160 + p * 220);
-        desiredTarget.current.copy(EIFFEL_TOWER_WORLD_CENTER);
-      } else if (s < 32) {
-        stepLabel = 'Sommet de la Tour Eiffel & bateaux sur la Seine';
-        const p = easeInOutCubic((s - 18) / 14);
-        desiredFov = 26 + p * 8;
-        desiredPos.current.set(110 + p * 60, 355 - p * 35, 90 + p * 50);
-        desiredTarget.current.lerpVectors(EIFFEL_TOWER_WORLD_SUMMIT, EIFFEL_TOWER_WORLD_CENTER, p);
-      } else if (s < 46) {
-        stepLabel = 'Tour Montparnasse & Bibliothèque nationale';
-        const p = easeInOutCubic((s - 32) / 14);
-        desiredFov = 36;
-        desiredPos.current.set(140, 360, 120);
-        desiredTarget.current.lerpVectors(MONTPARNASSE_TARGET, BNF_TARGET, p);
-      } else if (s < 58) {
-        stepLabel = 'Arc de Triomphe & quais de Seine';
-        const p = easeInOutCubic((s - 46) / 12);
-        desiredFov = 36;
-        desiredPos.current.set(180 + p * 60, 340, 220 - p * 80);
-        desiredTarget.current.lerpVectors(BNF_TARGET, ARC_TARGET, p);
-      } else {
-        stepLabel = lighting === 'day' ? 'Retour vers la terrasse & le studio' : 'Façade LED arc-en-ciel & clair de lune';
-        const p = easeInOutCubic((s - 58) / 17);
-        desiredFov = 48;
-        const a = -0.5 + p * 1.1;
-        desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 420, 155 + Math.sin(p * Math.PI) * 35, -360 + Math.cos(a) * 90);
-        desiredTarget.current.set(ROOM_W / 2, 105, 110);
-      }
     } else if (mode === 'iso-ortho') {
       ensureProjection('ortho');
       const s = elapsedRef.current;
@@ -735,6 +706,84 @@ export function DemoTourController({
         desiredOrthoZoom = 0.92;
         desiredPos.current.lerpVectors(ISO_TOP_POS, DIORAMA_ORBIT_START, p);
         desiredTarget.current.copy(DIORAMA_CENTER);
+      }
+    } else if (mode === 'dinatih-life') {
+      ensureProjection('ortho');
+      const s = elapsedRef.current;
+      const store = useSceneStore.getState();
+      if (store.characterCount < 2) store.setCharacterCount(2);
+
+      const dinatih = cameraState.positions.dinatih;
+      if (dinatih) {
+        dinatihFocus.current.set(dinatih.x, dinatih.y + 85, dinatih.z);
+      } else {
+        dinatihFocus.current.copy(STUDIO_CENTER);
+      }
+      const room = dinatih ? getRoomLabel(dinatih.x, dinatih.z) : 'Chargement…';
+      const inside = !dinatih || dinatih.z >= 0;
+
+      if (s < 25) {
+        stepLabel = `Iso 45° · Dinatih (${room})`;
+        if (Boolean(store.layers.cutWalls) !== inside) store.setLayers({ cutWalls: inside });
+        const p = s / 25;
+        const angle = -2.35 + p * Math.PI * 0.9;
+        const dist = 1000;
+        desiredOrthoZoom = 1.55;
+        desiredPos.current.set(
+          dinatihFocus.current.x + Math.sin(angle) * dist,
+          dinatihFocus.current.y + dist * Math.sin(Math.PI / 4),
+          dinatihFocus.current.z + Math.cos(angle) * dist,
+        );
+        desiredTarget.current.copy(dinatihFocus.current);
+      } else if (s < 45) {
+        stepLabel = `Plongée 60° · Dinatih (${room})`;
+        if (Boolean(store.layers.cutWalls) !== inside) store.setLayers({ cutWalls: inside });
+        const p = (s - 25) / 20;
+        const angle = 0.48 + p * Math.PI * 0.8;
+        const dist = 950;
+        const horiz = dist * Math.cos(Math.PI / 3);
+        const vert = dist * Math.sin(Math.PI / 3);
+        desiredOrthoZoom = 1.72;
+        desiredPos.current.set(
+          dinatihFocus.current.x + Math.sin(angle) * horiz,
+          dinatihFocus.current.y + vert,
+          dinatihFocus.current.z + Math.cos(angle) * horiz,
+        );
+        desiredTarget.current.copy(dinatihFocus.current);
+      } else if (s < 60) {
+        stepLabel = `Plan Top · Dinatih (${room})`;
+        if (Boolean(store.layers.cutWalls) !== inside) store.setLayers({ cutWalls: inside });
+        const p = easeInOutCubic((s - 45) / 15);
+        desiredOrthoZoom = 1.32 + Math.sin(p * Math.PI) * 0.16;
+        // 88° pour garder `up = (0, 1, 0)` sans saut gimbal.
+        desiredPos.current.set(dinatihFocus.current.x, 1500, dinatihFocus.current.z - 52);
+        desiredTarget.current.copy(dinatihFocus.current).setY(35);
+      } else if (s < 80) {
+        stepLabel = `Vue d'ensemble Iso 45° · Autour de Dinatih (${room})`;
+        if (Boolean(store.layers.cutWalls) !== inside) store.setLayers({ cutWalls: inside });
+        const p = (s - 60) / 20;
+        const angle = 3.0 + p * Math.PI * 0.95;
+        const dist = 1100;
+        desiredOrthoZoom = 1.15;
+        desiredPos.current.set(
+          dinatihFocus.current.x + Math.sin(angle) * dist,
+          dinatihFocus.current.y + dist * Math.sin(Math.PI / 4),
+          dinatihFocus.current.z + Math.cos(angle) * dist,
+        );
+        desiredTarget.current.copy(dinatihFocus.current).setY(55);
+      } else {
+        stepLabel = `Iso 45° · Dinatih (${room})`;
+        if (Boolean(store.layers.cutWalls) !== inside) store.setLayers({ cutWalls: inside });
+        const p = easeInOutCubic((s - 80) / 10);
+        const angle = THREE.MathUtils.lerp(3.0 + Math.PI * 0.95, 2 * Math.PI - 2.35, p);
+        const dist = 1000;
+        desiredOrthoZoom = THREE.MathUtils.lerp(1.15, 1.55, p);
+        desiredPos.current.set(
+          dinatihFocus.current.x + Math.sin(angle) * dist,
+          dinatihFocus.current.y + dist * Math.sin(Math.PI / 4),
+          dinatihFocus.current.z + Math.cos(angle) * dist,
+        );
+        desiredTarget.current.copy(dinatihFocus.current);
       }
     }
 

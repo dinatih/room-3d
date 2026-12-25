@@ -4,8 +4,8 @@ export type DemoMode =
   | 'walkthrough'
   | 'living-day'
   | 'diorama-drone'
-  | 'paris-eiffel-night'
-  | 'iso-ortho';
+  | 'iso-ortho'
+  | 'dinatih-life';
 
 export type DemoLighting = 'auto' | 'day' | 'night';
 
@@ -60,20 +60,8 @@ export const DEMO_TOURS: readonly DemoTourMeta[] = [
     description: 'Orbite isométrique en coupe Magazine 1,35 m, patrouille embarquée du Black Hornet et sortie sur la Tour Eiffel.',
   },
   {
-    id: 'paris-eiffel-night',
-    param: '4',
-    icon: 'bi-stars',
-    label: 'Tour Eiffel & Paris de nuit',
-    shortLabel: 'Tour Eiffel Nuit',
-    defaultLighting: 'night',
-    badge: 'Nuit',
-    durationSec: 75,
-    durationLabel: '1 min 15',
-    description: 'Tour Eiffel scintillante et son phare, Seine, Montparnasse, BnF, Arc de Triomphe et façade LED nocturne.',
-  },
-  {
     id: 'iso-ortho',
-    param: '5',
+    param: '4',
     icon: 'bi-easel2',
     label: 'Architecture Isométrique (Ortho)',
     shortLabel: 'Iso / Ortho',
@@ -82,6 +70,18 @@ export const DEMO_TOURS: readonly DemoTourMeta[] = [
     durationSec: 80,
     durationLabel: '1 min 20',
     description: 'Vues orthographiques pures : rotation cardinale 45°, coupe Magazine 1,35 m, plongée 60° et plan du dessus.',
+  },
+  {
+    id: 'dinatih-life',
+    param: '5',
+    icon: 'bi-person-bounding-box',
+    label: 'Vie de Dinatih (Ortho)',
+    shortLabel: 'Vie de Dinatih',
+    defaultLighting: 'day',
+    badge: 'Ortho',
+    durationSec: 90,
+    durationLabel: '1 min 30',
+    description: 'Suivi isométrique et orthographique en direct de la vie de Dinatih : rotation 45°, coupe Magazine auto, plongée 60° et plan Top.',
   },
 ] as const;
 
