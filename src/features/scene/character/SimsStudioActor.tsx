@@ -24,7 +24,7 @@ import { removeAgentProfile, setAgentProfile, getAgentProfile } from '../ai/navi
 import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
-import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS } from './walkCadence';
+import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from './walkCadence';
 import { createInteractionPlayback, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
 import { SimsInteractionProps } from './SimsInteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
@@ -675,12 +675,19 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           const { x, z } = body.position;
           manual.step(body, delta, speed);
           if (manual.active) {
+            const pose = cameraState.positions[id];
+            const dx = body.position.x - x;
+            const dz = body.position.z - z;
             const action = manual.moving ? walk : idle;
+            if (manual.moving) {
+              const distance = dx * Math.sin(pose.yaw) + dz * Math.cos(pose.yaw);
+              walk.setEffectiveTimeScale(walkTimeScale(distance, delta, speed));
+            }
             if (active !== action) active = transitionPostureAction(active, action, 0.15, postureActions, idle, walk);
             active.paused = false;
             mixer.update(delta);
-            Object.assign(cameraState.positions[id], { anim: active.getClip().name, animTime: active.time });
-            setAgentVelocity(id, delta > 0 ? { x: (body.position.x - x) / delta, z: (body.position.z - z) / delta } : null);
+            Object.assign(pose, { anim: active.getClip().name, animTime: active.time });
+            setAgentVelocity(id, delta > 0 ? { x: dx / delta, z: dz / delta } : null);
             activity = { status: manual.moving ? 'walking' : 'waiting', reason: 'Contrôle manuel' };
             invalidate();
             return;
