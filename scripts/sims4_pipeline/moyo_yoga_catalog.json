@@ -1512,27 +1512,5 @@
       "fitness",
       "laying-front"
     ]
-  },
-  {
-    "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01",
-    "stem": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01",
-    "label": "Yoga · Dolphin — Extrait 1",
-    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Dolphin_Pose_or_Ardha_Pincha_Mayurasana_-a_stageii.npz",
-    "startS": 4.667,
-    "endS": 8.2,
-    "tags": [
-      "npz-clean-extract"
-    ]
-  },
-  {
-    "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02",
-    "stem": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02",
-    "label": "Yoga · Dolphin — Extrait 2",
-    "npz": "/home/dinatih/3D Resources/animations/MOYO_smplh_gendered/train/221004/03596/221004_yogi_nexus_body_hands_03596_Dolphin_Pose_or_Ardha_Pincha_Mayurasana_-a_stageii.npz",
-    "startS": 11.367,
-    "endS": 16.667,
-    "tags": [
-      "npz-clean-extract"
-    ]
   }
 ]

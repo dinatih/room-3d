@@ -2772,47 +2772,5 @@
     "minHandY": -0.045,
     "maxHeadY": 1.095,
     "note": "clavMax=24.9° handErr=6.59cm"
-  },
-  {
-    "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01",
-    "stem": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01",
-    "label": "Yoga · Dolphin — Extrait 1",
-    "path": "animations/aurig/moyo/yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-01.aurig.glb",
-    "tags": [
-      "npz-clean-extract"
-    ],
-    "frames": 107,
-    "duration": 3.533,
-    "sizeBytes": 137252,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 15.08,
-    "startPelvisY": 0.86,
-    "minPelvisY": 0.729,
-    "minToeY": -0.154,
-    "minHandY": -0.073,
-    "maxHeadY": 0.487,
-    "note": "clavMax=25.0° handErr=8.25cm"
-  },
-  {
-    "id": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02",
-    "stem": "yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02",
-    "label": "Yoga · Dolphin — Extrait 2",
-    "path": "animations/aurig/moyo/yoga-dolphin-pose-or-ardha-pincha-mayurasana-a-clean-02.aurig.glb",
-    "tags": [
-      "npz-clean-extract"
-    ],
-    "frames": 160,
-    "duration": 5.3,
-    "sizeBytes": 187288,
-    "repairedSpikes": 0,
-    "remainingJumpsGt25": 0,
-    "maxStepDeg": 12.78,
-    "startPelvisY": 0.755,
-    "minPelvisY": 0.753,
-    "minToeY": -0.161,
-    "minHandY": -0.056,
-    "maxHeadY": 1.666,
-    "note": "clavMax=25.0° handErr=9.58cm"
   }
 ]

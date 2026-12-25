@@ -13,8 +13,10 @@ import type { StudioSimId } from './simsProfiles';
 
 const YOGA_SESSION_WAIT = 'sims-yoga-session';
 const POSES_PER_SESSION = 6;
-/** Spacing between mats in centimetres inside Églantine's 316 × 405 cm yoga room. */
-const YOGA_MAT_SPACING = 100;
+const MAX_YOGA_PARTICIPANTS = 5;
+/** Wall inset (cm) inside Églantine's 296 × 385 cm clear room for a spacious 5-mat quincunx. */
+const YOGA_WALL_INSET_X = 55;
+const YOGA_WALL_INSET_Z = 60;
 /** Subtle random lag (seconds) so participants move more or less together. */
 const MAX_JOIN_LAG_SECONDS = 1.4;
 const YOGA_CLASS_FACING_Y = 0;
@@ -46,25 +48,24 @@ function getYogaPool(): TimedPose[] {
 }
 
 function yogaRoomCandidates(): Point[] {
-  const width = YOGA_ROOM_BOUNDS.maxX - YOGA_ROOM_BOUNDS.minX;
-  const depth = YOGA_ROOM_BOUNDS.maxZ - YOGA_ROOM_BOUNDS.minZ;
-  const cols = Math.max(1, Math.floor(width / YOGA_MAT_SPACING) + 1);
-  const rows = Math.max(1, Math.floor(depth / YOGA_MAT_SPACING) + 1);
-  const padX = (width - (cols - 1) * YOGA_MAT_SPACING) / 2;
-  const padZ = (depth - (rows - 1) * YOGA_MAT_SPACING) / 2;
-  const points: Point[] = [];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      points.push({
-        x: YOGA_ROOM_BOUNDS.minX + padX + col * YOGA_MAT_SPACING,
-        z: YOGA_ROOM_BOUNDS.minZ + padZ + row * YOGA_MAT_SPACING,
-      });
-    }
-  }
-  return points;
+  const left = YOGA_ROOM_BOUNDS.minX + YOGA_WALL_INSET_X;
+  const right = YOGA_ROOM_BOUNDS.maxX - YOGA_WALL_INSET_X;
+  const north = YOGA_ROOM_BOUNDS.minZ + YOGA_WALL_INSET_Z;
+  const south = YOGA_ROOM_BOUNDS.maxZ - YOGA_WALL_INSET_Z;
+  const centerX = (left + right) / 2;
+  const centerZ = (north + south) / 2;
+  // Center first, then 4 corners (~162 cm center-to-corner, 186 cm side-to-side, 265 cm front-to-back).
+  return [
+    { x: centerX, z: centerZ },
+    { x: left, z: north },
+    { x: right, z: north },
+    { x: left, z: south },
+    { x: right, z: south },
+  ];
 }
 
 const YOGA_ROOM_CANDIDATES = yogaRoomCandidates();
+const YOGA_MIN_MAT_DISTANCE = distance(YOGA_ROOM_CANDIDATES[0], YOGA_ROOM_CANDIDATES[1]) - 1;
 
 export const isYogaRoomVisible = () => useSceneStore.getState().layers.neighbors;
 
@@ -125,7 +126,7 @@ function findYogaSpot(
       };
   const candidates = [...YOGA_ROOM_CANDIDATES].sort((a, b) => distance(a, anchor) - distance(b, anchor));
   for (const candidate of candidates) {
-    if (taken.some(other => distance(candidate, other) < YOGA_MAT_SPACING)) continue;
+    if (taken.some(other => distance(candidate, other) < YOGA_MIN_MAT_DISTANCE)) continue;
     if (insideObstacle(candidate, graph.obstacles)) continue;
     if (!isAgentDestinationFree(actor, candidate)) continue;
     if (!graph.canReach(start, candidate)) continue;
@@ -169,6 +170,7 @@ export function createSimsYogaSession() {
       // Start a fresh class when the current one is already on its final pose.
       const joinExisting = session && (!session.started || session.elapsed < session.totalDuration - session.poses[session.poses.length - 1].duration);
       const current = joinExisting ? session! : undefined;
+      if (current && current.participants.size >= MAX_YOGA_PARTICIPANTS) return undefined;
       const taken = current ? [...current.participants.values()].map(p => p.spot) : [];
       const spot = findYogaSpot(actor, start, graph, taken);
       if (!spot) return undefined;
