@@ -76,6 +76,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   fpvHeadBobbing: false,
   fpvRealisticEyes: true,
   fpvStabilization: true,
+  smartFollowCamera: true,
   // IA & collisions
   aiZones: false,
   npcCollisions: true,
@@ -108,6 +109,7 @@ export const MONITORED_LAYERS: LayerUrlMapping[] = [
     layerKey: key, canonicalParam: key, urlParams: [key.toLowerCase()],
   })),
   { layerKey: 'cutWalls', canonicalParam: 'cutWalls', urlParams: ['cutwalls', 'magazine', 'murscoupes'] },
+  { layerKey: 'smartFollowCamera', canonicalParam: 'smartFollowCamera', urlParams: ['smartfollowcamera', 'smartfollow', 'smartcam'] },
   { layerKey: 'wigGrid', canonicalParam: 'wigGrid', urlParams: ['wiggrid'] },
   {
     layerKey: 'lightsHD',

@@ -58,6 +58,8 @@ import {
   CameraIntroController,
   SKY_START_POS,
   SKY_START_TARGET,
+  createSmartFollowState,
+  solveSmartFollowCamera,
 } from './camera';
 import type { CameraTarget } from './camera/types';
 import { resolveCameraView, CAMERA_VIEW_HEIGHT, type CameraViewPreset } from './camera/cameraViews';
@@ -73,6 +75,22 @@ const _tmpEyeUpVec = new THREE.Vector3();
 const _tmpEyeRightVec = new THREE.Vector3();
 const _tmpAnimalCamera = new THREE.Vector3();
 const _tmpAnimalTarget = new THREE.Vector3();
+
+function readSmartFollowLayers() {
+  const layers = useSceneStore.getState().layers;
+  return {
+    enabled: layers.smartFollowCamera ?? true,
+    layers: {
+      wallStructure: Boolean(layers.wallStructure),
+      pillarsOnly: Boolean(layers.pillarsOnly),
+      doors: Boolean(layers.doors),
+      cutWalls: Boolean(layers.cutWalls),
+      structure: Boolean(layers.structure),
+      furniture: Boolean(layers.furniture),
+      equipment: Boolean(layers.equipment),
+    },
+  };
+}
 
 export function CameraController({ planeMode = false }: { planeMode?: boolean } = {}) {
   const { camera, size, invalidate, gl, set } = useThree();
@@ -130,6 +148,8 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const orbitYawOffset = useRef(0); // Différentiel d'angle relatif au personnage
   const orbitPitch = useRef(DEFAULT_ORBIT_PITCH);
   const orbitDistance = useRef(DEFAULT_ORBIT_DISTANCE);
+  const smartFollowRef = useRef(createSmartFollowState(DEFAULT_ORBIT_PITCH, DEFAULT_ORBIT_DISTANCE));
+  const lastSmartTimeRef = useRef(0);
   const keys = useRef(new Set<string>());
   const dragging = useRef(false);
   const bobOffset = useRef({ y: 0, side: 0 });
@@ -215,6 +235,9 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         lastCharacterPos.current.x = cameraState.characterX;
         lastCharacterPos.current.z = cameraState.characterZ;
         hasInitialStabilizedPos.current = false;
+        smartFollowRef.current.initialized = false;
+        smartFollowRef.current.isAdjusted = false;
+        smartFollowRef.current.clearHoldTime = 0;
 
         // Si cameraTarget === 'character', recadrer sur le nouveau personnage
         if (useSceneStore.getState().cameraTarget === 'character' && modeRef.current === 'orbit' && ctrlRef.current) {
@@ -463,17 +486,51 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         orbitYaw.current += diffYaw * 0.08;
       }
 
-      const dist = orbitDistance.current;
-      const cosP = Math.cos(orbitPitch.current);
-      const sinP = Math.sin(orbitPitch.current);
-
-      const camX = targetX - Math.sin(orbitYaw.current) * cosP * dist;
-      const camY = Math.max(15, targetY + sinP * dist);
-      const camZ = targetZ - Math.cos(orbitYaw.current) * cosP * dist;
-
-      // Détection de saut brusque / changement de pièce (> 350 cm)
       const distToTarget = Math.hypot(targetX - ctrl.target.x, targetZ - ctrl.target.z);
       const isSnap = distToTarget > 350;
+
+      const smartCfg = readSmartFollowLayers();
+      let effPitch = orbitPitch.current;
+      let effDist = orbitDistance.current;
+
+      if (smartCfg.enabled) {
+        const now = performance.now();
+        const dtSec = lastSmartTimeRef.current > 0
+          ? Math.min(0.1, Math.max(0, (now - lastSmartTimeRef.current) / 1000))
+          : 0.016;
+        lastSmartTimeRef.current = now;
+
+        const rayHead = head ?? { x: targetX, y: targetY + 20, z: targetZ };
+        const rayHips = hips ?? { x: targetX, y: Math.max(15, targetY - 25), z: targetZ };
+        const solved = solveSmartFollowCamera(
+          rayHead,
+          rayHips,
+          { x: targetX, y: targetY, z: targetZ },
+          orbitYaw.current,
+          orbitPitch.current,
+          orbitDistance.current,
+          smartFollowRef.current,
+          dtSec,
+          isSnap,
+          smartCfg.layers,
+        );
+        effPitch = solved.pitch;
+        effDist = solved.distance;
+      } else {
+        smartFollowRef.current.initialized = false;
+        smartFollowRef.current.isAdjusted = false;
+        smartFollowRef.current.clearHoldTime = 0;
+        lastSmartTimeRef.current = 0;
+      }
+
+      const cosP = Math.cos(effPitch);
+      const sinP = Math.sin(effPitch);
+
+      const camX = targetX - Math.sin(orbitYaw.current) * cosP * effDist;
+      const camY = Math.max(15, targetY + sinP * effDist);
+      const camZ = targetZ - Math.cos(orbitYaw.current) * cosP * effDist;
+
+      // Détection de saut brusque / changement de pièce (> 350 cm)
       const lerpFactor = isSnap ? 1.0 : ORBIT_CAMERA_LERP;
 
       ctrl.target.x += (targetX - ctrl.target.x) * lerpFactor;
@@ -487,7 +544,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
 
       if ('isOrthographicCamera' in activeCam && (activeCam as THREE.OrthographicCamera).isOrthographicCamera) {
         const ortho = activeCam as THREE.OrthographicCamera;
-        const targetZoom = Math.max(0.1, Math.min(10, CAMERA_VIEW_HEIGHT / (2 * dist * Math.tan(THREE.MathUtils.degToRad(25)))));
+        const targetZoom = Math.max(0.1, Math.min(10, CAMERA_VIEW_HEIGHT / (2 * effDist * Math.tan(THREE.MathUtils.degToRad(25)))));
         ortho.zoom += (targetZoom - ortho.zoom) * lerpFactor;
         ortho.updateProjectionMatrix();
       }
@@ -529,9 +586,32 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
       const targetX = head && hips ? head.x * 0.65 + hips.x * 0.35 : (head ? head.x : x);
       const targetY = head && hips ? head.y * 0.65 + hips.y * 0.35 : (head ? Math.max(15, head.y - 15) : followPos.current.y * 0.75);
       const targetZ = head && hips ? head.z * 0.65 + hips.z * 0.35 : (head ? head.z : z);
-      const dist = orbitDistance.current;
-      const cosP = Math.cos(orbitPitch.current);
-      const sinP = Math.sin(orbitPitch.current);
+      let dist = orbitDistance.current;
+      let initPitch = orbitPitch.current;
+      smartFollowRef.current = createSmartFollowState(initPitch, dist);
+      lastSmartTimeRef.current = 0;
+
+      const smartCfg = readSmartFollowLayers();
+      if (smartCfg.enabled) {
+        const rayHead = head ?? { x: targetX, y: targetY + 20, z: targetZ };
+        const rayHips = hips ?? { x: targetX, y: Math.max(15, targetY - 25), z: targetZ };
+        const solved = solveSmartFollowCamera(
+          rayHead,
+          rayHips,
+          { x: targetX, y: targetY, z: targetZ },
+          orbitYaw.current,
+          orbitPitch.current,
+          orbitDistance.current,
+          smartFollowRef.current,
+          0,
+          true,
+          smartCfg.layers,
+        );
+        initPitch = solved.pitch;
+        dist = solved.distance;
+      }
+      const cosP = Math.cos(initPitch);
+      const sinP = Math.sin(initPitch);
       const camX = targetX - Math.sin(orbitYaw.current) * cosP * dist;
       const camY = Math.max(15, targetY + sinP * dist);
       const camZ = targetZ - Math.cos(orbitYaw.current) * cosP * dist;

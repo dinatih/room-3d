@@ -194,6 +194,7 @@ export interface LayerState {
   fpvRealisticEyes?: boolean;
   fpvStabilization?: boolean;
   fpvStabilizationFactor?: number;
+  smartFollowCamera?: boolean;
   inventoryGrid?: boolean;
   wigGrid?: boolean;
   smokeTransition?: boolean;

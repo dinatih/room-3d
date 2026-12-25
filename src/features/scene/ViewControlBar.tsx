@@ -140,6 +140,8 @@ export function ViewControlBar({
   const currentHdri = useSceneStore(s => s.currentHdri);
   const setHdri = useSceneStore(s => s.setHdri);
   const currentElevation = useSceneStore(s => s.cameraElevation ?? 45);
+  const smartFollowCamera = useSceneStore(s => s.layers.smartFollowCamera ?? true);
+  const toggleLayer = useSceneStore(s => s.toggleLayer);
   const demoMode = useDemoStore(s => s.demoMode);
   const setDemoMode = useDemoStore(s => s.setDemoMode);
 
@@ -389,6 +391,18 @@ export function ViewControlBar({
           {topIsoButton}
           {cardinalGroup}
           {demoMenu}
+          {cameraMode === 'follow' && (
+            <button
+              type="button"
+              className={`${TOOLBAR_BUTTON_CLASS} ${smartFollowCamera ? 'view-control-bar__btn--cyan' : 'btn-outline-secondary'}`}
+              onClick={() => toggleLayer('smartFollowCamera')}
+              title={smartFollowCamera ? 'Caméra intelligente active (évitement murs, portes, plafond et meubles) — Désactiver' : 'Caméra intelligente désactivée — Activer'}
+              aria-label="Caméra 3ᵉ personne intelligente"
+              aria-pressed={smartFollowCamera}
+            >
+              <i className="bi bi-magic" aria-hidden="true" /><span className="fw-semibold">Smart</span>
+            </button>
+          )}
           {(cameraMode === 'follow' || cameraMode === 'fpv') && (
             <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Quitter la vue embarquée" aria-label="Quitter la vue embarquée">
               <i className="bi bi-box-arrow-right" aria-hidden="true" /><span className="fw-semibold">Quitter</span>
