@@ -255,6 +255,7 @@ function ScooterModel({
   const turnSignal = String(values['scooter-turn-signal'] ?? 'off');
   const braking = Boolean(values['scooter-brake']);
   const bellToggle = Boolean(values['scooter-bell']);
+  const folded = Boolean(values['scooter-fold']);
   const throttle = Boolean(values['scooter-throttle']);
   const locked = Boolean(values['scooter-lock']);
   const tcs = values['scooter-tcs'] !== false;
@@ -264,12 +265,15 @@ function ScooterModel({
   const tempAlert = Boolean(values['scooter-temp-alert']);
   const muted = Boolean(values['scooter-audio-mute']);
   const steered = Boolean(values['scooter-steering-toggle']);
-  const targetSteer = steeringAngle !== undefined ? steeringAngle : steered ? SCOOTER_STEERING_ANGLE : 0;
+  const targetSteer = folded
+    ? 0
+    : steeringAngle !== undefined ? steeringAngle : steered ? SCOOTER_STEERING_ANGLE : 0;
   const lightsOn = is5Pro && power && (lightsManual || (autoLights && (sceneNight || isPreview)));
 
   const rig = useMemo(() => {
     const steering = scene.getObjectByName('SteeringPivot');
     if (!steering) throw new Error(`Scooter GLB (${glbPath}) is missing SteeringPivot`);
+    const folding = scene.getObjectByName('FoldingPivot') ?? null;
     const frontWheel = scene.getObjectByName('FrontWheelPivot') ?? null;
     const rearWheel = scene.getObjectByName('RearWheelPivot') ?? null;
     const headlightNode = scene.getObjectByName('HeadlightLens') ?? null;
@@ -302,6 +306,7 @@ function ScooterModel({
 
     return {
       steering, steeringRest: steering.quaternion.clone(),
+      folding, foldingRest: folding ? folding.quaternion.clone() : null,
       frontWheel, frontWheelRest: frontWheel ? frontWheel.quaternion.clone() : null,
       rearWheel, rearWheelRest: rearWheel ? rearWheel.quaternion.clone() : null,
       headlightNode,
@@ -322,6 +327,7 @@ function ScooterModel({
   }, [rig]);
 
   const animRef = useRef({
+    fold: 0,
     speedKmh: 0,
     wheelAngle: 0,
     batteryPct: 78,
@@ -431,7 +437,13 @@ function ScooterModel({
     };
 
     const maxKmh = MODE_MAX_KMH[mode] ?? 20;
-    const canDrive = power && throttle && !locked && !charging && !braking && !tempAlert;
+    const canDrive = power && throttle && !locked && !folded && !charging && !braking && !tempAlert;
+    a.fold = damp(a.fold, folded ? 1 : 0, 7.5);
+    if (rig.folding && rig.foldingRest) {
+      rig.folding.quaternion.copy(rig.foldingRest).multiply(
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a.fold * THREE.MathUtils.degToRad(-92)),
+      );
+    }
     a.speedKmh = damp(a.speedKmh, canDrive ? maxKmh : 0, braking ? 5.5 : canDrive ? 2.4 : 1.6);
 
     if (a.speedKmh > 0.05) {

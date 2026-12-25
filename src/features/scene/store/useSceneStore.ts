@@ -256,6 +256,7 @@ const initialExtraStates: Record<string, any> = {
   'scooter-turn-signal': 'off',
   'scooter-brake': false,
   'scooter-bell': false,
+  'scooter-fold': false,
   'scooter-steering-toggle': true,
   'scooter-throttle': false,
   'scooter-auto-lights': false,

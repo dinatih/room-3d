@@ -63,6 +63,7 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
     'scooter-turn-signal',
     'scooter-brake',
     'scooter-bell',
+    'scooter-fold',
     'scooter-steering-toggle',
     'scooter-throttle',
     'scooter-auto-lights',

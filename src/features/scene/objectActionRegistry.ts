@@ -330,6 +330,7 @@ const ACTIONS: Record<string, ActionConfig> = {
   },
   'scooter-brake': { label: ['Freiner (E-ABS)', 'Relâcher frein'], icon: 'bi-octagon', initialValue: false },
   'scooter-bell': { label: ['Sonnette 🔔', 'Sonnette 🔔'], icon: 'bi-bell', initialValue: false },
+  'scooter-fold': { label: ['Plier', 'Déplier'], icon: 'bi-arrows-collapse', initialValue: false },
   'scooter-steering-toggle': { label: ['Guidon 60° à gauche', 'Redresser le guidon'], initialValue: false },
   'scooter-throttle': { label: ['Accélérer (rouler)', 'Couper gaz'], icon: 'bi-fast-forward', previewOnly: true, initialValue: false },
   'scooter-auto-lights': { label: ['Phare auto OFF', 'Phare auto ON'], icon: 'bi-moon-stars', previewOnly: true, initialValue: false },
@@ -400,6 +401,10 @@ export function toggleObjectAction(id: string, state: Record<string, any>, value
     next['scooter-throttle'] = false;
     next['scooter-lights'] = false;
     next['scooter-turn-signal'] = 'off';
+  }
+  if (id === 'scooter-fold' && value) {
+    next['scooter-steering-toggle'] = false;
+    next['scooter-throttle'] = false;
   }
   if (id === 'scooter-lock' && value) next['scooter-throttle'] = false;
   if (id === 'scooter-charging' && value) next['scooter-throttle'] = false;

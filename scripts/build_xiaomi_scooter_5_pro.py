@@ -526,6 +526,51 @@ def build():
     )
 
     # ------------------------------------------------------------------
+    # 7b. Split upper folding stem + handlebar + cockpit cleanly into
+    #     FoldingPivot at the exact physical hinge seam (z ≈ 0.524 m)!
+    #     Keeps lower fork, front wheel, fender, white reflector & pistons
+    #     stationary on SteeringPivot when folded.
+    # ------------------------------------------------------------------
+    # Compute exact world hinge point along the rear edge of the stem collar
+    stem_base_pts = [p for p in mat_world_pts(steer_asm, 'Dakgrey.001') if 0.515 < p.z < 0.535]
+    hinge_y = sum(p.y for p in stem_base_pts) / len(stem_base_pts) if stem_base_pts else -0.395
+    hinge_pos = Vector((0.0, hinge_y, 0.524))
+    folding_pivot = make_empty('FoldingPivot', loc=hinge_pos, rot_quat=Quaternion((1, 0, 0, 0)), parent=steer_pivot)
+
+    # Separate upper polygons of SteeringAssembly into FoldingStemAssembly
+    bpy.ops.object.select_all(action='DESELECT')
+    steer_asm.select_set(True)
+    bpy.context.view_layer.objects.active = steer_asm
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='DESELECT')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for poly in steer_asm.data.polygons:
+        c = steer_asm.matrix_world @ poly.center
+        if c.z >= 0.510 or (c.z >= 0.460 and c.y < -0.435):
+            # Include the vertical folding lever & red safety tip cleanly on the stem
+            if c.z >= 0.510 or steer_asm.data.materials[poly.material_index].name in ('material', 'Black_Shine'):
+                poly.select = True
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.separate(type='SELECTED')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    folding_stem = next(o for o in bpy.context.selected_objects if o != steer_asm)
+    folding_stem.name = 'FoldingStemAssembly'
+
+    # Parent all upper cockpit/handlebar/decal/winglight objects under FoldingPivot
+    upper_names = {
+        'FoldingStemAssembly', 'HeadlightLens', 'DashboardScreen', 'StemXiaomiDecal',
+        'GripExtension_L', 'GripExtension_R', 'WinglightLeft', 'WinglightRight',
+        'TurnSignalPod5Pro', 'TurnBtnL5Pro', 'TurnBtnR5Pro',
+    }
+    for name in upper_names:
+        obj = bpy.data.objects.get(name)
+        if obj:
+            w = obj.matrix_world.copy()
+            obj.parent = folding_pivot
+            obj.matrix_world = w
+    bpy.context.view_layer.update()
+
+    # ------------------------------------------------------------------
     # 8. Export final GLB (preserving original SteeringPivot axis!)
     # ------------------------------------------------------------------
     bpy.context.view_layer.update()
@@ -550,10 +595,10 @@ def build():
 
     # Render comparison inspection views
     if '--no-render' not in sys.argv:
-        render_views(flo, fhi)
+        render_views(flo, fhi, folding_pivot)
 
 
-def render_views(lo, hi):
+def render_views(lo, hi, folding_pivot=None):
     RENDER_DIR.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
@@ -601,6 +646,12 @@ def render_views(lo, hi):
     shoot('04_rear.png', (-1.15, 1.85, 0.85), (0.0, 0.15, 0.45), 46)
     shoot('05_cockpit.png', (0.16, 0.14, 1.56), (0.0, -0.26, 1.24), 44)
     shoot('06_front_susp.png', (0.58, -0.82, 0.30), (0.0, -0.45, 0.22), 48)
+    if folding_pivot is not None:
+        rest = folding_pivot.rotation_quaternion.copy()
+        folding_pivot.rotation_quaternion = rest @ Quaternion((1, 0, 0), math.radians(-92))
+        bpy.context.view_layer.update()
+        shoot('07_folded.png', (2.25, 0.0, 0.48), (0.0, 0.0, 0.30), 46)
+        folding_pivot.rotation_quaternion = rest
 
 
 if __name__ == '__main__':
