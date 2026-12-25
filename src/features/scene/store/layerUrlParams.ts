@@ -34,7 +34,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   decor: true,
   mirrorSurfaces: true,
   mirrors: true,
-  neighbors: false,
+  neighbors: true,
   animals: true,
   robots: true,
   // Visualisation / debug

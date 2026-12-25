@@ -1,58 +1,193 @@
 /**
- * Neighbors.tsx — appartements voisins (fantômes semi-transparents).
- * Clone le groupe Walls du studio principal et applique un matériau ghost.
+ * Neighbors.tsx — Structure architecturale opaque et lumineuse des 2 appartements voisins.
+ * Rend directement depuis wallData / roofData (sans cloner wallsGroupRef ni le scan jardin),
+ * avec une dalle de sol sèche à Y = 0 qui recouvre l'herbe.
  */
-import { useRef, useLayoutEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { useThree } from '@react-three/fiber';
 
 import { NEIGHBOR_OFFSETS } from './environmentData';
-import { wallsGroupRef } from './Building';
-import { LAYER_NEIGHBORS } from '@config';
+import {
+  DIAG_WALL_DEFS,
+  DiagWall,
+  GARDEN_PANEL_DEFS,
+  PILLAR_DEFS,
+  PILLAR_KITE_NE,
+  PILLAR_KITE_SW,
+  WALL_DEFS,
+  WALL_H,
+  WALL_THICKNESS,
+} from './wallData';
+import { SLAB_FOOTPRINT } from './building/roofData';
+import { makeExtrudeGeo } from './building/buildingCommon';
+import { MergedStaticGroup } from './building/MergedStaticGroup';
+import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { useSceneStore } from './store/useSceneStore';
 
-const neighborMat = new THREE.MeshStandardMaterial({
-  color: 0xa8c8e8, roughness: 0.85,
-  transparent: true, opacity: 0.35, depthWrite: false,
-  side: THREE.DoubleSide,
+const neighborWallMat = new THREE.MeshStandardMaterial({
+  color: 0xefece6,
+  roughness: 0.88,
+  metalness: 0,
 });
 
-function NeighborApartment({ offsetX, offsetZ }: { offsetX: number; offsetZ: number }) {
-  const groupRef = useRef<THREE.Group>(null);
-  const { invalidate } = useThree();
-  const pillarsOnly = useSceneStore((state) => state.layers.pillarsOnly);
+const neighborFloorMat = new THREE.MeshStandardMaterial({
+  color: 0xe6e1d8,
+  roughness: 0.85,
+  metalness: 0.02,
+});
 
-  useLayoutEffect(() => {
-    const src = wallsGroupRef.current;
-    const dst = groupRef.current;
-    if (!src || !dst) return;
+const neighborFenceMat = new THREE.MeshStandardMaterial({
+  color: 0xcab69c,
+  roughness: 0.86,
+  metalness: 0,
+});
 
-    const clone = src.clone(true);
-    clone.traverse((o) => {
-      o.layers.set(LAYER_NEIGHBORS);
-      delete o.userData.sceneItemRoot;
-      delete o.userData.birdSupport; // Only the original garden offers bird perches.
-      delete o.userData.isGardenFrontWallScan;
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      mesh.frustumCulled = true;
-      mesh.material = neighborMat;
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-    });
-    dst.add(clone);
-    invalidate();
+function NeighborApartment({
+  offsetX,
+  offsetZ,
+  pillarsOnly,
+  effectiveWallH,
+  diagPillarGeo,
+  diagPillarSWGeo,
+  floorGeo,
+}: {
+  offsetX: number;
+  offsetZ: number;
+  pillarsOnly: boolean;
+  effectiveWallH: number;
+  diagPillarGeo: THREE.BufferGeometry;
+  diagPillarSWGeo: THREE.BufferGeometry;
+  floorGeo: THREE.BufferGeometry;
+}) {
+  return (
+    <group position={[offsetX, 0, offsetZ]} name={`neighbor-${offsetX}`}>
+      <MergedStaticGroup key={`neighbor-floor-${offsetX}`} name="merged-neighbor-floor" castShadow={false}>
+        <mesh geometry={floorGeo} material={neighborFloorMat} receiveShadow userData={{ brickType: 'floor' }} />
+      </MergedStaticGroup>
 
-    return () => { dst.remove(clone); };
-  }, [invalidate, pillarsOnly]);
+      <MergedStaticGroup key={`neighbor-structure-${offsetX}-${pillarsOnly}-${effectiveWallH}`} name="merged-neighbor-structure">
+        <group name="neighbor-pillars">
+          {PILLAR_DEFS.map((p) => {
+            const pp = p as { id: string; x: number; z: number; w?: number; d?: number; rot?: number };
+            const pw = pp.w ?? WALL_THICKNESS;
+            const pd = pp.d ?? WALL_THICKNESS;
+            return (
+              <mesh
+                key={pp.id}
+                position={[pp.x, effectiveWallH / 2, pp.z]}
+                rotation-y={pp.rot ?? 0}
+                material={neighborWallMat}
+                castShadow
+                receiveShadow
+                userData={{ brickType: 'wall' }}
+              >
+                <boxGeometry args={[pw, effectiveWallH, pd]} />
+              </mesh>
+            );
+          })}
+          <mesh geometry={diagPillarGeo} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }} />
+          <mesh geometry={diagPillarSWGeo} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }} />
+        </group>
 
-  return <group ref={groupRef} position={[offsetX, 0, offsetZ]} />;
+        {!pillarsOnly && (
+          <group name="neighbor-walls">
+            {WALL_DEFS.filter(d => d.segKind !== 'door' && (d.yBase ?? 0) < effectiveWallH).map((d, i) => {
+              const segH = Math.min(d.h ?? WALL_H, effectiveWallH - (d.yBase ?? 0));
+              const y = (d.yBase ?? 0) + segH / 2;
+              const t = d.t ?? WALL_THICKNESS;
+              if (d.axis === 'z') {
+                return (
+                  <mesh key={i} position={[d.xc, y, (d.z1 + d.z2) / 2]} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }}>
+                    <boxGeometry args={[t, segH, d.z2 - d.z1]} />
+                  </mesh>
+                );
+              }
+              return (
+                <mesh key={i} position={[(d.x1 + d.x2) / 2, y, d.zc]} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }}>
+                  <boxGeometry args={[d.x2 - d.x1, segH, t]} />
+                </mesh>
+              );
+            })}
+
+            {DIAG_WALL_DEFS.map((d, i) => {
+              const len = d.d2 - d.d1;
+              const center = DiagWall.p((d.d1 + d.d2) / 2, DiagWall.depth / 2);
+              return (
+                <mesh
+                  key={`diag-${i}`}
+                  position={[center.x, effectiveWallH / 2, center.z]}
+                  rotation-y={DiagWall.rotY + Math.PI / 2}
+                  material={neighborWallMat}
+                  castShadow
+                  receiveShadow
+                  userData={{ brickType: 'wall' }}
+                >
+                  <boxGeometry args={[len, effectiveWallH, DiagWall.depth]} />
+                </mesh>
+              );
+            })}
+
+            {GARDEN_PANEL_DEFS.map((p, i) => {
+              const panelH = Math.min(p.h, effectiveWallH);
+              const panelCy = p.cy - p.h / 2 + panelH / 2;
+              return (
+                <mesh
+                  key={`fence-${i}`}
+                  position={[p.cx, panelCy, p.cz]}
+                  material={neighborFenceMat}
+                  castShadow
+                  receiveShadow
+                  userData={{ brickType: 'wall' }}
+                >
+                  <boxGeometry args={[p.w, panelH, p.d]} />
+                </mesh>
+              );
+            })}
+          </group>
+        )}
+      </MergedStaticGroup>
+    </group>
+  );
 }
 
 export function Neighbors() {
+  const pillarsOnly = useSceneStore((state) => Boolean(state.layers.pillarsOnly));
+  const cutWalls = useSceneStore((state) => Boolean(state.layers.cutWalls));
+  const effectiveWallH = cutWalls ? Math.min(WALL_H, MAGAZINE_CUT_HEIGHT) : WALL_H;
+
+  const diagGeos = useMemo(() => ({
+    diagPillar: makeExtrudeGeo(PILLAR_KITE_NE, effectiveWallH),
+    diagPillarSW: makeExtrudeGeo(PILLAR_KITE_SW, effectiveWallH),
+  }), [effectiveWallH]);
+
+  const floorGeo = useMemo(() => {
+    const shape = new THREE.Shape(SLAB_FOOTPRINT.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, []);
+
+  useEffect(() => () => {
+    diagGeos.diagPillar.dispose();
+    diagGeos.diagPillarSW.dispose();
+  }, [diagGeos]);
+
+  useEffect(() => () => floorGeo.dispose(), [floorGeo]);
+
   return (
     <>
-      {NEIGHBOR_OFFSETS.map(p => <NeighborApartment key={p.x} offsetX={p.x} offsetZ={p.z} />)}
+      {NEIGHBOR_OFFSETS.map((p) => (
+        <NeighborApartment
+          key={p.x}
+          offsetX={p.x}
+          offsetZ={p.z}
+          pillarsOnly={pillarsOnly}
+          effectiveWallH={effectiveWallH}
+          diagPillarGeo={diagGeos.diagPillar}
+          diagPillarSWGeo={diagGeos.diagPillarSW}
+          floorGeo={floorGeo}
+        />
+      ))}
     </>
   );
 }

@@ -17,7 +17,7 @@ import {
 } from './buildingCommon';
 import { MergedStaticGroup } from './MergedStaticGroup';
 
-/** Ref module-level vers le group Walls — consommé par Neighbors pour clone. */
+/** Ref module-level vers le group Walls — consommé par PillarLabels. */
 export const wallsGroupRef = { current: null as THREE.Group | null };
 
 /** Panneau box simple avec matériau optionnel. */
