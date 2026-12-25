@@ -2306,18 +2306,19 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
             </ComparisonCard>
 
 
-            {renderRealVariant(SIMS4_REAL_VARIANTS[0])}
-
-            {renderRealVariant('marissa')}
-            {renderRealVariant('rosanna')}
-            {renderRealVariant('delphina')}
-            {renderRealVariant('cha')}
-            {renderRealVariant('sabira')}
-            {renderRealVariant('sara')}
-            {renderRealVariant('helena')}
-            {renderRealVariant('lucia')}
-            {renderRealVariant('inyeong')}
-            {showExtraCards && SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
+            {showExtraCards && <>
+              {renderRealVariant(SIMS4_REAL_VARIANTS[0])}
+              {renderRealVariant('marissa')}
+              {renderRealVariant('rosanna')}
+              {renderRealVariant('delphina')}
+              {renderRealVariant('cha')}
+              {renderRealVariant('sabira')}
+              {renderRealVariant('sara')}
+              {renderRealVariant('helena')}
+              {renderRealVariant('lucia')}
+              {renderRealVariant('inyeong')}
+              {SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
+            </>}
           </div>
           </div>
 
