@@ -289,6 +289,7 @@ const ACTIONS: Record<string, ActionConfig> = {
   'ceiling-camera-fisheye': { label: 'Afficher la vue fisheye', icon: 'bi-webcam', sceneOnly: true },
   'earth-orbital-tour': { label: 'Zoom adresse & dézoom orbital', icon: 'bi-globe-europe-africa', sceneOnly: true },
   'earth-science-tour': { label: 'Jour & Saisons à Paris (24 s)', icon: 'bi-mortarboard', sceneOnly: true },
+  'earth-year-tour': { label: 'Une année en 24 s (Saisons & Lunes)', icon: 'bi-calendar3', sceneOnly: true },
   'earth-sync-scene-time': { label: ['Synchroniser à la scène (actif : réel)', 'Revenir au temps réel (actif : scène)'], icon: 'bi-clock-history', sceneOnly: true, initialValue: false },
   'bin-toggle': { label: ['Ouvrir', 'Fermer'] },
   ...Object.fromEntries(Object.entries(AIR_PERFORMER_CONTROLS).map(([id, config]) => [id, {

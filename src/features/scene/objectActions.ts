@@ -123,7 +123,7 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'air-performer': [...AIR_PERFORMER_ACTION_IDS, 'airperformer-position'],
   'air-performer-remote': ['airperformer-remote-position', ...AIR_PERFORMER_ACTION_IDS],
   'reolink-fe-w': ['ceiling-camera-fisheye'],
-  'earth-moon-globe': ['earth-orbital-tour', 'earth-science-tour', 'earth-sync-scene-time'],
+  'earth-moon-globe': ['earth-orbital-tour', 'earth-science-tour', 'earth-year-tour', 'earth-sync-scene-time'],
 };
 
 /** Shared by scene hover menus, inventory filters and 3D previews. */

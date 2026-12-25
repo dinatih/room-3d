@@ -40,9 +40,13 @@ const SUN_RADIUS = 9.5;
 const SUN_ORBIT_RADIUS = 152; // reste dans le cercle inscrit (~194 cm) du triangle Sud-Est
 const TOUR_DURATION_S = 22;
 const SCIENCE_TOUR_DURATION_S = 24;
+const YEAR_TOUR_DURATION_S = 24;
+const YEAR_TOUR_SWEEP_END_S = 21.6;
+const YEAR_DAYS = 365.25;
 const SYNODIC_MONTH_DAYS = 29.530588;
 const DAY_MS = 86400000;
 const PARIS_DATE_FMT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', year: 'numeric' });
+const PARIS_MONTH_FMT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', month: 'long', year: 'numeric' });
 const PARIS_TIME_FMT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 const UP_AXIS = new Vector3(0, 1, 0);
@@ -117,6 +121,26 @@ function nextJuneSolsticeNoonMs(fromMs: number): number {
   const ref = new Date(fromMs);
   const thisYear = Date.UTC(ref.getUTCFullYear(), 5, 21, 12, 0, 0);
   return thisYear > fromMs + 10 * DAY_MS ? thisYear : Date.UTC(ref.getUTCFullYear() + 1, 5, 21, 12, 0, 0);
+}
+
+function seasonFromSunDir(sunDir: Vector3): { label: string; caption: string } {
+  const lon = ((Math.atan2(-sunDir.z, sunDir.x) / DEG) % 360 + 360) % 360;
+  if (lon >= 350 || lon <= 10) {
+    return { label: 'Équinoxe de printemps', caption: 'Le terminateur passe exactement d’un pôle à l’autre : jour ≈ nuit partout !' };
+  }
+  if (lon >= 80 && lon <= 100) {
+    return { label: 'Solstice d’été', caption: 'Pôle Nord incliné vers le Soleil : jour polaire arctique et journées maximales.' };
+  }
+  if (lon >= 170 && lon <= 190) {
+    return { label: 'Équinoxe d’automne', caption: 'Équilibre parfait entre jour et nuit avant le basculement vers l’hiver.' };
+  }
+  if (lon >= 260 && lon <= 280) {
+    return { label: 'Solstice d’hiver', caption: 'Pôle Nord éloigné du Soleil : nuit polaire arctique et journées les plus courtes.' };
+  }
+  if (lon < 90) return { label: 'Printemps', caption: 'L’axe (23,44°) reste fixe : le Soleil éclaire peu à peu l’hémisphère Nord.' };
+  if (lon < 180) return { label: 'Été', caption: 'La Lune enchaîne ~12,4 cycles par an en montant/descendant de ±5,1°.' };
+  if (lon < 270) return { label: 'Automne', caption: 'Les rayons solaires deviennent plus rasants au Nord : les nuits s’allongent.' };
+  return { label: 'Hiver', caption: 'Même axe incliné (23,44°) : l’hémisphère Sud profite alors de l’été !' };
 }
 
 /**
@@ -383,7 +407,7 @@ const SUN_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-type TourMode = 'orbital' | 'science';
+type TourMode = 'orbital' | 'science' | 'year';
 
 interface TourSnapshot {
   mode: TourMode;
@@ -585,7 +609,11 @@ export function EarthMoonGlobe() {
     const prevDemoRunning = cameraState.isDemoRunning;
     const baseSource = syncSceneTime ? celestialState().date : new Date();
     const baseNoonMs = Date.UTC(baseSource.getUTCFullYear(), baseSource.getUTCMonth(), baseSource.getUTCDate(), 12, 0, 0);
-    const duration = mode === 'science' ? SCIENCE_TOUR_DURATION_S : TOUR_DURATION_S;
+    const duration = mode === 'science'
+      ? SCIENCE_TOUR_DURATION_S
+      : mode === 'year'
+        ? YEAR_TOUR_DURATION_S
+        : TOUR_DURATION_S;
     tourRef.current = {
       mode,
       duration,
@@ -605,7 +633,11 @@ export function EarthMoonGlobe() {
       camera.near = 0.5;
       camera.updateProjectionMatrix();
     }
-    const initialLabel = mode === 'science' ? 'Un jour en hiver (24 h)' : tourPhaseLabel(0);
+    const initialLabel = mode === 'science'
+      ? 'Un jour en hiver (24 h)'
+      : mode === 'year'
+        ? 'Une année en 24 s'
+        : tourPhaseLabel(0);
     lastHudKeyRef.current = '';
     setTourHud({ mode, label: initialLabel, secondsLeft: duration });
     invalidate();
@@ -616,6 +648,7 @@ export function EarthMoonGlobe() {
       const detail = (e as CustomEvent<{ key?: string }>).detail;
       if (detail?.key === 'earth-orbital-tour') startTour('orbital');
       if (detail?.key === 'earth-science-tour') startTour('science');
+      if (detail?.key === 'earth-year-tour') startTour('year');
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && tourRef.current) stopTour(true);
@@ -671,6 +704,11 @@ export function EarthMoonGlobe() {
         scienceDate.setTime(tour.solsticeNoonMs + SYNODIC_MONTH_DAYS * DAY_MS);
         lockNoonLng = STUDIO_LNG;
       }
+      date = scienceDate;
+    } else if (tour?.mode === 'year') {
+      const u = Math.min(1, tour.elapsed / YEAR_TOUR_SWEEP_END_S);
+      scienceDate.setTime(tour.baseNoonMs + u * YEAR_DAYS * DAY_MS);
+      lockNoonLng = STUDIO_LNG;
       date = scienceDate;
     } else if (syncSceneTime) {
       date = celestialState().date;
@@ -834,6 +872,58 @@ export function EarthMoonGlobe() {
       if (hudKey !== lastHudKeyRef.current) {
         lastHudKeyRef.current = hudKey;
         setTourHud({ mode: 'science', label, secondsLeft, badge, detail, caption });
+      }
+    } else if (tour.mode === 'year') {
+      const u = Math.min(1, t / YEAR_TOUR_SWEEP_END_S);
+      const wideR = 345;
+      const wideY = worldCenter.y + 165;
+      const startAz = Math.atan2(tour.startPos.x - worldCenter.x, tour.startPos.z - worldCenter.z);
+      const az = startAz + u * 0.65;
+
+      if (t < YEAR_TOUR_SWEEP_END_S) {
+        const enter = smootherstep(Math.min(1, t / 2.4));
+        const orbitX = worldCenter.x + Math.sin(az) * wideR;
+        const orbitZ = worldCenter.z + Math.cos(az) * wideR;
+        tmpPos.set(
+          tour.startPos.x + (orbitX - tour.startPos.x) * enter,
+          tour.startPos.y + (wideY - tour.startPos.y) * enter,
+          tour.startPos.z + (orbitZ - tour.startPos.z) * enter,
+        );
+        tmpTarget.set(
+          tour.startTarget.x + (worldCenter.x - tour.startTarget.x) * enter,
+          tour.startTarget.y + (worldCenter.y - tour.startTarget.y) * enter,
+          tour.startTarget.z + (worldCenter.z - tour.startTarget.z) * enter,
+        );
+        desiredFov = tour.startFov + (50 - tour.startFov) * enter;
+      } else {
+        const ret = smootherstep((t - YEAR_TOUR_SWEEP_END_S) / (YEAR_TOUR_DURATION_S - YEAR_TOUR_SWEEP_END_S));
+        const endX = worldCenter.x + Math.sin(startAz + 0.65) * wideR;
+        const endZ = worldCenter.z + Math.cos(startAz + 0.65) * wideR;
+        tmpPos.set(
+          endX + (tour.startPos.x - endX) * ret,
+          wideY + (tour.startPos.y - wideY) * ret,
+          endZ + (tour.startPos.z - endZ) * ret,
+        );
+        tmpTarget.set(
+          worldCenter.x + (tour.startTarget.x - worldCenter.x) * ret,
+          worldCenter.y + (tour.startTarget.y - worldCenter.y) * ret,
+          worldCenter.z + (tour.startTarget.z - worldCenter.z) * ret,
+        );
+        desiredFov = 50 + (tour.startFov - 50) * ret;
+      }
+
+      const season = seasonFromSunDir(sunDir);
+      const illum = getMoonIllumination(date);
+      const lunation = Math.min(13, Math.floor((u * YEAR_DAYS) / SYNODIC_MONTH_DAYS) + 1);
+      const label = t < YEAR_TOUR_SWEEP_END_S ? `${season.label} · ${PARIS_MONTH_FMT.format(date)}` : 'Retour au temps réel';
+      const badge = `${moonPhaseName(illum.phase)} · ${Math.round(illum.fraction * 100)} %`;
+      const detail = `Lune ${lunation}/13 · Jour ${formatDayLengthParis(date)}`;
+      const caption = t < YEAR_TOUR_SWEEP_END_S ? season.caption : '';
+
+      const hudKey = `${label}|${badge}|${detail}|${secondsLeft}`;
+      if (hudKey !== lastHudKeyRef.current) {
+        lastHudKeyRef.current = hudKey;
+        setTourHud({ mode: 'year', label, secondsLeft, badge, detail, caption });
       }
     } else {
       const label = tourPhaseLabel(t);
@@ -1097,7 +1187,7 @@ export function EarthMoonGlobe() {
       {tourHud && typeof document !== 'undefined' && createPortal(
         <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex flex-column align-items-center gap-1 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-4 px-3 py-2 shadow" style={{ zIndex: 1080 }}>
           <div className="d-flex align-items-center gap-2 flex-wrap justify-content-center">
-            <i className={`bi ${tourHud.mode === 'science' ? 'bi-mortarboard' : 'bi-globe-europe-africa'} text-warning`} aria-hidden="true" />
+            <i className={`bi ${tourHud.mode === 'science' ? 'bi-mortarboard' : tourHud.mode === 'year' ? 'bi-calendar3' : 'bi-globe-europe-africa'} text-warning`} aria-hidden="true" />
             <span className="small fw-semibold">{tourHud.label}</span>
             {tourHud.badge && <span className="badge text-bg-warning text-dark small">{tourHud.badge}</span>}
             {tourHud.detail && <span className="badge text-bg-info text-dark small">{tourHud.detail}</span>}
