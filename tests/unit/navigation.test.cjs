@@ -427,7 +427,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         setup({ living: { ...leaf, length: gap, thickness: 1, pivot: { x: -gap / 2, z: 0 } } }, gap);
         const profile = obstacles.getAgentProfile('walker'), graph = nav.getNavigationGraph(profile);
         const clearance = obstacles.wallClearance(profile);
-        assert.equal(clearance, profile.radius / 2);
+        assert.equal(clearance, profile.radius);
         assert.equal(loadAvoidance().actorRadius(profile), obstacles.NAVIGATION_RADIUS_CM / 2);
         assert.equal(obstacles.furnitureClearance(profile), obstacles.NAVIGATION_RADIUS_CM);
         const wallHugging = { x: gap / 2 - clearance / 2, z: 0 };

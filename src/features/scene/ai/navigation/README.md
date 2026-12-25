@@ -37,10 +37,12 @@ réduisent jamais le rayon de navigation, mais peuvent ajouter jusqu'à 1 cm de 
 Cette tolérance simplifie les contours sans arrondir les positions des PNJ.
 Les contacts physiques des battants utilisent 1 mm pour préserver les petits jeux
 autour des portes fermées, indépendamment des contours de navigation.
-Les murs et les cloisons réservent la moitié du rayon du gabarit de l'agent
-avec un minimum de 3 cm.
+Les murs et les cloisons réservent au minimum le rayon complet du gabarit de
+l'agent (avec un minimum de 6 cm).
 Pour les humains, ce rayon est mesuré depuis le centre du modèle jusqu'au
-buste et aux épaules en pose de repos. L'empreinte inter-PNJ a un rayon de
+buste, aux clavicules et aux bras supérieurs/épaules ramenés verticalement
+(pose debout), afin d'éviter que les épaules ne traversent les murs sans
+gonfler le gabarit par l'envergure en A-pose. L'empreinte inter-PNJ a un rayon de
 3 cm. Les battants, meubles, protections d'interaction et limites du sol
 utilisent le rayon de 6 cm.
 Les butées des portes contre les meubles conservent leur marge mécanique.

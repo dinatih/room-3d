@@ -61,21 +61,28 @@ describe('Réseau permanent de passages au sol', () => {
     assert.equal(g.segmentFree(b, a, obstacles), true);
     assert.equal(g.segmentFree(a, { x: b.x, z: b.z + 1 }, obstacles), false);
   });
-  it('retrouve un trajet depuis le départ bloqué de Sara près de la porte du séjour', () => {
+  it('rejette un départ avec épaule dans le montant de la porte et passe par le séjour et la douche avec la marge complète', () => {
     const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');
     const { buildNavigationGraph } = require('../../src/features/scene/ai/navigation/queries.ts');
     const { wallClearance, NAVIGATION_RADIUS_CM } = require('../../src/features/scene/ai/navigation/obstacles.ts');
-    const { pX, pZ } = require('../../src/features/scene/wallData.ts');
-    // Recorded departure and body radius. Use an open living-room door to isolate the jambs.
-    const start = { x: 204.6, z: 391.5 }, profile = { radius: 27.22659 };
+    const { pX, pZ, BATH_WEST_WALL, SHOWER_SOUTH_WALL } = require('../../src/features/scene/wallData.ts');
+    // Sara's recorded departure (204.6, 391.5) sits 14.54 cm from door-living-w, inside her 20.14 cm standing shoulder radius.
+    const clippedStart = { x: 204.6, z: 391.5 }, clearStart = { x: (pX('door-living-w') + pX('door-living-e')) / 2, z: 360 };
+    const profile = { radius: 22.34 };
     const doorWidth = 83;
-    const target = { x: (pX('door-living-w') + pX('door-living-e')) / 2, z: 450 };
+    const target = { x: clearStart.x, z: 450 };
     const door = g.rectangle(target.x + doorWidth / 2, pZ('door-living-w') - doorWidth / 2, 4, doorWidth);
     const graph = buildNavigationGraph({ surfaces: walkableSurfaces, solids: [
       ...architectureObstacles.map(o => ({ polygon: o.polygon, radius: wallClearance(profile) })),
       { polygon: door, radius: NAVIGATION_RADIUS_CM },
     ] });
-    assert(graph.find(start, target));
+    assert.equal(wallClearance(profile), profile.radius);
+    assert.equal(graph.canReach(clippedStart, target), false);
+    const path = graph.find(clearStart, target);
+    assert(path);
+    const bath = { x: 120, z: 540 };
+    const showerCenter = { x: BATH_WEST_WALL + 35.5, z: SHOWER_SOUTH_WALL - 35.5 };
+    assert(graph.find(bath, showerCenter), 'La porte de douche (51 cm) doit rester franchissable');
   });
   it('calcule les patrouilles des robots autour de l’architecture réelle', () => {
     const { architectureObstacles, walkableSurfaces } = require('../../src/features/scene/ai/navigation/architecture.ts');

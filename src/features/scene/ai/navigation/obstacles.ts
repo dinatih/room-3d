@@ -63,7 +63,7 @@ export function getAgentProfile(id: string): AgentProfile {
 export function hasAgentProfile(id: string): boolean { return profiles.has(id); }
 export const navigationDebug = new Map<string, { path: Point[]; target: Point; error?: string }>();
 
-export function wallClearance(profile: AgentProfile): number { return Math.max(NAVIGATION_RADIUS_CM, profile.radius) * AGENT_FOOTPRINT_SCALE; }
+export function wallClearance(profile: AgentProfile): number { return Math.max(NAVIGATION_RADIUS_CM, profile.radius); }
 export function furnitureClearance(_profile: AgentProfile): number { return NAVIGATION_RADIUS_CM; }
 
 /** Cast forward along +local Z (rotY) from origin to exit the given polygons plus clearance. */
