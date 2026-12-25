@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { create } from 'zustand';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import {
@@ -432,6 +432,36 @@ interface TourHudState {
   caption?: string;
 }
 
+const useEarthTourHud = create<{ hud: TourHudState | null; stop: (() => void) | null }>(() => ({
+  hud: null,
+  stop: null,
+}));
+
+export function EarthTourHud() {
+  const hud = useEarthTourHud(state => state.hud);
+  const stop = useEarthTourHud(state => state.stop);
+  if (!hud) return null;
+  return (
+    <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex flex-column align-items-center gap-1 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-4 px-3 py-2 shadow" style={{ zIndex: 1080 }}>
+      <div className="d-flex align-items-center gap-2 flex-wrap justify-content-center">
+        <i className={`bi ${hud.mode === 'science' ? 'bi-mortarboard' : hud.mode === 'year' ? 'bi-calendar3' : 'bi-globe-europe-africa'} text-warning`} aria-hidden="true" />
+        <span className="small fw-semibold">{hud.label}</span>
+        {hud.badge && <span className="badge text-bg-warning text-dark small">{hud.badge}</span>}
+        {hud.detail && <span className="badge text-bg-info text-dark small">{hud.detail}</span>}
+        <span className="badge text-bg-secondary small">{hud.secondsLeft}s</span>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-light rounded-pill py-0 px-2 small"
+          onClick={() => stop?.()}
+        >
+          Arrêter
+        </button>
+      </div>
+      {hud.caption && <div className="small text-light text-opacity-75 text-center">{hud.caption}</div>}
+    </div>
+  );
+}
+
 const TOUR_PHASES: readonly { end: number; label: string }[] = [
   { end: 4.0, label: 'Approche de la Terre' },
   { end: 10.0, label: 'Zoom sur ton adresse' },
@@ -543,7 +573,6 @@ export function EarthMoonGlobe() {
 
   const tourRef = useRef<TourSnapshot | null>(null);
   const lastHudKeyRef = useRef('');
-  const [tourHud, setTourHud] = useState<TourHudState | null>(null);
   const tourStartIgnoreRef = useRef(0);
   const scienceDate = useMemo(() => new Date(), []);
 
@@ -575,7 +604,7 @@ export function EarthMoonGlobe() {
     if (!tour) return;
     tourRef.current = null;
     lastHudKeyRef.current = '';
-    setTourHud(null);
+    useEarthTourHud.setState({ hud: null, stop: null });
     cameraState.isDemoRunning = tour.prevDemoRunning;
 
     const orbit = controls as { target?: Vector3; update?: () => void } | null;
@@ -639,7 +668,10 @@ export function EarthMoonGlobe() {
         ? 'Une année en 24 s'
         : tourPhaseLabel(0);
     lastHudKeyRef.current = '';
-    setTourHud({ mode, label: initialLabel, secondsLeft: duration });
+    useEarthTourHud.setState({
+      hud: { mode, label: initialLabel, secondsLeft: duration },
+      stop: () => stopTour(true),
+    });
     invalidate();
   }, [camera, controls, invalidate, stopTour, syncSceneTime, worldCenter]);
 
@@ -871,7 +903,7 @@ export function EarthMoonGlobe() {
       const hudKey = `${label}|${badge}|${detail}|${secondsLeft}`;
       if (hudKey !== lastHudKeyRef.current) {
         lastHudKeyRef.current = hudKey;
-        setTourHud({ mode: 'science', label, secondsLeft, badge, detail, caption });
+        useEarthTourHud.setState({ hud: { mode: 'science', label, secondsLeft, badge, detail, caption } });
       }
     } else if (tour.mode === 'year') {
       const u = Math.min(1, t / YEAR_TOUR_SWEEP_END_S);
@@ -923,14 +955,14 @@ export function EarthMoonGlobe() {
       const hudKey = `${label}|${badge}|${detail}|${secondsLeft}`;
       if (hudKey !== lastHudKeyRef.current) {
         lastHudKeyRef.current = hudKey;
-        setTourHud({ mode: 'year', label, secondsLeft, badge, detail, caption });
+        useEarthTourHud.setState({ hud: { mode: 'year', label, secondsLeft, badge, detail, caption } });
       }
     } else {
       const label = tourPhaseLabel(t);
       const hudKey = `${label}|${secondsLeft}`;
       if (hudKey !== lastHudKeyRef.current) {
         lastHudKeyRef.current = hudKey;
-        setTourHud({ mode: 'orbital', label, secondsLeft });
+        useEarthTourHud.setState({ hud: { mode: 'orbital', label, secondsLeft } });
       }
 
       // Position monde courante du repère d'adresse (suit la rotation réelle de la Terre)
@@ -1054,7 +1086,6 @@ export function EarthMoonGlobe() {
   });
 
   return (
-    <>
       <group
         name="earth-moon-globe"
         position={[centerX, 0, centerZ]}
@@ -1184,26 +1215,5 @@ export function EarthMoonGlobe() {
           </group>
         </group>
       </group>
-      {tourHud && typeof document !== 'undefined' && createPortal(
-        <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex flex-column align-items-center gap-1 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-4 px-3 py-2 shadow" style={{ zIndex: 1080 }}>
-          <div className="d-flex align-items-center gap-2 flex-wrap justify-content-center">
-            <i className={`bi ${tourHud.mode === 'science' ? 'bi-mortarboard' : tourHud.mode === 'year' ? 'bi-calendar3' : 'bi-globe-europe-africa'} text-warning`} aria-hidden="true" />
-            <span className="small fw-semibold">{tourHud.label}</span>
-            {tourHud.badge && <span className="badge text-bg-warning text-dark small">{tourHud.badge}</span>}
-            {tourHud.detail && <span className="badge text-bg-info text-dark small">{tourHud.detail}</span>}
-            <span className="badge text-bg-secondary small">{tourHud.secondsLeft}s</span>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-light rounded-pill py-0 px-2 small"
-              onClick={() => stopTour(true)}
-            >
-              Arrêter
-            </button>
-          </div>
-          {tourHud.caption && <div className="small text-light text-opacity-75 text-center">{tourHud.caption}</div>}
-        </div>,
-        document.body,
-      )}
-    </>
   );
 }
