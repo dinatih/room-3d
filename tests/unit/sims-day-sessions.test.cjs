@@ -1,10 +1,11 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { createSimsMoods, activeSimsMood } = require('../../src/features/scene/sims4/autonomy/moods.ts');
+const { createSimsMoods, activeSimsMood, dominantEmotion, activeBuffs } = require('../../src/features/scene/sims4/autonomy/moods.ts');
 const { createSimsRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
 const { createSimsDayCheckpoint } = load('src/features/scene/sims4/autonomy/dayCheckpoint.ts', {
   '../routing/routeService': { getContainingObjectOwner: () => undefined },
+  '../routing/destinations': { isPointInsideWallOrObstacle: () => false },
   '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
 });
 const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/sims4/postures/toilet.ts');
@@ -20,19 +21,29 @@ const blankStorage = () => {
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
 };
 
-it('remplace l’humeur pour exactement une heure et départage seulement les loisirs', () => {
+it('cumule les buffs indépendants, calcule l’émotion dominante et départage seulement les loisirs', () => {
   let now = 100.25;
   const moods = createSimsMoods(() => now, () => {});
   moods.set(actor, 'satisfied');
   now += 10;
   moods.set(actor, 'upset');
   const choices = ['garden', 'toilet', 'lounge', 'dishes'];
+  assert.equal(activeBuffs(moods.snapshot()[actor], now).length, 2);
+  assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'tense', score: 2 });
   assert.deepEqual(moods.leisureOrder(actor, choices), ['lounge', 'toilet', 'garden', 'dishes']);
-  assert.equal(moods.snapshot()[actor].until, 170.25);
   assert.equal(activeSimsMood(moods.snapshot()[actor], 170).kind, 'upset');
   assert.equal(activeSimsMood(moods.snapshot()[actor], 170.25), undefined);
+  assert.equal(dominantEmotion(moods.snapshot()[actor], 160.25).emotion, 'tense');
   now = 170.25;
   assert.deepEqual(moods.leisureOrder(actor, choices), choices);
+  moods.set(actor, 'upset');
+  moods.set(actor, 'comforted');
+  assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'happy', score: 3 });
+  assert.equal(activeSimsMood(moods.snapshot()[actor], now).kind, 'comforted');
+  moods.set(actor, 'exercised');
+  moods.set(actor, 'recovered');
+  assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'energized', score: 5 });
+  assert.deepEqual(moods.leisureOrder(actor, choices), ['garden', 'toilet', 'lounge', 'dishes']);
 });
 
 it('garde le désaccord ouvert même après cinq souvenirs et rend la préférence à la réconciliation', () => {
@@ -97,7 +108,8 @@ it('attend tout le foyer et charge des copies indépendantes du même état', ()
     assert.equal(checkpoint.actor(actor).bowelDueIn, bowelDueIn);
     assert.equal(restored.agenda[0].status, 'planned');
     assert.equal(restored.home.extraStates.entryDoor, true);
-    assert.equal(moods.snapshot()[actor].kind, 'upset');
+    assert.equal(moods.emotion(actor).emotion, 'tense');
+    assert.equal(moods.has(actor, 'upset'), true);
     restored.stock.ingredients = 0;
     checkpoint.actor(actor).position.x = 777;
     restored.agenda[0].status = 'cancelled';

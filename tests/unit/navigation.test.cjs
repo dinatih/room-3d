@@ -722,6 +722,8 @@ describe('Navigation et portes — géométrie isolée', () => {
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             './routeService': nav, './obstacles': obstacles, './doorRequests': requests,
             '../../cameraState': { cameraState }, './destinations': {},
+            '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+            '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
             '../objects/definitionManager': { getObjectDefinition: () => ({ id: 'chair-office', name: 'Chaise', category: 'seating',
                 slots: [{ slotId: 'sit', offset: [seat.x, 0, seat.z], approachOffset: [48, 0, 0], rotY: -Math.PI / 2,
                     entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' }] }) },
@@ -749,7 +751,9 @@ describe('Navigation et portes — géométrie isolée', () => {
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             '../objects/types': {}, './routeService': nav, './obstacles': obstacles,
             './doorRequests': requests, '../../cameraState': { cameraState },
-            './destinations': {}, '../objects/definitionManager': { getObjectDefinition: () => ({
+            './destinations': {}, '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+            '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
+            '../objects/definitionManager': { getObjectDefinition: () => ({
                 id: 'next-activity', name: 'Next activity', category: 'storage', position: [goal.x, 0, goal.z], rotationY: 0,
                 slots: [{ slotId: 'use', offset: [goal.x, 0, goal.z] }],
             }) }, '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './routeTypes': {},
@@ -991,7 +995,10 @@ describe('Navigation et portes — géométrie isolée', () => {
         // Coordinate resolution protects the interaction pose and retains it while exiting.
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             '../objects/types': {}, './routeService': nav, './obstacles': obstacles, './doorRequests': requests, '../../cameraState': { cameraState },
-            './destinations': { getZoneDestination: () => ({ x: 0, z: 100 }) }, '../objects/definitionManager': { getObjectDefinition: () => ({ id: 'storage-fixture', name: 'Storage', category: 'storage', position: [0, 0, 100], rotationY: 0, slots: [{ slotId: 'use', offset: [40, 0, 50] }] }) },
+            './destinations': { getZoneDestination: () => ({ x: 0, z: 100 }) },
+            '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+            '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
+            '../objects/definitionManager': { getObjectDefinition: () => ({ id: 'storage-fixture', name: 'Storage', category: 'storage', position: [0, 0, 100], rotationY: 0, slots: [{ slotId: 'use', offset: [40, 0, 50] }] }) },
             '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './routeTypes': {},
         });
         coords.resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'storage-fixture', slotId: 'use', protectedDoor: 'glassRight' }, null, 'walker', { x: -30, z: 100 });

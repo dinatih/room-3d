@@ -180,13 +180,14 @@ it('réserve deux assises voisines et applique le réconfort seulement à la fin
   scenes.tick(1);
   frames().forEach(frame => frame.played());
   assert(!frames()[0].complete);
-  assert.equal(moods.snapshot()[host].kind, 'upset');
+  assert.equal(moods.has(host, 'upset'), true);
   scenes.tick(careDuration(request.command));
   frames();
   assert(frames()[0].complete);
   actors.forEach(actor => actor.boundary());
   actors.forEach(actor => actor.boundary());
-  assert.equal(moods.snapshot()[host].kind, 'comforted');
+  assert.equal(moods.has(host, 'comforted'), true);
+  assert.equal(moods.emotion(host).emotion, 'happy');
   assert.equal(moods.snapshot()[guest], undefined);
   assert.equal(seats.size, 0);
 });
@@ -242,13 +243,14 @@ it('joue l’exercice en solo et distingue détente des épaules et récupérati
   const fatigue = needs.rest;
   assert(fatigue > 0.25);
   assert.equal(needs.company, 0.4);
-  assert.equal(moods.snapshot()[host].kind, 'exercised');
+  assert.equal(moods.has(host, 'exercised'), true);
   completeSimsScene(true, 'shoulderMassage', host, needs, moods);
   assert.equal(needs.rest, fatigue);
-  assert.equal(moods.snapshot()[host].kind, 'massaged');
+  assert.equal(moods.has(host, 'massaged'), true);
   completeSimsScene(true, 'legMassage', host, needs, moods);
   assert.equal(needs.rest, 0.25);
-  assert.equal(moods.snapshot()[host].kind, 'recovered');
+  assert.equal(moods.has(host, 'recovered'), true);
+  assert.equal(moods.emotion(host).emotion, 'energized');
 });
 
 it('déplace une discussion du jardin aux assises intérieures quand il pleut', () => {

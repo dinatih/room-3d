@@ -1,10 +1,10 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const root = '../../src/features/scene/character/';
-const { createSimsHousehold, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS } = require(root + 'simsHousehold.ts');
-const { createSimsMorning } = require(root + 'simsMorning.ts');
-const { createSimsFurnitureQueue } = require(root + 'simsFurnitureQueue.ts');
+const root = '../../src/features/scene/sims4/';
+const { createSimsHousehold, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS } = require(root + 'autonomy/household.ts');
+const { createSimsMorning } = require(root + 'autonomy/morning.ts');
+const { createSimsFurnitureQueue } = require(root + 'reservations/furnitureQueue.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const dining = require('../../src/features/scene/simsDining.ts');
 const {
@@ -18,9 +18,9 @@ const {
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
   '../interactions/registry': {},
-  './simInfo': require(root + 'simsProfiles.ts'),
-  './household': require(root + 'simsHousehold.ts'),
-  '../postures/toilet': require(root + 'simsToilet.ts'),
+  './simInfo': require(root + 'autonomy/simInfo.ts'),
+  './household': require(root + 'autonomy/household.ts'),
+  '../postures/toilet': require(root + 'postures/toilet.ts'),
 });
 
 it('termine l’étape en cours avant de faire une pause et reprend au même endroit', () => {

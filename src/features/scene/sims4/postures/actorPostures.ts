@@ -11,6 +11,7 @@ import { isToiletObject, type createInteractionPlayback, type InteractionStatus 
 import { preferredTableSeat, tableTurnDelta, type TableSeat } from '../autonomy/life';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight } from './furnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './seating';
+import { getPostureNode, resolveTargetPosture, type PostureId } from './postureGraph';
 import type { createSeatedIdlePlayback } from './seatedAnimations';
 import { postureMotionCurve } from '../../character/walkCadence';
 
@@ -19,7 +20,7 @@ const CHAIR_ID = 'chair-office';
 
 type Agent = ReturnType<typeof createSimController>;
 type AgentState = ReturnType<Agent['update']>;
-type PostureKind = 'table' | 'chair' | 'toilet' | 'sofa' | 'upright';
+type PostureKind = Exclude<PostureId, 'stand'>;
 
 export function rootTrackPosition(clip: AnimationClip, end = false) {
   const track = clip.tracks.find(item => item.name === 'b__ROOT_bind__.position');
@@ -161,21 +162,27 @@ export function createSimsPostureDriver(params: {
     const standingToilet = scenario.some(step => isToiletObject(step.objectId) && step.slotId === 'use-standing');
     const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.objectId)));
     const useSofa = scenario.some(step => step.objectId === 'sofa-garden-east' && step.slotId === 'lounge');
-    posture = upright ? 'upright' : tableStep ? 'table' : useToilet ? 'toilet' : useSofa ? 'sofa'
-      : scenario.some(step => step.objectId === CHAIR_ID) ? 'chair' : 'upright';
+    posture = resolveTargetPosture({
+      hasUpright: Boolean(upright),
+      hasTableStep: Boolean(tableStep),
+      useToilet,
+      useSofa,
+      useChair: scenario.some(step => step.objectId === CHAIR_ID),
+    });
+    const node = getPostureNode(posture);
     const travel = upright?.travel ?? (posture === 'table' && tableStep?.objectId
       ? slotApproachDistance(tableStep.objectId, tableStep.slotId ?? 'south', agent.state)
       : posture === 'chair' ? slotApproachDistance(CHAIR_ID, 'sit')
         : posture === 'toilet' ? slotApproachDistance('toilet', 'use')
           : posture === 'sofa' ? clips.sofaTravel : undefined);
-    const entryClip = posture === 'toilet' ? clips.toiletSitClip : posture === 'sofa' ? clips.loungeSitClip : clips.sitClip;
-    const exitClip = posture === 'toilet' ? clips.toiletRiseClip : posture === 'sofa' ? clips.loungeRiseClip : clips.riseClip;
+    const entryClip = node.clipSet === 'toilet' ? clips.toiletSitClip : node.clipSet === 'sofa' ? clips.loungeSitClip : clips.sitClip;
+    const exitClip = node.clipSet === 'toilet' ? clips.toiletRiseClip : node.clipSet === 'sofa' ? clips.loungeRiseClip : clips.riseClip;
     if (travel !== undefined) {
-      const loungeYaw = posture === 'sofa'
+      const loungeYaw = node.usesLoungeYaw
         ? loungeStandingYawOffsets(idle.getClip(), actions.loungeSit.getClip(), actions.loungeRise.getClip())
         : undefined;
-      agent.setPostureDistance(clips.entryId, -travel, posture === 'sofa' ? () => 1 : postureMotionCurve(entryClip), loungeYaw?.entry);
-      agent.setPostureDistance(clips.exitId, travel, posture === 'sofa' ? () => 0 : postureMotionCurve(exitClip), loungeYaw?.exit);
+      agent.setPostureDistance(clips.entryId, -travel, node.instantCurve ? () => 1 : postureMotionCurve(entryClip), loungeYaw?.entry);
+      agent.setPostureDistance(clips.exitId, travel, node.instantCurve ? () => 0 : postureMotionCurve(exitClip), loungeYaw?.exit);
     }
     agent.configure({ scenario: scenario.map(step => ({ ...step })), loop: false, onComplete: undefined });
   };
@@ -197,10 +204,11 @@ export function createSimsPostureDriver(params: {
       return { action: sharedActions.get(seatedHugClip)!, entry, exit, held };
     }
     const ambientAction = seatedIdle.sample(rest ? agent.interactionSecondsRemaining : scenePose?.waitingAtSeat ? Infinity : undefined);
+    const node = getPostureNode(posture);
     const action = entry
-      ? (posture === 'toilet' ? actions.toiletSit : posture === 'sofa' ? actions.loungeSit : actions.sit)
+      ? (node.clipSet === 'toilet' ? actions.toiletSit : node.clipSet === 'sofa' ? actions.loungeSit : actions.sit)
       : exit
-        ? (posture === 'toilet' ? actions.toiletRise : posture === 'sofa' ? actions.loungeRise : actions.rise)
+        ? (node.clipSet === 'toilet' ? actions.toiletRise : node.clipSet === 'sofa' ? actions.loungeRise : actions.rise)
         : held || scenePose?.pose
           ? (ambientAction ?? (scenePose.seated ? actions.seated : idle))
           : interactionFrame?.action
@@ -222,12 +230,13 @@ export function createSimsPostureDriver(params: {
     seat?: TableSeat;
   }) => {
     const { body, state, action, entry, exit, interactionActive, inScene, sceneSeated, seat, followsRoot } = params;
+    const node = getPostureNode(posture);
     const sofaActive = posture === 'sofa' && (entry || exit || interactionActive);
     const sofaWeight = posture === 'sofa' ? loungeCushionWeight(action, entry, exit, interactionActive) : 0;
     const tableTurn = usingTable ? loungeWeight(action, entry, exit, interactionActive || inScene)
       * tableTurnDelta(state.rotY, seat ?? preferredTableSeat(actorId)) : 0;
     const sitting = state.animation === SIMS_SEAT_IDLE && agent.getStatus() === 'INTERACTING';
-    seatFloorContact = posture !== 'toilet' && (entry || exit || sitting || Boolean(sceneSeated));
+    seatFloorContact = node.seatFloorContact && (entry || exit || sitting || Boolean(sceneSeated));
     seatedWeight = upright ? loungeWeight(action, entry, exit, sitting || interactionActive || Boolean(sceneSeated)) : 0;
     const uplift = (upright?.rise ?? 0) * seatedWeight;
     body.position.set(state.x, state.y + uplift + sofaWeight * (SOFA_CUSHION_TOP - LOUNGE_SUPPORT_Y * rig.scale.y), state.z);

@@ -11,7 +11,7 @@ import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActiviti
 import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import type { createSimsAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
-import { activeSimsMood } from '../scene/sims4/autonomy/moods';
+import { hasActiveBuff } from '../scene/sims4/autonomy/moods';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/sims4/autonomy/dayCheckpoint';
@@ -110,7 +110,7 @@ export function Sims4StudioHud({
   const debugActors = useSceneStore(state => state.layers.debugNpcCollisions);
   const debugFurniture = useSceneStore(state => state.layers.debugFurnitureCollisions);
   const npcCollisions = useSceneStore(state => state.layers.npcCollisions);
-  const canRecover = useSimulationTime(() => activeSimsMood(moods[initiator], simulationClock.minutes)?.kind === 'exercised');
+  const canRecover = useSimulationTime(() => hasActiveBuff(moods[initiator], 'exercised', simulationClock.minutes));
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
   const [contactClip, setContactClip] = useState<string>();

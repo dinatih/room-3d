@@ -167,7 +167,7 @@ function loadInteractions(isSlotOccupied = () => false) {
     '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES },
     '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
     '../reservations/furnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
-    '../../store/useSceneStore': { useSceneStore: {} },
+    '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { neighbors: true } }) } },
     '../../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
     '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
     '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },

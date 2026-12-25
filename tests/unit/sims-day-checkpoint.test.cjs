@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const { createSimsDayCheckpoint, restoreSimsActor } = load('src/features/scene/sims4/autonomy/dayCheckpoint.ts', {
   '../routing/routeService': { getContainingObjectOwner: () => undefined },
+  '../routing/destinations': { isPointInsideWallOrObstacle: () => false },
   '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
 });
 const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require('../../src/features/scene/sims4/postures/toilet.ts');
