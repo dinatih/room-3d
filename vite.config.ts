@@ -21,6 +21,15 @@ const commitHash = (() => {
 
 const buildTime = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
+const buildInfoPlugin = (): Plugin => ({
+  name: 'loading-build-info',
+  transformIndexHtml(html) {
+    return html
+      .replace('__LOADING_BUILD_TIME__', buildTime)
+      .replace('__LOADING_COMMIT_HASH__', commitHash);
+  },
+});
+
 const publicSubdirIndexPlugin = (): Plugin => {
   const publicDir = path.resolve(import.meta.dirname, 'public');
   const rewrite = (req: { url?: string }, _res: unknown, next: () => void) => {
@@ -43,7 +52,7 @@ const publicSubdirIndexPlugin = (): Plugin => {
 };
 
 export default defineConfig(({ mode }) => ({
-  plugins: [publicSubdirIndexPlugin(), react(), devLogPlugin(), renderServicePlugin(), sims4AnimationPlugin(), localFileLauncherPlugin()],
+  plugins: [publicSubdirIndexPlugin(), buildInfoPlugin(), react(), devLogPlugin(), renderServicePlugin(), sims4AnimationPlugin(), localFileLauncherPlugin()],
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

@@ -264,6 +264,12 @@
         #loading-progress-section { padding: 12px 20px 14px; }
         .progress-meta { flex-direction: column; gap: 2px; }
       }
+      #loading-build-info {
+        margin-top: 6px;
+        font-size: 11px;
+        color: #6b7280;
+        text-align: right;
+      }
       @media (prefers-reduced-motion: reduce) {
         #loading-card, #loading-card.exiting { animation: none; }
         #loading-card.exiting { visibility: hidden; }
@@ -303,6 +309,7 @@
               <div id="loading-item">Chargement des éléments…</div>
               <div id="loading-shaders" aria-live="polite"></div>
             </div>
+            <div id="loading-build-info">Mis à jour : __LOADING_BUILD_TIME__ · __LOADING_COMMIT_HASH__</div>
           </div>
         </div>
       </div>
