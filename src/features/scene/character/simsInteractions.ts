@@ -162,8 +162,8 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
     animation: activity === 'lounge' ? nextSofaClip(actor) : SIMS4_HOUSEHOLD[phase][0],
     duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration ?? definition.duration,
     waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
-    triggerEventKey: spec?.triggerEventKey ?? definition.triggerEventKey,
-    triggerEventValue: spec?.triggerEventValue ?? definition.triggerEventValue,
+    triggerEventKey: spec?.triggerEventKey,
+    triggerEventValue: spec?.triggerEventValue,
   };
   if (activity === 'shower' || activity === 'cleanShower') {
     return [

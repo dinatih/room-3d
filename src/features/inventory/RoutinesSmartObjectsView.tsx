@@ -537,11 +537,6 @@ export function RoutinesSmartObjectsView({
                       {slot.entryAnimation && <span className="badge bg-light text-dark border">entrée : {slot.entryAnimation}</span>}
                       {slot.exitAnimation && <span className="badge bg-light text-dark border">sortie : {slot.exitAnimation}</span>}
                       {slot.animation && <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">anim : {slot.animation}</span>}
-                      {slot.triggerEventKey && (
-                        <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                          event : {slot.triggerEventKey}{slot.triggerEventValue !== undefined ? `=${String(slot.triggerEventValue)}` : ''}
-                        </span>
-                      )}
                       {slot.duoAnimId && <span className="badge bg-danger-subtle text-danger-emphasis">duo : {slot.duoAnimId}</span>}
                       {slot.duoPool && slot.duoPool.length > 0 && (
                         <span className="badge bg-danger-subtle text-danger-emphasis">pool : {slot.duoPool.join(', ')}</span>

@@ -251,9 +251,6 @@ function AiZonesHelperContent() {
                 if (slot.repeatCount !== undefined) {
                   lines.push(`Répétitions : ${slot.repeatCount}${slot.repeatVariation ? ' (variation)' : ''}`);
                 }
-                if (slot.triggerEventKey) {
-                  lines.push(`Trigger : ${slot.triggerEventKey}`);
-                }
 
                 if (obj.slots.length > 1) {
                   const otherSlots = obj.slots

@@ -261,7 +261,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         offset: [-30, 0, -35], // 35 cm devant la porte de droite (collée à la douche)
         rotY: 0,
         animation: 'kit-1229-take-book-from-shelf-right-arm-01-poses',
-        triggerEventKey: 'sdbClosetR',
       }
     ]
   },
@@ -542,7 +541,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         offset: [58, 0, 15], // Dans le couloir face aux étagères
         rotY: -Math.PI / 2,
         animation: 'entering-code',
-        triggerEventKey: 'corrDoors',
       }
     ]
   },
@@ -1145,8 +1143,6 @@ export function buildSmartObjectInstructionSequence(
     repeatCount: slot.repeatCount,
     repeatVariation: slot.repeatVariation,
     rotY: slot.rotY,
-    triggerEventKey: slot.triggerEventKey,
-    triggerEventValue: slot.triggerEventValue,
   };
 
   if (objectId.startsWith('clean-floor-')) return [{ ...baseInstruction, targetZoneId: objectId.slice('clean-floor-'.length) }];
@@ -1184,7 +1180,7 @@ export function buildSmartObjectInstructionSequence(
   }
 
   if (objectId === 'sdb-closet') {
-    const doorKey = slot.triggerEventKey ?? 'sdbClosetR';
+    const doorKey = 'sdbClosetR';
     return [
       { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
       {
@@ -1197,7 +1193,7 @@ export function buildSmartObjectInstructionSequence(
         triggerEventKey: doorKey,
         triggerEventValue: true,
       },
-      { ...baseInstruction, waitForAnimation: true, triggerEventKey: undefined, triggerEventValue: undefined },
+      { ...baseInstruction, waitForAnimation: true },
       {
         type: 'WAIT',
         smartObjectId: obj.id,
@@ -1212,7 +1208,7 @@ export function buildSmartObjectInstructionSequence(
   }
 
   if (objectId === 'corridor-closet') {
-    const doorKey = slot.triggerEventKey ?? 'corrDoors';
+    const doorKey = 'corrDoors';
     return [
       { type: 'MOVE_TO', smartObjectId: obj.id, slotId: slot.slotId },
       {
@@ -1225,7 +1221,7 @@ export function buildSmartObjectInstructionSequence(
         triggerEventKey: doorKey,
         triggerEventValue: true,
       },
-      { ...baseInstruction, triggerEventKey: undefined, triggerEventValue: undefined },
+      baseInstruction,
       {
         type: 'WAIT',
         smartObjectId: obj.id,
