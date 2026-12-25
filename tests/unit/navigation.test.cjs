@@ -68,6 +68,80 @@ function walk(start, target, keys, steer) {
 }
 const leaf = { length: 83, thickness: 4, closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: 1 }, maxAngle: Math.PI / 2, yMin: 0, yMax: 204, margin: 1.5 };
 describe('Navigation et portes — géométrie isolée', () => {
+    for (const z of [-120, 120, 25]) it(`en contrôle manuel, ouvre en arrivant de z=${z} et libère la porte après le passage`, () => {
+        setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
+        const door = doors.DOOR_CONFIGS.living;
+        const collision = doors.doorCollisionState.living;
+        const route = nav.createRouteState();
+        const requester = 'manual:walker';
+        const target = -Math.sign(z) * 120;
+        let point = { x: 0, y: 0, z };
+        let requested = false;
+        try {
+            for (let frame = 0; frame < 300 && point.z !== target; frame++) {
+                cameraState.positions.walker = point;
+                const goal = { x: point.x, z: point.z + Math.sign(target - point.z) * Math.min(3, Math.abs(target - point.z)) };
+                const next = nav.moveManualStep(route, 'walker', requester, point, goal);
+                requested ||= requests.doorRequested('living');
+                assert(g.segmentFree(point, next, [[g.inflate(doors.doorPolygon('living', collision.angle), obstacles.NAVIGATION_RADIUS_CM)]]));
+                point = { ...next, y: 0 };
+                cameraState.positions.walker = point;
+                const dynamics = doors.computeDoorDynamics(door, collision.angle);
+                const desired = requests.doorRequested('living') ? dynamics.allowed : Math.max(dynamics.minimum, dynamics.push);
+                collision.angle += Math.max(-0.04, Math.min(0.04, desired - collision.angle));
+            }
+            assert(requested, 'Le déplacement manuel doit demander l’ouverture');
+            assert.equal(point.z, target, `${JSON.stringify(point)} · angle ${collision.angle} · ${route.waitReason ?? 'aucune attente'}`);
+            assert(!requests.doorRequested('living'));
+        } finally {
+            nav.resetRoute(route, requester);
+            delete cameraState.positions.walker;
+        }
+    });
+
+    it('relâche une demande manuelle annulée sans fermer la porte demandée par un Sim autonome', () => {
+        setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
+        const route = nav.createRouteState();
+        const requester = 'manual:walker';
+        const start = { x: 0, y: 0, z: -120 };
+        try {
+            nav.moveManualStep(route, 'walker', requester, start, { ...start, z: -117 });
+            assert(requests.doorRequested('living'));
+            requests.requestDoor('living', 'walker');
+            nav.moveManualStep(route, 'walker', requester, start, start);
+            assert.deepEqual(requests.getDoorRequestDiagnostics().passages, [{ door: 'living', actors: ['walker'] }]);
+        } finally {
+            nav.resetRoute(route, requester);
+            requests.releaseAgentDoors('walker');
+        }
+    });
+
+    it('demande les deux battants de la baie en contrôle manuel et respecte son volet fermé', () => {
+        setup({
+            glassLeft: { ...leaf, pivot: { x: -75, z: 0 }, length: 75 },
+            glassRight: { ...leaf, pivot: { x: 75, z: 0 }, length: 75, closedDir: { x: -1, z: 0 } },
+        }, 150);
+        const route = nav.createRouteState();
+        const requester = 'manual:walker';
+        const clearHeight = doors.glassShutterState.clearHeight;
+        try {
+            doors.glassShutterState.clearHeight = 0;
+            const start = { x: -25, y: 0, z: -100 };
+            nav.moveManualStep(route, 'walker', requester, start, { ...start, z: -97 });
+            assert(requests.doorRequested('glassLeft') && requests.doorRequested('glassRight'));
+            doors.doorCollisionState.glassLeft.angle = doors.DOOR_CONFIGS.glassLeft.maxAngle;
+            doors.doorCollisionState.glassRight.angle = doors.DOOR_CONFIGS.glassRight.maxAngle;
+            const threshold = { ...start, z: -10 };
+            const crossing = { ...threshold, z: 10 };
+            assert.deepEqual(nav.moveManualStep(route, 'walker', requester, threshold, crossing), threshold);
+            doors.glassShutterState.clearHeight = clearHeight;
+            assert.deepEqual(nav.moveManualStep(route, 'walker', requester, threshold, crossing), crossing);
+        } finally {
+            doors.glassShutterState.clearHeight = clearHeight;
+            nav.resetRoute(route, requester);
+        }
+    });
+
     for (const profile of [{ radius: 13.3, height: 170 }, { radius: 7.70504, height: 40 }]) it(`dégage le battant puis reprend le trajet sans reboucler (hauteur ${profile.height} cm)`, () => {
         setup({ bath: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
         obstacles.setAgentProfile('walker', profile);

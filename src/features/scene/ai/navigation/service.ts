@@ -312,7 +312,7 @@ function doorSwingRadius(key: DoorKey): number {
 }
 
 /** Leave a leaf's swing before asking it to open; never cross static geometry. */
-export function recoverDoorContact(route: RouteState, agentId: string, start: Point, travel: number): Point | undefined {
+export function recoverDoorContact(route: RouteState, agentId: string, start: Point, travel: number, manual?: { requester: string; retreat: Point }): Point | undefined {
   const profile = getAgentProfile(agentId);
   const leaves = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < profile.height && DOOR_CONFIGS[key].yMax > 0);
   const actual = leaves.map(key => doorFootprint(profile, key, doorCollisionState[key].angle));
@@ -324,6 +324,10 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
     ...architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [inflate(o.polygon, wallClearance(profile))]),
     ...[...furnitureObstacles.values()].filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [furnitureFootprint(o, profile)]),
   ];
+  if (manual && profile.excludeStudio) solids.push([inflate(studioRobotObstacle.polygon, NAVIGATION_RADIUS_CM)]);
+  if (manual && glassShutterState.clearHeight < profile.height) {
+    solids.push(...doorFootprint(profile, 'glassLeft'), ...doorFootprint(profile, 'glassRight'));
+  }
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     solids.push([inflate([ring[i], ring[(i + 1) % ring.length]], NAVIGATION_RADIUS_CM)]);
   }
@@ -336,9 +340,18 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
     const length = distance(start, d.pivot);
     const directions = [length ? { x: (start.x - d.pivot.x) / length, z: (start.z - d.pivot.z) / length } : d.closedDir,
       d.closedDir, d.openNormal, { x: -d.closedDir.x, z: -d.closedDir.z }, { x: -d.openNormal.x, z: -d.openNormal.z }];
+    const accessible = (p: Point) => distance(start, p) > BOOLEAN_PRECISION && inSurface(p) && !insideObstacle(p, barriers);
     const candidates = directions.map(v => ({ x: d.pivot.x + v.x * radius, z: d.pivot.z + v.z * radius }))
-      .filter(p => distance(start, p) > BOOLEAN_PRECISION && inSurface(p) && !insideObstacle(p, barriers))
+      .filter(accessible)
       .sort((a, b) => distance(start, a) - distance(start, b));
+    if (manual && length < radius) {
+      // Stay aligned with the doorway when backing out of its swing.
+      const { x, z } = manual.retreat;
+      const along = (start.x - d.pivot.x) * x + (start.z - d.pivot.z) * z;
+      const exit = Math.sqrt(along * along + radius * radius - length * length) - along;
+      const aligned = { x: start.x + x * exit, z: start.z + z * exit };
+      if (accessible(aligned)) candidates.unshift(aligned);
+    }
     let target = candidates.find(p => segmentFree(start, p, barriers));
     let path: Point[] | undefined;
     if (!target) {
@@ -364,8 +377,8 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
   if (!segmentFree(start, proposed, barriers)) { route.doorEscape = undefined; return undefined; }
   const next = proposed;
   route.waitReason = `Dégagement du battant ${key}`;
-  if (distance(next, target) === 0) resetRoute(route, agentId, route.protectedDoor);
-  requestDoor(key, agentId);
+  if (distance(next, target) === 0) resetRoute(route, manual?.requester ?? agentId, route.protectedDoor);
+  requestDoor(key, manual?.requester ?? agentId);
   route.doors.add(doorOpeningKey(key));
   return next;
 }
@@ -444,11 +457,11 @@ function releaseClearedDoors(route: RouteState, agentId: string, profile: AgentP
   }
 }
 
-function passDoors(route: RouteState, agentId: string, profile: AgentProfile, start: Point, proposed: Point): Point {
+function passDoors(route: RouteState, agentId: string, profile: AgentProfile, start: Point, proposed: Point, y = 0): Point {
   releaseClearedDoors(route, agentId, profile, start);
   // Open the next crossing before approaching the leaf's swing area.
   const points = [start, ...route.path.slice(route.index)];
-  const crossings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < profile.height && DOOR_CONFIGS[key].yMax > 0)
+  const crossings = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < y + profile.height && DOOR_CONFIGS[key].yMax > y)
     .map(key => ({ key, index: points.findIndex((point, i) => i > 0 && !segmentFree(points[i - 1], point, doorFootprint(profile, key))) }))
     .filter(crossing => crossing.index > 0);
   const first = Math.min(...crossings.map(crossing => crossing.index));
@@ -459,7 +472,7 @@ function passDoors(route: RouteState, agentId: string, profile: AgentProfile, st
   for (const key of doorKeys) {
     const d = DOOR_CONFIGS[key];
     const opening = doorOpeningKey(key);
-    if (d.yMin >= profile.height || d.yMax <= 0) continue;
+    if (d.yMin >= y + profile.height || d.yMax <= y) continue;
     const actual = doorFootprint(profile, key, doorCollisionState[key].angle);
     // Entering too soon would stop the leaf again and restart the same escape.
     const swingRadius = doorSwingRadius(key) - BOOLEAN_PRECISION;
@@ -473,6 +486,48 @@ function passDoors(route: RouteState, agentId: string, profile: AgentProfile, st
   }
   releaseClearedDoors(route, agentId, profile, proposed);
   return proposed;
+}
+
+/** Reuse the same leaf requests for a straight step under manual control. */
+export function moveManualStep(route: RouteState, agentId: string, requester: string, start: Point & { y: number }, goal: Point): Point {
+  const profile = getAgentProfile(agentId);
+  const travel = distance(start, goal);
+  if (!travel) {
+    route.path = [];
+    releaseClearedDoors(route, requester, profile, start);
+    route.waitReason = undefined;
+    route.doorEscape = undefined;
+    route.doorRecovery?.cancel(); route.doorRecovery = undefined;
+    return start;
+  }
+
+  // Look across the entire swing so a leaf can open before the body enters it.
+  const lookAhead = Math.max(travel, 2 * Math.max(...doorKeys.map(doorSwingRadius)));
+  const direction = { x: (goal.x - start.x) / travel, z: (goal.z - start.z) / travel };
+  const ahead = { x: start.x + direction.x * lookAhead, z: start.z + direction.z * lookAhead };
+  route.path = [ahead];
+  const recover = () => {
+    const escape = recoverDoorContact(route, agentId, start, travel, { requester, retreat: { x: -direction.x, z: -direction.z } });
+    return escape && limitAgentMovement(agentId, start, escape);
+  };
+  if (route.doorEscape && !segmentFree(start, ahead, doorFootprint(profile, route.doorEscape.key))) {
+    const retreat = recover();
+    if (retreat) return retreat;
+  }
+  const previousWait = route.waitReason;
+  route.waitReason = undefined;
+  const graph = getNavigationGraph(profile);
+  const proposed = segmentFree(start, goal, graph.obstacles) ? limitAgentMovement(agentId, start, goal) : start;
+  const next = passDoors(route, requester, profile, start, proposed, start.y);
+  if (route.waitReason && route.waitReason === previousWait) {
+    const retreat = recover();
+    if (retreat) return retreat;
+  }
+  if (!route.waitReason) {
+    route.doorEscape = undefined;
+    route.doorRecovery?.cancel(); route.doorRecovery = undefined;
+  }
+  return next;
 }
 
 /** Actor detours are optional; doors, furniture and room admission remain barriers. */

@@ -158,6 +158,7 @@ export function SimsDogActor({
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
       if (!isPreview && navigationEnabled) {
+        life.driver?.dispose();
         removeAgentProfile(agentId);
         releaseDogRoute(life, agentId);
         delete cameraState.positions[agentId];
@@ -204,6 +205,7 @@ export function SimsDogActor({
             root.current.getWorldQuaternion(life.rotation);
             const yaw = life.euler.setFromQuaternion(life.rotation).y;
             dogSimSession.start(kind, simId, pos, yaw);
+            life.driver?.dispose();
             releaseDogRoute(life, agentId);
             life.autonomous = false;
             life.mode = 'rest';

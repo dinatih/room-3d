@@ -7,12 +7,14 @@ let blocked = false;
 const controls = load('src/features/scene/camera/subjectControls.ts', {
   './cameraSubjects': require('../../src/features/scene/camera/cameraSubjects.ts'),
   three: THREE, '../cameraState': { cameraState }, '../hornetTour': { HornetSpace: class { blocker() { return blocked; } } },
-  '../ai/navigation/service': { getNavigationGraph: () => ({ obstacles: [] }) },
+  '../ai/navigation/service': {
+    createRouteState: () => ({ doors: new Set() }),
+    moveManualStep: (_, __, ___, start, goal) => blocked ? start : goal,
+    resetRoute() {},
+  },
   '../ai/navigation/groundElevation': { getWalkableGroundY: () => 0 },
-  '../ai/navigation/obstacles': { getAgentProfile: () => ({ radius: 10, height: 30 }) },
-  '../ai/agent/agentAvoidance': { limitAgentMovement: (_, __, point) => point },
   '../ai/navigation/navigationScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
-  '../ai/navigation/geometry': { segmentFree: () => !blocked }, '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
+  '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 const dogs = load('src/features/scene/items/dogBehavior.ts', {
   './dogLifeClips': require('../../src/features/scene/items/dogLifeClips.ts'),

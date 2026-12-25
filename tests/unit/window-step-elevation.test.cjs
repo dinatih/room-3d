@@ -17,13 +17,14 @@ const controls = load('src/features/scene/camera/subjectControls.ts', {
   three: THREE,
   '../cameraState': { cameraState: { animalViews: { shiba: { forward: { x: 0, y: 0, z: 1 } } }, positions: {} } },
   '../hornetTour': { HornetSpace: class { blocker() { return false; } doorHits() { return false; } } },
-  '../ai/navigation/service': { getNavigationGraph: () => ({ obstacles: [] }) },
+  '../ai/navigation/service': {
+    createRouteState: () => ({ doors: new Set() }),
+    moveManualStep: (_, __, ___, _start, goal) => goal,
+    resetRoute() {},
+  },
   '../ai/navigation/groundElevation': groundElevation,
-  '../ai/navigation/obstacles': { getAgentProfile: () => ({ radius: 10, height: 30 }) },
-  '../ai/agent/agentAvoidance': { limitAgentMovement: (_, __, point) => point },
   '../ai/navigation/navigationScope': { NavigationScope: class { poll(fn) { fn(); return true; } clear() {} } },
-  '../ai/navigation/geometry': { inflate: p => p, segmentFree: () => true },
-  '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {}, doorPolygon: () => [] },
+  '../doorObstacles': { DOOR_CONFIGS: {}, doorCollisionState: {} },
 });
 
 const dogs = load('src/features/scene/items/dogBehavior.ts', {

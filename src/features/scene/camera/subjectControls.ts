@@ -2,13 +2,10 @@ import { Vector3, type Group } from 'three';
 import { cameraState } from '../cameraState';
 import { isFlyingSubject } from './cameraSubjects';
 import { HornetSpace } from '../hornetTour';
-import { getNavigationGraph } from '../ai/navigation/service';
+import { createRouteState, moveManualStep, resetRoute } from '../ai/navigation/service';
 import { getWalkableGroundY } from '../ai/navigation/groundElevation';
-import { getAgentProfile } from '../ai/navigation/obstacles';
-import { limitAgentMovement } from '../ai/agent/agentAvoidance';
 import { NavigationScope } from '../ai/navigation/navigationScope';
-import { inflate, segmentFree } from '../ai/navigation/geometry';
-import { DOOR_CONFIGS, doorCollisionState, doorPolygon } from '../doorObstacles';
+import { DOOR_CONFIGS, doorCollisionState } from '../doorObstacles';
 
 export const SUBJECT_RESUME_MS = 12000;
 interface SubjectInput { keys: Set<string>; until: number; action: 'jump' | 'rest' | null }
@@ -51,10 +48,17 @@ export class SubjectDriver {
   private direction = new Vector3();
   private up = new Vector3(0, 1, 0);
   private navigation = new NavigationScope();
+  private route = createRouteState();
+  // A manual passage must coexist with any requests made by the actor’s AI.
+  private requester: string;
   private airspace: HornetSpace | null = null;
   private heading = 0;
-  constructor(readonly id: string) {}
-  dispose(): void { inputs.delete(this.id); this.active = false; this.navigation.clear(); }
+  constructor(readonly id: string) { this.requester = `manual:${id}`; }
+  private clearRoute(): void {
+    this.navigation.clear();
+    resetRoute(this.route, this.requester);
+  }
+  dispose(): void { inputs.delete(this.id); this.active = false; this.clearRoute(); }
   step(root: Group, delta: number, speed: number, flightRadius?: number): void {
     const input = readSubjectInput(this.id);
     this.action = input?.action ?? null;
@@ -63,7 +67,10 @@ export class SubjectDriver {
     this.resumed = !input && this.active;
     this.active = Boolean(input);
     this.moving = false;
-    if (!input) return;
+    if (!input) {
+      if (this.resumed) this.clearRoute();
+      return;
+    }
     if (this.started) {
       const forward = cameraState.animalViews[this.id]?.forward;
       if (!forward) throw new Error(`Commande sans pose caméra : ${this.id}`);
@@ -79,7 +86,7 @@ export class SubjectDriver {
     const rise = isFlyingSubject(this.id) ? (held('Elevate') - held('Descend')) * speed * delta : 0;
     const isGroundSubject = flightRadius === undefined && this.id !== 'robin';
     const groundY = isGroundSubject ? getWalkableGroundY(this.position.x, this.position.z) : this.position.y;
-    if (travel || rise || groundY !== this.position.y) {
+    if (travel || rise || groundY !== this.position.y || isGroundSubject && this.route.doors.size) {
       this.direction.set(Math.sin(this.heading), 0, Math.cos(this.heading));
       this.next.addScaledVector(this.direction, travel);
       this.next.y += rise;
@@ -90,14 +97,11 @@ export class SubjectDriver {
           || Object.keys(DOOR_CONFIGS).some(key => this.airspace!.doorHits(key as keyof typeof DOOR_CONFIGS, this.position, this.next, doorCollisionState[key as keyof typeof DOOR_CONFIGS].angle));
         if (blocked) this.next.copy(this.position);
       } else if (this.id !== 'robin') {
+        if (!travel) this.navigation.clear();
         const ready = this.navigation.poll(() => {
-          const profile = getAgentProfile(this.id), start = { x: this.position.x, z: this.position.z }, goal = { x: this.next.x, z: this.next.z };
-          const graph = getNavigationGraph(profile);
-          const blocked = !segmentFree(start, goal, graph.obstacles) || Object.entries(DOOR_CONFIGS).some(([key, door]) =>
-            this.position.y < door.yMax && this.position.y + profile.height > door.yMin
-            && !segmentFree(start, goal, [[inflate(doorPolygon(key as keyof typeof DOOR_CONFIGS, doorCollisionState[key as keyof typeof DOOR_CONFIGS].angle), profile.radius + door.margin)]]));
-          if (blocked) this.next.copy(this.position);
-          else { const limited = limitAgentMovement(this.id, start, goal); this.next.x = limited.x; this.next.z = limited.z; }
+          const next = moveManualStep(this.route, this.id, this.requester, this.position, this.next);
+          this.next.x = next.x;
+          this.next.z = next.z;
         });
         if (!ready) this.next.copy(this.position);
         this.next.y = getWalkableGroundY(this.next.x, this.next.z);
