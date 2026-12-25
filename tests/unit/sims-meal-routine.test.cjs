@@ -20,6 +20,7 @@ const {
   '../interactions/registry': {},
   './simInfo': require(root + 'autonomy/simInfo.ts'),
   './household': require(root + 'autonomy/household.ts'),
+  './motives': require(root + 'autonomy/motives.ts'),
   '../postures/toilet': require(root + 'postures/toilet.ts'),
 });
 
@@ -27,7 +28,7 @@ it('termine l’étape en cours avant de faire une pause et reprend au même end
   const portions = createSimsHousehold(() => {});
   const meal = startSimsMeal('simsa', portions);
   const toilet = [{ type: 'USE_OBJECT', objectId: 'toilet' }];
-  const hungry = { ...createNeeds(), toilet: 0.9 };
+  const hungry = { ...createNeeds(), bladder: -80 };
   meal.playing = meal.completed = true;
   assert.equal(finishMealStep('simsa', meal, portions), false);
   assert.equal(meal.steps[meal.step], 'prepare');

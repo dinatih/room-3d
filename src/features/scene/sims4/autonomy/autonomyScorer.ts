@@ -1,3 +1,4 @@
+import { MOTIVE_MAX, MOTIVE_SPAN } from './motives';
 import type { Need, Needs } from './life';
 import type { SimsEmotion } from './moods';
 
@@ -33,18 +34,20 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   fridge: { need: 'hunger', relief: 0.7, baseScore: 0.1 },
   oven: { need: 'hunger', relief: 1.0, baseScore: 0.15 },
   eat: { need: 'hunger', relief: 1.0, baseScore: 0.2 },
-  shower: { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25 } },
-  'eglantine-shower': { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25 } },
-  'bathtub-garden': { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.35, happy: 0.15 } },
+  shower: { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25, uncomfortable: 0.25 } },
+  'eglantine-shower': { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25, uncomfortable: 0.25 } },
+  'bathtub-garden': { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.35, uncomfortable: 0.3, happy: 0.15 } },
   'vasque-sdb': { need: 'hygiene', relief: 0.4 },
-  toilet: { need: 'toilet', relief: 1.0, baseScore: 0.1 },
-  'eglantine-toilet': { need: 'toilet', relief: 1.0, baseScore: 0.1 },
-  'bed-west': { need: 'rest', relief: 1.0, emotionBonus: { tense: 0.2 } },
-  'bed-east': { need: 'rest', relief: 1.0, emotionBonus: { tense: 0.2 } },
-  'sofa-garden-east': { need: 'rest', relief: 0.55, emotionBonus: { tense: 0.3, happy: 0.1 } },
-  social: { need: 'company', relief: 0.9, emotionBonus: { happy: 0.2, energized: 0.2 } },
-  dance: { need: 'company', relief: 0.6, baseScore: 0.15, emotionBonus: { energized: 0.45, happy: 0.2 } },
-  yoga: { need: 'rest', relief: 0.3, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
+  toilet: { need: 'bladder', relief: 1.0, baseScore: 0.1 },
+  'eglantine-toilet': { need: 'bladder', relief: 1.0, baseScore: 0.1 },
+  'bed-west': { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
+  'bed-east': { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
+  'sofa-garden-east': { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.3, happy: 0.1 } },
+  social: { need: 'social', relief: 0.9, emotionBonus: { happy: 0.2, energized: 0.2 } },
+  dance: { need: 'fun', relief: 0.95, baseScore: 0.15, emotionBonus: { energized: 0.45, happy: 0.2 } },
+  yoga: { need: 'fun', relief: 0.65, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
+  lounge: { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.25, uncomfortable: 0.2 } },
+  garden: { need: 'fun', relief: 0.55, emotionBonus: { energized: 0.2, happy: 0.15 } },
   dishes: { baseScore: 0.35, emotionBonus: { energized: 0.1 } },
   cleanShower: { baseScore: 0.35, emotionBonus: { energized: 0.1 } },
   cleanToilet: { baseScore: 0.4, emotionBonus: { energized: 0.1 } },
@@ -63,7 +66,8 @@ export function scoreAutonomyCandidate(
     ?? (candidate.objectId ? OBJECT_ADVERTISEMENTS[candidate.objectId] : undefined);
   if (!ad) return { ...candidate, score: 0, breakdown: zero };
 
-  const urgency = ad.need ? Math.max(0, Math.min(1, needs[ad.need])) : 0;
+  // Sims 4 motives run -100 (critical) to +100 (full); urgency is 0 when full, 1 when empty.
+  const urgency = ad.need ? Math.max(0, Math.min(1, (MOTIVE_MAX - needs[ad.need]) / MOTIVE_SPAN)) : 0;
   const needScore = urgency * (ad.relief ?? 0);
   const emotionBonus = ad.emotionBonus?.[emotion] ?? 0;
   const baseScore = ad.baseScore ?? 0;

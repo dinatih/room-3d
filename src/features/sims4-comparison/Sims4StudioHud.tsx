@@ -15,7 +15,7 @@ import { activeBuffs, dominantEmotion, hasActiveBuff, SIMS_EMOTION_LABELS, SIMS_
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/sims4/autonomy/dayCheckpoint';
-import { NEEDS, type Need, type Needs } from '../scene/sims4/autonomy/life';
+import { motiveToPercent, NEEDS, type Need, type Needs } from '../scene/sims4/autonomy/life';
 import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '../scene/sims4/autonomy/simInfo';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/sims4/postures/furnitureContacts';
 import type { createSimsMultiActorScenes } from '../scene/sims4/interactions/multiActorScenes';
@@ -57,9 +57,16 @@ function SimsNeedsGrid({ needsStore, visibleSims }: {
           <strong>{simLabel(id)}</strong>
           <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
           {(Object.keys(NEEDS) as Need[]).map(need => {
-            const value = Math.round((needs[id]?.[need] ?? 0) * 100);
-            return <div key={need} className="d-flex justify-content-between gap-1">
-              <span>{NEEDS[need].label}</span><span>{value} %</span>
+            const raw = Math.round(needs[id]?.[need] ?? 100);
+            const percent = motiveToPercent(raw);
+            const barClass = raw >= 25 ? 'bg-success' : raw >= -40 ? 'bg-warning' : 'bg-danger';
+            return <div key={need} className="mb-1">
+              <div className="d-flex justify-content-between gap-1">
+                <span>{NEEDS[need].label}</span><span>{raw}</span>
+              </div>
+              <div className="progress" style={{ height: '4px' }} role="progressbar" aria-valuenow={raw} aria-valuemin={-100} aria-valuemax={100}>
+                <div className={`progress-bar ${barClass}`} style={{ width: `${percent}%` }} />
+              </div>
             </div>;
           })}
         </div>
@@ -174,7 +181,7 @@ export function Sims4StudioHud({
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
           </small>}
           {actorBuffs.length > 0 && <div className="d-flex flex-wrap align-items-center gap-1 mt-1" aria-label="Émotion et buffs actifs">
-            <span className={`badge ${actorEmotion.emotion === 'tense' ? 'text-bg-warning' : actorEmotion.emotion === 'energized' ? 'text-bg-info' : 'text-bg-success'}`}>
+            <span className={`badge ${actorEmotion.emotion === 'uncomfortable' ? 'text-bg-danger' : actorEmotion.emotion === 'tense' ? 'text-bg-warning' : actorEmotion.emotion === 'energized' ? 'text-bg-info' : 'text-bg-success'}`}>
               {SIMS_EMOTION_LABELS[actorEmotion.emotion]} +{actorEmotion.score}
             </span>
             {actorBuffs.map(buff => (

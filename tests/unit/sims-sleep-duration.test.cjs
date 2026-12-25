@@ -29,6 +29,7 @@ const { createNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.
   '../interactions/registry': {},
   './simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
   './household': require('../../src/features/scene/sims4/autonomy/household.ts'),
+  './motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
   '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
 });
 
@@ -173,14 +174,14 @@ it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', 
     assert.deepEqual(outcome, { completed: true, nightDay: 1 });
 
     const needs = createNeeds();
-    needs.rest = 0.7;
+    needs.energy = -40;
     let relaxed = false;
     const nextSleepDay = applySleepOutcome(outcome, needs, 0, () => { relaxed = true; });
-    assert.equal(needs.rest, 0);
+    assert.equal(needs.energy, 100);
     assert.equal(relaxed, true);
     assert.equal(nextSleepDay, 1);
-    assert.equal(canSleepDuringRound(1, 0, 0.48, nextSleepDay), false);
-    assert.equal(canSleepDuringRound(2, 0.5, 0.48, nextSleepDay), true);
+    assert.equal(canSleepDuringRound(1, 100, 4, nextSleepDay), false);
+    assert.equal(canSleepDuringRound(2, 0, 4, nextSleepDay), true);
   } finally {
     restoreSimulationClock(savedMinutes);
   }
@@ -232,10 +233,10 @@ it('permet un réveil anticipé sur interruption sans marquer le sommeil comme c
     assert.deepEqual(outcome, { completed: false, nightDay: 1 });
 
     const needs = createNeeds();
-    needs.rest = 0.6;
+    needs.energy = -20;
     useSimulationTime.setState({ speed: 1 });
     tickNeeds(needs, 15, true, sleepRestRecovery(15));
-    assert.equal(needs.rest < 0.6, true);
+    assert.equal(needs.energy > -20, true);
     assert.equal(applySleepOutcome(outcome, needs, 0, () => { throw new Error('ne doit pas relaxer'); }), 0);
   } finally {
     useSimulationTime.setState({ speed: savedSpeed });
@@ -283,8 +284,8 @@ it('permute les variantes sans répétition sur chaque repère de lit et garde l
 it('les besoins initiaux sont décalés entre les 4 Sims pour éviter qu’ils dorment tous en même temps', () => {
   const actors = ['simsa', 'marissa-sim', 'rosanna-sim', 'dinatih'];
   const allNeeds = actors.map((actor) => createNeeds(actor));
-  const restValues = allNeeds.map((needs) => needs.rest);
-  assert.equal(new Set(restValues).size, actors.length);
-  assert.deepEqual([...actors].sort((a, b) => createNeeds(a).rest - createNeeds(b).rest),
+  const energyValues = allNeeds.map((needs) => needs.energy);
+  assert.equal(new Set(energyValues).size, actors.length);
+  assert.deepEqual([...actors].sort((a, b) => createNeeds(b).energy - createNeeds(a).energy),
     ['rosanna-sim', 'dinatih', 'marissa-sim', 'simsa']);
 });

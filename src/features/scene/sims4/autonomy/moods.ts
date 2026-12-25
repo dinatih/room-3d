@@ -1,11 +1,13 @@
 import type { StudioSimId } from './simInfo';
+import type { Need, Needs } from './life';
 
-export type SimsEmotion = 'fine' | 'happy' | 'tense' | 'energized';
+export type SimsEmotion = 'fine' | 'happy' | 'tense' | 'uncomfortable' | 'energized';
 
 export const SIMS_EMOTION_LABELS: Record<SimsEmotion, string> = {
   fine: 'Normal',
   happy: 'Heureux',
   tense: 'Tendu',
+  uncomfortable: 'Mal à l’aise',
   energized: 'Énergisé',
 };
 
@@ -17,6 +19,12 @@ export const SIMS_MOODS = {
   exercised: { label: 'Après l’effort', cause: 'Yoga ou danse terminé', emotion: 'energized', weight: 2, durationMinutes: 60 },
   massaged: { label: 'Détendu', cause: 'Massage des épaules', emotion: 'happy', weight: 2, durationMinutes: 60 },
   recovered: { label: 'Revigoré', cause: 'Massage des jambes', emotion: 'energized', weight: 3, durationMinutes: 90 },
+  full_bladder: { label: 'Vessie pleine', cause: 'Besoin pressant d’aller aux toilettes', emotion: 'uncomfortable', weight: 3, durationMinutes: 60 },
+  hungry: { label: 'Affamé', cause: 'Besoin de manger', emotion: 'uncomfortable', weight: 2, durationMinutes: 60 },
+  exhausted: { label: 'Épuisé', cause: 'Besoin de dormir', emotion: 'uncomfortable', weight: 3, durationMinutes: 60 },
+  bored: { label: 'Ennuyé', cause: 'Manque de divertissement', emotion: 'tense', weight: 2, durationMinutes: 60 },
+  lonely: { label: 'Solitaire', cause: 'Besoin de compagnie', emotion: 'tense', weight: 2, durationMinutes: 60 },
+  grimy: { label: 'Sale', cause: 'Besoin d’une douche ou d’un bain', emotion: 'uncomfortable', weight: 2, durationMinutes: 60 },
 } as const satisfies Record<string, {
   label: string;
   cause: string;
@@ -28,6 +36,15 @@ export const SIMS_MOODS = {
 export type SimsMoodKind = keyof typeof SIMS_MOODS;
 export type SimsBuff = { kind: SimsMoodKind; until: number; weight: number };
 export type SimsMoods = Partial<Record<StudioSimId, SimsBuff[]>>;
+
+const NEED_DISTRESS_BUFFS: Readonly<Record<Need, { kind: SimsMoodKind; threshold: number }>> = {
+  bladder: { kind: 'full_bladder', threshold: -40 },
+  hunger: { kind: 'hungry', threshold: -40 },
+  energy: { kind: 'exhausted', threshold: -40 },
+  fun: { kind: 'bored', threshold: -40 },
+  social: { kind: 'lonely', threshold: -40 },
+  hygiene: { kind: 'grimy', threshold: -40 },
+};
 
 const QUIET_LEISURE = new Set(['lounge', 'cup', 'chair', 'mirror', 'living', 'computer']);
 const ACTIVE_LEISURE = new Set(['garden', 'social']);
@@ -91,6 +108,28 @@ export function createSimsMoods(clock: () => number, onChange: (moods: SimsMoods
       const current = activeBuffs(moods[actor], clock());
       const next = current.filter(buff => buff.kind !== kind);
       if (next.length === (moods[actor]?.length ?? 0)) return;
+      moods = { ...moods, [actor]: next.length ? next : undefined };
+      onChange(moods);
+    },
+    syncNeedBuffs(actor: StudioSimId, needs: Needs) {
+      const now = clock();
+      const prev = moods[actor] ?? [];
+      let next = activeBuffs(prev, now);
+      let changed = next.length !== prev.length;
+      for (const need of Object.keys(NEED_DISTRESS_BUFFS) as Need[]) {
+        const { kind, threshold } = NEED_DISTRESS_BUFFS[need];
+        const wants = needs[need] <= threshold;
+        const has = next.some(buff => buff.kind === kind);
+        if (wants && !has) {
+          const def = SIMS_MOODS[kind];
+          next.push({ kind, until: now + def.durationMinutes, weight: def.weight });
+          changed = true;
+        } else if (!wants && has) {
+          next = next.filter(buff => buff.kind !== kind);
+          changed = true;
+        }
+      }
+      if (!changed) return;
       moods = { ...moods, [actor]: next.length ? next : undefined };
       onChange(moods);
     },

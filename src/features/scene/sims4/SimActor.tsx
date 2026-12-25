@@ -40,7 +40,7 @@ import { simsDayPhase } from './autonomy/dayPhase';
 import { SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './autonomy/comfort';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
-import { createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './autonomy/life';
+import { BLADDER_NEED_THRESHOLD, createNeeds, finishMealStep, HUNGER_COOK_MOTIVE, HYGIENE_URGENT_MOTIVE, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Needs } from './autonomy/life';
 import { resetToiletSchedule } from './postures/toilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
@@ -54,7 +54,7 @@ import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRunt
 import { captureAnimationRig } from '../character/animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '../../ui/AppConsole';
-import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_FATIGUE, isCarePose } from './interactions/care';
+import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_ENERGY_COST, isCarePose } from './interactions/care';
 import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './autonomy/yogaSession';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
 
@@ -323,8 +323,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       });
     };
     let rested = false;
-    const urgentActivity = () => needs.toilet >= TOILET_NEED_THRESHOLD ? 'toilet'
-      : needs.hygiene >= 0.7 ? (hasShower() || isYogaRoomVisible() ? 'shower' : 'bath') : undefined;
+    const urgentActivity = () => needs.bladder <= BLADDER_NEED_THRESHOLD ? 'toilet'
+      : needs.hygiene <= HYGIENE_URGENT_MOTIVE ? (hasShower() || isYogaRoomVisible() ? 'shower' : 'bath') : undefined;
     let direct: { request: SimsCommandRequest; clip?: string; done: boolean; completeOnRouteEnd?: boolean } | undefined;
     let meal: MealProgress | undefined = restoreSimsMeal(id, checkpoint.actor(id)?.meal, household);
     if (meal && !meal.request) duoScenes.resumeCook(id);
@@ -356,7 +356,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const unregister = duoScenes.register(id, () => {
       const request = commands.head(id);
       return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloLeisure && !yogaActive
-        && !controller.passingHug && needs.toilet < URGENT_TOILET_NEED
+        && !controller.passingHug && needs.bladder > URGENT_BLADDER_MOTIVE
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller),
     () => sleeping && (scheduledSleep || simsDayPhase().night));
@@ -365,7 +365,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const duo = bindSimsMultiActor(id, duoScenes, configure, cancel, (session, success) => {
       if (success && session.kind !== 'smartObject') completeSimsScene(session.host === id, session.kind, id, needs, moods, session.massageReceivers?.has(id));
       if ((session.kind === 'mealTogether' || session.visit?.meal) && session.places.get(id)?.played) {
-        needs.hunger = 0;
+        needs.hunger = MOTIVE_MAX;
         teethDueUntil = elapsed + TEETH_AFTER_MEAL_SECONDS;
         morning.observe(mealCompletionClip('eat'), simsDayPhase());
       }
@@ -402,7 +402,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         return enabled && !manual.active && !checkpoint.reviewing && !checkpoint.isHeld(id)
           && !(cameraState.animalTarget === id && controls.current.paused)
           && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloLeisure && !yogaActive
-          && needs.toilet < URGENT_TOILET_NEED && !duoScenes.hasIncomingRequest(id, seated ? duo.scene?.request?.id : undefined)
+          && needs.bladder > URGENT_BLADDER_MOTIVE && !duoScenes.hasIncomingRequest(id, seated ? duo.scene?.request?.id : undefined)
           && (!duoScenes.current?.places.has(id) || seated)
           && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
       },
@@ -478,7 +478,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const head = commands.head(id);
       if (!meal && head) {
         if (head.phase === 'cancelling') commands.phase(id, head.id, 'cancelled');
-        else if (needs.toilet >= URGENT_TOILET_NEED) {
+        else if (needs.bladder <= URGENT_BLADDER_MOTIVE) {
           if (head.eventId === undefined) commands.phase(id, head.id, 'paused');
           const route = chores('toilet', id);
           if (route.length) configure(route);
@@ -587,7 +587,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             const route = chores(task, id);
             if (route.length) { configure(route); return; }
           }
-        } else if (!phase.night && needs.hunger >= 0.5 && interactionRoute('fridge', id, false).length) {
+        } else if (!phase.night && needs.hunger <= HUNGER_COOK_MOTIVE && interactionRoute('fridge', id, false).length) {
           meal = duoScenes.startMeal(id, phase.mealtime ? 'mealtime' : 'betweenMeals');
         }
       }
@@ -633,7 +633,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           return;
         }
       }
-      if (id !== 'dinatih' && !request && phase.nightDay !== null && lastSleepDay !== phase.nightDay && needs.rest >= SIM_PROFILES[id].restAt) {
+      if (id !== 'dinatih' && !request && phase.nightDay !== null && lastSleepDay !== phase.nightDay && needs.energy <= SIM_PROFILES[id].energyAt) {
         const bed = domestic.sleepPlan(id, controller.state, getNavigationGraph(getAgentProfile(id)));
         if (bed) {
           plan = bed;
@@ -659,8 +659,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           return;
         }
       }
-      if (!request && elapsed >= socialRetryAt && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
-      if (!request && needs.rest >= SIM_PROFILES[id].restAt) {
+      if (!request && elapsed >= socialRetryAt && needs.social <= SIM_PROFILES[id].socialAt && invite('table')) return;
+      if (!request && needs.energy <= SIM_PROFILES[id].energyAt) {
         const rest = restRoute(id, undefined, controller.state, sheltered);
         if (rest.length) { configure(rest); return; }
       }
@@ -754,8 +754,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const phase = simsDayPhase();
       elapsed += delta;
       const request = commands.head(id);
-      const urgentApproach = request?.phase === 'running' && direct && needs.toilet >= URGENT_TOILET_NEED;
-      const interruptLeisure = (soloLeisure || yogaActive) && (checkpoint.stabilizing || needs.toilet >= URGENT_TOILET_NEED
+      const urgentApproach = request?.phase === 'running' && direct && needs.bladder <= URGENT_BLADDER_MOTIVE;
+      const interruptLeisure = (soloLeisure || yogaActive) && (checkpoint.stabilizing || needs.bladder <= URGENT_BLADDER_MOTIVE
         || !direct && (request?.phase === 'waiting' || duoScenes.hasIncomingRequest(id)));
       if (!duo.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloLeisure || yogaActive || controller.getStatus() === 'MOVING') || interruptLeisure)) {
         if (urgentApproach) {
@@ -773,6 +773,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       knownCommand = request?.id;
       tickNeeds(needs, delta, phase.night, sleeping ? sleepRestRecovery(delta) : undefined, id);
+      moods.syncNeedBuffs(id, needs);
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
@@ -863,8 +864,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       const yogaSample = yogaActive && interacting ? yogaSession.sample(id) : undefined;
       if (yogaSample?.done) {
-        needs.rest = Math.min(1, needs.rest + EXERCISE_FATIGUE);
-        if (yogaSample.withOthers) needs.company = 0;
+        needs.energy = Math.max(MOTIVE_MIN, needs.energy - EXERCISE_ENERGY_COST);
+        recoverMotive(needs, 'fun', 45);
+        if (yogaSample.withOthers) needs.social = MOTIVE_MAX;
         moods.set(id, 'exercised');
         if (direct) direct.done = true;
         leaveYoga();
@@ -950,10 +952,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         seat: duo.seat ?? meal?.seat,
       });
       if (sitting && direct?.clip === SIMS_SEAT_IDLE) direct.done = true;
-      if (postures.upright && exit && !isCarePose(duo.scene?.kind)) needs.rest = 0;
+      if (postures.upright && exit && !isCarePose(duo.scene?.kind)) needs.energy = MOTIVE_MAX;
       const finishedRest = exit && finished && (postures.isUsingSofa || controller.currentInstruction?.animation === SIMS_SEAT_IDLE);
       if (finishedRest && !rested) {
-        needs.rest = 0;
+        needs.energy = MOTIVE_MAX;
         moods.set(id, 'relaxed');
       }
       rested = finishedRest;

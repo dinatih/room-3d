@@ -18,8 +18,8 @@ export const TOILET_BOWEL_MAX_DURATION = 300 * TOILET_ACTION_SCALE;
 /** Bladder evolution period in need units. */
 export const TOILET_NEED_PERIOD = 180;
 
-/** Minimum toilet need before Sims spontaneously head to the bathroom. */
-export const TOILET_NEED_THRESHOLD = 0.7;
+/** Maximum bladder motive (-100..+100) before Sims spontaneously head to the bathroom. */
+export const BLADDER_NEED_THRESHOLD = -40;
 
 /** Bowel movement intervals in need units: 3/day to 3/week, mode at 1/day. */
 export const BOWEL_MIN_INTERVAL = NEED_UNITS_PER_DAY / 3;

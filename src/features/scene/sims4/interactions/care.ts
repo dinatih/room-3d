@@ -2,6 +2,7 @@ import { MathUtils, type Object3D, Quaternion, Vector3 } from 'three';
 import { solveLimb } from '../../../sims4-comparison/sims4CuddlePose';
 import type { SimsActivityStatus } from '../autonomy/activity';
 import type { SimsMoodState } from '../autonomy/moods';
+import { clampMotive, MOTIVE_MAX, MOTIVE_MIN } from '../autonomy/motives';
 import type { Needs } from '../autonomy/life';
 import { isSimsExercise, isSimsMassage, type SimsDuoKind, type SimsExercise, type SimsMassage } from './commands';
 import type { StudioSimId } from '../autonomy/simInfo';
@@ -11,7 +12,7 @@ export const SIMS_EXERCISE_CLIP: Record<SimsExercise, string> = {
 };
 export const CARE_POSE = 'sims-care-pose';
 const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
-export const EXERCISE_FATIGUE = 0.18;
+export const EXERCISE_ENERGY_COST = 36;
 const DOWN = new Vector3(0, -1, 0);
 
 export const isCarePose = (kind?: SimsDuoKind | 'smartObject'): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>
@@ -28,17 +29,19 @@ export function careStatus(kind: SimsDuoKind | 'smartObject'): SimsActivityStatu
 
 export function completeSimsScene(host: boolean, kind: SimsDuoKind, actor: StudioSimId, needs: Needs, moods: SimsMoodState,
   receivedMassage = false) {
-  if (!isSimsExercise(kind)) needs.company = 0;
+  if (!isSimsExercise(kind)) needs.social = MOTIVE_MAX;
+  if (kind === 'danceTogether') needs.fun = clampMotive(needs.fun + 45);
   if (receivedMassage) moods.set(actor, 'massaged');
   if (!host) return;
   if (kind === 'comfortHug') moods.set(actor, 'comforted');
   if (isSimsExercise(kind)) {
-    needs.rest = Math.min(1, needs.rest + EXERCISE_FATIGUE);
+    needs.energy = Math.max(MOTIVE_MIN, needs.energy - EXERCISE_ENERGY_COST);
+    needs.fun = clampMotive(needs.fun + 45);
     moods.set(actor, 'exercised');
   }
   if (kind === 'shoulderMassage') moods.set(actor, 'massaged');
   if (kind === 'legMassage') {
-    needs.rest = Math.max(0, needs.rest - EXERCISE_FATIGUE);
+    needs.energy = Math.min(MOTIVE_MAX, needs.energy + EXERCISE_ENERGY_COST);
     moods.set(actor, 'recovered');
   }
 }

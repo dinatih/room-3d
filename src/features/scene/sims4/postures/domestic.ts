@@ -73,17 +73,17 @@ function measureTorsoSupportMinY(rig: Object3D): number {
   return Number.isFinite(minY) ? minY : new Box3().setFromObject(rig, true).min.y;
 }
 
-export function canSleepDuringRound(nightDay: number | null, rest: number, restAt: number, lastSleepDay: number) {
-  return nightDay !== null ? lastSleepDay !== nightDay && rest >= restAt : rest >= 0.8;
+export function canSleepDuringRound(nightDay: number | null, energy: number, energyAt: number, lastSleepDay: number) {
+  return nightDay !== null ? lastSleepDay !== nightDay && energy <= energyAt : energy <= -60;
 }
 
 export function applySleepOutcome(outcome: SleepOutcome | null, needs: Needs, lastSleepDay: number, onRelaxed: () => void) {
   if (!outcome) return lastSleepDay;
   if (outcome.completed) {
-    needs.rest = 0;
+    needs.energy = 100;
     onRelaxed();
   }
-  return outcome.nightDay !== null && (outcome.completed || needs.rest <= 0.1) ? outcome.nightDay : lastSleepDay;
+  return outcome.nightDay !== null && (outcome.completed || needs.energy >= 80) ? outcome.nightDay : lastSleepDay;
 }
 
 function findBone(rig: Object3D, name: string) {

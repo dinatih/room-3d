@@ -10,10 +10,16 @@ import type { MealProps } from '../objects/MealProps';
 import { HOUSEHOLD_SIZE, isHouseholdChore, type SimsHousehold } from './household';
 import type { createSimsFurnitureQueue } from '../reservations/furnitureQueue';
 import type { SimsCommandRequest } from '../interactions/commands';
-import { MINUTES_PER_NEED_UNIT, TOILET_NEED_PERIOD, TOILET_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from '../postures/toilet';
+import { MINUTES_PER_NEED_UNIT, TOILET_NEED_PERIOD, BLADDER_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from '../postures/toilet';
 import { simulationMinutes } from '../../simulationTime';
+import { clampMotive, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent } from './motives';
 
-export { TOILET_NEED_THRESHOLD };
+export { BLADDER_NEED_THRESHOLD, clampMotive, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent };
+export const HYGIENE_URGENT_MOTIVE = -40;
+export const HUNGER_COOK_MOTIVE = 0;
+export function recoverMotive(needs: Needs, key: Need, amount: number) {
+  needs[key] = clampMotive(needs[key] + amount);
+}
 
 export type MealStep = 'fridge' | 'prepare' | 'oven' | 'eat';
 export type MealMenu = 'breakfast' | 'cold' | 'hot';
@@ -118,11 +124,11 @@ export function releaseSimsMeal(actor: StudioSimId, meal: MealProgress | undefin
   house.release(actor);
 }
 
-export const URGENT_TOILET_NEED = 0.85;
+export const URGENT_BLADDER_MOTIVE = -70;
 export function tryMealToiletBreak(meal: MealProgress, needs: Needs, route: (task: 'toilet' | 'hands') => SimInstruction[]) {
   if (meal.waitingToWash && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'vasque-sdb' || obstacle.owner === 'eglantine-vasque-sdb')) return route('hands');
   meal.pausedForToilet = meal.waitingToWash = false;
-  if (needs.toilet < URGENT_TOILET_NEED || meal.toiletBreakStep === meal.step) return;
+  if (needs.bladder > URGENT_BLADDER_MOTIVE || meal.toiletBreakStep === meal.step) return;
   const steps = route('toilet');
   if (!steps.length) return;
   meal.toiletBreakStep = meal.step;
@@ -204,33 +210,34 @@ export function mealProps(meal: MealProgress | undefined, action: AnimationActio
 }
 
 export const NEEDS = {
+  bladder: { period: TOILET_NEED_PERIOD, label: 'Vessie' },
   hunger: { period: 150, label: 'Faim' },
+  energy: { period: 220, label: 'Énergie' },
+  fun: { period: 140, label: 'Divertissement' },
+  social: { period: 115, label: 'Social' },
   hygiene: { period: 175, label: 'Hygiène' },
-  rest: { period: 220, label: 'Fatigue' },
-  company: { period: 115, label: 'Compagnie' },
-  toilet: { period: TOILET_NEED_PERIOD, label: 'Toilettes' },
 } as const;
 export type Need = keyof typeof NEEDS;
 export type Needs = Record<Need, number>;
-// Stagger starting needs across the 4 residents so two beds aren't claimed simultaneously.
+// Official Sims 4 motive scale: -100 (critical/red) to +100 (full/green).
 const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
-  simsa: { hunger: 0.65, hygiene: 0.45, rest: 0.36, company: 0.55, toilet: 0.25 },
-  dinatih: { hunger: 0.45, hygiene: 0.24, rest: 0.20, company: 0.35, toilet: 0.10 },
-  'marissa-sim': { hunger: 0.30, hygiene: 0.14, rest: 0.22, company: 0.48, toilet: 0.18 },
-  'rosanna-sim': { hunger: 0.42, hygiene: 0.28, rest: 0.16, company: 0.32, toilet: 0.22 },
-  'delphina-sim': { hunger: 0.20, hygiene: 0.38, rest: 0.30, company: 0.24, toilet: 0.12 },
-  'cha-sim': { hunger: 0.55, hygiene: 0.12, rest: 0.26, company: 0.40, toilet: 0.28 },
-  'sabira-sim': { hunger: 0.34, hygiene: 0.22, rest: 0.18, company: 0.52, toilet: 0.08 },
-  'sara-sim': { hunger: 0.48, hygiene: 0.34, rest: 0.14, company: 0.20, toilet: 0.30 },
-  'helena-sim': { hunger: 0.26, hygiene: 0.16, rest: 0.32, company: 0.38, toilet: 0.14 },
-  'lucia-sim': { hunger: 0.50, hygiene: 0.30, rest: 0.26, company: 0.40, toilet: 0.16 },
-  'inyeong-sim': { hunger: 0.36, hygiene: 0.20, rest: 0.24, company: 0.44, toilet: 0.16 },
-  'angelina-sim': { hunger: 0.40, hygiene: 0.25, rest: 0.22, company: 0.36, toilet: 0.14 },
-  'sandra-sim': { hunger: 0.32, hygiene: 0.18, rest: 0.28, company: 0.42, toilet: 0.18 },
-  'safa-sim': { hunger: 0.44, hygiene: 0.32, rest: 0.20, company: 0.30, toilet: 0.12 },
-  'rajaa-sim': { hunger: 0.28, hygiene: 0.22, rest: 0.26, company: 0.46, toilet: 0.20 },
-  'lgbta-sim': { hunger: 0.38, hygiene: 0.16, rest: 0.24, company: 0.50, toilet: 0.15 },
-  'romana-sim': { hunger: 0.46, hygiene: 0.28, rest: 0.18, company: 0.34, toilet: 0.22 },
+  simsa: { bladder: 50, hunger: -30, energy: 28, fun: 40, social: -10, hygiene: 10 },
+  dinatih: { bladder: 80, hunger: 10, energy: 60, fun: 55, social: 30, hygiene: 52 },
+  'marissa-sim': { bladder: 64, hunger: 40, energy: 56, fun: 45, social: 4, hygiene: 72 },
+  'rosanna-sim': { bladder: 56, hunger: 16, energy: 68, fun: 50, social: 36, hygiene: 44 },
+  'delphina-sim': { bladder: 76, hunger: 60, energy: 40, fun: 35, social: 52, hygiene: 24 },
+  'cha-sim': { bladder: 44, hunger: -10, energy: 48, fun: 60, social: 20, hygiene: 76 },
+  'sabira-sim': { bladder: 84, hunger: 32, energy: 64, fun: 48, social: -4, hygiene: 56 },
+  'sara-sim': { bladder: 40, hunger: 4, energy: 72, fun: 52, social: 60, hygiene: 32 },
+  'helena-sim': { bladder: 72, hunger: 48, energy: 36, fun: 42, social: 24, hygiene: 68 },
+  'lucia-sim': { bladder: 68, hunger: 0, energy: 48, fun: 58, social: 20, hygiene: 40 },
+  'inyeong-sim': { bladder: 68, hunger: 28, energy: 52, fun: 46, social: 12, hygiene: 60 },
+  'angelina-sim': { bladder: 72, hunger: 20, energy: 56, fun: 54, social: 28, hygiene: 50 },
+  'sandra-sim': { bladder: 64, hunger: 36, energy: 44, fun: 38, social: 16, hygiene: 64 },
+  'safa-sim': { bladder: 76, hunger: 12, energy: 60, fun: 44, social: 40, hygiene: 36 },
+  'rajaa-sim': { bladder: 60, hunger: 44, energy: 48, fun: 50, social: 8, hygiene: 56 },
+  'lgbta-sim': { bladder: 70, hunger: 24, energy: 52, fun: 36, social: 0, hygiene: 68 },
+  'romana-sim': { bladder: 56, hunger: 8, energy: 64, fun: 48, social: 32, hygiene: 44 },
 };
 export const createNeeds = (actor: StudioSimId = 'simsa'): Needs => ({ ...INITIAL_NEEDS[actor] });
 
@@ -238,15 +245,15 @@ export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecov
   const elapsed = simulationMinutes(delta) / MINUTES_PER_NEED_UNIT;
   const sleeping = restRecovery !== undefined;
   for (const key of Object.keys(NEEDS) as Need[]) {
-    if (key === 'rest' && sleeping) {
-      needs.rest = Math.max(0, needs.rest - restRecovery);
+    if (key === 'energy' && sleeping) {
+      needs.energy = clampMotive(needs.energy + restRecovery * MOTIVE_SPAN);
       continue;
     }
-    const rate = key === 'rest' && night ? 2 : key === 'toilet' && sleeping ? 0.5 : 1;
-    needs[key] = Math.min(1, needs[key] + elapsed * rate / NEEDS[key].period);
+    const rate = key === 'energy' && night ? 2 : key === 'bladder' && sleeping ? 0.5 : 1;
+    needs[key] = clampMotive(needs[key] - (elapsed * rate * MOTIVE_SPAN) / NEEDS[key].period);
   }
   if (actor && tickToiletSchedule(actor, elapsed * (sleeping ? 0.5 : 1))) {
-    needs.toilet = Math.max(needs.toilet, TOILET_NEED_THRESHOLD);
+    needs.bladder = Math.min(needs.bladder, BLADDER_NEED_THRESHOLD);
   }
 }
 
@@ -255,19 +262,22 @@ const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
 const HYGIENE_ENDINGS = [BATH_STOP, SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1], SHOWER_STOP];
 
 export function satisfyNeeds(needs: Needs, clip: string, actor?: string, house?: SimsHousehold) {
-  if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = 0;
-  if (clip === BATH_STOP) house?.usedBathtub();
+  if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = MOTIVE_MAX;
+  if (clip === BATH_STOP) {
+    recoverMotive(needs, 'fun', 35);
+    house?.usedBathtub();
+  }
   if (clip === SHOWER_STOP) house?.usedShower();
   if (clip === FLUSH || clip === WASHED_HANDS) {
-    needs.toilet = 0;
+    needs.bladder = MOTIVE_MAX;
     if (actor && completeToiletVisit(actor) === 'defecate') house?.usedToiletForBowel();
   }
-  if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = 0;
+  if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = MOTIVE_MAX;
 }
 
-const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social', Need>> = {
-  bath: 'hygiene', shower: 'hygiene', teeth: 'hygiene', toilet: 'toilet', lounge: 'rest',
-  sleep: 'rest', chair: 'rest', social: 'company',
+const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social' | 'dance', Need>> = {
+  bath: 'hygiene', shower: 'hygiene', teeth: 'hygiene', toilet: 'bladder', lounge: 'energy',
+  sleep: 'energy', chair: 'energy', social: 'social', dance: 'fun',
 };
 export function activityNeed(activity: string) {
   return ACTIVITY_NEED[activity as keyof typeof ACTIVITY_NEED];

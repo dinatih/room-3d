@@ -112,7 +112,7 @@ const {
 } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
 
 it('note les annonces d’autonomie selon besoins, émotion et distance', () => {
-  const needs = { hunger: 0.9, hygiene: 0.2, rest: 0.4, company: 0.3, toilet: 0.1 };
+  const needs = { bladder: 80, hunger: -80, energy: 20, fun: 40, social: 40, hygiene: 60 };
   const candidates = [
     { id: 'shower', position: { x: 0, z: 0 } },
     { id: 'oven', position: { x: 100, z: 0 } },
@@ -125,7 +125,7 @@ it('note les annonces d’autonomie selon besoins, émotion et distance', () => 
   assert.equal(ranked.some(item => item.id === 'sofa-garden-east'), false);
   const energizedBest = pickBestAutonomyCandidate(
     [{ id: 'dance' }, { id: 'shower' }],
-    { hunger: 0.1, hygiene: 0.2, rest: 0.1, company: 0.3, toilet: 0.1 },
+    { bladder: 80, hunger: 80, energy: 80, fun: -60, social: 40, hygiene: 60 },
     'energized',
   );
   assert.equal(energizedBest.id, 'dance');
@@ -191,4 +191,22 @@ it('diffuse les événements sociaux de proximité et gère les pistes relationn
   assert.equal(rel.romance, 10);
   assert.deepEqual(activeSentiments(rel, now), [{ kind: 'inspired', until: 215 }]);
   assert.deepEqual(activeSentiments(rel, 215), []);
+});
+
+it('déclenche et retire automatiquement les buffs de détresse selon les 6 besoins Sims 4', () => {
+  const moods = createSimsMoods(() => 10, () => {});
+  const needs = { bladder: 80, hunger: 80, energy: 80, fun: 80, social: 80, hygiene: 80 };
+  moods.syncNeedBuffs('simsa', needs);
+  assert.equal(moods.emotion('simsa').emotion, 'fine');
+  needs.bladder = -60;
+  needs.hunger = -50;
+  moods.syncNeedBuffs('simsa', needs);
+  assert.equal(moods.has('simsa', 'full_bladder'), true);
+  assert.equal(moods.has('simsa', 'hungry'), true);
+  assert.deepEqual(moods.emotion('simsa'), { emotion: 'uncomfortable', score: 5 });
+  needs.bladder = 100;
+  moods.syncNeedBuffs('simsa', needs);
+  assert.equal(moods.has('simsa', 'full_bladder'), false);
+  assert.equal(moods.has('simsa', 'hungry'), true);
+  assert.deepEqual(moods.emotion('simsa'), { emotion: 'uncomfortable', score: 2 });
 });

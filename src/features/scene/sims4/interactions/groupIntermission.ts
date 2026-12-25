@@ -1,17 +1,17 @@
 import type { SimInstruction } from '../objects/types';
 import type { createSimsMultiActorScenes } from './multiActorScenes';
 import type { StudioSimId } from '../autonomy/simInfo';
-import { URGENT_TOILET_NEED, type Needs } from '../autonomy/life';
+import { URGENT_BLADDER_MOTIVE, type Needs } from '../autonomy/life';
 
 export function createSimsGroupIntermission(id: StudioSimId, scenes: ReturnType<typeof createSimsMultiActorScenes>, needs: Needs) {
   let visited = false;
   return {
     duringConversation() {
-      if (needs.toilet >= URGENT_TOILET_NEED) scenes.requestBreak(id);
+      if (needs.bladder <= URGENT_BLADDER_MOTIVE) scenes.requestBreak(id);
     },
     boundary(toilet: () => SimInstruction[], configure: (steps: SimInstruction[]) => void, rejoin: () => boolean, wait: () => void) {
       if (scenes.isOnBreak(id)) {
-        if (visited && needs.toilet < URGENT_TOILET_NEED) {
+        if (visited && needs.bladder > URGENT_BLADDER_MOTIVE) {
           visited = false;
           scenes.returnFromBreak(id);
           if (rejoin()) return true;

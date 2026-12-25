@@ -211,8 +211,8 @@ function salonRoutes(host: StudioSimId, guest: StudioSimId) {
   }
 }
 
-const READY_TO_SHARE_HUNGER = 0.5;
-const URGENT_HUNGER = 0.8;
+const READY_TO_SHARE_HUNGER = 0;
+const URGENT_HUNGER = -60;
 const GROUP_SECONDS = 28;
 const GROUP_RETURN_DEADLINE = GROUP_SECONDS * 3;
 const DANCE_SECONDS = 12;
@@ -454,7 +454,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     const participants = [host, ...guests];
     const conversation = isConversation(kind) ? conversationPlacement(kind, participants, request) : undefined;
     const venue = conversation?.venue ?? 'tables';
-    const visitMeal = kind === 'visit' && house.portions >= participants.length && participants.every(id => actors.get(id)!.hunger() >= READY_TO_SHARE_HUNGER);
+    const visitMeal = kind === 'visit' && house.portions >= participants.length && participants.every(id => actors.get(id)!.hunger() <= READY_TO_SHARE_HUNGER);
     const hugRoutes = kind === 'groupHug' ? groupHugRoutes(host, leader.position()) : undefined;
     const guest = guests[0];
     const standingHug = () => {
@@ -802,11 +802,11 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       if (cook || current || hasIncomingRequest(host)) return;
       const maximum = Math.max(house.portions, house.ingredients);
       if (!maximum) return;
-      const hunger = actors.get(host)?.hunger() ?? 0;
-      if (hunger < (period === 'betweenMeals' ? URGENT_HUNGER : READY_TO_SHARE_HUNGER)) return;
-      const guests = availableGuests(host).filter(id => actors.get(id)!.hunger() >= READY_TO_SHARE_HUNGER).slice(0, maximum - 1);
-      if (!guests.length && hunger < URGENT_HUNGER) return;
-      const menu = period === 'breakfast' ? 'breakfast' : hunger >= URGENT_HUNGER ? 'cold' : SIM_PROFILES[host].meal;
+      const hunger = actors.get(host)?.hunger() ?? 100;
+      if (hunger > (period === 'betweenMeals' ? URGENT_HUNGER : READY_TO_SHARE_HUNGER)) return;
+      const guests = availableGuests(host).filter(id => actors.get(id)!.hunger() <= READY_TO_SHARE_HUNGER).slice(0, maximum - 1);
+      if (!guests.length && hunger > URGENT_HUNGER) return;
+      const menu = period === 'breakfast' ? 'breakfast' : hunger <= URGENT_HUNGER ? 'cold' : SIM_PROFILES[host].meal;
       const meal = startSimsMeal(host, house, undefined, guests, menu);
       if (meal) cook = host;
       return meal;
@@ -816,7 +816,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       if (mealService?.isSetting(host)) return false;
       const planned = meal.request ? meal.guests : meal.guests.filter(id => {
         const actor = actors.get(id);
-        return actor && actor.canAccept() && actor.hunger() >= READY_TO_SHARE_HUNGER && !hasIncomingRequest(id);
+        return actor && actor.canAccept() && actor.hunger() <= READY_TO_SHARE_HUNGER && !hasIncomingRequest(id);
       });
       const count = meal.stored ? meal.servings - 1 : meal.unserved ?? 0;
       for (let size = Math.min(count, planned.length); size > 0; size--) {
