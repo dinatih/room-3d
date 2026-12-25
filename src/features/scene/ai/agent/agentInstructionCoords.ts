@@ -5,6 +5,7 @@ import { frontObstacleApproach, getAgentProfile, hasAgentProfile, lateralObstacl
 import { protectDoor } from '../navigation/doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from '../navigation/destinations';
+import { getLeisureSlotPool } from '../leisureSlotPools';
 import { getSmartObject } from '../smartObjectRegistry';
 import { resolveSlotAnimation } from '../../animations/animationResolver';
 import { ResolvedInstructionCoords } from './agentTypes';
@@ -141,8 +142,8 @@ export function resolveInstructionCoords(
       rotY: finalRotY,
       anim: resolved?.animation ?? slot?.animation,
       duration: slot?.duration,
-      repeatCount: slot?.repeatCount,
-      repeatVariation: slot?.repeatVariation
+      repeatCount: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatCount,
+      repeatVariation: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatVariation
     };
   }
   if (instr.type === 'WAIT' || instr.type === 'ROTATE_360') return { tx: 0, tz: 0, label: instr.type };

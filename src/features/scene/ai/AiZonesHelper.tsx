@@ -108,6 +108,7 @@ function makeLabelSprite(
 import { useThree } from '@react-three/fiber';
 import { OccupancyManager } from './occupancyManager';
 import { useZoneAiDebugStore } from './zoneAiDebugStore';
+import { getLeisureSlotPool } from './leisureSlotPools';
 import { resolveSlotAnimationInfo } from '../animations/animationResolver';
 
 function HoveredSlotSprite({ title, lines, color, scale, y }: {
@@ -248,8 +249,9 @@ function AiZonesHelperContent() {
                     .join(', ');
                   lines.push(`Variantes : ${varStr}`);
                 }
-                if (slot.repeatCount !== undefined) {
-                  lines.push(`Répétitions : ${slot.repeatCount}${slot.repeatVariation ? ' (variation)' : ''}`);
+                const leisurePool = getLeisureSlotPool(obj.id, slot.slotId);
+                if (leisurePool?.repeatCount !== undefined) {
+                  lines.push(`Répétitions : ${leisurePool.repeatCount}${leisurePool.repeatVariation ? ' (variation)' : ''}`);
                 }
 
                 if (obj.slots.length > 1) {

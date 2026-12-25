@@ -520,7 +520,7 @@ export function RoutinesSmartObjectsView({
                         {slot.isDuo && <span className="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Duo</span>}
                         {slot.relative && <span className="badge bg-light text-secondary border">relatif</span>}
                         {slot.duration !== undefined && <span className="badge bg-light text-dark border">{slot.duration} s</span>}
-                        {slot.repeatCount && slot.repeatCount > 1 && <span className="badge bg-light text-dark border">×{slot.repeatCount}</span>}
+                        {leisurePool?.repeatCount && leisurePool.repeatCount > 1 && <span className="badge bg-light text-dark border">×{leisurePool.repeatCount}</span>}
                       </div>
                     </div>
 

@@ -29,12 +29,9 @@ export interface InteractionSlot {
   exitAnimation?: string;     // Sortie explicite vers approachOffset avant le déplacement suivant
   entryAnimation?: string;    // Transition animée entre l’approche et la pose d’interaction
   animation?: string;         // Chemin vers le clip d'animation GLB
-  duration?: number;          // Durée par défaut en secondes (si vide/non fourni, l'animation est jouée repeatCount fois)
-  repeatCount?: number;       // Nombre de fois où l'animation est jouée si duration est omis (défaut: 1)
-  repeatVariation?: boolean;  // Si repeatCount > 1 avec animationsRandom : true = animation différente tirée à chaque répétition, false = même anim répétée X fois (défaut: false)
+  duration?: number;          // Durée par défaut en secondes (si vide/non fourni, l'animation est jouée une fois)
   // ── Support Duo Animation ──
   isDuo?: boolean;            // Indique une interaction à deux personnages synchronisés
-  duoCount?: number;          // Nombre d'animations à enchaîner dans la session (défaut: 1 ou 3)
   duoRole?: 'roleA' | 'roleB'; // Rôle assigné au slot
 }
 

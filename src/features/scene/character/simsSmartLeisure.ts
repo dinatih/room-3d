@@ -106,19 +106,21 @@ export function simsSmartSoloRoute(target: SimsSmartObjectTarget, slot: Interact
     if (!pool.length) throw new Error(`Aucun clip auRig pour ${target.objectId} / ${target.slotId}`);
     soloPools.set(slot, pool);
   }
-  const varied = slot.repeatVariation && pool.length > 1;
-  const clips = drawWithoutReplacement(pool, varied ? slot.repeatCount ?? 1 : 1);
+  const poolDef = getLeisureSlotPool(target.objectId, slot.slotId);
+  const varied = poolDef?.repeatVariation && pool.length > 1;
+  const clips = drawWithoutReplacement(pool, varied ? poolDef.repeatCount ?? 1 : 1);
   return clips.map((clip, index) => ({
     type: index ? 'WAIT' : 'USE_OBJECT',
     smartObjectId: target.objectId, slotId: target.slotId,
     animation: clip.id, rotY: (slot.rotY ?? 0) + (clip.defaultRotYOffset ?? 0),
-    repeatCount: varied ? 1 : slot.repeatCount ?? 1, repeatVariation: false,
+    repeatCount: varied ? 1 : poolDef?.repeatCount ?? 1, repeatVariation: false,
     waitForAnimation: true,
   }));
 }
 
 export function simsSmartDuoClips(slot: InteractionSlot, objectId?: string) {
-  const ids = getLeisureSlotPool(objectId, slot.slotId)?.duoPool;
+  const poolDef = getLeisureSlotPool(objectId, slot.slotId);
+  const ids = poolDef?.duoPool;
   const pool = ids?.length ? ids.map(id => {
     const duo = duoById.get(id);
     if (!duo) throw new Error(`Duo auRig inconnu : ${id}`);
@@ -127,5 +129,5 @@ export function simsSmartDuoClips(slot: InteractionSlot, objectId?: string) {
     ? duo.tags?.includes('massage-shoulder') || duo.tags?.includes('massage-leg')
     : duo.tags?.includes('affection'));
   if (!pool.length) throw new Error(`Aucun duo auRig pour ${slot.slotId}`);
-  return drawWithoutReplacement(pool, slot.duoCount ?? 1);
+  return drawWithoutReplacement(pool, poolDef?.duoCount ?? 1);
 }
