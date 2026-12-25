@@ -70,6 +70,7 @@ import { bindSims4Physics } from './sims4Physics';
 import { useSceneStore } from '../store/useSceneStore';
 import { HeartParachute, type HeartParachuteHandle } from './HeartParachute';
 import { bindSimsArrival, SIMS_ARRIVAL_CLIP_URLS } from './simsArrival';
+import { hasSims4LaraPendant, Sims4Pendant, sims4LaraPendantCordColor, type Sims4PendantHandle } from './Sims4Pendant';
 
 const WALK = 'walk_default';
 const IDLE = 'idle_standing';
@@ -121,12 +122,16 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const tick = useRef<((delta: number) => void) | null>(null);
   const heatmapClip = useRef<(() => AnimationClip | null) | null>(null);
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
+  const pendantRef = useRef<Sims4PendantHandle>(null);
+  const showPendant = hasSims4LaraPendant(id);
   const world = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
   const enabled = useNavigationEnabled();
   const heatmapGround = useSceneStore(state => state.layers.debugAnimationHeatmap);
   const heatmapVolume = useSceneStore(state => state.layers.debugAnimationHeatmap3D);
   const useRealHeight = useSceneStore(state => state.layers.characterRealHeight ?? false);
+  const showAccessories = useSceneStore(state => state.layers.accessories ?? true);
+  const characterShadows = useSceneStore(state => state.layers.characterShadows ?? true);
   const driverScale = studioActorScale(actor, useRealHeight);
 
   const { profile, actorHeight } = useMemo(() => {
@@ -997,6 +1002,9 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     if (isAppIdle() || checkpoint.restoring || !bodyRef.current.visible) return;
     const paused = cameraState.animalTarget === id && controls.current.paused;
     physics.current?.step(paused || checkpoint.isHeld(id) ? 0 : delta, useSceneStore.getState().layers);
+    if (showPendant && showAccessories) {
+      pendantRef.current?.update(paused || checkpoint.isHeld(id) ? 0 : delta);
+    }
   }, -0.25);
   return <>
     <group ref={markers} name={`${id}-furniture-contact`} visible={false}>
@@ -1008,6 +1016,15 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     <HeartParachute ref={parachute} />
     <group ref={bodyRef} name={label} visible={false} dispose={null}>
       <primitive object={driver} />
+      {showPendant && (
+        <Sims4Pendant
+          ref={pendantRef}
+          rig={driver}
+          visible={showAccessories}
+          shadows={characterShadows}
+          cordColor={sims4LaraPendantCordColor(id)}
+        />
+      )}
       {(heatmapGround || heatmapVolume) && (
         <ActorAnimationHeatmap rig={heatmapRig} scale={1} height={actorHeight} getClip={() => heatmapClip.current?.() ?? null}
           ground={heatmapGround} volume={heatmapVolume} rigOffset={driver.position} checkObstacles />

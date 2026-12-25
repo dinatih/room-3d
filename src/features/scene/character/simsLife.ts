@@ -226,6 +226,12 @@ const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
   'helena-sim': { hunger: 0.26, hygiene: 0.16, rest: 0.32, company: 0.38, toilet: 0.14 },
   'lucia-sim': { hunger: 0.50, hygiene: 0.30, rest: 0.26, company: 0.40, toilet: 0.16 },
   'inyeong-sim': { hunger: 0.36, hygiene: 0.20, rest: 0.24, company: 0.44, toilet: 0.16 },
+  'angelina-sim': { hunger: 0.40, hygiene: 0.25, rest: 0.22, company: 0.36, toilet: 0.14 },
+  'sandra-sim': { hunger: 0.32, hygiene: 0.18, rest: 0.28, company: 0.42, toilet: 0.18 },
+  'safa-sim': { hunger: 0.44, hygiene: 0.32, rest: 0.20, company: 0.30, toilet: 0.12 },
+  'rajaa-sim': { hunger: 0.28, hygiene: 0.22, rest: 0.26, company: 0.46, toilet: 0.20 },
+  'lgbta-sim': { hunger: 0.38, hygiene: 0.16, rest: 0.24, company: 0.50, toilet: 0.15 },
+  'romana-sim': { hunger: 0.46, hygiene: 0.28, rest: 0.18, company: 0.34, toilet: 0.22 },
 };
 export const createNeeds = (actor: StudioSimId = 'simsa'): Needs => ({ ...INITIAL_NEEDS[actor] });
 

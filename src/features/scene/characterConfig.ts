@@ -41,6 +41,12 @@ export const CHARACTERS: CharacterConfig[] = [
   { id: 'helena-sim',   name: SIMS4_EXTRA_PRESETS.helena.label,   emoji: '🐆', color: '#f39c12', path: SIMS4_EXTRA_PRESETS.helena.glbPath.replace(/^\//, ''),   pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.helena.height,   isLara: true },
   { id: 'lucia-sim',    name: 'Lucia Sim',    emoji: '🌴', color: '#ff7675', path: SIMS4_LUCIA_GLB_PATH.replace(/^\//, ''),                          pos: [0, 0, 0], rot: 0, height: SIMS4_LUCIA_HEIGHT_CM,   isLara: true },
   { id: 'inyeong-sim',  name: SIMS4_EXTRA_PRESETS.inyeong.label,  emoji: '🇰🇷', color: '#e11d48', path: SIMS4_EXTRA_PRESETS.inyeong.glbPath.replace(/^\//, ''),  pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.inyeong.height,  isLara: true },
+  { id: 'angelina-sim', name: SIMS4_EXTRA_PRESETS.angelina.label, emoji: '💙', color: '#0088ff', path: SIMS4_EXTRA_PRESETS.angelina.glbPath.replace(/^\//, ''), pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.angelina.height, isLara: true },
+  { id: 'sandra-sim',   name: SIMS4_EXTRA_PRESETS.sandra.label,   emoji: '🔥', color: '#dc2626', path: SIMS4_EXTRA_PRESETS.sandra.glbPath.replace(/^\//, ''),   pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.sandra.height,   isLara: true },
+  { id: 'safa-sim',     name: SIMS4_EXTRA_PRESETS.safa.label,     emoji: '🏜️', color: '#d6c3a1', path: SIMS4_EXTRA_PRESETS.safa.glbPath.replace(/^\//, ''),     pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.safa.height,     isLara: true },
+  { id: 'rajaa-sim',    name: SIMS4_EXTRA_PRESETS.rajaa.label,    emoji: '🪖', color: '#4b5320', path: SIMS4_EXTRA_PRESETS.rajaa.glbPath.replace(/^\//, ''),    pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.rajaa.height,    isLara: true },
+  { id: 'lgbta-sim',    name: SIMS4_EXTRA_PRESETS.lgbta.label,    emoji: '🏳️‍🌈', color: '#ff00cc', path: SIMS4_EXTRA_PRESETS.lgbta.glbPath.replace(/^\//, ''),    pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.lgbta.height,    isLara: true },
+  { id: 'romana-sim',   name: SIMS4_EXTRA_PRESETS.romana.label,   emoji: '🍷', color: '#800020', path: SIMS4_EXTRA_PRESETS.romana.glbPath.replace(/^\//, ''),   pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.romana.height,   isLara: true },
 ];
 
 /** Retourne le label complet d'un NPC : "emoji nom" (utile dans les UI pour éviter les noms en dur) */

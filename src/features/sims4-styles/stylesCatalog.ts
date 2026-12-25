@@ -18,6 +18,12 @@ export const ACTORS = {
   helena: { name: 'Helena Sims', path: SIMS4_EXTRA_PRESETS.helena.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.helena.scale },
   lucia: { name: 'Lucia Sims', path: SIMS4_LUCIA_GLB_PATH, frame: 'female', scale: SIMS4_LUCIA_SCALE },
   inyeong: { name: 'Inyeong Sims', path: SIMS4_EXTRA_PRESETS.inyeong.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.inyeong.scale },
+  angelina: { name: 'Angelina Sims', path: SIMS4_EXTRA_PRESETS.angelina.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.angelina.scale },
+  sandra: { name: 'Sandra Sims', path: SIMS4_EXTRA_PRESETS.sandra.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.sandra.scale },
+  safa: { name: 'Safa Sims', path: SIMS4_EXTRA_PRESETS.safa.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.safa.scale },
+  rajaa: { name: 'Rajaa Sims', path: SIMS4_EXTRA_PRESETS.rajaa.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.rajaa.scale },
+  lgbta: { name: 'LGBTA Sims', path: SIMS4_EXTRA_PRESETS.lgbta.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.lgbta.scale },
+  romana: { name: 'Romana Sims', path: SIMS4_EXTRA_PRESETS.romana.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.romana.scale },
   curvy: { name: 'Bertha', path: null, frame: 'female', scale: 100 },
 } as const;
 

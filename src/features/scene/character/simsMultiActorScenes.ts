@@ -89,6 +89,12 @@ export const defaultSimsPartner: Record<StudioSimId, StudioSimId> = {
   'helena-sim': 'sara-sim',
   'lucia-sim': 'simsa',
   'inyeong-sim': 'dinatih',
+  'angelina-sim': 'sandra-sim',
+  'sandra-sim': 'angelina-sim',
+  'safa-sim': 'rajaa-sim',
+  'rajaa-sim': 'safa-sim',
+  'lgbta-sim': 'romana-sim',
+  'romana-sim': 'lgbta-sim',
 };
 export const otherSims = (host: StudioSimId) => (Object.keys(SIMS_LABELS) as StudioSimId[]).filter(actor => actor !== host);
 export function requestedGuests(host: StudioSimId, request: SimsCommandRequest) {

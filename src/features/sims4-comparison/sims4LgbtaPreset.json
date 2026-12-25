@@ -1,0 +1,14 @@
+{
+  "morph": "fit",
+  "heightCm": 173.4,
+  "top": "yfTop_TankTightTucked_SolidFuschia",
+  "bottom": "yfBottom_ShortShorts_Teal",
+  "bottomTint": [0, 220, 255],
+  "shoes": "yfShoes_SDX037Sneaker_SolidBlack",
+  "hair": "yfHair_LongWavySubtlePart_HotPink",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_HazelGreen",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_Black"
+  ]
+}

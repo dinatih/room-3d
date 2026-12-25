@@ -49,6 +49,12 @@ CHARACTER_PRESETS = {
     'sara': ('sims4SaraPreset.json', 'sims4_sara.glb'),
     'helena': ('sims4HelenaPreset.json', 'sims4_helena.glb'),
     'inyeong': ('sims4InyeongPreset.json', 'sims4_inyeong.glb'),
+    'angelina': ('sims4AngelinaPreset.json', 'sims4_angelina.glb'),
+    'sandra': ('sims4SandraPreset.json', 'sims4_sandra.glb'),
+    'safa': ('sims4SafaPreset.json', 'sims4_safa.glb'),
+    'rajaa': ('sims4RajaaPreset.json', 'sims4_rajaa.glb'),
+    'lgbta': ('sims4LgbtaPreset.json', 'sims4_lgbta.glb'),
+    'romana': ('sims4RomanaPreset.json', 'sims4_romana.glb'),
 }
 
 

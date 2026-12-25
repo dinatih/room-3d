@@ -110,6 +110,12 @@ const SIMS_PRESETS = {
   sara: { ...SIMS4_EXTRA_PRESETS.sara, breastPhysics: true },
   helena: { ...SIMS4_EXTRA_PRESETS.helena, breastPhysics: true },
   inyeong: { ...SIMS4_EXTRA_PRESETS.inyeong, breastPhysics: true },
+  angelina: { ...SIMS4_EXTRA_PRESETS.angelina, breastPhysics: true },
+  sandra: { ...SIMS4_EXTRA_PRESETS.sandra, breastPhysics: true },
+  safa: { ...SIMS4_EXTRA_PRESETS.safa, breastPhysics: true },
+  rajaa: { ...SIMS4_EXTRA_PRESETS.rajaa, breastPhysics: true },
+  lgbta: { ...SIMS4_EXTRA_PRESETS.lgbta, breastPhysics: true },
+  romana: { ...SIMS4_EXTRA_PRESETS.romana, breastPhysics: true },
   dinatih: {
     title: 'dinatih',
     height: dinatihPreset.heightCm,
@@ -124,7 +130,7 @@ const SIMS_PRESETS = {
 } as const;
 
 type SimsPresetId = keyof typeof SIMS_PRESETS;
-const SIMS_PRESET_ORDER: readonly SimsPresetId[] = ['rosanna', 'marissa', 'cha', 'sabira', 'inyeong', 'delphina', 'sara', 'helena', 'lucia', 'dinatih'];
+const SIMS_PRESET_ORDER: readonly SimsPresetId[] = ['rosanna', 'marissa', 'cha', 'sabira', 'inyeong', 'delphina', 'sara', 'helena', 'angelina', 'sandra', 'safa', 'rajaa', 'lgbta', 'romana', 'lucia', 'dinatih'];
 
 function isSimsPresetId(id: string): id is SimsPresetId {
   return Object.prototype.hasOwnProperty.call(SIMS_PRESETS, id);
@@ -2296,6 +2302,12 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
               {renderRealVariant('helena')}
               {renderRealVariant('lucia')}
               {renderRealVariant('inyeong')}
+              {renderRealVariant('angelina')}
+              {renderRealVariant('sandra')}
+              {renderRealVariant('safa')}
+              {renderRealVariant('rajaa')}
+              {renderRealVariant('lgbta')}
+              {renderRealVariant('romana')}
               {SIMS4_REAL_VARIANTS.slice(1).map(renderRealVariant)}
             </>}
           </div>

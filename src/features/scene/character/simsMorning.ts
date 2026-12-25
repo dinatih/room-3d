@@ -14,6 +14,12 @@ const DEFAULT_STARTS: Partial<Record<StudioSimId, string>> = {
   'helena-sim': '10:20',
   'lucia-sim': '08:40',
   'inyeong-sim': '10:25',
+  'angelina-sim': '09:30',
+  'sandra-sim': '09:35',
+  'safa-sim': '09:45',
+  'rajaa-sim': '09:55',
+  'lgbta-sim': '10:02',
+  'romana-sim': '10:08',
 };
 const MORNING_BEGIN = '06:00';
 const MORNING_END = '10:30';

@@ -44,6 +44,12 @@ export const EXTRA_SIMS = [
   { id: 'helena-sim', glbPath: SIMS4_EXTRA_PRESETS.helena.glbPath, height: SIMS4_EXTRA_PRESETS.helena.height, realScale: SIMS4_EXTRA_PRESETS.helena.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.helena.label, spawnZone: SIMS4_EXTRA_PRESETS.helena.spawnZone },
   { id: 'lucia-sim', glbPath: SIMS4_LUCIA_GLB_PATH, height: SIMS4_LUCIA_HEIGHT_CM, realScale: SIMS4_LUCIA_SCALE, defaultScale: 100, label: 'Lucia Sim', spawnZone: 'living' },
   { id: 'inyeong-sim', glbPath: SIMS4_EXTRA_PRESETS.inyeong.glbPath, height: SIMS4_EXTRA_PRESETS.inyeong.height, realScale: SIMS4_EXTRA_PRESETS.inyeong.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.inyeong.label, spawnZone: SIMS4_EXTRA_PRESETS.inyeong.spawnZone },
+  { id: 'angelina-sim', glbPath: SIMS4_EXTRA_PRESETS.angelina.glbPath, height: SIMS4_EXTRA_PRESETS.angelina.height, realScale: SIMS4_EXTRA_PRESETS.angelina.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.angelina.label, spawnZone: SIMS4_EXTRA_PRESETS.angelina.spawnZone },
+  { id: 'sandra-sim', glbPath: SIMS4_EXTRA_PRESETS.sandra.glbPath, height: SIMS4_EXTRA_PRESETS.sandra.height, realScale: SIMS4_EXTRA_PRESETS.sandra.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.sandra.label, spawnZone: SIMS4_EXTRA_PRESETS.sandra.spawnZone },
+  { id: 'safa-sim', glbPath: SIMS4_EXTRA_PRESETS.safa.glbPath, height: SIMS4_EXTRA_PRESETS.safa.height, realScale: SIMS4_EXTRA_PRESETS.safa.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.safa.label, spawnZone: SIMS4_EXTRA_PRESETS.safa.spawnZone },
+  { id: 'rajaa-sim', glbPath: SIMS4_EXTRA_PRESETS.rajaa.glbPath, height: SIMS4_EXTRA_PRESETS.rajaa.height, realScale: SIMS4_EXTRA_PRESETS.rajaa.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.rajaa.label, spawnZone: SIMS4_EXTRA_PRESETS.rajaa.spawnZone },
+  { id: 'lgbta-sim', glbPath: SIMS4_EXTRA_PRESETS.lgbta.glbPath, height: SIMS4_EXTRA_PRESETS.lgbta.height, realScale: SIMS4_EXTRA_PRESETS.lgbta.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.lgbta.label, spawnZone: SIMS4_EXTRA_PRESETS.lgbta.spawnZone },
+  { id: 'romana-sim', glbPath: SIMS4_EXTRA_PRESETS.romana.glbPath, height: SIMS4_EXTRA_PRESETS.romana.height, realScale: SIMS4_EXTRA_PRESETS.romana.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.romana.label, spawnZone: SIMS4_EXTRA_PRESETS.romana.spawnZone },
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
 export type StudioSimId = 'simsa' | ExtraSim['id'];
@@ -60,6 +66,12 @@ export const SIMS_LABELS: Record<StudioSimId, string> = {
   'helena-sim': EXTRA_SIMS[7].label,
   'lucia-sim': EXTRA_SIMS[8].label,
   'inyeong-sim': EXTRA_SIMS[9].label,
+  'angelina-sim': EXTRA_SIMS[10].label,
+  'sandra-sim': EXTRA_SIMS[11].label,
+  'safa-sim': EXTRA_SIMS[12].label,
+  'rajaa-sim': EXTRA_SIMS[13].label,
+  'lgbta-sim': EXTRA_SIMS[14].label,
+  'romana-sim': EXTRA_SIMS[15].label,
 };
 
 export const SIMS_APPEARANCE: Record<StudioSimId, { emoji: string; color: string }> = {
@@ -74,6 +86,12 @@ export const SIMS_APPEARANCE: Record<StudioSimId, { emoji: string; color: string
   'helena-sim': { emoji: '🐆', color: '#f39c12' },
   'lucia-sim': { emoji: '🌴', color: '#ff7675' },
   'inyeong-sim': { emoji: '🇰🇷', color: '#e11d48' },
+  'angelina-sim': { emoji: '💙', color: '#0088ff' },
+  'sandra-sim': { emoji: '🔥', color: '#dc2626' },
+  'safa-sim': { emoji: '🏜️', color: '#d6c3a1' },
+  'rajaa-sim': { emoji: '🪖', color: '#4b5320' },
+  'lgbta-sim': { emoji: '🏳️‍🌈', color: '#ff00cc' },
+  'romana-sim': { emoji: '🍷', color: '#800020' },
 };
 
 export function isStudioSimId(id: string): id is StudioSimId {
@@ -92,6 +110,12 @@ export const SIM_PROFILES = {
   'helena-sim': { leisure: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', restAt: 0.51, socialAt: 0.73 },
   'lucia-sim': { leisure: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'hot', rest: 'bed', restAt: 0.55, socialAt: 0.68 },
   'inyeong-sim': { leisure: 'computer', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.47, socialAt: 0.67 },
+  'angelina-sim': { leisure: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', restAt: 0.52, socialAt: 0.70 },
+  'sandra-sim': { leisure: 'dance', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', restAt: 0.54, socialAt: 0.68 },
+  'safa-sim': { leisure: 'garden', drink: 'Tumbler', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', restAt: 0.50, socialAt: 0.72 },
+  'rajaa-sim': { leisure: 'mirror', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', restAt: 0.57, socialAt: 0.69 },
+  'lgbta-sim': { leisure: 'dance', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', restAt: 0.49, socialAt: 0.75 },
+  'romana-sim': { leisure: 'bath', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', restAt: 0.53, socialAt: 0.71 },
 } as const;
 
 export const SIM_OUTFIT_GLBS: Partial<Record<StudioSimId, Partial<Record<OutfitCategory, string>>>> = {

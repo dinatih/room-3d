@@ -1,0 +1,13 @@
+{
+  "morph": "fit",
+  "heightCm": 173.4,
+  "top": "yfTop_TankTightTucked_SolidGray",
+  "bottom": "yfBottom_ShortsHighButton_SolidRed",
+  "shoes": "yfShoes_SDX037Sneaker_SolidBlack",
+  "hair": "yfHair_BraidFishtail_DarkBrown",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_Brown",
+    "yfMakeupEyebrows_MedLongMedCurvedSubtle_DarkBrown"
+  ]
+}

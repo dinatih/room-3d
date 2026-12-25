@@ -1,11 +1,12 @@
 import { Sims4SceneContactContext } from './Sims4SceneContacts';
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { captureAnimationRig } from '../scene/character/animationSerialization';
 import { ActorAnimationHeatmap, type AnimationHeatmapDisplay } from '../scene/animations/ActorAnimationHeatmap';
 import { bindSims4Physics, DEFAULT_SIMS4_PHYSICS, type Sims4PhysicsSettings } from '../scene/character/sims4Physics';
+import { Sims4Pendant, sims4LaraPendantColorForGlb, type Sims4PendantHandle } from '../scene/character/Sims4Pendant';
 import {
   adaptClipToRootScale,
   computeAurigRootPosScale,
@@ -113,6 +114,8 @@ export function Sims4ReferenceCharacter({
   const sceneContacts = useContext(Sims4SceneContactContext);
   const { invalidate } = useThree();
   const [rootGroup, setRootGroup] = useState<THREE.Group | null>(null);
+  const pendantRef = useRef<Sims4PendantHandle>(null);
+  const pendantCordColor = sims4LaraPendantColorForGlb(glbPath);
   const heatmapRig = useMemo(() => rootGroup && captureAnimationRig(rootGroup), [rootGroup]);
   const rawHeight = useRef(0);
   useEffect(() => {
@@ -326,6 +329,7 @@ export function Sims4ReferenceCharacter({
   useFrame((_, delta) => {
     const playingPose = animationName === null ? Boolean(previewRig && playing) : previewPlayback?.playing ?? playing;
     physics.current?.step(playingPose ? delta : 0, physicsSettings, breastPhysics ? breastIntensity : 0);
+    if (pendantCordColor) pendantRef.current?.update(playingPose ? delta : 0);
   }, -0.25);
 
   if (!rootGroup) return null;
@@ -334,6 +338,17 @@ export function Sims4ReferenceCharacter({
     <group name={name} position={position} rotation={[0, rotationY, 0]}>
       <group scale={scale}>
         <primitive object={rootGroup} />
+        {pendantCordColor && (
+          <Suspense fallback={null}>
+            <Sims4Pendant
+              ref={pendantRef}
+              rig={rootGroup}
+              visible
+              shadows={false}
+              cordColor={pendantCordColor}
+            />
+          </Suspense>
+        )}
         {showSkeleton && skeletonHelper && <primitive object={skeletonHelper} />}
       </group>
       {heatmapRig && heatmap && (heatmap.ground || heatmap.volume) && (

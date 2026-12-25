@@ -1,0 +1,13 @@
+{
+  "morph": "fit",
+  "heightCm": 173.4,
+  "top": "yfTop_TankTightTucked_SolidWine",
+  "bottom": "yfBottom_ShortsFrayStuds_AcidWashBlack",
+  "shoes": "yfShoes_CalfSlouch_Black",
+  "hair": "yfHair_EF06PonytailStraightBangs_NeutralBlack",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_Blue",
+    "yfMakeupEyebrows_MedMedFullCurvedArched_Black"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "morph": "fit",
+  "heightCm": 173.4,
+  "top": "yfTop_TankTightTucked_SolidWhite",
+  "topTint": [226, 214, 189],
+  "bottom": "yfBottom_ShortsHighButton_SolidKhaki",
+  "shoes": "yfShoes_EV0641HikingBoots_SolidWhite",
+  "hair": "yfHair_LongWavySubtlePart_DarkBrown",
+  "accessories": [],
+  "makeup": [
+    "yfMakeupEyeColor_DarkBrown",
+    "yfMakeupEyebrows_ArchedMedium_DarkBrown"
+  ]
+}
