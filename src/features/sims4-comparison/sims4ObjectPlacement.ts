@@ -2,6 +2,17 @@ import * as THREE from 'three';
 import { HUMAN_BODY_RADIUS } from '../scene/doorObstacles';
 import type { QuatTuple, Sims4ClipPlacement, Sims4ObjectMeta, Sims4RigAnchor, Vec3Tuple } from './sims4Types';
 
+import { getSims4ClipPlacementUrl } from './sims4Types';
+
+export async function loadSims4ClipPlacement(name: string, signal: AbortSignal): Promise<Sims4ClipPlacement> {
+  const response = await fetch(getSims4ClipPlacementUrl(name), { signal });
+  if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+    return response.json();
+  }
+  const details = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+  throw new Error(details?.error ?? `Placement indisponible pour ${name} (HTTP ${response.status})`);
+}
+
 const CM_PER_METER = 100;
 const PLACEMENT_TOLERANCE_CM = 1;
 const UP = new THREE.Vector3(0, 1, 0);

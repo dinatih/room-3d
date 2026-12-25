@@ -1,3 +1,4 @@
+import { groupSims4CatalogClips } from './sims4MultiActors';
 import { Sims4SourceFilter } from './Sims4SourceFilter';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -37,35 +38,6 @@ export interface Sims4CatalogPanelProps {
   onTagsChange?: (tags: Sims4TagId[]) => void;
   importedClips?: Sims4CatalogClip[];
   listMaxHeight?: string;
-}
-
-export function groupSims4CatalogClips(
-  allClips: readonly Sims4CatalogClip[],
-  clipNames: ReadonlySet<string>,
-  multiActorPairs: Record<string, string>,
-): { clips: Sims4CatalogClip[]; partnerByLead: Map<string, string> } {
-  const seenNames = new Set<string>();
-  const grouped: Sims4CatalogClip[] = [];
-  const partners = new Map<string, string>();
-  for (const clip of allClips) {
-    if (clip.sceneId || (clip.actorClipNames && clip.actorClipNames.length >= 2)) {
-      grouped.push(clip);
-      continue;
-    }
-    if (seenNames.has(clip.name)) continue;
-    const partnerName = resolveSims4PartnerClip(clip.name, (n) => clipNames.has(n), multiActorPairs);
-    if (partnerName && partnerName !== clip.name) {
-      const isSecondarySuffix = /_(y|b|1)$/i.test(clip.name) && /_(x|a|0)$/i.test(partnerName);
-      if (isSecondarySuffix) continue;
-      const isPrimarySuffix = /_(x|a|0)$/i.test(clip.name) && /_(y|b|1)$/i.test(partnerName);
-      if (!isPrimarySuffix && clip.name.localeCompare(partnerName) > 0) continue;
-      seenNames.add(partnerName);
-      partners.set(clip.name, partnerName);
-    }
-    seenNames.add(clip.name);
-    grouped.push(clip);
-  }
-  return { clips: grouped, partnerByLead: partners };
 }
 
 export function Sims4CatalogPanel({

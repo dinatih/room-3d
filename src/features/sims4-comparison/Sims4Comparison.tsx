@@ -18,7 +18,8 @@ import dinatihPreset from './sims4DinatihPreset.json';
 import { Sims4ReferenceCharacter } from './Sims4ReferenceCharacter';
 import { Sims4PhysicsControls } from '../scene/character/Sims4PhysicsControls';
 import { DEFAULT_SIMS4_PHYSICS } from '../scene/character/sims4Physics';
-import { groupSims4CatalogClips, Sims4CatalogPanel } from './Sims4CatalogPanel';
+import { Sims4CatalogPanel } from './Sims4CatalogPanel';
+import { Sims4ImportedProps, sims4ImportedPropGuid } from './Sims4ImportedProps';
 import { isSims4AttachedObject, isSims4WorldObject, Sims4ObjectProp } from './Sims4ObjectProp';
 import { Sims4ClipMetadata } from './Sims4ClipMetadata';
 import { Sims4ActorsTraitsPanel, type ResolvedSims4Actor } from './Sims4ActorsTraitsPanel';
@@ -27,10 +28,10 @@ import { getStudioFurnitureKey, getStudioFurnitureLabel, hasStudioFurniture, isA
 import type { Sims4BedSupport } from './sims4BedContacts';
 import { Sims4SceneContacts, type Sims4SceneContact } from './Sims4SceneContacts';
 import { Sims4FightCloud, getSims4FightCloudStyle } from './Sims4FightCloud';
-import { computeSims4ObjectPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
+import { computeSims4ObjectPlacement, loadSims4ClipPlacement, estimateSims4PartnerPlacement, hasSims4ActorsSeparation } from './sims4ObjectPlacement';
 import { Sims4CuddleCard, type CuddleCardProps, type RegisterRigs } from './Sims4CuddleCard';
 import { useCuddleInteraction } from './useCuddleInteraction';
-import { listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
+import { groupSims4CatalogClips, listSims4MultiActorLoops, type Sims4MultiActorLoop } from './sims4MultiActors';
 import { Sims4DuoPicker } from './Sims4DuoPicker';
 import { useSims4Catalog } from './useSims4Catalog';
 import { Sims4FavoriteButton, Sims4ToDeleteButton } from './Sims4FavoriteButton';
@@ -56,10 +57,7 @@ import {
   SIMS4_OBJECTS_INDEX_PATH,
   getSims4CacheObjectUrl,
   getSims4CacheOutfitUrl,
-  getSims4ClipPlacementUrl,
   getSims4ObjectAnimUrl,
-  getSims4WwPropAnimUrl,
-  getSims4WwPropObjectUrl,
   isSims4SprayBottle,
   resolveMissingSims4ObjectCategories,
   resolveSims4PropBone,
@@ -696,12 +694,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     setClipPlacementError(null);
     const clipsToLoad = partnerSimsAnim ? [simsAnim, partnerSimsAnim] : [simsAnim];
     Promise.all(
-      clipsToLoad.map(async (name) => {
-        const res = await fetch(getSims4ClipPlacementUrl(name), { signal: controller.signal });
-        if (res.ok) return res.json() as Promise<Sims4ClipPlacement>;
-        const details = res.headers.get('content-type')?.includes('application/json') ? await res.json() : null;
-        throw new Error(details?.error ?? `Placement indisponible (${res.status})`);
-      })
+      clipsToLoad.map(name => loadSims4ClipPlacement(name, controller.signal))
     )
       .then(([lead, ...partners]) => {
         if (!controller.signal.aborted) {
@@ -990,10 +983,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     ? declaredObjectClip
     : null;
   const invalidProps = showObjects && !cuddle.active
-    ? (importedScene?.props ?? []).filter((prop) => {
-        const guid = (prop.prop_guids ?? '').split(',').map((s) => s.trim()).find((s) => /^\d+$/.test(s));
-        return !guid;
-      })
+    ? (importedScene?.props ?? []).filter(prop => !sims4ImportedPropGuid(prop))
     : [];
   const objectLabel = (category: string) => {
     const key = studioKey(category);
@@ -1003,46 +993,24 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
     const openShowerElement = showObjects && !cuddle.active && isOpenShowerOnly
       ? <Sims4OpenShower wireframe={wireframe} />
       : null;
-    const propElements = showObjects && !cuddle.active && importedScene?.props?.length
-      ? importedScene.props.map((prop, index) => {
-        const guid = (prop.prop_guids ?? '').split(',').map((s) => s.trim()).find((s) => /^\d+$/.test(s));
-        if (!guid) return null;
-        const clipName = (prop.prop_animation_clip_name ?? '').trim();
-        const yaw = (Number(prop.prop_angle_offset || 0) * Math.PI) / 180;
-        const propScale = 100 * (Number(prop.prop_scale || 1) || 1);
-        const worldPosition: [number, number, number] = [
-          100 * Number(prop.prop_z_offset || 0),
-          100 * Number(prop.prop_y_offset || 0),
-          100 * Number(prop.prop_x_offset || 0),
-        ];
-        const worldQuaternion: [number, number, number, number] = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
-        return (
-          <Sims4ObjectProp
-            key={`prop-${prop.prop_id ?? index}-${guid}-${clipName}`}
-            objectKey={`prop_${guid}`}
-            objectUrl={getSims4WwPropObjectUrl(guid)}
-            animUrl={clipName ? getSims4WwPropAnimUrl(guid, clipName) : undefined}
-            previewPlayback={projectPlayback}
-            scale={propScale}
-            worldPosition={worldPosition}
-            worldQuaternion={worldQuaternion}
-            wireframe={wireframe}
-            onStatus={referenceCard ? (status) => {
-              const key = `${prop.prop_id ?? index}:${guid}`;
-              setPropObjectErrors(prev => {
-                if (!status.error) {
-                  if (!(key in prev)) return prev;
-                  const next = { ...prev };
-                  delete next[key];
-                  return next;
-                }
-                return prev[key] === status.error ? prev : { ...prev, [key]: status.error };
-              });
-            } : undefined}
-          />
-        );
-      })
-      : null;
+    const propElements = showObjects && !cuddle.active && importedScene?.props?.length ? (
+      <Sims4ImportedProps
+        props={importedScene.props}
+        playback={projectPlayback}
+        wireframe={wireframe}
+        onStatus={referenceCard ? (key, status) => {
+          setPropObjectErrors(prev => {
+            if (!status.error) {
+              if (!(key in prev)) return prev;
+              const next = { ...prev };
+              delete next[key];
+              return next;
+            }
+            return prev[key] === status.error ? prev : { ...prev, [key]: status.error };
+          });
+        } : undefined}
+      />
+    ) : null;
     if (!visibleObjectKey) return (openShowerElement || propElements) ? <>{openShowerElement}{propElements}</> : null;
     const actorIndex = (simsAnim.includes('_watch_') || simsAnim.includes('_x2y_pass_x') || simsAnim.includes('_y2x_pass_y')) && simsPartners.length > 0 ? 1 : 0;
     const actorIndexByRole: Record<string, number> = {

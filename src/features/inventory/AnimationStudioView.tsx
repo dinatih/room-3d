@@ -2,18 +2,24 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import type { AppLogAnimationRef } from '@features/ui/AppConsole';
 import { resolveDuoPreviewParticipants } from '@features/scene/animations/duoAnimations';
+import { listLocalAurigDuos } from '@features/sims4-comparison/localAurigScenes';
+import { isSims4MultiActorScene, listSims4MultiActorScenes } from '@features/sims4-comparison/sims4MultiActors';
+import { useSims4Catalog } from '@features/sims4-comparison/useSims4Catalog';
+import { useWickedWhimsLoops } from '@features/sims4-comparison/wickedWhimsScenes';
 import { INVENTORY } from './inventoryData';
-import { updateUrlInventory, type InventoryUrlTarget } from './inventoryUrlParams';
+import { updateUrlInventory, type InventoryAnimationTarget, type InventoryUrlTarget } from './inventoryUrlParams';
 import { InventoryPreview } from './InventoryPreview';
 import { AnimFrameController } from './AnimFrameController';
 import { DevAnnotationPanel } from './DevAnnotationPanel';
 import { ANNOTATION_STATUSES, useItemAnnotations } from './useItemAnnotations';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 import {
-  APP_ANIMATIONS_CATALOG,
   APP_ANIMATION_CATEGORIES,
   EMPTY_APP_ANIMATION_FILTERS,
+  MULTI_ACTOR_CATEGORY,
   adjacentAppAnimation,
+  appAnimationActorCount,
+  extendAppAnimationCatalog,
   filterAppAnimations,
   findAppAnimation,
   type AppAnimationEntry,
@@ -21,6 +27,14 @@ import {
 } from './appAnimationsCatalog';
 
 const DEFAULT_HUMAN_ID = 'simsa';
+const PAGE_SIZE = 60;
+const HAS_LOCAL_SIMS4_CATALOGS = import.meta.env.MODE !== 'pages';
+const localDuos = listLocalAurigDuos().filter(isSims4MultiActorScene);
+
+function animationTarget(entry: AppAnimationEntry): InventoryAnimationTarget {
+  const count = appAnimationActorCount(entry);
+  return { type: 'animation', id: entry.id, mode: count > 2 ? 'multi' : count === 2 ? 'duo' : 'solo' };
+}
 
 const humanActors = INVENTORY.filter(item => item.category === 'characters');
 
@@ -39,78 +53,72 @@ export function AnimationStudioView({
   listWidth?: number;
   onResizeStart?: (event: MouseEvent) => void;
   onCountChange?: (count: number) => void;
-  onSelectionChange?: (animId: string | undefined) => void;
+  onSelectionChange?: (target: InventoryAnimationTarget | undefined) => void;
 }) {
   const { allAnnotations } = useItemAnnotations();
 
-  const initialRequestedId = initialTarget?.type === 'animation' ? initialTarget.id : undefined;
-  const initialEntry = initialRequestedId ? findAppAnimation(initialRequestedId) : undefined;
-  const [missingTarget, setMissingTarget] = useState(Boolean(initialRequestedId && !initialEntry));
+  const ea = useSims4Catalog(HAS_LOCAL_SIMS4_CATALOGS);
+  const imported = useWickedWhimsLoops(HAS_LOCAL_SIMS4_CATALOGS);
+  const loadingCatalog = ea.loading || imported.loading;
+  const catalogError = [ea.error, imported.error].filter(Boolean).join(' · ');
+  const nativeScenes = useMemo(
+    () => listSims4MultiActorScenes(ea.clips, ea.clipNames, ea.multiActorPairs),
+    [ea.clips, ea.clipNames, ea.multiActorPairs]
+  );
+  const catalog = useMemo(
+    () => extendAppAnimationCatalog([...nativeScenes, ...imported.loops.filter(isSims4MultiActorScene), ...localDuos]),
+    [nativeScenes, imported.loops]
+  );
+  const [selectedId, setSelectedId] = useState(initialTarget?.type === 'animation' ? initialTarget.id : '');
   const [filters, setFilters] = useState<AppAnimationFilters>({ ...EMPTY_APP_ANIMATION_FILTERS });
-  const [selectedId, setSelectedId] = useState<string>(initialEntry?.id ?? APP_ANIMATIONS_CATALOG[0]?.id ?? '');
   const [humanActorId, setHumanActorId] = useState<string>(DEFAULT_HUMAN_ID);
 
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const results = useMemo(
-    () => filterAppAnimations(APP_ANIMATIONS_CATALOG, filters, allAnnotations),
-    [filters, allAnnotations]
+    () => filterAppAnimations(catalog, filters, allAnnotations),
+    [catalog, filters, allAnnotations]
   );
-
-  const active = missingTarget
-    ? undefined
-    : results.find(a => a.id === selectedId) ?? results[0];
+  const requested = useMemo(() => findAppAnimation(selectedId, catalog), [selectedId, catalog]);
+  const missingTarget = Boolean(selectedId && !requested);
+  const active = missingTarget ? undefined : requested && results.includes(requested) ? requested : results[0];
   const activeIndex = active ? results.indexOf(active) : -1;
+  const page = Math.max(0, Math.floor(activeIndex / PAGE_SIZE));
+  const pageCount = Math.ceil(results.length / PAGE_SIZE);
+  const pageEntries = results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-  const isFiltered = Boolean(
-    filters.search || filters.category || filters.status || filters.sort !== 'catalog'
-  );
-
+  const isFiltered = Boolean(filters.search || filters.category || filters.status || filters.sort !== 'catalog');
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const entry of APP_ANIMATIONS_CATALOG) {
-      counts[entry.category] = (counts[entry.category] ?? 0) + 1;
+    const counts: Record<string, number> = { [MULTI_ACTOR_CATEGORY]: 0 };
+    for (const entry of catalog) {
+      if (appAnimationActorCount(entry) > 1) counts[MULTI_ACTOR_CATEGORY]++;
+      if (entry.category !== MULTI_ACTOR_CATEGORY) counts[entry.category] = (counts[entry.category] ?? 0) + 1;
     }
     return counts;
-  }, []);
+  }, [catalog]);
 
   useEffect(() => {
     onCountChange?.(results.length);
   }, [results.length, onCountChange]);
 
   useEffect(() => {
-    onSelectionChange?.(active?.id);
-  }, [active?.id, onSelectionChange]);
-
-  useEffect(() => {
-    if (!missingTarget) {
-      updateUrlInventory(
-        true,
-        'animations',
-        active ? { type: 'animation', id: active.id, mode: active.duo ? 'duo' : 'solo' } : undefined,
-        'replace'
-      );
-    }
-  }, [active, missingTarget]);
+    const target = active ? animationTarget(active) : undefined;
+    onSelectionChange?.(target);
+    if (!missingTarget) updateUrlInventory(true, 'animations', target, 'replace');
+  }, [active, missingTarget, onSelectionChange]);
 
   // Apply external selection coming from AppConsole
   useEffect(() => {
     if (!externalTarget) return;
-    const found = findAppAnimation(externalTarget.id);
-    setMissingTarget(false);
+    setSelectedId(externalTarget.id);
     setFilters({ ...EMPTY_APP_ANIMATION_FILTERS });
-    if (found) {
-      setSelectedId(found.id);
-      if (externalTarget.actorId && INVENTORY.some(i => i.id === externalTarget.actorId && i.category === 'characters')) {
-        setHumanActorId(externalTarget.actorId);
-      }
-      const transport = useAnimPreviewStore.getState();
-      transport.seekToTime(0);
-      transport.play();
-    } else if (externalTarget.id) {
-      setFilters(prev => ({ ...prev, search: externalTarget.id }));
+    if (externalTarget.actorId && humanActors.some(item => item.id === externalTarget.actorId)) {
+      setHumanActorId(externalTarget.actorId);
     }
+    const transport = useAnimPreviewStore.getState();
+    transport.seekToTime(0);
+    transport.play();
   }, [externalTarget]);
 
   // Reset timeline on animation switch
@@ -130,9 +138,8 @@ export function AnimationStudioView({
 
   const selectAnimation = useCallback((entry: AppAnimationEntry | undefined) => {
     if (!entry) return;
-    setMissingTarget(false);
     setSelectedId(entry.id);
-    updateUrlInventory(true, 'animations', { type: 'animation', id: entry.id, mode: entry.duo ? 'duo' : 'solo' });
+    updateUrlInventory(true, 'animations', animationTarget(entry));
     const transport = useAnimPreviewStore.getState();
     transport.seekToTime(0);
     transport.play();
@@ -180,15 +187,19 @@ export function AnimationStudioView({
   );
   const partnerId = active?.duo && previewItem ? resolveDuoPreviewParticipants(previewItem.id).partnerId : undefined;
 
+  if (missingTarget && loadingCatalog) {
+    return <p className="p-4 mb-0" role="status">Chargement du catalogue d’animations…</p>;
+  }
+
   if (missingTarget) {
     return (
       <div className="p-4" role="alert">
-        Animation introuvable dans le catalogue de l’application.{' '}
+        {catalogError || 'Animation introuvable dans le catalogue de l’application.'}{' '}
         <button
           type="button"
           className="btn btn-sm btn-outline-secondary ms-2"
           onClick={() => {
-            setMissingTarget(false);
+            setSelectedId('');
             updateUrlInventory(true, 'animations');
           }}
         >
@@ -242,7 +253,8 @@ export function AnimationStudioView({
             value={filters.category}
             onChange={e => updateFilters({ category: e.target.value })}
           >
-            <option value="">Toutes catégories ({APP_ANIMATIONS_CATALOG.length})</option>
+            <option value="">Toutes catégories ({catalog.length})</option>
+            <option value={MULTI_ACTOR_CATEGORY}>Multi-acteurs ({categoryCounts[MULTI_ACTOR_CATEGORY]})</option>
             {APP_ANIMATION_CATEGORIES.filter(c => (categoryCounts[c.id] ?? 0) > 0).map(c => (
               <option key={c.id} value={c.id}>
                 {c.label} ({categoryCounts[c.id]})
@@ -277,7 +289,7 @@ export function AnimationStudioView({
 
           <div className="d-flex justify-content-between align-items-center small text-muted gap-2">
             <span aria-live="polite" className="text-nowrap">
-              {results.length} / {APP_ANIMATIONS_CATALOG.length} anims
+              {results.length} / {catalog.length} anims
             </span>
             <div className="d-flex align-items-center gap-2">
               <button
@@ -301,6 +313,8 @@ export function AnimationStudioView({
           </div>
         </div>
 
+        {loadingCatalog && <div className="small text-muted px-2 py-1 border-bottom" role="status">Chargement des scènes Sims 4…</div>}
+        {catalogError && <p className="small text-danger px-2 py-1 mb-0 border-bottom" role="alert">{catalogError}</p>}
         <div
           ref={listRef}
           tabIndex={-1}
@@ -311,7 +325,8 @@ export function AnimationStudioView({
           {!results.length && (
             <p className="p-3 small text-muted mb-0">Aucune animation ne correspond aux filtres.</p>
           )}
-          {results.map((entry, idx) => {
+          {pageEntries.map((entry, idx) => {
+            const actorCount = appAnimationActorCount(entry);
             const isSelected = entry.id === active?.id;
             const annotation = allAnnotations[entry.annotationId];
             return (
@@ -321,19 +336,19 @@ export function AnimationStudioView({
                 role="option"
                 aria-selected={isSelected}
                 aria-setsize={results.length}
-                aria-posinset={idx + 1}
+                aria-posinset={page * PAGE_SIZE + idx + 1}
                 data-animation-id={entry.id}
-                title={`${entry.label} (${entry.duo?.id ?? entry.clipId})`}
+                title={`${entry.label} (${entry.duo?.id ?? entry.id})`}
                 className={`animation-studio__row w-100 text-start border-0 border-bottom px-2 py-1 d-flex flex-column justify-content-center ${isSelected ? 'bg-danger-subtle fw-semibold' : 'bg-transparent'}`}
                 onClick={() => selectAnimation(entry)}
               >
                 <span className="d-flex align-items-center justify-content-between gap-2 w-100">
                   <span className="text-truncate small">{entry.label}</span>
-                  {entry.duo && <span className="badge text-bg-primary ms-auto flex-shrink-0">Duo</span>}
+                  {actorCount > 1 && <span className="badge text-bg-primary ms-auto flex-shrink-0">{actorCount === 2 ? 'Duo' : `${actorCount} acteurs`}</span>}
                   <span className="badge bg-light text-secondary border flex-shrink-0">{entry.categoryLabel}</span>
                 </span>
                 <span className="d-flex align-items-center gap-1 mt-1 small text-muted overflow-hidden w-100">
-                  <code className="text-truncate text-secondary small">{entry.duo?.id ?? entry.clipId}</code>
+                  <code className="text-truncate text-secondary small">{entry.duo?.id ?? entry.id}</code>
                   {entry.duration !== undefined && (
                     <span className="badge bg-light text-secondary border ms-auto flex-shrink-0">
                       {entry.duration.toFixed(1)}s
@@ -353,6 +368,19 @@ export function AnimationStudioView({
           })}
         </div>
 
+        {pageCount > 1 && (
+          <nav className="d-flex align-items-center justify-content-between p-2 border-top small" aria-label="Pages des animations">
+            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={page === 0}
+              onClick={() => selectAnimation(results[(page - 1) * PAGE_SIZE])}>
+              Page précédente
+            </button>
+            <span>{page + 1} / {pageCount}</span>
+            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={page + 1 === pageCount}
+              onClick={() => selectAnimation(results[(page + 1) * PAGE_SIZE])}>
+              Page suivante
+            </button>
+          </nav>
+        )}
         {import.meta.env.MODE !== 'pages' && <div className="p-2 border-top bg-light d-flex flex-wrap gap-1 align-items-center justify-content-between small flex-shrink-0">
           <span className="text-muted">Catalogues complets :</span>
           <div className="d-flex gap-1">
@@ -387,6 +415,7 @@ export function AnimationStudioView({
               preserveStateOnItemChange
               initialAnim={active.clipId}
               initialDuoAnim={active.duo}
+              multiActorScene={active.scene}
               initialDuoPartner={partnerId}
               onSelectItemId={setHumanActorId}
               toolbarPrefix={
@@ -455,7 +484,7 @@ export function AnimationStudioView({
                   className="text-dark bg-light px-1 rounded border small user-select-all flex-shrink-0"
                   title="Double-cliquer pour copier l’identifiant"
                 >
-                  {active.duo?.id ?? active.clipId}
+                  {active.duo?.id ?? active.id}
                 </code>
               )}
               {active && (
@@ -471,7 +500,7 @@ export function AnimationStudioView({
                 keyboardEnabled={false}
                 showAnimationSelectors={false}
                 animName={active.label}
-                animKey={active.duo?.id ?? active.clipId}
+                animKey={active.duo?.id ?? active.id}
                 isHumanCharacter
                 characterId={previewItem.id}
                 duoAnimDef={active.duo}

@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { listSims4MultiActorLoops } = require('../../src/features/sims4-comparison/sims4MultiActors.ts');
+const { listSims4MultiActorLoops, listSims4MultiActorScenes } = require('../../src/features/sims4-comparison/sims4MultiActors.ts');
 const { listImportedSims4Loops } = require('../../src/features/sims4-comparison/wickedWhimsScenes.ts');
 const { sims4CatalogClipKey, sims4CatalogSearchText } = require('../../src/features/sims4-comparison/sims4Types.ts');
 
@@ -24,6 +24,26 @@ test('le catalogue de duos garde uniquement les boucles avec les deux rôles et 
     ['a2a_bed_example_loop2_x', 'a2a_bed_example_loop2_y', 'bed'],
     ['a2a_bed_example_loop10_x', 'a2a_bed_example_loop10_y', 'bed'],
     ['a2a_simRay_transform_loop_x', 'a2a_simRay_transform_loop_y', 'simray'],
+  ]);
+});
+
+test('le catalogue multi-acteurs expose aussi les transitions, les poses et les paires ASM asymétriques', () => {
+  const clips = [
+    ...pair('a2a_bed_example_start'),
+    ...pair('a2a_bed_intimate_breathe'),
+    catalogClip('a2a_example_give_x'),
+    catalogClip('a2a_example_receive_y'),
+    catalogClip('a2a_example_unpaired_x'),
+    catalogClip('a2o_idle_loop_x', 'other', 'a2o'),
+  ];
+  const scenes = listSims4MultiActorScenes(clips, new Set(clips.map(clip => clip.name)), {
+    a2a_example_give_x: 'a2a_example_receive_y',
+    a2a_example_receive_y: 'a2a_example_give_x',
+  });
+  assert.deepEqual(scenes.map(({ x, y }) => [x.name, y.name]), [
+    ['a2a_bed_example_start_x', 'a2a_bed_example_start_y'],
+    ['a2a_bed_intimate_breathe_x', 'a2a_bed_intimate_breathe_y'],
+    ['a2a_example_give_x', 'a2a_example_receive_y'],
   ]);
 });
 

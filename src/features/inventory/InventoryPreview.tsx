@@ -4,6 +4,7 @@ import { PreviewCameraControls } from './PreviewCameraControls';
 import { usePreviewViewStore } from './usePreviewViewStore';
 import { SIMS4_DOG_LIFE_CLIPS } from '../scene/items/dogLifeClips';
 import { SIMS4_DOG_ESSENTIAL_PRESETS } from '../sims4-comparison/sims4DogTypes';
+import type { Sims4MultiActorScene } from '../sims4-comparison/sims4MultiActors';
 import '../scene/utils/zeroEnergyLights';
 import { disposeModelResources } from '../scene/utils/disposeModelResources';
 import { enableWireframe } from '../scene/utils/wireframe';
@@ -460,6 +461,7 @@ export function InventoryPreview({
   hideFooter = false,
   initialDuoAnim,
   initialDuoPartner,
+  multiActorScene,
   initialAnim,
   hideAnimFrameController = false,
   hideViewControlBar = false,
@@ -482,6 +484,7 @@ export function InventoryPreview({
   hideFooter?: boolean;
   initialDuoAnim?: DuoAnimation;
   initialDuoPartner?: string;
+  multiActorScene?: Sims4MultiActorScene;
   initialAnim?: string;
   hideAnimFrameController?: boolean;
   hideViewControlBar?: boolean;
@@ -646,6 +649,7 @@ export function InventoryPreview({
     animationHeatmap,
     showBones: showSkeleton,
     simulateMotion,
+    ...(multiActorScene ? { multiActorScene, multiActorLeaderId: item?.id } : {}),
     ...(externalHairColor ? { previewHairColor: externalHairColor } : {}),
     ...(externalLaraVariant ? { previewLaraVariant: externalLaraVariant } : {}),
   };

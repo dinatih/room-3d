@@ -17,7 +17,7 @@ import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ViewControlBar } from '@features/scene/ViewControlBar';
 import { AnimationStudioView } from './AnimationStudioView';
 import { RoutinesSmartObjectsView } from './RoutinesSmartObjectsView';
-import { APP_ANIMATIONS_CATALOG, findAppAnimation } from './appAnimationsCatalog';
+import { APP_ANIMATIONS_CATALOG } from './appAnimationsCatalog';
 import { DevAnnotationPanel } from './DevAnnotationPanel';
 import { useItemAnnotations, ANNOTATION_STATUSES } from './useItemAnnotations';
 import { InventoryLinkButton } from './InventoryLinkButton';
@@ -503,12 +503,11 @@ export function Inventory({
   const [externalAnimTarget, setExternalAnimTarget] = useState<import('@features/ui/AppConsole').AppLogAnimationRef | undefined>(undefined);
   const [animCount, setAnimCount] = useState(APP_ANIMATIONS_CATALOG.length);
   const [routinesCount, setRoutinesCount] = useState(0);
-  const [selectedAnimId, setSelectedAnimId] = useState<string | undefined>(
-    initialUrl.target?.type === 'animation' ? initialUrl.target.id : undefined
+  const [selectedAnimation, setSelectedAnimation] = useState(
+    initialUrl.target?.type === 'animation' ? initialUrl.target : undefined
   );
   const handleSelectAnimationId = (animId: string) => {
     setMissingTarget(false);
-    setSelectedAnimId(animId);
     setExternalAnimTarget({ id: animId, actorId: 'dinatih' });
     setActiveCatState('animations');
   };
@@ -860,10 +859,8 @@ function normalizeSearchStr(str: string): string {
           <div className="d-flex align-items-center gap-2 ms-auto">
             {activeCat === 'animations' && !missingTarget && (
               <InventoryLinkButton
-                key={`anim-${selectedAnimId ?? 'list'}`}
-                state={{ open: true, category: 'animations', target: selectedAnimId ? {
-                  type: 'animation', id: selectedAnimId, mode: findAppAnimation(selectedAnimId)?.duo ? 'duo' : 'solo',
-                } : undefined }}
+                key={`anim-${selectedAnimation?.id ?? 'list'}`}
+                state={{ open: true, category: 'animations', target: selectedAnimation }}
               />
             )}
             {selected && activeCat !== 'animations' && activeCat !== 'routines' && !missingTarget && <InventoryLinkButton key={selected.id} state={{ open: true, category: activeCat, target: { type: 'item', id: selected.id } }} />}
@@ -908,7 +905,7 @@ function normalizeSearchStr(str: string): string {
               listWidth={listWidth}
               onResizeStart={handleResizeStart}
               onCountChange={setAnimCount}
-              onSelectionChange={setSelectedAnimId}
+              onSelectionChange={setSelectedAnimation}
             />
           </div>
         ) : activeCat === 'routines' ? (

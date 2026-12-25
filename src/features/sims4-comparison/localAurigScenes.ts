@@ -197,19 +197,24 @@ function extraPackCategory(def: AnimationDefinition): string {
   return 'Social';
 }
 
+const localDuos = DUO_ANIMATIONS.map(duoLoop);
+const interxDuos = INTERX_AURIG_DUOS.map(interxDuoLoop);
+
+export function listLocalAurigDuos() {
+  return [...localDuos, ...interxDuos];
+}
+
 /**
  * Exposes locally converted auRig packs (MOYO yoga, Miley dances/hugs/combat, Mixamo duos & catalog,
  * Inter-X duos, Fab / ActorCore, DanceDB, CMU, and Aloneimation) in the Sims 4 comparison catalog and Astra Duo page.
  */
 export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
-  const duos = DUO_ANIMATIONS.map(duoLoop);
   const pairedClips = new Set(DUO_ANIMATIONS.flatMap(duo => [duo.animA, duo.animB]));
   const miley = MILEY_HUG_DEFINITIONS.filter(def => !pairedClips.has(def.id)).map(def => {
     const { category, source } = mileyMeta(def);
     return soloLoop(def, category, source);
   });
   const yoga = MOYO_YOGA_DEFINITIONS.map(def => soloLoop(def, 'Yoga', 'MOYO · Yoga mocap'));
-  const interx = INTERX_AURIG_DUOS.map(interxDuoLoop);
   const fab = FAB_AURIG_DEFINITIONS.map(def => soloLoop(def, fabCategory(def), 'Fab / ActorCore'));
   const dancedb = DANCEDB_AURIG_DEFINITIONS.map(def => soloLoop(def, dancedbCategory(def), 'DanceDB · Mocap'));
   const cmu = CMU_AURIG_DEFINITIONS.map(def => soloLoop(def, cmuCategory(def), 'CMU · Mocap'));
@@ -219,5 +224,5 @@ export function listLocalAurigLoops(): Sims4MultiActorLoop[] {
   const accadSsm = ACCAD_SSM_AURIG_DEFINITIONS.map(def =>
     soloLoop(def, extraPackCategory(def), def.id === 'soccer-dribble-kick' ? 'SSM · Mocap' : 'ACCAD · Mocap'),
   );
-  return [...duos, ...miley, ...yoga, ...interx, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others, ...accadSsm];
+  return [...localDuos, ...miley, ...yoga, ...interxDuos, ...fab, ...dancedb, ...cmu, ...aloneimation, ...mixamoAll, ...others, ...accadSsm];
 }

@@ -5,11 +5,12 @@
  *  - ?inventory ou ?inventaire (ouvre l'inventaire)
  *  - ?inventory=characters ou ?inventaire=personnages (ouvre l'inventaire sur une catégorie spécifique)
  *  - ?inv=animations ou ?category=animations ou ?cat=animations
- *  - &item=<id> pour une fiche, &animation=<id>&animationMode=solo|duo pour le studio
+ *  - &item=<id> pour une fiche, &animation=<id>&animationMode=solo|duo|multi pour le studio
  */
 import { CATEGORIES } from './inventoryCategories';
 
-export type InventoryUrlTarget = { type: 'item'; id: string } | { type: 'animation'; id: string; mode: 'solo' | 'duo' };
+export type InventoryAnimationTarget = { type: 'animation'; id: string; mode: 'solo' | 'duo' | 'multi' };
+export type InventoryUrlTarget = { type: 'item'; id: string } | InventoryAnimationTarget;
 
 export interface InventoryUrlState {
   open: boolean;
@@ -142,11 +143,12 @@ export function parseUrlInventory(): InventoryUrlState {
       if (explicitCat) resolvedCat = explicitCat;
     }
 
+    const animationMode = params.get('animationMode');
     return {
       open: isOpen,
       category: resolvedCat,
       target: params.has('animation')
-        ? { type: 'animation', id: params.get('animation')!, mode: params.get('animationMode') === 'duo' ? 'duo' : 'solo' }
+        ? { type: 'animation', id: params.get('animation')!, mode: animationMode === 'duo' || animationMode === 'multi' ? animationMode : 'solo' }
         : params.has('item') ? { type: 'item', id: params.get('item')! } : undefined,
     };
   } catch {

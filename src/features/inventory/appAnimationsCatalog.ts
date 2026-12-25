@@ -29,6 +29,8 @@ import { CHAIR_CLIPS } from '@features/scene/character/simsLife';
 import { INTERACTION_CLIPS } from '@features/scene/character/simsInteractions';
 import { SIMS_WALK_STYLE_LABELS } from '@features/scene/character/walkCadence';
 import { SEATED_HUG_PAIRS, STANDING_HUG_PAIRS } from '@features/sims4-comparison/sims4Hug';
+import type { Sims4MultiActorScene } from '@features/sims4-comparison/sims4MultiActors';
+import { sims4CatalogClipKey } from '@features/sims4-comparison/sims4Types';
 import { SIMS_EXERCISE_CLIP } from '@features/scene/character/simsCare';
 import { SIMS_CHAT_CLIP_LABELS, SIMS_SEATED_IDLE_LABELS, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
 import type { AnnotationStatus, ItemAnnotation } from './useItemAnnotations';
@@ -38,6 +40,7 @@ export interface AppAnimationEntry {
   id: string;
   clipId: string;
   duo?: DuoAnimation;
+  scene?: Sims4MultiActorScene;
   aliases?: string[];
   annotationId: string;
   label: string;
@@ -327,7 +330,7 @@ export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string
   { id: 'lounge', label: 'Salon & Jardin' },
   { id: 'seating_sleep', label: 'Assises & Sommeil' },
   { id: 'computer', label: 'Bureau & Ordinateur' },
-  { id: 'social', label: 'Social & Duo' },
+  { id: 'social', label: 'Social' },
   { id: 'exercise', label: 'Exercice & Danse' },
   { id: 'yoga', label: 'Yoga (MOYO Mocap)' },
 ];
@@ -462,6 +465,45 @@ function buildCatalog(): AppAnimationEntry[] {
 
 export const APP_ANIMATIONS_CATALOG: AppAnimationEntry[] = buildCatalog();
 
+export const MULTI_ACTOR_CATEGORY = 'multi-actors';
+
+export function appAnimationActorCount(entry: AppAnimationEntry): number {
+  return entry.scene?.scene?.actors.length ?? (entry.duo || entry.scene ? 2 : 1);
+}
+
+export function extendAppAnimationCatalog(scenes: readonly Sims4MultiActorScene[]): AppAnimationEntry[] {
+  const knownPairs = new Set(APP_ANIMATIONS_CATALOG.flatMap(({ duo }) =>
+    duo ? [`${duo.animA}/${duo.animB}`, `${duo.animB}/${duo.animA}`] : []
+  ));
+  const nativeRoles = new Set<string>();
+  const added = new Map<string, AppAnimationEntry>();
+  for (const scene of scenes) {
+    const { x, y, label } = scene;
+    if ((scene.scene?.actors.length ?? 2) === 2 && knownPairs.has(`${x.name}/${y.name}`)) continue;
+    const id = sims4CatalogClipKey(x);
+    if (added.has(id)) continue;
+    const aliases = [...new Set([x.name, y.name, ...(x.actorClipNames ?? []), ...(scene.scene?.actors.map(actor => actor.asset) ?? [])])];
+    if (!scene.scene) {
+      nativeRoles.add(x.name);
+      nativeRoles.add(y.name);
+    }
+    added.set(id, {
+      id,
+      clipId: x.name,
+      scene,
+      aliases,
+      annotationId: `anim:${id}`,
+      label,
+      category: MULTI_ACTOR_CATEGORY,
+      categoryLabel: x.category,
+      usage: x.source,
+      duration: scene.scene?.duration ?? Math.max(x.duration, y.duration),
+      searchIndex: buildSearchIndex([id, label, x.category, x.source, ...aliases]),
+    });
+  }
+  return [...APP_ANIMATIONS_CATALOG.filter(entry => entry.duo || !nativeRoles.has(entry.clipId)), ...added.values()];
+}
+
 export interface AppAnimationFilters {
   search: string;
   category: string;
@@ -476,12 +518,11 @@ export const EMPTY_APP_ANIMATION_FILTERS: AppAnimationFilters = {
   sort: 'catalog',
 };
 
-export function findAppAnimation(idOrAlias?: string): AppAnimationEntry | undefined {
+export function findAppAnimation(idOrAlias?: string, catalog = APP_ANIMATIONS_CATALOG): AppAnimationEntry | undefined {
   if (!idOrAlias) return undefined;
   const clean = idOrAlias.trim().toLowerCase();
-  return APP_ANIMATIONS_CATALOG.find(
-    a => a.id.toLowerCase() === clean
-      || a.clipId.toLowerCase() === clean
+  return catalog.find(a => a.id.toLowerCase() === clean) ?? catalog.find(
+    a => a.clipId.toLowerCase() === clean
       || a.aliases?.some(alias => alias.toLowerCase() === clean)
   );
 }
@@ -493,7 +534,11 @@ export function filterAppAnimations(
 ): AppAnimationEntry[] {
   const tokens = normalizeAnimSearch(filters.search).trim().split(/\s+/).filter(Boolean);
   const result = catalog.filter(a => {
-    if (filters.category && a.category !== filters.category) return false;
+    if (filters.category === MULTI_ACTOR_CATEGORY) {
+      if (appAnimationActorCount(a) < 2) return false;
+    } else if (filters.category && a.category !== filters.category) {
+      return false;
+    }
     const annotation = annotations[a.annotationId];
     if (filters.status === 'unannotated' ? Boolean(annotation) : filters.status && annotation?.status !== filters.status) return false;
     if (tokens.length > 0) {

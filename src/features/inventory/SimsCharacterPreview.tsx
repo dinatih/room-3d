@@ -15,8 +15,11 @@ import { findCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
+import type { Sims4MultiActorScene } from '@features/sims4-comparison/sims4MultiActors';
 import { hugPartnerTransform, STANDING_HUG_PAIRS } from '@features/sims4-comparison/sims4Hug';
+import { sims4CatalogClipKey } from '@features/sims4-comparison/sims4Types';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
+import { Sims4MultiActorPreview } from './Sims4MultiActorPreview';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 
 function SeatedPhonePreview({ rig }: { rig: THREE.Object3D }) {
@@ -58,7 +61,26 @@ export interface SimsCharacterPreviewProps {
  * Renders a Sims 4 or auRig-bound Studio character in InventoryPreview,
  * driven by AnimFrameController and useAnimPreviewStore.
  */
-export function SimsCharacterPreview({
+export function SimsCharacterPreview(props: SimsCharacterPreviewProps) {
+  const { actionState, glbPath, scale, breastIntensity, onSize } = props;
+  const scene = actionState?.multiActorScene as Sims4MultiActorScene | undefined;
+  if (!scene) return <SimsSoloOrDuoPreview {...props} />;
+  return (
+    <Sims4MultiActorPreview
+      key={sims4CatalogClipKey(scene.x)}
+      selection={scene}
+      leaderId={actionState.multiActorLeaderId}
+      glbPath={glbPath}
+      scale={scale}
+      breastIntensity={breastIntensity}
+      paused={actionState.isPaused}
+      heatmap={actionState.animationHeatmap}
+      onSize={onSize}
+    />
+  );
+}
+
+function SimsSoloOrDuoPreview({
   glbPath,
   scale,
   breastIntensity = 1,
