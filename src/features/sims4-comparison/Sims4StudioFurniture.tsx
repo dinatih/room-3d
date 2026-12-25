@@ -29,7 +29,7 @@ import { GLB_65x65, NissedalGlbFrame } from '../scene/items/NissedalMirror';
 import { Phone } from '../scene/items/Phone';
 import { Scooter } from '../scene/items/Scooter';
 import { Shower, SHOWER_D, SHOWER_W } from '../scene/items/Shower';
-import { Smorkull, SMORKULL_SEAT_HEIGHT } from '../scene/items/Smorkull';
+import { Smorkull, SMORKULL_MAX_SEAT_HEIGHT, SMORKULL_MIN_SEAT_HEIGHT } from '../scene/items/Smorkull';
 import { SonySrsXb33 } from '../scene/items/SonySrsXb33';
 import {
   Annons80298474, CreamBottle, DiorFahrenheit, Fornuft40428482, Fornuft90428489, Kejserlig90511501,
@@ -169,8 +169,19 @@ function StudioSingleBed() {
   );
 }
 
+function smorkullSeatHeightForMeta(meta?: Sims4ObjectMeta): number {
+  const seat = meta?.rigAnchors?.['_IKtarget_butt_'] ?? meta?.rigAnchors?.['_IKtarget_butt_0'];
+  if (!seat) return SMORKULL_MIN_SEAT_HEIGHT;
+  return Math.max(SMORKULL_MIN_SEAT_HEIGHT, Math.min(SMORKULL_MAX_SEAT_HEIGHT, 100 * seat.pos[1]));
+}
+
 const studioFurniture = new Map<string, { label: string; render: (anchorY: number, clip: string, meta?: Sims4ObjectMeta) => ReactNode }>([
-  ['sit', { label: 'Chaise de bureau SMÖRKULL', render: () => <Smorkull /> }],
+  ['sit', {
+    label: 'Chaise de bureau SMÖRKULL',
+    render: (_anchorY, _clip, meta) => (
+      <Smorkull seatHeightOverride={smorkullSeatHeightForMeta(meta)} autoFitSitter />
+    ),
+  }],
   ['bed', {
     label: 'Lit double UTÅKER',
     render: () => (
@@ -467,7 +478,7 @@ export function studioFurnitureHeightDelta(key: string | null, meta?: Sims4Objec
     case 'singleBedSofa':
     case 'singleBedLounge': return 0;
     case 'loungechair': return seat ? SOFA_CUSHION_TOP - 100 * seat.pos[1] : 0;
-    case 'sit': return seat ? SMORKULL_SEAT_HEIGHT - 100 * seat.pos[1] : 0;
+    case 'sit': return seat ? smorkullSeatHeightForMeta(meta) - 100 * seat.pos[1] : 0;
     case 'toilet': return seat ? TOILET_SEAT_Y - 100 * seat.pos[1] : 0;
     case 'shower': return SHOWER_FLOOR_Y;
     case 'bathtub': {
