@@ -505,7 +505,6 @@ export function RoutinesSmartObjectsView({
           ) : (
             <div className="list-group list-group-flush">
               {obj.slots.map(slot => {
-                const anims = slot.availableAnims ?? [];
                 const leisurePool = getLeisureSlotPool(obj.id, slot.slotId);
                 const randomTags = Array.isArray(leisurePool?.animationsRandom)
                   ? leisurePool.animationsRandom
@@ -539,15 +538,11 @@ export function RoutinesSmartObjectsView({
                       {slot.entryAnimation && <span className="badge bg-light text-dark border">entrée : {slot.entryAnimation}</span>}
                       {slot.exitAnimation && <span className="badge bg-light text-dark border">sortie : {slot.exitAnimation}</span>}
                       {slot.animation && <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">anim : {slot.animation}</span>}
-                      {slot.duoAnimId && <span className="badge bg-danger-subtle text-danger-emphasis">duo : {slot.duoAnimId}</span>}
                       {leisurePool?.duoPool && leisurePool.duoPool.length > 0 && (
                         <span className="badge bg-danger-subtle text-danger-emphasis">pool : {leisurePool.duoPool.join(', ')}</span>
                       )}
                       {randomTags.length > 0 && (
                         <span className="badge bg-info-subtle text-info-emphasis">random : {randomTags.join(', ')}</span>
-                      )}
-                      {anims.length > 0 && (
-                        <span className="badge bg-light text-dark border">{anims.length} variante{anims.length > 1 ? 's' : ''}</span>
                       )}
                     </div>
                   </div>

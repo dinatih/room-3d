@@ -229,9 +229,7 @@ import { getLeisureSlotPool } from '../ai/leisureSlotPools';
  */
 export function resolveSlotAnimationInfo(slot: {
   animation?: string;
-  availableAnims?: string[];
   isDuo?: boolean;
-  duoAnimId?: string;
   slotId?: string;
   duration?: number;
 }, objectId?: string): SlotAnimationMeta {
@@ -256,7 +254,7 @@ export function resolveSlotAnimationInfo(slot: {
       };
     }
 
-    const duoId = slot.duoAnimId ?? slot.slotId ?? 'duo';
+    const duoId = slot.slotId ?? 'duo';
     const duoDef = getDuoAnimationDef(duoId);
     if (duoDef) {
       return {
@@ -268,21 +266,13 @@ export function resolveSlotAnimationInfo(slot: {
       };
     }
     const def = getAnimationDef(duoId);
-    const fallbackId = duoId !== slot.slotId ? duoId : 'duo-action';
-    return { ...buildMeta(def, duoId), canonicalId: def?.id ?? fallbackId, tags: def?.tags ?? ['duo'] };
+    return { ...buildMeta(def, duoId), canonicalId: def?.id ?? 'duo-action', tags: def?.tags ?? ['duo'] };
   }
 
   // ── Animation directe ────────────────────────────────────────────────────
   if (slot.animation) {
     const def = getAnimationDef(slot.animation);
-    const variants = slot.availableAnims?.map((v) => {
-      const vDef = getAnimationDef(v);
-      return { canonicalId: vDef?.id ?? clipNameOf(v), clipName: clipNameOf(v), duration: vDef?.duration, label: vDef?.label || vDef?.id, aliasUsed: vDef?.aliases?.[0], defaultRotYOffset: vDef?.defaultRotYOffset };
-    });
-    return {
-      ...buildMeta(def, slot.animation, resolveAlias(slot.animation, def)),
-      variants: variants?.length ? variants : undefined,
-    };
+    return buildMeta(def, slot.animation, resolveAlias(slot.animation, def));
   }
 
   // ── animationsRandom (tag pool ou liste d'animations) ─────────────────────
@@ -303,9 +293,7 @@ export function resolveSlotAnimationInfo(slot: {
     const first = matchingDefs[0];
     const fallbackLabel = Array.isArray(leisurePool.animationsRandom) ? leisurePool.animationsRandom.join(', ') : leisurePool.animationsRandom;
 
-    const pool = matchingDefs.length > 0
-      ? matchingDefs.slice(0, 16)
-      : (slot.availableAnims ?? []).map((a) => getAnimationDef(a)).filter((d): d is AnimationDefinition => d !== undefined);
+    const pool = matchingDefs.slice(0, 16);
 
     return {
       ...buildMeta(first, fallbackLabel, first?.aliases?.[0], rawList),
@@ -326,7 +314,6 @@ export function resolveSlotAnimation(slot: {
   slotId?: string;
   animation?: string;
   rotY?: number;
-  availableAnims?: string[];
 }, objectId?: string): { animation: string; rotY: number; offset?: [number, number, number] } {
   const baseRotY = slot.rotY ?? 0;
   const animRandom = getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom;
@@ -343,10 +330,8 @@ export function resolveSlotAnimation(slot: {
     }
   }
 
-  // 2. Tableau direct de tags/alias dans animationsRandom ou availableAnims
-  const animList = Array.isArray(animRandom)
-    ? animRandom
-    : (slot.availableAnims && slot.availableAnims.length > 0 ? slot.availableAnims : null);
+  // 2. Tableau direct de tags/alias dans animationsRandom
+  const animList = Array.isArray(animRandom) ? animRandom : null;
 
   if (animList && animList.length > 0) {
     const chosen = animList[Math.floor(Math.random() * animList.length)];

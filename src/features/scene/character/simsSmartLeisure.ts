@@ -118,7 +118,7 @@ export function simsSmartSoloRoute(target: SimsSmartObjectTarget, slot: Interact
 }
 
 export function simsSmartDuoClips(slot: InteractionSlot, objectId?: string) {
-  const ids = slot.duoAnimId ? [slot.duoAnimId] : getLeisureSlotPool(objectId, slot.slotId)?.duoPool;
+  const ids = getLeisureSlotPool(objectId, slot.slotId)?.duoPool;
   const pool = ids?.length ? ids.map(id => {
     const duo = duoById.get(id);
     if (!duo) throw new Error(`Duo auRig inconnu : ${id}`);
