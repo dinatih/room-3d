@@ -39,6 +39,8 @@ it('respecte une approche de douche explicite sans déplacer les poses de douche
     },
     './obstacles': { hasAgentProfile: () => true },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
+    '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+    '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
     '../objects/definitionManager': { getObjectDefinition: () => object },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
@@ -71,6 +73,8 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
     './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (owner, goal) => goal, isPostureTransitionFree: () => true },
     './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, furnitureObstacles },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
+    '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+    '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
     '../objects/definitionManager': { getObjectDefinition: () => object },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
@@ -107,6 +111,8 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
     './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (_, goal) => goal, isPostureTransitionFree: () => true },
     './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, lateralObstacleApproach, furnitureObstacles },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
+    '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+    '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
     '../objects/definitionManager': { getObjectDefinition: () => tableObj },
     '../../animations/animationResolver': { resolveSlotAnimation: () => null },
   });
@@ -122,11 +128,11 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec entré
   const { OBJECT_DEFINITIONS } = load('src/features/scene/sims4/objects/definitionManager.ts', {}, source => {
     const start = source.indexOf('const showerDoor = DOOR_CONFIGS.shower;');
     const mid = source.indexOf("  'shower': {", start);
-    const end = source.indexOf("  'sdb-closet': {", mid);
+    const end = source.indexOf("  'eglantine-toilet': {", mid);
     assert(start > 0 && mid > start && end > mid);
     return `const DOOR_CONFIGS = { shower: { pivot: { x: 10, z: 612.8 }, length: 51, closedDir: { x: 1, z: 0 }, margin: 1.5 } };
       const BATH_WEST_WALL = -10, HUMAN_BODY_RADIUS = 28, SHOWER_SOUTH_WALL = 683.8, pNorth = () => 613.2;
-      ${source.slice(start, source.indexOf('// At 90°', start))}
+      ${source.slice(start, source.indexOf('const EGLANTINE', start))}
       export const OBJECT_DEFINITIONS = {${source.slice(mid, end)}};`;
   });
   const takeShower = OBJECT_DEFINITIONS.shower.slots.find(slot => slot.slotId === 'take-shower-1');
@@ -149,7 +155,7 @@ it('positionne le nettoyage de douche à l’intérieur de la cabine avec entré
     '../../../sims4-comparison/sims4LoungeDrinks': { LOUNGE_DRINK_SEQUENCES: [] },
     '../autonomy/simInfo': { SIM_PROFILES: {} },
     '../reservations/furnitureQueue': { SIMS_KITCHEN_RESOURCE: 'kitchen' },
-    '../../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction: () => {} }) } },
+    '../../store/useSceneStore': { useSceneStore: { getState: () => ({ layers: { neighbors: true }, triggerAction: () => {} }) } },
     '../../items/Fridge': { FRIDGE_DOOR_DURATION: 0.5 },
     '../../items/NinjaSP101': { NINJA_DOOR_DURATION: 0.5 },
     '../../items/Freezer': { FREEZER_DOOR_DURATION: 0.5 },

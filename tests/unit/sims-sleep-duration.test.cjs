@@ -4,7 +4,7 @@ const { load } = require('../support/load-ts.cjs');
 const three = require('three');
 const { AnimationClip, AnimationMixer, BoxGeometry, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Object3D } = three;
 const simulationTime = require('../../src/features/scene/simulationTime.ts');
-const { dinatihWakeMinute } = require('../../src/features/scene/sims4/autonomy/routines.ts');
+const { scheduledWakeMinute } = require('../../src/features/scene/sims4/autonomy/routines.ts');
 const { SLEEP_BLOCK_MINUTES, advanceSimulationClock, lifeClock, restoreSimulationClock, simulationClock,
   sleepDurationMinutes, sleepRestRecovery, useSimulationTime } = simulationTime;
 const cuddlePose = require('../../src/features/sims4-comparison/sims4CuddlePose.ts');
@@ -196,11 +196,11 @@ it('programme le sommeil de David de 23 h 30 à 8 h, même si le coucher est ret
   world.add(surface);
   const saved = simulationClock.minutes;
   try {
-    assert.equal(dinatihWakeMinute('23:29', 929.9), undefined);
-    assert.equal(dinatihWakeMinute('23:30', 930.5), 1440);
-    assert.equal(dinatihWakeMinute('08:00', 1440), undefined);
+    assert.equal(scheduledWakeMinute('dinatih', '23:29', 929.9), undefined);
+    assert.equal(scheduledWakeMinute('dinatih', '23:30', 930.5), 1440);
+    assert.equal(scheduledWakeMinute('dinatih', '08:00', 1440), undefined);
     restoreSimulationClock(1410);
-    const wakeMinute = dinatihWakeMinute(lifeClock(simulationClock.minutes).time, simulationClock.minutes);
+    const wakeMinute = scheduledWakeMinute('dinatih', lifeClock(simulationClock.minutes).time, simulationClock.minutes);
     assert.equal(wakeMinute, 1440);
     player.start({ ...player.sleepTargetPlan(surface, 'bed-east', 'lie-down'), wakeMinute });
     assert.equal(player.update(2).reason, 'Jusqu’à 08:00');

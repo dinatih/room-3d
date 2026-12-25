@@ -44,7 +44,7 @@ const { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform } = lo
   '../../items/kallaxCuisineDrona': { KITCHEN_DRONA_ITEMS: [], KALLAX_CUISINE_DRONA_POSITIONS: {} },
   '../../bathtubData': require('../../src/features/scene/bathtubData.ts'),
   '../tvData': { TV_POSITION: [0, 0, 0] },
-  '../../environmentData': { EXTERIOR_GROUND: {} },
+  '../../environmentData': { EXTERIOR_GROUND: {}, NEIGHBOR_OFFSETS: [{ x: 0, y: 0, z: 0 }] },
   '../postures/salonSeat': { SALON_SEAT_POSITION: [0, 0, 0], SIMS_SALON_SEAT: 'sims-salon-seat' },
 });
 

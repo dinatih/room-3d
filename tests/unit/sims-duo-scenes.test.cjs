@@ -226,7 +226,7 @@ it('suspend le câlin collectif pendant l’approche du troisième Sim et partag
 it('joue l’exercice en solo et distingue détente des épaules et récupération des jambes', () => {
   const { scenes, bindSimsMultiActor } = fixture();
   const [host] = ids;
-  const request = { id: 1, command: 'yoga', phase: 'running' };
+  const request = { id: 1, command: 'dance', phase: 'running' };
   const moods = createSimsMoods(() => 0, () => {});
   const needs = { bladder: 50, hunger: 50, energy: 50, fun: 40, social: 20, hygiene: 50 };
   scenes.register(host, () => true, () => ({}), () => request);
@@ -236,7 +236,7 @@ it('joue l’exercice en solo et distingue détente des épaules et récupérati
     if (success) completeSimsScene(true, scene.kind, host, needs, moods);
   });
   assert(actor.boundary());
-  const frame = actor.frame(SIMS_EXERCISE_CLIP.yoga, true);
+  const frame = actor.frame(SIMS_EXERCISE_CLIP.dance, true);
   assert(!frame.seated && !frame.pose);
   scenes.tick(1);
   frame.played();
@@ -363,7 +363,7 @@ it('garde une discussion active pendant un départ, une arrivée et un retour', 
 
 it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim', () => {
   const { scenes } = fixture();
-  ids.forEach((id, index) => scenes.register(id, () => true, () => ({}), () => undefined, () => index === 3 ? 0.1 : 0.65));
+  ids.forEach((id, index) => scenes.register(id, () => true, () => ({}), () => undefined, () => index === 3 ? 80 : -30));
   assert.equal(scenes.startMeal('simsa', 'betweenMeals'), undefined);
   const cold = scenes.startMeal('simsa', 'mealtime');
   assert.deepEqual(cold.guests, ['dinatih', 'marissa-sim']);
@@ -374,7 +374,7 @@ it('désigne un seul cuisinier autonome et prépare pour les Sims qui ont faim',
   scenes.releaseCook('dinatih');
   assert.equal(scenes.startMeal('simsa', 'breakfast').menu, 'breakfast');
   scenes.releaseCook('simsa');
-  scenes.register('simsa', () => true, () => ({}), () => undefined, () => 0.9);
+  scenes.register('simsa', () => true, () => ({}), () => undefined, () => -80);
   assert.equal(scenes.startMeal('simsa', 'mealtime').menu, 'cold');
 });
 
@@ -427,7 +427,7 @@ it('restitue les portions si l’accueil échoue puis les décompte quand la vis
   const { scenes, house, seats, bindSimsMultiActor } = fixture();
   const [host, guest] = ids;
   const request = { id: 1, command: 'visit', partner: guest, phase: 'waiting' };
-  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined, () => 0.6);
+  for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined, () => -20);
   house.cooked(2);
   assert(scenes.invite(host, 'visit', {}, request));
   assert(scenes.current.visit.meal);

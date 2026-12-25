@@ -13,6 +13,7 @@ import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../autonomy/simInfo';
 import { doorKeys, portalPassing, clearSimsPassing, doorFootprint, doorSwingRadius, releaseClearedDoors, passDoors } from './portals';
 import { getInteractionOwner, precomputedRoomPolygons, getCachedLiveFurniture, getCachedOwnedFurniture } from './roomObstacles';
+import { createRouteEventRunner, type RouteEvent } from './routeEvents';
 
 export { architectureObstacles, doorKeys, clearSimsPassing, getInteractionOwner };
 export class NavigationBlockedError extends Error {
@@ -190,6 +191,8 @@ export interface RouteState {
   interactionTarget?: Point;
   exit?: { owner: string; graph: NavigationGraph; point: Point };
   failure?: { graph: NavigationGraph; start: Point; target: Point; owner?: string; interaction: boolean; protectedDoor?: DoorKey; doorProtection?: DoorProtection; actorBlockers: ActorBlockers };
+  eventRunner?: ReturnType<typeof createRouteEventRunner>;
+  totalDistance?: number;
 }
 
 let lastWorldDiagnosticAt = -Infinity;
@@ -333,6 +336,8 @@ export function resetRoute(route: RouteState, agentId: string, keepProtectedDoor
   route.waitCode = undefined;
   route.waitReason = undefined;
   route.protectedDoor = keepProtectedDoor;
+  route.eventRunner = undefined;
+  route.totalDistance = undefined;
   if (keepProtectedDoor) route.doors.add(doorOpeningKey(keepProtectedDoor));
   navigationDebug.delete(agentId);
 }
@@ -548,12 +553,30 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   return limited;
 }
 
+export function setRouteEvents(route: RouteState, events: readonly RouteEvent[]): void {
+  route.eventRunner = events.length ? createRouteEventRunner(events) : undefined;
+  route.totalDistance = undefined;
+}
+
 const routeScopes = new WeakMap<RouteState, RoutingScope>();
 export function followRoute(...args: Parameters<typeof advanceWithNavigation>): Point {
   const route = args[0];
   let scope = routeScopes.get(route);
   if (!scope) { scope = new RoutingScope(); routeScopes.set(route, scope); }
-  try { return scope.run(() => advanceWithNavigation(...args)); }
+  try {
+    const next = scope.run(() => advanceWithNavigation(...args));
+    if (route.eventRunner && route.path.length > 0) {
+      let remaining = 0;
+      let cursor = next;
+      for (let i = route.index; i < route.path.length; i++) {
+        remaining += distance(cursor, route.path[i]);
+        cursor = route.path[i];
+      }
+      if (route.totalDistance === undefined || remaining > route.totalDistance) route.totalDistance = remaining;
+      route.eventRunner.evaluate(next, remaining, route.totalDistance);
+    }
+    return next;
+  }
   catch (error) {
     if (!(error instanceof RoutingPending)) throw error;
     route.waitCode = 'planning';

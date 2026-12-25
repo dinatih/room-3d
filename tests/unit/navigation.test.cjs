@@ -16,6 +16,7 @@ let roomFull = false, checkedRoom;
 const navigationDependencies = {
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
     './passing': require('../../src/features/scene/sims4/routing/passing.ts'),
+    './routeEvents': require('../../src/features/scene/sims4/routing/routeEvents.ts'),
     '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
     '../../wallData': require('../../src/features/scene/wallData.ts'),
     './routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
