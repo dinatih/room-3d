@@ -7,7 +7,8 @@ import { getObjectActionIds } from '../objectActions';
  * Ensemble 71×71 cm centré en X/Z dans son repère local :
  * - Bac : shower.glb mis à l'échelle (71×71 cm), centré et posé au sol
  * - Robinetterie VALLAMOSSE : mitigeur thermostatique + barre réglable chromés
- * - Porte procédurale : verre + cadre aluminium + poignée avec pivot d'ouverture
+ * - Porte CADA (shower-door.glb) : cadre blanc double feuillure, verre dépoli,
+ *   poignée verticale intégrée, joint magnétique et pivot d'ouverture côté Est
  */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
@@ -24,6 +25,7 @@ import { FURNITURE_ANCHORS } from '../character/simsFurnitureContacts';
 
 
 const GLB_TRAY   = 'items/shower/shower.glb';
+const GLB_DOOR   = 'items/shower-door/shower-door.glb';
 const GLB_BAR    = 'items/vallamosse barre avec douchette haut réglable chromé/VALLAMOSSE Barre avec douchette haut réglable chromé.glb';
 const GLB_FAUCET = 'items/vallamosse mitigeur thermostatique pour douche chromé 150 mm/VALLAMOSSE Mitigeur thermostatique pour douche chromé 150 mm.glb';
 
@@ -38,12 +40,12 @@ const TRAY_HALF = SHOWER_D / 2;  // 35.5
 const TRAY_BODY_Y = 6;            // Dessous du corps du bac (au-dessus des pieds), mesuré sur le GLB (cm)
 const TRAY_TOP_Y = 0.16268815 * 100 * (TRAY_CM / 68); // Rebord supérieur du bac (≈ 17 cm)
 
-// Porte procédurale : paroi fixe 20 cm à l'Ouest + battant pivotant de 51 cm
-const FIXED_W = 20;               // Largeur paroi fixe côté Ouest (cm)
-const DOOR_W  = SHOWER_W - FIXED_W; // Largeur battant mobile (51 cm)
-const DOOR_H  = SHOWER_H;          // Hauteur cm
-const DOOR_T  = 0.8;               // Épaisseur vitre cm
-const FRAME   = 2.0;               // Section profil aluminium cm
+// Position de la buée (en m, repère local de ShowerDoorLeaf dans shower-door.glb)
+const LEAF_GLASS_W = 0.5055;
+const LEAF_GLASS_H = 1.849;
+const LEAF_GLASS_CX = -0.26925;
+const LEAF_GLASS_CY = 0.9915;
+const LEAF_GLASS_INSIDE_Z = 0.003;
 
 /** Applique une rotation aux sommets sans modifier les géométries partagées. */
 function applyGeomRotation(scene: THREE.Group, matrix: THREE.Matrix4) {
@@ -150,122 +152,79 @@ const hoseChromeMat = new THREE.MeshStandardMaterial({
   metalness: 0.85,
   roughness: 0.15,
 });
-const glassMat = new THREE.MeshPhysicalMaterial({
-  color: 0xd0eaf5,
-  transparent: true,
-  opacity: 0.35,
-  roughness: 0.04,
-  metalness: 0.05,
-  envMapIntensity: 1.2,
-  side: THREE.DoubleSide,
-  depthWrite: false,
-});
-const frameMat = new THREE.MeshStandardMaterial({
-  color: 0xf8f8f8,
-  metalness: 0.02,
-  roughness: 0.3,
-});
 const coffrageMat = new THREE.MeshStandardMaterial({
   color: 0xf5f5f5,
   roughness: 0.2,
   metalness: 0.05,
 });
 
-/** Porte de douche procédurale : paroi fixe 20 cm + battant 51 cm avec pivot d'ouverture. */
+/** Porte de douche CADA chargée depuis shower-door.glb (charnière côté Est, ouverture vers -Z). */
 function ShowerDoor({ isPreview, condensation, actionState }: { isPreview: boolean; condensation: THREE.ShaderMaterial; actionState: SceneItemProps['actionState'] }) {
+  const { scene: door } = useGLTFClone(GLB_DOOR);
   const navigationEnabled = useNavigationEnabled() && !isPreview;
-  const hf = FRAME / 2;
-  const pivotRef = useRef<THREE.Group>(null!);
+  const leafRef = useRef<THREE.Object3D | null>(null);
   const { invalidate } = useThree();
 
   const spring = useDoorSpring();
   const open = useDoorOpen('showerDoor', isPreview, actionState);
 
+  useLayoutEffect(() => {
+    door.scale.set(1, 1, 1);
+    door.traverse(obj => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      const isGlass = mat.name === 'CadaFrostedGlass';
+      const isSticker = mat.name === 'CadaSticker';
+      mesh.castShadow = !isGlass && !isSticker;
+      mesh.receiveShadow = !isGlass;
+      if (isGlass) {
+        mat.transparent = true;
+        mat.depthWrite = false;
+        mat.side = THREE.DoubleSide;
+      } else if (isSticker) {
+        mat.transparent = true;
+        mat.depthWrite = false;
+      }
+    });
+
+    const leaf = door.getObjectByName('ShowerDoorLeaf');
+    if (!leaf) throw new Error('ShowerDoorLeaf introuvable dans items/shower-door/shower-door.glb');
+    leafRef.current = leaf;
+
+    const existing = leaf.getObjectByName('shower-condensation-door');
+    if (existing) leaf.remove(existing);
+    const geom = new THREE.PlaneGeometry(LEAF_GLASS_W, LEAF_GLASS_H);
+    const mesh = new THREE.Mesh(geom, condensation);
+    mesh.name = 'shower-condensation-door';
+    mesh.position.set(LEAF_GLASS_CX, LEAF_GLASS_CY, LEAF_GLASS_INSIDE_Z);
+    mesh.raycast = () => {};
+    leaf.add(mesh);
+
+    return () => {
+      leaf.remove(mesh);
+      geom.dispose();
+    };
+  }, [door, condensation]);
+
   useFrame((_, delta) => {
-    if (!pivotRef.current) return;
-    const current = pivotRef.current.rotation.y;
+    const leaf = leafRef.current;
+    if (!leaf) return;
+    // Dans le repère local glTF, rotation.y négative ouvre le battant (-X) vers -Z (salle de bain).
+    const current = -leaf.rotation.y;
     const { allowed, push, minimum } = !navigationEnabled
       ? { allowed: DOOR_CONFIGS.shower.maxAngle, push: 0, minimum: 0 }
       : computeDoorDynamics(DOOR_CONFIGS.shower, current);
     const targetAngle = Math.min(allowed, Math.max(minimum, push, open ? allowed : 0, navigationEnabled && doorRequested('shower') ? allowed : 0));
     const next = spring(current, targetAngle, delta, minimum, allowed);
-    pivotRef.current.rotation.y = next;
+    leaf.rotation.y = -next;
     if (next !== current) invalidate();
-    if (navigationEnabled) doorCollisionState.shower.angle = pivotRef.current.rotation.y;
+    if (navigationEnabled) doorCollisionState.shower.angle = next;
   });
 
-  // Repère local centré en X dans [−SHOWER_W/2, +SHOWER_W/2] :
-  // Mur Ouest à x = −SHOWER_W/2 (−35.5)
-  // Paroi fixe de 20 cm couvrant [−35.5, −15.5]
-  const westX = -SHOWER_W / 2;
-  const fixedCenterX = westX + FIXED_W / 2;
-  // Pivot placé à 20 cm du mur Ouest, soit local x = −15.5
-  const pivotX = westX + FIXED_W;
-  const hw = DOOR_W / 2; // Demi-largeur du battant (25.5)
-
   return (
-    <group>
-      {/* 1. Paroi fixe de 20 cm côté Ouest */}
-      <mesh material={glassMat} position={[fixedCenterX, DOOR_H / 2, 0]}>
-        <boxGeometry args={[FIXED_W - FRAME * 2, DOOR_H - FRAME * 2, DOOR_T]} />
-      </mesh>
-      <mesh name="shower-condensation-fixed" material={condensation} position={[fixedCenterX, DOOR_H / 2, -DOOR_T / 2 - 0.01]} raycast={() => {}}>
-        <planeGeometry args={[FIXED_W - FRAME * 2, DOOR_H - FRAME * 2]} />
-      </mesh>
-      {/* Profil bas fixe */}
-      <mesh material={frameMat} position={[fixedCenterX, hf, 0]} castShadow receiveShadow>
-        <boxGeometry args={[FIXED_W, FRAME, FRAME]} />
-      </mesh>
-      {/* Profil haut fixe */}
-      <mesh material={frameMat} position={[fixedCenterX, DOOR_H - hf, 0]} castShadow>
-        <boxGeometry args={[FIXED_W, FRAME, FRAME]} />
-      </mesh>
-      {/* Profil montant gauche (contre mur Ouest) */}
-      <mesh material={frameMat} position={[westX + hf, DOOR_H / 2, 0]} castShadow>
-        <boxGeometry args={[FRAME, DOOR_H, FRAME]} />
-      </mesh>
-      {/* Profil montant droit (jonction fixe / pivot) */}
-      <mesh material={frameMat} position={[pivotX - hf, DOOR_H / 2, 0]} castShadow>
-        <boxGeometry args={[FRAME, DOOR_H, FRAME]} />
-      </mesh>
-
-      {/* 2. Battant mobile (51 cm) articulé sur le pivot à 20 cm du mur Ouest */}
-      <group position={[pivotX, 0, 0]}>
-        <group ref={pivotRef} name="shower-door-pivot">
-          {/* Décalage de +hw pour que le battant s'étende du pivot vers l'Est */}
-          <group position={[hw, 0, 0]}>
-            {/* Vitre mobile */}
-            <mesh material={glassMat} position={[0, DOOR_H / 2, 0]}>
-              <boxGeometry args={[DOOR_W - FRAME * 2, DOOR_H - FRAME * 2, DOOR_T]} />
-            </mesh>
-            <mesh name="shower-condensation-door" material={condensation} position={[0, DOOR_H / 2, -DOOR_T / 2 - 0.01]} raycast={() => {}}>
-              <planeGeometry args={[DOOR_W - FRAME * 2, DOOR_H - FRAME * 2]} />
-            </mesh>
-
-            {/* Profil bas */}
-            <mesh material={frameMat} position={[0, hf, 0]} castShadow receiveShadow>
-              <boxGeometry args={[DOOR_W, FRAME, FRAME]} />
-            </mesh>
-            {/* Profil haut */}
-            <mesh material={frameMat} position={[0, DOOR_H - hf, 0]} castShadow>
-              <boxGeometry args={[DOOR_W, FRAME, FRAME]} />
-            </mesh>
-            {/* Profil gauche (charnière) */}
-            <mesh material={frameMat} position={[-hw + hf, DOOR_H / 2, 0]} castShadow>
-              <boxGeometry args={[FRAME, DOOR_H, FRAME]} />
-            </mesh>
-            {/* Profil droit (côté fermeture Est) */}
-            <mesh material={frameMat} position={[hw - hf, DOOR_H / 2, 0]} castShadow>
-              <boxGeometry args={[FRAME, DOOR_H, FRAME]} />
-            </mesh>
-
-            {/* Poignée — barre verticale côté droit, face extérieure */}
-            <mesh material={frameMat} position={[hw - FRAME - 3, DOOR_H / 2, DOOR_T + 1.5]} castShadow>
-              <boxGeometry args={[1.5, 22, 1.5]} />
-            </mesh>
-          </group>
-        </group>
-      </group>
+    <group scale={100}>
+      <primitive object={door} />
     </group>
   );
 }

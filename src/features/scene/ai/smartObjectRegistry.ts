@@ -21,13 +21,14 @@ import { utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../items/uta
 
 // Align Z with pick-laundry: closet centre (7 cm rail depth), then 35 cm in front.
 const showerDoor = DOOR_CONFIGS.shower;
+const showerEastX = Math.max(showerDoor.pivot.x, showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length);
 const SHOWER_APPROACH: [number, number, number] = [
-  showerDoor.pivot.x + showerDoor.closedDir.x * (showerDoor.length + HUMAN_BODY_RADIUS + showerDoor.margin),
+  showerEastX + HUMAN_BODY_RADIUS + showerDoor.margin,
   0,
   pNorth('shower-ne') + 7 / 2 - 35,
 ];
 const SHOWER_INSIDE: [number, number, number] = [
-  (BATH_WEST_WALL + showerDoor.pivot.x + showerDoor.closedDir.x * showerDoor.length) / 2,
+  (BATH_WEST_WALL + showerEastX) / 2,
   15,
   (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
 ];

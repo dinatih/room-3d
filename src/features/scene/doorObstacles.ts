@@ -232,9 +232,9 @@ export function getDoorLimitDiagnostics(key: DoorKey) {
  */
 export const DOOR_CONFIGS = {
   shower: {
-    pivot: { x: BATH_WEST_WALL + 20, z: SHOWER_SOUTH_WALL - 71 },
-    length: 51, thickness: 2,
-    closedDir: { x: 1, z: 0 }, openNormal: { x: 0, z: -1 },
+    pivot: { x: BATH_WEST_WALL + 62.3, z: SHOWER_SOUTH_WALL - 71 },
+    length: 55.4, thickness: 2.6,
+    closedDir: { x: -1, z: 0 }, openNormal: { x: 0, z: -1 },
     maxAngle: Math.PI * 0.47, yMin: 20, yMax: 220, margin: 1.5,
   } satisfies DoorConfig,
 
