@@ -13,7 +13,7 @@ import type { StudioSimId } from './simsProfiles';
 
 const YOGA_SESSION_WAIT = 'sims-yoga-session';
 const POSES_PER_SESSION = 6;
-const MAX_YOGA_PARTICIPANTS = 5;
+const MAX_YOGA_PARTICIPANTS = 3;
 /** Wall inset (cm) inside Églantine's 296 × 385 cm clear room for a spacious 5-mat quincunx. */
 const YOGA_WALL_INSET_X = 55;
 const YOGA_WALL_INSET_Z = 60;
