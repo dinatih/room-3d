@@ -583,6 +583,15 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
   const currentClipPlacement = clipPlacementState?.leadClip === simsAnim && clipPlacementState.partnerClip === partnerSimsAnim
     ? clipPlacementState : null;
   const activePropAttachment = currentClipPlacement?.lead.propAttachment ?? null;
+  const selfIkPropsForSlot = (slotIndex: number) => {
+    const roleIdx = activeRoleOrder[slotIndex] ?? slotIndex;
+    const placement = roleIdx === 0 ? currentClipPlacement?.lead : currentClipPlacement?.partners[roleIdx - 1];
+    if (!placement?.actorIks?.length) return {};
+    return {
+      selfIks: placement.actorIks,
+      selfRole: placement.clip.endsWith('_y') ? 'y' : 'x',
+    };
+  };
 
   // Keep the scene fixture as the placement reference when a handheld prop is listed first.
   const activeObjectCategories = useMemo(
@@ -1629,6 +1638,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                 breastIntensity={variant.breastIntensity}
                 physicsSettings={physicsSettings}
                 previewPlayback={projectPlayback}
+                {...selfIkPropsForSlot(0)}
               />
             {orderedPartnerRoles.map((actor, index) => {
               const partnerPool = SIMS_PRESET_ORDER.filter(id => id !== selection && id !== partnerChoice);
@@ -1658,6 +1668,7 @@ export function Sims4Comparison({ duoPage = false, autoPlay = true, debugControl
                     breastIntensity={preset ? (preset.breastPhysics ? 1 : 0) : resolvedFirstPartner.breastIntensity}
                     physicsSettings={physicsSettings}
                     previewPlayback={projectPlayback}
+                    {...selfIkPropsForSlot(index + 1)}
                   />
               );
             })}

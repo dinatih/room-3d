@@ -18,8 +18,16 @@ import {
 import {
   SIMS4_GLB_PATH,
   getSims4ComparisonAurigUrl,
+  type Sims4ClipPlacement,
   type Sims4LoadedInfo,
 } from './sims4Types';
+import {
+  applySelfActorIks,
+  captureArmPose,
+  fitSurfaceTargetSlots,
+  type ArmPoseSnapshot,
+  type SurfaceSlotFit,
+} from './sims4SurfaceSlots';
 
 const _poseLArm = new THREE.Vector3();
 const _poseRArm = new THREE.Vector3();
@@ -56,6 +64,10 @@ export interface Sims4ReferenceCharacterProps {
   breastIntensity?: number;
   physicsSettings?: Sims4PhysicsSettings;
   previewPlayback?: PreviewPlayback;
+  /** Native Sims 4 actorIks for self-contacts (hands resting on thighs/belly/chest/back). */
+  selfIks?: Sims4ClipPlacement['actorIks'];
+  /** Actor role matching actorIks[].namespace (e.g. 'x' or 'y'). */
+  selfRole?: string;
   heatmap?: AnimationHeatmapDisplay;
   sceneActor?: number;
   previewRig?: (rig: THREE.Object3D | null) => void;
@@ -86,6 +98,8 @@ export function Sims4ReferenceCharacter({
   breastIntensity = 1,
   physicsSettings = DEFAULT_SIMS4_PHYSICS,
   previewPlayback,
+  selfIks,
+  selfRole,
   heatmap,
   sceneActor,
   previewRig,
@@ -113,6 +127,8 @@ export function Sims4ReferenceCharacter({
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
+  const surfaceSlotsRef = useRef<Map<string, SurfaceSlotFit>>(new Map());
+  const savedArmsRef = useRef<ArmPoseSnapshot[] | null>(null);
   const previousTime = useRef<number | null>(null);
   const onLoadedRef = useRef(onLoaded);
   const onClipDurationRef = useRef(onClipDuration);
@@ -176,6 +192,8 @@ export function Sims4ReferenceCharacter({
         helper.renderOrder = 999;
         loadedPhysics = bindSims4Physics(loadedScene);
         physics.current = loadedPhysics;
+        surfaceSlotsRef.current = fitSurfaceTargetSlots(loadedScene);
+        savedArmsRef.current = null;
         setSkeletonHelper(helper);
         setInitialClips(sourceClips);
         setRootGroup(loadedScene);
@@ -198,6 +216,8 @@ export function Sims4ReferenceCharacter({
       cancelled = true;
       loadedPhysics?.dispose();
       physics.current = null;
+      surfaceSlotsRef.current = new Map();
+      savedArmsRef.current = null;
       if (helper) { helper.geometry.dispose(); (helper.material as THREE.Material).dispose(); }
       if (loadedScene) disposeObjectMeshes(loadedScene);
       setSkeletonHelper(null); setInitialClips([]); setRootGroup(null);
@@ -210,7 +230,7 @@ export function Sims4ReferenceCharacter({
     invalidate();
   }, [animationName, seekVersion, scale, invalidate]);
 
-  useLayoutEffect(() => { invalidate(); }, [physicsSettings, breastPhysics, breastIntensity, invalidate]);
+  useLayoutEffect(() => { invalidate(); }, [physicsSettings, breastPhysics, breastIntensity, selfIks, selfRole, invalidate]);
 
   // Paired clips share a floor-space trajectory even when the Sims have different heights.
   const horizontalRootScale = preserveHorizontalRootMotion ? 100 / scale : undefined;
@@ -276,6 +296,14 @@ export function Sims4ReferenceCharacter({
   }, [rootGroup, wireframe, invalidate]);
 
   useFrame((_, delta) => {
+    if (savedArmsRef.current) {
+      for (const snap of savedArmsRef.current) {
+        snap.bones[0].quaternion.copy(snap.quats[0]);
+        snap.bones[1].quaternion.copy(snap.quats[1]);
+        snap.bones[2].quaternion.copy(snap.quats[2]);
+      }
+      savedArmsRef.current = null;
+    }
     if (sceneActor !== undefined) sceneContacts?.restore(sceneActor);
     physics.current?.restore();
     const playback = previewPlaybackRef.current;
@@ -288,6 +316,10 @@ export function Sims4ReferenceCharacter({
       }
       previousTime.current = time;
       if (sceneContacts && sceneActor !== undefined && rootGroup) sceneContacts.sampled(sceneActor, rootGroup, time);
+    }
+    if (rootGroup && selfIks?.length && selfRole && surfaceSlotsRef.current.size > 0) {
+      savedArmsRef.current = captureArmPose(rootGroup);
+      applySelfActorIks(rootGroup, surfaceSlotsRef.current, selfIks, selfRole);
     }
   }, -1);
 
