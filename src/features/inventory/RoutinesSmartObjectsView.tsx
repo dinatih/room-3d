@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { SMART_OBJECTS } from '@features/scene/ai/smartObjectRegistry';
 import { getLeisureSlotPool } from '@features/scene/ai/leisureSlotPools';
+import { getSlotDuration } from '@features/scene/ai/slotInteractions';
 import type { SmartObjectCategory, SmartObjectDef } from '@features/scene/ai/aiTypes';
 import {
   ROUTINE_BLOCKS,
@@ -519,7 +520,7 @@ export function RoutinesSmartObjectsView({
                       <div className="d-flex flex-wrap gap-1">
                         {slot.isDuo && <span className="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Duo</span>}
                         {slot.relative && <span className="badge bg-light text-secondary border">relatif</span>}
-                        {slot.duration !== undefined && <span className="badge bg-light text-dark border">{slot.duration} s</span>}
+                        {getSlotDuration(obj.id, slot.slotId) !== undefined && <span className="badge bg-light text-dark border">{getSlotDuration(obj.id, slot.slotId)} s</span>}
                         {leisurePool?.repeatCount && leisurePool.repeatCount > 1 && <span className="badge bg-light text-dark border">×{leisurePool.repeatCount}</span>}
                       </div>
                     </div>

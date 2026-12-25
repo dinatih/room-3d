@@ -160,7 +160,7 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
   const use: AgentInstruction = {
     ...target, type: 'USE_OBJECT', rotY: definition.rotY,
     animation: activity === 'lounge' ? nextSofaClip(actor) : SIMS4_HOUSEHOLD[phase][0],
-    duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration ?? definition.duration,
+    duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration,
     waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
     triggerEventKey: spec?.triggerEventKey,
     triggerEventValue: spec?.triggerEventValue,

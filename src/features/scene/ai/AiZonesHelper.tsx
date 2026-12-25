@@ -109,6 +109,7 @@ import { useThree } from '@react-three/fiber';
 import { OccupancyManager } from './occupancyManager';
 import { useZoneAiDebugStore } from './zoneAiDebugStore';
 import { getLeisureSlotPool } from './leisureSlotPools';
+import { getSlotDuration } from './slotInteractions';
 import { resolveSlotAnimationInfo } from '../animations/animationResolver';
 
 function HoveredSlotSprite({ title, lines, color, scale, y }: {
@@ -221,7 +222,7 @@ function AiZonesHelperContent() {
               let detailProps: { title: string; lines: string[]; color: string; scale: number } | null = null;
               if (isHovered) {
                 const animMeta = resolveSlotAnimationInfo(slot, obj.id);
-                const duration = slot.duration ?? animMeta.duration;
+                const duration = getSlotDuration(obj.id, slot.slotId) ?? animMeta.duration;
                 const durationStr = duration !== undefined ? ` (${duration.toFixed(1)}s)` : '';
                 const lines: string[] = [
                   `✨ Meuble : ${obj.name} [${obj.id}]`,

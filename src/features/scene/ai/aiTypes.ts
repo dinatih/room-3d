@@ -29,7 +29,6 @@ export interface InteractionSlot {
   exitAnimation?: string;     // Sortie explicite vers approachOffset avant le déplacement suivant
   entryAnimation?: string;    // Transition animée entre l’approche et la pose d’interaction
   animation?: string;         // Chemin vers le clip d'animation GLB
-  duration?: number;          // Durée par défaut en secondes (si vide/non fourni, l'animation est jouée une fois)
   // ── Support Duo Animation ──
   isDuo?: boolean;            // Indique une interaction à deux personnages synchronisés
   duoRole?: 'roleA' | 'roleB'; // Rôle assigné au slot

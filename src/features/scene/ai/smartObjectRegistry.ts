@@ -3,6 +3,7 @@ import { SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { SmartObjectDef, SmartObjectCategory, AgentInstruction, ResolvedSmartObject } from './aiTypes';
 import { OccupancyManager } from './occupancyManager';
 import { getLeisureSlotPool } from './leisureSlotPools';
+import { getSlotDuration } from './slotInteractions';
 import { getObjectTransform } from '../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
@@ -412,7 +413,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'cook-stove',
         name: 'Cuisiner Plaques',
         animation: 'cooking-stir-pan',
-        duration: 15,
         offset: [80, 0, ROOM_D - HUMAN_BODY_RADIUS],
         rotY: 0,
       },
@@ -552,7 +552,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         offset: [160, 0, 340],
         rotY: 0,
         animation: 'groom-hair-mirror',
-        duration: 3.5,
       }
     ]
   },
@@ -838,7 +837,7 @@ export function buildSmartObjectInstructionSequence(
     smartObjectId: obj.id,
     slotId: slot.slotId,
     animation: leisurePool?.animationsRandom ? undefined : slot.animation,
-    duration: slot.duration,
+    duration: getSlotDuration(obj.id, slot.slotId),
     repeatCount: leisurePool?.repeatCount,
     repeatVariation: leisurePool?.repeatVariation,
     rotY: slot.rotY,

@@ -222,6 +222,7 @@ function parseSlotTags(input: string | string[]): string[] {
 }
 
 import { getLeisureSlotPool } from '../ai/leisureSlotPools';
+import { getSlotDuration } from '../ai/slotInteractions';
 
 /**
  * Analyse un slot de Smart Object pour extraire les métadonnées d'animation
@@ -231,9 +232,9 @@ export function resolveSlotAnimationInfo(slot: {
   animation?: string;
   isDuo?: boolean;
   slotId?: string;
-  duration?: number;
 }, objectId?: string): SlotAnimationMeta {
   const leisurePool = getLeisureSlotPool(objectId, slot.slotId);
+  const slotDuration = getSlotDuration(objectId, slot.slotId);
   // ── Duo ──────────────────────────────────────────────────────────────────
   if (slot.isDuo) {
     if (leisurePool?.duoPool?.length) {
@@ -246,7 +247,7 @@ export function resolveSlotAnimationInfo(slot: {
         canonicalId: id,
         tags: ['duo'],
         clipName: first ? `${first.animA} / ${first.animB}` : 'duo',
-        duration: slot.duration ?? first?.duration,
+        duration: slotDuration ?? first?.duration,
         label: first?.label ?? first?.id ?? id,
         variants: duoDefs.length > 0
           ? duoDefs.map((d) => ({ canonicalId: d.id, clipName: `${d.animA} / ${d.animB}`, duration: d.duration, label: d.label }))
@@ -261,7 +262,7 @@ export function resolveSlotAnimationInfo(slot: {
         canonicalId: duoDef.id,
         tags: ['duo'],
         clipName: `${duoDef.animA} / ${duoDef.animB}`,
-        duration: slot.duration ?? duoDef.duration,
+        duration: slotDuration ?? duoDef.duration,
         label: duoDef.label,
       };
     }
@@ -298,7 +299,7 @@ export function resolveSlotAnimationInfo(slot: {
     return {
       ...buildMeta(first, fallbackLabel, first?.aliases?.[0], rawList),
       canonicalId: first?.id ?? fallbackLabel,
-      duration: slot.duration ?? first?.duration,
+      duration: slotDuration ?? first?.duration,
       variants: pool.length > 0 ? buildAnimVariants(pool) : undefined,
     };
   }

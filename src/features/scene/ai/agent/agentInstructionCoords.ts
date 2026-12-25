@@ -6,6 +6,7 @@ import { protectDoor } from '../navigation/doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from '../navigation/destinations';
 import { getLeisureSlotPool } from '../leisureSlotPools';
+import { getSlotDuration } from '../slotInteractions';
 import { getSmartObject } from '../smartObjectRegistry';
 import { resolveSlotAnimation } from '../../animations/animationResolver';
 import { ResolvedInstructionCoords } from './agentTypes';
@@ -31,7 +32,7 @@ export function resolveInstructionCoords(
     const slot = object?.slots.find(slot => slot.slotId === instr.slotId);
     const resolved = slot ? resolveSlotAnimation(slot, object?.id) : undefined;
     return { tx: pos.x, ty: 0, tz: pos.z, label: object?.name ?? instr.targetZoneId,
-      rotY: instr.rotY ?? resolved?.rotY, anim: resolved?.animation, duration: slot?.duration };
+      rotY: instr.rotY ?? resolved?.rotY, anim: resolved?.animation, duration: getSlotDuration(object?.id, slot?.slotId) };
   }
   if (instr.targetLocalPos) {
     const obj = instr.smartObjectId ? getSmartObject(instr.smartObjectId) : undefined;
@@ -141,7 +142,7 @@ export function resolveInstructionCoords(
       label: `${obj.name}${slot ? ` (${slot.name})` : ''}`,
       rotY: finalRotY,
       anim: resolved?.animation ?? slot?.animation,
-      duration: slot?.duration,
+      duration: getSlotDuration(obj.id, slot?.slotId),
       repeatCount: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatCount,
       repeatVariation: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatVariation
     };

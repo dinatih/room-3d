@@ -2,6 +2,7 @@ import { startCooking, cancelCooking, advanceCooking, kitchenCooking, COOKING_DU
 import { AgentInstruction } from './aiTypes';
 import { SMART_OBJECTS, getSmartObject, buildSmartObjectInstructionSequence } from './smartObjectRegistry';
 import { OccupancyManager } from './occupancyManager';
+import { getSlotDuration } from './slotInteractions';
 import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, describeNavigationBlock, prepareInteractionNavigation, navigationDiagnostics } from './navigation/service';
 import { getWalkableGroundY } from './navigation/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from './diyChairClearance';
@@ -498,7 +499,7 @@ export function createAgentController(
               if (newSlot) {
                 const resolved = resolveSlotAnimation(newSlot, objId);
                 currentInstruction.animation = resolved.animation;
-                currentInstruction.duration = newSlot.duration;
+                currentInstruction.duration = getSlotDuration(objId, altSlotId);
                 currentInstruction.rotY = resolved.rotY;
               }
               OccupancyManager.claimSlot(objId, altSlotId, _characterId);
@@ -576,7 +577,8 @@ export function createAgentController(
             if (chosenSlot && !currentInstruction.animation) {
               const resolved = resolveSlotAnimation(chosenSlot, objId);
               currentInstruction.animation = resolved.animation;
-              if (chosenSlot.duration && !currentInstruction.duration) currentInstruction.duration = chosenSlot.duration;
+              const chosenDuration = getSlotDuration(objId, reqSlotId || claimedSlot?.slotId);
+              if (chosenDuration && !currentInstruction.duration) currentInstruction.duration = chosenDuration;
               if (currentInstruction.rotY === undefined) currentInstruction.rotY = resolved.rotY;
             }
           }
@@ -586,7 +588,8 @@ export function createAgentController(
           if (chosenSlot) {
             const resolved = resolveSlotAnimation(chosenSlot, objId);
             currentInstruction.animation = resolved.animation;
-            if (chosenSlot.duration && !currentInstruction.duration) currentInstruction.duration = chosenSlot.duration;
+            const chosenDuration = getSlotDuration(objId, targetSlotId);
+            if (chosenDuration && !currentInstruction.duration) currentInstruction.duration = chosenDuration;
             if (currentInstruction.rotY === undefined) currentInstruction.rotY = resolved.rotY;
           }
         }
