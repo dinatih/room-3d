@@ -36,8 +36,10 @@ from sims4_textures import (
 
 ROOT = Path(__file__).resolve().parents[2]
 PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihPreset.json'
+SLEEP_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihSleepPreset.json'
 DRESSED_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihDressedPreset.json'
 OUT = ROOT / 'public/models/dinatih.glb'
+SLEEP_OUT = ROOT / 'public/models/dinatih_sleep.glb'
 DRESSED_OUT = ROOT / 'public/models/dinatih_dressed.glb'
 
 
@@ -184,4 +186,5 @@ if __name__ == '__main__':
     if install is None:
         raise RuntimeError('Installation des Sims 4 introuvable')
     build(install, json.loads(PRESET.read_text(encoding='utf-8')), OUT)
+    build(install, json.loads(SLEEP_PRESET.read_text(encoding='utf-8')), SLEEP_OUT)
     build(install, json.loads(DRESSED_PRESET.read_text(encoding='utf-8')), DRESSED_OUT)

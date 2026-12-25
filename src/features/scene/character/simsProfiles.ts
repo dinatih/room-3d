@@ -3,6 +3,7 @@ import { SIMS4_LUCIA_GLB_PATH, SIMS4_LUCIA_HEIGHT_CM, SIMS4_LUCIA_SCALE } from '
 import { SIMS4_MARISSA_SCALE } from '../../sims4-comparison/sims4Marissa';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { SIMS4_AURIG_DEFAULT_ROOT_Y } from './sims4AurigRuntime';
+import type { OutfitCategory } from './sims4Tuning';
 
 export const MAX_SIMS_FRAME_DELTA = 0.1;
 const DINATIH_STANDARD_SCALE = 100 * SIMS4_AURIG_DEFAULT_ROOT_Y / 0.9799902483156456;
@@ -92,3 +93,11 @@ export const SIM_PROFILES = {
   'lucia-sim': { leisure: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'hot', rest: 'bed', restAt: 0.55, socialAt: 0.68 },
   'inyeong-sim': { leisure: 'computer', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', restAt: 0.47, socialAt: 0.67 },
 } as const;
+
+export const SIM_OUTFIT_GLBS: Partial<Record<StudioSimId, Partial<Record<OutfitCategory, string>>>> = {
+  dinatih: {
+    EVERYDAY: '/models/dinatih_dressed.glb',
+    SLEEP: '/models/dinatih_sleep.glb',
+    UNDERWEAR: '/models/dinatih.glb',
+  },
+};
