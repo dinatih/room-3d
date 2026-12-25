@@ -6,11 +6,11 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '../store/useSceneStore';
 import {
-  WALL_DEFS, DIAG_WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS, GARDEN_PANEL_DEFS,
+  WALL_DEFS, DIAG_WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS,
   PILLAR_KITE_NE, PILLAR_KITE_SW,
   WALL_H, DiagWall,
 } from '../wallData';
-import { WoodenFencePanel } from '../items/WoodenFencePanel';
+import { ModernSlattedFence } from './ModernSlattedFence';
 import { GardenFrontWallScan } from './GardenFrontWallScan';
 import {
   wallMat, southMats, MAT_MAP, caplessX, caplessZ, makeExtrudeGeo
@@ -214,16 +214,10 @@ export const Walls = memo(function Walls({ pillarsOnly = false, cutHeight }: { p
                   userData={{ sceneItemRoot: true, brickType: 'wall', side: 'diag', itemName: 'Mur diagonal' }} />
               ))}
 
-              {/* Panneaux bois occultants jardin */}
-              {GARDEN_PANEL_DEFS.map((p, i) => {
-                const panelH = Math.min(p.h, effectiveWallH);
-                const panelCy = p.cy - p.h / 2 + panelH / 2;
-                return (
-                  <group key={i} position={[p.cx, panelCy, p.cz]} userData={{ birdSupport: { id: `fence-${i}`, kind: 'fence' }, skipMerge: true, sceneItemRoot: true, brickType: 'wall', side: 'garden' }}>
-                    <WoodenFencePanel w={p.w} h={panelH} d={p.d} />
-                  </group>
-                );
-              })}
+              {/* Palissade moderne jardin (côté Est) */}
+              <group userData={{ birdSupport: { id: 'fence-modern', kind: 'fence' }, skipMerge: true, sceneItemRoot: true, brickType: 'wall', side: 'garden' }}>
+                <ModernSlattedFence height={Math.min(190, effectiveWallH)} />
+              </group>
 
               {/* Mur en face du jardin (Scan 3D Seoul) */}
               <GardenFrontWallScan />
