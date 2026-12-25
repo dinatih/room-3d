@@ -19,12 +19,15 @@ const commitHash = (() => {
   }
 })();
 
-const buildTime = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+const buildDate = new Date();
+const buildIso = buildDate.toISOString();
+const buildTime = buildIso.replace('T', ' ').slice(0, 16) + ' UTC';
 
 const buildInfoPlugin = (): Plugin => ({
   name: 'loading-build-info',
   transformIndexHtml(html) {
     return html
+      .replace('__LOADING_BUILD_ISO__', buildIso)
       .replace('__LOADING_BUILD_TIME__', buildTime)
       .replace('__LOADING_COMMIT_HASH__', commitHash);
   },

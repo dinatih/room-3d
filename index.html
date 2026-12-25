@@ -266,7 +266,7 @@
       }
       #loading-build-info {
         margin-top: 6px;
-        font-size: 11px;
+        font-size: 9px;
         color: #6b7280;
         text-align: right;
       }
@@ -309,7 +309,17 @@
               <div id="loading-item">Chargement des éléments…</div>
               <div id="loading-shaders" aria-live="polite"></div>
             </div>
-            <div id="loading-build-info">Mis à jour : __LOADING_BUILD_TIME__ · __LOADING_COMMIT_HASH__</div>
+            <div id="loading-build-info" data-build-time="__LOADING_BUILD_ISO__" data-commit="__LOADING_COMMIT_HASH__" title="Mis à jour : __LOADING_BUILD_TIME__"></div>
+            <script>
+              (function () {
+                var el = document.getElementById('loading-build-info');
+                if (!el) return;
+                var ts = Date.parse(el.dataset.buildTime || '');
+                if (isNaN(ts)) return;
+                var mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+                el.textContent = 'màj il y a ' + mins + ' min · ' + (el.dataset.commit || '');
+              })();
+            </script>
           </div>
         </div>
       </div>
