@@ -562,17 +562,18 @@ export function AppConsole({
 
   return (
     <div
-      className={`app-console position-fixed ui-panel-top d-flex flex-column align-items-end gap-1 ${hideUI ? 'ui-hidden' : ''}`}
+      className="app-console position-fixed ui-panel-top d-flex flex-column align-items-end gap-1"
       style={{
         top: isMobile ? 'calc(env(safe-area-inset-top) + 8px)' : 12,
         right: dockRightOffset,
-        left: open ? (isMobile ? 8 : 288) : 'auto',
+        left: open && !hideUI ? (isMobile ? 8 : 288) : 'auto',
         maxHeight: availableHeight,
         maxWidth: `calc(100vw - ${dockRightOffset}px - 8px)`,
         zIndex: 100,
         pointerEvents: 'none',
       }}
     >
+      <div className={`d-flex flex-column align-items-end gap-1 mw-100 ${open && !hideUI ? 'w-100 flex-grow-1' : ''} ${hideUI ? 'd-none' : ''}`} style={{ minHeight: 0 }}>
       <div
         className={`${TOOLBAR_CLASS} mw-100 overflow-hidden ${open ? 'w-100 flex-column align-items-stretch' : ''}`}
         style={{
@@ -827,10 +828,11 @@ export function AppConsole({
           <Minimap embedded showGroup={false} />
         </div>
       )}
+      </div>
 
       {showPerf && (
         <div
-          className="glass-card shadow-lg rounded-2 p-1 align-self-end overflow-hidden"
+          className="glass-card shadow-lg rounded-2 p-1 align-self-end overflow-hidden flex-shrink-0"
           style={{
             pointerEvents: 'auto',
             width: 190,
