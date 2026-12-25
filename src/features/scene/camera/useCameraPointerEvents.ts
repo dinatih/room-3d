@@ -45,7 +45,7 @@ export function useCameraPointerEvents({
     };
 
     const onDown = (e: MouseEvent) => {
-      if (cameraState.isIntroRunning) return;
+      if (cameraState.isIntroRunning || cameraState.isXR) return;
       if ((modeRef.current === 'follow' || modeRef.current === 'fpv') && e.button === 0) {
         dragging.current = true;
         cameraState.isDragging = true;
@@ -58,6 +58,7 @@ export function useCameraPointerEvents({
     };
 
     const onMove = (e: MouseEvent) => {
+      if (cameraState.isXR) return;
       if ((cameraState.animalTarget && modeRef.current === 'fpv')) return;
       if (!dragging.current || (modeRef.current !== 'follow' && modeRef.current !== 'fpv')) return;
       if (modeRef.current === 'follow') {
@@ -74,7 +75,7 @@ export function useCameraPointerEvents({
 
     // ── Mobile Touch controls (Walk orientation & 2-finger Pinch-to-Zoom) ────────
     const onTouchStart = (e: TouchEvent) => {
-      if (cameraState.isIntroRunning) return;
+      if (cameraState.isIntroRunning || cameraState.isXR) return;
       if (modeRef.current !== 'follow' && modeRef.current !== 'fpv') return;
       if (e.touches.length === 1) {
         dragging.current = true;
@@ -90,6 +91,7 @@ export function useCameraPointerEvents({
     };
 
     const onTouchMove = (e: TouchEvent) => {
+      if (cameraState.isXR) return;
       if ((cameraState.animalTarget && modeRef.current === 'fpv')) return;
       if (modeRef.current !== 'follow' && modeRef.current !== 'fpv') return;
 
@@ -148,7 +150,7 @@ export function useCameraPointerEvents({
 
     // Scroll wheel : en 3ème personne ajuste la distance d'orbite ; en FPV ajuste le FOV
     const onWheel = (e: WheelEvent) => {
-      if (cameraState.isIntroRunning) return;
+      if (cameraState.isIntroRunning || cameraState.isXR) return;
       if (modeRef.current !== 'follow' && modeRef.current !== 'fpv') return;
       e.preventDefault();
       if (modeRef.current === 'follow') {
@@ -167,7 +169,7 @@ export function useCameraPointerEvents({
 
     // Boutons de zoom de la barre d'outils (camera-zoom)
     const onCameraZoom = (event: Event) => {
-      if (cameraState.isIntroRunning) return;
+      if (cameraState.isIntroRunning || cameraState.isXR) return;
       if (modeRef.current !== 'follow' && modeRef.current !== 'fpv') return;
       const { direction, scope, amount = 1 } = (event as CustomEvent<CameraZoomDetail>).detail;
       if (scope !== 'scene') return;

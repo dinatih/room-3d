@@ -1,5 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { ArrayCamera, Group, PerspectiveCamera, Vector3 } = require('three');
 
 for (const layersGranted of [false, true]) {
   it(`WebXR utilise ${layersGranted ? 'les layers autorisés' : 'le framebuffer standard sans layers autorisés'}`, async () => {
@@ -33,3 +35,32 @@ for (const layersGranted of [false, true]) {
     }
   });
 }
+
+it('conserve le même frustum stéréo dans un rig en mètres et un rig en centimètres', () => {
+  const source = readFileSync(require.resolve('three/src/renderers/webxr/WebXRManager.js'), 'utf8');
+  const start = source.indexOf('function setProjectionFromUnion(');
+  const end = source.indexOf('function updateCamera(', start);
+  assert(start >= 0 && end > start);
+  const project = new Function('cameraLPos', 'cameraRPos', `${source.slice(start, end)}\nreturn setProjectionFromUnion;`)(
+    new Vector3(), new Vector3(),
+  );
+  const stereo = scale => {
+    const rig = new Group();
+    rig.scale.setScalar(scale);
+    const left = new PerspectiveCamera(65, 1, 0.05, 500);
+    const right = left.clone();
+    left.position.x = -0.032;
+    right.position.x = 0.032;
+    rig.add(left, right);
+    rig.updateMatrixWorld(true);
+    const union = new ArrayCamera();
+    project(union, left, right);
+    return union;
+  };
+  const metres = stereo(1);
+  const centimetres = stereo(100);
+  for (const [index, value] of metres.projectionMatrix.elements.entries()) {
+    assert(Math.abs(centimetres.projectionMatrix.elements[index] - value) < 1e-10);
+  }
+  assert(centimetres.position.distanceTo(metres.position.clone().multiplyScalar(100)) < 1e-10);
+});

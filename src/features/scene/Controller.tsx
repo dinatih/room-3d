@@ -1,6 +1,6 @@
 /** Commandes communes au clavier, à la souris et au tactile. */
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { useSceneStore } from './store/useSceneStore';
+import { selectCharacterCount, useSceneStore } from './store/useSceneStore';
 import { cameraState } from './cameraState';
 import { useDroneControlStore } from './droneControls';
 import { ORBIT_CAMERA_LERP } from './camera/cameraConstants';
@@ -18,9 +18,9 @@ const DIRECTIONS: Array<{ key: ArrowKey; icon: string; label: string; position: 
   { key: 'ArrowDown', icon: 'bi-arrow-down', label: 'Reculer', position: 'down' },
 ];
 
-const EXTRA_CAMERA_CONTROLS = [
-  { key: 'Elevate', icon: 'bi-arrow-bar-up', label: 'Élever la caméra', position: 'elevate' },
-  { key: 'Descend', icon: 'bi-arrow-bar-down', label: 'Descendre la caméra', position: 'descend' },
+const SUBJECT_ACTIONS = [
+  { key: 'Elevate', icon: 'bi-arrow-bar-up', position: 'elevate' },
+  { key: 'Descend', icon: 'bi-arrow-bar-down', position: 'descend' },
 ] as const;
 
 function fire(key: string, pressed: boolean) {
@@ -32,7 +32,8 @@ export function Controller({ visible = false }: { visible?: boolean }) {
   const mode = useSceneStore(state => state.cameraMode);
   const target = useSceneStore(state => state.cameraTarget);
   const control = useSceneStore(state => state.arrowControl);
-  const activeCharacterId = useSceneStore(state => state.activeCharacterId);
+  const activeSimId = useSceneStore(state => state.activeSimId);
+  const characterCount = useSceneStore(selectCharacterCount);
   const wigGrid = useSceneStore(state => state.layers.wigGrid);
   const wigGridHairColor = useSceneStore(state => state.wigGridHairColor);
   const selectControl = useSceneStore(state => state.selectArrowControl);
@@ -104,7 +105,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
 
   useEffect(() => {
     releaseAll();
-  }, [visible, mode, target, control, activeCharacterId, animal, piloting, releaseAll]);
+  }, [visible, mode, target, control, activeSimId, animal, piloting, releaseAll]);
 
   useEffect(() => {
     const onVisibility = () => { if (document.hidden) releaseAll(); };
@@ -124,7 +125,8 @@ export function Controller({ visible = false }: { visible?: boolean }) {
     { target: 'character', label: 'Personnage', icon: 'bi-person' },
     { target: 'studio', label: 'Appartement', icon: 'bi-building' },
   ] as const;
-  const subject = CAMERA_SUBJECTS.find(choice => choice.id === animal) ?? CAMERA_SUBJECTS[0];
+  const subject = CAMERA_SUBJECTS.find(choice => choice.id === (animal ?? activeSimId)) ?? CAMERA_SUBJECTS[0];
+  const controlsSim = !animal || isSimsCameraSubject(animal);
 
   return (
     <div className="game-controller d-flex flex-column align-items-center gap-1">
@@ -191,10 +193,8 @@ export function Controller({ visible = false }: { visible?: boolean }) {
         </div>
         {(['character', 'camera'] as const).map(inputControl => {
           const isCamera = inputControl === 'camera';
-          const extras = !isCamera
-            ? EXTRA_CAMERA_CONTROLS.map(button => ({ ...button, label: !piloting && !animal
-              ? button.label
-              : animal === 'shiba' ? `${button.key === 'Elevate' ? 'Sauter' : 'Assis'} : ${subject.label}`
+          const extras = !isCamera && (piloting || !controlsSim)
+            ? SUBJECT_ACTIONS.map(button => ({ ...button, label: animal === 'shiba' ? `${button.key === 'Elevate' ? 'Sauter' : 'Assis'} : ${subject.label}`
               : `${piloting || isFlyingSubject(animal) ? button.key === 'Elevate' ? 'Monter' : 'Descendre' : button.key === 'Elevate' ? 'Action haute' : 'Action basse'} : ${piloting ? 'Hornet' : subject.label}` }))
             : [];
           const buttons = [...DIRECTIONS, ...extras];
@@ -228,7 +228,7 @@ export function Controller({ visible = false }: { visible?: boolean }) {
                       aria-label={label}
                       aria-pressed={pressed}
                       title={label}
-                      disabled={!isCamera && Boolean(animal && (isSimsCameraSubject(animal) || !CAMERA_SUBJECTS.some(choice => choice.id === animal)))}
+                      disabled={!isCamera && !piloting && controlsSim && characterCount === 0}
                       onPointerDown={event => {
                         event.preventDefault();
                         event.currentTarget.setPointerCapture(event.pointerId);

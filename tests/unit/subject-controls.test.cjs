@@ -79,6 +79,14 @@ it('monte et descend les sujets volants sans déplacer les sujets terrestres', (
   }
 });
 afterEach(() => { new controls.SubjectDriver('test').dispose(); new controls.SubjectDriver('other').dispose(); blocked = false; });
+it('ne prend pas la main et ne prolonge pas le délai pour une touche déjà relâchée', () => {
+  controls.setSubjectInput('test', 'character:ArrowUp', false, 100);
+  assert.equal(controls.readSubjectInput('test', 100), null);
+  controls.setSubjectInput('test', 'character:ArrowUp', true, 200);
+  controls.setSubjectInput('test', 'character:ArrowUp', false, 300);
+  controls.setSubjectInput('test', 'character:ArrowUp', false, 500);
+  assert.equal(controls.readSubjectInput('test', 300 + controls.SUBJECT_RESUME_MS), null);
+});
 it('reprend exactement après 12 secondes depuis le relâchement, même après un appui long', () => {
   controls.setSubjectInput('test', 'character:ArrowUp', true, 100);
   assert(controls.readSubjectInput('test', 50000));

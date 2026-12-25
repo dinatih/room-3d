@@ -23,7 +23,6 @@ interface UseCameraFrameUpdateParams {
   modeRef: MutableRefObject<CameraMode>;
   planeModeRef: MutableRefObject<boolean>;
   topFollowRef: MutableRefObject<boolean>;
-  activeCharacterId: string;
   followPos: MutableRefObject<FollowPosition>;
   followYaw: MutableRefObject<number>;
   followPitch: MutableRefObject<number>;
@@ -42,7 +41,6 @@ export function useCameraFrameUpdate({
   modeRef,
   planeModeRef,
   topFollowRef,
-  activeCharacterId,
   followPos,
   followYaw,
   followPitch,
@@ -112,10 +110,8 @@ export function useCameraFrameUpdate({
     const store = useSceneStore.getState();
     const k = keys.current;
     const movesCharacter = (store.arrowControl === 'character') && !cameraState.animalTarget;
-    const characterArrow = (key: string) => !cameraState.animalTarget && (k.has('character:' + key) || (movesCharacter && k.has(key)));
     const cameraArrow = (key: string) => k.has('camera:' + key) || (!movesCharacter && k.has(key));
     const hasCameraArrow = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(cameraArrow);
-    const manualMove = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(characterArrow);
     cameraState.isUserMovingCamera = hasCameraArrow
       || k.has('ShiftArrowLeft') || k.has('ShiftArrowRight') || k.has('ShiftArrowUp') || k.has('ShiftArrowDown')
       || ((modeRef.current === 'top' || modeRef.current === 'iso') && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(a => k.has(a)))
@@ -126,26 +122,8 @@ export function useCameraFrameUpdate({
       if (modeRef.current === 'fpv') orbitYaw.current += cameraState.followYaw - followYaw.current;
       followYaw.current = cameraState.followYaw;
     }
-    if (manualMove) {
-      cameraState.recordUserControl();
-      if (characterArrow('ArrowLeft')) {
-        followYaw.current += 0.03 * dt;
-        if (modeRef.current === 'fpv') orbitYaw.current += 0.03 * dt;
-      }
-      if (characterArrow('ArrowRight')) {
-        followYaw.current -= 0.03 * dt;
-        if (modeRef.current === 'fpv') orbitYaw.current -= 0.03 * dt;
-      }
-      const step = WALK_SPEED * dt * ((characterArrow('ArrowUp') ? 1 : 0) - (characterArrow('ArrowDown') ? 1 : 0));
-      followPos.current.x += Math.sin(followYaw.current) * step;
-      followPos.current.z += Math.cos(followYaw.current) * step;
-      cameraState.followYaw = followYaw.current;
-      cameraState.characterX = followPos.current.x;
-      cameraState.characterZ = followPos.current.z;
-      invalidate();
-    }
     cameraState.isFollowing = modeRef.current === 'follow' || modeRef.current === 'fpv';
-    cameraState.isMoving = characterArrow('ArrowUp') || characterArrow('ArrowDown');
+    cameraState.isMoving = false;
 
     if (cameraState.isFollowing) {
       if (!cameraState.isAIControlled) {
@@ -163,23 +141,6 @@ export function useCameraFrameUpdate({
 
     // Sync character yaw for minimap before onUpdate call
     cameraState.characterYaw = cameraState.followYaw;
-
-    // Save active character position (in-place mutation to eliminate per-frame GC allocations)
-    if (activeCharacterId) {
-      const curPos = cameraState.positions[activeCharacterId];
-      if (curPos) {
-        curPos.x = cameraState.characterX;
-        curPos.z = cameraState.characterZ;
-        curPos.yaw = cameraState.characterYaw;
-      } else {
-        cameraState.positions[activeCharacterId] = {
-          x: cameraState.characterX,
-          y: 0,
-          z: cameraState.characterZ,
-          yaw: cameraState.characterYaw,
-        };
-      }
-    }
 
     // Throttle minimap redraw à ~15fps (67ms) — drawFloorPlan est coûteux
     minimapThrottle.current += delta;

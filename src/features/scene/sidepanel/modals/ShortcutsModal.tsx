@@ -97,7 +97,8 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
 
             <div>
               <Section title="Flèches — choix près de la croix" />
-              <p className="small text-body-secondary mb-1">Les touches du clavier et la croix virtuelle utilisent le même contrôle. Le choix est conservé dans l’URL.</p>
+              <p className="small text-body-secondary mb-1">Chaque croix contrôle son sujet. Le bouton au-dessus choisit à quelle croix sont associées les flèches du clavier.</p>
+              <R label="Personnage : avancer, reculer et pivoter" keys={['↑↓←→']} />
               <R label="Basculer contrôle clavier : personnage / caméra" keys={['?']} />
               <R label="Caméra · Studio / Caméra · PNJ : tourner et incliner" keys={['↑↓←→']} />
               <Section title="Vue libre — commandes supplémentaires" />

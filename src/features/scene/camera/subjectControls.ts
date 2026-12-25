@@ -20,6 +20,7 @@ export function recordSubjectCommand(id: string, now = performance.now()): Subje
   return input;
 }
 export function setSubjectInput(id: string, key: string, pressed: boolean, now = performance.now()): void {
+  if (!pressed && !inputs.get(id)?.keys.has(key)) return;
   const input = recordSubjectCommand(id, now);
   if (pressed && !input.keys.has(key) && (id === 'shiba')) {
     if (key === 'character:Elevate') input.action = 'jump';

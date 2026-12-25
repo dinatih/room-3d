@@ -1,240 +1,170 @@
-/**
- * ImmersiveMode.tsx — Mode plein écran monoscope (un seul œil).
- * Complémentaire au mode WebXR/Cardboard de VRMode.tsx.
- *
- * Mobile  : plein écran + gyroscope (DeviceOrientation) + touch hold → avancer
- * Desktop : plein écran + pointer lock mouse look + WASD
- *
- * Utilise cameraState.isXR pour suspendre CameraController.
- */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
+import { Euler, MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { cameraState } from './cameraState';
+import { advanceWalkView, placeWalkView, WALK_VIEW_NEAR_CM } from './camera/walkView';
 
-import { ROOM_W, ROOM_D } from './wallData';
+const Q_SCREEN = new Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+const SCREEN_AXIS = new Vector3(0, 0, 1);
+const SWIPE_DEGREES_PER_PIXEL = 0.5;
 
-const WALK_HEAD_OFFSET = 10;
-const WALK_SPEED       = 2.7; // 2.7 cm / frame @ 60fps = 162 cm/s (synchro anim_walking.glb)
+type Orientation = { alpha: number; beta: number; gamma: number };
 
-function activeFollowH(): number {
-  const h = cameraState.characterHeight;
-  return h + WALK_HEAD_OFFSET;
-}
-
-// Portrait → caméra regarde vers l'écran (même transform que DeviceOrientationControls)
-const Q_SCREEN = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
-
-export function ImmersiveMode() {
-  const { camera, gl, invalidate } = useThree();
-
-  const active  = useRef(false);
+export function ImmersiveMode({ fullscreenRoot }: { fullscreenRoot: RefObject<HTMLDivElement | null> }) {
+  const { gl, get, set, invalidate } = useThree();
+  const camera = useRef<PerspectiveCamera | null>(null);
   const moving = useRef(false);
-  const pos     = useRef(new THREE.Vector3(ROOM_W / 2, activeFollowH(), ROOM_D / 2));
-  const orient  = useRef<{ alpha: number; beta: number; gamma: number } | null>(null);
+  const orientation = useRef<Orientation | null>(null);
   const alphaOffset = useRef<number | null>(null);
+  const heading = useRef(0);
+  const swipeYaw = useRef(0);
+  const rotation = useRef(new Euler(0, 0, 0, 'YXZ'));
+  const screenRotation = useRef(new Quaternion());
+  const direction = useRef(new Vector3());
 
   useEffect(() => {
-    // ── Toggle via événement custom ──────────────────────────────────────────
-    const onToggleImmersive = () => {
-      active.current ? exit() : enter();
-    };
-    document.addEventListener('toggle-immersive', onToggleImmersive);
-
-    // ── DeviceOrientation ──────────────────────────────────────────────────────
-    const onOrient = (e: DeviceOrientationEvent) => {
-      if (!active.current) return;
-      if (alphaOffset.current === null && e.alpha !== null) {
-        // On the very first event, we calculate the offset so that the device faces X=0 (Wall A, Mirror)
-        // Face X=0 means Y-rotation of +90 degrees.
-        alphaOffset.current = e.alpha - 90;
-      }
-      orient.current = {
-        alpha: e.alpha ?? 0,
-        beta:  e.beta  ?? 0,
-        gamma: e.gamma ?? 0,
-      };
-      invalidate();
-    };
-
-    // ── Touch hold (1 doigt ou clic) → avancer | 2 doigts → pivoter ──────────────────
+    const canvas = gl.domElement;
+    let previousCamera: ReturnType<typeof get>['camera'] | null = null;
+    let fullscreen: HTMLDivElement | null = null;
     let touchStartX = 0;
-    let initialAlphaOffset = 0;
+    let touchStartYaw = 0;
 
-    const onTouchStart = (e: TouchEvent) => {
-      if (!active.current) return;
-      if (e.touches.length === 2) {
-        moving.current = false;
-        touchStartX = e.touches[0].clientX;
-        initialAlphaOffset = alphaOffset.current || 0;
-      } else if (e.touches.length === 1) {
-        moving.current = true;
-        invalidate();
+    const onOrient = (event: DeviceOrientationEvent) => {
+      if (!camera.current || event.alpha === null || event.beta === null || event.gamma === null) return;
+      alphaOffset.current ??= event.alpha;
+      orientation.current = { alpha: event.alpha, beta: event.beta, gamma: event.gamma };
+    };
+    const stopWalking = () => { moving.current = false; };
+    const onTouchStart = (event: TouchEvent) => {
+      if (!camera.current) return;
+      moving.current = event.touches.length === 1;
+      if (event.touches.length === 2) {
+        touchStartX = event.touches[0].clientX;
+        touchStartYaw = swipeYaw.current;
       }
     };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (!active.current) return;
-      if (e.touches.length === 2) {
-        const deltaX = e.touches[0].clientX - touchStartX;
-        const sensitivity = 0.5; // 1px = 0.5 degré
-        alphaOffset.current = initialAlphaOffset + (deltaX * sensitivity);
-        invalidate();
-      }
+    const onTouchMove = (event: TouchEvent) => {
+      if (!camera.current || event.touches.length !== 2) return;
+      swipeYaw.current = touchStartYaw - MathUtils.degToRad((event.touches[0].clientX - touchStartX) * SWIPE_DEGREES_PER_PIXEL);
     };
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (!active.current) return;
-      if (e.touches.length === 0 || e.touches.length < 2) {
-        moving.current = false;
-        invalidate();
-      }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!camera.current || event.pointerType === 'touch' || event.button !== 0) return;
+      canvas.setPointerCapture(event.pointerId);
+      moving.current = true;
     };
+    const onVisibilityChange = () => { if (document.hidden) stopWalking(); };
 
-    const onPointerDown = (e: PointerEvent) => {
-      if (!active.current) return;
-      if (e.button === 0) {
-        moving.current = true;
-        invalidate();
-      }
-    };
-
-    const onPointerUp = () => {
-      if (!active.current) return;
-      moving.current = false;
+    const exit = () => {
+      if (!camera.current) return;
+      camera.current = null;
+      stopWalking();
+      window.removeEventListener('deviceorientation', onOrient);
+      cameraState.isXR = false;
+      if (previousCamera) set({ camera: previousCamera });
+      previousCamera = null;
+      if (fullscreen && document.fullscreenElement === fullscreen) void document.exitFullscreen().catch(console.error);
+      fullscreen = null;
+      document.dispatchEvent(new CustomEvent('immersive-state-change', { detail: { active: false } }));
       invalidate();
     };
 
-    // ── Fullscreen quitté depuis navigateur ────────────────────────────────────
-    const onFsChange = () => {
-      if (!document.fullscreenElement && active.current) exit();
-    };
-
-    // ── Enter ──────────────────────────────────────────────────────────────────
-    async function enter() {
-      active.current   = true;
-      cameraState.isXR = true;
-      const startX = Number.isFinite(cameraState.characterX) ? cameraState.characterX : ROOM_W / 2;
-      const startZ = Number.isFinite(cameraState.characterZ) ? cameraState.characterZ : ROOM_D / 2;
-      pos.current.set(startX, activeFollowH(), startZ);
-      orient.current   = null;
+    const enter = () => {
+      if (cameraState.isXR || cameraState.isIntroRunning) return;
+      const { camera: current, size } = get();
+      previousCamera = current;
+      const view = new PerspectiveCamera(50, size.width / size.height, WALK_VIEW_NEAR_CM, current.far);
+      view.layers.mask = current.layers.mask;
+      heading.current = placeWalkView(view.position);
+      view.rotation.y = heading.current;
+      orientation.current = null;
       alphaOffset.current = null;
+      swipeYaw.current = 0;
+      camera.current = view;
+      cameraState.isXR = true;
+      set({ camera: view });
       document.dispatchEvent(new CustomEvent('immersive-state-change', { detail: { active: true } }));
 
-      try {
-        await (gl.domElement.parentElement ?? document.documentElement).requestFullscreen();
-      } catch { /* non supporté */ }
-
-      // iOS 13+ : permission gyroscope
-      if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
-        try {
-          const state = await (DeviceOrientationEvent as any).requestPermission();
-          if (state === 'granted') window.addEventListener('deviceorientation', onOrient);
-        } catch { /* refusé */ }
-      } else {
+      const sensor = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {
+        requestPermission?: () => Promise<PermissionState>;
+      }) | undefined;
+      if (sensor?.requestPermission) {
+        // iOS requires the permission request to run during the initiating click.
+        void sensor.requestPermission().then(state => {
+          if (state === 'granted' && camera.current === view) window.addEventListener('deviceorientation', onOrient);
+        }).catch(console.error);
+      } else if (sensor) {
         window.addEventListener('deviceorientation', onOrient);
       }
 
+      const root = fullscreenRoot.current;
+      if (root?.requestFullscreen) {
+        fullscreen = root;
+        void root.requestFullscreen().then(() => {
+          if (!camera.current && document.fullscreenElement === root) return document.exitFullscreen();
+        }).catch(() => {
+          // The immersive view remains usable without the Fullscreen API.
+          if (camera.current === view) fullscreen = null;
+        });
+      }
       invalidate();
-    }
+    };
+    const onToggle = () => { if (camera.current) exit(); else enter(); };
+    const onFullscreenChange = () => { if (fullscreen && !document.fullscreenElement) exit(); };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !camera.current) return;
+      event.preventDefault();
+      exit();
+    };
 
-    // ── Exit ───────────────────────────────────────────────────────────────────
-    function exit() {
-      active.current   = false;
-      moving.current  = false;
-      cameraState.isXR = false;
-      orient.current   = null;
-      alphaOffset.current = null;
-      document.dispatchEvent(new CustomEvent('immersive-state-change', { detail: { active: false } }));
-
-      window.removeEventListener('deviceorientation', onOrient);
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      invalidate();
-    }
-
-    gl.domElement.addEventListener('touchstart',  onTouchStart, { passive: true });
-    gl.domElement.addEventListener('touchmove',   onTouchMove,  { passive: true });
-    window.addEventListener('touchend',           onTouchEnd,   { passive: true });
-    window.addEventListener('touchcancel',        onTouchEnd,   { passive: true });
-    window.addEventListener('pointerdown',        onPointerDown);
-    window.addEventListener('pointerup',          onPointerUp);
-    window.addEventListener('pointercancel',      onPointerUp);
-    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('toggle-immersive', onToggle);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('blur', stopWalking);
+    canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+    canvas.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', stopWalking, { passive: true });
+    window.addEventListener('touchcancel', stopWalking, { passive: true });
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('lostpointercapture', stopWalking);
 
     return () => {
-      if (active.current) exit();
-      document.removeEventListener('toggle-immersive', onToggleImmersive);
-      document.dispatchEvent(new CustomEvent('immersive-state-change', { detail: { active: false } }));
-      const container = document.getElementById('vr-immersive-container');
-      if (container && container.childNodes.length === 0) {
-        container.remove();
-      }
-      gl.domElement.removeEventListener('touchstart',  onTouchStart);
-      gl.domElement.removeEventListener('touchmove',   onTouchMove);
-      window.removeEventListener('touchend',           onTouchEnd);
-      window.removeEventListener('touchcancel',        onTouchEnd);
-      window.removeEventListener('pointerdown',        onPointerDown);
-      window.removeEventListener('pointerup',          onPointerUp);
-      window.removeEventListener('pointercancel',      onPointerUp);
-      document.removeEventListener('fullscreenchange', onFsChange);
+      exit();
+      document.removeEventListener('toggle-immersive', onToggle);
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('blur', stopWalking);
+      canvas.removeEventListener('touchstart', onTouchStart);
+      canvas.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', stopWalking);
+      window.removeEventListener('touchcancel', stopWalking);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('lostpointercapture', stopWalking);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fullscreenRoot, get, gl, invalidate, set]);
 
   useFrame((_, delta) => {
-    if (!active.current) return;
-    const dt = Math.min(delta, 0.1) * 60;
-
-    // ── Rotation caméra (gyroscope) ────────────────────────────────────────────
-    const o = orient.current;
-    if (o) {
-      const euler = new THREE.Euler(
-        THREE.MathUtils.degToRad(o.beta),
-        THREE.MathUtils.degToRad(o.alpha - (alphaOffset.current || 0)),
-        THREE.MathUtils.degToRad(-o.gamma),
-        'YXZ',
+    const view = camera.current;
+    if (!view) return;
+    const yaw = heading.current + swipeYaw.current;
+    const sensor = orientation.current;
+    if (sensor) {
+      rotation.current.set(
+        MathUtils.degToRad(sensor.beta),
+        yaw + MathUtils.degToRad(sensor.alpha - alphaOffset.current!),
+        MathUtils.degToRad(-sensor.gamma),
       );
-      camera.quaternion.setFromEuler(euler);
-      camera.quaternion.multiply(Q_SCREEN);
+      view.quaternion.setFromEuler(rotation.current).multiply(Q_SCREEN);
       const screenAngle = screen.orientation?.angle ?? 0;
-      if (screenAngle !== 0) {
-        camera.quaternion.multiply(
-          new THREE.Quaternion().setFromAxisAngle(
-            new THREE.Vector3(0, 0, 1),
-            -THREE.MathUtils.degToRad(screenAngle),
-          ),
-        );
-      }
-    }
-
-    // ── Avancer (touch hold) ───────────────────────────────────────────────────
-    if (moving.current) {
-      const dir = new THREE.Vector3();
-      camera.getWorldDirection(dir);
-      dir.y = 0;
-      dir.normalize();
-      pos.current.addScaledVector(dir, WALK_SPEED * dt);
-
-      cameraState.isFollowing = true;
-      cameraState.isMoving = true;
-      cameraState.recordUserControl();
-      cameraState.characterX = pos.current.x;
-      cameraState.characterZ = pos.current.z;
-      cameraState.followYaw = Math.atan2(dir.x, dir.z);
-      invalidate();
+      view.quaternion.multiply(screenRotation.current.setFromAxisAngle(SCREEN_AXIS, -MathUtils.degToRad(screenAngle)));
     } else {
-      cameraState.isFollowing = true;
-      cameraState.isMoving = false;
-      if (cameraState.isAIControlled) {
-        pos.current.x = cameraState.characterX;
-        pos.current.z = cameraState.characterZ;
-      } else {
-        cameraState.characterX = pos.current.x;
-        cameraState.characterZ = pos.current.z;
-      }
+      view.rotation.set(0, yaw, 0);
     }
-
-    camera.position.copy(pos.current);
+    if (moving.current) {
+      view.getWorldDirection(direction.current);
+      advanceWalkView(view.position, direction.current, delta);
+    }
   });
 
   return null;

@@ -7,6 +7,7 @@ import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type Animation
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SIMS4_REAL_SIM_GLB_PATH } from '../../sims4-comparison/sims4Types';
 import { cameraState } from '../cameraState';
+import { readSubjectInput, SubjectDriver } from '../camera/subjectControls';
 import { bindSimsCamera } from './simsCamera';
 import { useGLTFClone } from '../useGLTFClone';
 import { glbLocalBBox } from '../glbUtils';
@@ -14,6 +15,7 @@ import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { useSimsSharedAssets } from './simsSharedAssets';
 import { DOG_SIM_INTERACTIONS, dogSimSession } from '../items/dogSimInteractions';
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
+import { setAgentVelocity } from '../ai/agent/agentAvoidance';
 import type { AgentInstruction } from '../ai/aiTypes';
 import { SpatialZoneManager } from '../ai/SpatialZone';
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
@@ -190,6 +192,13 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       x: body.visible ? body.position.x : spawn.x, y: body.position.y, z: body.visible ? body.position.z : spawn.z, rotY: body.rotation.y,
     }), undefined, true, { animation: walkClipName, speed, recoverStalls: true });
     const disconnect = controller.connect();
+    const manual = new SubjectDriver(id);
+    const finishManual = () => {
+      const { x, y, z } = body.position;
+      controller.setPosition(x, y, z);
+      controller.setRotation(body.rotation.y);
+      setAgentVelocity(id, null);
+    };
     const postures = createSimsPostureDriver({
       actorId: id, world, rig: driver, agent: controller,
       clips: postureClips, actions: postureActions, idle, walk, seatedIdle,
@@ -282,7 +291,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     };
     const unregister = duoScenes.register(id, () => {
       const request = commands.head(id);
-      return !arrivalPlaying && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloLeisure
+      return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloLeisure
         && !controller.passingHug && needs.toilet < URGENT_TOILET_NEED
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller));
@@ -325,7 +334,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       available(seated) {
         const request = commands.head(id);
         const conversation = seated && request?.phase === 'running' && request.id === duo.scene?.request?.id;
-        return enabled && !checkpoint.reviewing && !checkpoint.isHeld(id)
+        return enabled && !manual.active && !checkpoint.reviewing && !checkpoint.isHeld(id)
           && !(cameraState.animalTarget === id && controls.current.paused)
           && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloLeisure
           && needs.toilet < URGENT_TOILET_NEED && !duoScenes.hasIncomingRequest(id, seated ? duo.scene?.request?.id : undefined)
@@ -648,13 +657,39 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       tickNeeds(needs, delta, phase.night, sleeping ? sleepRestRecovery(delta) : undefined, id);
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
-        checkpoint.record(id, needs, controller, morning.snapshot());
+        if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
         const available = (candidate: string) => !sheltered || !simsOutdoorLeisure(candidate);
         routinePreview = (urgent && available(urgent) ? urgent : undefined)
           ?? morning.tasks(phase, hasShower()).find(available) ?? leisureCycle(sheltered)[0];
         onNeeds(id, { ...needs });
+      }
+      if (manual.active || readSubjectInput(id)?.keys.size) {
+        const status = controller.getStatus();
+        const canWalk = body.visible && controller.hasResolvedSpawn && !checkpoint.stabilizing
+          && !sleeping && !plan && !duo.scene && !controller.passingHug && !mealWork.active
+          && (status === 'MOVING' || simsBetweenActions(controller))
+          && !controller.currentInstruction?.protectedDoor;
+        if (canWalk) {
+          const { x, z } = body.position;
+          manual.step(body, delta, speed);
+          if (manual.active) {
+            const action = manual.moving ? walk : idle;
+            if (active !== action) active = transitionPostureAction(active, action, 0.15, postureActions, idle, walk);
+            active.paused = false;
+            mixer.update(delta);
+            Object.assign(cameraState.positions[id], { anim: active.getClip().name, animTime: active.time });
+            setAgentVelocity(id, delta > 0 ? { x: (body.position.x - x) / delta, z: (body.position.z - z) / delta } : null);
+            activity = { status: manual.moving ? 'walking' : 'waiting', reason: 'Contrôle manuel' };
+            invalidate();
+            return;
+          }
+          if (manual.resumed) finishManual();
+        } else if (manual.active) {
+          manual.dispose();
+          finishManual();
+        }
       }
       if (sleeping) {
         const wakeEarly = checkpoint.stabilizing
@@ -843,6 +878,10 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       } else if (arrivalPlaying) return;
       const dogSession = dogSimSession.current;
       if (dogSession && dogSession.simId === id && !frozen) {
+        if (manual.active) {
+          manual.dispose();
+          finishManual();
+        }
         if (dogSession.phase === 'approaching') {
           const dx = dogSession.simTargetX - body.position.x;
           const dz = dogSession.simTargetZ - body.position.z;
@@ -895,13 +934,13 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       }
       if (!frozen) {
         advance(delta);
-        checkpoint.captureBlock(id, controller);
+        if (!manual.active) checkpoint.captureBlock(id, controller);
       }
       const next = nextSimsActivity(id, commands.head(id), meal, duoScenes.current, () => routinePreview);
       const reason = frozen ? 'Pose figée' : mealWork.reason && !activity.navigation ? mealWork.reason
         : activity.reason ?? (meal?.pausedForToilet ? MEAL_TOILET_REASON : undefined);
       onActivity(id, { ...activity, next, reason, navigation: !frozen && activity.navigation });
-      if (body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
+      if (!manual.active && body.visible && cameraState.positions[id]?.anim === active.getClip().name) {
         objectContacts.apply(active, controls.current, selected && controls.current.show ? show : undefined,
           postures.seatedWeight, postures.upright?.feet, postures.seatFloorContact);
       }
@@ -926,6 +965,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       releaseSimsMeal(id, meal, household);
       resetToiletSchedule(id);
       domestic.stop(true);
+      manual.dispose();
       disconnect();
       commands.resetActor(id);
       resetAgentDeployment(id);

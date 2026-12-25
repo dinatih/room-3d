@@ -143,11 +143,20 @@ export function ViewControlBar({
   const [isImmersiveActive, setIsImmersiveActive] = useState(false);
 
   useEffect(() => {
-    if (typeof navigator !== 'undefined' && 'xr' in navigator && (navigator as any).xr) {
-      (navigator as any).xr.isSessionSupported('immersive-vr')
-        .then((supported: boolean) => setIsVRSupported(supported))
-        .catch(() => setIsVRSupported(false));
-    }
+    const xr = navigator.xr;
+    if (!xr) return;
+    let active = true;
+    const checkSupport = () => {
+      void xr.isSessionSupported('immersive-vr')
+        .then(supported => { if (active) setIsVRSupported(supported); })
+        .catch(() => { if (active) setIsVRSupported(false); });
+    };
+    checkSupport();
+    xr.addEventListener('devicechange', checkSupport);
+    return () => {
+      active = false;
+      xr.removeEventListener('devicechange', checkSupport);
+    };
   }, []);
 
   useEffect(() => {
@@ -311,7 +320,7 @@ export function ViewControlBar({
               title="FPV / Follow (V / F : alterner)"
               aria-pressed={cameraMode === 'fpv'}
             ><i className="bi bi-eye-fill" aria-hidden="true" /><span className="fw-semibold">FPV</span></button>
-            {isVRSupported && (
+            {(isVRSupported || isVRActive) && (
               <button
                 type="button"
                 onClick={() => {
@@ -319,6 +328,8 @@ export function ViewControlBar({
                 }}
                 className={`${TOOLBAR_BUTTON_CLASS} ${isVRActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
                 title="Mode Réalité Virtuelle (WebXR)"
+                aria-pressed={isVRActive}
+                disabled={isImmersiveActive}
               >
                 <i className="bi bi-headset-vr" aria-hidden="true" />
                 <span className="fw-semibold">{isVRActive && <i className="bi bi-x-lg me-1" aria-hidden="true" />}VR</span>
@@ -332,6 +343,8 @@ export function ViewControlBar({
                 }}
                 className={`${TOOLBAR_BUTTON_CLASS} ${isImmersiveActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
                 title="Mode Immersif Gyroscope (Plein écran)"
+                aria-pressed={isImmersiveActive}
+                disabled={isVRActive}
               >
                 <i className="bi bi-eye-fill" aria-hidden="true" />
                 <span className="fw-semibold">{isImmersiveActive ? 'Quitter' : 'Immer'}</span>

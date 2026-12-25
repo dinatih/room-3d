@@ -869,6 +869,7 @@ export function Studio() {
   const isFisheyeModalOpen = useSceneStore(state => state.isFisheyeModalOpen);
   const cameraMovement = useSceneStore(state => state.cameraMovement);
   const activeSceneRef = useRef<Scene | null>(null);
+  const fullscreenRoot = useRef<HTMLDivElement>(null);
   const activeCameraRef = useRef<PerspectiveCamera | OrthographicCamera | null>(null);
   const activeGlRef = useRef<WebGLRenderer | null>(null);
   const handleCaptureCamera = useCallback((cam: PerspectiveCamera | OrthographicCamera) => {
@@ -964,7 +965,7 @@ export function Studio() {
   }, [revealScene]);
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
+    <div ref={fullscreenRoot} style={{ width: '100vw', height: '100vh', position: 'relative' }}>
       {showLoadingProgress && (
         <LoadingProgress sceneReady={sceneWarmReady} onAssetsLoaded={handleAssetsLoaded} onLaunch={handleLaunch} />
       )}
@@ -1040,7 +1041,7 @@ export function Studio() {
         {autopilotVisible && <AutopilotPlane model={planeModel} />}
         {showLandingStrips && <LandingStrips />}
         <VRMode />
-        <ImmersiveMode />
+        <ImmersiveMode fullscreenRoot={fullscreenRoot} />
         <HoverRaycaster showSimsReservations={!isHaView} />
         {!showInventory && <DevToolsCollector />}
         <GlbReveal />

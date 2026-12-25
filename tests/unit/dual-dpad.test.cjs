@@ -25,7 +25,7 @@ function setup(mode = 'orbit', arrowControl = 'camera') {
   const ref = current => ({ current });
   const params = {
     camera, ctrlRef: ref(controls), modeRef: ref(mode), planeModeRef: ref(false), topFollowRef: ref(false),
-    activeCharacterId: 'test', followPos: ref({ x: 0, y: 100, z: 0 }), followYaw: ref(0), followPitch: ref(0),
+    followPos: ref({ x: 0, y: 100, z: 0 }), followYaw: ref(0), followPitch: ref(0),
     orbitYaw: ref(0), orbitPitch: ref(0), orbitDistance: ref(440), keys: ref(new Set()),
     minimapThrottle: ref(0), updateFollowLook() {}, invalidate() {},
   };
@@ -34,18 +34,17 @@ function setup(mode = 'orbit', arrowControl = 'camera') {
 }
 
 for (const mode of ['orbit', 'top', 'iso', 'follow', 'fpv']) {
-  it(`${mode}: la croix PNJ déplace le personnage sans piloter la caméra`, () => {
-    const { params, state, constants, tick } = setup(mode);
+  it(`${mode}: la croix PNJ laisse la pose du personnage à son propre moteur`, () => {
+    const { params, state, tick } = setup(mode);
+    state.positions.simsa = { x: 12, y: 0, z: 25, yaw: Math.PI };
     const before = params.camera.position.clone();
     params.keys.current.add('character:ArrowUp');
     tick();
-    assert.equal(state.characterZ, constants.WALK_SPEED);
-    assert.equal(state.isMoving, true);
+    assert.deepEqual(state.positions.simsa, { x: 12, y: 0, z: 25, yaw: Math.PI });
     assert.deepEqual(params.camera.position, before);
     assert.equal(params.orbitPitch.current, 0);
     params.keys.current.clear(); tick();
     assert.equal(state.isMoving, false);
-    assert.equal(state.characterZ, constants.WALK_SPEED);
   });
 
   it(`${mode}: la croix caméra reste indépendante du contrôle clavier PNJ`, () => {
@@ -62,16 +61,61 @@ for (const mode of ['orbit', 'top', 'iso', 'follow', 'fpv']) {
 }
 
 it('les deux croix peuvent être maintenues et relâchées séparément', () => {
-  const { params, state, constants, tick } = setup('follow');
+  const { params, state, tick } = setup('follow');
   params.keys.current.add('character:ArrowUp');
   params.keys.current.add('camera:ArrowRight');
   tick();
-  assert.equal(state.characterZ, constants.WALK_SPEED);
+  assert.equal(state.characterZ, 0);
   assert(params.orbitYaw.current > 0);
   const yaw = params.orbitYaw.current;
   params.keys.current.delete('camera:ArrowRight'); tick();
-  assert.equal(state.characterZ, 2 * constants.WALK_SPEED);
+  assert.equal(state.characterZ, 0);
   assert.equal(params.orbitYaw.current, yaw);
+});
+
+it('adresse les boutons et les flèches clavier au Sim sélectionné, en orbite et en FPV', () => {
+  const previousDocument = global.document;
+  const previousWindow = global.window;
+  global.document = new EventTarget();
+  global.window = new EventTarget();
+  const calls = [];
+  const { params, state, store } = setup('orbit', 'character');
+  store.activeSimId = 'simsa';
+  state.animalViews = { simsa: {}, dinatih: {} };
+  let cleanup;
+  const { useCameraShortcuts } = load('src/features/scene/camera/useCameraShortcuts.ts', {
+    react: { useRef: current => ({ current }), useEffect: effect => { cleanup = effect(); } },
+    three: THREE,
+    '../store/randomCharacter': {},
+    '../store/useSceneStore': { useSceneStore: { getState: () => store, subscribe: () => () => {} } },
+    '../cameraState': { cameraState: state }, '../droneControls': {}, '@features/ui/AppConsole': {},
+    '../sidepanel/types': {}, './cameraConstants': {}, './cameraUrlParams': {},
+    './cameraSubjects': { isSimsCameraSubject: id => id === 'simsa' || id === 'dinatih' },
+    './subjectControls': { releaseSubjectInputs() {}, setSubjectInput: (...args) => calls.push(args) },
+  });
+  try {
+    useCameraShortcuts(params);
+    const keydown = new Event('keydown', { cancelable: true });
+    keydown.key = 'ArrowLeft';
+    window.dispatchEvent(keydown);
+    assert.deepEqual(calls.shift(), ['simsa', 'character:ArrowLeft', true]);
+    params.modeRef.current = 'fpv';
+    state.animalTarget = 'dinatih';
+    const direction = (key, pressed) => document.dispatchEvent(new CustomEvent('camera-direction-input', { detail: { key, pressed } }));
+    direction('character:ArrowUp', true);
+    direction('camera:ArrowLeft', true);
+    direction('character:ArrowUp', false);
+    assert.deepEqual(calls, [
+      ['dinatih', 'character:ArrowUp', true],
+      ['dinatih', 'character:ArrowUp', false],
+    ]);
+    assert(params.keys.current.has('camera:ArrowLeft'));
+    assert(!params.keys.current.has('character:ArrowUp'));
+  } finally {
+    cleanup?.();
+    global.document = previousDocument;
+    global.window = previousWindow;
+  }
 });
 
 it('FPV : les virages IA conservent le décalage de vue relatif au regard', () => {

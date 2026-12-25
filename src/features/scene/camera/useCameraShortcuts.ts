@@ -143,10 +143,10 @@ export function useCameraShortcuts({
       if (target.matches('input, textarea, select, [contenteditable="true"]')) releaseControls();
     };
     const unsubscribe = useSceneStore.subscribe((state, previous) => {
-      if (state.arrowControl !== previous.arrowControl || state.cameraMode !== previous.cameraMode || state.cameraTarget !== previous.cameraTarget || state.activeCharacterId !== previous.activeCharacterId) releaseControls();
+      if (state.arrowControl !== previous.arrowControl || state.cameraMode !== previous.cameraMode || state.cameraTarget !== previous.cameraTarget || state.activeSimId !== previous.activeSimId) releaseControls();
     });
     const onArrowControl = (event: Event) => {
-      if (planeModeRef.current || cameraState.isIntroRunning) return;
+      if (planeModeRef.current || cameraState.isIntroRunning || cameraState.isXR) return;
       releaseControls();
       const { target, control } = (event as CustomEvent<{ target: 'studio' | 'character'; control: ArrowControl }>).detail;
       if (target === 'studio') {
@@ -233,7 +233,7 @@ export function useCameraShortcuts({
 
     const onDown = (e: KeyboardEvent) => {
       // Plane mode or inventory owns input — bail out so arrow/WASD don't move character or camera.
-      if (planeModeRef.current || cameraState.isIntroRunning || cameraState.isInventoryOpen) return;
+      if (planeModeRef.current || cameraState.isXR || cameraState.isIntroRunning || cameraState.isInventoryOpen || e.defaultPrevented) return;
 
       const target = e.target as HTMLElement;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
@@ -241,7 +241,10 @@ export function useCameraShortcuts({
       }
 
       const direction = e.key.startsWith('Arrow') ? e.key : e.key === ' ' ? 'Elevate' : e.key.toLowerCase() === 'c' ? 'Descend' : undefined;
-      if (direction && !e.ctrlKey && !e.metaKey && (modeRef.current === 'follow' || modeRef.current === 'fpv')) {
+      const { arrowControl } = useSceneStore.getState();
+      const follow = modeRef.current === 'follow' || modeRef.current === 'fpv';
+      const subjectArrow = arrowControl === 'character' && direction?.startsWith('Arrow') && !e.altKey && !e.shiftKey;
+      if (direction && !e.ctrlKey && !e.metaKey && (follow || subjectArrow)) {
         e.preventDefault();
         onDirectionInput(new CustomEvent('camera-direction-input', { detail: { key: `${e.altKey ? 'camera' : useSceneStore.getState().arrowControl}:${direction}`, pressed: true } }));
         return;
@@ -252,7 +255,6 @@ export function useCameraShortcuts({
       if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?') {
         e.preventDefault();
         if (e.repeat) return;
-        if (isSimsCameraSubject(cameraState.animalTarget)) return;
         const store = useSceneStore.getState();
         store.setArrowControl(store.arrowControl === 'character' ? 'camera' : 'character');
         return;
@@ -440,12 +442,14 @@ export function useCameraShortcuts({
 
     const onDirectionInput = (event: Event) => {
       const { key, pressed } = (event as CustomEvent<{ key: string; pressed: boolean }>).detail;
-      if (isSimsCameraSubject(cameraState.animalTarget) && (modeRef.current === 'fpv' || key.startsWith('character:'))) return;
-      if (cameraState.animalTarget && key.startsWith('character:') && !planeModeRef.current && !cameraState.isIntroRunning) {
-        setSubjectInput(cameraState.animalTarget, key, pressed);
+      if (pressed && (planeModeRef.current || cameraState.isXR || cameraState.isIntroRunning || cameraState.isInventoryOpen)) return;
+      if (key.startsWith('character:')) {
+        const subject = cameraState.animalTarget ?? useSceneStore.getState().activeSimId;
+        if (cameraState.animalViews[subject] && (!isSimsCameraSubject(subject) || key.startsWith('character:Arrow'))) {
+          setSubjectInput(subject, key, pressed);
+        }
       }
       if (pressed) {
-        if (planeModeRef.current || cameraState.isIntroRunning) return;
         keys.current.add(key);
         if (key.startsWith('camera:')) {
           const store = useSceneStore.getState();
@@ -475,12 +479,14 @@ export function useCameraShortcuts({
 
     // Minimap / panel click → enter follow in that room
     const onPov = (e: Event) => {
+      if (cameraState.isXR) return;
       const { x, z } = (e as CustomEvent).detail as { x: number; z: number };
       chooseFollow(x, z);
     };
 
     // Panel camera preset → move orbit camera
     const onView = (e: Event) => {
+      if (cameraState.isXR) return;
       const { pos, target, projection, zoom, up, preserveFollow } = (e as CustomEvent).detail as {
         pos: [number, number, number];
         target: [number, number, number];
@@ -522,6 +528,7 @@ export function useCameraShortcuts({
 
     // Grille de personnages preset → bascule vue orthographique
     const onOrthoView = (e: Event) => {
+      if (cameraState.isXR) return;
       const detail = (e as CustomEvent).detail;
       if (!detail) return;
       if (enterOrtho) {
@@ -530,7 +537,7 @@ export function useCameraShortcuts({
     };
 
     const onCameraMode = (e: Event) => {
-      if (planeModeRef.current || cameraState.isIntroRunning) return;
+      if (planeModeRef.current || cameraState.isIntroRunning || cameraState.isXR) return;
       const requestedMode = (e as CustomEvent<'toggle-follow' | 'fpv' | 'orbit' | 'reset-orbit' | 'toggle-inventory-grid'>).detail;
       const curX = cameraState.characterX ?? followPos.current.x;
       const curZ = cameraState.characterZ ?? followPos.current.z;
@@ -564,7 +571,7 @@ export function useCameraShortcuts({
     };
 
     const onEnterTop = () => {
-      enterTop(false);
+      if (!cameraState.isXR) enterTop(false);
     };
 
     window.addEventListener('keydown', onDown);
@@ -573,6 +580,8 @@ export function useCameraShortcuts({
     document.addEventListener('visibilitychange', onVisibility);
     document.addEventListener('focusin', onFocus);
     document.addEventListener('camera-controls-release', releaseControls);
+    document.addEventListener('vr-state-change', releaseControls);
+    document.addEventListener('immersive-state-change', releaseControls);
     document.addEventListener('camera-direction-input', onDirectionInput);
     document.addEventListener('camera-arrow-control', onArrowControl);
     document.addEventListener('minimap-pov', onPov);
@@ -588,6 +597,8 @@ export function useCameraShortcuts({
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('focusin', onFocus);
       document.removeEventListener('camera-controls-release', releaseControls);
+      document.removeEventListener('vr-state-change', releaseControls);
+      document.removeEventListener('immersive-state-change', releaseControls);
       document.removeEventListener('camera-direction-input', onDirectionInput);
       document.removeEventListener('camera-arrow-control', onArrowControl);
       unsubscribe();

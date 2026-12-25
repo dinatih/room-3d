@@ -147,7 +147,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const savedPerspTarget = useRef(new THREE.Vector3(...PERSP_TARGET));
   const currentTarget = useRef(new THREE.Vector3(...PERSP_TARGET));
   const savedFov = useRef(50);
-  const prevIsXR = useRef(cameraState.isXR);
   const minimapThrottle = useRef(0);
   const topFollowRef = useRef(false);
   const savedMirrorsRef = useRef(false);
@@ -1146,7 +1145,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   // Actors publish their camera mounts after loading; never initialize an actor at a fake position.
   useFrame(() => {
     const subject = pendingInitialSubject.current;
-    if (!subject || !cameraState.isSceneLaunched || cameraState.isIntroRunning || planeModeRef.current) return;
+    if (!subject || !cameraState.isSceneLaunched || cameraState.isIntroRunning || cameraState.isXR || planeModeRef.current) return;
     if (useSceneStore.getState().cameraTarget !== subject) {
       pendingInitialSubject.current = null;
       return;
@@ -1158,9 +1157,9 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     } else if (modeRef.current === 'orbit') applyInitialCameraView();
   });
 
-  // Synchronisation du FOV lors de l'entrée/sortie du mode VR / Immersif et suivi dynamique du target orbit
+  // Suivi dynamique de la cible d’orbite.
   useFrame(() => {
-    if (cameraState.isIntroRunning) return;
+    if (cameraState.isIntroRunning || cameraState.isXR) return;
     if (modeRef.current === 'orbit' && ctrlRef.current) {
       if (ctrlRef.current.target.lengthSq() > 1) {
         currentTarget.current.copy(ctrlRef.current.target);
@@ -1190,19 +1189,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         lastDynamicTargetPos.current = curTarget;
       } else {
         lastDynamicTargetPos.current = null;
-      }
-    }
-    if (prevIsXR.current !== cameraState.isXR) {
-      prevIsXR.current = cameraState.isXR;
-      const cam = camera as THREE.PerspectiveCamera;
-      if (cam.isPerspectiveCamera) {
-        if (cameraState.isXR) {
-          cam.fov = savedFov.current;
-        } else if (modeRef.current === 'fpv') {
-          cam.fov = FPV_DEFAULT_FOV;
-        }
-        cam.updateProjectionMatrix();
-        invalidate();
       }
     }
   });
@@ -1254,7 +1240,6 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
     planeModeRef,
     topFollowRef,
     // The Sims publish their own positions and remove them when they leave the scene.
-    activeCharacterId: isSimsCameraSubject(activeCharacterId) ? '' : activeCharacterId,
     followPos,
     followYaw,
     followPitch,
