@@ -432,7 +432,7 @@ export function OfficeChair() {
         }
       }}>
         <NavigationObstacle id="chair-office" footprint={SMORKULL_FOOTPRINT}>
-          <Smorkull />
+          <Smorkull autoFitSitter />
         </NavigationObstacle>
       </group>
     </PositionTransition>

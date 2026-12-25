@@ -113,11 +113,11 @@ function findSitterRigs(root: THREE.Object3D, chairNode: THREE.Object3D): Sitter
 const _pelvisW = new THREE.Vector3();
 const _spineW = new THREE.Vector3();
 
-function computeAutoReclineDeg(
+function computeAutoFit(
   chairLocalRoot: THREE.Object3D,
   rigs: SitterBones[],
   seatLiftM: number,
-): number {
+): number | null {
   chairLocalRoot.updateMatrixWorld(false);
   const pivotY = BACKREST_PIVOT_Y_M + seatLiftM;
   const pivotZ = BACKREST_PIVOT_Z_M;
@@ -130,9 +130,10 @@ function computeAutoReclineDeg(
     if (!rig.pelvis.parent) continue;
     rig.pelvis.getWorldPosition(_pelvisW);
     chairLocalRoot.worldToLocal(_pelvisW);
-    if (_pelvisW.y < 0.28 + seatLiftM || _pelvisW.y > 0.90 + seatLiftM) continue;
+    // Fenêtre fixe indépendante de seatLiftM pour éviter toute oscillation quand l'assise descend
+    if (_pelvisW.y < 0.25 || _pelvisW.y > 0.82) continue;
     const distSq = _pelvisW.x * _pelvisW.x + _pelvisW.z * _pelvisW.z;
-    if (distSq > 0.38 * 0.38) continue;
+    if (distSq > 0.34 * 0.34) continue;
     if (distSq < bestDistSq) {
       bestDistSq = distSq;
       best = rig;
@@ -140,7 +141,7 @@ function computeAutoReclineDeg(
       bestPelvisY = _pelvisW.y;
     }
   }
-  if (!best) return 0;
+  if (!best) return null;
 
   let needed = 0;
   for (const bone of [best.spine1, best.spine2]) {
@@ -236,19 +237,27 @@ export function Smorkull({
     const cur = stateRef.current;
 
     let targetTiltDeg = manualTiltDeg;
+    let effectiveSeatLift = targetSeatLift;
     if (autoFitSitter) {
       const now = state.clock.elapsedTime;
       if (sitterRigsRef.current.length === 0 || now - lastScanRef.current > 0.5) {
         sitterRigsRef.current = findSitterRigs(threeScene, scene);
         lastScanRef.current = now;
       }
-      targetTiltDeg = computeAutoReclineDeg(scene, sitterRigsRef.current, cur.seatLift);
+      const autoRecline = computeAutoFit(scene, sitterRigsRef.current, cur.seatLift);
+      if (autoRecline !== null) {
+        targetTiltDeg = Math.max(manualTiltDeg, autoRecline);
+        // Aligne l'assise sur CHAIR_SEAT_HEIGHT (45 cm) quand un personnage est assis dans le Studio
+        if (seatHeightOverride === undefined) {
+          effectiveSeatLift = seatCmToLiftM(SMORKULL_MIN_SEAT_HEIGHT);
+        }
+      }
     }
 
-    const seatMoving = Math.abs(targetSeatLift - cur.seatLift) > 0.0008;
+    const seatMoving = Math.abs(effectiveSeatLift - cur.seatLift) > 0.0008;
     const tiltMoving = Math.abs(targetTiltDeg - cur.tiltDeg) > 0.05;
     const targetLeverLift = seatMoving ? LEVER_LIFT_RAD : 0;
-    const targetLeverSlide = tiltUnlocked || tiltMoving || (autoFitSitter && targetTiltDeg > 0.5) ? LEVER_PULL_OUT_M : 0;
+    const targetLeverSlide = tiltUnlocked || tiltMoving || (autoFitSitter && targetTiltDeg > manualTiltDeg + 0.5) ? LEVER_PULL_OUT_M : 0;
 
     let changed = false;
     const move = (key: keyof typeof cur, target: number, eps: number) => {
@@ -261,7 +270,7 @@ export function Smorkull({
       }
     };
 
-    move('seatLift', targetSeatLift, 0.0002);
+    move('seatLift', effectiveSeatLift, 0.0002);
     move('tiltDeg', targetTiltDeg, 0.02);
     move('armLift', targetArmLift, 0.0002);
     move('leverLift', targetLeverLift, 0.002);
