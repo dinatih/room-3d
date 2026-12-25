@@ -337,9 +337,6 @@ const ACTIONS: Record<string, ActionConfig> = {
   'scooter-lock': { label: ['Verrouiller moteur', 'Déverrouiller moteur'], icon: 'bi-lock', previewOnly: true, initialValue: false },
   'scooter-tcs': { label: ['TCS OFF', 'TCS ON'], icon: 'bi-shield-check', previewOnly: true, initialValue: true },
   'scooter-charging': { label: ['Charger batterie', 'Débrancher chargeur'], icon: 'bi-battery-charging', previewOnly: true, initialValue: false },
-  'scooter-bluetooth': { label: ['Xiaomi Home OFF', 'Xiaomi Home ON'], icon: 'bi-bluetooth', previewOnly: true, initialValue: false },
-  'scooter-tire-alert': { label: ['Alerte pneus OFF', 'Alerte pneus ON'], icon: 'bi-exclamation-circle', previewOnly: true, initialValue: false },
-  'scooter-temp-alert': { label: ['Alerte temp. OFF', 'Alerte temp. ON'], icon: 'bi-thermometer-high', previewOnly: true, initialValue: false },
   'scooter-audio-mute': { label: ['Audio ON', 'Audio MUET'], icon: 'bi-volume-up', previewOnly: true, initialValue: false },
   'lara-haircut': { label: 'Coupe de cheveux 💇‍♀️', type: 'select', options: [
     { value: 'original', label: "Coupe d'origine 👱‍♀️" },
@@ -402,6 +399,8 @@ export function toggleObjectAction(id: string, state: Record<string, any>, value
     next['scooter-lights'] = false;
     next['scooter-turn-signal'] = 'off';
   }
+  if (id === 'scooter-lights' && value) next['scooter-power'] = true;
+  if (id === 'scooter-turn-signal' && value !== 'off') next['scooter-power'] = true;
   if (id === 'scooter-fold' && value) {
     next['scooter-steering-toggle'] = false;
     next['scooter-throttle'] = false;

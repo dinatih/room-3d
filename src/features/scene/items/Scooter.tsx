@@ -97,14 +97,11 @@ interface DashboardState {
   mode: string;
   lightsOn: boolean;
   autoLights: boolean;
-  bluetooth: boolean;
   locked: boolean;
   tcs: boolean;
   charging: boolean;
   turnSignal: string;
   blinkOn: boolean;
-  tireAlert: boolean;
-  tempAlert: boolean;
   braking: boolean;
 }
 
@@ -134,14 +131,12 @@ function drawDashboard(ctx: CanvasRenderingContext2D, s: DashboardState) {
   // Upper status icons row
   ctx.font = 'bold 20px sans-serif';
   ctx.fillStyle = s.lightsOn ? '#5fc8ff' : 'rgba(255,255,255,0.12)';
-  ctx.fillText(s.autoLights ? '☀A' : '☀', 52, 114);
-  ctx.fillStyle = s.bluetooth ? '#4ea3ff' : 'rgba(255,255,255,0.12)';
-  ctx.fillText('BT', 106, 114);
+  ctx.fillText(s.autoLights ? '☀A' : '☀', 64, 114);
   ctx.fillStyle = s.locked ? '#ff4d4d' : 'rgba(255,255,255,0.12)';
-  ctx.fillText(s.locked ? '🔒' : '🔓', 154, 114);
+  ctx.fillText(s.locked ? '🔒' : '🔓', 128, 114);
   ctx.fillStyle = s.tcs ? '#5ef0d6' : 'rgba(255,255,255,0.12)';
   ctx.font = 'bold 17px monospace';
-  ctx.fillText('TCS', 206, 114);
+  ctx.fillText('TCS', 194, 114);
 
   // Central readout: Charging % OR Live Speed
   if (s.charging) {
@@ -151,10 +146,9 @@ function drawDashboard(ctx: CanvasRenderingContext2D, s: DashboardState) {
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('%  ⚡', W / 2, 294);
   } else {
-    ctx.fillStyle = s.tempAlert ? '#ff5533' : '#f4f7fb';
+    ctx.fillStyle = '#f4f7fb';
     ctx.font = 'bold 112px monospace';
-    const displayNum = s.tempAlert ? 'E21' : String(Math.round(s.speedKmh)).padStart(2, '0');
-    ctx.fillText(displayNum, W / 2, 236);
+    ctx.fillText(String(Math.round(s.speedKmh)).padStart(2, '0'), W / 2, 236);
     ctx.fillStyle = 'rgba(215,225,240,0.8)';
     ctx.font = 'bold 24px sans-serif';
     ctx.fillText(s.braking ? 'E-ABS' : 'km/h', W / 2, 298);
@@ -170,17 +164,9 @@ function drawDashboard(ctx: CanvasRenderingContext2D, s: DashboardState) {
   modes.forEach(m => {
     const active = s.power && s.mode === m.key;
     ctx.fillStyle = active ? m.color : 'rgba(255,255,255,0.14)';
-    ctx.fillText(m.label, m.x, 356);
-    if (active) ctx.fillRect(m.x - 16, 378, 32, 4);
+    ctx.fillText(m.label, m.x, 366);
+    if (active) ctx.fillRect(m.x - 16, 388, 32, 4);
   });
-
-  // Lower warning icons
-  ctx.font = 'bold 22px sans-serif';
-  const tempBlink = s.tempAlert && s.blinkOn;
-  ctx.fillStyle = tempBlink ? '#ff5030' : s.tempAlert ? '#7a2515' : 'rgba(255,255,255,0.10)';
-  ctx.fillText('🌡', 86, 412);
-  ctx.fillStyle = s.tireAlert ? '#ffb020' : 'rgba(255,255,255,0.10)';
-  ctx.fillText('◎!', 170, 412);
 
   // Bottom 5-bar battery indicator
   const bars = 5;
@@ -197,7 +183,7 @@ function drawDashboard(ctx: CanvasRenderingContext2D, s: DashboardState) {
         : filled === 2
           ? '#ffb020'
           : '#33e87c';
-    ctx.fillRect(startX + i * (bw + gap), 446, bw, 32);
+    ctx.fillRect(startX + i * (bw + gap), 438, bw, 34);
   }
 }
 
@@ -260,15 +246,12 @@ function ScooterModel({
   const locked = Boolean(values['scooter-lock']);
   const tcs = values['scooter-tcs'] !== false;
   const charging = Boolean(values['scooter-charging']);
-  const bluetooth = Boolean(values['scooter-bluetooth']);
-  const tireAlert = Boolean(values['scooter-tire-alert']);
-  const tempAlert = Boolean(values['scooter-temp-alert']);
   const muted = Boolean(values['scooter-audio-mute']);
   const steered = Boolean(values['scooter-steering-toggle']);
   const targetSteer = folded
     ? 0
     : steeringAngle !== undefined ? steeringAngle : steered ? SCOOTER_STEERING_ANGLE : 0;
-  const lightsOn = is5Pro && power && (lightsManual || (autoLights && (sceneNight || isPreview)));
+  const lightsOn = is5Pro && (lightsManual || (power && autoLights && (sceneNight || isPreview)));
 
   const rig = useMemo(() => {
     const steering = scene.getObjectByName('SteeringPivot');
@@ -304,6 +287,27 @@ function ScooterModel({
       screenMesh.visible = false;
     }
 
+    const headlightMat = cloneMaterialOnTree(scene, 'HeadlightLens');
+    if (headlightMat) {
+      headlightMat.emissive.set('#f4f9ff');
+      headlightMat.emissiveIntensity = 0;
+    }
+    const taillightMat = cloneMaterialOnTree(scene, 'TaillightLens');
+    if (taillightMat) {
+      taillightMat.emissive.set('#ff1c14');
+      taillightMat.emissiveIntensity = 0.1;
+    }
+    const wingLeftMat = cloneMaterialOnTree(scene, 'WinglightLeftMat');
+    if (wingLeftMat) {
+      wingLeftMat.emissive.set('#ff9600');
+      wingLeftMat.emissiveIntensity = 0;
+    }
+    const wingRightMat = cloneMaterialOnTree(scene, 'WinglightRightMat');
+    if (wingRightMat) {
+      wingRightMat.emissive.set('#ff9600');
+      wingRightMat.emissiveIntensity = 0;
+    }
+
     return {
       steering, steeringRest: steering.quaternion.clone(),
       folding, foldingRest: folding ? folding.quaternion.clone() : null,
@@ -311,10 +315,10 @@ function ScooterModel({
       rearWheel, rearWheelRest: rearWheel ? rearWheel.quaternion.clone() : null,
       headlightNode,
       screenMesh,
-      headlightMat: cloneMaterialOnTree(scene, 'HeadlightLens'),
-      taillightMat: cloneMaterialOnTree(scene, 'TaillightLens'),
-      wingLeftMat: cloneMaterialOnTree(scene, 'WinglightLeftMat'),
-      wingRightMat: cloneMaterialOnTree(scene, 'WinglightRightMat'),
+      headlightMat,
+      taillightMat,
+      wingLeftMat,
+      wingRightMat,
       screenMat,
       ctx,
       texture,
@@ -346,14 +350,13 @@ function ScooterModel({
     if (is5Pro && !muted) playBellSound();
   }, [bellToggle, is5Pro, muted]);
 
-  // Headlight SpotLight target
+  // Track headlight world anchor so SpotLight & volumetric cone steer and fold accurately
+  const beamGroupRef = useRef<THREE.Group>(null!);
   const spotTarget = useMemo(() => new THREE.Object3D(), []);
-  useLayoutEffect(() => {
-    if (!rig.headlightNode) return;
-    spotTarget.position.set(0, -0.35, 1.4);
-    rig.headlightNode.add(spotTarget);
-    return () => { rig.headlightNode?.remove(spotTarget); };
-  }, [rig.headlightNode, spotTarget]);
+  const tmpBox = useMemo(() => new THREE.Box3(), []);
+  const tmpCenter = useMemo(() => new THREE.Vector3(), []);
+  const tmpQuat = useMemo(() => new THREE.Quaternion(), []);
+  const tmpInvMat = useMemo(() => new THREE.Matrix4(), []);
 
   useLayoutEffect(() => {
     scene.scale.set(1, 1, 1);
@@ -437,7 +440,7 @@ function ScooterModel({
     };
 
     const maxKmh = MODE_MAX_KMH[mode] ?? 20;
-    const canDrive = power && throttle && !locked && !folded && !charging && !braking && !tempAlert;
+    const canDrive = power && throttle && !locked && !folded && !charging && !braking;
     a.fold = damp(a.fold, folded ? 1 : 0, 7.5);
     if (rig.folding && rig.foldingRest) {
       rig.folding.quaternion.copy(rig.foldingRest).multiply(
@@ -461,7 +464,7 @@ function ScooterModel({
       dirty = true;
     }
 
-    const needsBlink = (power && turnSignal !== 'off') || charging || (power && tempAlert);
+    const needsBlink = (power && turnSignal !== 'off') || charging;
     if (needsBlink) {
       a.blinkTimer += dt;
       if (a.blinkTimer >= 0.48) {
@@ -475,27 +478,58 @@ function ScooterModel({
       a.blinkOn = false;
     }
 
-    if (rig.headlightMat) rig.headlightMat.emissiveIntensity = lightsOn ? 4.2 : 0.0;
-    if (rig.taillightMat) {
-      rig.taillightMat.emissiveIntensity = braking
-        ? (a.blinkOn || !needsBlink ? 4.8 : 2.6)
-        : lightsOn ? 1.8 : power ? 0.45 : 0.08;
+    if (rig.headlightMat) {
+      rig.headlightMat.color.set(lightsOn ? '#ffffff' : '#dce2e8');
+      rig.headlightMat.emissiveIntensity = lightsOn ? 6.0 : 0.0;
+      rig.headlightMat.toneMapped = !lightsOn;
     }
-    if (rig.wingLeftMat) rig.wingLeftMat.emissiveIntensity = power && turnSignal === 'left' && a.blinkOn ? 4.5 : 0.0;
-    if (rig.wingRightMat) rig.wingRightMat.emissiveIntensity = power && turnSignal === 'right' && a.blinkOn ? 4.5 : 0.0;
+    if (rig.taillightMat) {
+      const tailActive = braking || lightsOn;
+      rig.taillightMat.emissiveIntensity = braking
+        ? (a.blinkOn || !needsBlink ? 5.5 : 2.8)
+        : lightsOn ? 2.4 : power ? 0.6 : 0.08;
+      rig.taillightMat.toneMapped = !tailActive;
+    }
+    const leftBlink = power && turnSignal === 'left' && a.blinkOn;
+    const rightBlink = power && turnSignal === 'right' && a.blinkOn;
+    if (rig.wingLeftMat) {
+      rig.wingLeftMat.color.set(leftBlink ? '#ffaa22' : '#121316');
+      rig.wingLeftMat.emissiveIntensity = leftBlink ? 5.5 : 0.0;
+      rig.wingLeftMat.toneMapped = !leftBlink;
+    }
+    if (rig.wingRightMat) {
+      rig.wingRightMat.color.set(rightBlink ? '#ffaa22' : '#121316');
+      rig.wingRightMat.emissiveIntensity = rightBlink ? 5.5 : 0.0;
+      rig.wingRightMat.toneMapped = !rightBlink;
+    }
+
+    // Align headlight beam anchor to real HeadlightLens bounding center & steering/fold yaw
+    if (lightsOn && rig.headlightNode && beamGroupRef.current && beamGroupRef.current.parent) {
+      scene.updateWorldMatrix(true, true);
+      tmpBox.setFromObject(rig.headlightNode).getCenter(tmpCenter);
+      tmpInvMat.copy(beamGroupRef.current.parent.matrixWorld).invert();
+      beamGroupRef.current.position.copy(tmpCenter.applyMatrix4(tmpInvMat));
+      // Derive exact world yaw from parent-relative SteeringPivot + fold pitch
+      const srcNode = rig.folding ?? rig.steering;
+      srcNode.getWorldQuaternion(tmpQuat);
+      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(tmpQuat);
+      const yaw = Math.atan2(fwd.x, fwd.z);
+      const parentQ = beamGroupRef.current.parent.getWorldQuaternion(new THREE.Quaternion());
+      const desiredQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
+      beamGroupRef.current.quaternion.copy(parentQ.invert().multiply(desiredQ));
+    }
 
     // Show the authentic original Xiaomi dalle when OFF; overlay live CanvasTexture when ON/charging!
     if (rig.screenMesh && rig.ctx && rig.texture) {
-      const screenActive = power || charging;
+      const screenActive = power || charging || lightsOn;
       rig.screenMesh.visible = screenActive;
       if (screenActive) {
-        const drawKey = `${power}|${Math.round(a.speedKmh)}|${Math.round(a.batteryPct)}|${mode}|${lightsOn}|${autoLights}|${bluetooth}|${locked}|${tcs}|${charging}|${turnSignal}|${a.blinkOn}|${tireAlert}|${tempAlert}|${braking}`;
+        const drawKey = `${power || lightsOn}|${Math.round(a.speedKmh)}|${Math.round(a.batteryPct)}|${mode}|${lightsOn}|${autoLights}|${locked}|${tcs}|${charging}|${turnSignal}|${a.blinkOn}|${braking}`;
         if (drawKey !== a.lastDrawKey) {
           a.lastDrawKey = drawKey;
           drawDashboard(rig.ctx, {
-            power, speedKmh: a.speedKmh, batteryPct: a.batteryPct, mode, lightsOn,
-            autoLights, bluetooth, locked, tcs, charging, turnSignal, blinkOn: a.blinkOn,
-            tireAlert, tempAlert, braking,
+            power: power || lightsOn, speedKmh: a.speedKmh, batteryPct: a.batteryPct, mode, lightsOn,
+            autoLights, locked, tcs, charging, turnSignal, blinkOn: a.blinkOn, braking,
           });
           rig.texture.needsUpdate = true;
         }
@@ -513,16 +547,33 @@ function ScooterModel({
     <group userData={{ hoverAction: { label: hoverLabel, actions: SCOOTER_ACTION_IDS } }}>
       <primitive object={scene} />
       {lightsOn && rig.headlightNode && (
-        <spotLight
-          position={[0, 121, 34]}
-          target={spotTarget}
-          intensity={140}
-          distance={380}
-          angle={0.48}
-          penumbra={0.55}
-          color="#f2f7ff"
-          decay={2}
-        />
+        <group ref={beamGroupRef}>
+          <primitive object={spotTarget} position={[0, -55, 160]} />
+          <spotLight
+            position={[0, 0, 2]}
+            target={spotTarget}
+            intensity={12 * 100 ** 2}
+            distance={420}
+            angle={0.44}
+            penumbra={0.55}
+            color="#f2f7ff"
+            decay={2}
+          />
+          {/* Subtle volumetric LED headlight cone (apex at lens, opening forward & slightly down) */}
+          <mesh position={[0, -13, 42]} rotation={[-(Math.PI * 0.5 + 0.30), 0, 0]}>
+            <coneGeometry args={[24, 84, 24, 1, true]} />
+            <meshBasicMaterial
+              color="#eef6ff"
+              transparent
+              opacity={0.14}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          {/* Bright subtle flare right at the E-Mark lens */}
+          <pointLight position={[0, 0, 4]} intensity={2 * 100 ** 2} distance={50} decay={2} color="#f6faff" />
+        </group>
       )}
     </group>
   );

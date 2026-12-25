@@ -263,9 +263,6 @@ const initialExtraStates: Record<string, any> = {
   'scooter-lock': false,
   'scooter-tcs': true,
   'scooter-charging': false,
-  'scooter-bluetooth': false,
-  'scooter-tire-alert': false,
-  'scooter-temp-alert': false,
   'scooter-audio-mute': false,
 };
 
