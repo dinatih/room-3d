@@ -8,6 +8,8 @@ export interface SteeringResult { steerX: number; steerZ: number }
 const SHARED_STEER: SteeringResult = { steerX: 0, steerZ: 0 };
 const TWO_PI = 2 * Math.PI;
 const STEERING_RADIUS_CM = 12;
+// Keep a forward component while sidestepping so steering never reverses into an orbit.
+const MAX_STEER_ANGLE = Math.PI * 0.45;
 // Fixed avoidance radius in centimetres, shared with the debug display.
 export const actorRadius = (_profile: { radius: number }): number => NAVIGATION_RADIUS_CM * AGENT_FOOTPRINT_SCALE;
 export const actorClearance = (profile: { radius: number }, body: { radius: number }): number =>
@@ -41,6 +43,11 @@ const actorOverlap = (point: Point, center: Point, radius: number) =>
   distance(point, center) <= radius + CLEARANCE_ERROR + Math.SQRT2 * BOOLEAN_PRECISION
   && pointInRing(point, inflate([{ x:center.x, z:center.z }], radius));
 
+export function clearPassingSides(id: string): void {
+  passingSides.delete(id);
+  for (const sides of passingSides.values()) sides.delete(id);
+}
+
 export function reserveAgentDestination(id: string, target: Point | null): void {
   const previous = destinations.get(id);
   if (NAV_TRACE_ENABLED && (previous?.x !== target?.x || previous?.z !== target?.z)) devLog({ tag: id, category: 'nav', action: 'nav_reservation', data: { previous, target } });
@@ -48,8 +55,7 @@ export function reserveAgentDestination(id: string, target: Point | null): void 
   else {
     destinations.delete(id);
     velocities.delete(id);
-    passingSides.delete(id);
-    for (const sides of passingSides.values()) sides.delete(id);
+    clearPassingSides(id);
   }
 }
 
@@ -97,50 +103,86 @@ function pointInTranslatedRing(px: number, pz: number, ox: number, oz: number, r
 export function computeSteeringVector(characterId: string, currentX: number, currentZ: number, dirX: number, dirZ: number, distToTarget: number): SteeringResult {
   let steerX = dirX, steerZ = dirZ;
   let turn = 0;
+  let soonest = Infinity;
   const ownVelocity = velocities.get(characterId);
   const speed = ownVelocity ? Math.hypot(ownVelocity.x, ownVelocity.z) : 1;
   if (useSceneStore.getState().layers.npcCollisions) {
     const profile = getAgentProfile(characterId);
     const y = cameraState.positions[characterId]?.y ?? 0;
+    const targetX = currentX + dirX * distToTarget;
+    const targetZ = currentZ + dirZ * distToTarget;
+    // Soft sidestep radius; hard collisions and door passages keep their own radius.
+    const clearance = 2 * STEERING_RADIUS_CM;
+    const template = getCirclePolygonTemplate(clearance);
     let sides = passingSides.get(characterId);
     if (!sides) { sides = new Map(); passingSides.set(characterId, sides); }
     for (const otherId in cameraState.positions) {
       if (otherId === characterId || !hasAgentProfile(otherId)) continue;
       const other = cameraState.positions[otherId], body = getAgentProfile(otherId);
       if (other.y >= y + profile.height || other.y + body.height <= y) continue;
+      const peerVelocity = velocities.get(otherId);
+      // Do not orbit around a stationary neighbour standing within the target's soft zone.
+      if (!peerVelocity && Math.hypot(other.x - targetX, other.z - targetZ) <= clearance) {
+        sides.delete(otherId);
+        continue;
+      }
       const dx = other.x - currentX, dz = other.z - currentZ;
-      // Soft sidestep radius; hard collisions and door passages keep their own radius.
-      const clearance = 2 * STEERING_RADIUS_CM;
+      const insideSoftZone = pointInTranslatedRing(currentX, currentZ, other.x, other.z, template);
+      let encountered = false;
+      let peerTurn = 0;
+      let peerSoonest = Infinity;
       // Respect both the current footprint and the predicted moving footprint.
-      for (const otherVelocity of [undefined, ...(ownVelocity && velocities.has(otherId) ? [velocities.get(otherId)] : [])]) {
+      for (const otherVelocity of [undefined, ...(ownVelocity && peerVelocity ? [peerVelocity] : [])]) {
         const vx = dirX * speed - (otherVelocity?.x ?? 0), vz = dirZ * speed - (otherVelocity?.z ?? 0);
         const relativeSpeed = Math.hypot(vx, vz);
         if (relativeSpeed === 0) continue;
         const ux = vx / relativeSpeed, uz = vz / relativeSpeed;
         const forward = dx * ux + dz * uz;
         const cross = ux * dz - uz * dx;
-        if (forward <= 0 || forward > relativeSpeed * distToTarget / speed + clearance) { sides.delete(otherId); continue; }
+        if (forward <= 0 || forward > relativeSpeed * distToTarget / speed) continue;
         if (Math.abs(cross) > clearance + CLEARANCE_ERROR) continue;
-        const template = getCirclePolygonTemplate(clearance);
-        if (pointInTranslatedRing(currentX, currentZ, other.x, other.z, template)) continue;
-        let low = Infinity, high = -Infinity;
-        for (let i = 0; i < template.length; i++) {
-          const px = template[i].x + other.x - currentX;
-          const pz = template[i].z + other.z - currentZ;
-          const a = Math.atan2(ux * pz - uz * px, ux * px + uz * pz);
-          if (a < low) low = a;
-          if (a > high) high = a;
-        }
-        if (low >= 0 || high <= 0) continue;
+        encountered = true;
         let side = sides.get(otherId);
-        if (side === undefined) { side = cross > 0 ? -1 : 1; sides.set(otherId, side); }
-        // Aim at the footprint's tangent before contact, using the planner's geometry.
-        const tangent = side < 0 ? low : high;
-        const c = Math.cos(tangent), s = Math.sin(tangent);
-        const correctedX = dirX * speed + vx * (c - 1) - vz * s;
-        const correctedZ = dirZ * speed + vx * s + vz * (c - 1);
-        const angle = Math.atan2(dirX * correctedZ - dirZ * correctedX, dirX * correctedX + dirZ * correctedZ);
-        if (Math.abs(angle) > Math.abs(turn)) turn = angle;
+        if (side === undefined || (insideSoftZone && side * cross > 0)) {
+          side = cross > 0 ? -1 : 1;
+          sides.set(otherId, side);
+        }
+        let angle: number;
+        if (insideSoftZone) {
+          // Already inside the soft zone: slide laterally away instead of walking straight into contact.
+          const escape = Math.atan2(clearance - Math.abs(cross) + CLEARANCE_ERROR, Math.max(forward, 1));
+          angle = side * Math.min(MAX_STEER_ANGLE, escape);
+        } else {
+          let low = Infinity, high = -Infinity;
+          for (let i = 0; i < template.length; i++) {
+            const px = template[i].x + other.x - currentX;
+            const pz = template[i].z + other.z - currentZ;
+            const a = Math.atan2(ux * pz - uz * px, ux * px + uz * pz);
+            if (a < low) low = a;
+            if (a > high) high = a;
+          }
+          if (low >= 0 || high <= 0) continue;
+          // Aim at the footprint's tangent before contact, using the planner's geometry.
+          const tangent = side < 0 ? low : high;
+          const c = Math.cos(tangent), s = Math.sin(tangent);
+          const correctedX = dirX * speed + vx * (c - 1) - vz * s;
+          const correctedZ = dirZ * speed + vx * s + vz * (c - 1);
+          const rawAngle = Math.atan2(dirX * correctedZ - dirZ * correctedX, dirX * correctedX + dirZ * correctedZ);
+          angle = Math.max(-MAX_STEER_ANGLE, Math.min(MAX_STEER_ANGLE, rawAngle));
+        }
+        const ttc = forward / relativeSpeed;
+        if (ttc < peerSoonest || (ttc === peerSoonest && Math.abs(angle) > Math.abs(peerTurn))) {
+          peerSoonest = ttc;
+          peerTurn = angle;
+        }
+      }
+      if (!encountered) {
+        sides.delete(otherId);
+        continue;
+      }
+      if (peerTurn !== 0 && peerSoonest < soonest) {
+        soonest = peerSoonest;
+        turn = peerTurn;
       }
     }
     steerX = dirX * Math.cos(turn) - dirZ * Math.sin(turn);

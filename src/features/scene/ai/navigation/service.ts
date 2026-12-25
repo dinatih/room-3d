@@ -5,7 +5,7 @@ import { furnitureObstacles, getObstacleRevision, furnitureClearance, wallCleara
 import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
 import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutterState, glassDoorState, getDoorLimitDiagnostics, doorPolygon } from '../../doorObstacles';
 import { requestDoor, releaseDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
-import { limitAgentMovement, isAgentDestinationFree, getAgentObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, type ActorBlockers } from '../agent/agentAvoidance';
+import { limitAgentMovement, isAgentDestinationFree, getAgentObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from '../agent/agentAvoidance';
 import { NAVIGATION_COMFORT_CM } from './comfort';
 import type { GraphDefinition, ApproachRegion } from './queries';
 import { NavigationScope, NavigationPending, navigationValue, getNavigationScope } from './navigationScope';
@@ -402,6 +402,7 @@ export function movePostureTransition(route: RouteState, agentId: string, start:
 export function resetRoute(route: RouteState, agentId: string, keepProtectedDoor?: DoorKey): void {
   routeScopes.get(route)?.clear();
   releaseAgentDoors(agentId, keepProtectedDoor);
+  clearPassingSides(agentId);
   route.path = []; route.index = 0; route.target = null; route.graph = null; route.error = null; route.doors.clear();
   route.destination = undefined;
   route.doorEscape = undefined;

@@ -21,7 +21,7 @@ const navigationDependencies = {
     './navigationScope': require('../../src/features/scene/ai/navigation/navigationScope.ts'),
     '../occupancyManager': { OccupancyManager: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
     '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() }, './architecture': architecture, './obstacles': obstacles, './geometry': g,
-    '../../doorObstacles': doors, './doorRequests': requests, '../agent/agentAvoidance': { limitAgentMovement: (id, start, proposed) => proposed, isAgentDestinationFree: () => true, getAgentObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true },
+    '../../doorObstacles': doors, './doorRequests': requests, '../agent/agentAvoidance': { limitAgentMovement: (id, start, proposed) => proposed, isAgentDestinationFree: () => true, getAgentObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
     './comfort': require('../../src/features/scene/ai/navigation/comfort.ts'), './pathfindingClient': {
       prepareNavigationGraph: definition => { const graph = 'solids' in definition ? queries.buildNavigationGraph(definition) : new g.VisibilityGraph(g.mergeObstacles(definition.obstacles)); let ready = false; graph.definition = definition; graph.findReachable = (start, targets) => targets.find(target => graph.canReach(start, target)) ?? null; return { get pending() { return holdBuilds && !ready; }, retain: () => () => {}, read: () => { if (holdBuilds && !ready) throw new navigationDependencies['./navigationScope'].NavigationPending({ status: 'pending', settled: Promise.resolve(), cancel() {} }); ready = true; return graph; }, cancel() { cancelledGraphs++; } }; },
       readObjectApproach: (graph, query) => queries.objectApproachCandidates(query, graph),
@@ -1055,5 +1055,98 @@ describe('Navigation et portes — géométrie isolée', () => {
             });
         assert.throws(() => assert.deepEqual(position, target, 'Destination not reached'), /Destination not reached/);
         broken.resetRoute(route, 'walker');
+    });
+    it('dégage deux personnages déjà dans la zone souple sans blocage ni orbite', () => {
+        setup({}, 83);
+        const avoidance = loadAvoidance(), ids = ['walker', 'oncoming'];
+        obstacles.setAgentProfile('oncoming', obstacles.getAgentProfile('walker'));
+        try {
+            for (const dist of [10, 15, 20, 23]) {
+                const actors = [
+                    { id: 'walker', position: { x: -dist / 2, z: 0 }, target: { x: 60, z: 0 } },
+                    { id: 'oncoming', position: { x: dist / 2, z: 0 }, target: { x: -60, z: 0 } },
+                ];
+                actors.forEach(a => { cameraState.positions[a.id] = { ...a.position, y: 0 }; avoidance.setAgentVelocity(a.id, null); avoidance.clearPassingSides(a.id); });
+                for (let frame = 0; frame < 150 && actors.some(a => g.distance(a.position, a.target) > 1e-3); frame++) {
+                    for (const a of actors) {
+                        const rem = g.distance(a.position, a.target);
+                        if (rem <= 1e-3) { avoidance.setAgentVelocity(a.id, null); continue; }
+                        const dx = (a.target.x - a.position.x) / rem, dz = (a.target.z - a.position.z) / rem;
+                        const s = avoidance.computeSteeringVector(a.id, a.position.x, a.position.z, dx, dz, rem);
+                        assert(dx * s.steerX + dz * s.steerZ > 0, `Steering reversed toward behind the target (dist=${dist}, frame=${frame})`);
+                        const step = Math.min(2, rem);
+                        const proposed = step === rem ? a.target : { x: a.position.x + s.steerX * step, z: a.position.z + s.steerZ * step };
+                        const next = avoidance.limitAgentMovement(a.id, a.position, proposed);
+                        avoidance.setAgentVelocity(a.id, { x: next.x - a.position.x, z: next.z - a.position.z });
+                        a.position = next;
+                        cameraState.positions[a.id] = { ...next, y: 0 };
+                    }
+                }
+                assert(actors.every(a => g.distance(a.position, a.target) <= 1e-3), `Close head-on stalled at dist=${dist}`);
+            }
+        } finally { for (const id of ids) { delete cameraState.positions[id]; avoidance.setAgentVelocity(id, null); avoidance.clearPassingSides(id); } obstacles.removeAgentProfile('oncoming'); }
+    });
+    it('n’orbite pas autour d’un personnage immobile proche de la cible et oublie le côté après resetRoute', () => {
+        setup({}, 83);
+        const avoidance = loadAvoidance(), ids = ['walker', 'stationary'];
+        obstacles.setAgentProfile('stationary', obstacles.getAgentProfile('walker'));
+        const crowded = load('src/features/scene/ai/navigation/service.ts', { ...navigationDependencies, '../agent/agentAvoidance': avoidance });
+        const route = crowded.createRouteState();
+        try {
+            cameraState.positions.stationary = { x: 50, y: 0, z: 45 };
+            avoidance.setAgentVelocity('stationary', null);
+            let pos = { x: -40, z: -30 };
+            const target = { x: 50, z: 50 };
+            cameraState.positions.walker = { ...pos, y: 0 };
+            avoidance.setAgentVelocity('walker', null);
+            for (let frame = 0; frame < 100 && g.distance(pos, target) > 1e-3; frame++) {
+                const rem = g.distance(pos, target);
+                const dx = (target.x - pos.x) / rem, dz = (target.z - pos.z) / rem;
+                const s = avoidance.computeSteeringVector('walker', pos.x, pos.z, dx, dz, rem);
+                assert(dx * s.steerX + dz * s.steerZ > 0.99, `Must not detour around a stationary actor inside target zone (frame=${frame})`);
+                const step = Math.min(2, rem);
+                const next = step === rem ? target : { x: pos.x + s.steerX * step, z: pos.z + s.steerZ * step };
+                avoidance.setAgentVelocity('walker', { x: next.x - pos.x, z: next.z - pos.z });
+                pos = next;
+                cameraState.positions.walker = { ...pos, y: 0 };
+            }
+            assert(g.distance(pos, target) <= 1e-3);
+            cameraState.positions.walker = { x: 0, y: 0, z: 0 };
+            cameraState.positions.stationary = { x: 30, y: 0, z: 2 };
+            avoidance.computeSteeringVector('walker', 0, 0, 1, 0, 100);
+            assert(avoidance.getActorNavigationDiagnostics().find(d => d.id === 'walker').passingSides.length > 0);
+            crowded.resetRoute(route, 'walker');
+            assert.deepEqual(avoidance.getActorNavigationDiagnostics().find(d => d.id === 'walker').passingSides, []);
+        } finally { for (const id of ids) { delete cameraState.positions[id]; avoidance.setAgentVelocity(id, null); avoidance.clearPassingSides(id); } obstacles.removeAgentProfile('stationary'); }
+    });
+    it('ne retourne jamais en arrière lors d’un croisement dense dans une pièce étroite', () => {
+        setup({}, 83);
+        const avoidance = loadAvoidance(), ids = ['a', 'b', 'c', 'd'];
+        ids.forEach(id => obstacles.setAgentProfile(id, obstacles.getAgentProfile('walker')));
+        const actors = [
+            { id: 'a', position: { x: -45, z: -20 }, target: { x: 45, z: 25 } },
+            { id: 'b', position: { x: 45, z: -25 }, target: { x: -45, z: 20 } },
+            { id: 'c', position: { x: -10, z: 50 }, target: { x: 15, z: -45 } },
+            { id: 'd', position: { x: 20, z: -40 }, target: { x: -15, z: 50 } },
+        ];
+        try {
+            actors.forEach(a => { cameraState.positions[a.id] = { ...a.position, y: 0 }; avoidance.setAgentVelocity(a.id, null); });
+            for (let frame = 0; frame < 200 && actors.some(a => g.distance(a.position, a.target) > 1e-3); frame++) {
+                for (const a of actors) {
+                    const rem = g.distance(a.position, a.target);
+                    if (rem <= 1e-3) { avoidance.setAgentVelocity(a.id, null); continue; }
+                    const dx = (a.target.x - a.position.x) / rem, dz = (a.target.z - a.position.z) / rem;
+                    const s = avoidance.computeSteeringVector(a.id, a.position.x, a.position.z, dx, dz, rem);
+                    assert(dx * s.steerX + dz * s.steerZ > 0, `Agent ${a.id} steered backwards at frame ${frame}`);
+                    const step = Math.min(2, rem);
+                    const proposed = step === rem ? a.target : { x: a.position.x + s.steerX * step, z: a.position.z + s.steerZ * step };
+                    const next = avoidance.limitAgentMovement(a.id, a.position, proposed);
+                    avoidance.setAgentVelocity(a.id, { x: next.x - a.position.x, z: next.z - a.position.z });
+                    a.position = next;
+                    cameraState.positions[a.id] = { ...next, y: 0 };
+                }
+            }
+            assert(actors.every(a => g.distance(a.position, a.target) <= 1e-3), `Not all agents reached target: ${JSON.stringify(actors)}`);
+        } finally { for (const id of ids) { delete cameraState.positions[id]; avoidance.setAgentVelocity(id, null); avoidance.clearPassingSides(id); if (id !== 'walker') obstacles.removeAgentProfile(id); } }
     });
 });
