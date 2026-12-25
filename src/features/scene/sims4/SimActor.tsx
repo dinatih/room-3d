@@ -59,6 +59,8 @@ import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './aut
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
 
 import type { SimsMoodState } from './autonomy/moods';
+import { scoreAutonomyCandidate } from './autonomy/autonomyScorer';
+import { isObjectDirty } from './objects/objectStates';
 import { restoreSimsActor, type SimsDayCheckpoint } from './autonomy/dayCheckpoint';
 import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
 import { createSeatedIdlePlayback } from './postures/seatedAnimations';
@@ -307,10 +309,19 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       soloLeisure = true;
     };
     const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'yoga', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', 'garden'] as const)];
-    const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
-      [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
-        !(sheltered && simsOutdoorLeisure(activity))
-        && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))));
+    const leisureCycle = (sheltered: boolean) => {
+      const base = moods.leisureOrder(id,
+        [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
+          !(sheltered && simsOutdoorLeisure(activity))
+          && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))));
+      const emotion = moods.emotion(id).emotion;
+      return [...base].sort((a, b) => {
+        const sa = scoreAutonomyCandidate({ id: a }, needs, emotion).score;
+        const sb = scoreAutonomyCandidate({ id: b }, needs, emotion).score;
+        if (sa === 0 && sb === 0) return 0;
+        return sb - sa;
+      });
+    };
     let rested = false;
     const urgentActivity = () => needs.toilet >= TOILET_NEED_THRESHOLD ? 'toilet'
       : needs.hygiene >= 0.7 ? (hasShower() || isYogaRoomVisible() ? 'shower' : 'bath') : undefined;
@@ -667,15 +678,16 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const brush = chores('teeth', id);
         if (brush.length) { configure(brush); return; }
       }
-      if (!request && mayClean && household.needsCleaning('cleanToilet')) {
+      const homeState = household.inventory();
+      if (!request && mayClean && isObjectDirty('toilet', homeState)) {
         const scrub = chores('cleanToilet', id);
         if (scrub.length) { configure(scrub); return; }
       }
-      if (!request && mayClean && household.needsCleaning('cleanShower')) {
+      if (!request && mayClean && isObjectDirty('shower', homeState)) {
         const scrub = chores('cleanShower', id);
         if (scrub.length) { configure(scrub); return; }
       }
-      if (!request && mayClean && !sheltered && household.needsCleaning('cleanBathtub')) {
+      if (!request && mayClean && !sheltered && isObjectDirty('bathtub-garden', homeState)) {
         const scrub = chores('cleanBathtub', id);
         if (scrub.length) { configure(scrub); return; }
       }

@@ -60,6 +60,8 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
     '../autonomy/smartLeisure': {},
     '../../animations/combatScenarios': {},
     './spontaneousHugs': { createSimsSpontaneousHugs: () => ({ tick() {} }) },
+    '../routing/jigs': require('../../src/features/scene/sims4/routing/jigs.ts'),
+    '../autonomy/broadcasters': require('../../src/features/scene/sims4/autonomy/broadcasters.ts'),
     '../postures/asm': require('../../src/features/scene/sims4/postures/asm.ts'),
     './commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
     './care': require('../../src/features/scene/sims4/interactions/care.ts'),

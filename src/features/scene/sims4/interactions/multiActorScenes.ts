@@ -25,6 +25,8 @@ import { SIMS_DANCE_TEMPOS, type SimsSocialDecision, type SimsSocialInteraction 
 import type { ServicePlace, SimsMealService } from './mealService';
 import { studioSequenceDuration, studioSequenceFrame } from '../postures/asm';
 import { createSimsSpontaneousHugs } from './spontaneousHugs';
+import { createJigReservationManager } from '../routing/jigs';
+import { createSocialBroadcaster } from '../autonomy/broadcasters';
 import { simsSmartDuoClips, smartLeisureSlot } from '../autonomy/smartLeisure';
 import { combatScenarioToDuoClips, generateCombatScenario, getCombatPreset } from '../../animations/combatScenarios';
 
@@ -219,7 +221,10 @@ const isConversation = (kind: SimsMultiActorScene['kind']) =>
 
 export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) => boolean, house: SimsHousehold, relationships: ReturnType<typeof createSimsRelationships>,
   onGroup: (state: SimsGroupSnapshot | undefined) => void = () => {}, mealService?: SimsMealService, seekShelter: () => boolean = () => false,
-  onSharedMeal?: (diners: StudioSimId[]) => void, onSocial: (state: SimsSocialInteraction | undefined) => void = () => {}) {
+  onSharedMeal?: (diners: StudioSimId[]) => void, onSocial: (state: SimsSocialInteraction | undefined) => void = () => {},
+  clock: () => number = () => 0) {
+  const jigs = createJigReservationManager();
+  const broadcaster = createSocialBroadcaster(clock);
   const actors = new Map<StudioSimId, {
     canAccept: () => boolean;
     position: () => Point;
@@ -525,6 +530,30 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         return false;
       }
     }
+    const hostPos = leader.position();
+    const usesJig = kind === 'hug' || kind === 'groupHug' || kind === 'danceTogether' || isSimsExercise(kind);
+    const hasCoords = Number.isFinite(hostPos?.x) && Number.isFinite(hostPos?.z);
+    if (usesJig && hasCoords && !jigs.reserve({
+      id: `scene:${host}`,
+      center: hostPos,
+      width: kind === 'groupHug' ? 140 : 110,
+      depth: kind === 'groupHug' ? 140 : 110,
+      participants,
+    })) {
+      if (stored) house.release(host);
+      for (const [id, place] of places) release(id, place);
+      return false;
+    }
+    if (hasCoords && (kind === 'hug' || kind === 'groupHug' || kind === 'danceTogether' || kind === 'disagreement')) {
+      broadcaster.emit({
+        id: `scene:${host}`,
+        source: host,
+        kind: kind === 'danceTogether' ? 'dancing' : kind === 'disagreement' ? 'upset' : 'hugging',
+        position: hostPos,
+        radiusCm: 350,
+        ttlMinutes: 10,
+      });
+    }
     current = { host, kind, request, places, aborted: false, time: null, storedMeal: stored, venue,
       hugGroup: hugRoutes ? { third: hugRoutes[2] } : undefined,
       visit: kind === 'visit' ? { stage: 'welcome', ready: new Set(), meal: visitMeal, sipping: false } : undefined,
@@ -581,12 +610,22 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       const members = scene.group ? [...scene.group.talked] : [...scene.places.keys()];
       if (!scene.aborted && members.length > 1) {
         const kind = scene.kind;
+        const track = kind === 'hug' || kind === 'comfortHug' || kind === 'groupHug'
+          ? { friendship: 10, sentiment: 'close' as const }
+          : kind === 'danceTogether' ? { friendship: 8, romance: 6, sentiment: 'inspired' as const }
+          : kind === 'reconciliation' ? { friendship: 12, sentiment: 'close' as const }
+          : kind === 'disagreement' ? { friendship: -12, sentiment: 'hurt' as const }
+          : kind === 'mealTogether' || kind === 'visit' ? { friendship: 6 }
+          : undefined;
         relationships.met(members, kind === 'hug' || kind === 'comfortHug' || kind === 'groupHug' ? 2 : kind === 'disagreement' ? 0 : 1,
           kind === 'visit' ? scene.visit?.meal ? ['visit', 'meal'] : ['visit']
             : kind === 'mealTogether' ? ['meal']
             : kind === 'groupHug' ? [members.length === 3 ? 'groupHug' : 'hug']
-            : kind === 'hug' || kind === 'comfortHug' || kind === 'disagreement' || kind === 'reconciliation' || kind === 'danceTogether' ? [kind] : []);
+            : kind === 'hug' || kind === 'comfortHug' || kind === 'disagreement' || kind === 'reconciliation' || kind === 'danceTogether' ? [kind] : [],
+          track);
       }
+      jigs.release(`scene:${scene.host}`);
+      broadcaster.clear(`scene:${scene.host}`);
       current = undefined;
       if (scene.group || scene.hugGroup) publishGroup();
       if (scene.social && !scene.socialDone) onSocial(undefined);
@@ -807,7 +846,9 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       if (cook === id) cook = undefined;
       mealService?.cancelPreparation(id);
     },
-    recordHug(first: StudioSimId, second: StudioSimId) { relationships.met([first, second], 2, ['hug']); },
+    get jigs() { return jigs; },
+    get broadcaster() { return broadcaster; },
+    recordHug(first: StudioSimId, second: StudioSimId) { relationships.met([first, second], 2, ['hug'], { friendship: 8, sentiment: 'close' }); },
     tick(delta: number, hugPaused = false, stabilizing = false, friendlyClips?: Parameters<typeof spontaneous.tick>[3]) {
       const scene = current, group = scene?.group;
       spontaneous.tick(delta, hugPaused, stabilizing, friendlyClips);

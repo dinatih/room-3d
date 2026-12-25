@@ -11,7 +11,7 @@ import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActiviti
 import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import type { createSimsAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
-import { hasActiveBuff } from '../scene/sims4/autonomy/moods';
+import { activeBuffs, dominantEmotion, hasActiveBuff, SIMS_EMOTION_LABELS, SIMS_MOODS } from '../scene/sims4/autonomy/moods';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/sims4/autonomy/dayCheckpoint';
@@ -20,7 +20,7 @@ import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '..
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/sims4/postures/furnitureContacts';
 import type { createSimsMultiActorScenes } from '../scene/sims4/interactions/multiActorScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
-import { relationship, SIMS_MEMORY_LABELS } from '../scene/sims4/autonomy/relationships';
+import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/sims4/postures/asm';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
@@ -111,6 +111,8 @@ export function Sims4StudioHud({
   const debugFurniture = useSceneStore(state => state.layers.debugFurnitureCollisions);
   const npcCollisions = useSceneStore(state => state.layers.npcCollisions);
   const canRecover = useSimulationTime(() => hasActiveBuff(moods[initiator], 'exercised', simulationClock.minutes));
+  const actorBuffs = useSimulationTime(() => activeBuffs(moods[initiator], simulationClock.minutes));
+  const actorEmotion = dominantEmotion(actorBuffs, simulationClock.minutes);
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
   const [contactClip, setContactClip] = useState<string>();
@@ -171,6 +173,16 @@ export function Sims4StudioHud({
           {currentActivity.next && <small className="d-block text-info text-break">
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
           </small>}
+          {actorBuffs.length > 0 && <div className="d-flex flex-wrap align-items-center gap-1 mt-1" aria-label="Émotion et buffs actifs">
+            <span className={`badge ${actorEmotion.emotion === 'tense' ? 'text-bg-warning' : actorEmotion.emotion === 'energized' ? 'text-bg-info' : 'text-bg-success'}`}>
+              {SIMS_EMOTION_LABELS[actorEmotion.emotion]} +{actorEmotion.score}
+            </span>
+            {actorBuffs.map(buff => (
+              <span key={buff.kind} className="badge text-bg-secondary" title={SIMS_MOODS[buff.kind].cause}>
+                {SIMS_MOODS[buff.kind].label}
+              </span>
+            ))}
+          </div>}
         </div>
         <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
       </header>
@@ -445,10 +457,17 @@ export function Sims4StudioHud({
           <div>Évier · {household.sink ? 'À nettoyer' : 'Propre'}</div>
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(initiator)}`}>
             {partners.map(id => {
-              const { affinity, encounters, memories, disagreement } = relationship(relations, initiator, id);
+              const relation = relationship(relations, initiator, id);
+              const { affinity, encounters, memories, disagreement, friendship = 0, romance = 0 } = relation;
+              const sentiments = activeSentiments(relation, simulationClock.minutes);
               return <li key={id} className="mb-1">
                 <details>
-                  <summary>{simLabel(id)} · Affinité {affinity}/20 · {encounters} rencontre{encounters === 1 ? '' : 's'}</summary>
+                  <summary>{simLabel(id)} · Affinité {affinity}/20 · Amitié {friendship} · Romance {romance} · {encounters} rencontre{encounters === 1 ? '' : 's'}</summary>
+                  {sentiments.length > 0 && <div className="d-flex flex-wrap gap-1 my-1">
+                    {sentiments.map(sentiment => (
+                      <span key={sentiment.kind} className="badge text-bg-info">{SIMS_SENTIMENT_LABELS[sentiment.kind]}</span>
+                    ))}
+                  </div>}
                   {disagreement && <div className="text-warning">Désaccord en cours</div>}
                   {memories.length ? <ul className="ps-3 mb-1">
                     {memories.map(({ kind, minutes }, index) => {
