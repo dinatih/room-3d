@@ -31,7 +31,7 @@ export const SIMS4_STANDARD: CharacterConfig = {
 
 export const CHARACTERS: CharacterConfig[] = [
   SIMS4_STANDARD,
-  { id: 'dinatih',      name: 'Dinatih',      emoji: '🍫', color: '#357abd', path: 'models/dinatih_dressed.glb',                                       pos: [0, 0, 0], rot: 0, height: 181.0,                   isLara: true },
+  { id: 'dinatih',      name: 'Dinatih',      emoji: '🍫', color: '#357abd', path: 'models/dinatih_everyday.glb',                                      pos: [0, 0, 0], rot: 0, height: 181.0,                   isLara: true },
   { id: 'marissa-sim',  name: 'Marissa Sim',  emoji: '💇‍♀️', color: '#ff6b9d', path: SIMS4_MARISSA_GLB_PATH.replace(/^\//, ''),                       pos: [0, 0, 0], rot: 0, height: SIMS4_MARISSA_HEIGHT_CM, isLara: true },
   { id: 'rosanna-sim',  name: SIMS4_EXTRA_PRESETS.rosanna.label,  emoji: '🏀', color: '#ff8844', path: SIMS4_EXTRA_PRESETS.rosanna.glbPath.replace(/^\//, ''),  pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.rosanna.height,  isLara: true },
   { id: 'delphina-sim', name: SIMS4_EXTRA_PRESETS.delphina.label, emoji: '🐕️', color: '#00ff88', path: SIMS4_EXTRA_PRESETS.delphina.glbPath.replace(/^\//, ''), pos: [0, 0, 0], rot: 0, height: SIMS4_EXTRA_PRESETS.delphina.height, isLara: true },

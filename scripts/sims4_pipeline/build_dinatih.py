@@ -38,9 +38,9 @@ ROOT = Path(__file__).resolve().parents[2]
 PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihPreset.json'
 SLEEP_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihSleepPreset.json'
 DRESSED_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihDressedPreset.json'
-OUT = ROOT / 'public/models/dinatih.glb'
+OUT = ROOT / 'public/models/dinatih_underwear.glb'
 SLEEP_OUT = ROOT / 'public/models/dinatih_sleep.glb'
-DRESSED_OUT = ROOT / 'public/models/dinatih_dressed.glb'
+DRESSED_OUT = ROOT / 'public/models/dinatih_everyday.glb'
 
 
 def gauss(value, center, width):

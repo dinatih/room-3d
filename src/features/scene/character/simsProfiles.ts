@@ -34,7 +34,7 @@ export const SIMSA_ACTOR: StudioActorConfig = {
 };
 
 export const EXTRA_SIMS = [
-  { id: 'dinatih', glbPath: '/models/dinatih_dressed.glb', height: 181, realScale: 100, defaultScale: DINATIH_STANDARD_SCALE, label: 'Dinatih', spawnZone: 'living' },
+  { id: 'dinatih', glbPath: '/models/dinatih_everyday.glb', height: 181, realScale: 100, defaultScale: DINATIH_STANDARD_SCALE, label: 'Dinatih', spawnZone: 'living' },
   { id: 'marissa-sim', glbPath: '/models/sims4_marissa.glb', height: 173.4, realScale: SIMS4_MARISSA_SCALE, defaultScale: 100, label: 'Marissa Sim', spawnZone: 'living' },
   { id: 'rosanna-sim', glbPath: SIMS4_EXTRA_PRESETS.rosanna.glbPath, height: SIMS4_EXTRA_PRESETS.rosanna.height, realScale: SIMS4_EXTRA_PRESETS.rosanna.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.rosanna.label, spawnZone: SIMS4_EXTRA_PRESETS.rosanna.spawnZone },
   { id: 'delphina-sim', glbPath: SIMS4_EXTRA_PRESETS.delphina.glbPath, height: SIMS4_EXTRA_PRESETS.delphina.height, realScale: SIMS4_EXTRA_PRESETS.delphina.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.delphina.label, spawnZone: SIMS4_EXTRA_PRESETS.delphina.spawnZone },
@@ -96,8 +96,8 @@ export const SIM_PROFILES = {
 
 export const SIM_OUTFIT_GLBS: Partial<Record<StudioSimId, Partial<Record<OutfitCategory, string>>>> = {
   dinatih: {
-    EVERYDAY: '/models/dinatih_dressed.glb',
+    EVERYDAY: '/models/dinatih_everyday.glb',
     SLEEP: '/models/dinatih_sleep.glb',
-    UNDERWEAR: '/models/dinatih.glb',
+    UNDERWEAR: '/models/dinatih_underwear.glb',
   },
 };

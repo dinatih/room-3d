@@ -7,7 +7,7 @@ import { SIMS4_PACK_NAMES } from '../sims4-comparison/sims4PackNames';
 export const API = '/api/sims4-styles';
 
 export const ACTORS = {
-  dinatih: { name: 'dinatih', path: '/models/dinatih.glb', frame: 'male', scale: 100 },
+  dinatih: { name: 'dinatih', path: '/models/dinatih_underwear.glb', frame: 'male', scale: 100 },
   standard: { name: 'Sims standard', path: SIMS4_REAL_SIM_GLB_PATH, frame: 'female', scale: 100 },
   marissa: { name: 'Marissa Sims', path: SIMS4_MARISSA_GLB_PATH, frame: 'female', scale: SIMS4_MARISSA_SCALE },
   rosanna: { name: 'Rosanna Sims', path: SIMS4_EXTRA_PRESETS.rosanna.glbPath, frame: 'female', scale: SIMS4_EXTRA_PRESETS.rosanna.scale },

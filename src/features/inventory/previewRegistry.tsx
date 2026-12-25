@@ -270,7 +270,7 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
 };
 
 SCENE_REGISTRY['dinatih'] = function DinatihPreview({ actionState, onSize }: SceneItemProps) {
-  return <SimsCharacterPreview glbPath="/models/dinatih_dressed.glb" scale={100} breastIntensity={0} actionState={actionState} onSize={onSize} />;
+  return <SimsCharacterPreview glbPath="/models/dinatih_everyday.glb" scale={100} breastIntensity={0} actionState={actionState} onSize={onSize} />;
 };
 SCENE_REGISTRY['simsa'] = function SimsaPreview({ actionState, onSize }: SceneItemProps) {
   return <SimsCharacterPreview glbPath={SIMS4_REAL_VARIANTS[0].glbPath} breastIntensity={SIMS4_REAL_VARIANTS[0].breastIntensity} actionState={actionState} onSize={onSize} />;

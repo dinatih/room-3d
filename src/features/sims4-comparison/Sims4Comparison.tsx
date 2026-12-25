@@ -113,8 +113,8 @@ const SIMS_PRESETS = {
   dinatih: {
     title: 'dinatih',
     height: dinatihPreset.heightCm,
-    glbPath: '/models/dinatih.glb',
-    dressedGlbPath: '/models/dinatih_dressed.glb',
+    glbPath: '/models/dinatih_underwear.glb',
+    dressedGlbPath: '/models/dinatih_everyday.glb',
     scale: 100,
     defaultScale: 100 * SIMS4_AURIG_DEFAULT_ROOT_Y / 0.9799902483156456,
     details: '81 kg · caleçon rouge uni',
