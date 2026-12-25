@@ -1,7 +1,8 @@
 /**
- * Neighbors.tsx — Structure architecturale opaque et lumineuse des 2 appartements voisins.
- * Rend directement depuis wallData / roofData (sans cloner wallsGroupRef ni le scan jardin),
- * avec une dalle de sol sèche à Y = 0 qui recouvre l'herbe.
+ * Neighbors.tsx — Structure architecturale sèche et lumineuse des 2 appartements voisins.
+ * N'affiche que la dalle de sol à Y = 0 (qui recouvre l'herbe) et les faces horizontales
+ * supérieures (+Y) des murs/piliers/clôtures : aucune face verticale pour préserver une
+ * visibilité maximale sur le studio principal et la transparence de ses murs extérieurs.
  */
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
@@ -19,12 +20,12 @@ import {
   WALL_THICKNESS,
 } from './wallData';
 import { SLAB_FOOTPRINT } from './building/roofData';
-import { makeExtrudeGeo } from './building/buildingCommon';
+import { boxFaceMats, makeExtrudeGeo, noCapMat } from './building/buildingCommon';
 import { MergedStaticGroup } from './building/MergedStaticGroup';
 import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { useSceneStore } from './store/useSceneStore';
 
-const neighborWallMat = new THREE.MeshStandardMaterial({
+const neighborWallTopMat = new THREE.MeshStandardMaterial({
   color: 0xefece6,
   roughness: 0.88,
   metalness: 0,
@@ -36,11 +37,17 @@ const neighborFloorMat = new THREE.MeshStandardMaterial({
   metalness: 0.02,
 });
 
-const neighborFenceMat = new THREE.MeshStandardMaterial({
+const neighborFenceTopMat = new THREE.MeshStandardMaterial({
   color: 0xcab69c,
   roughness: 0.86,
   metalness: 0,
 });
+
+// Seule la face horizontale supérieure (+Y) est rendue ; toutes les faces verticales utilisent noCapMat.
+const neighborWallMats = boxFaceMats({ '+y': neighborWallTopMat });
+const neighborFenceMats = boxFaceMats({ '+y': neighborFenceTopMat });
+// ExtrudeGeometry : groupe 0 = faces horizontales (caps), groupe 1 = faces verticales (sides).
+const neighborExtrudeMats = [neighborWallTopMat, noCapMat];
 
 function NeighborApartment({
   offsetX,
@@ -65,7 +72,11 @@ function NeighborApartment({
         <mesh geometry={floorGeo} material={neighborFloorMat} receiveShadow userData={{ brickType: 'floor' }} />
       </MergedStaticGroup>
 
-      <MergedStaticGroup key={`neighbor-structure-${offsetX}-${pillarsOnly}-${effectiveWallH}`} name="merged-neighbor-structure">
+      <MergedStaticGroup
+        key={`neighbor-structure-${offsetX}-${pillarsOnly}-${effectiveWallH}`}
+        name="merged-neighbor-structure"
+        castShadow={false}
+      >
         <group name="neighbor-pillars">
           {PILLAR_DEFS.map((p) => {
             const pp = p as { id: string; x: number; z: number; w?: number; d?: number; rot?: number };
@@ -76,8 +87,7 @@ function NeighborApartment({
                 key={pp.id}
                 position={[pp.x, effectiveWallH / 2, pp.z]}
                 rotation-y={pp.rot ?? 0}
-                material={neighborWallMat}
-                castShadow
+                material={neighborWallMats}
                 receiveShadow
                 userData={{ brickType: 'wall' }}
               >
@@ -85,8 +95,8 @@ function NeighborApartment({
               </mesh>
             );
           })}
-          <mesh geometry={diagPillarGeo} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }} />
-          <mesh geometry={diagPillarSWGeo} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }} />
+          <mesh geometry={diagPillarGeo} material={neighborExtrudeMats} receiveShadow userData={{ brickType: 'wall' }} />
+          <mesh geometry={diagPillarSWGeo} material={neighborExtrudeMats} receiveShadow userData={{ brickType: 'wall' }} />
         </group>
 
         {!pillarsOnly && (
@@ -97,13 +107,13 @@ function NeighborApartment({
               const t = d.t ?? WALL_THICKNESS;
               if (d.axis === 'z') {
                 return (
-                  <mesh key={i} position={[d.xc, y, (d.z1 + d.z2) / 2]} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }}>
+                  <mesh key={i} position={[d.xc, y, (d.z1 + d.z2) / 2]} material={neighborWallMats} receiveShadow userData={{ brickType: 'wall' }}>
                     <boxGeometry args={[t, segH, d.z2 - d.z1]} />
                   </mesh>
                 );
               }
               return (
-                <mesh key={i} position={[(d.x1 + d.x2) / 2, y, d.zc]} material={neighborWallMat} castShadow receiveShadow userData={{ brickType: 'wall' }}>
+                <mesh key={i} position={[(d.x1 + d.x2) / 2, y, d.zc]} material={neighborWallMats} receiveShadow userData={{ brickType: 'wall' }}>
                   <boxGeometry args={[d.x2 - d.x1, segH, t]} />
                 </mesh>
               );
@@ -117,8 +127,7 @@ function NeighborApartment({
                   key={`diag-${i}`}
                   position={[center.x, effectiveWallH / 2, center.z]}
                   rotation-y={DiagWall.rotY + Math.PI / 2}
-                  material={neighborWallMat}
-                  castShadow
+                  material={neighborWallMats}
                   receiveShadow
                   userData={{ brickType: 'wall' }}
                 >
@@ -134,8 +143,7 @@ function NeighborApartment({
                 <mesh
                   key={`fence-${i}`}
                   position={[p.cx, panelCy, p.cz]}
-                  material={neighborFenceMat}
-                  castShadow
+                  material={neighborFenceMats}
                   receiveShadow
                   userData={{ brickType: 'wall' }}
                 >
