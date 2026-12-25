@@ -226,6 +226,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
 
   'shower': {
     id: 'shower',
+    builtInFixture: true,
     approachDoor: 'shower',
     name: 'Douche',
     category: 'hygiene',
@@ -301,6 +302,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   },
   'eglantine-shower': {
     id: 'eglantine-shower',
+    builtInFixture: true,
     name: 'Douche (Églantine)',
     category: 'hygiene',
     exclusive: true,

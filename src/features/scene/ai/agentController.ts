@@ -470,8 +470,8 @@ export function createAgentController(
           const object = SMART_OBJECTS[currentInstruction.smartObjectId];
           const slot = object?.slots.find(slot => slot.slotId === currentInstruction.slotId);
           const owner = slot?.navigationOwner ?? currentInstruction.smartObjectId;
-          // A built-in fixture such as the shower is routed through its door, not a furniture obstacle.
-          if (!object?.approachDoor && ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) {
+          // A built-in fixture such as a shower is not registered as a furniture obstacle.
+          if (!object?.approachDoor && !object?.builtInFixture && ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) {
             advanceToNextStep(hasNavStep);
             return state;
           }

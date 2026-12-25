@@ -44,6 +44,7 @@ export interface SmartObjectDef {
   ownerCharacterId?: string;  // Permanent access restriction, independent of occupancy
   exclusive?: boolean;        // Si true, un seul personnage à la fois peut utiliser cet objet (exclusivité partagée par tous ses slots)
   exclusiveGroup?: string;    // Un seul personnage parmi tous les objets et slots du groupe
+  builtInFixture?: boolean;   // Équipement intégré au bâti (sans obstacle meuble propre)
   approachDoor?: import('./navigation/doorRequests').DoorKey;
 }
 
