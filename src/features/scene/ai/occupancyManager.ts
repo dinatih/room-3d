@@ -19,7 +19,7 @@ interface SlotReservation {
   claimedAt: number;
 }
 
-export const ROOM_CAPACITIES = { living: 8, bathroom: 3, corridor: 2 } as const;
+export const ROOM_CAPACITIES = { living: 8, bathroom: 4, corridor: 3 } as const;
 export type LimitedRoom = keyof typeof ROOM_CAPACITIES;
 export const LIMITED_ROOMS = Object.keys(ROOM_CAPACITIES) as LimitedRoom[];
 const diagonalZ = (x: number) => DiagWall.A.z + (x - DiagWall.A.x) * DiagWall.slope;
