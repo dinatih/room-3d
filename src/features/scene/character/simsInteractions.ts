@@ -183,17 +183,22 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
       { ...hinge, animation: SIMS4_HOUSEHOLD.freezerClose[0], triggerEventValue: false },
     ];
   }
-  if (activity === 'toilet') {
+  if (activity === 'toilet' || activity === 'cleanToilet') {
     const hinge = { ...target, type: 'WAIT', slotId: LOCATIONS.flush[1], animation: 'idle',
       duration: TOILET_HINGE_DURATION, rotY: Math.PI } as const;
-    const [sink, washHands] = LOCATIONS.hands;
-    return [
+    const raiseSeat = standingToilet || activity === 'cleanToilet';
+    const sequence: AgentInstruction[] = [
       { ...target, type: 'MOVE_TO' },
       { ...hinge, triggerEventKey: 'wc-lid-toggle', triggerEventValue: true },
-      ...(standingToilet ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: true }] : []),
+      ...(raiseSeat ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: true }] : []),
       use,
-      ...(standingToilet ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: false }] : []),
+      ...(raiseSeat ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: false }] : []),
       { ...hinge, triggerEventKey: 'wc-lid-toggle', triggerEventValue: false },
+    ];
+    if (activity === 'cleanToilet') return sequence;
+    const [sink, washHands] = LOCATIONS.hands;
+    return [
+      ...sequence,
       ...interactionRoute('flush', actor, hasShower),
       { ...target, type: 'USE_OBJECT', smartObjectId: sink, slotId: washHands,
         animation: SIMS4_HOUSEHOLD.hands[0], waitForAnimation: true, repeatCount: 1, repeatVariation: false },
