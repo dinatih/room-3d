@@ -18,6 +18,8 @@ import {
   PerspectiveCamera, OrthographicCamera, type LightShadow,
 } from 'three';
 import { CameraController } from '@features/scene/CameraController';
+import { DemoTourController } from './demo/DemoTourController';
+import { DemoTourHud } from './demo/DemoTourHud';
 import { cameraState }      from '@features/scene/cameraState';
 import { SKY_START_POS }     from '@features/scene/camera';
 import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
@@ -700,6 +702,13 @@ export function Studio() {
     return () => window.removeEventListener('open-shortcuts-modal', openShortcuts);
   }, []);
   const [hideUI, setHideUI] = useState(() => parseUrlHideUI());
+  const hideUIRef = useRef(hideUI);
+  hideUIRef.current = hideUI;
+  const setDemoHideUI = useCallback((hidden: boolean) => {
+    setHideUI(hidden);
+    updateUrlHideUI(hidden);
+  }, []);
+  const getDemoHideUI = useCallback(() => hideUIRef.current, []);
   const haEnabled = useHomeAssistant(state => state.enabled);
   const haStatus = useHomeAssistant(state => state.status);
   const [showHaModal, setShowHaModal] = useState(false);
@@ -1068,6 +1077,7 @@ export function Studio() {
         {cameraMode === 'top' && measurementActive && <MeasurementTool />}
         {/* Contenu 3D — masqué en mode Plan */}
         <CameraController planeMode={planeMode} />
+        <DemoTourController onSetHideUI={setDemoHideUI} getHideUI={getDemoHideUI} />
         <GpuWarmup active={assetsLoaded} onReady={handleReady} />
         <group visible={!layers.plan}>
 
@@ -1214,6 +1224,7 @@ export function Studio() {
       </Canvas>
 
       {/* HTML overlays */}
+      <DemoTourHud />
       <LaraOutfitToast />
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
       {isHaView && <HoverOverlay />}

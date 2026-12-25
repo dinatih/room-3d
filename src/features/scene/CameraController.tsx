@@ -31,6 +31,7 @@ import { cameraState } from './cameraState';
 import { droneInput, useDroneControlStore } from './droneControls';
 import { isSimsCameraSubject, resolveCameraSubject } from './camera/cameraSubjects';
 import { useSceneStore } from './store/useSceneStore';
+import { useDemoStore } from './demo/demoStore';
 import { CHARACTERS } from './characterConfig';
 import { appLog } from '@features/ui/AppConsole';
 import {
@@ -93,6 +94,7 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
   const initialSubject = parseUrlCameraSubject();
   const pendingInitialSubject = useRef(initialSubject !== 'character' && initialSubject === useSceneStore.getState().cameraTarget ? initialSubject : null);
 
+  const isDemoRunning = useDemoStore(state => state.demoMode !== null);
   const cameraProjection = useSceneStore(state => state.cameraProjection);
   const orbitMouseMode = useSceneStore(state => state.orbitMouseMode);
   const cameraTarget = useSceneStore(state => state.cameraTarget);
@@ -1344,10 +1346,10 @@ export function CameraController({ planeMode = false }: { planeMode?: boolean } 
         enableDamping={mode !== 'follow' && mode !== 'fpv' && cameraMovement !== 'orbit'}
         dampingFactor={0.08}
         maxPolarAngle={Math.PI}
-        enabled={!planeMode && !isIntroRunningState && mode !== 'follow' && mode !== 'fpv'}
-        enableRotate={!planeMode && !isIntroRunningState && mode !== 'follow' && mode !== 'fpv'}
-        enablePan={!planeMode && !isIntroRunningState && mode !== 'follow' && mode !== 'fpv'}
-        enableZoom={!planeMode && !isIntroRunningState && mode !== 'follow' && mode !== 'fpv'}
+        enabled={!planeMode && !isIntroRunningState && !isDemoRunning && mode !== 'follow' && mode !== 'fpv'}
+        enableRotate={!planeMode && !isIntroRunningState && !isDemoRunning && mode !== 'follow' && mode !== 'fpv'}
+        enablePan={!planeMode && !isIntroRunningState && !isDemoRunning && mode !== 'follow' && mode !== 'fpv'}
+        enableZoom={!planeMode && !isIntroRunningState && !isDemoRunning && mode !== 'follow' && mode !== 'fpv'}
         screenSpacePanning={mode !== 'follow'}
         mouseButtons={getOrbitMouseButtons(orbitMouseMode)}
         touches={getOrbitTouches(orbitMouseMode)}

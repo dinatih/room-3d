@@ -8,6 +8,7 @@ import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { HDRI_LIST } from './hdriConfig';
 import { chooseRandomCharacter } from './store/randomCharacter';
 import { SceneSubjectSelect } from './SceneSubjectSelect';
+import { DEMO_TOURS, useDemoStore, type DemoMode } from './demo/demoStore';
 
 export interface ViewControlBarProps {
   /** Position du dock flottant. Ignoré quand inline=true. Défaut : 'bottom-right' */
@@ -37,8 +38,10 @@ export interface ViewControlBarProps {
   children?: ReactNode;
 }
 
-function PopoverSelect<T extends string | number>({ title, color, iconOnly, items, value, onPick }: {
+function PopoverSelect<T extends string | number>({ title, buttonLabel, defaultIcon = 'bi-compass', color, iconOnly, items, value, onPick }: {
   title: string;
+  buttonLabel?: string;
+  defaultIcon?: string;
   color: 'green' | 'cyan';
   iconOnly?: boolean;
   items: readonly { value: T; icon: string; label: string }[];
@@ -68,8 +71,8 @@ function PopoverSelect<T extends string | number>({ title, color, iconOnly, item
           popover.style.maxHeight = `${(above ? rect.top : window.innerHeight - rect.bottom) - 16}px`;
         }}
       >
-        <i className={`bi ${current?.icon ?? 'bi-compass'}`} aria-hidden="true" />
-        {!iconOnly && <span>{current?.label ?? title}</span>}
+        <i className={`bi ${current?.icon ?? defaultIcon}`} aria-hidden="true" />
+        {!iconOnly && <span>{buttonLabel ?? current?.label ?? title}</span>}
         <i className="bi bi-chevron-down" aria-hidden="true" />
       </button>
       {createPortal(
@@ -137,6 +140,8 @@ export function ViewControlBar({
   const currentHdri = useSceneStore(s => s.currentHdri);
   const setHdri = useSceneStore(s => s.setHdri);
   const currentElevation = useSceneStore(s => s.cameraElevation ?? 45);
+  const demoMode = useDemoStore(s => s.demoMode);
+  const setDemoMode = useDemoStore(s => s.setDemoMode);
 
   const [isVRActive, setIsVRActive] = useState(false);
   const [isVRSupported, setIsVRSupported] = useState(false);
@@ -289,6 +294,21 @@ export function ViewControlBar({
     />
   );
 
+  const demoMenu = showCharacterModes && (
+    <PopoverSelect<DemoMode | 'off'>
+      title="Visites guidées (Démo)"
+      buttonLabel="Démo"
+      defaultIcon="bi-play-circle"
+      color="cyan"
+      items={[
+        ...DEMO_TOURS.map(tour => ({ value: tour.id, icon: tour.icon, label: `${tour.param}. ${tour.shortLabel} (${tour.durationLabel})` })),
+        ...(demoMode ? [{ value: 'off' as const, icon: 'bi-stop-circle', label: 'Arrêter la démo' }] : []),
+      ]}
+      value={demoMode}
+      onPick={choice => setDemoMode(choice === 'off' ? null : choice)}
+    />
+  );
+
   const bar = (
     <>
     <div className={`${TOOLBAR_CLASS} ${showCharacterModes ? 'flex-column align-items-stretch view-control-bar--multi-rows' : ''} ${inline ? 'view-control-bar--inline overflow-x-auto' : ''}`} role="toolbar" aria-label="Contrôle des vues">
@@ -359,6 +379,7 @@ export function ViewControlBar({
           {elevationGroup}
           {topIsoButton}
           {cardinalGroup}
+          {demoMenu}
           {(cameraMode === 'follow' || cameraMode === 'fpv') && (
             <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Quitter la vue embarquée" aria-label="Quitter la vue embarquée">
               <i className="bi bi-box-arrow-right" aria-hidden="true" /><span className="fw-semibold">Quitter</span>

@@ -76,6 +76,7 @@ export function useCameraFrameUpdate({
     if (cameraState.isXR) return;
     if (planeModeRef.current) return;
     if (cameraState.isIntroRunning) return;
+    if (cameraState.isDemoRunning) return;
 
     // Normalize to 60 fps baseline so speed is frame-rate independent
     const dt = Math.min(delta, 0.1) * 60;

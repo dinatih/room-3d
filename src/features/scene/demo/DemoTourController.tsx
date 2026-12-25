@@ -1,0 +1,567 @@
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { useSceneStore } from '../store/useSceneStore';
+import { cameraState } from '../cameraState';
+import { resetAppIdle } from '../idleState';
+import { easeInOutCubic, SKY_START_POS } from '../camera/cameraIntroTransition';
+import {
+  ROOM_W,
+  ROOM_D,
+  WALL_H,
+  KITCHEN_WEST_WALL,
+  KITCHEN_EAST_WALL,
+  KITCHEN_SOUTH_WALL,
+  BATH_WEST_WALL,
+  BATH_EAST_WALL,
+  BATH_NORTH_WALL,
+  BATH_SOUTH_WALL,
+  CORRIDOR_WEST_WALL,
+  CORRIDOR_EAST_WALL,
+  CORRIDOR_NORTH_WALL,
+} from '../wallData';
+import { DOOR_CONFIGS } from '../doorObstacles';
+import { requestDoor, releaseDoor, releaseAgentDoors, type DoorKey } from '../ai/navigation/doorRequests';
+import { BATHTUB } from '../bathtubData';
+import { TV_POSITION } from '../tvData';
+import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, DESK1_POSITIONS } from '../furniturePositions';
+import { advanceToTime, restoreSimulationClock, simulationClock, useSimulationTime } from '../simulationTime';
+import { useWeather, WEATHER_PHASES } from '../Weather';
+import { STUDIO_SIMS } from '../character/simsProfiles';
+import { useDemoStore, getDemoTourMeta, type DemoMode } from './demoStore';
+
+const DEMO_DOOR_AGENT = 'demo-tour';
+const STUDIO_CENTER = new THREE.Vector3(ROOM_W / 2, 75, ROOM_D / 2);
+const DIORAMA_CENTER = new THREE.Vector3(ROOM_W / 2, 40, 120);
+const DRONE_APPROACH_POS = new THREE.Vector3(DIORAMA_CENTER.x + 280, 320, -260);
+const DIORAMA_ORBIT_START = new THREE.Vector3(
+  DIORAMA_CENTER.x + Math.sin(-2.35) * 830,
+  610,
+  DIORAMA_CENTER.z + Math.cos(-2.35) * 830,
+);
+const WEATHER_DRY = WEATHER_PHASES[0].weather;
+const WEATHER_RAIN = WEATHER_PHASES[2].weather;
+const WEATHER_SNOW = WEATHER_PHASES[3].weather;
+
+function doorMidpoint(key: DoorKey): { x: number; z: number } {
+  const door = DOOR_CONFIGS[key];
+  return {
+    x: door.pivot.x + door.closedDir.x * (door.length / 2),
+    z: door.pivot.z + door.closedDir.z * (door.length / 2),
+  };
+}
+
+interface DemoSnapshot {
+  cutWalls: boolean;
+  hideUI: boolean;
+  lampOn: boolean;
+  lampWindow: boolean;
+  lampGardenStrip: boolean;
+  socketGarden: boolean;
+  fridge: boolean;
+  simMinutes: number;
+  simSpeed: ReturnType<typeof useSimulationTime.getState>['speed'];
+  weather: ReturnType<typeof useWeather.getState>;
+}
+
+interface WalkthroughRig {
+  posCurve: THREE.CatmullRomCurve3;
+  targetCurve: THREE.CatmullRomCurve3;
+  glassDoor: { x: number; z: number };
+  livingDoor: { x: number; z: number };
+  bathDoor: { x: number; z: number };
+  steps: { until: number; label: string }[];
+}
+
+function buildWalkthroughRig(): WalkthroughRig {
+  const glassX = (DOOR_CONFIGS.glassLeft.pivot.x + DOOR_CONFIGS.glassRight.pivot.x) / 2;
+  const livingDoor = doorMidpoint('living');
+  const bathDoor = doorMidpoint('bath');
+  const kitchenMidX = (KITCHEN_WEST_WALL + KITCHEN_EAST_WALL) / 2;
+  const corrMidX = (CORRIDOR_WEST_WALL + CORRIDOR_EAST_WALL) / 2;
+  const bathMidX = (BATH_WEST_WALL + BATH_EAST_WALL) / 2;
+  const bathMidZ = (BATH_NORTH_WALL + BATH_SOUTH_WALL) / 2;
+  const desk1 = DESK1_POSITIONS[0];
+
+  const posPoints = [
+    // 0. Ouverture céleste au-dessus du jardin
+    new THREE.Vector3(ROOM_W / 2 - 40, 520, -680),
+    new THREE.Vector3(240, 260, -490),
+    // 1. Jardin, baignoire balnéo et canapés
+    new THREE.Vector3(260, 155, -360),
+    new THREE.Vector3(205, 130, -210),
+    new THREE.Vector3(glassX, 145, -105),
+    // 2. Passage baie vitrée (axe X = glassX, Y = 148 pour franchir marche + linteau)
+    new THREE.Vector3(glassX, 148, -32),
+    new THREE.Vector3(glassX, 148, 0),
+    new THREE.Vector3(glassX, 148, 65),
+    // 3. Séjour / bureaux / TV / lit
+    new THREE.Vector3(195, 145, 145),
+    new THREE.Vector3(220, 145, 235),
+    new THREE.Vector3(155, 140, 315),
+    // 4. Ouverture et vue cuisine
+    new THREE.Vector3(kitchenMidX + 12, 135, 345),
+    new THREE.Vector3(kitchenMidX + 10, 132, 390),
+    new THREE.Vector3(kitchenMidX + 14, 130, 412),
+    new THREE.Vector3(kitchenMidX + 18, 138, 355),
+    // 5. Approche et passage porte séjour -> couloir
+    new THREE.Vector3(livingDoor.x, 144, 340),
+    new THREE.Vector3(livingDoor.x, 144, livingDoor.z),
+    new THREE.Vector3(corrMidX, 142, CORRIDOR_NORTH_WALL + 48),
+    // 6. Couloir -> passage porte SDB
+    new THREE.Vector3(corrMidX, 142, bathDoor.z - 28),
+    new THREE.Vector3(corrMidX - 4, 142, bathDoor.z),
+    new THREE.Vector3(bathDoor.x, 142, bathDoor.z),
+    // 7. Intérieur salle de bain : miroir / vasque / douche
+    new THREE.Vector3(bathMidX + 40, 142, bathDoor.z),
+    new THREE.Vector3(bathMidX + 18, 138, bathMidZ - 10),
+    new THREE.Vector3(bathMidX + 40, 142, bathDoor.z),
+    // 8. Retour couloir -> séjour -> baie vitrée -> ciel
+    new THREE.Vector3(corrMidX, 142, CORRIDOR_NORTH_WALL + 52),
+    new THREE.Vector3(livingDoor.x, 145, livingDoor.z),
+    new THREE.Vector3(livingDoor.x, 150, 290),
+    new THREE.Vector3(glassX, 150, 80),
+    new THREE.Vector3(glassX, 152, -45),
+    new THREE.Vector3(ROOM_W / 2 - 40, 520, -680),
+  ];
+
+  const targetPoints = [
+    new THREE.Vector3(ROOM_W / 2, 60, -80),
+    new THREE.Vector3(BATHTUB.position[0], BATHTUB.waterHeight, BATHTUB.position[2]),
+    new THREE.Vector3(SOFA_WEST_TRANSFORM.x + 20, 45, SOFA_WEST_TRANSFORM.z),
+    new THREE.Vector3(SOFA_EAST_TRANSFORM.x - 40, 65, SOFA_EAST_TRANSFORM.z + 20),
+    new THREE.Vector3(glassX, 110, 40),
+    new THREE.Vector3(glassX, 115, 110),
+    new THREE.Vector3(ROOM_W / 2, 100, 190),
+    new THREE.Vector3(desk1.x + 15, 95, desk1.z + 40),
+    new THREE.Vector3(TV_POSITION[0], TV_POSITION[1] - 20, TV_POSITION[2] + 35),
+    new THREE.Vector3(85, 75, 185),
+    new THREE.Vector3(kitchenMidX, 95, KITCHEN_SOUTH_WALL - 10),
+    new THREE.Vector3(kitchenMidX - 18, 96, KITCHEN_SOUTH_WALL - 20),
+    new THREE.Vector3(KITCHEN_WEST_WALL + 10, 92, KITCHEN_SOUTH_WALL - 18),
+    new THREE.Vector3(KITCHEN_EAST_WALL - 10, 96, KITCHEN_SOUTH_WALL - 25),
+    new THREE.Vector3(livingDoor.x, 105, livingDoor.z + 40),
+    new THREE.Vector3(livingDoor.x, 115, livingDoor.z + 60),
+    new THREE.Vector3(corrMidX, 120, CORRIDOR_NORTH_WALL + 90),
+    new THREE.Vector3(corrMidX + 10, 120, bathDoor.z),
+    new THREE.Vector3(bathDoor.x - 60, 120, bathDoor.z),
+    new THREE.Vector3(BATH_WEST_WALL + 20, 118, bathMidZ),
+    new THREE.Vector3(BATH_WEST_WALL + 12, 115, bathMidZ),
+    new THREE.Vector3(BATH_WEST_WALL + 8, 125, bathMidZ - 18),
+    new THREE.Vector3(BATH_WEST_WALL + 35, 85, BATH_SOUTH_WALL + 25),
+    new THREE.Vector3(corrMidX, 118, bathDoor.z - 20),
+    new THREE.Vector3(livingDoor.x, 125, 290),
+    new THREE.Vector3(ROOM_W / 2, 105, 160),
+    new THREE.Vector3(glassX, 110, 30),
+    new THREE.Vector3(glassX, 110, -110),
+    new THREE.Vector3(BATHTUB.position[0], 60, -260),
+    new THREE.Vector3(ROOM_W / 2, 60, -80),
+  ];
+
+  return {
+    posCurve: new THREE.CatmullRomCurve3(posPoints, false, 'centripetal', 0.5),
+    targetCurve: new THREE.CatmullRomCurve3(targetPoints, false, 'centripetal', 0.5),
+    glassDoor: { x: glassX, z: 0 },
+    livingDoor,
+    bathDoor,
+    steps: [
+      { until: 0.09, label: 'Ciel de Paris & survol du jardin' },
+      { until: 0.19, label: 'Jardin, canapés & baignoire balnéo' },
+      { until: 0.27, label: 'Passage par la baie vitrée' },
+      { until: 0.40, label: 'Séjour, bureaux, TV & lit' },
+      { until: 0.52, label: 'Cuisine & plan de travail' },
+      { until: 0.62, label: 'Couloir & éclairage d’ambiance' },
+      { until: 0.78, label: 'Salle de bain, miroir & douche' },
+      { until: 1.0, label: 'Retour panoramique vers le jardin' },
+    ],
+  };
+}
+
+function getLiveSimFocus(): THREE.Vector3 | null {
+  for (const id of STUDIO_SIMS) {
+    const pos = cameraState.positions[id];
+    if (pos) return new THREE.Vector3(pos.x, pos.y + 110, pos.z);
+  }
+  return null;
+}
+
+function setDoorState(key: DoorKey, open: boolean) {
+  if (open) requestDoor(key, DEMO_DOOR_AGENT);
+  else releaseDoor(key, DEMO_DOOR_AGENT);
+}
+
+export function DemoTourController({
+  onSetHideUI,
+  getHideUI,
+}: {
+  onSetHideUI: (hidden: boolean) => void;
+  getHideUI: () => boolean;
+}) {
+  const { camera, gl, controls, invalidate } = useThree();
+  const demoMode = useDemoStore(state => state.demoMode);
+  const setDemoMode = useDemoStore(state => state.setDemoMode);
+  const setDemoStatus = useDemoStore(state => state.setDemoStatus);
+  const incrementLoop = useDemoStore(state => state.incrementLoop);
+
+  const rigRef = useRef<WalkthroughRig | null>(null);
+  const elapsedRef = useRef(0);
+  const loopRef = useRef(0);
+  const snapshotRef = useRef<DemoSnapshot | null>(null);
+  const activeModeRef = useRef<DemoMode | null>(null);
+  const lastPhaseRef = useRef('');
+  const desiredPos = useRef(new THREE.Vector3());
+  const desiredTarget = useRef(new THREE.Vector3());
+  const currentTarget = useRef(new THREE.Vector3(...STUDIO_CENTER));
+  const droneEye = useRef(new THREE.Vector3());
+  const droneForward = useRef(new THREE.Vector3());
+  const nightAppliedRef = useRef(false);
+  const weatherAppliedRef = useRef<'none' | 'rain' | 'snow'>('none');
+  const fridgeOpenedRef = useRef(false);
+  const droneTourTriggeredRef = useRef(false);
+
+  const restoreSnapshot = () => {
+    releaseAgentDoors(DEMO_DOOR_AGENT);
+    const snap = snapshotRef.current;
+    if (!snap) return;
+    snapshotRef.current = null;
+    const store = useSceneStore.getState();
+    store.setLayers({ cutWalls: snap.cutWalls });
+    store.triggerAction('lamp-toggle', snap.lampOn);
+    store.triggerAction('lamp-window-toggle', snap.lampWindow);
+    store.triggerAction('lamp-garden-toggle', snap.lampGardenStrip);
+    store.triggerAction('socket-garden-toggle', snap.socketGarden);
+    store.triggerAction('fridge', snap.fridge);
+    useSimulationTime.setState({ speed: snap.simSpeed });
+    restoreSimulationClock(snap.simMinutes);
+    useWeather.setState({
+      enabled: snap.weather.enabled,
+      automatic: snap.weather.automatic,
+      coverage: snap.weather.coverage,
+      rain: snap.weather.rain,
+      snow: snap.weather.snow,
+      windSpeed: snap.weather.windSpeed,
+      windDirection: snap.weather.windDirection,
+    });
+    onSetHideUI(snap.hideUI);
+    nightAppliedRef.current = false;
+    weatherAppliedRef.current = 'none';
+    fridgeOpenedRef.current = false;
+    droneTourTriggeredRef.current = false;
+  };
+
+  useEffect(() => {
+    if (!demoMode) {
+      cameraState.isDemoRunning = false;
+      if (activeModeRef.current) {
+        // Conserve la cible devant la caméra pour éviter tout saut à la reprise de contrôle.
+        const orbit = controls as OrbitControlsImpl | null;
+        if (orbit && 'target' in orbit) {
+          orbit.target.copy(currentTarget.current);
+          orbit.update();
+        }
+        restoreSnapshot();
+        activeModeRef.current = null;
+        invalidate();
+      }
+      return;
+    }
+
+    // Ignore l'animation d'intro initiale si la démo démarre immédiatement via ?demo=.
+    cameraState.skipIntro?.();
+    if (cameraState.mode !== 'orbit') {
+      document.dispatchEvent(new CustomEvent('camera-mode', { detail: 'reset-orbit' }));
+    }
+    const store = useSceneStore.getState();
+    if (store.cameraProjection !== 'persp') {
+      store.setCameraProjection('persp');
+    }
+
+    if (!snapshotRef.current) {
+      const w = useWeather.getState();
+      snapshotRef.current = {
+        cutWalls: Boolean(store.layers.cutWalls),
+        hideUI: getHideUI(),
+        lampOn: Boolean(store.furniture.lampOn),
+        lampWindow: Boolean(store.furniture.lampWindow),
+        lampGardenStrip: Boolean(store.furniture.lampGardenStrip),
+        socketGarden: Boolean(store.furniture.socketGarden),
+        fridge: Boolean(store.furniture.fridge),
+        simMinutes: simulationClock.minutes,
+        simSpeed: useSimulationTime.getState().speed,
+        weather: w,
+      };
+    } else {
+      // Réinitialisation propre entre deux modes démo sans perdre le snapshot d'origine.
+      releaseAgentDoors(DEMO_DOOR_AGENT);
+      store.setLayers({ cutWalls: false });
+      nightAppliedRef.current = false;
+      weatherAppliedRef.current = 'none';
+      fridgeOpenedRef.current = false;
+      droneTourTriggeredRef.current = false;
+    }
+
+    activeModeRef.current = demoMode;
+    elapsedRef.current = 0;
+    loopRef.current = 0;
+    lastPhaseRef.current = '';
+    cameraState.isDemoRunning = true;
+    onSetHideUI(true);
+    resetAppIdle();
+
+    if (demoMode === 'walkthrough') {
+      rigRef.current ??= buildWalkthroughRig();
+      store.setLayers({ cutWalls: false });
+      camera.position.copy(SKY_START_POS);
+      currentTarget.current.set(ROOM_W / 2, 60, -80);
+    } else if (demoMode === 'living-day') {
+      store.setLayers({ cutWalls: false });
+      advanceToTime(8 * 60 + 30);
+      useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
+      currentTarget.current.copy(STUDIO_CENTER);
+    } else if (demoMode === 'diorama-drone') {
+      store.setLayers({ cutWalls: true });
+      currentTarget.current.copy(DIORAMA_CENTER);
+    }
+
+    const stopDemo = () => {
+      if (useDemoStore.getState().demoMode !== null) {
+        setDemoMode(null);
+      }
+    };
+
+    const dom = gl.domElement;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') stopDemo();
+    };
+    dom.addEventListener('pointerdown', stopDemo);
+    dom.addEventListener('wheel', stopDemo, { passive: true });
+    dom.addEventListener('touchstart', stopDemo, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    invalidate();
+
+    return () => {
+      dom.removeEventListener('pointerdown', stopDemo);
+      dom.removeEventListener('wheel', stopDemo);
+      dom.removeEventListener('touchstart', stopDemo);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [demoMode, camera, controls, gl, invalidate, setDemoMode, onSetHideUI, getHideUI]);
+
+  useEffect(() => () => {
+    cameraState.isDemoRunning = false;
+    restoreSnapshot();
+  }, []);
+
+  useFrame((_, rawDelta) => {
+    const mode = activeModeRef.current;
+    if (!mode || !cameraState.isSceneLaunched) return;
+
+    const delta = Math.min(rawDelta, 0.08);
+    const meta = getDemoTourMeta(mode);
+    elapsedRef.current += delta;
+    resetAppIdle();
+
+    if (elapsedRef.current >= meta.durationSec) {
+      elapsedRef.current -= meta.durationSec;
+      loopRef.current += 1;
+      incrementLoop();
+      nightAppliedRef.current = false;
+      weatherAppliedRef.current = 'none';
+      fridgeOpenedRef.current = false;
+      droneTourTriggeredRef.current = false;
+      if (mode === 'living-day') {
+        advanceToTime(8 * 60 + 30);
+        useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
+      }
+    }
+
+    const t = elapsedRef.current / meta.durationSec;
+    let stepLabel = meta.label;
+    let directPose = false;
+
+    if (mode === 'walkthrough') {
+      const rig = (rigRef.current ??= buildWalkthroughRig());
+      const u = easeInOutCubic(Math.min(1, t));
+      rig.posCurve.getPoint(u, desiredPos.current);
+      rig.targetCurve.getPoint(u, desiredTarget.current);
+      stepLabel = rig.steps.find(step => t <= step.until)?.label ?? meta.label;
+
+      // Ouverture anticipée des portes selon la distance réelle de la caméra à chaque seuil.
+      const cam = desiredPos.current;
+      const near = (door: { x: number; z: number }, dist: number) => Math.hypot(cam.x - door.x, cam.z - door.z) < dist;
+      setDoorState('glassRight', near(rig.glassDoor, 145) && cam.y < DOOR_CONFIGS.glassRight.yMax);
+      setDoorState('living', near(rig.livingDoor, 120));
+      setDoorState('bath', near(rig.bathDoor, 120));
+
+      const inKitchen = cam.x < KITCHEN_EAST_WALL + 20 && cam.z > ROOM_D - 40 && cam.z < KITCHEN_SOUTH_WALL;
+      if (inKitchen !== fridgeOpenedRef.current) {
+        fridgeOpenedRef.current = inKitchen;
+        useSceneStore.getState().triggerAction('fridge', inKitchen);
+      }
+    } else if (mode === 'living-day') {
+      const s = elapsedRef.current;
+      const store = useSceneStore.getState();
+
+      if (s < 20) {
+        stepLabel = 'Matin (08h30) · Séjour & Sims';
+        const p = s / 20;
+        const angle = -0.6 + p * 1.15;
+        const focus = getLiveSimFocus() ?? STUDIO_CENTER;
+        desiredTarget.current.copy(focus);
+        desiredPos.current.set(focus.x + Math.sin(angle) * 215, 165 - p * 18, focus.z + Math.cos(angle) * 215);
+        if (lastPhaseRef.current !== 'morning') {
+          lastPhaseRef.current = 'morning';
+          advanceToTime(8 * 60 + 30);
+          useWeather.setState({ ...WEATHER_DRY, enabled: true, automatic: false });
+          store.triggerAction('lamp-window-toggle', false);
+          store.triggerAction('lamp-garden-toggle', false);
+        }
+      } else if (s < 40) {
+        stepLabel = 'Fin de matinée (11h00) · Cuisine';
+        const p = (s - 20) / 20;
+        const kitchenMidX = (KITCHEN_WEST_WALL + KITCHEN_EAST_WALL) / 2;
+        desiredPos.current.set(kitchenMidX + 42 - p * 45, 145, 315 + p * 52);
+        desiredTarget.current.set(kitchenMidX - 10, 96, KITCHEN_SOUTH_WALL - 15);
+        if (lastPhaseRef.current !== 'kitchen') {
+          lastPhaseRef.current = 'kitchen';
+          advanceToTime(11 * 60);
+        }
+      } else if (s < 60) {
+        stepLabel = 'Midi (12h30) · Ushiro & robots au jardin';
+        const p = (s - 40) / 20;
+        if (p < 0.5) {
+          const dog = cameraState.positions.shiba;
+          const focusX = dog?.x ?? 180;
+          const focusZ = dog?.z ?? -120;
+          const a = p * 2 * Math.PI * 0.65 - 0.8;
+          desiredPos.current.set(focusX + Math.sin(a) * 145, 88, focusZ + Math.cos(a) * 145);
+          desiredTarget.current.set(focusX, 34, focusZ);
+        } else {
+          const q = (p - 0.5) * 2;
+          const a = 0.7 - q * 1.4;
+          desiredPos.current.set(250 + Math.sin(a) * 290, 140, -500 + Math.cos(a) * 260);
+          desiredTarget.current.set(250, 48, -500);
+        }
+        if (lastPhaseRef.current !== 'garden') {
+          lastPhaseRef.current = 'garden';
+          advanceToTime(12 * 60 + 30);
+        }
+      } else if (s < 80) {
+        stepLabel = 'Après-midi (17h30) · Vol du Black Hornet';
+        const p = (s - 60) / 20;
+        const drone = cameraState.positions.drone;
+        if (drone) {
+          const yaw = (drone.yaw ?? 0) + Math.PI * 0.15;
+          desiredPos.current.set(drone.x - Math.sin(yaw) * 85, Math.min(WALL_H - 18, Math.max(70, drone.y + 28)), drone.z - Math.cos(yaw) * 85);
+          desiredTarget.current.set(drone.x, drone.y, drone.z);
+        } else {
+          const a = p * Math.PI;
+          desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 280, 160, -180 + Math.cos(a) * 210);
+          desiredTarget.current.set(ROOM_W / 2, 100, 10);
+        }
+        if (lastPhaseRef.current !== 'afternoon') {
+          lastPhaseRef.current = 'afternoon';
+          advanceToTime(17 * 60 + 30);
+        }
+      } else if (s < 102) {
+        stepLabel = 'Nuit (23h00) · Paris illuminé & bandeaux LED';
+        const p = (s - 80) / 22;
+        if (!nightAppliedRef.current) {
+          nightAppliedRef.current = true;
+          lastPhaseRef.current = 'night';
+          advanceToTime(23 * 60);
+          store.triggerAction('lamp-toggle', true);
+          store.triggerAction('socket-garden-toggle', true);
+          store.triggerAction('lamp-window-toggle', true);
+          store.triggerAction('lamp-garden-toggle', true);
+        }
+        const a = -0.35 + p * 0.9;
+        desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 430, 145 + p * 45, -390 + Math.cos(a) * 80);
+        desiredTarget.current.set(ROOM_W / 2, 115, 160);
+      } else {
+        const useSnow = loopRef.current % 2 === 1;
+        stepLabel = useSnow ? 'Nuit sous la neige · Traces au sol' : 'Nuit sous la pluie · Ambiance jardin';
+        const targetWeather = useSnow ? 'snow' : 'rain';
+        if (weatherAppliedRef.current !== targetWeather) {
+          weatherAppliedRef.current = targetWeather;
+          lastPhaseRef.current = targetWeather;
+          useWeather.setState({ ...(useSnow ? WEATHER_SNOW : WEATHER_RAIN), enabled: true, automatic: false });
+        }
+        const p = (s - 102) / 18;
+        const a = 0.55 - p * 0.95;
+        desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 320, 112, -260 + Math.cos(a) * 160);
+        desiredTarget.current.set(BATHTUB.position[0] + 55, 65, -40);
+      }
+    } else if (mode === 'diorama-drone') {
+      const s = elapsedRef.current;
+      const store = useSceneStore.getState();
+
+      if (s < 26) {
+        stepLabel = 'Maquette ouverte · Coupe Magazine 1,35 m';
+        const p = s / 26;
+        if (!store.layers.cutWalls) store.setLayers({ cutWalls: true });
+        const angle = -2.35 + p * Math.PI * 1.15;
+        const radius = 830;
+        desiredPos.current.set(DIORAMA_CENTER.x + Math.sin(angle) * radius, 610, DIORAMA_CENTER.z + Math.cos(angle) * radius);
+        desiredTarget.current.copy(DIORAMA_CENTER);
+      } else if (s < 32) {
+        stepLabel = 'Connexion au drone Black Hornet…';
+        if (store.layers.cutWalls) store.setLayers({ cutWalls: false });
+        if (!droneTourTriggeredRef.current) {
+          droneTourTriggeredRef.current = true;
+          document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'drone-patrol-all' } }));
+        }
+        const p = easeInOutCubic((s - 26) / 6);
+        const view = cameraState.animalViews.drone;
+        if (view) {
+          droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z);
+          droneForward.current.set(view.forward.x, view.forward.y, view.forward.z).normalize();
+          desiredPos.current.lerpVectors(DRONE_APPROACH_POS, droneEye.current, p);
+          desiredTarget.current.copy(droneEye.current).addScaledVector(droneForward.current, 140);
+        } else {
+          desiredPos.current.set(ROOM_W / 2, 165, -240);
+          desiredTarget.current.copy(STUDIO_CENTER);
+        }
+      } else if (s < 70) {
+        stepLabel = 'Patrouille embarquée · Black Hornet';
+        const view = cameraState.animalViews.drone;
+        if (view) {
+          directPose = true;
+          droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z);
+          droneForward.current.set(view.forward.x, view.forward.y, view.forward.z).normalize();
+          desiredPos.current.copy(droneEye.current);
+          desiredTarget.current.copy(droneEye.current).addScaledVector(droneForward.current, 160);
+        } else {
+          const p = (s - 32) / 38;
+          const a = p * Math.PI * 1.4;
+          desiredPos.current.set(ROOM_W / 2 + Math.sin(a) * 320, 175, ROOM_D / 2 + Math.cos(a) * 320);
+          desiredTarget.current.copy(STUDIO_CENTER);
+        }
+      } else {
+        stepLabel = 'Vue panoramique de sortie';
+        const p = easeInOutCubic((s - 70) / 10);
+        const view = cameraState.animalViews.drone;
+        const from = view
+          ? droneEye.current.set(view.eyes.x, view.eyes.y, view.eyes.z)
+          : droneEye.current.set(ROOM_W / 2, 175, -180);
+        desiredPos.current.lerpVectors(from, DIORAMA_ORBIT_START, p);
+        desiredTarget.current.copy(DIORAMA_CENTER);
+      }
+    }
+
+    const posAlpha = directPose ? 1 - Math.exp(-delta * 10) : 1 - Math.exp(-delta * 2.8);
+    const targetAlpha = directPose ? 1 - Math.exp(-delta * 12) : 1 - Math.exp(-delta * 3.5);
+    camera.position.lerp(desiredPos.current, posAlpha);
+    currentTarget.current.lerp(desiredTarget.current, targetAlpha);
+    camera.lookAt(currentTarget.current);
+
+    cameraState.camX = camera.position.x;
+    cameraState.camZ = camera.position.z;
+    cameraState.onUpdate?.();
+    setDemoStatus(stepLabel, t);
+    invalidate();
+  });
+
+  return null;
+}

@@ -84,6 +84,8 @@ export const cameraState = {
   isSceneLaunched: false as boolean,
   /** Vrai pendant la transition d'introduction de la caméra */
   isIntroRunning: false as boolean,
+  /** Vrai pendant une visite guidée automatique (mode démo) */
+  isDemoRunning: false as boolean,
   /** Callback pour forcer l'interruption immédiate du vol d'introduction */
   skipIntro: null as (() => void) | null,
   /** Position et yaw de l'avion en papier (lus par la Minimap quand mode='plane') */
