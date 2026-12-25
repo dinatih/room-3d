@@ -1,15 +1,16 @@
-import { ROOM_EAST_WALL, ROOM_NORTH_WALL, WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS, WALL_H, DiagWall, GARDEN_PANEL_DEFS, BATH_WEST_WALL, SHOWER_SOUTH_WALL } from '../../wallData';
+import { ROOM_EAST_WALL, ROOM_NORTH_WALL, WALL_DEFS, PILLAR_DEFS, WALL_THICKNESS, WALL_H, DiagWall, GARDEN_PANEL_DEFS, BATH_WEST_WALL, SHOWER_SOUTH_WALL, pNorth, pSouth, pX } from '../../wallData';
 import { NEIGHBOR_OFFSETS, EXTERIOR_GROUND, EXTERIOR_CORRIDOR } from '../../environmentData';
 import { rectangle, union, type Polygon } from './geometry';
 import type { NavigationObstacleDef } from './obstacles';
 
-const wallObstacles: (NavigationObstacleDef & { isConcrete: boolean })[] = WALL_DEFS
+const wallObstacles: (NavigationObstacleDef & { isConcrete: boolean; isGardenBrickWall: boolean })[] = WALL_DEFS
   .filter(w => !w.segKind || w.segKind === 'wall')
   .map((w, i) => ({
     id: `wall-${i}`,
     yMin: w.yBase ?? 0,
     yMax: (w.yBase ?? 0) + (w.h ?? WALL_H),
     isConcrete: w.construction === 'concrete',
+    isGardenBrickWall: w.axis === 'z' && w.xc === pX('corner-ne') && w.z1 === pSouth('garden-e') && w.z2 === pNorth('corner-ne'),
     polygon: w.axis === 'x'
       ? rectangle((w.x1 + w.x2) / 2, w.zc, w.x2 - w.x1, w.t ?? WALL_THICKNESS)
       : rectangle(w.xc, (w.z1 + w.z2) / 2, w.t ?? WALL_THICKNESS, w.z2 - w.z1),
@@ -46,6 +47,13 @@ const showerGlassObstacle: NavigationObstacleDef = {
 };
 
 const local: NavigationObstacleDef[] = [...wallObstacles, ...pillarObstacles, ...diagonalObstacles, ...fenceObstacles, showerGlassObstacle];
+// Églantine (voisin Ouest, index 1) : sans mur/poteau de séparation jardin (garden-e) ni palissade côté studio.
+const eglantineLocal: NavigationObstacleDef[] = [
+  ...wallObstacles.filter(o => !o.isGardenBrickWall),
+  ...pillarObstacles.filter(o => o.id !== 'garden-e'),
+  ...diagonalObstacles,
+  showerGlassObstacle,
+];
 // Damien (voisin Est, index 2) n'a ni cloisons placo ni vitre de douche ni clôtures bois : uniquement les murs/piliers béton.
 const damienConcreteLocal: NavigationObstacleDef[] = [
   ...wallObstacles.filter(o => o.isConcrete),
@@ -54,7 +62,7 @@ const damienConcreteLocal: NavigationObstacleDef[] = [
 ];
 
 const allArchitectureObstacles = [{ x: 0, z: 0 }, ...NEIGHBOR_OFFSETS].flatMap((offset, i) => {
-  const source = i === 2 ? damienConcreteLocal : local;
+  const source = i === 1 ? eglantineLocal : i === 2 ? damienConcreteLocal : local;
   return source.map(o => ({
     ...o, id: `${i}:${o.id}`, polygon: o.polygon.map(p => ({ x: p.x + offset.x, z: p.z + offset.z })),
   }));

@@ -18,6 +18,9 @@ import {
   WALL_DEFS,
   WALL_H,
   WALL_THICKNESS,
+  pNorth,
+  pSouth,
+  pX,
 } from './wallData';
 import { SLAB_FOOTPRINT } from './building/roofData';
 import { boxFaceMats, makeExtrudeGeo } from './building/buildingCommon';
@@ -107,6 +110,10 @@ function createWoodTerraceMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
+function isGardenBrickWall(d: (typeof WALL_DEFS)[number]): boolean {
+  return d.axis === 'z' && d.xc === pX('corner-ne') && d.z1 === pSouth('garden-e') && d.z2 === pNorth('corner-ne');
+}
+
 function NeighborApartment({
   offsetX,
   offsetZ,
@@ -133,8 +140,12 @@ function NeighborApartment({
         const pp = p as { w?: number; d?: number };
         return Math.max(pp.w ?? WALL_THICKNESS, pp.d ?? WALL_THICKNESS) >= WALL_THICKNESS;
       })
-    : PILLAR_DEFS;
-  const wallsForTrace = WALL_DEFS.filter(d => d.segKind !== 'door' && (!isDamien || d.construction === 'concrete'));
+    : PILLAR_DEFS.filter(p => p.id !== 'garden-e');
+  const wallsForTrace = WALL_DEFS.filter(d => {
+    if (d.segKind === 'door') return false;
+    if (isDamien) return d.construction === 'concrete';
+    return !isGardenBrickWall(d);
+  });
 
   return (
     <group position={[offsetX, 0, offsetZ]} name={isDamien ? 'neighbor-damien' : 'neighbor-eglantine'}>
@@ -184,7 +195,7 @@ function NeighborApartment({
         >
           {!isDamien && (
             <group name="neighbor-walls">
-              {WALL_DEFS.filter(d => d.segKind !== 'door' && (d.yBase ?? 0) < effectiveWallH).map((d, i) => {
+              {WALL_DEFS.filter(d => d.segKind !== 'door' && !isGardenBrickWall(d) && (d.yBase ?? 0) < effectiveWallH).map((d, i) => {
                 const segH = Math.min(d.h ?? WALL_H, effectiveWallH - (d.yBase ?? 0));
                 const y = (d.yBase ?? 0) + segH / 2;
                 const t = d.t ?? WALL_THICKNESS;
