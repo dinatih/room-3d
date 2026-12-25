@@ -486,8 +486,16 @@ export function computeSims4ObjectPlacement(
   let objY = objInSim.pos.y;
 
   if (usedRootIk) {
-    // Keep seats/treadmills/workout machines grounded at Y=0 and lift/lower the Sim to the seat bone
-    leadY = simInObj.pos.y;
+    // Keep seats/treadmills/workout machines grounded at Y=0 and lift/lower the Sim to the seat bone.
+    // On Sims 4 obj_sit, _IKtarget_butt_ (0.500 m) is the cushion surface while standard sitTemplate
+    // clips author b__ROOT_bind__ at ~0.562 m with soles already at Y=0; dropping by -6.2 cm sinks
+    // both the feet underground (making the chair look floating) and the thighs into the cushion.
+    const isGroundedSitTemplate = objectCategory === 'sit'
+      && (leadClip.referenceName === 'sitTemplate' || leadClip.referenceName === 'sitTemplate1')
+      && leadClip.rootIk?.bone === '_IKtarget_butt_'
+      && leadClip.rootBindStartPos[1] >= 0.54
+      && leadClip.rootBindStartPos[1] <= 0.59;
+    leadY = isGroundedSitTemplate ? 0 : simInObj.pos.y;
     objY = 0;
   } else if (objInSim.pos.y > 0.05) {
     // Negative initial_position.y (e.g. -1.0m on stacked dryer or microwave) lifts countertop props,
