@@ -426,6 +426,7 @@ export function OfficeChair() {
           label: 'Chaise Smörkull',
           actions: [
             'smorkull-position',
+            ...getObjectActionIds('smorkull-chair'),
             'smart-object:::chair-office:::sit',
           ]
         }

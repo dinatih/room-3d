@@ -43,6 +43,12 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'utdrag10389142': ['utdrag'],
   'kolvatten00594176': ['kolvatten-toggle'],
   'bollsidan30574370': ['desk-toggle'],
+  'smorkull-chair': [
+    'smorkull-seat-height',
+    'smorkull-backrest-tilt',
+    'smorkull-tilt-lock',
+    'smorkull-armrest-height',
+  ],
   'utaker-stack': ['bed-double', 'bed-position'],
   'armrest-sofa': ['sofa-arm-left', 'sofa-arm-right'],
   'armless-sofa': ['sims:::westRest'],

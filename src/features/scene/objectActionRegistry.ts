@@ -224,6 +224,25 @@ const ACTIONS: Record<string, ActionConfig> = {
   'desk1-toggle': { label: ['Debout', 'Assis'] },
   'desk2-toggle': { label: ['Debout', 'Assis'] },
   'desk2-screen-toggle': { label: ['▶ Vidéo bureau / TV', '⏹ Couper vidéo'], icon: 'bi-display' },
+  'smorkull-seat-height': {
+    label: (value: unknown) => `Hauteur assise : ${value ?? 51} cm`,
+    values: [45, 51, 56],
+    initialValue: 51,
+  },
+  'smorkull-backrest-tilt': {
+    label: (value: unknown) => `Dossier : ${value ?? 93}°`,
+    values: [93, 99, 105],
+    initialValue: 93,
+  },
+  'smorkull-tilt-lock': {
+    label: ['Manivelle : déverrouiller inclinaison', 'Manivelle : verrouiller inclinaison'],
+    initialValue: false,
+  },
+  'smorkull-armrest-height': {
+    label: (value: unknown) => `Accoudoirs : +${value ?? 0} cm`,
+    values: [0, 3, 6],
+    initialValue: 0,
+  },
   'shiba-action': {
     label: 'Interaction',
     type: 'select',
