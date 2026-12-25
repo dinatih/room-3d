@@ -1,7 +1,8 @@
 /**
  * Neighbors.tsx — Structure architecturale sèche et lumineuse des 2 appartements voisins.
- * - Voisin Ouest (Églantine) : dalle à Y = 0, terrasse bois au nord, piliers pleins,
- *   tracé rouge au sol des murs et faces supérieures (+Y) des murs (sans palissade entre le studio et elle).
+ * - Voisin Ouest (Églantine) : dalle à Y = 0, revêtements sol (parquet, carrelage, plinthes),
+ *   terrasse bois au nord, piliers pleins, tracé rouge au sol des murs et faces supérieures (+Y)
+ *   des murs (sans palissade entre le studio et elle).
  * - Voisin Est (Damien) : dalle à Y = 0, terrasse bois au nord, uniquement les piliers béton
  *   et le tracé rouge au sol des murs béton (aucun mur placo ni face verticale de mur).
  */
@@ -24,6 +25,7 @@ import {
 } from './wallData';
 import { SLAB_FOOTPRINT } from './building/roofData';
 import { boxFaceMats, makeExtrudeGeo } from './building/buildingCommon';
+import { Baseboards, BathSkirting, Parquet, Tile, createInteriorFloorHoles } from './building/Floor';
 import { MergedStaticGroup } from './building/MergedStaticGroup';
 import { useSceneStore } from './store/useSceneStore';
 
@@ -118,6 +120,7 @@ function NeighborApartment({
   offsetZ,
   isDamien,
   pillarsOnly,
+  floorCoverings,
   effectiveWallH,
   diagPillarGeo,
   diagPillarSWGeo,
@@ -128,6 +131,7 @@ function NeighborApartment({
   offsetZ: number;
   isDamien: boolean;
   pillarsOnly: boolean;
+  floorCoverings: boolean;
   effectiveWallH: number;
   diagPillarGeo: THREE.BufferGeometry;
   diagPillarSWGeo: THREE.BufferGeometry;
@@ -148,7 +152,7 @@ function NeighborApartment({
 
   return (
     <group position={[offsetX, 0, offsetZ]} name={isDamien ? 'neighbor-damien' : 'neighbor-eglantine'}>
-      <MergedStaticGroup key={`neighbor-floor-${offsetX}`} name="merged-neighbor-floor" castShadow={false}>
+      <MergedStaticGroup key={`neighbor-floor-${offsetX}-${!isDamien && floorCoverings}`} name="merged-neighbor-floor" castShadow={false}>
         <mesh geometry={floorGeo} material={neighborFloorMat} receiveShadow userData={{ brickType: 'floor' }} />
         <mesh
           position={[NEIGHBOR_TERRACE.x, 0, NEIGHBOR_TERRACE.z]}
@@ -160,6 +164,23 @@ function NeighborApartment({
           <planeGeometry args={[NEIGHBOR_TERRACE.width, NEIGHBOR_TERRACE.depth]} />
         </mesh>
       </MergedStaticGroup>
+
+      {!isDamien && floorCoverings && (
+        <>
+          <MergedStaticGroup key={`eglantine-coverings-${offsetX}`} name="merged-eglantine-floor-coverings" castShadow={false}>
+            <group name="eglantine-parquet-group" userData={{ itemName: 'Sol Parquet (Églantine)' }}>
+              <Parquet />
+            </group>
+            <group name="eglantine-tile-group" userData={{ itemName: 'Carrelage Sol (Églantine)' }}>
+              <Tile />
+            </group>
+          </MergedStaticGroup>
+          <MergedStaticGroup key={`eglantine-skirting-${offsetX}`} name="merged-eglantine-skirting" userData={{ brickType: 'skirting', itemName: 'Plinthes (Églantine)' }}>
+            <Baseboards />
+            <BathSkirting />
+          </MergedStaticGroup>
+        </>
+      )}
 
       <MergedStaticGroup key={`neighbor-pillars-${offsetX}-${effectiveWallH}`} name="merged-neighbor-pillars" userData={{ magazineCut: true }}>
         <group name="neighbor-pillars">
@@ -287,6 +308,7 @@ function NeighborApartment({
 
 export function Neighbors() {
   const pillarsOnly = useSceneStore((state) => Boolean(state.layers.pillarsOnly));
+  const floorCoverings = useSceneStore((state) => Boolean(state.layers.floorCoverings));
   const effectiveWallH = WALL_H;
 
   const diagGeos = useMemo(() => ({
@@ -301,6 +323,14 @@ export function Neighbors() {
     return geo;
   }, []);
 
+  const eglantineFloorGeo = useMemo(() => {
+    const shape = new THREE.Shape(SLAB_FOOTPRINT.map(([x, z]) => new THREE.Vector2(x, -z)));
+    shape.holes.push(...createInteriorFloorHoles());
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, []);
+
   const terraceMat = useMemo(() => createWoodTerraceMaterial(), []);
 
   useEffect(() => () => {
@@ -309,6 +339,7 @@ export function Neighbors() {
   }, [diagGeos]);
 
   useEffect(() => () => floorGeo.dispose(), [floorGeo]);
+  useEffect(() => () => eglantineFloorGeo.dispose(), [eglantineFloorGeo]);
 
   useEffect(() => () => {
     terraceMat.map?.dispose();
@@ -324,10 +355,11 @@ export function Neighbors() {
           offsetZ={p.z}
           isDamien={index === 1}
           pillarsOnly={pillarsOnly}
+          floorCoverings={floorCoverings}
           effectiveWallH={effectiveWallH}
           diagPillarGeo={diagGeos.diagPillar}
           diagPillarSWGeo={diagGeos.diagPillarSW}
-          floorGeo={floorGeo}
+          floorGeo={index === 0 && floorCoverings ? eglantineFloorGeo : floorGeo}
           terraceMat={terraceMat}
         />
       ))}

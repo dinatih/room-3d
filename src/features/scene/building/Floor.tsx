@@ -151,6 +151,48 @@ function makeTileTex(): THREE.CanvasTexture {
   return tex;
 }
 
+export function createInteriorFloorHoles(): THREE.Path[] {
+  const parquetDiagZ = DiagWall.A.z + (INT_X_DOOR_S - DiagWall.A.x) * DiagWall.slope;
+  const Bz = DiagWall.A.z + (BATH_WEST_WALL - DiagWall.A.x) * DiagWall.slope;
+  const Cz = DiagWall.A.z + (BATH_EAST_WALL - DiagWall.A.x) * DiagWall.slope;
+
+  const mainHole = new THREE.Path([
+    new THREE.Vector2(ROOM_WEST_WALL, -ROOM_NORTH_WALL),
+    new THREE.Vector2(ROOM_WEST_WALL, -pSouth('niche-beam')),
+    new THREE.Vector2(BATH_WEST_WALL, -pSouth('niche-beam')),
+    new THREE.Vector2(BATH_WEST_WALL, -ROOM_SOUTH_WALL),
+    new THREE.Vector2(KITCHEN_WEST_WALL, -ROOM_SOUTH_WALL),
+    new THREE.Vector2(KITCHEN_WEST_WALL, -KITCHEN_SOUTH_WALL),
+    new THREE.Vector2(KITCHEN_EAST_WALL, -KITCHEN_SOUTH_WALL),
+    new THREE.Vector2(KITCHEN_EAST_WALL, -ROOM_SOUTH_WALL),
+    new THREE.Vector2(INT_X_DOOR_S, -ROOM_SOUTH_WALL),
+    new THREE.Vector2(INT_X_DOOR_S, -DOOR_BATH_START),
+    new THREE.Vector2(BATH_EAST_WALL, -DOOR_BATH_START),
+    new THREE.Vector2(BATH_EAST_WALL, -BATH_NORTH_WALL),
+    new THREE.Vector2(BATH_WEST_WALL, -BATH_NORTH_WALL),
+    new THREE.Vector2(BATH_WEST_WALL, -Bz),
+    new THREE.Vector2(BATH_EAST_WALL, -Cz),
+    new THREE.Vector2(BATH_EAST_WALL, -DOOR_BATH_END),
+    new THREE.Vector2(INT_X_DOOR_S, -DOOR_BATH_END),
+    new THREE.Vector2(INT_X_DOOR_S, -parquetDiagZ),
+    new THREE.Vector2(ROOM_EAST_WALL, -DiagWall.A.z),
+    new THREE.Vector2(ROOM_EAST_WALL, -CORRIDOR_NORTH_WALL),
+    new THREE.Vector2(DOOR_END, -CORRIDOR_NORTH_WALL),
+    new THREE.Vector2(DOOR_END, -ROOM_SOUTH_WALL),
+    new THREE.Vector2(ROOM_EAST_WALL, -ROOM_SOUTH_WALL),
+    new THREE.Vector2(ROOM_EAST_WALL, -ROOM_NORTH_WALL),
+  ]);
+
+  const closetHole = new THREE.Path([
+    new THREE.Vector2(KITCHEN_EAST_WALL + PARTITION_THICKNESS, -CORRIDOR_NORTH_WALL),
+    new THREE.Vector2(KITCHEN_EAST_WALL + PARTITION_THICKNESS, -KITCHEN_SOUTH_WALL),
+    new THREE.Vector2(INT_X_DOOR_S, -KITCHEN_SOUTH_WALL),
+    new THREE.Vector2(INT_X_DOOR_S, -CORRIDOR_NORTH_WALL),
+  ]);
+
+  return [mainHole, closetHole];
+}
+
 export function Parquet() {
   const { geo, mat } = useMemo(() => {
     const parquetDiagZ = DiagWall.A.z + (INT_X_DOOR_S - DiagWall.A.x) * DiagWall.slope;
@@ -188,6 +230,12 @@ export function Parquet() {
     });
     return { geo: g, mat: m };
   }, []);
+
+  useEffect(() => () => {
+    geo.dispose();
+    mat.map?.dispose();
+    mat.dispose();
+  }, [geo, mat]);
 
   return (
     <mesh geometry={geo} material={mat}
@@ -254,6 +302,14 @@ export function Tile() {
 
     return { bathGeo: g, bathMat: mBath, closetMat: mB };
   }, [CLOSET_W_REAL, CLOSET_D_REAL]);
+
+  useEffect(() => () => {
+    bathGeo.dispose();
+    bathMat.map?.dispose();
+    bathMat.dispose();
+    closetMat.map?.dispose();
+    closetMat.dispose();
+  }, [bathGeo, bathMat, closetMat]);
 
   return (
     <>
@@ -384,6 +440,11 @@ export function BathSkirting() {
       map: tex, roughness: 0.25, metalness: 0.05,
     });
   }, []);
+
+  useEffect(() => () => {
+    tileMat.map?.dispose();
+    tileMat.dispose();
+  }, [tileMat]);
 
   const Bz = DiagWall.A.z + (BATH_WEST_WALL - DiagWall.A.x) * DiagWall.slope;
   const Cz = DiagWall.A.z + (BATH_EAST_WALL - DiagWall.A.x) * DiagWall.slope;
