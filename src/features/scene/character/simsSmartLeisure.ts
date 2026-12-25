@@ -14,7 +14,7 @@ import type { StudioSimId } from './simsProfiles';
 
 const SOLO_SPOTS = new Set([
   'garden-fresh-air', 'building-b-corridor-end', 'building-b-corridor', 'building-b-garden',
-  'west-neighbor-flat', 'est-neighbor-flat', 'rain-dance', 'dance-bed-east-north', 'dance-mirror-south',
+  'est-neighbor-flat', 'rain-dance', 'dance-bed-east-north', 'dance-mirror-south',
 ]);
 
 const interxDuos: DuoAnimationDef[] = INTERX_AURIG_DUOS.map(duo => {
@@ -89,7 +89,7 @@ export function* availableSimsSmartLeisure(actor: StudioSimId, previous?: string
   }
 }
 
-function drawWithoutReplacement<T>(pool: readonly T[], count: number): T[] {
+export function drawWithoutReplacement<T>(pool: readonly T[], count: number): T[] {
   const drawn: T[] = [];
   let remaining: T[] = [];
   while (drawn.length < count) {

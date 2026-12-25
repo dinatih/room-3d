@@ -14,9 +14,9 @@ export const SIMS_COMMANDS = {
 } as const;
 
 export type SimsCommand = keyof typeof SIMS_COMMANDS | 'smartObject';
-export type SimsExercise = 'yoga' | 'dance';
+export type SimsExercise = 'dance';
 export type SimsMassage = 'shoulderMassage' | 'legMassage';
-export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'yoga' || command === 'dance';
+export const isSimsExercise = (command: SimsCommand): command is SimsExercise => command === 'dance';
 export const isSimsMassage = (command: SimsCommand): command is SimsMassage => command === 'shoulderMassage' || command === 'legMassage';
 export type SimsDuoKind = Extract<SimsCommand, 'table' | 'mealTogether' | 'hug' | 'comfortHug' | 'groupHug' | 'groupTable' | 'visit' | 'disagreement' | 'reconciliation'
   | 'mutualMassage' | 'hairStyling' | 'danceTogether'> | SimsExercise | SimsMassage;

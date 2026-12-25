@@ -7,12 +7,11 @@ import { isSimsExercise, isSimsMassage, type SimsDuoKind, type SimsExercise, typ
 import type { StudioSimId } from './simsProfiles';
 
 export const SIMS_EXERCISE_CLIP: Record<SimsExercise, string> = {
-  yoga: 'a2o_yoga_warrior_x',
   dance: 'a2o_stereo_dance_bustAMove01_x',
 };
 export const CARE_POSE = 'sims-care-pose';
 const SECONDS = { embrace: 5, massage: 9, styling: 7, transition: 0.8 };
-const EXERCISE_FATIGUE = 0.18;
+export const EXERCISE_FATIGUE = 0.18;
 const DOWN = new Vector3(0, -1, 0);
 
 export const isCarePose = (kind?: SimsDuoKind | 'smartObject'): kind is 'comfortHug' | 'groupHug' | 'mutualMassage' | 'hairStyling' | SimsMassage =>

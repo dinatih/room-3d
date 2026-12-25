@@ -336,7 +336,7 @@ export function Sims4StudioHud({
             </details>
           </>}
           <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Actions pour ${simLabel(initiator)}`}>
-            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsDuo(command)).map(([command, title]) => (
+            {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsDuo(command) && command !== 'yoga').map(([command, title]) => (
               <button key={command} type="button" className="btn btn-sm btn-outline-light"
                 aria-label={`${title} pour ${simLabel(initiator)}`} disabled={commandsDisabled}
                 onClick={() => onCommand(initiator, command)}>{title}</button>

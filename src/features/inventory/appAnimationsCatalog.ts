@@ -150,7 +150,6 @@ const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usa
   [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter à table (assis)', category: 'social', usage: 'Simsa / Foyer · Repas & Visites' },
   [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter à table (assis)', category: 'social', usage: 'Simsa / Foyer · Repas & Visites' },
   [SIMS4_HOUSEHOLD.visitDrink[0]]: { label: 'Boire un verre à table (visite)', category: 'social', usage: 'Simsa / Foyer · Visites & Apéritif' },
-  [SIMS_EXERCISE_CLIP.yoga]: { label: 'Yoga — Posture du guerrier', category: 'exercise', usage: 'Simsa / Foyer · Séance yoga' },
   [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Simsa / Foyer · Danse solo / duo' },
 };
 

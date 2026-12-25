@@ -31,8 +31,9 @@ interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'playArrival' |
   onActorNeeds: ActorProps['onNeeds'];
 }
 
-function SimsDuoTicker({ duoScenes, checkpoint, paused }: {
+function SimsDuoTicker({ duoScenes, yogaSession, checkpoint, paused }: {
   duoScenes: ActorProps['duoScenes'];
+  yogaSession: ActorProps['yogaSession'];
   checkpoint: ActorProps['checkpoint'];
   paused: boolean;
 }) {
@@ -44,7 +45,9 @@ function SimsDuoTicker({ duoScenes, checkpoint, paused }: {
   useFrame((_, delta) => {
     if (isAppIdle() || checkpoint.restoring) return;
     if (cameraState.isSceneLaunched) {
-      duoScenes.tick(Math.min(delta, MAX_SIMS_FRAME_DELTA), pausedRef.current, checkpoint.stabilizing, hugClips);
+      const clamped = Math.min(delta, MAX_SIMS_FRAME_DELTA);
+      duoScenes.tick(clamped, pausedRef.current, checkpoint.stabilizing, hugClips);
+      if (!pausedRef.current && !checkpoint.stabilizing) yogaSession.tick(clamped);
     }
   }, -1);
   return null;
@@ -76,7 +79,7 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, characterCo
   }, [onActivity, shared.duoScenes, simsUi]);
   return <>
     <Suspense fallback={null}>
-      <SimsDuoTicker duoScenes={shared.duoScenes} checkpoint={shared.checkpoint} paused={hugControls.paused} />
+      <SimsDuoTicker duoScenes={shared.duoScenes} yogaSession={shared.yogaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
       <SimsKitchenProps simsUi={simsUi} household={shared.household} />
       <SimsDiningProps simsUi={simsUi} />
     </Suspense>

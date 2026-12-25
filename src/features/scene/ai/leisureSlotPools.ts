@@ -19,7 +19,6 @@ const INYEONG_CHA_DUO_IDS = [
   'energetic_dance',
 ];
 
-const YOGA_POOL: LeisureSlotPool = { animationsRandom: 'yoga', repeatCount: 6, repeatVariation: true };
 const DANCE_POOL: LeisureSlotPool = { animationsRandom: 'dance' };
 const DANCE_TIGHT_POOL: LeisureSlotPool = { animationsRandom: 'dance-tight' };
 
@@ -29,14 +28,6 @@ export const LEISURE_SLOT_POOLS: Record<string, LeisureSlotPool> = {
   'building-b-corridor-end:watchdog': DANCE_POOL,
   'building-b-corridor:trash': DANCE_POOL,
   'building-b-garden:admire': DANCE_POOL,
-  'west-neighbor-flat:yoga': YOGA_POOL,
-  'west-neighbor-flat:yoga-2': YOGA_POOL,
-  'west-neighbor-flat:yoga-3': YOGA_POOL,
-  'west-neighbor-flat:yoga-4': YOGA_POOL,
-  'west-neighbor-flat:yoga-5': YOGA_POOL,
-  'west-neighbor-flat:yoga-6': YOGA_POOL,
-  'west-neighbor-flat:yoga-7': YOGA_POOL,
-  'west-neighbor-flat:yoga-8': YOGA_POOL,
   'est-neighbor-flat:salsa-samba': { animationsRandom: ['salsa', 'samba'], repeatCount: 6, repeatVariation: true },
   'est-neighbor-flat:bachata-2': { animationsRandom: ['bachata'], repeatCount: 6, repeatVariation: true },
   'est-neighbor-flat:combat-3': { animationsRandom: 'combat', repeatCount: 6, repeatVariation: true },

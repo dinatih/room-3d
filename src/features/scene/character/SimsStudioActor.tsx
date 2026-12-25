@@ -52,7 +52,8 @@ import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './sims4Auri
 import { captureAnimationRig } from './animationSerialization';
 import { ActorAnimationHeatmap } from '../animations/ActorAnimationHeatmap';
 import { appLog } from '../../ui/AppConsole';
-import { bindSimsCareRig, careStatus, completeSimsScene, isCarePose } from './simsCare';
+import { bindSimsCareRig, careStatus, completeSimsScene, EXERCISE_FATIGUE, isCarePose } from './simsCare';
+import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './simsYogaSession';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './simsFurnitureQueue';
 
 import type { SimsMoodState } from './simsMoods';
@@ -89,12 +90,13 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, furnitureQueue, household, checkpoint, moods, mealService }: {
+export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, furnitureQueue, household, checkpoint, moods, mealService }: {
   actor: StudioActorConfig; arrivals: Map<StudioSimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: StudioSimId, needs: Needs) => void;
   duoScenes: ReturnType<typeof createSimsMultiActorScenes>;
+  yogaSession: SimsYogaSession;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   household: SimsHousehold;
   checkpoint: SimsDayCheckpoint;
@@ -268,12 +270,26 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     let step = 0;
     let previousLeisure: string | undefined;
     let soloLeisure = false;
+    let yogaActive = false;
+    const leaveYoga = () => {
+      if (!yogaActive) return;
+      yogaActive = false;
+      yogaSession.leave(id);
+    };
+    const joinYoga = () => {
+      const joined = yogaSession.join(id, controller.state, getNavigationGraph(getAgentProfile(id)));
+      if (!joined) return false;
+      loadLeisureAction(joined.initialPoseId);
+      yogaActive = true;
+      configure(yogaSessionRoute(joined.spot, joined.rotY));
+      return true;
+    };
     const startSoloLeisure = (route: AgentInstruction[]) => {
       route.forEach(step => loadLeisureAction(step.animation!));
       configure(route);
       soloLeisure = true;
     };
-    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', 'garden'] as const)];
+    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'yoga', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', 'garden'] as const)];
     const leisureCycle = (sheltered: boolean) => moods.leisureOrder(id,
       [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
         !(sheltered && simsOutdoorLeisure(activity))
@@ -297,7 +313,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     };
     const unregister = duoScenes.register(id, () => {
       const request = commands.head(id);
-      return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloLeisure
+      return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloLeisure && !yogaActive
         && !controller.passingHug && needs.toilet < URGENT_TOILET_NEED
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
     }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller));
@@ -342,7 +358,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         const conversation = seated && request?.phase === 'running' && request.id === duo.scene?.request?.id;
         return enabled && !manual.active && !checkpoint.reviewing && !checkpoint.isHeld(id)
           && !(cameraState.animalTarget === id && controls.current.paused)
-          && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloLeisure
+          && !sleeping && !plan && !meal && !mealWork.active && !direct && !clearingKitchen && !soloLeisure && !yogaActive
           && needs.toilet < URGENT_TOILET_NEED && !duoScenes.hasIncomingRequest(id, seated ? duo.scene?.request?.id : undefined)
           && (!duoScenes.current?.places.has(id) || seated)
           && (!request || request.phase === 'done' || request.phase === 'cancelled' || conversation);
@@ -361,6 +377,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     };
     const choose = () => {
       soloLeisure = false;
+      leaveYoga();
       if (checkpoint.reviewing) { wait('Simulation en pause pendant la revue de journée'); return; }
       clearanceFailed = clearingKitchen && controller.getStatus() === 'BLOCKED';
       clearingKitchen = false;
@@ -434,6 +451,12 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
               commands.phase(id, request.id, 'running');
             }
           }
+        } else if (command === 'yoga') {
+          if (!isYogaRoomVisible()) { wait('Le studio d’Églantine (Voisins) doit être visible'); return; }
+          if (!joinYoga()) { wait('Salle de yoga complète ou inaccessible'); return; }
+          direct = { request, done: false, completeOnRouteEnd: true };
+          commands.phase(id, request.id, 'running');
+          return;
         } else if (isSimsDuo(command)) {
           if (invite(command, request)) return;
         } else if (command === 'smartObject') {
@@ -606,6 +629,15 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           }
           continue;
         }
+        if (activity === 'yoga') {
+          if (!isYogaRoomVisible() || duoScenes.hasIncomingRequest(id)) continue;
+          try {
+            if (joinYoga()) return;
+          } catch (error) {
+            if (!(error instanceof NavigationBlockedError)) throw error;
+          }
+          continue;
+        }
         if (activity === 'dance') {
           try {
             if (invite(activity)) return;
@@ -645,14 +677,15 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       elapsed += delta;
       const request = commands.head(id);
       const urgentApproach = request?.phase === 'running' && direct && needs.toilet >= URGENT_TOILET_NEED;
-      const interruptLeisure = soloLeisure && (checkpoint.stabilizing || needs.toilet >= URGENT_TOILET_NEED
+      const interruptLeisure = (soloLeisure || yogaActive) && (checkpoint.stabilizing || needs.toilet >= URGENT_TOILET_NEED
         || !direct && (request?.phase === 'waiting' || duoScenes.hasIncomingRequest(id)));
-      if (!duo.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloLeisure || controller.getStatus() === 'MOVING') || interruptLeisure)) {
+      if (!duo.scene && ((request?.phase === 'cancelling' || urgentApproach) && (soloLeisure || yogaActive || controller.getStatus() === 'MOVING') || interruptLeisure)) {
         if (urgentApproach) {
           direct = undefined;
           commands.phase(id, request.id, 'paused');
         }
         soloLeisure = false;
+        leaveYoga();
         wait();
       }
       if (knownCommand !== request?.id || request?.phase === 'cancelling' || request?.phase === 'cancelled') {
@@ -736,8 +769,29 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         preparedDuo = duo.scene;
         duoLoads = preparedDuo?.smartDuo ? smartDuoClips(preparedDuo, id).map(loadLeisureAction) : [];
       }
+      if (yogaActive && !isYogaRoomVisible()) {
+        if (direct) {
+          commands.phase(id, direct.request.id, 'cancelled');
+          direct = undefined;
+        }
+        leaveYoga();
+        wait('Le studio d’Églantine (Voisins) est masqué');
+        return;
+      }
+      const yogaSample = yogaActive && interacting ? yogaSession.sample(id) : undefined;
+      if (yogaSample?.done) {
+        needs.rest = Math.min(1, needs.rest + EXERCISE_FATIGUE);
+        if (yogaSample.withOthers) needs.company = 0;
+        moods.set(id, 'exercised');
+        if (direct) direct.done = true;
+        leaveYoga();
+        controller.reportAnimationPlayback(state.animation, 1, true);
+        return;
+      }
+      const yogaLoad = yogaSample && !yogaSample.done ? loadLeisureAction(yogaSample.pose.id) : undefined;
+      if (yogaSample && !yogaSample.done && yogaSample.nextPose) loadLeisureAction(yogaSample.nextPose.id);
       const soloLoad = soloLeisure && interacting ? leisureActions.get(state.animation) : undefined;
-      const loadError = soloLoad?.error ?? (!preparedDuo?.aborted ? duoLoads.find(load => load.error)?.error : undefined);
+      const loadError = yogaLoad?.error ?? soloLoad?.error ?? (!preparedDuo?.aborted ? duoLoads.find(load => load.error)?.error : undefined);
       if (loadError) {
         appLog(id, loadError, { category: 'anim', action: 'clip_load_error', actors: [id] });
         if (duo.scene?.smartDuo) duo.scene.aborted = true;
@@ -746,6 +800,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           direct = undefined;
         }
         soloLeisure = false;
+        leaveYoga();
         wait(loadError);
         return;
       }
@@ -761,7 +816,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         state.animation, state.animation === walkClipName && distance > 0, standingHug ?? sceneFrame, frame, sharedActions, seatedHugClip,
       );
       const local = sceneFrame?.local;
-      const localAction = local ? leisureActions.get(local.animation)!.action! : soloLoad?.action;
+      const localAction = local ? leisureActions.get(local.animation)!.action! : yogaLoad?.action ?? soloLoad?.action;
       const soloStep = soloLoad?.action ? controller.currentInstruction : undefined;
       if (localAction) action = localAction;
       const stride = walkingStyle(controller.currentInstruction, state.animation === walkClipName ? distance : 0, delta);
@@ -775,9 +830,10 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       }
       activeSoloStep = soloStep;
       lastWalk = stride;
-      const syncTime = local?.time ?? (seatedHug ? embrace!.time + embrace!.start : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
+      const syncTime = yogaSample && !yogaSample.done && yogaLoad?.action ? yogaSample.poseTime
+        : local?.time ?? (seatedHug ? embrace!.time + embrace!.start : standingHug ? standingHug.time : sceneFrame?.pose || seatedHug ? undefined : sceneFrame?.time);
       action.paused = syncTime != null || Boolean(state.animationPaused);
-      if (syncTime != null) action.time = sceneFrame && !seatedHug && !local
+      if (syncTime != null) action.time = sceneFrame && !seatedHug && !local && !yogaSample
         ? sceneFrame.clipTime(action.getClip().duration) : Math.min(syncTime, action.getClip().duration);
       mixer.update(delta);
       if (frame) interactions.updateAppliance(action);
@@ -785,7 +841,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       const duration = action.getClip().duration;
       const finished = (!frame || frame.final) && action.time >= duration;
       if (sceneFrame && !held && !seatedHug && finished) sceneFrame.played();
-      if (frame || entry || exit || sceneFrame || localAction) {
+      if (frame || entry || exit || sceneFrame || (localAction && !yogaActive)) {
         controller.reportAnimationPlayback(state.animation, Math.min(1, action.time / duration), sceneFrame?.complete ?? finished);
       }
       if (finished && !sceneFrame) {
@@ -827,6 +883,19 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       activity = simsActivity(status, controller, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
       if (local) activity.reason = duo.scene?.smartDuo?.target.label;
+      if (yogaActive && !interacting && activity.status === 'walking') {
+        activity.reason = 'Va à la salle de yoga (Églantine)';
+      }
+      if (yogaSample && !yogaSample.done) {
+        const groupSuffix = yogaSample.count > 1 ? ` · à ${yogaSample.count}` : '';
+        activity = {
+          ...activity,
+          status: yogaLoad?.action ? 'yoga' : 'waiting',
+          reason: yogaLoad?.action
+            ? `${yogaSample.pose.label} · Salle de yoga (Églantine)${groupSuffix}`
+            : 'Charge la posture de yoga',
+        };
+      }
       if (soloLoad) {
         const def = getAnimationDef(state.animation)!;
         activity = { ...activity, status: !localAction ? 'waiting' : def.category === 'yoga' ? 'yoga' : def.category === 'dances' ? 'dance' : 'working',
@@ -972,6 +1041,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       parachute.current?.hide();
       furnitureQueue.cancel(id);
       furnitureQueue.release(id);
+      leaveYoga();
       unregisterCare();
       unregisterHugs();
       unregister();
@@ -989,7 +1059,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, yogaSession, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 

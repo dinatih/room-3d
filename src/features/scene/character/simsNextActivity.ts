@@ -18,6 +18,7 @@ const ROUTINE_LABELS: Record<string, string> = {
   cologne: 'Se mettre du parfum',
   breakfast: 'Prendre le petit-déjeuner',
   smartLeisure: 'Choisir un loisir',
+  yoga: 'Aller à la salle de yoga (Églantine)',
 };
 
 export function nextSimsActivity(

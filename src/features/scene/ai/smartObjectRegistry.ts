@@ -636,22 +636,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       }
     ]
   },
-  'west-neighbor-flat': {
-    id: 'west-neighbor-flat',
-    name: 'Studio voisin Ouest (Églantine)',
-    category: 'outdoor',
-    position: [-200, 0, 500],
-    slots: [
-      { slotId: 'yoga', name: 'Yoga', offset: [-160, 0, 500] },
-      { slotId: 'yoga-3', name: 'Yoga Terasse (Églantine)', offset: [-160, 0, 100] },
-      { slotId: 'yoga-2', name: 'Yoga 2', offset: [-160, 0, 300] },
-      { slotId: 'yoga-4', name: 'Yoga Ouest', offset: [-300, 0, 500] },
-      { slotId: 'yoga-5', name: 'Yoga Terasse (Églantine)', offset: [-300, 0, 100] },
-      { slotId: 'yoga-6', name: 'Yoga 2', offset: [-300, 0, 300] },
-      { slotId: 'yoga-7', name: 'Yoga 7', offset: [-200, 0, 700] },
-      { slotId: 'yoga-8', name: 'Yoga 8', offset: [-300, 0, 700] },
-    ]
-  },
   'est-neighbor-flat': {
     id: 'est-neighbor-flat',
     name: 'Studio voisin Est (Damien)',
