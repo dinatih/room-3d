@@ -299,6 +299,13 @@ const ACTIONS: Record<string, ActionConfig> = {
   'sofa-arm-left': { label: ['Mettre à plat G', 'Relever G'] },
   'sofa-arm-right': { label: ['Mettre à plat D', 'Relever D'] },
   'vihals-toggle': { label: ['Plier', 'Déplier'] },
+  'scooter-version': {
+    values: ['5pro', '4'],
+    initialValue: '5pro',
+    previewOnly: true,
+    icon: 'bi-arrow-left-right',
+    label: (value: unknown) => value === '4' ? 'Version : Xiaomi 4 (origine)' : 'Version : Xiaomi 5 Pro',
+  },
   'scooter-power': { label: ['Allumer', 'Éteindre'], icon: 'bi-power', initialValue: false },
   'scooter-mode': {
     values: ['pedestrian', 'standard', 'sport'],
@@ -323,11 +330,9 @@ const ACTIONS: Record<string, ActionConfig> = {
   },
   'scooter-brake': { label: ['Freiner (E-ABS)', 'Relâcher frein'], icon: 'bi-octagon', initialValue: false },
   'scooter-bell': { label: ['Sonnette 🔔', 'Sonnette 🔔'], icon: 'bi-bell', initialValue: false },
-  'scooter-fold': { label: ['Plier', 'Déplier'], icon: 'bi-arrows-collapse', initialValue: false },
   'scooter-steering-toggle': { label: ['Guidon 60° à gauche', 'Redresser le guidon'], initialValue: false },
   'scooter-throttle': { label: ['Accélérer (rouler)', 'Couper gaz'], icon: 'bi-fast-forward', previewOnly: true, initialValue: false },
   'scooter-auto-lights': { label: ['Phare auto OFF', 'Phare auto ON'], icon: 'bi-moon-stars', previewOnly: true, initialValue: false },
-  'scooter-kickstand': { label: ['Replier béquille', 'Déplier béquille'], icon: 'bi-slash-lg', previewOnly: true, initialValue: false },
   'scooter-lock': { label: ['Verrouiller moteur', 'Déverrouiller moteur'], icon: 'bi-lock', previewOnly: true, initialValue: false },
   'scooter-tcs': { label: ['TCS OFF', 'TCS ON'], icon: 'bi-shield-check', previewOnly: true, initialValue: true },
   'scooter-charging': { label: ['Charger batterie', 'Débrancher chargeur'], icon: 'bi-battery-charging', previewOnly: true, initialValue: false },
@@ -396,16 +401,11 @@ export function toggleObjectAction(id: string, state: Record<string, any>, value
     next['scooter-lights'] = false;
     next['scooter-turn-signal'] = 'off';
   }
-  if (id === 'scooter-fold' && value) {
-    next['scooter-steering-toggle'] = false;
-    next['scooter-throttle'] = false;
-  }
   if (id === 'scooter-lock' && value) next['scooter-throttle'] = false;
   if (id === 'scooter-charging' && value) next['scooter-throttle'] = false;
   if (id === 'scooter-brake' && value) next['scooter-throttle'] = false;
   if (id === 'scooter-throttle' && value) {
     if (!next['scooter-power']) next['scooter-power'] = true;
-    next['scooter-kickstand'] = true;
     next['scooter-brake'] = false;
   }
   return next;
