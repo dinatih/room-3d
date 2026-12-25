@@ -4,7 +4,7 @@ import { furnitureObstacles } from '../ai/navigation/obstacles';
 import type { NavigationGraph } from '../ai/navigation/pathfindingClient';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { getSmartObject } from '../ai/smartObjectRegistry';
-import { buildSmartObjectInstructionSequence } from '../ai/slotInteractions';
+import { buildSmartObjectInstructionSequence } from '../ai/buildSlotSequence';
 import { isSimsTable, SIMS_TABLES } from '../simsDining';
 import type { SimsSmartObjectTarget } from './simsaCommands';
 import type { DomesticPlan } from './simsaDomestic';

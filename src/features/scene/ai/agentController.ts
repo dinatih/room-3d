@@ -2,7 +2,8 @@ import { startCooking, cancelCooking, advanceCooking, kitchenCooking, COOKING_DU
 import { AgentInstruction } from './aiTypes';
 import { SMART_OBJECTS, getSmartObject } from './smartObjectRegistry';
 import { OccupancyManager } from './occupancyManager';
-import { buildSmartObjectInstructionSequence, getSlotDuration } from './slotInteractions';
+import { buildSmartObjectInstructionSequence } from './buildSlotSequence';
+import { getSlotDuration } from './slotInteractions';
 import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, describeNavigationBlock, prepareInteractionNavigation, navigationDiagnostics } from './navigation/service';
 import { getWalkableGroundY } from './navigation/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from './diyChairClearance';
