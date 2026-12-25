@@ -2,9 +2,12 @@ import { getPosition, getMoonPosition, getMoonIllumination, type Position } from
 import { Color, MathUtils, Vector3 } from 'three';
 import { simulationClock } from './simulationTime';
 
-const LAT = Number(import.meta.env.VITE_STUDIO_LAT ?? 48.828);
-const LNG = Number(import.meta.env.VITE_STUDIO_LNG ?? 2.376);
-const orientation = MathUtils.degToRad(Number(import.meta.env.VITE_STUDIO_AZ ?? 90));
+export const STUDIO_LAT = Number(import.meta.env.VITE_STUDIO_LAT ?? 48.828);
+export const STUDIO_LNG = Number(import.meta.env.VITE_STUDIO_LNG ?? 2.376);
+export const STUDIO_ORIENTATION = MathUtils.degToRad(Number(import.meta.env.VITE_STUDIO_AZ ?? 90));
+const LAT = STUDIO_LAT;
+const LNG = STUDIO_LNG;
+const orientation = STUDIO_ORIENTATION;
 const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
 const localTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 

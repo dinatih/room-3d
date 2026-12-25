@@ -27,6 +27,7 @@ import { BlackHornetDrone } from '../items/BlackHornetDrone';
 import { DogBowl } from '../items/DogBowl';
 import { ULOTTE_BOWL_POSITION } from '../items/dogBowlData';
 import { BeachBall } from '../items/BeachBall';
+import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
 
 // Pass 1 — Furniture (Structure & gros volumes)
 export function SimsDiningPlacement({ plates, trayTables }: { plates: ServicePlate[]; trayTables?: SimsTableId[] }) {
@@ -107,6 +108,11 @@ export function GardenDecor() {
       <group position={[100, 0, -145]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'palm', kind: 'plant' }, itemName: 'Palmier en Pot' }}>
         <NavigationObstacle id="palm" solidOnly><WindPlant rootHeight={35}><PottedPalm /></WindPlant></NavigationObstacle>
       </group>
+
+      {/* Planète Terre & Lune temps réel au centre du triangle d'herbe Sud-Est */}
+      <Suspense fallback={null}>
+        <EarthMoonGlobe />
+      </Suspense>
 
     </MergedStaticGroup>
   );
