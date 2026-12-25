@@ -358,11 +358,9 @@ export async function reachability(fixture) {
         for (let repetition = 0; repetition < 3; repetition++) {
             for (const implementation of repetition % 2 ? ['after', 'before'] : ['before', 'after']) {
                 const began = performance.now();
-                const graph = new geometry.VisibilityGraph(snapshot.obstacles, snapshot.comfort);
-                // Reproduce the previous constructor's eager preparation exactly.
-                if (implementation === 'before') graph.clearances = graph.vertices.map(point => graph.comfortField.clearance(point));
+                const graph = new geometry.VisibilityGraph(snapshot.obstacles);
                 construction.push({ repetition, implementation, ms: performance.now() - began,
-                    vertices: graph.vertices.length, preparedDistances: graph.clearances.length });
+                    vertices: graph.vertices.length });
                 check(graph.canReach(garden, living), 'Graph construction changed physical connectivity');
             }
             await nextTask();

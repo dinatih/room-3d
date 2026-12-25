@@ -9,11 +9,10 @@ import { furnitureObstacles, getObstacleRevision, navigationDebug, getAgentProfi
 import { doorKeys, getNavigationGraph } from './navigation/service';
 import { doorPolygon, doorCollisionState } from '../doorObstacles';
 import { inflate, type Point } from './navigation/geometry';
-import { NAVIGATION_COMFORT_COLOR } from './navigation/comfort';
 import { NavigationPending } from './navigation/navigationScope';
 
 const colors = {
-  obstacle: '#ff9100', door: '#e040fb', forbidden: '#ff3d00', comfort: NAVIGATION_COMFORT_COLOR,
+  obstacle: '#ff9100', door: '#e040fb', forbidden: '#ff3d00',
   body: '#ffffff', actor: '#00e5ff', route: '#00e676', error: '#ff1744',
 };
 type Color = keyof typeof colors;
@@ -50,7 +49,7 @@ function drawLines(group: THREE.Group, outlines: Outline[]): void {
 
 export function CollisionDebugLegend({ furniture, actors, npcCollisions }: { furniture: boolean; actors: boolean; npcCollisions: boolean }) {
   const keys: [Color, string][] = [];
-  if (furniture) keys.push(['obstacle', 'Murs et objets'], ['door', 'Battants (pose actuelle)'], ['forbidden', 'Limites du trajet du Sim sélectionné'], ['comfort', 'Confort de trajet']);
+  if (furniture) keys.push(['obstacle', 'Murs et objets'], ['door', 'Battants (pose actuelle)'], ['forbidden', 'Limites du trajet du Sim sélectionné']);
   if (actors) keys.push(['body', 'Marge de navigation aux murs']);
   if (actors && npcCollisions) keys.push(['actor', 'Empreinte inter-PNJ']);
   if (furniture || actors) keys.push(['route', 'Trajet du Sim sélectionné'], ['error', 'Destination bloquée']);
@@ -87,7 +86,6 @@ export function CollisionDebugHelper() {
       const outlines: Outline[] = [];
       if (furniture) {
         for (const obstacle of [...architectureObstacles, ...furnitureObstacles.values()]) outlines.push(['obstacle', obstacle.polygon]);
-        for (const ring of graph?.comfort?.obstacles.flat() ?? []) outlines.push(['comfort', ring]);
         for (const ring of graph?.obstacles.flat() ?? []) outlines.push(['forbidden', ring]);
       }
       drawLines(fixed.current, outlines);

@@ -4,7 +4,6 @@ const THREE = require('three');
 const { load } = require('../support/load-ts.cjs');
 
 const geometry = require('../../src/features/scene/ai/navigation/geometry.ts');
-const comfort = require('../../src/features/scene/ai/navigation/comfort.ts');
 const furniture = require('../../src/features/scene/furniturePositions.ts');
 const { HUMAN_BODY_RADIUS } = require('../../src/features/scene/doorObstacles.ts');
 const bedRig = require('../../src/features/scene/items/utakerBedRig.ts');
@@ -51,7 +50,6 @@ const { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform } = load('s
 
 const sim = load('src/features/inventory/smartObjectPreviewSim.ts', {
   '@features/scene/ai/smartObjectRegistry': { SMART_OBJECTS, getSmartObject, smartObjectSlotLocalTransform },
-  '@features/scene/ai/navigation/comfort': comfort,
   '@features/scene/ai/navigation/geometry': geometry,
   '@features/scene/ai/navigation/obstacles': obstacles,
   '@features/scene/furniturePositions': furniture,

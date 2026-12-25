@@ -1,11 +1,10 @@
 import polygonClipping from 'polygon-clipping';
 import { ShapeUtils, Vector2 } from 'three';
 import { distance, insideObstacle, segmentFree, GEOMETRY_EPSILON, type Point, type Polygon } from './geometry';
-import type { NavigationComfort } from './comfort';
 
 type Portal = { to: number; a: Point; b: Point; cost: number };
 type Cell = { points: Point[]; center: Point; minX: number; maxX: number; minZ: number; maxZ: number; portals: Portal[]; component: number };
-export interface NavigationMeshSnapshot { obstacles: Polygon[][]; comfort?: NavigationComfort; vertices: Point[]; cells: Cell[] }
+export interface NavigationMeshSnapshot { obstacles: Polygon[][]; vertices: Point[]; cells: Cell[] }
 const area = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
 const same = (a: Point, b: Point) => a.x === b.x && a.z === b.z;
 
@@ -50,11 +49,10 @@ export class NavigationMesh {
   }
 
   snapshot(): NavigationMeshSnapshot {
-    return { obstacles: this.obstacles, comfort: this.comfort, vertices: this.vertices, cells: this.cells };
+    return { obstacles: this.obstacles, vertices: this.vertices, cells: this.cells };
   }
 
-  constructor(readonly obstacles: Polygon[][], surfaces: Polygon[][], readonly comfort?: NavigationComfort) {
-    if (comfort && (!Number.isFinite(comfort.distance) || comfort.distance <= 0)) throw new Error('Invalid navigation comfort distance');
+  constructor(readonly obstacles: Polygon[][], surfaces: Polygon[][]) {
     const coordinates = (polygons: Polygon[][]) => polygons.map(rings => rings.map(ring => ring.map(p => [p.x, p.z] as [number, number])));
     const ground = coordinates(surfaces), solids = coordinates(obstacles);
     const free = solids.length ? polygonClipping.difference(ground, solids) : polygonClipping.union(ground);
@@ -175,10 +173,7 @@ export class NavigationMesh {
       const portal = cell.portals.find(p => p.to === corridor[i])!;
       let left = portal.a, right = portal.b;
       if (area(cell.center, next.center, left) < area(cell.center, next.center, right)) [left, right] = [right, left];
-      const length = distance(left, right), inset = Math.min(this.comfort?.distance ?? 0, length / 2);
-      const offset = inset / length;
-      portals.push({ left: { x: left.x + (right.x - left.x) * offset, z: left.z + (right.z - left.z) * offset },
-        right: { x: right.x + (left.x - right.x) * offset, z: right.z + (left.z - right.z) * offset } });
+      portals.push({ left, right });
     }
     portals.push({ left: target, right: target });
     const path: Point[] = [];

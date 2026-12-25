@@ -18,18 +18,16 @@ describe('Accessibilité physique sans recherche du plus court chemin', () => {
         for (const obstacles of fixtures) {
             const oracle = new g.VisibilityGraph(obstacles);
             const physical = new g.VisibilityGraph(obstacles);
-            const comfortable = new g.VisibilityGraph(obstacles, { distance: 20, obstacles: g.union(obstacles.flat().map(ring => g.inflate(ring, 20))) });
             const points = [{ x: 0, z: 0 }, { x: -10, z: -10 }, { x: 10, z: 10 }, { x: 20, z: 20 }, { x: 100, z: 0 },
                 ...Array.from({ length: 35 }, () => ({ x: random() * 160 - 80, z: random() * 160 - 80 }))];
             for (const [i, start] of points.entries()) for (const target of [start, points[(i + 1) % points.length], points[(i + 17) % points.length]]) {
                 const expected = oracle.find(start, target) !== null;
                 assert.equal(physical.canReach(start, target), expected, JSON.stringify({ start, target, obstacles }));
-                assert.equal(comfortable.canReach(start, target), expected);
                 assert.equal(physical.canReach(target, start), expected, 'Reachability is symmetric');
-                comparisons += 3;
+                comparisons += 2;
             }
         }
-        console.log(`${comparisons} exact reachability comparisons, including repeated queries and comfort graphs`);
+        console.log(`${comparisons} exact reachability comparisons, including repeated queries`);
     });
 
     it('ne construit pas de chemin et conserve les erreurs de coordonnées invalides', () => {

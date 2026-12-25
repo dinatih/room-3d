@@ -1,7 +1,6 @@
 import type { Box3 } from 'three';
 import type { SmartObjectDef } from '@features/scene/ai/aiTypes';
 import { getSmartObject, SMART_OBJECTS, smartObjectSlotLocalTransform } from '@features/scene/ai/smartObjectRegistry';
-import { NAVIGATION_COMFORT_CM } from '@features/scene/ai/navigation/comfort';
 import { distance, inflate, pointInRing, rectangle, segmentFree, type Point, type Polygon } from '@features/scene/ai/navigation/geometry';
 import { NAVIGATION_RADIUS_CM, polygonFrontApproach } from '@features/scene/ai/navigation/obstacles';
 import { BED_FRAME_WIDTH } from '@features/scene/furniturePositions';
@@ -15,7 +14,7 @@ const PREVIEW_FURNITURE_SMART_OBJECTS: Record<string, string> = {
   'bathtub': 'bathtub-garden',
 };
 
-export const PREVIEW_SOFA_CLEARANCE_RADIUS = NAVIGATION_RADIUS_CM + NAVIGATION_COMFORT_CM;
+export const PREVIEW_SOFA_CLEARANCE_RADIUS = NAVIGATION_RADIUS_CM;
 
 export interface PreviewSmartObjectSlot {
   slotId: string;

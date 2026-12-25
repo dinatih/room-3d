@@ -91,7 +91,7 @@ describe('Réseau permanent de passages au sol', () => {
     let seed = 20261024;
     const random = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 2 ** 32; };
     for (const radius of [5, 10, 20, 40]) {
-      const mesh = buildNavigationGraph({ surfaces: walkableSurfaces, solids: architectureObstacles.map(obstacle => ({ polygon: obstacle.polygon, radius, comfort: true })), comfortDistance: 20 });
+      const mesh = buildNavigationGraph({ surfaces: walkableSurfaces, solids: architectureObstacles.map(obstacle => ({ polygon: obstacle.polygon, radius })) });
       for (let trip = 0; trip < 1000; trip++) {
         const point = () => {
           const cell = mesh.cells[Math.floor(random() * mesh.cells.length)], index = Math.floor(random() * cell.points.length), t = random();

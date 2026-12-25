@@ -3,8 +3,7 @@ import { NavigationMesh, type NavigationMeshSnapshot } from './mesh';
 
 export interface GraphDefinition {
   surfaces: Polygon[][];
-  solids: { polygon: Polygon; radius: number; comfort: boolean }[];
-  comfortDistance?: number;
+  solids: { polygon: Polygon; radius: number }[];
 }
 export type GraphSnapshot = NavigationMeshSnapshot;
 export type ApproachRegion = { x: number; z: number; rotation: number; width: number };
@@ -37,11 +36,7 @@ export function findDuoPoint(query: DuoQuery, graphA: NavigationMesh): Point | n
 
 export function buildNavigationGraph(definition: GraphDefinition): NavigationMesh {
   const obstacles = union(definition.solids.map(o => inflate(o.polygon, o.radius)));
-  const comfort = definition.comfortDistance === undefined ? undefined : {
-    distance: definition.comfortDistance,
-    obstacles: union(definition.solids.filter(o => o.comfort).map(o => inflate(o.polygon, o.radius + definition.comfortDistance!))),
-  };
-  return new NavigationMesh(obstacles, definition.surfaces, comfort);
+  return new NavigationMesh(obstacles, definition.surfaces);
 }
 
 /** The usual free slot needs only cell connectivity, not another worker query. */

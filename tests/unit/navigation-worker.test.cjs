@@ -33,7 +33,7 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
     globalThis.Worker = class { constructor() { worker = this; } postMessage(message) { sent.push(message); } };
     try {
       const client = clientModule();
-      const definitions = Array.from({ length: 25 }, (_, i) => ({ ...definition, solids: [{ polygon: geometry.rectangle(i * 10, 0, 4, 4), radius: 1, comfort: false }] }));
+      const definitions = Array.from({ length: 25 }, (_, i) => ({ ...definition, solids: [{ polygon: geometry.rectangle(i * 10, 0, 4, 4), radius: 1 }] }));
       const readers = definitions.map(d => client.prepareNavigationGraph(d));
       const builds = sent.filter(message => message.query?.kind === 'build');
       assert.equal(builds.length, definitions.length, 'All work must reach the worker before the first response is delivered');
@@ -72,7 +72,7 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
   });
   it('quitte un meuble du côté connecté à la prochaine destination', () => {
     const furniture = geometry.rectangle(0, 0, 40, 400);
-    const graph = queries.buildNavigationGraph({ ...definition, solids: [{ polygon: furniture, radius: 0, comfort: false }] });
+    const graph = queries.buildNavigationGraph({ ...definition, solids: [{ polygon: furniture, radius: 0 }] });
     const goal = { x: 100, z: 0 };
     const candidates = queries.objectApproachCandidates({ ...approach, goal, start: { x: -15, z: 0 },
       owned: [{ polygon: furniture, radius: 0 }], exiting: true }, graph);
@@ -152,7 +152,7 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
   });
 
   it('transfère un réseau réutilisable avec les mêmes collisions et les mêmes chemins', () => withWorker(send => {
-    const fixture = { ...definition, solids: [{ polygon: geometry.rectangle(0, 0, 40, 80), radius: 4, comfort: true }], comfortDistance: 15 };
+    const fixture = { ...definition, solids: [{ polygon: geometry.rectangle(0, 0, 40, 80), radius: 4 }] };
     const reference = queries.buildNavigationGraph(fixture), built = send({ graphId: 1, definition: fixture, query: { kind: 'build' } });
     assert(built.ok);
     const restored = meshModule.NavigationMesh.restore(structuredClone(built.result));
@@ -175,7 +175,7 @@ describe('Construction du réseau et requêtes géométriques dans le worker', (
   }));
 
   it('sélectionne une approche hors du meuble avec la contrainte de façade', () => withWorker(send => {
-    const obstacle = geometry.rectangle(0, 0, 40, 40), fixture = { ...definition, solids: [{ polygon: obstacle, radius: 4, comfort: false }] };
+    const obstacle = geometry.rectangle(0, 0, 40, 40), fixture = { ...definition, solids: [{ polygon: obstacle, radius: 4 }] };
     const built = send({ graphId: 1, definition: fixture, query: { kind: 'build' } });
     const restored = meshModule.NavigationMesh.restore(built.result);
     const candidates = queries.objectApproachCandidates({ ...approach, owned: [{ polygon: obstacle, radius: 4 }], start: { x: 0, z: -80 },

@@ -5,7 +5,6 @@ import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance,
 import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutterState, glassDoorState, getDoorLimitDiagnostics, doorPolygon } from '../../doorObstacles';
 import { requestDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
 import { limitAgentMovement, isAgentDestinationFree, getAgentObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from '../agent/agentAvoidance';
-import { NAVIGATION_COMFORT_CM } from './comfort';
 import type { GraphDefinition, ApproachRegion } from './queries';
 import { NavigationScope, NavigationPending, navigationValue, getNavigationScope } from './navigationScope';
 import { findPath, prepareNavigationGraph, readObjectApproach, getNavigationJobDiagnostics, type NavigationGraph } from './pathfindingClient';
@@ -79,9 +78,9 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   if (old && old.portalState === portalState && (movingFurniture.size || old.revision === revision)) return old;
   const walls = architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0);
   const furniture = [...furnitureObstacles.values()].filter(o => o.yMin < profile.height && o.yMax > 0 && (!excludeSet || !o.owner || !excludeSet.has(getInteractionOwner(o.owner))));
-  const definition: GraphDefinition = { solids: [], surfaces: walkableSurfaces, comfortDistance: excludeSet?.size ? undefined : NAVIGATION_COMFORT_CM };
+  const definition: GraphDefinition = { solids: [], surfaces: walkableSurfaces };
   const addObstacle = (polygon: Polygon, radius = NAVIGATION_RADIUS_CM) => {
-    definition.solids.push({ polygon, radius, comfort: !excludeSet?.size });
+    definition.solids.push({ polygon, radius });
   };
   walls.forEach(o => addObstacle(o.polygon, wallClearance(profile)));
   furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
@@ -491,7 +490,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
       limited = start;
     }
   }
-  // Plan before contact along the next segment, including free comfort bands.
+  // Plan before contact along the next segment.
   const nextWaypoint = route.path[route.index];
   const ahead = nextWaypoint ? limitAgentMovement(agentId, start, nextWaypoint) : position;
   const blockedAhead = !!nextWaypoint && (ahead.x !== nextWaypoint.x || ahead.z !== nextWaypoint.z || !segmentFree(start, nextWaypoint, roomObstacles));
