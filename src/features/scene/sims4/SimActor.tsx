@@ -316,8 +316,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))));
       const emotion = moods.emotion(id).emotion;
       return [...base].sort((a, b) => {
-        const sa = scoreAutonomyCandidate({ id: a }, needs, emotion).score;
-        const sb = scoreAutonomyCandidate({ id: b }, needs, emotion).score;
+        const sa = scoreAutonomyCandidate({ id: a }, needs, emotion, undefined, id).score;
+        const sb = scoreAutonomyCandidate({ id: b }, needs, emotion, undefined, id).score;
         if (sa === 0 && sb === 0) return 0;
         return sb - sa;
       });

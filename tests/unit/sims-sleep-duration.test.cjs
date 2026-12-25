@@ -30,6 +30,7 @@ const { createNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.
   './simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
   './household': require('../../src/features/scene/sims4/autonomy/household.ts'),
   './motives': require('../../src/features/scene/sims4/autonomy/motives.ts'),
+  './traits': require('../../src/features/scene/sims4/autonomy/traits.ts'),
   '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
 });
 

@@ -1,0 +1,90 @@
+import type { Need } from './life';
+
+export type SimTraitId = 'active' | 'neat' | 'outgoing' | 'loner' | 'lazy' | 'foodie' | 'romantic';
+
+export interface SimTraitDef {
+  label: string;
+  needDecay?: Partial<Record<Need, number>>;
+  autonomyBonus?: Readonly<Record<string, number>>;
+}
+
+export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
+  active: {
+    label: 'Actif',
+    needDecay: { energy: 0.85, hygiene: 1.15 },
+    autonomyBonus: { dance: 0.25, yoga: 0.25, garden: 0.2 },
+  },
+  neat: {
+    label: 'Soigné',
+    needDecay: { hygiene: 1.15 },
+    autonomyBonus: { dishes: 0.3, cleanShower: 0.3, cleanToilet: 0.3, shower: 0.2 },
+  },
+  outgoing: {
+    label: 'Sociable',
+    needDecay: { social: 1.25 },
+    autonomyBonus: { social: 0.3, dance: 0.2 },
+  },
+  loner: {
+    label: 'Solitaire',
+    needDecay: { social: 0.65 },
+    autonomyBonus: { lounge: 0.25, garden: 0.2, yoga: 0.2, social: -0.15 },
+  },
+  lazy: {
+    label: 'Paresseux',
+    needDecay: { energy: 1.2 },
+    autonomyBonus: { lounge: 0.3, 'sofa-garden-east': 0.3, 'bed-west': 0.2, 'bed-east': 0.2, dance: -0.15, yoga: -0.15 },
+  },
+  foodie: {
+    label: 'Gourmand',
+    needDecay: { hunger: 1.1 },
+    autonomyBonus: { oven: 0.25, eat: 0.25, fridge: 0.15 },
+  },
+  romantic: {
+    label: 'Romantique',
+    needDecay: { social: 1.1 },
+    autonomyBonus: { social: 0.25, dance: 0.2, 'bathtub-garden': 0.15 },
+  },
+};
+
+export const SIM_TRAIT_ASSIGNMENTS: Readonly<Record<string, readonly [SimTraitId, SimTraitId, SimTraitId]>> = {
+  simsa: ['outgoing', 'neat', 'romantic'],
+  dinatih: ['active', 'foodie', 'neat'],
+  'marissa-sim': ['active', 'outgoing', 'romantic'],
+  'rosanna-sim': ['lazy', 'foodie', 'romantic'],
+  'delphina-sim': ['active', 'loner', 'neat'],
+  'cha-sim': ['loner', 'foodie', 'neat'],
+  'sabira-sim': ['neat', 'outgoing', 'romantic'],
+  'sara-sim': ['neat', 'foodie', 'outgoing'],
+  'helena-sim': ['lazy', 'loner', 'romantic'],
+  'lucia-sim': ['active', 'foodie', 'outgoing'],
+  'inyeong-sim': ['loner', 'neat', 'active'],
+  'angelina-sim': ['lazy', 'romantic', 'outgoing'],
+  'sandra-sim': ['active', 'foodie', 'outgoing'],
+  'safa-sim': ['active', 'loner', 'foodie'],
+  'rajaa-sim': ['neat', 'foodie', 'romantic'],
+  'lgbta-sim': ['active', 'outgoing', 'romantic'],
+  'romana-sim': ['neat', 'lazy', 'romantic'],
+};
+
+export function getSimTraits(actor?: string): readonly SimTraitId[] {
+  return actor ? SIM_TRAIT_ASSIGNMENTS[actor] ?? [] : [];
+}
+
+export function traitNeedDecayMultiplier(actor: string | undefined, need: Need): number {
+  let multiplier = 1;
+  for (const trait of getSimTraits(actor)) {
+    const factor = SIM_TRAITS[trait].needDecay?.[need];
+    if (factor !== undefined) multiplier *= factor;
+  }
+  return multiplier;
+}
+
+export function traitAutonomyBonus(actor: string | undefined, id: string, objectId?: string): number {
+  let bonus = 0;
+  for (const trait of getSimTraits(actor)) {
+    const table = SIM_TRAITS[trait].autonomyBonus;
+    if (!table) continue;
+    bonus += table[id] ?? (objectId ? table[objectId] ?? 0 : 0);
+  }
+  return bonus;
+}

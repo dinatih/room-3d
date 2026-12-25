@@ -1,4 +1,5 @@
 import { MOTIVE_MAX, MOTIVE_SPAN } from './motives';
+import { traitAutonomyBonus } from './traits';
 import type { Need, Needs } from './life';
 import type { SimsEmotion } from './moods';
 
@@ -22,6 +23,7 @@ export interface ScoredAutonomyCandidate extends AutonomyCandidate {
   breakdown: {
     needScore: number;
     emotionBonus: number;
+    traitBonus: number;
     baseScore: number;
     distancePenalty: number;
   };
@@ -58,8 +60,9 @@ export function scoreAutonomyCandidate(
   needs: Needs,
   emotion: SimsEmotion,
   from?: { x: number; z: number },
+  actor?: string,
 ): ScoredAutonomyCandidate {
-  const zero = { needScore: 0, emotionBonus: 0, baseScore: 0, distancePenalty: 0 };
+  const zero = { needScore: 0, emotionBonus: 0, traitBonus: 0, baseScore: 0, distancePenalty: 0 };
   if (candidate.available === false) return { ...candidate, score: 0, breakdown: zero };
   const ad = candidate.advertisement
     ?? OBJECT_ADVERTISEMENTS[candidate.id]
@@ -70,17 +73,18 @@ export function scoreAutonomyCandidate(
   const urgency = ad.need ? Math.max(0, Math.min(1, (MOTIVE_MAX - needs[ad.need]) / MOTIVE_SPAN)) : 0;
   const needScore = urgency * (ad.relief ?? 0);
   const emotionBonus = ad.emotionBonus?.[emotion] ?? 0;
+  const traitBonus = traitAutonomyBonus(actor, candidate.id, candidate.objectId);
   const baseScore = ad.baseScore ?? 0;
   const distanceCm = from && candidate.position
     ? Math.hypot(candidate.position.x - from.x, candidate.position.z - from.z)
     : 0;
   const distancePenalty = (distanceCm / 100) * DISTANCE_PENALTY_PER_METRE;
-  const score = Math.max(0, needScore + emotionBonus + baseScore - distancePenalty);
+  const score = Math.max(0, needScore + emotionBonus + traitBonus + baseScore - distancePenalty);
 
   return {
     ...candidate,
     score,
-    breakdown: { needScore, emotionBonus, baseScore, distancePenalty },
+    breakdown: { needScore, emotionBonus, traitBonus, baseScore, distancePenalty },
   };
 }
 
@@ -89,9 +93,10 @@ export function rankAutonomyCandidates(
   needs: Needs,
   emotion: SimsEmotion,
   from?: { x: number; z: number },
+  actor?: string,
 ): ScoredAutonomyCandidate[] {
   return candidates
-    .map(candidate => scoreAutonomyCandidate(candidate, needs, emotion, from))
+    .map(candidate => scoreAutonomyCandidate(candidate, needs, emotion, from, actor))
     .filter(candidate => candidate.score > 0)
     .sort((a, b) => b.score - a.score);
 }
@@ -101,6 +106,7 @@ export function pickBestAutonomyCandidate(
   needs: Needs,
   emotion: SimsEmotion,
   from?: { x: number; z: number },
+  actor?: string,
 ): ScoredAutonomyCandidate | undefined {
-  return rankAutonomyCandidates(candidates, needs, emotion, from)[0];
+  return rankAutonomyCandidates(candidates, needs, emotion, from, actor)[0];
 }

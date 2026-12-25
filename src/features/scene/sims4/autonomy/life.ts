@@ -13,6 +13,7 @@ import type { SimsCommandRequest } from '../interactions/commands';
 import { MINUTES_PER_NEED_UNIT, TOILET_NEED_PERIOD, BLADDER_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from '../postures/toilet';
 import { simulationMinutes } from '../../simulationTime';
 import { clampMotive, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent } from './motives';
+import { traitNeedDecayMultiplier } from './traits';
 
 export { BLADDER_NEED_THRESHOLD, clampMotive, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent };
 export const HYGIENE_URGENT_MOTIVE = -40;
@@ -249,7 +250,7 @@ export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecov
       needs.energy = clampMotive(needs.energy + restRecovery * MOTIVE_SPAN);
       continue;
     }
-    const rate = key === 'energy' && night ? 2 : key === 'bladder' && sleeping ? 0.5 : 1;
+    const rate = (key === 'energy' && night ? 2 : key === 'bladder' && sleeping ? 0.5 : 1) * traitNeedDecayMultiplier(actor, key);
     needs[key] = clampMotive(needs[key] - (elapsed * rate * MOTIVE_SPAN) / NEEDS[key].period);
   }
   if (actor && tickToiletSchedule(actor, elapsed * (sleeping ? 0.5 : 1))) {

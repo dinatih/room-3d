@@ -36,6 +36,7 @@ const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene
   './simInfo': require(root + 'autonomy/simInfo.ts'),
   './household': require(root + 'autonomy/household.ts'),
   './motives': require(root + 'autonomy/motives.ts'),
+  './traits': require(root + 'autonomy/traits.ts'),
   '../postures/toilet': simsToilet,
 });
 

@@ -21,6 +21,7 @@ import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type Furnitur
 import type { createSimsMultiActorScenes } from '../scene/sims4/interactions/multiActorScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
+import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/sims4/postures/asm';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
@@ -56,6 +57,11 @@ function SimsNeedsGrid({ needsStore, visibleSims }: {
         <div className="col-6" key={id}>
           <strong>{simLabel(id)}</strong>
           <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
+          <div className="d-flex flex-wrap gap-1 my-1">
+            {getSimTraits(id).map(trait => (
+              <span key={trait} className="badge text-bg-dark border border-secondary">{SIM_TRAITS[trait].label}</span>
+            ))}
+          </div>
           {(Object.keys(NEEDS) as Need[]).map(need => {
             const raw = Math.round(needs[id]?.[need] ?? 100);
             const percent = motiveToPercent(raw);

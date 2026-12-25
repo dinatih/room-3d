@@ -21,6 +21,7 @@ const {
   './simInfo': require(root + 'autonomy/simInfo.ts'),
   './household': require(root + 'autonomy/household.ts'),
   './motives': require(root + 'autonomy/motives.ts'),
+  './traits': require(root + 'autonomy/traits.ts'),
   '../postures/toilet': require(root + 'postures/toilet.ts'),
 });
 

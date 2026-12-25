@@ -210,3 +210,24 @@ it('déclenche et retire automatiquement les buffs de détresse selon les 6 beso
   assert.equal(moods.has('simsa', 'hungry'), true);
   assert.deepEqual(moods.emotion('simsa'), { emotion: 'uncomfortable', score: 2 });
 });
+
+const {
+  SIM_TRAIT_ASSIGNMENTS,
+  getSimTraits,
+  traitNeedDecayMultiplier,
+  traitAutonomyBonus,
+} = require('../../src/features/scene/sims4/autonomy/traits.ts');
+
+it('attribue 3 traits distincts par Sim et module besoins et autonomie', () => {
+  for (const [sim, traits] of Object.entries(SIM_TRAIT_ASSIGNMENTS)) {
+    assert.equal(traits.length, 3, `${sim} doit avoir 3 traits`);
+    assert.equal(new Set(traits).size, 3, `${sim} doit avoir 3 traits distincts`);
+  }
+  assert.deepEqual(getSimTraits('dinatih'), ['active', 'foodie', 'neat']);
+  assert.ok(traitNeedDecayMultiplier('dinatih', 'energy') < 1);
+  assert.ok(traitNeedDecayMultiplier('helena-sim', 'energy') > 1);
+  assert.ok(traitNeedDecayMultiplier('helena-sim', 'social') < 1);
+  assert.equal(traitNeedDecayMultiplier('simsa', 'hunger'), 1);
+  assert.ok(traitAutonomyBonus('marissa-sim', 'dance') > traitAutonomyBonus('helena-sim', 'dance'));
+  assert.ok(traitAutonomyBonus('helena-sim', 'lounge') > traitAutonomyBonus('marissa-sim', 'lounge'));
+});
