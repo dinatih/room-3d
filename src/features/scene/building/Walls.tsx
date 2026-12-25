@@ -143,15 +143,14 @@ export function PillarLabels() {
   return null;
 }
 
-export const Walls = memo(function Walls({ pillarsOnly = false, cutHeight }: { pillarsOnly?: boolean; cutHeight?: number }) {
+export const Walls = memo(function Walls({ pillarsOnly = false }: { pillarsOnly?: boolean }) {
   const wallEdges = useSceneStore(state => state.layers.wallEdges);
   const showLabels = pillarsOnly || wallEdges;
-  const effectiveWallH = cutHeight !== undefined ? Math.min(WALL_H, cutHeight) : WALL_H;
 
   const diagGeos = useMemo(() => ({
-    diagPillar: makeExtrudeGeo(PILLAR_KITE_NE, effectiveWallH),
-    diagPillarSW: makeExtrudeGeo(PILLAR_KITE_SW, effectiveWallH),
-  }), [effectiveWallH]);
+    diagPillar: makeExtrudeGeo(PILLAR_KITE_NE, WALL_H),
+    diagPillarSW: makeExtrudeGeo(PILLAR_KITE_SW, WALL_H),
+  }), []);
   useEffect(() => () => {
     diagGeos.diagPillar.dispose();
     diagGeos.diagPillarSW.dispose();
@@ -163,7 +162,7 @@ export const Walls = memo(function Walls({ pillarsOnly = false, cutHeight }: { p
         {showLabels && <PillarLabels />}
 
         {/* ── Piliers ────────────────────────────────────────────────────────── */}
-        <MergedStaticGroup key={`pillars-${effectiveWallH}`} name="merged-pillars">
+        <MergedStaticGroup name="merged-pillars">
           <group name="pillars">
             {PILLAR_DEFS.map((p) => {
               const pp = p as any;
@@ -172,15 +171,15 @@ export const Walls = memo(function Walls({ pillarsOnly = false, cutHeight }: { p
               const rot = pp.rot ?? 0;
               if (rot) {
                 return (
-                  <mesh key={pp.id} position={[pp.x, effectiveWallH / 2, pp.z]} rotation-y={rot}
+                  <mesh key={pp.id} position={[pp.x, WALL_H / 2, pp.z]} rotation-y={rot}
                         material={wallMat} castShadow receiveShadow
                         userData={{ sceneItemRoot: true, brickType: 'wall', type: 'pillar', id: pp.id }}>
-                    <boxGeometry args={[pw, effectiveWallH, pd]} />
+                    <boxGeometry args={[pw, WALL_H, pd]} />
                   </mesh>
                 );
               }
               return (
-                <P key={pp.id} w={pw} h={effectiveWallH} d={pd} x={pp.x} y={effectiveWallH / 2} z={pp.z}
+                <P key={pp.id} w={pw} h={WALL_H} d={pd} x={pp.x} y={WALL_H / 2} z={pp.z}
                   userData={{ sceneItemRoot: true, brickType: 'wall', type: 'pillar', id: pp.id }} />
               );
             })}
@@ -193,11 +192,11 @@ export const Walls = memo(function Walls({ pillarsOnly = false, cutHeight }: { p
 
         {/* ── Murs ─────────────────────────────────────────────────────────────── */}
         {!pillarsOnly && (
-          <MergedStaticGroup key={`walls-${effectiveWallH}`} name="merged-walls">
+          <MergedStaticGroup name="merged-walls">
             <group name="walls">
-              {WALL_DEFS.filter(d => d.segKind !== 'door' && (d.yBase ?? 0) < effectiveWallH).map((d, i) => {
+              {WALL_DEFS.filter(d => d.segKind !== 'door').map((d, i) => {
                 const mat = MAT_MAP[d.mat ?? 'default'];
-                const segH = Math.min(d.h ?? WALL_H, effectiveWallH - (d.yBase ?? 0));
+                const segH = d.h ?? WALL_H;
                 const uData = {
                   sceneItemRoot: true,
                   brickType: 'wall',
@@ -210,13 +209,13 @@ export const Walls = memo(function Walls({ pillarsOnly = false, cutHeight }: { p
               })}
               {/* Mur diagonal (partie pleine après la porte d'entrée) */}
               {DIAG_WALL_DEFS.map((d, i) => (
-                <DiagBox key={i} {...d} h={effectiveWallH}
+                <DiagBox key={i} {...d} h={WALL_H}
                   userData={{ sceneItemRoot: true, brickType: 'wall', side: 'diag', itemName: 'Mur diagonal' }} />
               ))}
 
               {/* Palissade moderne jardin (côté Est) */}
               <group userData={{ birdSupport: { id: 'fence-modern', kind: 'fence' }, skipMerge: true, sceneItemRoot: true, brickType: 'wall', side: 'garden' }}>
-                <ModernSlattedFence height={Math.min(190, effectiveWallH)} />
+                <ModernSlattedFence height={190} />
               </group>
 
               {/* Mur en face du jardin (Scan 3D Seoul) */}

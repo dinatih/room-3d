@@ -25,7 +25,6 @@ import {
 import { SLAB_FOOTPRINT } from './building/roofData';
 import { boxFaceMats, makeExtrudeGeo } from './building/buildingCommon';
 import { MergedStaticGroup } from './building/MergedStaticGroup';
-import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { useSceneStore } from './store/useSceneStore';
 
 const FLOOR_TRACE_Y = 0.25;
@@ -162,7 +161,7 @@ function NeighborApartment({
         </mesh>
       </MergedStaticGroup>
 
-      <MergedStaticGroup key={`neighbor-pillars-${offsetX}-${effectiveWallH}`} name="merged-neighbor-pillars">
+      <MergedStaticGroup key={`neighbor-pillars-${offsetX}-${effectiveWallH}`} name="merged-neighbor-pillars" userData={{ magazineCut: true }}>
         <group name="neighbor-pillars">
           {pillars.map((p) => {
             const pp = p as { id: string; x: number; z: number; w?: number; d?: number; rot?: number };
@@ -191,6 +190,7 @@ function NeighborApartment({
         <MergedStaticGroup
           key={`neighbor-walls-${offsetX}-${effectiveWallH}-${isDamien}`}
           name="merged-neighbor-walls"
+          userData={{ magazineCut: true }}
           castShadow={false}
         >
           {!isDamien && (
@@ -287,8 +287,7 @@ function NeighborApartment({
 
 export function Neighbors() {
   const pillarsOnly = useSceneStore((state) => Boolean(state.layers.pillarsOnly));
-  const cutWalls = useSceneStore((state) => Boolean(state.layers.cutWalls));
-  const effectiveWallH = cutWalls ? Math.min(WALL_H, MAGAZINE_CUT_HEIGHT) : WALL_H;
+  const effectiveWallH = WALL_H;
 
   const diagGeos = useMemo(() => ({
     diagPillar: makeExtrudeGeo(PILLAR_KITE_NE, effectiveWallH),

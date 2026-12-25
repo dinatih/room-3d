@@ -130,6 +130,11 @@ export function clipGeometryWorldY(mesh: THREE.Mesh, maxWorldY: number): THREE.B
   return clipped;
 }
 
+export function isMagazineCutObject(obj: THREE.Object3D): boolean {
+  const override = magazineCutOverride(obj);
+  return override === true || (override !== false && (obj.layers.mask & MAGAZINE_CLIP_MASK) !== 0);
+}
+
 /** Applique la coupe Magazine (`y <= cutHeight`) aux portes, fenêtres, placards et plafonds. */
 export function applyMagazineCut(
   root: THREE.Object3D,
@@ -142,8 +147,7 @@ export function applyMagazineCut(
   const box = new THREE.Box3();
   root.traverse((obj) => {
     if (!obj.visible || !(obj as THREE.Mesh).isMesh) return;
-    const override = magazineCutOverride(obj);
-    if (override === false || (override !== true && (obj.layers.mask & MAGAZINE_CLIP_MASK) === 0)) return;
+    if (!isMagazineCutObject(obj)) return;
     const mesh = obj as THREE.Mesh;
     box.setFromObject(mesh);
     if (box.min.y >= cutHeight - 0.5) {

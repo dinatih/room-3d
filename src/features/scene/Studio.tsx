@@ -33,7 +33,6 @@ import { ShortcutsModal } from './sidepanel/modals/ShortcutsModal';
 import { matchLayerShortcut } from './layerShortcuts';
 import { Walls, Floor, DoorsPlacement, MirrorFrames, MirrorReflectors } from './Building';
 import { MagazineCutController } from './building/MagazineCutController';
-import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { Neighbors }        from '@features/scene/Neighbors';
 import { CategoryLayerGroup, SceneLayerController } from '@features/scene/sceneLayer';
 import { Equipment, Furniture, Furnishings, Decor, Animals, Robots } from './Placements';
@@ -1089,7 +1088,7 @@ export function Studio() {
            */}
           <Suspense fallback={null}>
             <CategoryLayerGroup layer={LAYER_WALL_STRUCTURE} visible={layers.wallStructure} wireframe={layers.wireframe || layers.wireframeWallStructure}>
-              <Walls pillarsOnly={layers.pillarsOnly} cutHeight={layers.cutWalls ? MAGAZINE_CUT_HEIGHT : undefined} />
+              <Walls pillarsOnly={layers.pillarsOnly} />
             </CategoryLayerGroup>
 
             <CategoryLayerGroup layer={LAYER_DOORS} visible={layers.doors} wireframe={layers.wireframe || layers.wireframeDoors}>
