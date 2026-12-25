@@ -36,11 +36,15 @@ export interface RoutineDef {
 export const DINATIH_WAKE_TIME = '08:00';
 export const DINATIH_BEDTIME = '23:30';
 
-export function dinatihWakeMinute(time: string, simulatedMinutes: number): number | undefined {
-  if (time >= DINATIH_WAKE_TIME && time < DINATIH_BEDTIME) return;
+export function scheduledWakeMinute(actor: string, time: string, simulatedMinutes: number): number | undefined {
+  const routines = getActorRoutines(actor);
+  const wakeTime = routines.find(routine => routine.category === 'wake')?.scheduleTime;
+  const bedtime = routines.find(routine => routine.category === 'bedtime')?.scheduleTime;
+  if (!wakeTime || !bedtime) return undefined;
+  if (time >= wakeTime && time < bedtime) return undefined;
   const minuteOfDay = (clockTime: string) => Number(clockTime.slice(0, 2)) * 60 + Number(clockTime.slice(3));
   const minutesPerDay = 24 * 60;
-  const untilWake = (minuteOfDay(DINATIH_WAKE_TIME) - minuteOfDay(time) + minutesPerDay) % minutesPerDay;
+  const untilWake = (minuteOfDay(wakeTime) - minuteOfDay(time) + minutesPerDay) % minutesPerDay;
   return Math.floor(simulatedMinutes) + untilWake;
 }
 

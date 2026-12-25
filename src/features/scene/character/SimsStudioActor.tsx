@@ -41,7 +41,7 @@ import { resetToiletSchedule } from './simsToilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import { resolveSmartObjectCommand } from './simsSmartObject';
 import type { SimsHousehold } from './simsHousehold';
-import { dinatihWakeMinute } from './simsRoutines';
+import { scheduledWakeMinute } from './simsRoutines';
 import { createSimsMorning, isMorningChore } from './simsMorning';
 import { bindSimsMultiActor, multiActorMealProps, requestedGuests, smartDuoClips, type createSimsMultiActorScenes, type SimsMultiActorScene } from './simsMultiActorScenes';
 import { availableSimsSmartLeisure, availableSimsSmartLeisureSlot, simsSmartLeisureSlot, simsSmartSoloRoute } from './simsSmartLeisure';
@@ -384,7 +384,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         activity = { status: 'waiting', reason: 'Prêt pour la sauvegarde du foyer' };
         return;
       }
-      const wakeMinute = id === 'dinatih' ? dinatihWakeMinute(phase.time, simulationClock.minutes) : undefined;
+      const wakeMinute = scheduledWakeMinute(id, phase.time, simulationClock.minutes);
       if (wakeMinute !== undefined) {
         if (meal) finishMealStep(id, meal, household);
         plan = undefined;
