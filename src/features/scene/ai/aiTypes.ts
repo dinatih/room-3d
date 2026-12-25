@@ -28,7 +28,6 @@ export interface InteractionSlot {
   rotY?: number;              // Orientation (radians relative si relative=true ou absolue) ; hérite de obj.rotationY si non spécifié
   exitAnimation?: string;     // Sortie explicite vers approachOffset avant le déplacement suivant
   entryAnimation?: string;    // Transition animée entre l’approche et la pose d’interaction
-  animation?: string;         // Chemin vers le clip d'animation GLB
   // ── Support Duo Animation ──
   isDuo?: boolean;            // Indique une interaction à deux personnages synchronisés
   duoRole?: 'roleA' | 'roleB'; // Rôle assigné au slot

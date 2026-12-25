@@ -2,6 +2,7 @@ import type { AgentInstruction, InteractionSlot } from '../ai/aiTypes';
 import { OccupancyManager } from '../ai/occupancyManager';
 import { getAllSmartObjects, getSmartObject } from '../ai/smartObjectRegistry';
 import { getLeisureSlotPool } from '../ai/leisureSlotPools';
+import { getSlotAnimation } from '../ai/slotInteractions';
 import { getAnimationDef, getAnimationsByTags } from '../animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../animations/animationRegistry';
 import { DUO_ANIMATIONS, type DuoAnimationDef } from '../animations/duoAnimations';
@@ -42,9 +43,10 @@ const danceGenres: Record<string, RegExp> = {
 
 function soloPool(objectId: string, slot: InteractionSlot) {
   const poolDef = getLeisureSlotPool(objectId, slot.slotId);
+  const slotAnim = getSlotAnimation(objectId, slot.slotId);
   const queries = poolDef?.animationsRandom
     ? [poolDef.animationsRandom].flat()
-    : [slot.animation === 'texting-while-standing' ? 'mixamo-texting-while-standing' : slot.animation!];
+    : [slotAnim === 'texting-while-standing' ? 'mixamo-texting-while-standing' : slotAnim!];
   return [...new Set(queries.flatMap(query => {
     const genre = danceGenres[query];
     if (genre) return localSoloClips.filter(def => def.category === 'dances' && genre.test(def.id));
@@ -55,7 +57,7 @@ function soloPool(objectId: string, slot: InteractionSlot) {
 }
 
 const supported = (objectId: string, slot: InteractionSlot) =>
-  slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(slot.animation || getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom);
+  slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom);
 
 export function simsSmartLeisureSlot({ objectId, slotId }: SimsSmartObjectTarget) {
   const object = getSmartObject(objectId);

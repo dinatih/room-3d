@@ -6,7 +6,7 @@ import { protectDoor } from '../navigation/doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from '../navigation/destinations';
 import { getLeisureSlotPool } from '../leisureSlotPools';
-import { getSlotDuration } from '../slotInteractions';
+import { getSlotAnimation, getSlotDuration } from '../slotInteractions';
 import { getSmartObject } from '../smartObjectRegistry';
 import { resolveSlotAnimation } from '../../animations/animationResolver';
 import { ResolvedInstructionCoords } from './agentTypes';
@@ -141,7 +141,7 @@ export function resolveInstructionCoords(
       tz: approach.z,
       label: `${obj.name}${slot ? ` (${slot.name})` : ''}`,
       rotY: finalRotY,
-      anim: resolved?.animation ?? slot?.animation,
+      anim: resolved?.animation ?? getSlotAnimation(obj.id, slot?.slotId),
       duration: getSlotDuration(obj.id, slot?.slotId),
       repeatCount: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatCount,
       repeatVariation: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatVariation

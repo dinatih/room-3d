@@ -3,7 +3,7 @@ import { SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { SmartObjectDef, SmartObjectCategory, AgentInstruction, ResolvedSmartObject } from './aiTypes';
 import { OccupancyManager } from './occupancyManager';
 import { getLeisureSlotPool } from './leisureSlotPools';
-import { getSlotDuration } from './slotInteractions';
+import { getSlotAnimation, getSlotDuration } from './slotInteractions';
 import { getObjectTransform } from '../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
 import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
@@ -258,7 +258,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         relative: true,
         offset: [-30, 0, -35], // 35 cm devant la porte de droite (collée à la douche)
         rotY: 0,
-        animation: 'kit-1229-take-book-from-shelf-right-arm-01-poses',
       }
     ]
   },
@@ -272,7 +271,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       approachWidth: (id === 'drona-kitchen-diy' || id === 'drona-kitchen-electronics') ? 33 : undefined,
       navigationOwner: 'kallax-cuisine',
       offset: [0, -KALLAX_CUISINE_DRONA_POSITIONS[item.index][1], id === 'drona-kitchen-diy' ? -65 : -50] as [number, number, number],
-      rotY: 0, animation: 'take-book-shelf',
+      rotY: 0,
     }],
   }])),
   ...Object.fromEntries(Object.entries(BATHROOM_STORAGE_ITEMS).map(([id, item]) => [id, {
@@ -281,7 +280,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'pick-item', name: item.kind === 'cabinet' ? 'Prendre un objet dans l’armoire' : 'Prendre un objet dans la Dröna',
       relative: true, arrival: 'approach' as const, navigationOwner: item.cabinetId,
       offset: [0, -item.position[1], item.kind === 'cabinet' ? 60 : -BATHROOM_BOX_APPROACH] as [number, number, number],
-      rotY: item.kind === 'cabinet' ? Math.PI : 0, animation: 'take-book-shelf',
+      rotY: item.kind === 'cabinet' ? Math.PI : 0,
     }],
   }])),
 
@@ -412,7 +411,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'cook-stove',
         name: 'Cuisiner Plaques',
-        animation: 'cooking-stir-pan',
         offset: [80, 0, ROOM_D - HUMAN_BODY_RADIUS],
         rotY: 0,
       },
@@ -433,7 +431,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   'simsa-cabinet': {
     id: 'simsa-cabinet', name: 'Placard sous évier', category: 'surface', itemId: 'cuisine-group',
     exclusiveGroup: 'kallax-cuisine', ownerCharacterId: 'simsa',
-    slots: [{ slotId: 'cup', name: 'Prendre une tasse', animation: 'idle', navigationOwner: 'cuisine-group' }],
+    slots: [{ slotId: 'cup', name: 'Prendre une tasse', navigationOwner: 'cuisine-group' }],
   },
   'fridge': {
     id: 'fridge',
@@ -479,7 +477,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'pick-item', name: id === 'drona-se-pyjama' ? 'Prendre un pyjama' : 'Prendre du linge de maison',
       relative: true, arrival: 'approach' as const, navigationOwner: 'kallax-se',
       offset: [0, -KALLAX_SE_DRONA_POSITIONS[item.index][1], -80] as [number, number, number],
-      rotY: 0, animation: 'take-book-shelf',
+      rotY: 0,
     }],
   }])),
   ...Object.fromEntries(Object.entries(DRONA_SPECIAL_ITEMS).map(([id, item]) => [id, {
@@ -489,7 +487,7 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       slotId: 'pick-item', name: item.interaction, relative: true, arrival: 'approach' as const,
       navigationOwner: `kallax-${item.shelf}`,
       offset: [0, -item.position[1], -item.approach] as [number, number, number],
-      rotY: 0, animation: 'take-book-shelf',
+      rotY: 0,
     }],
   }])),
   'drona-ne-catchall': {
@@ -506,7 +504,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       navigationOwner: 'kallax-ne',
       offset: [0, -DRONA_CATCHALL_POSITION[1], -80],
       rotY: 0,
-      animation: 'searching-files-high',
     }],
   },
   'kallax-ne': {
@@ -520,7 +517,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'inspect',
         name: 'Prendre un livre sur étagère',
         rotY: Math.PI / 2,
-        animation: 'take-book-shelf',
       }
     ]
   },
@@ -536,7 +532,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         relative: true,
         offset: [58, 0, 15], // Dans le couloir face aux étagères
         rotY: -Math.PI / 2,
-        animation: 'entering-code',
       }
     ]
   },
@@ -551,7 +546,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         name: 'Se recoiffer devant le miroir',
         offset: [160, 0, 340],
         rotY: 0,
-        animation: 'groom-hair-mirror',
       }
     ]
   },
@@ -599,7 +593,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'visit',
         name: 'Attente couloir',
         rotY: Math.PI / 2,
-        animation: 'texting-while-standing',
       },
     ]
   },
@@ -619,7 +612,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         slotId: 'visit',
         name: 'Consulter son téléphone',
         rotY: Math.PI / 2,
-        animation: 'texting-while-standing',
       }
     ]
   },
@@ -836,7 +828,7 @@ export function buildSmartObjectInstructionSequence(
     type: 'USE_OBJECT',
     smartObjectId: obj.id,
     slotId: slot.slotId,
-    animation: leisurePool?.animationsRandom ? undefined : slot.animation,
+    animation: leisurePool?.animationsRandom ? undefined : getSlotAnimation(obj.id, slot.slotId),
     duration: getSlotDuration(obj.id, slot.slotId),
     repeatCount: leisurePool?.repeatCount,
     repeatVariation: leisurePool?.repeatVariation,

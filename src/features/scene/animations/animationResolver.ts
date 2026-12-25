@@ -222,19 +222,19 @@ function parseSlotTags(input: string | string[]): string[] {
 }
 
 import { getLeisureSlotPool } from '../ai/leisureSlotPools';
-import { getSlotDuration } from '../ai/slotInteractions';
+import { getSlotAnimation, getSlotDuration } from '../ai/slotInteractions';
 
 /**
  * Analyse un slot de Smart Object pour extraire les métadonnées d'animation
  * (ID canonique, durée, alias, tags, variantes).
  */
 export function resolveSlotAnimationInfo(slot: {
-  animation?: string;
   isDuo?: boolean;
   slotId?: string;
 }, objectId?: string): SlotAnimationMeta {
   const leisurePool = getLeisureSlotPool(objectId, slot.slotId);
   const slotDuration = getSlotDuration(objectId, slot.slotId);
+  const slotAnimation = getSlotAnimation(objectId, slot.slotId);
   // ── Duo ──────────────────────────────────────────────────────────────────
   if (slot.isDuo) {
     if (leisurePool?.duoPool?.length) {
@@ -271,9 +271,9 @@ export function resolveSlotAnimationInfo(slot: {
   }
 
   // ── Animation directe ────────────────────────────────────────────────────
-  if (slot.animation) {
-    const def = getAnimationDef(slot.animation);
-    return buildMeta(def, slot.animation, resolveAlias(slot.animation, def));
+  if (slotAnimation) {
+    const def = getAnimationDef(slotAnimation);
+    return buildMeta(def, slotAnimation, resolveAlias(slotAnimation, def));
   }
 
   // ── animationsRandom (tag pool ou liste d'animations) ─────────────────────
@@ -313,11 +313,11 @@ export function resolveSlotAnimationInfo(slot: {
  */
 export function resolveSlotAnimation(slot: {
   slotId?: string;
-  animation?: string;
   rotY?: number;
 }, objectId?: string): { animation: string; rotY: number; offset?: [number, number, number] } {
   const baseRotY = slot.rotY ?? 0;
   const animRandom = getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom;
+  const slotAnimation = getSlotAnimation(objectId, slot.slotId);
 
   // 1. Requête par tags ou alias via animationsRandom (ex: 'seated-front', 'dance', 'tag:sitting', etc.)
   if (typeof animRandom === 'string') {
@@ -353,10 +353,10 @@ export function resolveSlotAnimation(slot: {
   }
 
   // 3. Animation unique spécifiée par alias, id ou chemin direct
-  if (slot.animation) {
-    const def = getAnimationDef(slot.animation);
+  if (slotAnimation) {
+    const def = getAnimationDef(slotAnimation);
     return {
-      animation: def ? def.path : resolveAnimationPath(slot.animation),
+      animation: def ? def.path : resolveAnimationPath(slotAnimation),
       rotY: baseRotY,
       offset: def?.defaultOffset,
     };

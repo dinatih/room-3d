@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { SMART_OBJECTS } from '@features/scene/ai/smartObjectRegistry';
 import { getLeisureSlotPool } from '@features/scene/ai/leisureSlotPools';
-import { getSlotDuration } from '@features/scene/ai/slotInteractions';
+import { getSlotAnimation, getSlotDuration } from '@features/scene/ai/slotInteractions';
 import type { SmartObjectCategory, SmartObjectDef } from '@features/scene/ai/aiTypes';
 import {
   ROUTINE_BLOCKS,
@@ -254,7 +254,7 @@ export function RoutinesSmartObjectsView({
           obj.category,
           SMART_OBJECT_CATEGORY_LABELS[obj.category],
           obj.exclusiveGroup ?? '',
-          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, slot.animation ?? '', ...(getLeisureSlotPool(obj.id, slot.slotId)?.duoPool ?? [])]),
+          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, getSlotAnimation(obj.id, slot.slotId) ?? '', ...(getLeisureSlotPool(obj.id, slot.slotId)?.duoPool ?? [])]),
         ].join(' ')),
         data: obj,
       }));
@@ -538,7 +538,7 @@ export function RoutinesSmartObjectsView({
                       )}
                       {slot.entryAnimation && <span className="badge bg-light text-dark border">entrée : {slot.entryAnimation}</span>}
                       {slot.exitAnimation && <span className="badge bg-light text-dark border">sortie : {slot.exitAnimation}</span>}
-                      {slot.animation && <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">anim : {slot.animation}</span>}
+                      {getSlotAnimation(obj.id, slot.slotId) && <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">anim : {getSlotAnimation(obj.id, slot.slotId)}</span>}
                       {leisurePool?.duoPool && leisurePool.duoPool.length > 0 && (
                         <span className="badge bg-danger-subtle text-danger-emphasis">pool : {leisurePool.duoPool.join(', ')}</span>
                       )}
