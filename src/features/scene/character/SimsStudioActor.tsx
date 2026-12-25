@@ -17,6 +17,7 @@ import { DOG_SIM_INTERACTIONS, dogSimSession } from '../items/dogSimInteractions
 import { createAgentController, resetAgentDeployment } from '../ai/agentController';
 import { setAgentVelocity } from '../ai/agent/agentAvoidance';
 import type { AgentInstruction } from '../ai/aiTypes';
+import { OccupancyManager } from '../ai/occupancyManager';
 import { SpatialZoneManager } from '../ai/SpatialZone';
 import { useNavigationEnabled } from '../ai/navigation/NavigationContext';
 import { getRandomSceneSpawn, getZoneDestination } from '../ai/navigation/destinations';
@@ -35,7 +36,7 @@ import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, 
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
 import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, STUDIO_SIMS, studioActorScale, type StudioActorConfig, type StudioSimId } from './simsProfiles';
 import { simsDayPhase } from './simsDayPhase';
-import { SIMS_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
+import { SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './simsComfort';
 
 import type { FurnitureContacts } from './simsFurnitureContacts';
 import { createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, mealProps, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyNeeds, startSimsMeal, tickNeeds, TOILET_NEED_THRESHOLD, tryMealToiletBreak, URGENT_TOILET_NEED, type MealProgress, type Needs } from './simsLife';
@@ -583,9 +584,22 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         }
       }
       const sheltered = simsSeekShelter();
-      if (!request) {
-        const refuge = simsShelterRoute(controller.state);
-        if (refuge.length) { configure(refuge); return; }
+      if (!request && simsNeedsShelter(controller.state)) {
+        let canEnterLiving = OccupancyManager.hasRoomCapacity('living', id);
+        if (canEnterLiving) {
+          try {
+            getZoneDestination('living', id, controller.state);
+          } catch (error) {
+            if (error instanceof NavigationBlockedError) canEnterLiving = false;
+            else throw error;
+          }
+        }
+        if (canEnterLiving) {
+          const refuge = simsShelterRoute(controller.state);
+          if (refuge.length) { configure(refuge); return; }
+        } else if (isYogaRoomVisible() && joinYoga()) {
+          return;
+        }
       }
       if (!request && elapsed >= socialRetryAt && needs.company >= SIM_PROFILES[id].socialAt && invite('table')) return;
       if (!request && needs.rest >= SIM_PROFILES[id].restAt) {
@@ -884,7 +898,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
       if (local) activity.reason = duo.scene?.smartDuo?.target.label;
       if (yogaActive && !interacting && activity.status === 'walking') {
-        activity.reason = 'Va à la salle de yoga (Églantine)';
+        activity.reason = simsNeedsShelter(state) ? SIMS_YOGA_SHELTER_REASON : 'Va à la salle de yoga (Églantine)';
       }
       if (yogaSample && !yogaSample.done) {
         const groupSuffix = yogaSample.count > 1 ? ` · à ${yogaSample.count}` : '';

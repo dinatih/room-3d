@@ -1,3 +1,4 @@
+import { NEIGHBOR_OFFSETS } from '../environmentData';
 import { WALL_H } from '../wallData';
 
 /** Shared with the actual slab geometry; X/Z coordinates in centimetres. */
@@ -8,15 +9,21 @@ export const SLAB_FOOTPRINT: [number, number][] = [
 export const CEILING_Y = WALL_H - 1;
 export const CEILING_CANOPY = { x: 300 - 235 / 2 + 16, z: -30 - 75, width: 235, depth: 150, height: 20 };
 
-export function roofHeightAt(x: number, z: number) {
-  const canopy = CEILING_CANOPY;
-  if (Math.abs(x - canopy.x) <= canopy.width / 2 && Math.abs(z - canopy.z) <= canopy.depth / 2) return CEILING_Y + canopy.height;
+function isInsideSlab(x: number, z: number) {
   let inside = false;
   for (let i = 0, j = SLAB_FOOTPRINT.length - 1; i < SLAB_FOOTPRINT.length; j = i++) {
     const [xi, zi] = SLAB_FOOTPRINT[i], [xj, zj] = SLAB_FOOTPRINT[j];
     if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
   }
-  return inside ? CEILING_Y : 0;
+  return inside;
+}
+
+export function roofHeightAt(x: number, z: number, includeNeighbors = false) {
+  const canopy = CEILING_CANOPY;
+  if (Math.abs(x - canopy.x) <= canopy.width / 2 && Math.abs(z - canopy.z) <= canopy.depth / 2) return CEILING_Y + canopy.height;
+  if (isInsideSlab(x, z)) return CEILING_Y;
+  if (includeNeighbors && NEIGHBOR_OFFSETS.some(offset => isInsideSlab(x - offset.x, z - offset.z))) return CEILING_Y;
+  return 0;
 }
 
 export const roofHeightGLSL = `
