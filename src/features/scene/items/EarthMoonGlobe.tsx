@@ -10,55 +10,71 @@ import {
   Color,
   DoubleSide,
   LineBasicMaterial,
-  Matrix4,
   Mesh,
   PerspectiveCamera,
   Quaternion,
   RepeatWrapping,
   ShaderMaterial,
+  SpriteMaterial,
   SRGBColorSpace,
   Vector3,
   Line as ThreeLine,
 } from 'three';
 import { EXTERIOR_CORRIDOR, EXTERIOR_GROUND } from '../environmentData';
 import { DiagWall } from '../wallData';
-import { STUDIO_LAT, STUDIO_LNG, STUDIO_ORIENTATION, celestialState } from '../astronomy';
+import { STUDIO_LAT, STUDIO_LNG, celestialState } from '../astronomy';
 import { cameraState } from '../cameraState';
 import { getObjectActionIds } from '../objectActions';
 
+const DEG = Math.PI / 180;
+const OBLIQUITY = 23.4393 * DEG; // inclinaison réelle de l'axe terrestre par rapport à l'écliptique
 const EARTH_RADIUS = 50; // 100 cm de diamètre
 const CLOUD_RADIUS = EARTH_RADIUS * 1.014;
 const ATMOSPHERE_RADIUS = EARTH_RADIUS * 1.065;
 const EARTH_CENTER_Y = 140; // en lévitation au-dessus de l'herbe (Y = 0)
 const MOON_RADIUS = EARTH_RADIUS * 0.2727; // rapport réel Terre/Lune ≈ 13,6 cm
-const MOON_ORBIT_RADIUS = 110; // tient entièrement dans le cercle inscrit (~194 cm) du triangle
+const MOON_ORBIT_RADIUS = 104;
+const SUN_RADIUS = 9.5;
+const SUN_ORBIT_RADIUS = 152; // reste dans le cercle inscrit (~194 cm) du triangle Sud-Est
 const TOUR_DURATION_S = 22;
+
+const UP_AXIS = new Vector3(0, 1, 0);
+const X_AXIS = new Vector3(1, 0, 0);
+const Q_TILT = new Quaternion().setFromAxisAngle(X_AXIS, -OBLIQUITY);
+const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
 
 function smootherstep(x: number): number {
   const t = Math.min(1, Math.max(0, x));
   return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
-interface TourSnapshot {
-  elapsed: number;
-  startPos: Vector3;
-  startTarget: Vector3;
-  startFov: number;
-  startNear: number;
-  prevDemoRunning: boolean;
-  wasPerspective: boolean;
-}
+/**
+ * Calcule les directions écliptiques (plan horizontal XZ, +Y = pôle Nord écliptique)
+ * du Soleil et de la Lune, ainsi que le quaternion de la Terre (axe incliné de 23,44°
+ * tournant selon le temps sidéral de Greenwich).
+ * Totalement indépendant du soleil/lune du studio.
+ */
+function computeEclipticState(date: Date, sunOut: Vector3, moonOut: Vector3, spinQuatOut: Quaternion): void {
+  const d = (date.getTime() - J2000_MS) / 86400000;
 
-const TOUR_PHASES: readonly { end: number; label: string }[] = [
-  { end: 4.0, label: 'Approche de la Terre' },
-  { end: 10.0, label: 'Zoom sur ton adresse' },
-  { end: 15.0, label: 'Survol & décollage orbital' },
-  { end: 19.5, label: 'Dézoom orbital Terre–Lune' },
-  { end: TOUR_DURATION_S, label: 'Retour à la scène' },
-];
+  // Soleil (longitude écliptique géocentrique)
+  const sunMeanAnomaly = (357.5291 + 0.98560028 * d) * DEG;
+  const sunMeanLon = (280.4665 + 0.98564736 * d) * DEG;
+  const sunLon = sunMeanLon + (1.9148 * Math.sin(sunMeanAnomaly) + 0.02 * Math.sin(2 * sunMeanAnomaly)) * DEG;
+  sunOut.set(Math.cos(sunLon), 0, -Math.sin(sunLon));
 
-function tourPhaseLabel(elapsed: number): string {
-  return TOUR_PHASES.find(p => elapsed <= p.end)?.label ?? TOUR_PHASES[TOUR_PHASES.length - 1].label;
+  // Lune (longitude et latitude écliptiques, inclinaison réelle ≈ 5,1°)
+  const moonMeanLon = (218.316 + 13.176396 * d) * DEG;
+  const moonMeanAnomaly = (134.963 + 13.064993 * d) * DEG;
+  const moonArgLat = (93.272 + 13.22935 * d) * DEG;
+  const moonLon = moonMeanLon + 6.289 * DEG * Math.sin(moonMeanAnomaly);
+  const moonLat = 5.128 * DEG * Math.sin(moonArgLat);
+  const cosLat = Math.cos(moonLat);
+  moonOut.set(cosLat * Math.cos(moonLon), Math.sin(moonLat), -cosLat * Math.sin(moonLon));
+
+  // Rotation diurne de la Terre autour de son axe incliné (GMST)
+  const gmst = (280.46061837 + 360.98564736629 * d) * DEG;
+  spinQuatOut.setFromAxisAngle(UP_AXIS, gmst);
 }
 
 /**
@@ -89,35 +105,14 @@ export function computeSeGrassTriangleCenter(): [number, number] {
   ];
 }
 
-/**
- * Quaternion orientant la sphère terrestre (repère UV THREE.SphereGeometry :
- * Greenwich à +X, Pôle Nord à +Y, 90°E à -Z) de sorte que Paris (STUDIO_LAT, STUDIO_LNG)
- * soit au zénith local (+Y) et que Est/Nord coïncident avec l'orientation du studio (astronomy.ts).
- */
-function buildEarthOrientationQuaternion(): Quaternion {
-  const lat = (STUDIO_LAT * Math.PI) / 180;
-  const lon = (STUDIO_LNG * Math.PI) / 180;
-
-  const upParis = new Vector3(
+function latLonToEarthLocal(latDeg: number, lonDeg: number): Vector3 {
+  const lat = latDeg * DEG;
+  const lon = lonDeg * DEG;
+  return new Vector3(
     Math.cos(lat) * Math.cos(lon),
     Math.sin(lat),
     -Math.cos(lat) * Math.sin(lon),
   );
-  const eastParis = new Vector3(-Math.sin(lon), 0, -Math.cos(lon));
-  const northParis = new Vector3(
-    -Math.sin(lat) * Math.cos(lon),
-    Math.cos(lat),
-    Math.sin(lat) * Math.sin(lon),
-  );
-
-  const studioEast = new Vector3(Math.sin(STUDIO_ORIENTATION), 0, Math.cos(STUDIO_ORIENTATION));
-  const studioUp = new Vector3(0, 1, 0);
-  const studioNorth = new Vector3(Math.cos(STUDIO_ORIENTATION), 0, -Math.sin(STUDIO_ORIENTATION));
-
-  const fromEarth = new Matrix4().makeBasis(eastParis, upParis, northParis);
-  const toStudio = new Matrix4().makeBasis(studioEast, studioUp, studioNorth);
-  const rotation = new Matrix4().multiplyMatrices(toStudio, fromEarth.transpose());
-  return new Quaternion().setFromRotationMatrix(rotation);
 }
 
 function createSoftShadowTexture(): CanvasTexture {
@@ -132,7 +127,24 @@ function createSoftShadowTexture(): CanvasTexture {
   grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
+  return new CanvasTexture(canvas);
+}
+
+function createSunGlowTexture(): CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.5);
+  grad.addColorStop(0, 'rgba(255, 248, 210, 1.0)');
+  grad.addColorStop(0.22, 'rgba(255, 210, 110, 0.85)');
+  grad.addColorStop(0.5, 'rgba(255, 145, 45, 0.28)');
+  grad.addColorStop(1, 'rgba(255, 110, 10, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
   const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
   return tex;
 }
 
@@ -174,13 +186,11 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     float waterMask = texture2D(uSpecularMap, vUv).r;
     float cloud = texture2D(uCloudsMap, vec2(vUv.x + uCloudOffset, vUv.y)).r;
 
-    // Éclairage solaire diurne + léger éclairement ambiant bleuté pour la lisibilité
+    // Éclairage solaire diurne autonome (soleil miniature du globe uniquement)
     vec3 litDay = dayColor * (0.045 + 1.18 * directSun);
-
-    // Ombre subtile portée par les nuages sur la surface
     litDay *= mix(1.0, 0.72, cloud * 0.65 * dayFactor);
 
-    // Reflet spéculaire du soleil sur les océans en temps réel
+    // Reflet spéculaire du soleil sur les océans
     vec3 H = normalize(L + V);
     float ndh = max(dot(N, H), 0.0);
     float specCore = pow(ndh, 128.0) * 1.2;
@@ -189,14 +199,15 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     vec3 sunGlint = vec3(1.0, 0.94, 0.82) * (specCore + specBroad) * oceanVis;
 
     // Fine bande chaude crépusculaire sur le terminateur
-    float twilight = exp(-pow((ndl + 0.01) * 18.0, 2.0));
+    float twArg = (ndl + 0.01) * 18.0;
+    float twilight = exp(-(twArg * twArg));
     vec3 twilightTint = vec3(1.0, 0.48, 0.18) * twilight * 0.12 * (0.4 + 0.6 * dayFactor);
 
     // Lumières nocturnes des villes (masquées sous les nuages denses)
     float nightFactor = 1.0 - smoothstep(-0.18, 0.10, ndl);
     vec3 cityLights = nightColor * vec3(1.25, 0.95, 0.62) * 1.85 * nightFactor * (1.0 - cloud * 0.55);
 
-    // Légère lueur de Fresnel atmosphérique côté jour
+    // Lueur de Fresnel atmosphérique côté jour
     float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
     vec3 atmoScatter = mix(vec3(0.95, 0.48, 0.25), vec3(0.32, 0.66, 1.0), smoothstep(-0.05, 0.35, ndl));
     vec3 rim = atmoScatter * fresnel * (0.12 + 0.55 * dayFactor);
@@ -224,7 +235,8 @@ const CLOUDS_FRAGMENT_SHADER = /* glsl */ `
     vec3 L = normalize(uSunDir);
     float ndl = dot(N, L);
     float dayFactor = smoothstep(-0.20, 0.25, ndl);
-    float twilight = exp(-pow((ndl + 0.02) * 16.0, 2.0));
+    float twArg = (ndl + 0.02) * 16.0;
+    float twilight = exp(-(twArg * twArg));
 
     vec3 dayCloud = vec3(1.0, 0.99, 0.96) * (0.18 + 0.95 * max(ndl, 0.0));
     vec3 nightCloud = vec3(0.06, 0.09, 0.14);
@@ -249,7 +261,8 @@ const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
     float rimDot = clamp(-dot(N, V), 0.0, 1.0);
     float intensity = pow(rimDot, 1.55) * 2.8;
     float sunSide = smoothstep(-0.35, 0.45, dot(N, L));
-    float twilight = exp(-pow((dot(N, L) + 0.04) * 5.0, 2.0));
+    float twArg = (dot(N, L) + 0.04) * 5.0;
+    float twilight = exp(-(twArg * twArg));
 
     vec3 blueGlow = vec3(0.26, 0.62, 1.0);
     vec3 warmGlow = vec3(1.0, 0.46, 0.20);
@@ -295,25 +308,88 @@ const MOON_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+const SUN_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  varying vec3 vLocalPos;
+  void main() {
+    vLocalPos = normalize(position);
+    vNormal = normalize(normalMatrix * normal);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mvPos.xyz;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const SUN_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  varying vec3 vLocalPos;
+
+  void main() {
+    vec3 V = normalize(vViewPos);
+    float limb = clamp(dot(normalize(vNormal), V), 0.0, 1.0);
+    float shimmer = 0.06 * sin(vLocalPos.x * 11.0 + uTime * 1.4)
+                  * cos(vLocalPos.y * 9.0 - uTime * 1.1)
+                  * sin(vLocalPos.z * 10.0 + uTime * 0.9);
+    vec3 core = vec3(1.0, 0.96, 0.80);
+    vec3 edge = vec3(1.0, 0.58, 0.14);
+    vec3 color = mix(edge, core, pow(limb, 0.55) + shimmer);
+    gl_FragColor = vec4(color * 1.18, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+interface TourSnapshot {
+  elapsed: number;
+  startPos: Vector3;
+  startTarget: Vector3;
+  startFov: number;
+  startNear: number;
+  prevDemoRunning: boolean;
+  wasPerspective: boolean;
+}
+
+const TOUR_PHASES: readonly { end: number; label: string }[] = [
+  { end: 4.0, label: 'Approche de la Terre' },
+  { end: 10.0, label: 'Zoom sur ton adresse' },
+  { end: 15.0, label: 'Survol & vers le Soleil' },
+  { end: 19.5, label: 'Dézoom orbital Soleil–Terre–Lune' },
+  { end: TOUR_DURATION_S, label: 'Retour à la scène' },
+];
+
+function tourPhaseLabel(elapsed: number): string {
+  return TOUR_PHASES.find(p => elapsed <= p.end)?.label ?? TOUR_PHASES[TOUR_PHASES.length - 1].label;
+}
+
 export function EarthMoonGlobe() {
   const { camera, controls, gl, invalidate } = useThree();
   const [centerX, centerZ] = useMemo(() => computeSeGrassTriangleCenter(), []);
-  const earthQuat = useMemo(() => buildEarthOrientationQuaternion(), []);
   const shadowTex = useMemo(() => createSoftShadowTexture(), []);
+  const sunGlowTex = useMemo(() => createSunGlowTexture(), []);
+  const sunGlowMat = useMemo(() => new SpriteMaterial({
+    map: sunGlowTex,
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  }), [sunGlowTex]);
+
   const hoverAction = useMemo(
-    () => ({ label: 'Terre & Lune', actions: getObjectActionIds('earth-moon-globe') }),
+    () => ({ label: 'Terre, Lune & Soleil', actions: getObjectActionIds('earth-moon-globe') }),
     [],
   );
-  const tourRef = useRef<TourSnapshot | null>(null);
-  const tourPhaseRef = useRef<string | null>(null);
-  const [tourHud, setTourHud] = useState<{ label: string; secondsLeft: number } | null>(null);
-  const lastHudSecondRef = useRef<number>(-1);
-  const tmpPos = useMemo(() => new Vector3(), []);
-  const tmpTarget = useMemo(() => new Vector3(), []);
-  const tmpSide = useMemo(() => new Vector3(), []);
-  const tmpUp = useMemo(() => new Vector3(0, 1, 0), []);
-  const tmpMoonWorld = useMemo(() => new Vector3(), []);
-  const tourStartIgnoreRef = useRef(0);
+
+  // Position locale fixe de l'adresse du studio sur la sphère terrestre
+  const addressLocalPos = useMemo(
+    () => latLonToEarthLocal(STUDIO_LAT, STUDIO_LNG).multiplyScalar(EARTH_RADIUS + 0.8),
+    [],
+  );
+  const addressLocalQuat = useMemo(() => {
+    const normal = latLonToEarthLocal(STUDIO_LAT, STUDIO_LNG).normalize();
+    return new Quaternion().setFromUnitVectors(UP_AXIS, normal);
+  }, []);
 
   const [dayMap, nightMap, cloudsMap, specularMap, moonMap] = useTexture([
     '/textures/earth/earth_day.jpg',
@@ -339,53 +415,75 @@ export function EarthMoonGlobe() {
     uNightMap: { value: nightMap },
     uSpecularMap: { value: specularMap },
     uCloudsMap: { value: cloudsMap },
-    uSunDir: { value: new Vector3(0, 1, 0) },
+    uSunDir: { value: new Vector3(1, 0, 0) },
     uCloudOffset: { value: 0 },
   }), [dayMap, nightMap, specularMap, cloudsMap]);
 
   const cloudsUniforms = useMemo(() => ({
     uCloudsMap: { value: cloudsMap },
-    uSunDir: { value: new Vector3(0, 1, 0) },
+    uSunDir: { value: new Vector3(1, 0, 0) },
     uCloudOffset: { value: 0 },
   }), [cloudsMap]);
 
   const atmosphereUniforms = useMemo(() => ({
-    uSunDir: { value: new Vector3(0, 1, 0) },
+    uSunDir: { value: new Vector3(1, 0, 0) },
   }), []);
 
   const moonUniforms = useMemo(() => ({
     uMoonMap: { value: moonMap },
-    uSunDir: { value: new Vector3(0, 1, 0) },
+    uSunDir: { value: new Vector3(1, 0, 0) },
   }), [moonMap]);
 
+  const sunUniforms = useMemo(() => ({
+    uTime: { value: 0 },
+  }), []);
+
+  const earthSpinRef = useRef<import('three').Group>(null!);
   const earthMatRef = useRef<ShaderMaterial>(null!);
   const cloudsMatRef = useRef<ShaderMaterial>(null!);
   const atmoMatRef = useRef<ShaderMaterial>(null!);
   const moonRef = useRef<Mesh>(null!);
   const moonMatRef = useRef<ShaderMaterial>(null!);
-  const parisPulseRef = useRef<Mesh>(null!);
+  const sunGroupRef = useRef<import('three').Group>(null!);
+  const sunMatRef = useRef<ShaderMaterial>(null!);
+  const addressPinRef = useRef<import('three').Group>(null!);
+  const addressPulseRef = useRef<Mesh>(null!);
   const moonShadowRef = useRef<Mesh>(null!);
-  const worldCenter = useMemo(() => new Vector3(centerX, EARTH_CENTER_Y, centerZ), [centerX, centerZ]);
+  const sunShadowRef = useRef<Mesh>(null!);
 
-  const tether = useMemo(() => {
-    const geom = new BufferGeometry().setFromPoints([new Vector3(0, 0, 0), new Vector3(0, MOON_ORBIT_RADIUS, 0)]);
+  const worldCenter = useMemo(() => new Vector3(centerX, EARTH_CENTER_Y, centerZ), [centerX, centerZ]);
+  const sunDir = useMemo(() => new Vector3(1, 0, 0), []);
+  const moonDir = useMemo(() => new Vector3(-1, 0, 0), []);
+  const spinQuat = useMemo(() => new Quaternion(), []);
+
+  const tourRef = useRef<TourSnapshot | null>(null);
+  const tourPhaseRef = useRef<string | null>(null);
+  const [tourHud, setTourHud] = useState<{ label: string; secondsLeft: number } | null>(null);
+  const lastHudSecondRef = useRef(-1);
+  const tourStartIgnoreRef = useRef(0);
+
+  const tmpPos = useMemo(() => new Vector3(), []);
+  const tmpTarget = useMemo(() => new Vector3(), []);
+  const tmpPinWorld = useMemo(() => new Vector3(), []);
+  const tmpPinNormal = useMemo(() => new Vector3(), []);
+  const tmpTangent = useMemo(() => new Vector3(), []);
+  const tmpSide = useMemo(() => new Vector3(), []);
+
+  const moonTether = useMemo(() => {
+    const geom = new BufferGeometry().setFromPoints([new Vector3(0, 0, 0), new Vector3(MOON_ORBIT_RADIUS, 0, 0)]);
     const mat = new LineBasicMaterial({ color: new Color('#9ec5fe'), transparent: true, opacity: 0.35 });
     const line = new ThreeLine(geom, mat);
     line.frustumCulled = false;
     return line;
   }, []);
 
-  // Repère d'horizon local aligné sur les points cardinaux du studio
-  const horizonRotY = STUDIO_ORIENTATION - Math.PI / 2;
-  const northVec = useMemo(() => new Vector3(Math.cos(STUDIO_ORIENTATION), 0, -Math.sin(STUDIO_ORIENTATION)), []);
-  const eastVec = useMemo(() => new Vector3(Math.sin(STUDIO_ORIENTATION), 0, Math.cos(STUDIO_ORIENTATION)), []);
-  const southVec = useMemo(() => northVec.clone().negate(), [northVec]);
-  const cardinalTicks = useMemo(() => [
-    { dir: northVec, color: '#f87171', len: 8, width: 2.2, opacity: 0.85 },
-    { dir: southVec, color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
-    { dir: eastVec, color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
-    { dir: eastVec.clone().negate(), color: '#bfdbfe', len: 6, width: 1.5, opacity: 0.55 },
-  ], [northVec, southVec, eastVec]);
+  const sunRayLine = useMemo(() => {
+    const geom = new BufferGeometry().setFromPoints([new Vector3(0, 0, 0), new Vector3(SUN_ORBIT_RADIUS, 0, 0)]);
+    const mat = new LineBasicMaterial({ color: new Color('#fde68a'), transparent: true, opacity: 0.45 });
+    const line = new ThreeLine(geom, mat);
+    line.frustumCulled = false;
+    return line;
+  }, []);
 
   const stopTour = useCallback((restoreCamera: boolean) => {
     const tour = tourRef.current;
@@ -451,34 +549,37 @@ export function EarthMoonGlobe() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && tourRef.current) stopTour(true);
     };
-    const onPointerOrWheel = () => {
-      if (tourRef.current && performance.now() > tourStartIgnoreRef.current) {
-        stopTour(false);
-      }
+    const onWheel = () => {
+      if (tourRef.current && performance.now() > tourStartIgnoreRef.current) stopTour(false);
     };
     const canvas = gl.domElement;
     document.addEventListener('furniture-toggle', onAction);
     window.addEventListener('keydown', onKeyDown);
-    canvas.addEventListener('wheel', onPointerOrWheel, { passive: true });
+    canvas.addEventListener('wheel', onWheel, { passive: true });
     return () => {
       document.removeEventListener('furniture-toggle', onAction);
       window.removeEventListener('keydown', onKeyDown);
-      canvas.removeEventListener('wheel', onPointerOrWheel);
+      canvas.removeEventListener('wheel', onWheel);
       if (tourRef.current) stopTour(true);
     };
   }, [gl, startTour, stopTour]);
 
   useEffect(() => () => {
     shadowTex.dispose();
-    tether.geometry.dispose();
-    (tether.material as LineBasicMaterial).dispose();
-  }, [shadowTex, tether]);
+    sunGlowTex.dispose();
+    sunGlowMat.dispose();
+    moonTether.geometry.dispose();
+    (moonTether.material as LineBasicMaterial).dispose();
+    sunRayLine.geometry.dispose();
+    (sunRayLine.material as LineBasicMaterial).dispose();
+  }, [shadowTex, sunGlowTex, sunGlowMat, moonTether, sunRayLine]);
 
   useFrame(({ clock }, delta) => {
     const sky = celestialState();
-    const sunDir = sky.sun.direction;
-    const moonDir = sky.moon.direction;
+    computeEclipticState(sky.date, sunDir, moonDir, spinQuat);
+
     const cloudOffset = (clock.elapsedTime * 0.002) % 1;
+    earthSpinRef.current.quaternion.copy(spinQuat);
 
     earthMatRef.current.uniforms.uSunDir.value.copy(sunDir);
     earthMatRef.current.uniforms.uCloudOffset.value = cloudOffset;
@@ -486,39 +587,44 @@ export function EarthMoonGlobe() {
     cloudsMatRef.current.uniforms.uCloudOffset.value = cloudOffset;
     atmoMatRef.current.uniforms.uSunDir.value.copy(sunDir);
     moonMatRef.current.uniforms.uSunDir.value.copy(sunDir);
+    sunMatRef.current.uniforms.uTime.value = clock.elapsedTime;
 
-    // Position réelle de la Lune autour de la Terre (repère horizon local du studio)
+    // Position réelle du Soleil miniature sur le plan écliptique horizontal
+    sunGroupRef.current.position.copy(sunDir).multiplyScalar(SUN_ORBIT_RADIUS);
+    const sunRayAttr = sunRayLine.geometry.attributes.position as import('three').BufferAttribute;
+    sunRayAttr.setXYZ(0, sunDir.x * (EARTH_RADIUS + 6), sunDir.y * (EARTH_RADIUS + 6), sunDir.z * (EARTH_RADIUS + 6));
+    sunRayAttr.setXYZ(1, sunDir.x * (SUN_ORBIT_RADIUS - SUN_RADIUS - 2), sunDir.y * (SUN_ORBIT_RADIUS - SUN_RADIUS - 2), sunDir.z * (SUN_ORBIT_RADIUS - SUN_RADIUS - 2));
+    sunRayAttr.needsUpdate = true;
+
+    // Position réelle de la Lune (inclinaison orbitale ≈ 5,1°) éclairée par le Soleil miniature
     moonRef.current.position.copy(moonDir).multiplyScalar(MOON_ORBIT_RADIUS);
     moonRef.current.lookAt(worldCenter);
+    const moonAttr = moonTether.geometry.attributes.position as import('three').BufferAttribute;
+    moonAttr.setXYZ(0, moonDir.x * (EARTH_RADIUS + 4), moonDir.y * (EARTH_RADIUS + 4), moonDir.z * (EARTH_RADIUS + 4));
+    moonAttr.setXYZ(1, moonDir.x * (MOON_ORBIT_RADIUS - MOON_RADIUS - 1), moonDir.y * (MOON_ORBIT_RADIUS - MOON_RADIUS - 1), moonDir.z * (MOON_ORBIT_RADIUS - MOON_RADIUS - 1));
+    moonAttr.needsUpdate = true;
 
-    // Mise à jour du fil de liaison discret Terre → Lune
-    const posAttr = tether.geometry.attributes.position as import('three').BufferAttribute;
-    posAttr.setXYZ(0, moonDir.x * (EARTH_RADIUS + 4), moonDir.y * (EARTH_RADIUS + 4), moonDir.z * (EARTH_RADIUS + 4));
-    posAttr.setXYZ(1, moonDir.x * (MOON_ORBIT_RADIUS - MOON_RADIUS - 1), moonDir.y * (MOON_ORBIT_RADIUS - MOON_RADIUS - 1), moonDir.z * (MOON_ORBIT_RADIUS - MOON_RADIUS - 1));
-    posAttr.needsUpdate = true;
-
-    // Ombre portée douce de la Lune sur l'herbe
-    if (moonShadowRef.current) {
-      moonShadowRef.current.position.x = moonRef.current.position.x;
-      moonShadowRef.current.position.z = moonRef.current.position.z;
-    }
+    // Ombres douces au sol (Lune & Soleil)
+    moonShadowRef.current.position.x = moonRef.current.position.x;
+    moonShadowRef.current.position.z = moonRef.current.position.z;
+    sunShadowRef.current.position.x = sunGroupRef.current.position.x;
+    sunShadowRef.current.position.z = sunGroupRef.current.position.z;
 
     const tour = tourRef.current;
 
-    // Pulsation du repère de l'adresse au sommet (+Y), amplifiée pendant le zoom adresse
-    if (parisPulseRef.current) {
+    // Pulsation du repère de l'adresse sur la sphère terrestre en rotation
+    if (addressPulseRef.current) {
       const inAddressZoom = tour && tour.elapsed >= 4.0 && tour.elapsed <= 11.5;
       const base = inAddressZoom ? 1.35 : 1.0;
       const amp = inAddressZoom ? 0.65 : 0.35;
       const speed = inAddressZoom ? 4.8 : 2.4;
-      parisPulseRef.current.scale.setScalar(base + amp * Math.sin(clock.elapsedTime * speed));
+      addressPulseRef.current.scale.setScalar(base + amp * Math.sin(clock.elapsedTime * speed));
     }
 
     if (!tour) return;
 
     tour.elapsed += Math.min(delta, 0.1);
     const t = tour.elapsed;
-
     if (t >= TOUR_DURATION_S) {
       stopTour(true);
       return;
@@ -532,26 +638,34 @@ export function EarthMoonGlobe() {
       setTourHud({ label, secondsLeft });
     }
 
-    const addressPinX = worldCenter.x;
-    const addressPinY = worldCenter.y + EARTH_RADIUS * 0.92;
-    const addressPinZ = worldCenter.z;
+    // Position monde courante du repère d'adresse (suit la rotation réelle de la Terre)
+    addressPinRef.current.updateWorldMatrix(true, false);
+    addressPinRef.current.getWorldPosition(tmpPinWorld);
+    tmpPinNormal.copy(tmpPinWorld).sub(worldCenter).normalize();
+    tmpTangent.crossVectors(UP_AXIS, tmpPinNormal);
+    if (tmpTangent.lengthSq() < 0.01) tmpTangent.set(1, 0, 0);
+    tmpTangent.normalize();
 
-    // Repères clés des 5 actes (22 s)
-    const pApproachX = worldCenter.x + southVec.x * 115 + eastVec.x * 85;
-    const pApproachY = worldCenter.y + 95;
-    const pApproachZ = worldCenter.z + southVec.z * 115 + eastVec.z * 85;
-    const approachAz = Math.atan2(pApproachX - worldCenter.x, pApproachZ - worldCenter.z);
-    const closeY = worldCenter.y + 56;
+    // Repère latéral perpendiculaire à l'axe Soleil → Terre pour un grand plan large lisible
+    tmpSide.crossVectors(UP_AXIS, sunDir).normalize();
 
-    tmpMoonWorld.copy(worldCenter).add(moonRef.current.position);
-    tmpSide.crossVectors(tmpUp, moonDir);
-    if (tmpSide.lengthSq() < 0.01) tmpSide.copy(eastVec);
-    tmpSide.normalize();
+    const pApproachX = worldCenter.x + tmpPinNormal.x * 135 + tmpTangent.x * 70 + sunDir.x * 20;
+    const pApproachY = Math.max(60, worldCenter.y + tmpPinNormal.y * 135 + 45);
+    const pApproachZ = worldCenter.z + tmpPinNormal.z * 135 + tmpTangent.z * 70 + sunDir.z * 20;
+
+    const pCloseX = worldCenter.x + tmpPinNormal.x * 68 + tmpTangent.x * 20;
+    const pCloseY = Math.max(40, worldCenter.y + tmpPinNormal.y * 68 + 12);
+    const pCloseZ = worldCenter.z + tmpPinNormal.z * 68 + tmpTangent.z * 20;
+
+    const midAz = Math.atan2(tmpSide.x, tmpSide.z);
+    const climbR = 175;
+    const wideR = 340;
+    const wideY = worldCenter.y + 125;
 
     let desiredFov = tour.startFov;
 
     if (t < 4.0) {
-      // Acte 1 : approche spatiale fluide depuis la caméra courante
+      // Acte 1 : approche fluide vers l'hémisphère contenant ton adresse
       const e = smootherstep(t / 4.0);
       tmpPos.set(
         tour.startPos.x + (pApproachX - tour.startPos.x) * e,
@@ -565,84 +679,71 @@ export function EarthMoonGlobe() {
       );
       desiredFov = tour.startFov + (44 - tour.startFov) * e;
     } else if (t < 10.0) {
-      // Acte 2 : plongée vers l'adresse exacte et léger panoramique autour du repère
+      // Acte 2 : plongée sur ton adresse exacte + léger panoramique autour de la France
       const u = (t - 4.0) / 6.0;
       const dive = smootherstep(Math.min(1, u / 0.62));
-      const panAngle = u * 0.55;
-      const horizR = 143 + (35 - 143) * dive;
-      const az = approachAz + panAngle;
+      const pan = Math.sin(u * Math.PI) * 14;
       tmpPos.set(
-        worldCenter.x + Math.sin(az) * horizR,
-        pApproachY + (closeY - pApproachY) * dive,
-        worldCenter.z + Math.cos(az) * horizR,
+        pApproachX + (pCloseX - pApproachX) * dive + tmpTangent.x * pan,
+        pApproachY + (pCloseY - pApproachY) * dive,
+        pApproachZ + (pCloseZ - pApproachZ) * dive + tmpTangent.z * pan,
       );
       tmpTarget.set(
-        worldCenter.x + (addressPinX - worldCenter.x) * dive,
-        worldCenter.y + (addressPinY - worldCenter.y) * dive,
-        worldCenter.z + (addressPinZ - worldCenter.z) * dive,
+        worldCenter.x + (tmpPinWorld.x - worldCenter.x) * dive,
+        worldCenter.y + (tmpPinWorld.y - worldCenter.y) * dive,
+        worldCenter.z + (tmpPinWorld.z - worldCenter.z) * dive,
       );
       desiredFov = 44 + (34 - 44) * dive;
     } else if (t < 15.0) {
-      // Acte 3 : rase-mottes européen et décollage orbital vers la Lune
+      // Acte 3 : décollage orbital en révélant le Soleil miniature et l'axe incliné
       const u = (t - 10.0) / 5.0;
       const e = smootherstep(u);
-      const startAz = approachAz + 0.55;
-      const targetAz = Math.atan2(tmpSide.x, tmpSide.z);
-      let deltaAz = targetAz - startAz;
+      const startAz = Math.atan2(pCloseX - worldCenter.x, pCloseZ - worldCenter.z);
+      let deltaAz = midAz - startAz;
       while (deltaAz > Math.PI) deltaAz -= Math.PI * 2;
       while (deltaAz < -Math.PI) deltaAz += Math.PI * 2;
-      const az = startAz + (deltaAz + (deltaAz >= 0 ? 0 : Math.PI * 2)) * e;
-      const radius = 35 + (175 - 35) * e;
-      const height = closeY + (worldCenter.y + 72 - closeY) * e;
+      const az = startAz + deltaAz * e;
+      const startR = Math.hypot(pCloseX - worldCenter.x, pCloseZ - worldCenter.z);
+      const r = startR + (climbR - startR) * e;
       tmpPos.set(
-        worldCenter.x + Math.sin(az) * radius,
-        Math.max(25, height),
-        worldCenter.z + Math.cos(az) * radius,
+        worldCenter.x + Math.sin(az) * r,
+        pCloseY + (worldCenter.y + 85 - pCloseY) * e,
+        worldCenter.z + Math.cos(az) * r,
       );
       tmpTarget.set(
-        addressPinX + (worldCenter.x - addressPinX) * e,
-        addressPinY + (worldCenter.y - addressPinY) * e,
-        addressPinZ + (worldCenter.z - addressPinZ) * e,
+        tmpPinWorld.x + (worldCenter.x - tmpPinWorld.x) * e,
+        tmpPinWorld.y + (worldCenter.y - tmpPinWorld.y) * e,
+        tmpPinWorld.z + (worldCenter.z - tmpPinWorld.z) * e,
       );
       desiredFov = 34 + (46 - 34) * e;
     } else if (t < 19.5) {
-      // Acte 4 : grand dézoom orbital montrant la Terre et la Lune en position réelle
+      // Acte 4 : grand dézoom orbital sur le plan écliptique (Soleil + Terre + Lune)
       const u = (t - 15.0) / 4.5;
       const e = smootherstep(u);
-      const baseAz = Math.atan2(tmpSide.x, tmpSide.z);
-      const az = baseAz + e * 1.15;
-      const radius = 175 + (290 - 175) * e;
-      const height = worldCenter.y + 72 + 28 * Math.sin(u * Math.PI);
+      const az = midAz + e * 0.95;
+      const r = climbR + (wideR - climbR) * e;
       tmpPos.set(
-        worldCenter.x + Math.sin(az) * radius,
-        Math.max(35, height),
-        worldCenter.z + Math.cos(az) * radius,
+        worldCenter.x + Math.sin(az) * r,
+        worldCenter.y + 85 + (wideY - (worldCenter.y + 85)) * e,
+        worldCenter.z + Math.cos(az) * r,
       );
-      tmpTarget.set(
-        worldCenter.x + (tmpMoonWorld.x - worldCenter.x) * (0.24 * e),
-        worldCenter.y + (tmpMoonWorld.y - worldCenter.y) * (0.24 * e),
-        worldCenter.z + (tmpMoonWorld.z - worldCenter.z) * (0.24 * e),
-      );
+      tmpTarget.copy(worldCenter);
       desiredFov = 46 + (50 - 46) * e;
     } else {
       // Acte 5 : retour fluide vers la caméra de départ
       const e = smootherstep((t - 19.5) / (TOUR_DURATION_S - 19.5));
-      const endAz = Math.atan2(tmpSide.x, tmpSide.z) + 1.15;
-      const endX = worldCenter.x + Math.sin(endAz) * 290;
-      const endY = worldCenter.y + 72;
-      const endZ = worldCenter.z + Math.cos(endAz) * 290;
-      const endTargetX = worldCenter.x + (tmpMoonWorld.x - worldCenter.x) * 0.24;
-      const endTargetY = worldCenter.y + (tmpMoonWorld.y - worldCenter.y) * 0.24;
-      const endTargetZ = worldCenter.z + (tmpMoonWorld.z - worldCenter.z) * 0.24;
+      const endAz = midAz + 0.95;
+      const endX = worldCenter.x + Math.sin(endAz) * wideR;
+      const endZ = worldCenter.z + Math.cos(endAz) * wideR;
       tmpPos.set(
         endX + (tour.startPos.x - endX) * e,
-        endY + (tour.startPos.y - endY) * e,
+        wideY + (tour.startPos.y - wideY) * e,
         endZ + (tour.startPos.z - endZ) * e,
       );
       tmpTarget.set(
-        endTargetX + (tour.startTarget.x - endTargetX) * e,
-        endTargetY + (tour.startTarget.y - endTargetY) * e,
-        endTargetZ + (tour.startTarget.z - endTargetZ) * e,
+        worldCenter.x + (tour.startTarget.x - worldCenter.x) * e,
+        worldCenter.y + (tour.startTarget.y - worldCenter.y) * e,
+        worldCenter.z + (tour.startTarget.z - worldCenter.z) * e,
       );
       desiredFov = 50 + (tour.startFov - 50) * e;
     }
@@ -660,122 +761,150 @@ export function EarthMoonGlobe() {
 
   return (
     <>
-    <group
-      name="earth-moon-globe"
-      position={[centerX, 0, centerZ]}
-      userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Terre & Lune (temps réel)', hoverAction }}
-    >
-      {/* Ombres douces au sol (Terre et Lune) */}
-      <mesh position={[0, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[EARTH_RADIUS * 2.7, EARTH_RADIUS * 2.7]} />
-        <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.85} />
-      </mesh>
-      <mesh ref={moonShadowRef} position={[MOON_ORBIT_RADIUS, 0.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[MOON_RADIUS * 3.0, MOON_RADIUS * 3.0]} />
-        <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.55} />
-      </mesh>
-
-      {/* Centre céleste en lévitation à Y = 140 cm */}
-      <group position={[0, EARTH_CENTER_Y, 0]}>
-        {/* Anneau d'horizon local de Paris (rayon de l'orbite lunaire) */}
-        <mesh rotation={[-Math.PI / 2, 0, horizonRotY]}>
-          <ringGeometry args={[MOON_ORBIT_RADIUS - 0.6, MOON_ORBIT_RADIUS + 0.6, 96]} />
-          <meshBasicMaterial color="#93c5fd" transparent opacity={0.28} side={DoubleSide} depthWrite={false} />
+      <group
+        name="earth-moon-globe"
+        position={[centerX, 0, centerZ]}
+        userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Terre, Lune & Soleil (écliptique)', hoverAction }}
+      >
+        {/* Ombres douces au sol (Terre, Lune, Soleil) */}
+        <mesh position={[0, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[EARTH_RADIUS * 2.7, EARTH_RADIUS * 2.7]} />
+          <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.8} />
+        </mesh>
+        <mesh ref={moonShadowRef} position={[MOON_ORBIT_RADIUS, 0.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[MOON_RADIUS * 3.0, MOON_RADIUS * 3.0]} />
+          <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.5} />
+        </mesh>
+        <mesh ref={sunShadowRef} position={[SUN_ORBIT_RADIUS, 0.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[SUN_RADIUS * 3.0, SUN_RADIUS * 3.0]} />
+          <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.35} />
         </mesh>
 
-        {/* Repères cardinaux (Nord en corail, Est/Sud/Ouest en bleu clair) */}
-        {cardinalTicks.map(({ dir, color, len, width, opacity }, idx) => (
-          <mesh
-            key={idx}
-            position={[dir.x * (MOON_ORBIT_RADIUS + len * 0.4), 0, dir.z * (MOON_ORBIT_RADIUS + len * 0.4)]}
-            rotation={[0, Math.atan2(dir.x, dir.z), 0]}
-          >
-            <boxGeometry args={[width, 0.8, len]} />
-            <meshBasicMaterial color={color} transparent opacity={opacity} />
+        {/* Plan écliptique (plan horizontal du Soleil) en lévitation à Y = 140 cm */}
+        <group position={[0, EARTH_CENTER_Y, 0]}>
+          {/* Anneau de l'orbite lunaire */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[MOON_ORBIT_RADIUS - 0.5, MOON_ORBIT_RADIUS + 0.5, 96]} />
+            <meshBasicMaterial color="#93c5fd" transparent opacity={0.28} side={DoubleSide} depthWrite={false} />
           </mesh>
-        ))}
 
-        {/* Terre orientée avec Paris exactement au zénith (+Y) */}
-        <group quaternion={earthQuat}>
-          <mesh castShadow>
-            <sphereGeometry args={[EARTH_RADIUS, 64, 48]} />
+          {/* Anneau écliptique doré (trajectoire apparente du Soleil) */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[SUN_ORBIT_RADIUS - 0.7, SUN_ORBIT_RADIUS + 0.7, 128]} />
+            <meshBasicMaterial color="#fcd34d" transparent opacity={0.42} side={DoubleSide} depthWrite={false} />
+          </mesh>
+
+          {/* Terre avec son inclinaison axiale réelle de 23,44° */}
+          <group quaternion={Q_TILT}>
+            {/* Tige discrète d'axe Nord–Sud façon globe de planétarium */}
+            <mesh>
+              <cylinderGeometry args={[0.45, 0.45, EARTH_RADIUS * 2.48, 12]} />
+              <meshBasicMaterial color="#e2e8f0" transparent opacity={0.45} depthWrite={false} />
+            </mesh>
+            {/* Petit repère Nord (pôle Nord en haut) */}
+            <mesh position={[0, EARTH_RADIUS * 1.24, 0]}>
+              <coneGeometry args={[1.6, 4.0, 12]} />
+              <meshBasicMaterial color="#f87171" transparent opacity={0.85} />
+            </mesh>
+
+            {/* Sphère terrestre tournant selon l'heure sidérale (GMST) */}
+            <group ref={earthSpinRef}>
+              <mesh>
+                <sphereGeometry args={[EARTH_RADIUS, 64, 48]} />
+                <shaderMaterial
+                  ref={earthMatRef}
+                  uniforms={earthUniforms}
+                  vertexShader={EARTH_VERTEX_SHADER}
+                  fragmentShader={EARTH_FRAGMENT_SHADER}
+                />
+              </mesh>
+
+              <mesh>
+                <sphereGeometry args={[CLOUD_RADIUS, 64, 48]} />
+                <shaderMaterial
+                  ref={cloudsMatRef}
+                  uniforms={cloudsUniforms}
+                  vertexShader={EARTH_VERTEX_SHADER}
+                  fragmentShader={CLOUDS_FRAGMENT_SHADER}
+                  transparent
+                  depthWrite={false}
+                />
+              </mesh>
+
+              <mesh>
+                <sphereGeometry args={[ATMOSPHERE_RADIUS, 48, 36]} />
+                <shaderMaterial
+                  ref={atmoMatRef}
+                  uniforms={atmosphereUniforms}
+                  vertexShader={EARTH_VERTEX_SHADER}
+                  fragmentShader={ATMOSPHERE_FRAGMENT_SHADER}
+                  side={BackSide}
+                  blending={AdditiveBlending}
+                  transparent
+                  depthWrite={false}
+                />
+              </mesh>
+
+              {/* Repère de ton adresse (.env) tournant avec la Terre */}
+              <group ref={addressPinRef} position={addressLocalPos} quaternion={addressLocalQuat}>
+                <mesh>
+                  <sphereGeometry args={[1.6, 16, 12]} />
+                  <meshBasicMaterial color="#fde047" toneMapped={false} />
+                </mesh>
+                <mesh ref={addressPulseRef} rotation={[-Math.PI / 2, 0, 0]}>
+                  <ringGeometry args={[2.3, 3.2, 32]} />
+                  <meshBasicMaterial color="#fde047" transparent opacity={0.75} side={DoubleSide} depthWrite={false} toneMapped={false} />
+                </mesh>
+              </group>
+            </group>
+          </group>
+
+          {/* Liaisons discrètes Terre → Lune et Terre → Soleil */}
+          <primitive object={moonTether} />
+          <primitive object={sunRayLine} />
+
+          {/* Lune à sa position et phase écliptiques réelles */}
+          <mesh ref={moonRef} position={[MOON_ORBIT_RADIUS, 0, 0]}>
+            <sphereGeometry args={[MOON_RADIUS, 40, 28]} />
             <shaderMaterial
-              ref={earthMatRef}
-              uniforms={earthUniforms}
-              vertexShader={EARTH_VERTEX_SHADER}
-              fragmentShader={EARTH_FRAGMENT_SHADER}
+              ref={moonMatRef}
+              uniforms={moonUniforms}
+              vertexShader={MOON_VERTEX_SHADER}
+              fragmentShader={MOON_FRAGMENT_SHADER}
             />
           </mesh>
 
-          <mesh>
-            <sphereGeometry args={[CLOUD_RADIUS, 64, 48]} />
-            <shaderMaterial
-              ref={cloudsMatRef}
-              uniforms={cloudsUniforms}
-              vertexShader={EARTH_VERTEX_SHADER}
-              fragmentShader={CLOUDS_FRAGMENT_SHADER}
-              transparent
-              depthWrite={false}
-            />
-          </mesh>
-
-          <mesh>
-            <sphereGeometry args={[ATMOSPHERE_RADIUS, 48, 36]} />
-            <shaderMaterial
-              ref={atmoMatRef}
-              uniforms={atmosphereUniforms}
-              vertexShader={EARTH_VERTEX_SHADER}
-              fragmentShader={ATMOSPHERE_FRAGMENT_SHADER}
-              side={BackSide}
-              blending={AdditiveBlending}
-              transparent
-              depthWrite={false}
-            />
-          </mesh>
+          {/* Soleil miniature autonome sur l'anneau écliptique */}
+          <group ref={sunGroupRef} position={[SUN_ORBIT_RADIUS, 0, 0]}>
+            <mesh>
+              <sphereGeometry args={[SUN_RADIUS, 32, 24]} />
+              <shaderMaterial
+                ref={sunMatRef}
+                uniforms={sunUniforms}
+                vertexShader={SUN_VERTEX_SHADER}
+                fragmentShader={SUN_FRAGMENT_SHADER}
+                toneMapped={false}
+              />
+            </mesh>
+            <sprite material={sunGlowMat} scale={[SUN_RADIUS * 5.2, SUN_RADIUS * 5.2, 1]} />
+          </group>
         </group>
-
-        {/* Marqueur discret de Paris au sommet exact du globe (+Y) */}
-        <group position={[0, EARTH_RADIUS + 0.8, 0]}>
-          <mesh>
-            <sphereGeometry args={[1.6, 16, 12]} />
-            <meshBasicMaterial color="#fde047" toneMapped={false} />
-          </mesh>
-          <mesh ref={parisPulseRef} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[2.3, 3.2, 32]} />
-            <meshBasicMaterial color="#fde047" transparent opacity={0.7} side={DoubleSide} depthWrite={false} toneMapped={false} />
-          </mesh>
-        </group>
-
-        {/* Liaison discrète Terre → Lune */}
-        <primitive object={tether} />
-
-        {/* Lune à sa position réelle par rapport à Paris */}
-        <mesh ref={moonRef} position={[MOON_ORBIT_RADIUS, 0, 0]} castShadow>
-          <sphereGeometry args={[MOON_RADIUS, 40, 28]} />
-          <shaderMaterial
-            ref={moonMatRef}
-            uniforms={moonUniforms}
-            vertexShader={MOON_VERTEX_SHADER}
-            fragmentShader={MOON_FRAGMENT_SHADER}
-          />
-        </mesh>
       </group>
-    </group>
-    {tourHud && typeof document !== 'undefined' && createPortal(
-      <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex align-items-center gap-2 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-pill px-3 py-1 shadow" style={{ zIndex: 1080 }}>
-        <i className="bi bi-globe-europe-africa text-warning" aria-hidden="true" />
-        <span className="small fw-semibold">{tourHud.label}</span>
-        <span className="badge text-bg-secondary small">{tourHud.secondsLeft}s</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-light rounded-pill py-0 px-2 small"
-          onClick={() => stopTour(true)}
-        >
-          Arrêter
-        </button>
-      </div>,
-      document.body,
-    )}
+      {tourHud && typeof document !== 'undefined' && createPortal(
+        <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex align-items-center gap-2 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-pill px-3 py-1 shadow" style={{ zIndex: 1080 }}>
+          <i className="bi bi-globe-europe-africa text-warning" aria-hidden="true" />
+          <span className="small fw-semibold">{tourHud.label}</span>
+          <span className="badge text-bg-secondary small">{tourHud.secondsLeft}s</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-light rounded-pill py-0 px-2 small"
+            onClick={() => stopTour(true)}
+          >
+            Arrêter
+          </button>
+        </div>,
+        document.body,
+      )}
     </>
   );
 }
