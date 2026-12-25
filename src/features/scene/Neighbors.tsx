@@ -1,8 +1,8 @@
 /**
  * Neighbors.tsx — Structure architecturale sèche et lumineuse des 2 appartements voisins.
- * Affiche la dalle de sol à Y = 0 (qui recouvre l'herbe), les piliers pleins et uniquement
- * les faces horizontales supérieures (+Y) des murs et clôtures pour préserver une visibilité
- * maximale sur le studio principal et la transparence de ses murs extérieurs.
+ * Affiche la dalle de sol à Y = 0 (qui recouvre l'herbe), le tracé au sol en rouge des murs
+ * (plan 2D), les piliers pleins et uniquement les faces horizontales supérieures (+Y) des murs
+ * et clôtures pour préserver une visibilité maximale sur le studio principal.
  */
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
@@ -25,6 +25,8 @@ import { MergedStaticGroup } from './building/MergedStaticGroup';
 import { MAGAZINE_CUT_HEIGHT } from './photo/clipGeometryY';
 import { useSceneStore } from './store/useSceneStore';
 
+const FLOOR_TRACE_Y = 0.25;
+
 const neighborWallMat = new THREE.MeshStandardMaterial({
   color: 0xefece6,
   roughness: 0.88,
@@ -35,6 +37,12 @@ const neighborFloorMat = new THREE.MeshStandardMaterial({
   color: 0xe6e1d8,
   roughness: 0.85,
   metalness: 0.02,
+});
+
+const neighborWallTraceMat = new THREE.MeshStandardMaterial({
+  color: 0xc92a2a,
+  roughness: 0.85,
+  metalness: 0,
 });
 
 const neighborFenceTopMat = new THREE.MeshStandardMaterial({
@@ -152,6 +160,67 @@ function NeighborApartment({
                 </mesh>
               );
             })}
+          </group>
+
+          <group name="neighbor-wall-floor-trace">
+            {WALL_DEFS.filter(d => d.segKind !== 'door').map((d, i) => {
+              const t = d.t ?? WALL_THICKNESS;
+              if (d.axis === 'z') {
+                return (
+                  <mesh
+                    key={`trace-${i}`}
+                    position={[d.xc, FLOOR_TRACE_Y, (d.z1 + d.z2) / 2]}
+                    rotation-x={-Math.PI / 2}
+                    material={neighborWallTraceMat}
+                    receiveShadow
+                    userData={{ brickType: 'floor' }}
+                  >
+                    <planeGeometry args={[t, d.z2 - d.z1]} />
+                  </mesh>
+                );
+              }
+              return (
+                <mesh
+                  key={`trace-${i}`}
+                  position={[(d.x1 + d.x2) / 2, FLOOR_TRACE_Y, d.zc]}
+                  rotation-x={-Math.PI / 2}
+                  material={neighborWallTraceMat}
+                  receiveShadow
+                  userData={{ brickType: 'floor' }}
+                >
+                  <planeGeometry args={[d.x2 - d.x1, t]} />
+                </mesh>
+              );
+            })}
+
+            {DIAG_WALL_DEFS.map((d, i) => {
+              const len = d.d2 - d.d1;
+              const center = DiagWall.p((d.d1 + d.d2) / 2, DiagWall.depth / 2);
+              return (
+                <group
+                  key={`trace-diag-${i}`}
+                  position={[center.x, FLOOR_TRACE_Y, center.z]}
+                  rotation-y={DiagWall.rotY + Math.PI / 2}
+                >
+                  <mesh rotation-x={-Math.PI / 2} material={neighborWallTraceMat} receiveShadow userData={{ brickType: 'floor' }}>
+                    <planeGeometry args={[len, DiagWall.depth]} />
+                  </mesh>
+                </group>
+              );
+            })}
+
+            {GARDEN_PANEL_DEFS.map((p, i) => (
+              <mesh
+                key={`trace-fence-${i}`}
+                position={[p.cx, FLOOR_TRACE_Y, p.cz]}
+                rotation-x={-Math.PI / 2}
+                material={neighborWallTraceMat}
+                receiveShadow
+                userData={{ brickType: 'floor' }}
+              >
+                <planeGeometry args={[p.w, p.d]} />
+              </mesh>
+            ))}
           </group>
         </MergedStaticGroup>
       )}
