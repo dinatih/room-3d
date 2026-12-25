@@ -1,15 +1,19 @@
 import { MILEY_HUG_DEFINITIONS } from './mileyHugManifest';
 
-export interface DuoAnimationDef {
+export interface DuoAnimation {
   id: string;
   label: string;
   icon: string;
-  isCombat: boolean;
   animA: string;
   animB: string;
   rotB?: number;
   offsetB?: [number, number, number];
+  duration?: number;
+}
+
+export interface DuoAnimationDef extends DuoAnimation {
   duration: number;
+  isCombat: boolean;
   tags?: string[];
   spontaneousHug?:
     | { posture: 'seated'; start?: number; positiveAffinity?: true }

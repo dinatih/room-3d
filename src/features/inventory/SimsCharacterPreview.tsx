@@ -1,19 +1,21 @@
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal, useFrame, useThree } from '@react-three/fiber';
+import { createPortal, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getDuoAnimationTransformOverride, resolveAnimationId } from '@features/scene/animations/animationResolver';
-import type { DuoAnimationDef } from '@features/scene/animations/duoAnimations';
+import type { DuoAnimation } from '@features/scene/animations/duoAnimations';
 import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
 import type { PreviewPlayback } from '@features/scene/character/characterTypes';
 import { resolveSims4ClipName } from '@features/scene/character/sims4AurigRuntime';
 import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/character/simsSeatedAnimations';
 import { heldSeatedDrink, seatedDrinkForClip, SIMS_DRINK_GRIP } from '@features/scene/character/simsSeatedDrinks';
 import { SimsDrinkVessel } from '@features/scene/character/SimsDrinkVessel';
-import { getSims4StudioAurigUrl, SIMS_PHONE_URL } from '@features/scene/character/simsStudioAssetPaths';
+import { getSims4StudioAurigUrl, SIMS4_HUG_MANIFEST, SIMS_PHONE_URL } from '@features/scene/character/simsStudioAssetPaths';
+import { parseHugManifest } from '@features/scene/character/useSimsHugClips';
 import { findCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { Sims4ReferenceCharacter } from '@features/sims4-comparison/Sims4ReferenceCharacter';
+import { hugPartnerTransform, STANDING_HUG_PAIRS } from '@features/sims4-comparison/sims4Hug';
 import { SIMS4_REAL_VARIANTS } from '@features/sims4-comparison/sims4Variants';
 import { useAnimPreviewStore } from './useAnimPreviewStore';
 
@@ -67,11 +69,20 @@ export function SimsCharacterPreview({
   const wireframe = useSceneStore(state => Boolean(state.layers.wireframe || state.layers.characterWireframe));
   const physicsSettings = useSceneStore(state => state.layers);
   const [loadedTick, setLoadedTick] = useState(0);
-  const duoDef = actionState?.duoAnimDef as DuoAnimationDef | undefined;
+  const duoDef = actionState?.duoAnimDef as DuoAnimation | undefined;
   const heatmap = actionState?.animationHeatmap as AnimationHeatmapDisplay | undefined;
   const duoPartnerId = actionState?.duoPartnerId as string | undefined;
   const animName = duoDef ? resolveSims4ClipName(duoDef.animA) : resolveSims4ClipName(actionState?.characterAnim);
   const partnerAnimName = duoDef ? resolveSims4ClipName(duoDef.animB) : null;
+  const standingHug = STANDING_HUG_PAIRS.some(([lead, partner]) => lead === animName && partner === partnerAnimName);
+  const [hugJson] = useLoader(THREE.FileLoader, standingHug ? [SIMS4_HUG_MANIFEST] : []);
+  const hugPlacement = useMemo(() => {
+    if (!standingHug) return undefined;
+    const { hugData } = parseHugManifest(hugJson as string);
+    const hug = [hugData, ...hugData.variants].find(({ x, y }) => x.clip === animName && y.clip === partnerAnimName);
+    if (!hug) throw new Error(`Placement du câlin introuvable : ${animName} / ${partnerAnimName}`);
+    return hugPartnerTransform(hug);
+  }, [standingHug, hugJson, animName, partnerAnimName]);
   const showPhone = !duoDef && animName !== null && Object.prototype.hasOwnProperty.call(SIMS_SEATED_PHONE_LABELS, animName);
   const showDrink = !duoDef && Boolean(animName && seatedDrinkForClip(animName));
   const [propRig, setPropRig] = useState<THREE.Object3D | null>(null);
@@ -93,23 +104,21 @@ export function SimsCharacterPreview({
       store.setClipInfo('t-pose', 0.1, true);
       return;
     }
+    if (!playback.ready || (duoDef && !playbackB.ready)) return;
     const duration = duoDef ? Math.max(playback.duration, playbackB.duration) : playback.duration;
-    if (duration > 0) {
-      const animId = duoDef ? duoDef.id : resolveAnimationId(actionState?.characterAnim || 'idle');
-      store.setClipInfo(animId, duration, false);
-      const rawTime = playing ? store.tick(delta) : store.currentTime;
-      const looped = (d: number) => (d > 0 ? (store.isLooping ? rawTime % d : Math.min(rawTime, d)) : 0);
-      playback.playing = playing;
-      playback.time = looped(playback.duration);
-      playbackB.playing = playing;
-      playbackB.time = looped(playbackB.duration);
-      if (playing) invalidate();
-    }
+    const animId = duoDef ? duoDef.id : resolveAnimationId(actionState?.characterAnim || 'idle');
+    store.setClipInfo(animId, duration, false);
+    const time = playing ? store.tick(delta) : store.currentTime;
+    playback.playing = playing;
+    playback.time = time;
+    playbackB.playing = playing;
+    playbackB.time = time;
+    if (playing) invalidate();
   }, -2);
 
   const partnerOverride = duoDef ? getDuoAnimationTransformOverride(duoDef.id) : undefined;
-  const partnerOffset = partnerOverride?.offsetB ?? duoDef?.offsetB ?? [0, 0, 0];
-  const partnerRotY = partnerOverride?.rotB ?? duoDef?.rotB ?? 0;
+  const partnerOffset = partnerOverride?.offsetB ?? duoDef?.offsetB ?? hugPlacement?.offset.toArray() ?? [0, 0, 0];
+  const partnerRotY = partnerOverride?.rotB ?? duoDef?.rotB ?? hugPlacement?.yaw ?? 0;
   const partnerChar = duoPartnerId ? findCharacter(duoPartnerId) : undefined;
   const partnerGlbPath = partnerChar ? `/${partnerChar.path.replace(/^\//, '')}` : SIMS4_REAL_VARIANTS[0].glbPath;
 
@@ -154,6 +163,7 @@ export function SimsCharacterPreview({
             playbackB.duration = duration;
             playbackB.ready = duration > 0;
           }}
+          onLoaded={() => setLoadedTick(tick => tick + 1)}
         />
       </group>
     )}

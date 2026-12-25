@@ -25,7 +25,7 @@ import type { SkeletonGroup } from '@features/scene/utils/skeletonTypes';
 import { WALKER_ANIM_OPTIONS } from '@features/scene/animOptions';
 import { findAppAnimation } from './appAnimationsCatalog';
 import { resolveAnimationId } from '@features/scene/animations/animationResolver';
-import { resolveDuoPreviewParticipants, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
+import { resolveDuoPreviewParticipants, type DuoAnimation } from '@features/scene/animations/duoAnimations';
 import type { AnimationHeatmapDisplay } from '@features/scene/animations/ActorAnimationHeatmap';
 import { CHARACTERS } from '@features/scene/characterConfig';
 import { SkySphere } from '@features/scene/SkySphere';
@@ -388,7 +388,7 @@ const NON_HUMAN_CHARACTER_IDS = ['ushiro', 'shiba-inu', 'black-hornet-drone', 'r
 const USHIRO_SIMS4_CLIP_VALUES = new Set<string>(Object.values(SIMS4_DOG_LIFE_CLIPS));
 const USHIRO_SIMS4_ANIM_OPTIONS = SIMS4_DOG_ESSENTIAL_PRESETS.filter(p => USHIRO_SIMS4_CLIP_VALUES.has(p.value));
 
-function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimationDef, initialDuoPartner?: string): Record<string, any> {
+function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimation, initialDuoPartner?: string): Record<string, any> {
   const studioState = useSceneStore.getState();
   const next: Record<string, any> = {};
   if (itemId) {
@@ -480,7 +480,7 @@ export function InventoryPreview({
   width?: string | number;
   height?: string | number;
   hideFooter?: boolean;
-  initialDuoAnim?: DuoAnimationDef;
+  initialDuoAnim?: DuoAnimation;
   initialDuoPartner?: string;
   initialAnim?: string;
   hideAnimFrameController?: boolean;

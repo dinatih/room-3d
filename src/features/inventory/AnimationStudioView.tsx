@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import type { AppLogAnimationRef } from '@features/ui/AppConsole';
+import { resolveDuoPreviewParticipants } from '@features/scene/animations/duoAnimations';
 import { INVENTORY } from './inventoryData';
 import { updateUrlInventory, type InventoryUrlTarget } from './inventoryUrlParams';
 import { InventoryPreview } from './InventoryPreview';
@@ -177,6 +178,7 @@ export function AnimationStudioView({
     () => INVENTORY.find(i => i.id === humanActorId) ?? INVENTORY.find(i => i.id === DEFAULT_HUMAN_ID) ?? null,
     [humanActorId]
   );
+  const partnerId = active?.duo && previewItem ? resolveDuoPreviewParticipants(previewItem.id).partnerId : undefined;
 
   if (missingTarget) {
     return (
@@ -321,16 +323,17 @@ export function AnimationStudioView({
                 aria-setsize={results.length}
                 aria-posinset={idx + 1}
                 data-animation-id={entry.id}
-                title={`${entry.label} (${entry.clipId})`}
+                title={`${entry.label} (${entry.duo?.id ?? entry.clipId})`}
                 className={`animation-studio__row w-100 text-start border-0 border-bottom px-2 py-1 d-flex flex-column justify-content-center ${isSelected ? 'bg-danger-subtle fw-semibold' : 'bg-transparent'}`}
                 onClick={() => selectAnimation(entry)}
               >
                 <span className="d-flex align-items-center justify-content-between gap-2 w-100">
                   <span className="text-truncate small">{entry.label}</span>
+                  {entry.duo && <span className="badge text-bg-primary ms-auto flex-shrink-0">Duo</span>}
                   <span className="badge bg-light text-secondary border flex-shrink-0">{entry.categoryLabel}</span>
                 </span>
                 <span className="d-flex align-items-center gap-1 mt-1 small text-muted overflow-hidden w-100">
-                  <code className="text-truncate text-secondary small">{entry.clipId}</code>
+                  <code className="text-truncate text-secondary small">{entry.duo?.id ?? entry.clipId}</code>
                   {entry.duration !== undefined && (
                     <span className="badge bg-light text-secondary border ms-auto flex-shrink-0">
                       {entry.duration.toFixed(1)}s
@@ -384,6 +387,7 @@ export function AnimationStudioView({
               preserveStateOnItemChange
               initialAnim={active.clipId}
               initialDuoAnim={active.duo}
+              initialDuoPartner={partnerId}
               onSelectItemId={setHumanActorId}
               toolbarPrefix={
                 <select
@@ -451,7 +455,7 @@ export function AnimationStudioView({
                   className="text-dark bg-light px-1 rounded border small user-select-all flex-shrink-0"
                   title="Double-cliquer pour copier l’identifiant"
                 >
-                  {active.clipId}
+                  {active.duo?.id ?? active.clipId}
                 </code>
               )}
               {active && (
@@ -467,9 +471,11 @@ export function AnimationStudioView({
                 keyboardEnabled={false}
                 showAnimationSelectors={false}
                 animName={active.label}
-                animKey={active.clipId}
+                animKey={active.duo?.id ?? active.clipId}
                 isHumanCharacter
                 characterId={previewItem.id}
+                duoAnimDef={active.duo}
+                duoPartnerId={partnerId}
                 style={{ position: 'relative', zIndex: 'auto', inset: 'auto', width: '100%', margin: 0 }}
               />
             )}

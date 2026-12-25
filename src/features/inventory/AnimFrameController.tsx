@@ -20,7 +20,7 @@ import { CharacterAnimSelector, ANIM_CATEGORIES, getAnimCategory, getFilteredAni
 import { findAppAnimation } from './appAnimationsCatalog';
 import { DuoAnimSelector } from '@features/scene/DuoAnimSelector';
 import { DuoPartnerSelector } from '@features/scene/DuoPartnerSelector';
-import { DUO_ANIMATIONS, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
+import { DUO_ANIMATIONS, type DuoAnimation } from '@features/scene/animations/duoAnimations';
 import { CHARACTERS } from '@features/scene/characterConfig';
 
 const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2];
@@ -427,9 +427,9 @@ export interface AnimFrameControllerProps {
   allowSamePartner?: boolean;
   isHumanCharacter?: boolean;
   characterId?: string;
-  duoAnimDef?: DuoAnimationDef;
+  duoAnimDef?: DuoAnimation;
   duoPartnerId?: string;
-  onSelectDuoAnim?: (def: DuoAnimationDef | undefined) => void;
+  onSelectDuoAnim?: (def: DuoAnimation | undefined) => void;
   onSelectDuoPartner?: (partnerId: string) => void;
   showAnimationSelectors?: boolean;
   alignmentActions?: React.ReactNode;
@@ -683,21 +683,25 @@ export function AnimFrameController({
   }, [duoAnimDef, effectiveOffsetB, effectiveRotBRad]);
 
   const handleSelectAnim = useCallback((val: string, keepOpen = false) => {
-    if (onSelectAnim) {
+    const duo = isHumanCharacter && onSelectDuoAnim ? findAppAnimation(val)?.duo : undefined;
+    if (duo && onSelectDuoAnim) {
+      onSelectDuoAnim(duo);
+      useAnimPreviewStore.getState().seekToTime(0);
+    } else if (onSelectAnim) {
       onSelectAnim(val);
     } else {
       document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'character-anim-lara', value: val } }));
       useAnimPreviewStore.getState().play();
     }
     if (!keepOpen) setShowAnimSelector(false);
-  }, [onSelectAnim]);
+  }, [isHumanCharacter, onSelectAnim, onSelectDuoAnim]);
 
   const currentPartnerId = duoPartnerId || availablePartners[0]?.id;
   const currentPartnerObj = useMemo(() => {
     return CHARACTERS.find(c => c.id === currentPartnerId);
   }, [currentPartnerId]);
 
-  const handleSelectDuoAnim = useCallback((selectedDef: DuoAnimationDef | undefined, keepOpen = false) => {
+  const handleSelectDuoAnim = useCallback((selectedDef: DuoAnimation | undefined, keepOpen = false) => {
     if (onSelectDuoAnim) {
       onSelectDuoAnim(selectedDef);
     }

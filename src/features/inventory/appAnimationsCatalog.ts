@@ -1,5 +1,5 @@
 import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
-import { getDuoAnimationForClip, type DuoAnimationDef } from '@features/scene/animations/duoAnimations';
+import { getDuoAnimationForClip, type DuoAnimation } from '@features/scene/animations/duoAnimations';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import {
@@ -37,7 +37,7 @@ export interface AppAnimationEntry {
   /** Identifiant de l’entrée du catalogue. */
   id: string;
   clipId: string;
-  duo?: DuoAnimationDef;
+  duo?: DuoAnimation;
   aliases?: string[];
   annotationId: string;
   label: string;
@@ -318,12 +318,6 @@ const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: strin
   ...Object.entries(SIMS_WALK_STYLE_LABELS).map(([clip, label]) => ({
     clip, label, category: 'base', usage: 'Simsa / Foyer · Marche',
   })),
-  ...[SEATED_HUG_PAIRS, STANDING_HUG_PAIRS].flatMap((pool, index) => pool.flatMap((pair, number) =>
-    pair.map((clip, role) => ({ clip,
-      label: `Câlin ${index === 0 ? 'assis' : 'debout'} ${number + 1} — Rôle ${role === 0 ? 'X' : 'Y'}`,
-      category: 'social', usage: 'Simsa / Foyer · Câlin duo',
-    })),
-  )),
 ];
 
 export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
@@ -394,7 +388,7 @@ function buildCatalog(): AppAnimationEntry[] {
 
   for (const def of MILEY_HUG_DEFINITIONS) {
     const duo = getDuoAnimationForClip(def.id);
-    if (duo && duo.animB === def.id) continue;
+    if (duo && duo.animA !== def.id) continue;
     const category = def.category === 'dances' || def.category === 'sports_fitness' ? 'exercise' : 'social';
     const label = duo?.label ?? (def.label ?? def.id)
       .replace(/^\[MILEY\]\s*/i, '')
@@ -435,6 +429,24 @@ function buildCatalog(): AppAnimationEntry[] {
       categoryLabel: CATEGORY_LABEL_MAP[item.category] ?? item.category,
       usage: item.usage,
     });
+  }
+
+  for (const [posture, pairs] of [['assis', SEATED_HUG_PAIRS], ['debout', STANDING_HUG_PAIRS]] as const) {
+    for (const [index, [animA, animB]] of pairs.entries()) {
+      const id = animA.replace(/_x$/, '');
+      const label = `Câlin ${posture} ${index + 1}`;
+      pushEntry({
+        id,
+        clipId: animA,
+        duo: { id, label, icon: '🤗', animA, animB },
+        aliases: [animB],
+        annotationId: `anim:${animA}`,
+        label,
+        category: 'social',
+        categoryLabel: CATEGORY_LABEL_MAP.social,
+        usage: 'Simsa / Foyer · Câlin duo',
+      });
+    }
   }
 
   for (const clip of INTERACTION_CLIPS) {
