@@ -296,7 +296,7 @@ const studioFurniture = new Map<string, { label: string; render: (anchorY: numbe
   ['door', { label: 'Porte intérieure blanche', render: () => <DoorLiving isPreview /> }],
   ['remotetv', { label: 'Télécommande Philips Air Performer', render: () => <AirPerformerRemote /> }],
   ['pottedplants', { label: 'Yucca en pot', render: () => <PottedYucca /> }],
-  ['bicycle', { label: 'Trottinette Xiaomi 4', render: () => <Scooter /> }],
+  ['bicycle', { label: 'Trottinette Xiaomi Electric Scooter 5 Pro', render: () => <Scooter isPreview /> }],
   ['stereo', { label: 'Enceinte Sony SRS-XB33', render: () => <SonySrsXb33 onSize={() => {}} /> }],
   ['toilet', {
     label: 'WC President',

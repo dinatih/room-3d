@@ -30,6 +30,7 @@ function isReservationAction(id: string) {
 export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
   return haViewOnly ? actionIds.filter(isDomoticHoverAction)
     : actionIds.filter(id => !id.startsWith('select-character-')
+      && !getActionDef(id)?.previewOnly
       && (showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::') && !id.startsWith('smart-object:::'))));
 }
 

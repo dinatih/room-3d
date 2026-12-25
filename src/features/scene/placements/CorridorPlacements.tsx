@@ -9,7 +9,7 @@ import { MergedStaticGroup } from '../Building';
 import { CorridorCloset } from '../items/CorridorCloset';
 import { TradfriBulb } from '../items/TradfriBulb';
 import { Linky } from '../items/staticGlbCatalog';
-import { Scooter, SCOOTER_STEERING_ANGLE } from '../items/Scooter';
+import { Scooter } from '../items/Scooter';
 import { RugSmall } from '../items/Rugs';
 import { SMART_OBJECTS } from '../ai/smartObjectRegistry';
 import { getObjectActionIds } from '../objectActions';
@@ -208,9 +208,9 @@ export function CorridorFurnishings() {
       <group position={[entryRug.x, 0.05, entryRug.z]} rotation-y={DiagWall.rotY} userData={{ sceneItemRoot: true, itemName: 'Petit tapis rouge extérieur entrée' }}>
         <RugSmall />
       </group>
-      {/* Trottinette Xiaomi */}
-      <group position={[parking.x, 0, parking.z]} rotation-y={parking.angle} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Trottinette Xiaomi' }}>
-        <NavigationObstacle id="scooter" hull><Scooter steeringAngle={SCOOTER_STEERING_ANGLE} onWheels={parkScooter} /></NavigationObstacle>
+      {/* Trottinette Xiaomi Electric Scooter 5 Pro */}
+      <group position={[parking.x, 0, parking.z]} rotation-y={parking.angle} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Trottinette Xiaomi Electric Scooter 5 Pro' }}>
+        <NavigationObstacle id="scooter" hull><Scooter onWheels={parkScooter} /></NavigationObstacle>
       </group>
     </MergedStaticGroup>
   );

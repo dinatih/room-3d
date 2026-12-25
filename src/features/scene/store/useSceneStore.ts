@@ -1,6 +1,6 @@
 import { AIR_PERFORMER_CONTROLS, isAirPerformerAction } from '../../home-assistant/airPerformer';
 import { APPLIANCES, applianceValue } from '../../home-assistant/appliances';
-import { getNextActionValue, toggleObjectAction } from '../objectActionRegistry';
+import { getActionDef, getNextActionValue, toggleObjectAction } from '../objectActionRegistry';
 import { create } from 'zustand';
 import { setNeighborArchitectureVisible } from '../ai/navigation/architecture';
 import { isHomeAssistantLinked, isHomeAssistantAction, requestHomeAssistantAction, useHomeAssistant } from '../../home-assistant/connection';
@@ -71,7 +71,7 @@ interface SceneStore {
   wigGridHairColor: string;
   furniture: FurnitureState;
   layers: LayerState;
-  extraStates: Record<string, boolean>;
+  extraStates: Record<string, any>;
   activeCharacterId: string;
   activeSimId: StudioSimId;
   characterCount: number;
@@ -200,7 +200,7 @@ const initialLayers: LayerState = {
   fpvStabilizationFactor: 0.7,
 };
 
-const initialExtraStates: Record<string, boolean> = {
+const initialExtraStates: Record<string, any> = {
   entryDoor: false,
   livingDoor: false,
   bathroomDoor: false,
@@ -249,6 +249,24 @@ const initialExtraStates: Record<string, boolean> = {
   desk2Screen: false,
   tvClip: false,
   'earth-sync-scene-time': false,
+  'scooter-power': false,
+  'scooter-mode': 'standard',
+  'scooter-lights': false,
+  'scooter-turn-signal': 'off',
+  'scooter-brake': false,
+  'scooter-bell': false,
+  'scooter-fold': false,
+  'scooter-steering-toggle': true,
+  'scooter-throttle': false,
+  'scooter-auto-lights': false,
+  'scooter-kickstand': false,
+  'scooter-lock': false,
+  'scooter-tcs': true,
+  'scooter-charging': false,
+  'scooter-bluetooth': false,
+  'scooter-tire-alert': false,
+  'scooter-temp-alert': false,
+  'scooter-audio-mute': false,
 };
 
 const FURNITURE_KEY_SET = new Set(Object.keys(initialFurniture));
@@ -754,7 +772,11 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
       });
     } else if (resolved.type === 'extra') {
       set((state) => {
-        const nextVal = targetState !== undefined ? targetState : !state.extraStates[resolved.name];
+        const nextVal = targetState !== undefined
+          ? targetState
+          : getActionDef(resolved.name)
+            ? getNextActionValue(resolved.name, getSceneActionValue(resolved.name, state))
+            : !state.extraStates[resolved.name];
         const nextExtra = toggleObjectAction(resolved.name, state.extraStates, nextVal);
         cameraState.invalidate?.();
         if (resolved.name === 'tvClip' && nextVal && !state.furniture.tvOn) {

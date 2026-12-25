@@ -12,6 +12,7 @@ export interface ActionDef {
   label: string | [string, string] | ((value: any) => string);
   icon?: string;
   sceneOnly?: boolean;
+  previewOnly?: boolean;
   simsCommand?: SimsCommandInput;
   values?: readonly (string | number)[];
   initialValue?: string | number | boolean;
@@ -298,7 +299,42 @@ const ACTIONS: Record<string, ActionConfig> = {
   'sofa-arm-left': { label: ['Mettre à plat G', 'Relever G'] },
   'sofa-arm-right': { label: ['Mettre à plat D', 'Relever D'] },
   'vihals-toggle': { label: ['Plier', 'Déplier'] },
-  'scooter-steering-toggle': { label: ['Guidon 60° à gauche', 'Redresser le guidon'] },
+  'scooter-power': { label: ['Allumer', 'Éteindre'], icon: 'bi-power', initialValue: false },
+  'scooter-mode': {
+    values: ['pedestrian', 'standard', 'sport'],
+    initialValue: 'standard',
+    icon: 'bi-speedometer2',
+    label: (value: unknown) => {
+      if (value === 'pedestrian') return 'Mode : Piéton (6 km/h)';
+      if (value === 'sport') return 'Mode : Sport S (25 km/h)';
+      return 'Mode : Standard D (20 km/h)';
+    },
+  },
+  'scooter-lights': { label: ['Phare OFF', 'Phare ON'], icon: 'bi-brightness-high', initialValue: false },
+  'scooter-turn-signal': {
+    values: ['off', 'left', 'right'],
+    initialValue: 'off',
+    icon: 'bi-sign-turn-right',
+    label: (value: unknown) => {
+      if (value === 'left') return 'Clignotant : ← Gauche';
+      if (value === 'right') return 'Clignotant : → Droite';
+      return 'Clignotant : OFF';
+    },
+  },
+  'scooter-brake': { label: ['Freiner (E-ABS)', 'Relâcher frein'], icon: 'bi-octagon', initialValue: false },
+  'scooter-bell': { label: ['Sonnette 🔔', 'Sonnette 🔔'], icon: 'bi-bell', initialValue: false },
+  'scooter-fold': { label: ['Plier', 'Déplier'], icon: 'bi-arrows-collapse', initialValue: false },
+  'scooter-steering-toggle': { label: ['Guidon 60° à gauche', 'Redresser le guidon'], initialValue: false },
+  'scooter-throttle': { label: ['Accélérer (rouler)', 'Couper gaz'], icon: 'bi-fast-forward', previewOnly: true, initialValue: false },
+  'scooter-auto-lights': { label: ['Phare auto OFF', 'Phare auto ON'], icon: 'bi-moon-stars', previewOnly: true, initialValue: false },
+  'scooter-kickstand': { label: ['Replier béquille', 'Déplier béquille'], icon: 'bi-slash-lg', previewOnly: true, initialValue: false },
+  'scooter-lock': { label: ['Verrouiller moteur', 'Déverrouiller moteur'], icon: 'bi-lock', previewOnly: true, initialValue: false },
+  'scooter-tcs': { label: ['TCS OFF', 'TCS ON'], icon: 'bi-shield-check', previewOnly: true, initialValue: true },
+  'scooter-charging': { label: ['Charger batterie', 'Débrancher chargeur'], icon: 'bi-battery-charging', previewOnly: true, initialValue: false },
+  'scooter-bluetooth': { label: ['Xiaomi Home OFF', 'Xiaomi Home ON'], icon: 'bi-bluetooth', previewOnly: true, initialValue: false },
+  'scooter-tire-alert': { label: ['Alerte pneus OFF', 'Alerte pneus ON'], icon: 'bi-exclamation-circle', previewOnly: true, initialValue: false },
+  'scooter-temp-alert': { label: ['Alerte temp. OFF', 'Alerte temp. ON'], icon: 'bi-thermometer-high', previewOnly: true, initialValue: false },
+  'scooter-audio-mute': { label: ['Audio ON', 'Audio MUET'], icon: 'bi-volume-up', previewOnly: true, initialValue: false },
   'lara-haircut': { label: 'Coupe de cheveux 💇‍♀️', type: 'select', options: [
     { value: 'original', label: "Coupe d'origine 👱‍♀️" },
     ...WIGS_ITEMS.map(wig => ({ value: wig.id, label: wig.name })),
@@ -355,6 +391,23 @@ export function toggleObjectAction(id: string, state: Record<string, any>, value
   if (id === 'fridge-crisper-toggle' && value) next.fridge = true;
   if (id === 'ninja' && !value) next['ninja-rack'] = false;
   if (id === 'ninja-rack' && value) next.ninja = true;
+  if (id === 'scooter-power' && !value) {
+    next['scooter-throttle'] = false;
+    next['scooter-lights'] = false;
+    next['scooter-turn-signal'] = 'off';
+  }
+  if (id === 'scooter-fold' && value) {
+    next['scooter-steering-toggle'] = false;
+    next['scooter-throttle'] = false;
+  }
+  if (id === 'scooter-lock' && value) next['scooter-throttle'] = false;
+  if (id === 'scooter-charging' && value) next['scooter-throttle'] = false;
+  if (id === 'scooter-brake' && value) next['scooter-throttle'] = false;
+  if (id === 'scooter-throttle' && value) {
+    if (!next['scooter-power']) next['scooter-power'] = true;
+    next['scooter-kickstand'] = true;
+    next['scooter-brake'] = false;
+  }
   return next;
 }
 

@@ -108,7 +108,7 @@ import { SonySrsXb33 }                              from '@features/scene/items/
 import { TrashBin }                                   from '@features/scene/items/TrashBin';
 import { VacuumCleaner }                              from '@features/scene/items/VacuumCleaner';
 import { Vihals }                                     from '@features/scene/items/Vihals';
-import { Scooter, SCOOTER_STEERING_ANGLE }              from '@features/scene/items/Scooter';
+import { Scooter }                                    from '@features/scene/items/Scooter';
 import { ElectricRacket }                             from '@features/scene/items/ElectricRacket';
 import { DogBowl } from '@features/scene/items/DogBowl';
 import { SimsDogActor } from '@features/scene/items/SimsDogActor';
@@ -130,7 +130,7 @@ import { DoubleVenusPendant } from '@features/scene/items/DoubleVenusPendant';
 function ScooterPreview(props: SceneItemProps) {
   return (
     <group rotation-y={-5 * Math.PI / 180}>
-      <Scooter {...props} steeringAngle={props.actionState['scooter-steering-toggle'] ? SCOOTER_STEERING_ANGLE : 0} />
+      <Scooter {...props} isPreview />
     </group>
   );
 }
