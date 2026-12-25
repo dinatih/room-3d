@@ -7,7 +7,20 @@ export const DAILY_GROCERY_CREDITS = 12;
 const GROCERY_THRESHOLD = HOUSEHOLD_SIZE;
 const INITIAL = { portions: 0, ingredients: FRIDGE_CAPACITY, dishes: 0, counter: 0, sink: 0, basin: 0, toilet: 0, bathtub: 0, shower: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 };
 export type SimsHouseholdState = typeof INITIAL & { lastPurchase?: { minutes: number; quantity: number } };
-type HouseholdChore = 'dishes' | 'cleanCounter' | 'cleanSink' | 'cleanBasin' | 'cleanToilet' | 'cleanBathtub' | 'cleanShower';
+export const HOUSEHOLD_CHORES = [
+  'dishes',
+  'cleanCounter',
+  'cleanSink',
+  'cleanBasin',
+  'cleanToilet',
+  'cleanBathtub',
+  'cleanShower',
+] as const;
+export type HouseholdChore = typeof HOUSEHOLD_CHORES[number];
+
+export function isHouseholdChore(task: string): task is HouseholdChore {
+  return (HOUSEHOLD_CHORES as readonly string[]).includes(task);
+}
 
 export function loadSimsHousehold(storage: Storage): SimsHouseholdState {
   const raw = storage.getItem(STORAGE_KEY);

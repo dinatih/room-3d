@@ -226,7 +226,10 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
     request: () => SimsCommandRequest | undefined;
     hunger: () => number;
     betweenActions: () => boolean;
+    isSleepingAtNight: () => boolean;
   }>();
+  const isDinatihSleepingAtNight = () => actors.get('dinatih')?.isSleepingAtNight() === true;
+  const canDoCleaning = (id: StudioSimId) => id === 'dinatih' || isDinatihSleepingAtNight();
   const careRigs = new Map<StudioSimId, ReturnType<typeof bindSimsCareRig>>();
   const spontaneous = createSimsSpontaneousHugs(relationships);
   let current: SimsMultiActorScene | undefined;
@@ -568,8 +571,11 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
         if (diners.length > 1) {
           const [host, guest, secondGuest] = diners;
           onSharedMeal?.(diners.map(([id]) => id));
+          const dinatihTakesOver = !isDinatihSleepingAtNight();
+          const cleaner = dinatihTakesOver ? 'dinatih' : guest[0];
+          const washer = dinatihTakesOver ? 'dinatih' : secondGuest?.[0] ?? host[0];
           mealService?.afterMeal(diners.map(([, place]) => ({ table: place.table!, seat: place.seat! })),
-            guest[0], secondGuest?.[0] ?? host[0]);
+            cleaner, washer);
         }
       }
       const members = scene.group ? [...scene.group.talked] : [...scene.places.keys()];
@@ -638,6 +644,7 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       }
     },
     hasPriority, hasIncomingRequest, invite, inviteSmartObject, leave, waitForDuo,
+    isDinatihSleepingAtNight, canDoCleaning,
     decide(decision: SimsSocialDecision) {
       const scene = current, social = scene?.social;
       if (!scene || !social || scene.aborted || scene.socialDone || scene.time === null) return false;
@@ -928,8 +935,8 @@ export function createSimsMultiActorScenes(tableReserved: (table: SimsTableId) =
       }
     },
     register(id: StudioSimId, canAccept: () => boolean, position: () => Point, request: () => SimsCommandRequest | undefined,
-      hunger: () => number, betweenActions: () => boolean) {
-      actors.set(id, { canAccept, position, request, hunger, betweenActions });
+      hunger: () => number, betweenActions: () => boolean, isSleepingAtNight: () => boolean = () => false) {
+      actors.set(id, { canAccept, position, request, hunger, betweenActions, isSleepingAtNight });
       return () => {
         actors.delete(id);
         mealService?.leave(id);

@@ -44,7 +44,7 @@ import { createNeeds, finishMealStep, MEAL_TOILET_REASON, mealCompletionClip, me
 import { resetToiletSchedule } from './simsToilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './simsaCommands';
 import { resolveSmartObjectCommand } from './simsSmartObject';
-import type { SimsHousehold } from './simsHousehold';
+import { isHouseholdChore, type SimsHousehold } from './simsHousehold';
 import { scheduledWakeMinute } from './simsRoutines';
 import { createSimsMorning, isMorningChore } from './simsMorning';
 import { bindSimsMultiActor, multiActorMealProps, requestedGuests, smartDuoClips, type createSimsMultiActorScenes, type SimsMultiActorScene } from './simsMultiActorScenes';
@@ -347,7 +347,8 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       return !arrivalPlaying && !manual.active && controller.hasResolvedSpawn && !sleeping && !plan && !meal && !direct && !mealWork.active && !soloLeisure && !yogaActive
         && !controller.passingHug && needs.toilet < URGENT_TOILET_NEED
         && (!request || request.phase === 'done' || request.phase === 'cancelled' || request.phase === 'waiting' && isSimsDuo(request.command));
-    }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller));
+    }, () => controller.state, () => commands.head(id), () => needs.hunger, () => simsBetweenActions(controller),
+    () => sleeping && (scheduledSleep || simsDayPhase().night));
     const unregisterCare = duoScenes.registerCareRig(id, bindSimsCareRig(driver, () => {
     }));
     const duo = bindSimsMultiActor(id, duoScenes, configure, cancel, (session, success) => {
@@ -418,8 +419,12 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       invitedWait = undefined;
       if (duo.boundary(controller.getStatus() === 'FINISHED')) return;
       if (intermission.boundary(() => chores('toilet', id, true), configure, duo.boundary, wait)) return;
+      const mayClean = duoScenes.canDoCleaning(id);
+      const takeoverMealChore = (assigned: StudioSimId) =>
+        id === 'dinatih' ? assigned !== 'dinatih' : assigned === 'dinatih' && duoScenes.isDinatihSleepingAtNight();
       if (mealWork.boundary(controller.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
-        () => chores('dishes', id, true), configure, !checkpoint.stabilizing, controller.state)) return;
+        () => chores('dishes', id, true), configure, !checkpoint.stabilizing, controller.state,
+        mayClean, takeoverMealChore)) return;
       if (direct) {
         const done = direct.done || Boolean(direct.completeOnRouteEnd && controller.getStatus() === 'FINISHED');
         commands.phase(id, direct.request.id, cancel(direct.request) ? 'cancelled' : done ? 'done' : 'waiting');
@@ -567,6 +572,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
               return;
             }
             if (simsSeekShelter() && simsOutdoorLeisure(task)) continue;
+            if (!mayClean && isHouseholdChore(task)) continue;
             const route = chores(task, id);
             if (route.length) { configure(route); return; }
           }
@@ -661,15 +667,15 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         const brush = chores('teeth', id);
         if (brush.length) { configure(brush); return; }
       }
-      if (!request && household.needsCleaning('cleanToilet')) {
+      if (!request && mayClean && household.needsCleaning('cleanToilet')) {
         const scrub = chores('cleanToilet', id);
         if (scrub.length) { configure(scrub); return; }
       }
-      if (!request && household.needsCleaning('cleanShower')) {
+      if (!request && mayClean && household.needsCleaning('cleanShower')) {
         const scrub = chores('cleanShower', id);
         if (scrub.length) { configure(scrub); return; }
       }
-      if (!request && !sheltered && household.needsCleaning('cleanBathtub')) {
+      if (!request && mayClean && !sheltered && household.needsCleaning('cleanBathtub')) {
         const scrub = chores('cleanBathtub', id);
         if (scrub.length) { configure(scrub); return; }
       }
@@ -716,6 +722,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           return;
         }
         if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
+          || (!mayClean && isHouseholdChore(activity))
           || (duoScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)
           || (activity === 'dishes' && mealService.handlesDishes())) continue;
         const route = chores(activity, id);
@@ -759,9 +766,12 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
-        const available = (candidate: string) => !sheltered || !simsOutdoorLeisure(candidate);
+        const mayClean = duoScenes.canDoCleaning(id);
+        const available = (candidate: string) =>
+          (!sheltered || !simsOutdoorLeisure(candidate))
+          && (mayClean || !isHouseholdChore(candidate));
         routinePreview = (urgent && available(urgent) ? urgent : undefined)
-          ?? morning.tasks(phase, hasShower()).find(available) ?? leisureCycle(sheltered)[0];
+          ?? morning.tasks(phase, hasShower()).find(available) ?? leisureCycle(sheltered).find(available);
         onNeeds(id, { ...needs });
       }
       if (manual.active || readSubjectInput(id)?.keys.size) {
@@ -807,6 +817,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           return;
         }
         sleeping = false;
+        scheduledSleep = false;
         lastSleepDay = applySleepOutcome(domestic.takeSleepOutcome(), needs, lastSleepDay, () => moods.set(id, 'relaxed'));
         active = idle.reset().play();
         mixer.update(0);

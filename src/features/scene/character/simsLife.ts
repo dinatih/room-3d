@@ -7,7 +7,7 @@ import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionT
 import { SIM_PROFILES, type StudioSimId } from './simsProfiles';
 import type { AnimationAction } from 'three';
 import type { MealProps } from './SimsaMealProps';
-import { HOUSEHOLD_SIZE, type SimsHousehold } from './simsHousehold';
+import { HOUSEHOLD_SIZE, isHouseholdChore, type SimsHousehold } from './simsHousehold';
 import type { createSimsFurnitureQueue } from './simsFurnitureQueue';
 import type { SimsCommandRequest } from './simsaCommands';
 import { MINUTES_PER_NEED_UNIT, TOILET_NEED_PERIOD, TOILET_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from './simsToilet';
@@ -177,8 +177,7 @@ export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: s
 }
 
 export function cleaningChoreNeeded(house: SimsHousehold, task: string) {
-  return task !== 'dishes' && task !== 'cleanCounter' && task !== 'cleanSink' && task !== 'cleanBasin' && task !== 'cleanToilet'
-    && task !== 'cleanBathtub' && task !== 'cleanShower' || house.needsCleaning(task);
+  return !isHouseholdChore(task) || house.needsCleaning(task);
 }
 
 export function mealProps(meal: MealProgress | undefined, action: AnimationAction): MealProps {

@@ -49,9 +49,9 @@ export function createSimsMealService(onPlates: (plates: ServicePlate[]) => void
         wash: { kind: 'wash', actor: washer, places, running: false }, cleared: false };
       publish();
     },
-    task(id: StudioSimId) {
+    task(id: StudioSimId, takeover?: (assigned: StudioSimId) => boolean) {
       const current = cleanup?.cleared ? cleanup.wash : cleanup?.clear;
-      if (current?.actor === id) return current;
+      if (current && (current.actor === id || (!current.running && takeover?.(current.actor)))) return current;
       return preparation?.task.actor === id ? preparation.task : undefined;
     },
     finish(task: Task, success: boolean) {
@@ -81,14 +81,16 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
     get active() { return task !== undefined; },
     get reason() { return task ? LABELS[task.kind] : undefined; },
     carriesPlate(step?: AgentInstruction) { return task?.kind === 'set' || task?.kind === 'clear' && step?.smartObjectId === 'cuisine-group'; },
-    boundary(reached: boolean, clean: boolean, wash: () => AgentInstruction[], configure: (steps: AgentInstruction[]) => void, allowStart = true, from?: { x: number; z: number }) {
+    boundary(reached: boolean, clean: boolean, wash: () => AgentInstruction[], configure: (steps: AgentInstruction[]) => void,
+      allowStart = true, from?: { x: number; z: number }, allowClean = true, takeover?: (assigned: StudioSimId) => boolean) {
       if (task) {
         service.finish(task, task.kind === 'wash' ? clean : reached);
         task = undefined;
       }
       if (!allowStart) return false;
-      const next = service.task(id);
+      const next = service.task(id, takeover);
       if (!next || next.running) return false;
+      if (next.kind !== 'set' && !allowClean) return false;
       if (next.kind === 'wash' && clean) { service.finish(next, true); return false; }
       const route: AgentInstruction[] = next.kind === 'wash' ? wash() : [...new Set(next.places.map(place => place.table))].flatMap(table => {
         const [x, y, z] = SIMS_TABLES[table].position;
@@ -101,6 +103,7 @@ export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle
       });
       if (!route.length) return false;
       if (next.kind === 'clear') route.push({ type: 'MOVE_TO', smartObjectId: 'cuisine-group', slotId: 'wash-dishes' });
+      next.actor = id;
       next.running = true;
       task = next;
       configure(route);

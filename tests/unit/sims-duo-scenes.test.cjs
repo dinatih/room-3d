@@ -21,7 +21,7 @@ it('lit les rôles et les trois phases d’un apéro sur une horloge commune', (
   assert.equal(studioSequenceFrame(APERITIF_SEQUENCE, transition.seconds + loop.seconds, 'guest').loop, false);
   assert.equal(studioSequenceDuration(APERITIF_SEQUENCE), transition.seconds + loop.seconds + APERITIF_SEQUENCE.exit.seconds);
 });
-function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter, onSocial, covered = () => true) {
+function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter, onSocial, covered = () => true, mealService) {
   const seats = new Map();
   const house = createSimsHousehold(() => {});
   const relationships = createSimsRelationships(onRelations);
@@ -58,6 +58,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
         Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))),
     },
     './simsSmartLeisure': {},
+    '../animations/combatScenarios': {},
     './simsSpontaneousHugs': { createSimsSpontaneousHugs: () => ({ tick() {} }) },
     './simsStudioAsm': require('../../src/features/scene/character/simsStudioAsm.ts'),
     './simsaCommands': require('../../src/features/scene/character/simsaCommands.ts'),
@@ -71,7 +72,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
   });
-  return { scenes: createSimsMultiActorScenes(tableReserved, house, relationships, undefined, undefined, seekShelter, undefined, onSocial), bindSimsMultiActor, multiActorMealProps, seats, house };
+  return { scenes: createSimsMultiActorScenes(tableReserved, house, relationships, undefined, mealService, seekShelter, undefined, onSocial), bindSimsMultiActor, multiActorMealProps, seats, house };
 }
 
 it('échange les rôles et prolonge le massage sans rendre les assises', () => {
@@ -705,4 +706,44 @@ it('attend un convive et une table libres avant le départ d’un dîner planifi
   assert.match(wait(), /Attend des places libres à table/);
   tableReserved = false;
   assert.equal(wait(), undefined);
+});
+
+it('réserve les tâches de ménage et le service après repas à Dinatih sauf quand il dort la nuit', () => {
+  const assignments = [];
+  const mealService = {
+    dining() {},
+    leave() {},
+    afterMeal: (_places, cleaner, washer) => assignments.push({ cleaner, washer }),
+  };
+  let dinatihSleepingAtNight = false;
+  const { scenes, bindSimsMultiActor } = fixture(undefined, undefined, undefined, undefined, undefined, mealService);
+  scenes.register('simsa', () => true, () => ({}), () => undefined, () => 0.6, () => true);
+  scenes.register('marissa-sim', () => true, () => ({}), () => undefined, () => 0.6, () => true);
+
+  assert.equal(scenes.canDoCleaning('dinatih'), true);
+  assert.equal(scenes.canDoCleaning('simsa'), false);
+
+  scenes.register('dinatih', () => true, () => ({}), () => undefined, () => 0.2, () => true, () => dinatihSleepingAtNight);
+  assert.equal(scenes.canDoCleaning('dinatih'), true);
+  assert.equal(scenes.canDoCleaning('simsa'), false);
+
+  const runSharedMeal = () => {
+    const actors = ['simsa', 'marissa-sim'].map(id => bindSimsMultiActor(id, scenes, () => {}, () => false, () => {}));
+    assert(scenes.invite('simsa', 'mealTogether', {}, undefined, ['marissa-sim']));
+    actors.forEach(actor => assert(actor.boundary()));
+    actors.forEach(actor => actor.frame('eat', true));
+    scenes.tick(0);
+    scenes.tick(20);
+    actors.forEach(actor => actor.frame('eat', true).played());
+    actors.forEach(actor => actor.boundary());
+  };
+
+  runSharedMeal();
+  assert.deepEqual(assignments.at(-1), { cleaner: 'dinatih', washer: 'dinatih' });
+
+  dinatihSleepingAtNight = true;
+  assert.equal(scenes.isDinatihSleepingAtNight(), true);
+  assert.equal(scenes.canDoCleaning('simsa'), true);
+  runSharedMeal();
+  assert.deepEqual(assignments.at(-1), { cleaner: 'marissa-sim', washer: 'simsa' });
 });

@@ -28,3 +28,32 @@ it('confie la mise de table au convive puis le débarrassage et la vaisselle à 
   assert(!washer.boundary(true, true, wash, () => assert.fail('Les assiettes sont déjà lavées')));
   assert(!service.handlesDishes());
 });
+
+it('empêche un autre Sim de débarrasser ou faire la vaisselle sans allowClean et autorise le relais', () => {
+  const service = createSimsMealService(() => {}, () => true);
+  const places = [{ table: 'sims-table', seat: 'south' }, { table: 'sims-table', seat: 'north' }];
+  const simsa = bindSimsMealWork('simsa', service, 'idle_standing');
+  const dinatih = bindSimsMealWork('dinatih', service, 'idle_standing');
+  const wash = () => [{ type: 'USE_OBJECT', smartObjectId: 'cuisine-group', slotId: 'wash-dishes' }];
+  const takeOver = id => assigned => id === 'dinatih' ? assigned !== 'dinatih' : assigned === 'dinatih';
+
+  service.prepare('simsa', 'marissa-sim', places);
+  const marissa = bindSimsMealWork('marissa-sim', service, 'idle_standing');
+  assert(marissa.boundary(true, false, wash, () => {}, true, undefined, false, takeOver('marissa-sim')));
+  marissa.boundary(true, false, wash, () => {});
+  service.dining();
+
+  service.afterMeal(places, 'dinatih', 'dinatih');
+  assert(!simsa.boundary(true, false, wash, () => assert.fail('Simsa ne doit pas débarrasser'), true, undefined, false, takeOver('simsa')));
+  assert(simsa.boundary(true, false, wash, route => assert.equal(route.at(-1).smartObjectId, 'cuisine-group'), true, undefined, true, takeOver('simsa')));
+  simsa.boundary(true, false, wash, () => {}, true, undefined, true, takeOver('simsa'));
+
+  assert(!simsa.boundary(true, false, wash, () => assert.fail('Simsa ne doit pas faire la vaisselle'), true, undefined, false, takeOver('simsa')));
+  assert(dinatih.boundary(true, false, wash, route => assert.deepEqual(route, wash()), true, undefined, true, takeOver('dinatih')));
+  dinatih.boundary(true, true, wash, () => {});
+  assert(!service.handlesDishes());
+
+  service.afterMeal(places, 'marissa-sim', 'simsa');
+  assert(!marissa.boundary(true, false, wash, () => assert.fail('Marissa ne doit pas reprendre au réveil de Dinatih'), true, undefined, false, takeOver('marissa-sim')));
+  assert(dinatih.boundary(true, false, wash, route => assert.equal(route.at(-1).smartObjectId, 'cuisine-group'), true, undefined, true, takeOver('dinatih')));
+});
