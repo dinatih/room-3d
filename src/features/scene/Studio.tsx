@@ -83,6 +83,7 @@ import { getVisibleSims, SIMS_LABELS, type StudioSimId } from './character/simsP
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './character/simsActivity';
 import { createSimsMultiActorScenes, defaultSimsPartner, requestedGuests } from './character/simsMultiActorScenes';
 import { createSimsYogaSession } from './character/simsYogaSession';
+import { createSimsBathroomQueue } from './character/simsBathroomQueue';
 import { createSimsFurnitureQueue } from './character/simsFurnitureQueue';
 import { createSimsHousehold, HOUSEHOLD_SIZE } from './character/simsHousehold';
 import { createSimsRelationships } from './character/simsRelationships';
@@ -578,6 +579,7 @@ export function Studio() {
   const [relationships] = useState(() => createSimsRelationships(simsUi.setRelations, () => simulationClock.minutes));
   const [mealService] = useState(() => createSimsMealService(simsUi.setPlates, () => simsHousehold.snapshot().dishes > 0));
   const [simsYogaSession] = useState(() => createSimsYogaSession());
+  const [simsBathroomQueue] = useState(() => createSimsBathroomQueue());
   const [simsScenes] = useState(() => createSimsMultiActorScenes(table =>
     simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, simsUi.setGroup, mealService, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial));
@@ -1122,7 +1124,7 @@ export function Studio() {
             <CategoryLayerGroup layer={LAYER_WALKER} visible={layers.character}>
               <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={replayEpoch} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
-                commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes} yogaSession={simsYogaSession}
+                commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
                 furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
             </CategoryLayerGroup>
           )}

@@ -106,7 +106,7 @@ class SmartObjectOccupancyManager {
    * Indique si un objet est à usage exclusif (un seul personnage à la fois sur l'ensemble de ses slots).
    */
   isExclusiveObject(objectId: string): boolean {
-    if (objectId === 'vasque-sdb' || objectId === 'toilet' || objectId === 'eglantine-vasque-sdb' || objectId === 'eglantine-toilet') return true;
+    if (objectId === 'vasque-sdb' || objectId === 'toilet') return true;
     const obj = SMART_OBJECTS[objectId];
     return !!obj?.exclusive;
   }

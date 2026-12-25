@@ -3,8 +3,8 @@ import { SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { SmartObjectDef, SmartObjectCategory, ResolvedSmartObject } from './aiTypes';
 import { getObjectTransform } from '../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
-import { BATH_NORTH_WALL, BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
-import { TOILET_BOWL_CENTER, TOILET_D } from '../items/Toilet';
+import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
+import { TOILET_BOWL_CENTER } from '../items/Toilet';
 import { DRONA_CATCHALL_POSITION } from '../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../items/dronaStorage';
@@ -251,14 +251,13 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
   'eglantine-toilet': {
     id: 'eglantine-toilet',
     name: 'Toilettes WC (Églantine)',
+    itemId: 'eglantine-toilet',
     category: 'hygiene',
     exclusive: true,
-    position: shiftEglantine([BATH_WEST_WALL + 60, 0, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]),
     slots: [
       {
         slotId: 'use',
         name: 'Aller à la selle',
-        relative: true,
         offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
         entryAnimation: 'stand-to-sit',
         exitAnimation: 'sit-to-stand',
@@ -269,7 +268,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'use-standing',
         name: 'Pisser',
-        relative: true,
         offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
         rotY: Math.PI,
       },
@@ -283,7 +281,6 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
       {
         slotId: 'clean-toilet',
         name: 'Nettoyer les toilettes',
-        relative: true,
         offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
         rotY: Math.PI,
       },

@@ -26,7 +26,8 @@ import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from './walkCadence';
-import { createInteractionPlayback, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './simsInteractions';
+import { createInteractionPlayback, interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './simsInteractions';
+import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './simsBathroomQueue';
 import { SimsInteractionProps } from './SimsInteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
 import { isAppIdle } from '../idleState';
@@ -92,13 +93,14 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, furnitureQueue, household, checkpoint, moods, mealService }: {
+export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods, mealService }: {
   actor: StudioActorConfig; arrivals: Map<StudioSimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
   onNeeds: (actor: StudioSimId, needs: Needs) => void;
   duoScenes: ReturnType<typeof createSimsMultiActorScenes>;
   yogaSession: SimsYogaSession;
+  bathroomQueue: SimsBathroomQueue;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   household: SimsHousehold;
   checkpoint: SimsDayCheckpoint;
@@ -134,7 +136,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const enabled = useNavigationEnabled();
   const heatmapGround = useSceneStore(state => state.layers.debugAnimationHeatmap);
   const heatmapVolume = useSceneStore(state => state.layers.debugAnimationHeatmap3D);
-  const useRealHeight = useSceneStore(state => state.layers.characterRealHeight ?? false);
+  const useRealHeight = useSceneStore(state => state.layers.characterRealHeight ?? true);
   const cartoonFaces = useSceneStore(state => state.layers.cartoonFaces);
   const cartoonFaceIntensity = useSceneStore(state => state.layers.cartoonFaceIntensity);
   const showAccessories = useSceneStore(state => state.layers.accessories ?? true);
@@ -320,11 +322,21 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       const current = commands.head(id);
       return current?.id !== request.id || current.phase === 'cancelling' || current.phase === 'cancelled';
     };
+    const queueForBathroom = (label: string, preferredBathroom?: 'main' | 'eglantine') => {
+      const slot = bathroomQueue.enqueue(id, preferredBathroom);
+      if (!slot) { wait(`Attend ${label}`); return; }
+      const route = bathroomQueueRoute(id, slot, controller.state, getNavigationGraph(getAgentProfile(id)), IDLE, PAUSE);
+      invitedWait = { reason: bathroomQueueReason(slot, label) };
+      if (route) configure(route);
+      else wait();
+    };
     const chores = (activity: InteractionActivity, actor: StudioSimId, wait = false) => {
       const objectId = pickInteractionObject(activity, actor, hasShower(), resource => furnitureQueue.isBusy(resource, actor));
-      return furnitureQueue.take(actor, interactionResource(activity, objectId),
+      const route = furnitureQueue.take(actor, interactionResource(activity, objectId),
         () => interactionRoute(activity, actor, hasShower(), false, undefined, objectId),
         wait, interactionTarget(activity, objectId));
+      if (route.length && isBathroomActivity(activity)) bathroomQueue.leave(actor);
+      return route;
     };
     const wait = (reason?: string) => {
       if (reason) invitedWait = { reason };
@@ -431,6 +443,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           }
         }
         furnitureQueue.cancel(id);
+        bathroomQueue.leave(id);
         checkpoint.hold(id, needs, controller, morning.snapshot(), lastSleepDay, meal);
         activity = { status: 'waiting', reason: 'Prêt pour la sauvegarde du foyer' };
         return;
@@ -453,7 +466,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           if (head.eventId === undefined) commands.phase(id, head.id, 'paused');
           const route = chores('toilet', id);
           if (route.length) configure(route);
-          else wait('Attend les toilettes');
+          else queueForBathroom('les toilettes');
           return;
         } else if (head.phase === 'paused') commands.phase(id, head.id, 'waiting');
       }
@@ -508,12 +521,18 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           });
           if (resolved.kind !== 'wait') {
             if (resolved.kind === 'domestic') plan = resolved.plan;
+            bathroomQueue.leave(id);
             direct = { request, done: false, completeOnRouteEnd: true };
             commands.phase(id, request.id, 'running');
             configure(resolved.route);
             return;
           }
           if (clearKitchen()) return;
+          const bathActivity = interactionActivityForSlot(request.smartObject.objectId, request.smartObject.slotId);
+          if (bathActivity && isBathroomActivity(bathActivity)) {
+            queueForBathroom(request.smartObject.label ?? 'la salle de bains', bathroomForObjectId(request.smartObject.objectId));
+            return;
+          }
           invitedWait = { reason: resolved.reason };
         } else {
           if (command === 'shower' && !hasShower() && !isYogaRoomVisible()) { wait('La cabine de douche doit être visible'); return; }
@@ -525,6 +544,10 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
             return;
           }
           if (clearKitchen()) return;
+          if (!isRestCommand(command) && isBathroomActivity(command)) {
+            queueForBathroom(command === 'shower' ? 'la douche' : 'la salle de bains');
+            return;
+          }
           invitedWait = { reason: command === 'westRest' ? 'Canapé Ouest occupé ou inaccessible' : 'Attend une place libre' };
         }
         if (!meal) { wait(); return; }
@@ -630,6 +653,10 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         configure(urgent);
         return;
       }
+      if (!request && urgentTask && isBathroomActivity(urgentTask)) {
+        queueForBathroom(urgentTask === 'toilet' ? 'les toilettes' : 'la douche');
+        return;
+      }
       if (!request && teethDueUntil > elapsed) {
         const brush = chores('teeth', id);
         if (brush.length) { configure(brush); return; }
@@ -722,6 +749,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       }
       if (knownCommand !== request?.id || request?.phase === 'cancelling' || request?.phase === 'cancelled') {
         furnitureQueue.cancel(id);
+        bathroomQueue.leave(id);
         invitedWait = undefined;
       }
       knownCommand = request?.id;
@@ -1090,6 +1118,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       parachute.current?.hide();
       furnitureQueue.cancel(id);
       furnitureQueue.release(id);
+      bathroomQueue.leave(id);
       leaveYoga();
       unregisterCare();
       unregisterHugs();
@@ -1108,7 +1137,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, yogaSession, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 

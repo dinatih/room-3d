@@ -70,7 +70,7 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   hairPhysics: true,
   wigPhysics: true,
   characterShadows: true,
-  characterRealHeight: false,
+  characterRealHeight: true,
   groundPoint: true,
   characterWireframe: false,
   // FPV

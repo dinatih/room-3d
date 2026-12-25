@@ -15,6 +15,7 @@ import { SDB_CLOSET_X, SDB_CLOSET_Z } from './items/SdbCloset';
 import { SHOWER_W, SHOWER_D } from './items/Shower';
 import { TOILET_D } from './items/Toilet';
 import { FRIDGE_LOCAL_POSITION } from './items/Fridge';
+import { NEIGHBOR_OFFSETS } from './environmentData';
 import { KALLAX_NE_POSITION, KALLAX_NE_ROTATION, DRONA_CATCHALL_POSITION } from './items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from './items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS, KALLAX_NW_POSITION, KALLAX_NW_ROTATION } from './items/dronaStorage';
@@ -142,6 +143,15 @@ function getStaticObjectTransform(itemId: string): ObjectTransform | undefined {
         position: [BATH_WEST_WALL + 60, 0, BATH_NORTH_WALL + TOILET_D / 2 + 1.5],
         rotationY: 0,
       };
+
+    case 'eglantine-toilet': {
+      const base = getStaticObjectTransform('toilet')!;
+      const offset = NEIGHBOR_OFFSETS[0];
+      return {
+        position: [base.position[0] + offset.x, base.position[1], base.position[2] + offset.z],
+        rotationY: base.rotationY,
+      };
+    }
 
     case 'vasque-sdb':
       // Placements.tsx: <group position={[DOOR_START - 84, 14, BATH_NORTH_WALL + 24.5]} ...>
