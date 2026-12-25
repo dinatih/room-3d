@@ -18,7 +18,7 @@ import { AgentState, AgentStatus } from './agent/agentTypes';
 import { cameraState } from '../cameraState';
 import { resolveInstructionCoords } from './agent/agentInstructionCoords';
 import { createStallRecovery } from './agent/stallRecovery';
-import { computeSteeringVector, computeRotYStep, turnInPlace, setAgentVelocity, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, type ActorBlockers } from './agent/agentAvoidance';
+import { computeSteeringVector, computeRotYStep, turnInPlace, setAgentVelocity, reserveAgentDestination, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, type ActorBlockers } from './agent/agentAvoidance';
 import { releaseAgentDoors } from './navigation/doorRequests';
 import { setDesk2SmartActionState } from '@features/scene/utils/deskScreenVideo';
 import { NavigationScope, NavigationPending, type NavigationJob } from './navigation/navigationScope';
@@ -230,9 +230,17 @@ export function createAgentController(
     }
   };
 
+  let reservedGoal: { x: number; z: number } | null = null;
+  const updateGoalReservation = (goal: { x: number; z: number } | null) => {
+    if (reservedGoal?.x === goal?.x && reservedGoal?.z === goal?.z) return;
+    reservedGoal = goal ? { x: goal.x, z: goal.z } : null;
+    reserveAgentDestination(_characterId, reservedGoal);
+  };
+
   const connect = () => () => {
     navigationScope.clear();
     resetRoute(route, _characterId);
+    updateGoalReservation(null);
     setAgentVelocity(_characterId, null);
     releaseClaimedSlot();
     OccupancyManager.releaseAllForCharacter(_characterId);
@@ -717,6 +725,7 @@ export function createAgentController(
       }
       const speed = walkSpeed();
       const oldPosition = { x: state.x, z: state.z };
+      updateGoalReservation(goal);
       const position = followRoute(route, _characterId, oldPosition, goal, speed * dt,
         (direction, remaining) => {
           const steering = computeSteeringVector(_characterId, oldPosition.x, oldPosition.z, direction.x, direction.z, remaining);
@@ -744,17 +753,20 @@ export function createAgentController(
         }
         return state;
       }
-      const recovery = recoverStall?.(currentInstruction, dt, moved > BOOLEAN_PRECISION || distance(position, goal) <= BOOLEAN_PRECISION, route.waitReason);
+      const arrivedAtGoal = distance(position, goal) < 1e-6;
+      const recovery = recoverStall?.(currentInstruction, dt, moved > BOOLEAN_PRECISION || arrivedAtGoal, route.waitCode);
       if (recovery === 'replan') {
         failedApproach = { instruction: currentInstruction, point: goal };
         blockedCoords = null;
         cachedCoordsInstruction = null;
         routeInstruction = null;
+        updateGoalReservation(null);
         resetRoute(route, _characterId, currentInstruction.protectedDoor);
         reportNavigationStop('Recherche un autre passage', target.label, goal, undefined, true);
         return state;
       }
       if (recovery === 'abandon') {
+        updateGoalReservation(null);
         reportNavigationStop('Trajet abandonné après recalcul', target.label, goal);
         if (currentInstruction.smartObjectId) retrySmartAction(currentInstruction.smartObjectId);
         else {
@@ -765,9 +777,9 @@ export function createAgentController(
         }
         return state;
       }
-      if (route.waitReason?.startsWith('Laisse passer ') || route.waitReason === 'Calcul de navigation en cours') {
-        reportNavigationStop(route.waitReason, target.label, goal, undefined, true);
-      } else if (moved === 0 && dt > 0 && distance(position, { x: target.tx, z: target.tz }) >= 1e-6) {
+      if (route.waitCode === 'yielding' || route.waitCode === 'planning' || route.waitCode === 'door_clearing') {
+        reportNavigationStop(route.waitReason!, target.label, goal, undefined, true);
+      } else if (!arrivedAtGoal && moved === 0 && dt > 0) {
         reportNavigationStop(route.waitReason ?? 'Aucun déplacement produit par le suivi du trajet (cause non identifiée)', target.label, { x: target.tx, z: target.tz });
       } else if (moved > 0 && navigationError) {
         const objId = currentInstruction.smartObjectId;
@@ -780,7 +792,9 @@ export function createAgentController(
         navigationError = null;
       }
       agentStatus = 'MOVING';
-      if (distance(position, goal) < 1e-6) {
+      if (arrivedAtGoal) {
+        updateGoalReservation(null);
+        if (navigationError) navigationError = null;
         const targetYaw = currentInstruction.rotY ?? target.rotY;
         if (currentInstruction.type === 'USE_OBJECT' && targetYaw !== undefined && (entering || !target.entryAnimation || !target.approach)) {
           const entry = entering ? resolveAnimationId(target.entryAnimation!) : undefined;
@@ -1076,6 +1090,7 @@ export function createAgentController(
 
   const setPosition = (x: number, y: number, z: number) => {
     navigationScope.clear();
+    updateGoalReservation(null);
     releaseClaimedSlot();
     OccupancyManager.releaseAllForCharacter(_characterId);
     resetRoute(route, _characterId);
@@ -1116,7 +1131,10 @@ export function createAgentController(
       if (agentStatus === 'TRANSITIONING') state.animationPaused = true;
       return state;
     } finally {
-      if (recoverStall && agentStatus !== 'MOVING' && !waitingForNavigation) clearSimsPassing(_characterId);
+      if (agentStatus !== 'MOVING' && !waitingForNavigation) {
+        updateGoalReservation(null);
+        if (recoverStall) clearSimsPassing(_characterId);
+      }
       setAgentVelocity(_characterId, dt > 0 ? { x: (state.x - x) / dt, z: (state.z - z) / dt } : null);
       const next = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];
       const continuingInteraction = instruction?.waitForAnimation && instruction.smartObjectId && next?.smartObjectId === instruction.smartObjectId && next.slotId === instruction.slotId;

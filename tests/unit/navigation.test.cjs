@@ -150,6 +150,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         let position = { x: 41.5, z: 27.83034 };
         cameraState.positions.walker = { ...position, y: 0 };
         assert(doors.computeDoorDynamics(doors.DOOR_CONFIGS.bath, doors.doorCollisionState.bath.angle).allowed < Math.PI / 2);
+        route.waitCode = 'door_opening';
         route.waitReason = "Battant bath sur le trajet, attente d'ouverture";
         try {
             do {
@@ -240,6 +241,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const furniture = { id: 'escape-screen', polygon: g.rectangle(0, 25, 100, 4), yMin: 0, yMax: 200 };
         obstacles.registerObstacle(furniture);
         const route = nav.createRouteState();
+        route.waitCode = 'door_opening';
         route.waitReason = "Battant living sur le trajet, attente d'ouverture";
         let position = { x: -5, z: 15 }, detoured = false;
         try {
@@ -259,6 +261,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         checkedRoom = 'bathroom'; roomFull = true;
         navigationDependencies['../occupancyManager'].ROOM_FOOTPRINTS.bathroom = g.rectangle(150, 0, 300, 600);
         const route = nav.createRouteState();
+        route.waitCode = 'door_opening';
         route.waitReason = "Battant living sur le trajet, attente d'ouverture";
         let position = { x: -5, z: 15 };
         try {
@@ -281,7 +284,8 @@ describe('Navigation et portes — géométrie isolée', () => {
             const position = { x: -5 + i * 16, z: 15 + i * 12 };
             cameraState.positions[id] = { ...position, y: 0 };
             const route = recovery.createRouteState();
-            route.waitReason = "Battant living sur le trajet, attente d'ouverture";
+            route.waitCode = 'door_opening';
+        route.waitReason = "Battant living sur le trajet, attente d'ouverture";
             return { id, position, route, escaped: false };
         });
         try {
@@ -502,29 +506,18 @@ describe('Navigation et portes — géométrie isolée', () => {
             architecture.walkableSurfaces.splice(0, architecture.walkableSurfaces.length, ...surfaces);
         }
     });
-    it('rafraîchit une ancienne pose de porte avant de déclarer toutes les approches inaccessibles', () => {
-        const { NavigationScope, NavigationPending } = navigationDependencies['./navigationScope'];
-        const moving = navigationDependencies['../../furniturePositions'].movingFurniture;
-        for (const furnitureMoving of [false, true]) {
-            setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
-            requests.protectDoor('living', 'storage', { x: -1.5, z: 60, y: 0, radius: 13.3, height: 170 });
-            const scope = new NavigationScope(), profile = obstacles.getAgentProfile('walker');
-            const old = nav.getNavigationGraph(profile), angle = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.living);
-            const start = { x: -41.5 + Math.cos(angle) * leaf.length / 2, z: Math.sin(angle) * leaf.length / 2 };
-            const target = { x: 20, z: 100 };
-            assert(!old.canReach(start, start));
-            try {
-                assert.throws(() => scope.run(() => {
-                    assert.equal(nav.getNavigationGraph(profile), old);
-                    throw new NavigationPending({ status: 'pending', settled: Promise.resolve(), cancel() {} });
-                }), NavigationPending);
-                if (furnitureMoving) moving.add('unrelated-moving-furniture');
-                requests.releaseAgentDoors('storage');
-                const point = scope.run(() => nav.getObjectApproach('free-target', target, 'walker', start));
-                assert(point, 'An old closed leaf must not strand an actor in a currently open passage');
-                assert(nav.getNavigationGraph(profile).canReach(start, point));
-            } finally { moving.clear(); scope.clear(); requests.releaseAgentDoors('storage'); }
-        }
+    it('conserve le réseau statique lors de la protection ou du mouvement d’une porte', () => {
+        setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
+        const profile = obstacles.getAgentProfile('walker');
+        const before = nav.getNavigationGraph(profile);
+        const angle = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.living);
+        const insideDoorArc = { x: -41.5 + Math.cos(angle) * leaf.length / 2, z: Math.sin(angle) * leaf.length / 2 };
+        requests.protectDoor('living', 'storage', { x: -1.5, z: 60, y: 0, radius: 13.3, height: 170 });
+        try {
+            const after = nav.getNavigationGraph(profile);
+            assert.equal(after, before, 'Door protection must not rebuild the static navigation mesh');
+            assert(after.canReach(insideDoorArc, insideDoorArc), 'Door leaves are dynamic portals, not baked into the mesh');
+        } finally { requests.releaseAgentDoors('storage'); }
     });
     it('partage le même réseau pour les écarts flottants du même gabarit sans réduire les dimensions', () => {
         setup({}, 83);
@@ -905,6 +898,7 @@ describe('Navigation et portes — géométrie isolée', () => {
             const planned = pathRequests;
             position = nav.followRoute(route, 'walker', position, target, 3);
             assert.equal(position.x, 0);
+            assert.equal(route.waitCode, 'room_full');
             assert.match(route.waitReason, { living: /Séjour complet \(8 PNJ\)/, bathroom: /Salle de bains complète \(3 personnages\)/, corridor: /Couloir complet \(2 personnages\)/ }[room]);
             assert.equal(route.error, null);
             roomFull = false;
@@ -967,6 +961,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         for (let i = 0; i < 100 && !blockedRoute.waitReason; i++)
             next = nav.followRoute(blockedRoute, 'walker', next, { x: 20, z: 100 }, 3);
         assert.equal(blockedRoute.error, null);
+        assert.equal(blockedRoute.waitCode, 'door_opening');
         assert(/Battant/.test(blockedRoute.waitReason), 'Must wait on the real closed leaf');
         nav.resetRoute(blockedRoute, 'walker');
         requests.releaseAgentDoors('storage');

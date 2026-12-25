@@ -1,0 +1,91 @@
+const { it } = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('../support/load-ts.cjs');
+
+function makeController({ approach, target, rotY = 0 }) {
+  const logs = [];
+  const reservations = [];
+  let pos = { ...approach };
+  const smartObjects = {
+    toilet: {
+      id: 'toilet',
+      name: 'Toilettes WC',
+      category: 'hygiene',
+      exclusive: true,
+      slots: [{ slotId: 'use', name: 'Aller aux WC', approachOffset: [approach.x, 0, approach.z], offset: [target.x, 0, target.z], rotY }],
+    },
+  };
+  const { createAgentController } = load('src/features/scene/ai/agentController.ts', {
+    './kitchenCooking': { startCooking() {}, cancelCooking() {}, advanceCooking: () => true, kitchenCooking: {}, COOKING_DURATION: 1 },
+    './smartObjectRegistry': { SMART_OBJECTS: smartObjects, getSmartObject: id => smartObjects[id] },
+    './occupancyManager': { OccupancyManager: { canUseObject: () => true, isSlotOccupied: () => false, claimSlot() {}, releaseSlot() {}, releaseAllForCharacter() {} } },
+    './buildSlotSequence': { buildSmartObjectInstructionSequence: () => [] },
+    './slotInteractions': { getSlotDuration: () => 5 },
+    './navigation/service': {
+      clearSimsPassing() {}, createRouteState: () => ({ path: [], index: 0, target: null, graph: null, error: null, doors: new Set() }),
+      followRoute: (_r, _id, current, goal, travel) => {
+        const dx = goal.x - current.x, dz = goal.z - current.z;
+        const d = Math.hypot(dx, dz);
+        if (d <= travel) return { x: goal.x, z: goal.z };
+        return { x: current.x + dx * travel / d, z: current.z + dz * travel / d };
+      },
+      resetRoute() {}, recoverDoorContact: () => undefined,
+      getInteractionOwner: id => id, getContainingObjectOwner: () => undefined,
+      NavigationBlockedError: class extends Error {}, getNavigationGraph: () => ({ obstacles: [] }),
+      describeNavigationBlock: () => '', prepareInteractionNavigation() {}, navigationDiagnostics: () => ({}),
+    },
+    './navigation/groundElevation': { getWalkableGroundY: () => 0 },
+    './diyChairClearance': { prepareKitchenStorageAccess: () => true, releaseKitchenStorageAccess() {} },
+    './navigation/obstacles': { hasAgentProfile: () => true, getObstacleRevision: () => 0, furnitureClearance: () => 6, getAgentProfile: () => ({ radius: 20, height: 170 }), navigationDebug: new Map(), furnitureObstacles: new Map() },
+    './navigation/geometry': { distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), inflate: p => p, pointInRing: () => false, BOOLEAN_PRECISION: 0.01 },
+    '../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction() {}, layers: { npcCollisions: true } }) } },
+    '@features/ui/AppConsole': { appLog: (_tag, msg, meta) => logs.push({ msg, ...meta }) },
+    '../animOptions': { getEstimatedClipDuration: () => 5 },
+    '../animations/animationResolver': { resolveAnimationId: id => id, getAnimationDef: () => undefined, resolveSlotAnimation: () => ({ animation: 'idle', rotY }) },
+    '../cameraState': { cameraState: { positions: {} } },
+    './agent/agentInstructionCoords': { resolveInstructionCoords: () => ({ tx: target.x, ty: 0, tz: target.z, approach, entryAnimation: 'stand-to-sit', rotY, label: 'Toilettes WC' }) },
+    './agent/stallRecovery': { createStallRecovery: () => () => undefined },
+    './agent/agentAvoidance': {
+      computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }),
+      computeRotYStep: (c) => c,
+      turnInPlace: (cur, dst, speed, dt) => {
+        const diff = dst - cur;
+        const step = speed * dt;
+        return Math.abs(diff) <= step ? dst : cur + Math.sign(diff) * step;
+      },
+      setAgentVelocity() {},
+      reserveAgentDestination: (id, goal) => reservations.push({ id, goal }),
+      beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true,
+    },
+    './navigation/doorRequests': { releaseAgentDoors() {} },
+    '@features/scene/utils/deskScreenVideo': { setDesk2SmartActionState() {} },
+    './navigation/navigationScope': { NavigationScope: class { run(fn) { return fn(); } clear() {} }, NavigationPending: class extends Error {} },
+    '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
+    '../idleState': { isAppIdle: () => false },
+  });
+  const controller = createAgentController('simsa', [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], false, () => ({ x: pos.x, y: 0, z: pos.z, rotY: 0 }));
+  controller.setPostureDistance('stand-to-sit', 48);
+  return { controller, logs, reservations };
+}
+
+it('n’émet pas de faux nav_blocked pendant turnInPlace à l’approche d’un objet', () => {
+  const { controller, logs } = makeController({ approach: { x: 50, z: 566.7 }, target: { x: 50, z: 518.7 }, rotY: Math.PI });
+  controller.configure({ scenario: [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], loop: false });
+  // Step 1: start moving & arrive at approach facing 0, must turn in place toward Math.PI.
+  controller.update(0.016);
+  controller.update(0.016);
+  assert.equal(logs.filter(l => l.action === 'nav_blocked').length, 0, 'turnInPlace must never report nav_blocked');
+});
+
+it('réserve la destination active du Sim puis la libère à l’arrivée et au démontage', () => {
+  const { controller, reservations } = makeController({ approach: { x: 50, z: 566.7 }, target: { x: 50, z: 518.7 }, rotY: 0 });
+  controller.setPosition(50, 0, 580);
+  reservations.length = 0;
+  controller.configure({ scenario: [{ type: 'USE_OBJECT', smartObjectId: 'toilet', slotId: 'use' }], loop: false });
+  controller.update(0.05);
+  assert.deepEqual(reservations[0], { id: 'simsa', goal: { x: 50, z: 566.7 } });
+  controller.update(0.5);
+  assert.deepEqual(reservations.at(-1), { id: 'simsa', goal: null }, `state=${JSON.stringify(controller.state)} reservations=${JSON.stringify(reservations)}`);
+  controller.connect()();
+  assert.equal(reservations.at(-1).goal, null);
+});

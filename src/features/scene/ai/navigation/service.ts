@@ -70,7 +70,7 @@ export function getContainingObjectOwner(agentId: string, position: Point): stri
   }
   return undefined;
 }
-const caches = new WeakMap<AgentProfile, Map<string, { revision: number; doorAngles: string; signature: string; preparation: ReturnType<typeof prepareNavigationGraph>; previous?: ReturnType<typeof prepareNavigationGraph>; graph?: NavigationGraph }>>();
+const caches = new WeakMap<AgentProfile, Map<string, { revision: number; portalState: string; signature: string; preparation: ReturnType<typeof prepareNavigationGraph>; previous?: ReturnType<typeof prepareNavigationGraph>; graph?: NavigationGraph }>>();
 const releaseProfile = (profile: AgentProfile) => {
   for (const entry of caches.get(profile)?.values() ?? []) { entry.preparation.cancel(); entry.previous?.cancel(); }
   caches.delete(profile);
@@ -157,11 +157,11 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   let profileCache = caches.get(profile);
   if (!profileCache) { profileCache = new Map(); caches.set(profile, profileCache); }
   const revision = getObstacleRevision();
-  const angles = doorKeys.map(k => computeDoorAllowedAngle(DOOR_CONFIGS[k]));
   const shutterBlocked = glassShutterState.clearHeight < profile.height;
-  const doorAngles = `${angles.join(':')}:${shutterBlocked}:${architectureObstacles.length}`;
+  // Doors are dynamic portals checked by passDoors(); only the rolling shutter closes the static mesh.
+  const portalState = `${shutterBlocked}:${architectureObstacles.length}`;
   const old = profileCache.get(key);
-  if (old && old.doorAngles === doorAngles && (movingFurniture.size || old.revision === revision)) return old;
+  if (old && old.portalState === portalState && (movingFurniture.size || old.revision === revision)) return old;
   const walls = architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0);
   const furniture = [...furnitureObstacles.values()].filter(o => o.yMin < profile.height && o.yMax > 0 && (!excludeSet || !o.owner || !excludeSet.has(getInteractionOwner(o.owner))));
   const definition: GraphDefinition = { solids: [], surfaces: walkableSurfaces, comfortDistance: excludeSet?.size ? undefined : NAVIGATION_COMFORT_CM };
@@ -171,11 +171,6 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   walls.forEach(o => addObstacle(o.polygon, wallClearance(profile)));
   furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
   if (profile.excludeStudio) addObstacle(studioRobotObstacle.polygon);
-  // Do not bake the open shower leaf into the static graph: hinged on the East side,
-  // it swings right across the toilet exit/standing spots. Live collisions remain enforced by passDoors().
-  doorKeys.forEach((k, i) => {
-    if (k !== 'shower') addObstacle(doorPolygon(k, angles[i]));
-  });
   if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0));
   // Surface boundaries are barriers, with the same body clearance as walls.
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
@@ -184,7 +179,7 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   }
   const signature = JSON.stringify(definition);
   if (old?.signature === signature) {
-    old.revision = revision; old.doorAngles = doorAngles;
+    old.revision = revision; old.portalState = portalState;
     if (NAV_TRACE_ENABLED) devLog({ tag: 'navigation', category: 'nav', action: 'nav_graph_reused', data: { epoch: old.preparation.epoch, graphId: old.preparation.id, cause: 'unchanged-geometry', revision } });
     return old;
   }
@@ -192,10 +187,10 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   const previous = old?.previous ?? (old?.graph ? old.preparation : undefined);
   if (old && old.preparation !== previous) old.preparation.cancel();
   if (NAV_TRACE_ENABLED) devLog({ tag: 'navigation', category: 'nav', action: 'nav_graph_geometry', data: {
-    epoch: preparation.epoch, graphId: preparation.id, revision, cause: !old ? 'initial' : old.doorAngles !== doorAngles ? 'doors' : 'obstacles', excludeOwners: excludeSet, doorAngles: angles, shutterBlocked,
+    epoch: preparation.epoch, graphId: preparation.id, revision, cause: !old ? 'initial' : old.portalState !== portalState ? 'portals' : 'obstacles', excludeOwners: excludeSet, shutterBlocked,
     movingFurniture: [...movingFurniture], definition, sources: [...walls, ...furniture],
   } });
-  const entry = { revision, doorAngles, signature, preparation, previous, graph: old?.graph };
+  const entry = { revision, portalState, signature, preparation, previous, graph: old?.graph };
   profileCache.set(key, entry);
   return entry;
 }
@@ -251,6 +246,17 @@ export function getObjectApproach(owner: string, goal: Point, agentId: string, s
   return free ?? null;
 }
 
+export type RouteWaitCode =
+  | 'planning'
+  | 'door_opening'
+  | 'door_clearing'
+  | 'yielding'
+  | 'room_full'
+  | 'crowd_detour'
+  | 'posture_blocked'
+  | 'step_rejected'
+  | 'geometry_blocked';
+
 export interface RouteState {
   path: Point[];
   index: number;
@@ -261,6 +267,7 @@ export interface RouteState {
   graph: NavigationGraph | null;
   crowd?: { base: NavigationGraph; graph: NavigationGraph | null; planning?: NavigationGraph; preparation?: ReturnType<typeof prepareNavigationGraph>; preparing?: boolean; signature: string; resume: { start: Point; next: Point } };
   error: string | null;
+  waitCode?: RouteWaitCode;
   waitReason?: string;
   doors: Set<DoorKey>;
   protectedDoor?: DoorKey;
@@ -322,7 +329,7 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
   const actual = leaves.map(key => doorFootprint(profile, key, doorCollisionState[key].angle));
   const blocking = route.doorEscape?.key ?? leaves.find((key, i) => insideObstacle(start, actual[i])
     || insideObstacle(start, doorFootprint(profile, key, computeDoorAllowedAngle(DOOR_CONFIGS[key])))
-    || route.waitReason === `Battant ${key} sur le trajet, attente d'ouverture` && distance(start, DOOR_CONFIGS[key].pivot) < doorSwingRadius(key) - BOOLEAN_PRECISION);
+    || route.waitCode === 'door_opening' && route.waitReason === `Battant ${key} sur le trajet, attente d'ouverture` && distance(start, DOOR_CONFIGS[key].pivot) < doorSwingRadius(key) - BOOLEAN_PRECISION);
   if (!route.doorEscape && !blocking) return undefined;
   const solids = [
     ...architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0).map(o => [inflate(o.polygon, wallClearance(profile))]),
@@ -380,6 +387,7 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
   const proposed = remaining <= travel ? waypoint : { x: start.x + (waypoint.x - start.x) * step / remaining, z: start.z + (waypoint.z - start.z) * step / remaining };
   if (!segmentFree(start, proposed, barriers)) { route.doorEscape = undefined; return undefined; }
   const next = proposed;
+  route.waitCode = 'door_clearing';
   route.waitReason = `Dégagement du battant ${key}`;
   if (distance(next, target) === 0) resetRoute(route, manual?.requester ?? agentId, route.protectedDoor);
   requestDoor(key, manual?.requester ?? agentId);
@@ -392,8 +400,10 @@ export function isPostureTransitionFree(agentId: string, start: Point, target: P
   return segmentFree(start, target, getNavigationGraph(getAgentProfile(agentId), owner).obstacles);
 }
 export function movePostureTransition(route: RouteState, agentId: string, start: Point, target: Point, owner: string): Point {
+  route.waitCode = undefined;
   route.waitReason = undefined;
   if (!isPostureTransitionFree(agentId, start, target, owner)) {
+    route.waitCode = 'posture_blocked';
     route.waitReason = `Sortie de posture bloquée par un obstacle (${owner})`;
     return start;
   }
@@ -411,6 +421,7 @@ export function resetRoute(route: RouteState, agentId: string, keepProtectedDoor
   route.exit = undefined;
   route.failure = undefined;
   clearCrowd(route);
+  route.waitCode = undefined;
   route.waitReason = undefined;
   route.protectedDoor = keepProtectedDoor;
   if (keepProtectedDoor) route.doors.add(doorOpeningKey(keepProtectedDoor));
@@ -487,7 +498,7 @@ function passDoors(route: RouteState, agentId: string, profile: AgentProfile, st
       requestDoor(opening, agentId);
       route.doors.add(opening);
     }
-    if (blocked) { route.waitReason = `Battant ${key} sur le trajet, attente d'ouverture`; return start; }
+    if (blocked) { route.waitCode = 'door_opening'; route.waitReason = `Battant ${key} sur le trajet, attente d'ouverture`; return start; }
   }
   releaseClearedDoors(route, agentId, profile, proposed);
   return proposed;
@@ -500,6 +511,7 @@ export function moveManualStep(route: RouteState, agentId: string, requester: st
   if (!travel) {
     route.path = [];
     releaseClearedDoors(route, requester, profile, start);
+    route.waitCode = undefined;
     route.waitReason = undefined;
     route.doorEscape = undefined;
     route.doorRecovery?.cancel(); route.doorRecovery = undefined;
@@ -520,6 +532,7 @@ export function moveManualStep(route: RouteState, agentId: string, requester: st
     if (retreat) return retreat;
   }
   const previousWait = route.waitReason;
+  route.waitCode = undefined;
   route.waitReason = undefined;
   const graph = getNavigationGraph(profile);
   const proposed = segmentFree(start, goal, graph.obstacles) ? limitAgentMovement(agentId, start, goal) : start;
@@ -539,6 +552,7 @@ export function moveManualStep(route: RouteState, agentId: string, requester: st
 function advanceWithNavigation(route: RouteState, agentId: string, start: Point, target: Point, travel: number, steer?: (direction: Point, remaining: number) => Point, owner?: string, interaction = false, protectedDoor?: DoorKey): Point {
   const escape = recoverDoorContact(route, agentId, start, travel);
   if (escape) return escape;
+  route.waitCode = undefined;
   route.waitReason = undefined;
   owner = owner ? getInteractionOwner(owner) : undefined;
   if (Object.prototype.hasOwnProperty.call(SIM_PROFILES, agentId) && !route.error && travel > 0) {
@@ -551,6 +565,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
         && LIMITED_ROOMS.every(room => isInRoom(room, start) || !isInRoom(room, point) || OccupancyManager.hasRoomCapacity(room, agentId));
     }, travel);
     if (yieldStep) {
+      route.waitCode = 'yielding';
       route.waitReason = `Laisse passer ${SIMS_LABELS[yieldStep.to as StudioSimId]} ${yieldStep.label}`;
       return passDoors(route, agentId, profile, start, limitAgentMovement(agentId, start, yieldStep.position));
     }
@@ -602,6 +617,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   const liveFurniture = getCachedLiveFurniture(profile, route.owner);
   if (!segmentFree(start, position, liveFurniture)
     || (glassShutterState.clearHeight < profile.height && (['glassLeft', 'glassRight'] as const).some(key => !segmentFree(start, position, doorFootprint(profile, key))))) {
+    route.waitCode = 'geometry_blocked';
     route.waitReason = 'Trajet coupé par la géométrie actuelle';
     return start;
   }
@@ -611,6 +627,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   finally { endActorBlockCheck(agentId); }
   for (const room of LIMITED_ROOMS) {
     if (!isInRoom(room, start) && isInRoom(room, position) && !OccupancyManager.hasRoomCapacity(room, agentId)) {
+      route.waitCode = 'room_full';
       route.waitReason = `${{ living: 'Séjour complet', bathroom: 'Salle de bains complète', corridor: 'Couloir complet' }[room]} (${ROOM_CAPACITIES[room]} ${room === 'living' ? 'PNJ' : 'personnages'})`;
       if (isInRoom(room, target) || !fullTransitRooms.includes(room)) return start;
       limited = start;
@@ -622,6 +639,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   const blockedAhead = !!nextWaypoint && (ahead.x !== nextWaypoint.x || ahead.z !== nextWaypoint.z || !segmentFree(start, nextWaypoint, roomObstacles));
   if (limited.x !== position.x || limited.z !== position.z || blockedAhead) {
     const progressing = limited.x !== start.x || limited.z !== start.z;
+    route.waitCode ??= 'crowd_detour';
     route.waitReason ??= 'Déplacement limité par le corps d’un autre PNJ';
     // A stop at contact is insufficient: keep a real path around the other bodies.
     const base = route.crowd && (route.crowd.graph === route.graph || route.crowd.planning) ? route.crowd.base
@@ -648,8 +666,8 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
         route.crowd = crowd;
       }
       // Never wait for optional actor avoidance; keep room admission mandatory.
-      if (crowd.preparation?.pending && !fullTransitRooms.length) { route.waitReason = undefined; return position; }
-      if (crowd.preparation?.pending && progressing) { route.waitReason = undefined; return limited; }
+      if (crowd.preparation?.pending && !fullTransitRooms.length) { route.waitCode = undefined; route.waitReason = undefined; return position; }
+      if (crowd.preparation?.pending && progressing) { route.waitCode = undefined; route.waitReason = undefined; return limited; }
       const graph = crowd.planning ??= crowd.preparation!.read();
       crowd.preparing = false;
       const goal = route.target ?? target;
@@ -660,14 +678,15 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
         route.path = path; route.index = 0; route.graph = graph; route.target = { ...goal };
         navigationDebug.set(agentId, { path: [start, ...path], target: goal });
         // Keep the safe step already checked above; follow the new corridor next frame.
-        if (progressing) { route.waitReason = undefined; return limited; }
+        if (progressing) { route.waitCode = undefined; route.waitReason = undefined; return limited; }
+        route.waitCode = 'crowd_detour';
         route.waitReason = fullTransitRooms.length ? 'Contournement d’une pièce complète calculé' : 'Contournement d’un autre PNJ calculé';
         return start;
       }
     }
     // Actor footprints are advisory: an unavailable detour must never stop a
     // step already validated against walls, furniture and doors.
-    if (!fullTransitRooms.length) { route.waitReason = undefined; return position; }
+    if (!fullTransitRooms.length) { route.waitCode = undefined; route.waitReason = undefined; return position; }
   }
   return limited;
 }
@@ -680,6 +699,7 @@ export function followRoute(...args: Parameters<typeof advanceWithNavigation>): 
   try { return scope.run(() => advanceWithNavigation(...args)); }
   catch (error) {
     if (!(error instanceof NavigationPending)) throw error;
+    route.waitCode = 'planning';
     route.waitReason = 'Calcul de navigation en cours';
     return args[2];
   }
@@ -795,7 +815,7 @@ function advanceRoute(route: RouteState, agentId: string, start: Point, target: 
     straight = true;
   }
   if (step === remaining && straight) proposed = { ...next };
-  if (!segmentFree(start, proposed, graph.obstacles)) { route.waitReason = 'Pas refusé par la géométrie de navigation'; return start; }
+  if (!segmentFree(start, proposed, graph.obstacles)) { route.waitCode = 'step_rejected'; route.waitReason = 'Pas refusé par la géométrie de navigation'; return start; }
   return passDoors(route, agentId, profile, start, proposed);
 }
 

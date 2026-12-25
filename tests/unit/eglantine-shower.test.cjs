@@ -43,7 +43,7 @@ it('ne saute pas eglantine-shower avec skipWhenUnavailable et conserve le skip p
     '../cameraState': { cameraState: { positions: {} } },
     './agent/agentInstructionCoords': { resolveInstructionCoords: instr => ({ tx: 0, ty: 0, tz: 0, label: instr.smartObjectId ?? 'test' }) },
     './agent/stallRecovery': { createStallRecovery: () => () => undefined },
-    './agent/agentAvoidance': { computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }), computeRotYStep: (c) => c, turnInPlace: (c) => c, setAgentVelocity() {}, beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true },
+    './agent/agentAvoidance': { computeSteeringVector: () => ({ steerX: 0, steerZ: 0 }), computeRotYStep: (c) => c, turnInPlace: (c) => c, setAgentVelocity() {}, reserveAgentDestination() {}, beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true },
     './navigation/doorRequests': { releaseAgentDoors() {} },
     '@features/scene/utils/deskScreenVideo': { setDesk2SmartActionState() {} },
     './navigation/navigationScope': { NavigationScope: class { run(fn) { return fn(); } clear() {} }, NavigationPending: class extends Error {} },
