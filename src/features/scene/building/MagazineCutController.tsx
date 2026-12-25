@@ -19,7 +19,6 @@ function cloneClippedMaterial(material: THREE.Material, plane: THREE.Plane): THR
   const clone = material.clone();
   clone.clippingPlanes = [plane];
   clone.clipShadows = true;
-  clone.side = THREE.DoubleSide;
   clone.needsUpdate = true;
   return clone;
 }
