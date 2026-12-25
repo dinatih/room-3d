@@ -6,6 +6,7 @@ import type { PreviewPlayback } from '../scene/character/characterTypes';
 import { captureAnimationRig } from '../scene/character/animationSerialization';
 import { ActorAnimationHeatmap, type AnimationHeatmapDisplay } from '../scene/animations/ActorAnimationHeatmap';
 import { bindSims4Physics, DEFAULT_SIMS4_PHYSICS, type Sims4PhysicsSettings } from '../scene/character/sims4Physics';
+import { bindSims4CartoonFace } from '../scene/character/sims4CartoonFace';
 import { Sims4Pendant, sims4LaraPendantColorForGlb, type Sims4PendantHandle } from '../scene/character/Sims4Pendant';
 import {
   adaptClipToRootScale,
@@ -129,7 +130,10 @@ export function Sims4ReferenceCharacter({
   const rootPosScaleRef = useRef<number>(1);
   const previewPlaybackRef = useRef(previewPlayback);
   previewPlaybackRef.current = previewPlayback;
+  const physicsSettingsRef = useRef(physicsSettings);
+  physicsSettingsRef.current = physicsSettings;
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
+  const cartoonFace = useRef<ReturnType<typeof bindSims4CartoonFace>>(null);
   const surfaceSlotsRef = useRef<Map<string, SurfaceSlotFit>>(new Map());
   const savedArmsRef = useRef<ArmPoseSnapshot[] | null>(null);
   const previousTime = useRef<number | null>(null);
@@ -147,6 +151,7 @@ export function Sims4ReferenceCharacter({
     let cancelled = false;
     let loadedScene: THREE.Group | null = null;
     let loadedPhysics: ReturnType<typeof bindSims4Physics> | null = null;
+    let loadedCartoonFace: ReturnType<typeof bindSims4CartoonFace> | null = null;
     let helper: THREE.SkeletonHelper | null = null;
 
     void loadAurigGlb(glbPath).then(
@@ -195,6 +200,9 @@ export function Sims4ReferenceCharacter({
         helper.renderOrder = 999;
         loadedPhysics = bindSims4Physics(loadedScene);
         physics.current = loadedPhysics;
+        loadedCartoonFace = bindSims4CartoonFace(loadedScene);
+        cartoonFace.current = loadedCartoonFace;
+        loadedCartoonFace?.apply(physicsSettingsRef.current);
         surfaceSlotsRef.current = fitSurfaceTargetSlots(loadedScene);
         savedArmsRef.current = null;
         setSkeletonHelper(helper);
@@ -217,6 +225,8 @@ export function Sims4ReferenceCharacter({
 
     return () => {
       cancelled = true;
+      loadedCartoonFace?.dispose();
+      cartoonFace.current = null;
       loadedPhysics?.dispose();
       physics.current = null;
       surfaceSlotsRef.current = new Map();
@@ -233,7 +243,10 @@ export function Sims4ReferenceCharacter({
     invalidate();
   }, [animationName, seekVersion, scale, invalidate]);
 
-  useLayoutEffect(() => { invalidate(); }, [physicsSettings, breastPhysics, breastIntensity, selfIks, selfRole, invalidate]);
+  useLayoutEffect(() => {
+    cartoonFace.current?.apply(physicsSettings);
+    invalidate();
+  }, [physicsSettings, breastPhysics, breastIntensity, selfIks, selfRole, invalidate]);
 
   // Paired clips share a floor-space trajectory even when the Sims have different heights.
   const horizontalRootScale = preserveHorizontalRootMotion ? 100 / scale : undefined;

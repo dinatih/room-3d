@@ -63,7 +63,8 @@ export const LAYER_DEFAULTS: Record<string, boolean> = {
   laraWristBandana: false,
   pillarsOnly: false,
   wallhack: false,
-  // Physique
+  // Physique & style
+  cartoonFaces: true,
   breastPhysics: true,
   hairPhysics: true,
   wigPhysics: true,
@@ -99,6 +100,7 @@ export interface LayerUrlMapping {
 
 export const MONITORED_LAYERS: LayerUrlMapping[] = [
   { layerKey: 'skeleton', canonicalParam: 'skeleton', urlParams: ['skeleton'] },
+  { layerKey: 'cartoonFaces', canonicalParam: 'cartoonFaces', urlParams: ['cartoonfaces', 'cartoon'] },
   { layerKey: 'breastPhysics', canonicalParam: 'breastPhysics', urlParams: ['breastphysics'] },
   { layerKey: 'hairPhysics', canonicalParam: 'hairPhysics', urlParams: ['hairphysics'] },
   { layerKey: 'characterRealHeight', canonicalParam: 'characterRealHeight', urlParams: ['characterrealheight', 'realheight'] },

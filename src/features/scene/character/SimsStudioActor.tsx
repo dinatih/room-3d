@@ -69,6 +69,7 @@ import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './simsKitchenPa
 import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener } from './simsActivity';
 import { nextSimsActivity } from './simsNextActivity';
 import { bindSims4Physics } from './sims4Physics';
+import { bindSims4CartoonFace } from './sims4CartoonFace';
 import { useSceneStore } from '../store/useSceneStore';
 import { HeartParachute, type HeartParachuteHandle } from './HeartParachute';
 import { bindSimsArrival, SIMS_ARRIVAL_CLIP_URLS } from './simsArrival';
@@ -125,6 +126,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const tick = useRef<((delta: number) => void) | null>(null);
   const heatmapClip = useRef<(() => AnimationClip | null) | null>(null);
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
+  const cartoonFace = useRef<ReturnType<typeof bindSims4CartoonFace>>(null);
   const pendantRef = useRef<Sims4PendantHandle>(null);
   const showPendant = hasSims4LaraPendant(id);
   const world = useThree(state => state.scene);
@@ -133,6 +135,8 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
   const heatmapGround = useSceneStore(state => state.layers.debugAnimationHeatmap);
   const heatmapVolume = useSceneStore(state => state.layers.debugAnimationHeatmap3D);
   const useRealHeight = useSceneStore(state => state.layers.characterRealHeight ?? false);
+  const cartoonFaces = useSceneStore(state => state.layers.cartoonFaces);
+  const cartoonFaceIntensity = useSceneStore(state => state.layers.cartoonFaceIntensity);
   const showAccessories = useSceneStore(state => state.layers.accessories ?? true);
   const characterShadows = useSceneStore(state => state.layers.characterShadows ?? true);
   const driverScale = studioActorScale(actor, useRealHeight);
@@ -155,12 +159,22 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
 
   useLayoutEffect(() => {
     const binding = bindSims4Physics(driver, id !== 'dinatih');
+    const faceBinding = bindSims4CartoonFace(driver);
     physics.current = binding;
+    cartoonFace.current = faceBinding;
+    const { cartoonFaces, cartoonFaceIntensity } = useSceneStore.getState().layers;
+    faceBinding?.apply({ cartoonFaces, cartoonFaceIntensity });
     return () => {
+      faceBinding?.dispose();
+      cartoonFace.current = null;
       binding.dispose();
       physics.current = null;
     };
   }, [driver, id]);
+  useLayoutEffect(() => {
+    cartoonFace.current?.apply({ cartoonFaces, cartoonFaceIntensity });
+    invalidate();
+  }, [cartoonFaces, cartoonFaceIntensity, invalidate]);
 
   useLayoutEffect(() => {
     if (!enabled) return;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { DEFAULT_SIMS4_CARTOON_FACE } from './sims4CartoonFace';
 
 export const DEFAULT_SIMS4_PHYSICS = {
+  ...DEFAULT_SIMS4_CARTOON_FACE,
   breastPhysics: true,
   breastIntensity: 1,
   breastMass: 1,

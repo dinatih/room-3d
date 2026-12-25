@@ -157,6 +157,8 @@ export interface LayerState {
   debugAnimationHeatmap: boolean;
   debugAnimationHeatmap3D: boolean;
   windowStepElevation?: boolean;
+  cartoonFaces: boolean;
+  cartoonFaceIntensity: number;
   breastPhysics: boolean;
   breastIntensity: number;
   breastMass: number;
