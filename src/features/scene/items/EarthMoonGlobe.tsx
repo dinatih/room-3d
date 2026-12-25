@@ -20,6 +20,7 @@ import {
   Vector3,
   Line as ThreeLine,
 } from 'three';
+import { getMoonIllumination, getTimes } from 'suncalc';
 import { EXTERIOR_CORRIDOR, EXTERIOR_GROUND } from '../environmentData';
 import { DiagWall } from '../wallData';
 import { STUDIO_LAT, STUDIO_LNG, celestialState } from '../astronomy';
@@ -38,6 +39,11 @@ const MOON_ORBIT_RADIUS = 104;
 const SUN_RADIUS = 9.5;
 const SUN_ORBIT_RADIUS = 152; // reste dans le cercle inscrit (~194 cm) du triangle Sud-Est
 const TOUR_DURATION_S = 22;
+const SCIENCE_TOUR_DURATION_S = 24;
+const SYNODIC_MONTH_DAYS = 29.530588;
+const DAY_MS = 86400000;
+const PARIS_DATE_FMT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', year: 'numeric' });
+const PARIS_TIME_FMT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 const UP_AXIS = new Vector3(0, 1, 0);
 const X_AXIS = new Vector3(1, 0, 0);
@@ -55,8 +61,14 @@ function smootherstep(x: number): number {
  * tournant selon le temps sidéral de Greenwich).
  * Totalement indépendant du soleil/lune du studio.
  */
-function computeEclipticState(date: Date, sunOut: Vector3, moonOut: Vector3, spinQuatOut: Quaternion): void {
-  const d = (date.getTime() - J2000_MS) / 86400000;
+function computeEclipticState(
+  date: Date,
+  sunOut: Vector3,
+  moonOut: Vector3,
+  spinQuatOut: Quaternion,
+  lockSolarNoonLngDeg?: number,
+): void {
+  const d = (date.getTime() - J2000_MS) / DAY_MS;
 
   // Soleil (longitude écliptique géocentrique)
   const sunMeanAnomaly = (357.5291 + 0.98560028 * d) * DEG;
@@ -73,9 +85,38 @@ function computeEclipticState(date: Date, sunOut: Vector3, moonOut: Vector3, spi
   const cosLat = Math.cos(moonLat);
   moonOut.set(cosLat * Math.cos(moonLon), Math.sin(moonLat), -cosLat * Math.sin(moonLon));
 
-  // Rotation diurne de la Terre autour de son axe incliné (GMST)
-  const gmst = (280.46061837 + 360.98564736629 * d) * DEG;
-  spinQuatOut.setFromAxisAngle(UP_AXIS, gmst);
+  // Rotation diurne autour de l'axe incliné : GMST réel, ou verrouillée à midi solaire local
+  // pendant les accélérés saisonniers/lunaires pour éviter le stroboscope.
+  const spinAngle = lockSolarNoonLngDeg !== undefined
+    ? sunLon - lockSolarNoonLngDeg * DEG
+    : (280.46061837 + 360.98564736629 * d) * DEG;
+  spinQuatOut.setFromAxisAngle(UP_AXIS, spinAngle);
+}
+
+function formatDayLengthParis(date: Date): string {
+  const { sunrise, sunset } = getTimes(date, STUDIO_LAT, STUDIO_LNG);
+  if (!sunrise || !sunset || Number.isNaN(sunrise.getTime()) || Number.isNaN(sunset.getTime())) return '—';
+  const totalMin = Math.max(0, Math.round((sunset.getTime() - sunrise.getTime()) / 60000));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return `${h}h${String(m).padStart(2, '0')}`;
+}
+
+function moonPhaseName(phase: number): string {
+  if (phase < 0.06 || phase >= 0.94) return 'Nouvelle Lune';
+  if (phase < 0.19) return 'Premier Croissant';
+  if (phase < 0.31) return 'Premier Quartier';
+  if (phase < 0.44) return 'Gibbeuse Croissante';
+  if (phase < 0.56) return 'Pleine Lune';
+  if (phase < 0.69) return 'Gibbeuse Décroissante';
+  if (phase < 0.81) return 'Dernier Quartier';
+  return 'Dernier Croissant';
+}
+
+function nextJuneSolsticeNoonMs(fromMs: number): number {
+  const ref = new Date(fromMs);
+  const thisYear = Date.UTC(ref.getUTCFullYear(), 5, 21, 12, 0, 0);
+  return thisYear > fromMs + 10 * DAY_MS ? thisYear : Date.UTC(ref.getUTCFullYear() + 1, 5, 21, 12, 0, 0);
 }
 
 /**
@@ -342,14 +383,29 @@ const SUN_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+type TourMode = 'orbital' | 'science';
+
 interface TourSnapshot {
+  mode: TourMode;
+  duration: number;
   elapsed: number;
+  baseNoonMs: number;
+  solsticeNoonMs: number;
   startPos: Vector3;
   startTarget: Vector3;
   startFov: number;
   startNear: number;
   prevDemoRunning: boolean;
   wasPerspective: boolean;
+}
+
+interface TourHudState {
+  mode: TourMode;
+  label: string;
+  secondsLeft: number;
+  badge?: string;
+  detail?: string;
+  caption?: string;
 }
 
 const TOUR_PHASES: readonly { end: number; label: string }[] = [
@@ -359,6 +415,8 @@ const TOUR_PHASES: readonly { end: number; label: string }[] = [
   { end: 19.5, label: 'Dézoom orbital Soleil–Terre–Lune' },
   { end: TOUR_DURATION_S, label: 'Retour à la scène' },
 ];
+
+const NORTH_POLE_DIR = UP_AXIS.clone().applyQuaternion(Q_TILT).normalize();
 
 function tourPhaseLabel(elapsed: number): string {
   return TOUR_PHASES.find(p => elapsed <= p.end)?.label ?? TOUR_PHASES[TOUR_PHASES.length - 1].label;
@@ -460,10 +518,10 @@ export function EarthMoonGlobe() {
   const spinQuat = useMemo(() => new Quaternion(), []);
 
   const tourRef = useRef<TourSnapshot | null>(null);
-  const tourPhaseRef = useRef<string | null>(null);
-  const [tourHud, setTourHud] = useState<{ label: string; secondsLeft: number } | null>(null);
-  const lastHudSecondRef = useRef(-1);
+  const lastHudKeyRef = useRef('');
+  const [tourHud, setTourHud] = useState<TourHudState | null>(null);
   const tourStartIgnoreRef = useRef(0);
+  const scienceDate = useMemo(() => new Date(), []);
 
   const tmpPos = useMemo(() => new Vector3(), []);
   const tmpTarget = useMemo(() => new Vector3(), []);
@@ -492,8 +550,7 @@ export function EarthMoonGlobe() {
     const tour = tourRef.current;
     if (!tour) return;
     tourRef.current = null;
-    tourPhaseRef.current = null;
-    lastHudSecondRef.current = -1;
+    lastHudKeyRef.current = '';
     setTourHud(null);
     cameraState.isDemoRunning = tour.prevDemoRunning;
 
@@ -513,17 +570,28 @@ export function EarthMoonGlobe() {
     invalidate();
   }, [camera, controls, invalidate, worldCenter]);
 
-  const startTour = useCallback(() => {
-    if (tourRef.current) {
+  const startTour = useCallback((mode: TourMode) => {
+    const existing = tourRef.current;
+    if (existing) {
+      if (existing.mode === mode) {
+        stopTour(true);
+        return;
+      }
       stopTour(true);
-      return;
     }
     const orbit = controls as { target?: Vector3; update?: () => void } | null;
     const isPersp = camera instanceof PerspectiveCamera;
     const startTarget = orbit?.target ? orbit.target.clone() : worldCenter.clone();
     const prevDemoRunning = cameraState.isDemoRunning;
+    const baseSource = syncSceneTime ? celestialState().date : new Date();
+    const baseNoonMs = Date.UTC(baseSource.getUTCFullYear(), baseSource.getUTCMonth(), baseSource.getUTCDate(), 12, 0, 0);
+    const duration = mode === 'science' ? SCIENCE_TOUR_DURATION_S : TOUR_DURATION_S;
     tourRef.current = {
+      mode,
+      duration,
       elapsed: 0,
+      baseNoonMs,
+      solsticeNoonMs: nextJuneSolsticeNoonMs(baseNoonMs),
       startPos: camera.position.clone(),
       startTarget,
       startFov: isPersp ? camera.fov : 45,
@@ -537,17 +605,17 @@ export function EarthMoonGlobe() {
       camera.near = 0.5;
       camera.updateProjectionMatrix();
     }
-    const label = tourPhaseLabel(0);
-    tourPhaseRef.current = label;
-    lastHudSecondRef.current = TOUR_DURATION_S;
-    setTourHud({ label, secondsLeft: TOUR_DURATION_S });
+    const initialLabel = mode === 'science' ? 'Un jour en hiver (24 h)' : tourPhaseLabel(0);
+    lastHudKeyRef.current = '';
+    setTourHud({ mode, label: initialLabel, secondsLeft: duration });
     invalidate();
-  }, [camera, controls, invalidate, stopTour, worldCenter]);
+  }, [camera, controls, invalidate, stopTour, syncSceneTime, worldCenter]);
 
   useEffect(() => {
     const onAction = (e: Event) => {
       const detail = (e as CustomEvent<{ key?: string }>).detail;
-      if (detail?.key === 'earth-orbital-tour') startTour();
+      if (detail?.key === 'earth-orbital-tour') startTour('orbital');
+      if (detail?.key === 'earth-science-tour') startTour('science');
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && tourRef.current) stopTour(true);
@@ -578,14 +646,40 @@ export function EarthMoonGlobe() {
   }, [shadowTex, sunGlowTex, sunGlowMat, moonTether, sunRayLine]);
 
   useFrame(({ clock }, delta) => {
+    const tour = tourRef.current;
+    if (tour) tour.elapsed += Math.min(delta, 0.1);
+
     let date: Date;
-    if (syncSceneTime) {
+    let lockNoonLng: number | undefined;
+
+    if (tour?.mode === 'science') {
+      const t = tour.elapsed;
+      if (t < 7.0) {
+        // Acte 1 : 24 h réelles autour du midi solaire d'aujourd'hui
+        scienceDate.setTime(tour.baseNoonMs + (t / 7.0) * DAY_MS);
+      } else if (t < 15.0) {
+        // Acte 2 : balayage saisonnier vers le solstice d'été (pause lisible en fin d'acte)
+        const s = smootherstep(Math.min(1, (t - 7.0) / 6.3));
+        scienceDate.setTime(tour.baseNoonMs + (tour.solsticeNoonMs - tour.baseNoonMs) * s);
+        lockNoonLng = STUDIO_LNG;
+      } else if (t < 21.5) {
+        // Acte 3 : 1 cycle lunaire complet (29,53 jours) depuis le solstice d'été
+        const u = (t - 15.0) / 6.5;
+        scienceDate.setTime(tour.solsticeNoonMs + u * SYNODIC_MONTH_DAYS * DAY_MS);
+        lockNoonLng = STUDIO_LNG;
+      } else {
+        scienceDate.setTime(tour.solsticeNoonMs + SYNODIC_MONTH_DAYS * DAY_MS);
+        lockNoonLng = STUDIO_LNG;
+      }
+      date = scienceDate;
+    } else if (syncSceneTime) {
       date = celestialState().date;
     } else {
       liveDate.setTime(Date.now());
       date = liveDate;
     }
-    computeEclipticState(date, sunDir, moonDir, spinQuat);
+
+    computeEclipticState(date, sunDir, moonDir, spinQuat, lockNoonLng);
 
     const cloudOffset = (clock.elapsedTime * 0.002) % 1;
     earthSpinRef.current.quaternion.copy(spinQuat);
@@ -619,11 +713,12 @@ export function EarthMoonGlobe() {
     sunShadowRef.current.position.x = sunGroupRef.current.position.x;
     sunShadowRef.current.position.z = sunGroupRef.current.position.z;
 
-    const tour = tourRef.current;
-
     // Pulsation du repère de l'adresse sur la sphère terrestre en rotation
     if (addressPulseRef.current) {
-      const inAddressZoom = tour && tour.elapsed >= 4.0 && tour.elapsed <= 11.5;
+      const inAddressZoom = tour && (
+        (tour.mode === 'orbital' && tour.elapsed >= 4.0 && tour.elapsed <= 11.5)
+        || (tour.mode === 'science' && tour.elapsed <= 15.0)
+      );
       const base = inAddressZoom ? 1.35 : 1.0;
       const amp = inAddressZoom ? 0.65 : 0.35;
       const speed = inAddressZoom ? 4.8 : 2.4;
@@ -632,129 +727,229 @@ export function EarthMoonGlobe() {
 
     if (!tour) return;
 
-    tour.elapsed += Math.min(delta, 0.1);
     const t = tour.elapsed;
-    if (t >= TOUR_DURATION_S) {
+    if (t >= tour.duration) {
       stopTour(true);
       return;
     }
 
-    const label = tourPhaseLabel(t);
-    const secondsLeft = Math.max(1, Math.ceil(TOUR_DURATION_S - t));
-    if (label !== tourPhaseRef.current || secondsLeft !== lastHudSecondRef.current) {
-      tourPhaseRef.current = label;
-      lastHudSecondRef.current = secondsLeft;
-      setTourHud({ label, secondsLeft });
-    }
-
-    // Position monde courante du repère d'adresse (suit la rotation réelle de la Terre)
-    addressPinRef.current.updateWorldMatrix(true, false);
-    addressPinRef.current.getWorldPosition(tmpPinWorld);
-    tmpPinNormal.copy(tmpPinWorld).sub(worldCenter).normalize();
-    tmpTangent.crossVectors(UP_AXIS, tmpPinNormal);
-    if (tmpTangent.lengthSq() < 0.01) tmpTangent.set(1, 0, 0);
-    tmpTangent.normalize();
-
-    // Repère latéral perpendiculaire à l'axe Soleil → Terre pour un grand plan large lisible
-    tmpSide.crossVectors(UP_AXIS, sunDir).normalize();
-
-    const pApproachX = worldCenter.x + tmpPinNormal.x * 135 + tmpTangent.x * 70 + sunDir.x * 20;
-    const pApproachY = Math.max(60, worldCenter.y + tmpPinNormal.y * 135 + 45);
-    const pApproachZ = worldCenter.z + tmpPinNormal.z * 135 + tmpTangent.z * 70 + sunDir.z * 20;
-
-    const pCloseX = worldCenter.x + tmpPinNormal.x * 68 + tmpTangent.x * 20;
-    const pCloseY = Math.max(40, worldCenter.y + tmpPinNormal.y * 68 + 12);
-    const pCloseZ = worldCenter.z + tmpPinNormal.z * 68 + tmpTangent.z * 20;
-
-    const midAz = Math.atan2(tmpSide.x, tmpSide.z);
-    const climbR = 175;
-    const wideR = 340;
-    const wideY = worldCenter.y + 125;
-
+    const secondsLeft = Math.max(1, Math.ceil(tour.duration - t));
     let desiredFov = tour.startFov;
 
-    if (t < 4.0) {
-      // Acte 1 : approche fluide vers l'hémisphère contenant ton adresse
-      const e = smootherstep(t / 4.0);
-      tmpPos.set(
-        tour.startPos.x + (pApproachX - tour.startPos.x) * e,
-        tour.startPos.y + (pApproachY - tour.startPos.y) * e,
-        tour.startPos.z + (pApproachZ - tour.startPos.z) * e,
-      );
-      tmpTarget.set(
-        tour.startTarget.x + (worldCenter.x - tour.startTarget.x) * e,
-        tour.startTarget.y + (worldCenter.y - tour.startTarget.y) * e,
-        tour.startTarget.z + (worldCenter.z - tour.startTarget.z) * e,
-      );
-      desiredFov = tour.startFov + (44 - tour.startFov) * e;
-    } else if (t < 10.0) {
-      // Acte 2 : plongée sur ton adresse exacte + léger panoramique autour de la France
-      const u = (t - 4.0) / 6.0;
-      const dive = smootherstep(Math.min(1, u / 0.62));
-      const pan = Math.sin(u * Math.PI) * 14;
-      tmpPos.set(
-        pApproachX + (pCloseX - pApproachX) * dive + tmpTangent.x * pan,
-        pApproachY + (pCloseY - pApproachY) * dive,
-        pApproachZ + (pCloseZ - pApproachZ) * dive + tmpTangent.z * pan,
-      );
-      tmpTarget.set(
-        worldCenter.x + (tmpPinWorld.x - worldCenter.x) * dive,
-        worldCenter.y + (tmpPinWorld.y - worldCenter.y) * dive,
-        worldCenter.z + (tmpPinWorld.z - worldCenter.z) * dive,
-      );
-      desiredFov = 44 + (34 - 44) * dive;
-    } else if (t < 15.0) {
-      // Acte 3 : décollage orbital en révélant le Soleil miniature et l'axe incliné
-      const u = (t - 10.0) / 5.0;
-      const e = smootherstep(u);
-      const startAz = Math.atan2(pCloseX - worldCenter.x, pCloseZ - worldCenter.z);
-      let deltaAz = midAz - startAz;
-      while (deltaAz > Math.PI) deltaAz -= Math.PI * 2;
-      while (deltaAz < -Math.PI) deltaAz += Math.PI * 2;
-      const az = startAz + deltaAz * e;
-      const startR = Math.hypot(pCloseX - worldCenter.x, pCloseZ - worldCenter.z);
-      const r = startR + (climbR - startR) * e;
-      tmpPos.set(
-        worldCenter.x + Math.sin(az) * r,
-        pCloseY + (worldCenter.y + 85 - pCloseY) * e,
-        worldCenter.z + Math.cos(az) * r,
-      );
-      tmpTarget.set(
-        tmpPinWorld.x + (worldCenter.x - tmpPinWorld.x) * e,
-        tmpPinWorld.y + (worldCenter.y - tmpPinWorld.y) * e,
-        tmpPinWorld.z + (worldCenter.z - tmpPinWorld.z) * e,
-      );
-      desiredFov = 34 + (46 - 34) * e;
-    } else if (t < 19.5) {
-      // Acte 4 : grand dézoom orbital sur le plan écliptique (Soleil + Terre + Lune)
-      const u = (t - 15.0) / 4.5;
-      const e = smootherstep(u);
-      const az = midAz + e * 0.95;
-      const r = climbR + (wideR - climbR) * e;
-      tmpPos.set(
-        worldCenter.x + Math.sin(az) * r,
-        worldCenter.y + 85 + (wideY - (worldCenter.y + 85)) * e,
-        worldCenter.z + Math.cos(az) * r,
-      );
-      tmpTarget.copy(worldCenter);
-      desiredFov = 46 + (50 - 46) * e;
+    if (tour.mode === 'science') {
+      // Repère latéral perpendiculaire à l'axe Soleil–Terre (montre l'inclinaison 23,44°)
+      tmpSide.crossVectors(UP_AXIS, sunDir).normalize();
+
+      const pPoleX = worldCenter.x + NORTH_POLE_DIR.x * 190 - sunDir.x * 26;
+      const pPoleY = worldCenter.y + NORTH_POLE_DIR.y * 190;
+      const pPoleZ = worldCenter.z + NORTH_POLE_DIR.z * 190 - sunDir.z * 26;
+
+      const pSeasonX = worldCenter.x + tmpSide.x * 215 + sunDir.x * 48;
+      const pSeasonY = worldCenter.y + 42;
+      const pSeasonZ = worldCenter.z + tmpSide.z * 215 + sunDir.z * 48;
+
+      const wideR = 340;
+      const wideY = worldCenter.y + 135;
+
+      let label: string;
+      let badge: string;
+      let detail: string;
+      let caption: string;
+
+      if (t < 7.0) {
+        const e = smootherstep(Math.min(1, t / 2.2));
+        tmpPos.set(
+          tour.startPos.x + (pPoleX - tour.startPos.x) * e,
+          tour.startPos.y + (pPoleY - tour.startPos.y) * e,
+          tour.startPos.z + (pPoleZ - tour.startPos.z) * e,
+        );
+        tmpTarget.set(
+          tour.startTarget.x + (worldCenter.x - tour.startTarget.x) * e,
+          tour.startTarget.y + (worldCenter.y - tour.startTarget.y) * e,
+          tour.startTarget.z + (worldCenter.z - tour.startTarget.z) * e,
+        );
+        desiredFov = tour.startFov + (42 - tour.startFov) * e;
+        label = '1/3 · Une journée (24 h)';
+        badge = `${PARIS_TIME_FMT.format(date)} Paris`;
+        detail = `Jour : ${formatDayLengthParis(date)}`;
+        caption = 'Le pôle Nord penche loin du Soleil : nuit polaire et journée courte à Paris.';
+      } else if (t < 15.0) {
+        const e = smootherstep(Math.min(1, (t - 7.0) / 2.4));
+        tmpPos.set(
+          pPoleX + (pSeasonX - pPoleX) * e,
+          pPoleY + (pSeasonY - pPoleY) * e,
+          pPoleZ + (pSeasonZ - pPoleZ) * e,
+        );
+        tmpTarget.copy(worldCenter);
+        desiredFov = 42 + (46 - 42) * e;
+        const m = date.getUTCMonth();
+        const seasonTag = m === 2 ? 'Équinoxe de printemps' : m === 5 ? 'Solstice d’été' : m === 11 ? 'Hiver' : 'Montée vers l’été';
+        label = `2/3 · ${seasonTag}`;
+        badge = PARIS_DATE_FMT.format(date);
+        detail = `Jour : ${formatDayLengthParis(date)}`;
+        caption = 'Même inclinaison (23,44°) : en juin le pôle Nord pointe vers le Soleil → soleil de minuit !';
+      } else if (t < 21.5) {
+        const u = (t - 15.0) / 6.5;
+        const e = smootherstep(Math.min(1, u / 0.35));
+        const baseAz = Math.atan2(pSeasonX - worldCenter.x, pSeasonZ - worldCenter.z);
+        const az = baseAz + u * 0.65;
+        const startR = Math.hypot(pSeasonX - worldCenter.x, pSeasonZ - worldCenter.z);
+        const r = startR + (wideR - startR) * e;
+        tmpPos.set(
+          worldCenter.x + Math.sin(az) * r,
+          pSeasonY + (wideY - pSeasonY) * e,
+          worldCenter.z + Math.cos(az) * r,
+        );
+        tmpTarget.copy(worldCenter);
+        desiredFov = 46 + (50 - 46) * e;
+        const illum = getMoonIllumination(date);
+        const dayCount = Math.min(30, Math.round(u * SYNODIC_MONTH_DAYS));
+        label = '3/3 · Cycle lunaire (29,5 j)';
+        badge = `${moonPhaseName(illum.phase)} · ${Math.round(illum.fraction * 100)} %`;
+        detail = `Jour +${dayCount}`;
+        caption = 'La Lune garde sa même face vers la Terre : sa phase suit l’angle Soleil–Terre–Lune.';
+      } else {
+        const e = smootherstep((t - 21.5) / (SCIENCE_TOUR_DURATION_S - 21.5));
+        const baseAz = Math.atan2(pSeasonX - worldCenter.x, pSeasonZ - worldCenter.z) + 0.65;
+        const endX = worldCenter.x + Math.sin(baseAz) * wideR;
+        const endZ = worldCenter.z + Math.cos(baseAz) * wideR;
+        tmpPos.set(
+          endX + (tour.startPos.x - endX) * e,
+          wideY + (tour.startPos.y - wideY) * e,
+          endZ + (tour.startPos.z - endZ) * e,
+        );
+        tmpTarget.set(
+          worldCenter.x + (tour.startTarget.x - worldCenter.x) * e,
+          worldCenter.y + (tour.startTarget.y - worldCenter.y) * e,
+          worldCenter.z + (tour.startTarget.z - worldCenter.z) * e,
+        );
+        desiredFov = 50 + (tour.startFov - 50) * e;
+        label = 'Retour au temps réel';
+        badge = `${secondsLeft}s`;
+        detail = '';
+        caption = '';
+      }
+
+      const hudKey = `${label}|${badge}|${detail}|${secondsLeft}`;
+      if (hudKey !== lastHudKeyRef.current) {
+        lastHudKeyRef.current = hudKey;
+        setTourHud({ mode: 'science', label, secondsLeft, badge, detail, caption });
+      }
     } else {
-      // Acte 5 : retour fluide vers la caméra de départ
-      const e = smootherstep((t - 19.5) / (TOUR_DURATION_S - 19.5));
-      const endAz = midAz + 0.95;
-      const endX = worldCenter.x + Math.sin(endAz) * wideR;
-      const endZ = worldCenter.z + Math.cos(endAz) * wideR;
-      tmpPos.set(
-        endX + (tour.startPos.x - endX) * e,
-        wideY + (tour.startPos.y - wideY) * e,
-        endZ + (tour.startPos.z - endZ) * e,
-      );
-      tmpTarget.set(
-        worldCenter.x + (tour.startTarget.x - worldCenter.x) * e,
-        worldCenter.y + (tour.startTarget.y - worldCenter.y) * e,
-        worldCenter.z + (tour.startTarget.z - worldCenter.z) * e,
-      );
-      desiredFov = 50 + (tour.startFov - 50) * e;
+      const label = tourPhaseLabel(t);
+      const hudKey = `${label}|${secondsLeft}`;
+      if (hudKey !== lastHudKeyRef.current) {
+        lastHudKeyRef.current = hudKey;
+        setTourHud({ mode: 'orbital', label, secondsLeft });
+      }
+
+      // Position monde courante du repère d'adresse (suit la rotation réelle de la Terre)
+      addressPinRef.current.updateWorldMatrix(true, false);
+      addressPinRef.current.getWorldPosition(tmpPinWorld);
+      tmpPinNormal.copy(tmpPinWorld).sub(worldCenter).normalize();
+      tmpTangent.crossVectors(UP_AXIS, tmpPinNormal);
+      if (tmpTangent.lengthSq() < 0.01) tmpTangent.set(1, 0, 0);
+      tmpTangent.normalize();
+
+      // Repère latéral perpendiculaire à l'axe Soleil → Terre pour un grand plan large lisible
+      tmpSide.crossVectors(UP_AXIS, sunDir).normalize();
+
+      const pApproachX = worldCenter.x + tmpPinNormal.x * 135 + tmpTangent.x * 70 + sunDir.x * 20;
+      const pApproachY = Math.max(60, worldCenter.y + tmpPinNormal.y * 135 + 45);
+      const pApproachZ = worldCenter.z + tmpPinNormal.z * 135 + tmpTangent.z * 70 + sunDir.z * 20;
+
+      const pCloseX = worldCenter.x + tmpPinNormal.x * 68 + tmpTangent.x * 20;
+      const pCloseY = Math.max(40, worldCenter.y + tmpPinNormal.y * 68 + 12);
+      const pCloseZ = worldCenter.z + tmpPinNormal.z * 68 + tmpTangent.z * 20;
+
+      const midAz = Math.atan2(tmpSide.x, tmpSide.z);
+      const climbR = 175;
+      const wideR = 340;
+      const wideY = worldCenter.y + 125;
+
+      if (t < 4.0) {
+        // Acte 1 : approche fluide vers l'hémisphère contenant ton adresse
+        const e = smootherstep(t / 4.0);
+        tmpPos.set(
+          tour.startPos.x + (pApproachX - tour.startPos.x) * e,
+          tour.startPos.y + (pApproachY - tour.startPos.y) * e,
+          tour.startPos.z + (pApproachZ - tour.startPos.z) * e,
+        );
+        tmpTarget.set(
+          tour.startTarget.x + (worldCenter.x - tour.startTarget.x) * e,
+          tour.startTarget.y + (worldCenter.y - tour.startTarget.y) * e,
+          tour.startTarget.z + (worldCenter.z - tour.startTarget.z) * e,
+        );
+        desiredFov = tour.startFov + (44 - tour.startFov) * e;
+      } else if (t < 10.0) {
+        // Acte 2 : plongée sur ton adresse exacte + léger panoramique autour de la France
+        const u = (t - 4.0) / 6.0;
+        const dive = smootherstep(Math.min(1, u / 0.62));
+        const pan = Math.sin(u * Math.PI) * 14;
+        tmpPos.set(
+          pApproachX + (pCloseX - pApproachX) * dive + tmpTangent.x * pan,
+          pApproachY + (pCloseY - pApproachY) * dive,
+          pApproachZ + (pCloseZ - pApproachZ) * dive + tmpTangent.z * pan,
+        );
+        tmpTarget.set(
+          worldCenter.x + (tmpPinWorld.x - worldCenter.x) * dive,
+          worldCenter.y + (tmpPinWorld.y - worldCenter.y) * dive,
+          worldCenter.z + (tmpPinWorld.z - worldCenter.z) * dive,
+        );
+        desiredFov = 44 + (34 - 44) * dive;
+      } else if (t < 15.0) {
+        // Acte 3 : décollage orbital en révélant le Soleil miniature et l'axe incliné
+        const u = (t - 10.0) / 5.0;
+        const e = smootherstep(u);
+        const startAz = Math.atan2(pCloseX - worldCenter.x, pCloseZ - worldCenter.z);
+        let deltaAz = midAz - startAz;
+        while (deltaAz > Math.PI) deltaAz -= Math.PI * 2;
+        while (deltaAz < -Math.PI) deltaAz += Math.PI * 2;
+        const az = startAz + deltaAz * e;
+        const startR = Math.hypot(pCloseX - worldCenter.x, pCloseZ - worldCenter.z);
+        const r = startR + (climbR - startR) * e;
+        tmpPos.set(
+          worldCenter.x + Math.sin(az) * r,
+          pCloseY + (worldCenter.y + 85 - pCloseY) * e,
+          worldCenter.z + Math.cos(az) * r,
+        );
+        tmpTarget.set(
+          tmpPinWorld.x + (worldCenter.x - tmpPinWorld.x) * e,
+          tmpPinWorld.y + (worldCenter.y - tmpPinWorld.y) * e,
+          tmpPinWorld.z + (worldCenter.z - tmpPinWorld.z) * e,
+        );
+        desiredFov = 34 + (46 - 34) * e;
+      } else if (t < 19.5) {
+        // Acte 4 : grand dézoom orbital sur le plan écliptique (Soleil + Terre + Lune)
+        const u = (t - 15.0) / 4.5;
+        const e = smootherstep(u);
+        const az = midAz + e * 0.95;
+        const r = climbR + (wideR - climbR) * e;
+        tmpPos.set(
+          worldCenter.x + Math.sin(az) * r,
+          worldCenter.y + 85 + (wideY - (worldCenter.y + 85)) * e,
+          worldCenter.z + Math.cos(az) * r,
+        );
+        tmpTarget.copy(worldCenter);
+        desiredFov = 46 + (50 - 46) * e;
+      } else {
+        // Acte 5 : retour fluide vers la caméra de départ
+        const e = smootherstep((t - 19.5) / (TOUR_DURATION_S - 19.5));
+        const endAz = midAz + 0.95;
+        const endX = worldCenter.x + Math.sin(endAz) * wideR;
+        const endZ = worldCenter.z + Math.cos(endAz) * wideR;
+        tmpPos.set(
+          endX + (tour.startPos.x - endX) * e,
+          wideY + (tour.startPos.y - wideY) * e,
+          endZ + (tour.startPos.z - endZ) * e,
+        );
+        tmpTarget.set(
+          worldCenter.x + (tour.startTarget.x - worldCenter.x) * e,
+          worldCenter.y + (tour.startTarget.y - worldCenter.y) * e,
+          worldCenter.z + (tour.startTarget.z - worldCenter.z) * e,
+        );
+        desiredFov = 50 + (tour.startFov - 50) * e;
+      }
     }
 
     camera.position.copy(tmpPos);
@@ -900,17 +1095,22 @@ export function EarthMoonGlobe() {
         </group>
       </group>
       {tourHud && typeof document !== 'undefined' && createPortal(
-        <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex align-items-center gap-2 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-pill px-3 py-1 shadow" style={{ zIndex: 1080 }}>
-          <i className="bi bi-globe-europe-africa text-warning" aria-hidden="true" />
-          <span className="small fw-semibold">{tourHud.label}</span>
-          <span className="badge text-bg-secondary small">{tourHud.secondsLeft}s</span>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-light rounded-pill py-0 px-2 small"
-            onClick={() => stopTour(true)}
-          >
-            Arrêter
-          </button>
+        <div className="position-fixed bottom-0 start-50 translate-middle-x mb-4 d-flex flex-column align-items-center gap-1 bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-4 px-3 py-2 shadow" style={{ zIndex: 1080 }}>
+          <div className="d-flex align-items-center gap-2 flex-wrap justify-content-center">
+            <i className={`bi ${tourHud.mode === 'science' ? 'bi-mortarboard' : 'bi-globe-europe-africa'} text-warning`} aria-hidden="true" />
+            <span className="small fw-semibold">{tourHud.label}</span>
+            {tourHud.badge && <span className="badge text-bg-warning text-dark small">{tourHud.badge}</span>}
+            {tourHud.detail && <span className="badge text-bg-info text-dark small">{tourHud.detail}</span>}
+            <span className="badge text-bg-secondary small">{tourHud.secondsLeft}s</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-light rounded-pill py-0 px-2 small"
+              onClick={() => stopTour(true)}
+            >
+              Arrêter
+            </button>
+          </div>
+          {tourHud.caption && <div className="small text-light text-opacity-75 text-center">{tourHud.caption}</div>}
         </div>,
         document.body,
       )}
