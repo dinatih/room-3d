@@ -4,6 +4,7 @@ import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import walkStyles from '../../sims4-comparison/sims4WalkStyles.json';
 import { ANIMATION_WALK_SPEEDS } from '../ai/agent/agentWalkAnimations';
 import type { AgentInstruction } from '../ai/aiTypes';
+import { isToiletObject } from './simsInteractions';
 
 const speeds = new WeakMap<THREE.AnimationClip, number>();
 
@@ -72,7 +73,7 @@ export function bindSimsWalkStyles(
   let action = defaultWalk;
   let previousStep: AgentInstruction | undefined;
   return (step: AgentInstruction | undefined, distance: number, delta: number) => {
-    const goingToToilet = step?.smartObjectId === 'toilet' && (step.slotId === 'use' || step.slotId === 'use-standing');
+    const goingToToilet = isToiletObject(step?.smartObjectId) && (step.slotId === 'use' || step.slotId === 'use-standing');
     if (goingToToilet && peeAction) {
       previousStep = step;
       action = peeAction;

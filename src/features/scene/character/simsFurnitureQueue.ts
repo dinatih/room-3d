@@ -44,6 +44,11 @@ export function createSimsFurnitureQueue() {
       for (const [resource, occupant] of active) if (occupant.actor === actor) active.delete(resource);
     },
     cancel(actor: StudioSimId) { waiting.delete(actor); },
+    isBusy(resource: string, actor: StudioSimId) {
+      const occupant = active.get(resource)?.actor;
+      const first = [...waiting].find(([, entry]) => entry.resource === resource)?.[0];
+      return Boolean((occupant && occupant !== actor) || (first && first !== actor));
+    },
     reservations() {
       return [...active.values()].flatMap(({ actor, target }) => target ? [{ actor, target, waiting: false }] : [])
         .concat([...waiting].flatMap(([actor, { target }]) => target ? [{ actor, target, waiting: true }] : []));

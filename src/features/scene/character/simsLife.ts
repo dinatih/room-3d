@@ -120,7 +120,7 @@ export function releaseSimsMeal(actor: StudioSimId, meal: MealProgress | undefin
 
 export const URGENT_TOILET_NEED = 0.85;
 export function tryMealToiletBreak(meal: MealProgress, needs: Needs, route: (task: 'toilet' | 'hands') => AgentInstruction[]) {
-  if (meal.waitingToWash && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'vasque-sdb')) return route('hands');
+  if (meal.waitingToWash && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'vasque-sdb' || obstacle.owner === 'eglantine-vasque-sdb')) return route('hands');
   meal.pausedForToilet = meal.waitingToWash = false;
   if (needs.toilet < URGENT_TOILET_NEED || meal.toiletBreakStep === meal.step) return;
   const steps = route('toilet');

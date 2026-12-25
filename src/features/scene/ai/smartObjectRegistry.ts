@@ -3,8 +3,8 @@ import { SOFA_CUSHION_TOP } from '../character/simsFurnitureContacts';
 import { SmartObjectDef, SmartObjectCategory, ResolvedSmartObject } from './aiTypes';
 import { getObjectTransform } from '../objectTransforms';
 import { DOOR_CONFIGS, HUMAN_BODY_RADIUS } from '../doorObstacles';
-import { BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
-import { TOILET_BOWL_CENTER } from '../items/Toilet';
+import { BATH_NORTH_WALL, BATH_WEST_WALL, KITCHEN_WEST_WALL, ROOM_D, ROOM_W, SHOWER_SOUTH_WALL, pNorth } from '../wallData';
+import { TOILET_BOWL_CENTER, TOILET_D } from '../items/Toilet';
 import { DRONA_CATCHALL_POSITION } from '../items/kallaxNeDrona';
 import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from '../items/kallaxSeDrona';
 import { DRONA_SPECIAL_ITEMS } from '../items/dronaStorage';
@@ -13,7 +13,7 @@ import { DOUBLE_BED_POSITIONS, SINGLE_BED_POSITIONS, BED_FRAME_WIDTH, SOFA_EAST_
 import { BATHROOM_STORAGE_ITEMS, BATHROOM_BOX_APPROACH } from '../items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_DRONA_POSITIONS } from '../items/kallaxCuisineDrona';
 import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../bathtubData';
-import { EXTERIOR_GROUND } from '../environmentData';
+import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS } from '../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../character/simsSalonSeat';
 import { utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../items/utakerBedRig';
 
@@ -32,6 +32,11 @@ const SHOWER_INSIDE: [number, number, number] = [
   15,
   (showerDoor.pivot.z + SHOWER_SOUTH_WALL) / 2,
 ];
+
+const EGLANTINE = NEIGHBOR_OFFSETS[0];
+const shiftEglantine = ([x, y, z]: [number, number, number]): [number, number, number] => [x + EGLANTINE.x, y, z + EGLANTINE.z];
+const EGLANTINE_SHOWER_APPROACH = shiftEglantine(SHOWER_APPROACH);
+const EGLANTINE_SHOWER_INSIDE = shiftEglantine(SHOWER_INSIDE);
 
 /**
  * SMART_OBJECTS — Registre des objets intelligents avec affordances (Sims-like).
@@ -242,6 +247,83 @@ export const SMART_OBJECTS: Record<string, SmartObjectDef> = {
         rotY: Math.PI / 2,
       }
     ]
+  },
+  'eglantine-toilet': {
+    id: 'eglantine-toilet',
+    name: 'Toilettes WC (Églantine)',
+    category: 'hygiene',
+    exclusive: true,
+    position: shiftEglantine([BATH_WEST_WALL + 60, 0, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]),
+    slots: [
+      {
+        slotId: 'use',
+        name: 'Aller à la selle',
+        relative: true,
+        offset: [TOILET_BOWL_CENTER[0], 0, TOILET_BOWL_CENTER[2]],
+        entryAnimation: 'stand-to-sit',
+        exitAnimation: 'sit-to-stand',
+        rotY: 0,
+        seatY: 42,
+        approachZ: 45,
+      },
+      {
+        slotId: 'use-standing',
+        name: 'Pisser',
+        relative: true,
+        offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
+        rotY: Math.PI,
+      },
+      {
+        slotId: 'flush',
+        name: 'Tirer la chasse',
+        relative: false,
+        offset: shiftEglantine([50, 0, 550]),
+        rotY: Math.PI,
+      },
+      {
+        slotId: 'clean-toilet',
+        name: 'Nettoyer les toilettes',
+        relative: true,
+        offset: [TOILET_BOWL_CENTER[0], 0, 59.2],
+        rotY: Math.PI,
+      },
+    ],
+  },
+  'eglantine-vasque-sdb': {
+    id: 'eglantine-vasque-sdb',
+    name: 'Vasque Salle de bain (Églantine)',
+    category: 'hygiene',
+    exclusive: true,
+    position: shiftEglantine([116, 0, 555]),
+    slots: [
+      { slotId: 'wash-hands', name: 'Se laver les mains', rotY: Math.PI },
+      { slotId: 'clean-basin', name: 'Nettoyer le lavabo', rotY: Math.PI },
+      { slotId: 'brush-teeth', name: 'Se brosser les dents', rotY: Math.PI },
+      { slotId: 'shave-makeup', name: 'Se Raser / Maquiller', rotY: Math.PI },
+    ],
+  },
+  'eglantine-shower': {
+    id: 'eglantine-shower',
+    name: 'Douche (Églantine)',
+    category: 'hygiene',
+    exclusive: true,
+    position: shiftEglantine([25, 15, 645]),
+    slots: [
+      {
+        slotId: 'take-shower-1',
+        name: 'Prendre une douche',
+        approachOffset: EGLANTINE_SHOWER_APPROACH,
+        offset: EGLANTINE_SHOWER_INSIDE,
+        rotY: Math.PI / 2,
+      },
+      {
+        slotId: 'clean-shower',
+        name: 'Nettoyer la douche',
+        approachOffset: EGLANTINE_SHOWER_APPROACH,
+        offset: EGLANTINE_SHOWER_INSIDE,
+        rotY: Math.PI / 2,
+      },
+    ],
   },
   'sdb-closet': {
     id: 'sdb-closet',

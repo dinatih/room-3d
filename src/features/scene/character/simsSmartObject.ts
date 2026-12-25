@@ -36,7 +36,7 @@ export function resolveSmartObjectCommand(params: {
 
   const interactionActivity = interactionActivityForSlot(objectId, slotId);
   if (interactionActivity) {
-    if (interactionActivity === 'shower' && !hasShower) {
+    if (interactionActivity === 'shower' && objectId === 'shower' && !hasShower) {
       return { kind: 'wait', reason: 'La cabine de douche doit être visible' };
     }
     const toiletVisit = interactionActivity === 'toilet'
@@ -44,10 +44,10 @@ export function resolveSmartObjectCommand(params: {
       : undefined;
     const route = furnitureQueue.take(
       actor,
-      interactionResource(interactionActivity),
-      () => interactionRoute(interactionActivity, actor, hasShower, false, toiletVisit),
+      interactionResource(interactionActivity, objectId),
+      () => interactionRoute(interactionActivity, actor, hasShower, false, toiletVisit, objectId),
       true,
-      { ...interactionTarget(interactionActivity), slotId },
+      { ...interactionTarget(interactionActivity, objectId), slotId },
     );
     return route.length ? { kind: 'route', route } : { kind: 'wait', reason: 'Attend une place libre' };
   }

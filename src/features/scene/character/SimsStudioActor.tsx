@@ -26,7 +26,7 @@ import { measureHumanProfile } from '../ai/navigation/profiles';
 import { getNavigationGraph, NavigationBlockedError } from '../ai/navigation/service';
 import { NavigationPending } from '../ai/navigation/navigationScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from './walkCadence';
-import { createInteractionPlayback, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from './simsInteractions';
+import { createInteractionPlayback, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './simsInteractions';
 import { SimsInteractionProps } from './SimsInteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
 import { isAppIdle } from '../idleState';
@@ -311,7 +311,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
         && !(activity === 'garden' && SpatialZoneManager.getZone('garden')?.contains(controller.state))));
     let rested = false;
     const urgentActivity = () => needs.toilet >= TOILET_NEED_THRESHOLD ? 'toilet'
-      : needs.hygiene >= 0.7 ? (hasShower() ? 'shower' : 'bath') : undefined;
+      : needs.hygiene >= 0.7 ? (hasShower() || isYogaRoomVisible() ? 'shower' : 'bath') : undefined;
     let direct: { request: SimsCommandRequest; clip?: string; done: boolean; completeOnRouteEnd?: boolean } | undefined;
     let meal: MealProgress | undefined = restoreSimsMeal(id, checkpoint.actor(id)?.meal, household);
     if (meal && !meal.request) duoScenes.resumeCook(id);
@@ -320,8 +320,12 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
       const current = commands.head(id);
       return current?.id !== request.id || current.phase === 'cancelling' || current.phase === 'cancelled';
     };
-    const chores = (activity: InteractionActivity, actor: StudioSimId, wait = false) => furnitureQueue.take(actor,
-      interactionResource(activity), () => interactionRoute(activity, actor, hasShower()), wait, interactionTarget(activity));
+    const chores = (activity: InteractionActivity, actor: StudioSimId, wait = false) => {
+      const objectId = pickInteractionObject(activity, actor, hasShower(), resource => furnitureQueue.isBusy(resource, actor));
+      return furnitureQueue.take(actor, interactionResource(activity, objectId),
+        () => interactionRoute(activity, actor, hasShower(), false, undefined, objectId),
+        wait, interactionTarget(activity, objectId));
+    };
     const wait = (reason?: string) => {
       if (reason) invitedWait = { reason };
       configure([{ type: 'WAIT', animation: IDLE, duration: PAUSE }]);
@@ -512,7 +516,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
           if (clearKitchen()) return;
           invitedWait = { reason: resolved.reason };
         } else {
-          if (command === 'shower' && !hasShower()) { wait('La cabine de douche doit être visible'); return; }
+          if (command === 'shower' && !hasShower() && !isYogaRoomVisible()) { wait('La cabine de douche doit être visible'); return; }
           const route = isRestCommand(command) ? restRoute(id, command === 'bedRest' ? 'beds' : 'westSofa') : chores(command, id, true);
           if (route.length) {
             direct = { request, clip: isRestCommand(command) ? SIMS_SEAT_IDLE : mealCompletionClip(command), done: false };

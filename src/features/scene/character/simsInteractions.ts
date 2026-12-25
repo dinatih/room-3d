@@ -120,50 +120,104 @@ const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
   flush: { duration: 2.0, triggerEventKey: 'wc-flush', triggerEventValue: true },
 };
 
+const ALTERNATES: Partial<Record<string, readonly string[]>> = {
+  toilet: ['eglantine-toilet'],
+  'vasque-sdb': ['eglantine-vasque-sdb'],
+  shower: ['eglantine-shower'],
+};
+
+const BASE_OBJECTS: Record<string, string> = {
+  'eglantine-toilet': 'toilet',
+  'eglantine-vasque-sdb': 'vasque-sdb',
+  'eglantine-shower': 'shower',
+};
+
+export const isToiletObject = (objectId?: string) => objectId === 'toilet' || objectId === 'eglantine-toilet';
+const baseObjectId = (objectId: string) => BASE_OBJECTS[objectId] ?? objectId;
+
+function isInteractionObjectAvailable(activity: InteractionActivity, objectId: string, hasShower: boolean) {
+  if (objectId === 'eglantine-shower') return useSceneStore.getState().layers.neighbors;
+  if (objectId === 'eglantine-toilet' || objectId === 'eglantine-vasque-sdb') {
+    return useSceneStore.getState().layers.neighbors
+      && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === objectId);
+  }
+  const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : objectId;
+  return activity === 'shower' || activity === 'cleanShower'
+    ? hasShower
+    : [...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner);
+}
+
+function toiletSlotFor(activity: InteractionActivity, actor: string, defaultSlot: string, toiletVisit?: ToiletVisitKind) {
+  const standingToilet = activity === 'toilet' && (toiletVisit === 'urinate' || (toiletVisit === undefined && actor === 'dinatih' && !isBowelDue(actor)));
+  return { standingToilet, slot: standingToilet ? 'use-standing' : defaultSlot };
+}
+
+export function pickInteractionObject(
+  activity: InteractionActivity,
+  actor: string,
+  hasShower: boolean,
+  isBusy?: (resource: string) => boolean,
+  preferred?: string,
+  toiletVisit?: ToiletVisitKind,
+): string {
+  const [primary, defaultSlot] = LOCATIONS[activity];
+  const { slot } = toiletSlotFor(activity, actor, defaultSlot, toiletVisit);
+  const baseCandidates = [primary, ...(ALTERNATES[primary] ?? [])];
+  const candidates = preferred && baseCandidates.includes(preferred)
+    ? [preferred, ...baseCandidates.filter(id => id !== preferred)]
+    : baseCandidates;
+  const available = candidates.filter(id => isInteractionObjectAvailable(activity, id, hasShower));
+  const free = available.find(id =>
+    !isBusy?.(interactionResource(activity, id))
+    && OccupancyManager.canUseObject(id, actor)
+    && !OccupancyManager.isSlotOccupied(id, slot, actor));
+  return free ?? available[0] ?? primary;
+}
+
 export function interactionActivityForSlot(objectId: string, slotId: string): InteractionActivity | undefined {
-  if (objectId === 'toilet' && slotId === 'use-standing') return 'toilet';
+  const base = baseObjectId(objectId);
+  if (base === 'toilet' && slotId === 'use-standing') return 'toilet';
   return (Object.keys(LOCATIONS) as InteractionActivity[]).find(activity =>
-    activity !== 'prepare' && activity !== 'shaveFace' && LOCATIONS[activity][0] === objectId && LOCATIONS[activity][1] === slotId);
+    activity !== 'prepare' && activity !== 'shaveFace' && LOCATIONS[activity][0] === base && LOCATIONS[activity][1] === slotId);
 }
 
-export function interactionResource(activity: InteractionActivity) {
-  const [object] = LOCATIONS[activity];
-  if (object === 'fridge') return SIMS_KITCHEN_RESOURCE;
-  return getSmartObject(object)?.exclusiveGroup ?? object;
+export function interactionResource(activity: InteractionActivity, objectId: string = LOCATIONS[activity][0]) {
+  if (objectId === 'fridge') return SIMS_KITCHEN_RESOURCE;
+  return getSmartObject(objectId)?.exclusiveGroup ?? objectId;
 }
 
-export function interactionTarget(activity: InteractionActivity) {
-  const [id, slotId] = LOCATIONS[activity];
-  const object = getSmartObject(id);
+export function interactionTarget(activity: InteractionActivity, objectId: string = LOCATIONS[activity][0]) {
+  const [, slotId] = LOCATIONS[activity];
+  const object = getSmartObject(objectId);
   const kitchenLabels: Partial<Record<InteractionActivity, string>> = {
     cleanSink: 'Évier', dishes: 'Évier', prepare: 'Plan de travail', cleanCounter: 'Plan de travail', oven: 'Four', computer: 'Ordinateur',
   };
-  return { id, slotId, label: kitchenLabels[activity] ?? object?.name ?? id };
+  return { id: objectId, slotId, label: kitchenLabels[activity] ?? object?.name ?? objectId };
 }
 
 export const INTERACTION_CLIPS = [...Object.values(SIMS4_HOUSEHOLD).flat(), ...SIMS4_SHOWER_SHAVE_SEQUENCES.flat(), ...Object.values(SIMS4_SHAVE_VARIANTS), ...SIMS4_TOILET_SEATED_POOL, ...LOUNGE_DRINK_SEQUENCES.flatMap(drink => drink.clips), ...SIMS4_TOILET_TRANSITIONS,
   ...new Set(SIMS4_LOUNGE_VARIATIONS.flatMap(([, clips]) => [...clips])), ...SIMS_SEATED_CLIPS, ...Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(Object.keys),
   'a2o_loungeChair_transStand2Relax_x', 'a2o_loungeChair_transRelax2Stand_x'];
 
-export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind): AgentInstruction[] {
-  const [object, defaultSlot] = LOCATIONS[activity];
-  const standingToilet = activity === 'toilet' && (toiletVisit === 'urinate' || (toiletVisit === undefined && actor === 'dinatih' && !isBowelDue(actor)));
-  const slot = standingToilet ? 'use-standing' : defaultSlot;
-  const owner = activity === 'oven' ? 'kallax-cuisine' : activity === 'fridge' ? 'cuisine-group' : activity === 'freezer' ? 'kallax-se' : object;
-  if (activity === 'shower' || activity === 'cleanShower' ? !hasShower : ![...furnitureObstacles.values()].some(obstacle => obstacle.owner === owner)) return [];
+export function interactionRoute(activity: InteractionActivity, actor: string, hasShower: boolean, cookMeal = false, toiletVisit?: ToiletVisitKind, targetObjectId?: string): AgentInstruction[] {
+  const [, defaultSlot] = LOCATIONS[activity];
+  const object = targetObjectId ?? pickInteractionObject(activity, actor, hasShower, undefined, undefined, toiletVisit);
+  const { standingToilet, slot } = toiletSlotFor(activity, actor, defaultSlot, toiletVisit);
+  if (!isInteractionObjectAvailable(activity, object, hasShower)) return [];
   if (!OccupancyManager.canUseObject(object, actor) || OccupancyManager.isSlotOccupied(object, slot, actor)) return [];
   const definition = getSmartObject(object)?.slots.find(item => item.slotId === slot);
   if (!definition) throw new Error(`Interaction Sims introuvable pour ${object}/${slot}`);
   const target = { smartObjectId: object, slotId: slot, skipWhenUnavailable: true };
   const phase = standingToilet ? 'toiletStanding' : activity === 'cleanBasin' ? 'cleanSink' : activity === 'oven' && cookMeal ? 'cookMeal' : activity;
   const spec = INTERACTION_EVENTS[activity];
+  const triggerEvents = activity !== 'flush' || object === 'toilet';
   const use: AgentInstruction = {
     ...target, type: 'USE_OBJECT', rotY: definition.rotY,
     animation: activity === 'lounge' ? nextSofaClip(actor) : SIMS4_HOUSEHOLD[phase][0],
     duration: activity === 'toilet' ? nextToiletDuration(actor, Math.random, toiletVisit) : spec?.duration,
     waitForAnimation: activity !== 'toilet', repeatCount: 1, repeatVariation: false,
-    triggerEventKey: spec?.triggerEventKey,
-    triggerEventValue: spec?.triggerEventValue,
+    triggerEventKey: triggerEvents ? spec?.triggerEventKey : undefined,
+    triggerEventValue: triggerEvents ? spec?.triggerEventValue : undefined,
   };
   if (activity === 'shower' || activity === 'cleanShower') {
     return [
@@ -184,22 +238,25 @@ export function interactionRoute(activity: InteractionActivity, actor: string, h
     ];
   }
   if (activity === 'toilet' || activity === 'cleanToilet') {
+    const isMainToilet = object === 'toilet';
     const hinge = { ...target, type: 'WAIT', slotId: LOCATIONS.flush[1], animation: 'idle',
       duration: TOILET_HINGE_DURATION, rotY: Math.PI } as const;
     const raiseSeat = standingToilet || activity === 'cleanToilet';
     const sequence: AgentInstruction[] = [
       { ...target, type: 'MOVE_TO' },
-      { ...hinge, triggerEventKey: 'wc-lid-toggle', triggerEventValue: true },
-      ...(raiseSeat ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: true }] : []),
+      { ...hinge, ...(isMainToilet ? { triggerEventKey: 'wc-lid-toggle', triggerEventValue: true } : {}) },
+      ...(raiseSeat ? [{ ...hinge, ...(isMainToilet ? { triggerEventKey: 'wc-seat-toggle', triggerEventValue: true } : {}) }] : []),
       use,
-      ...(raiseSeat ? [{ ...hinge, triggerEventKey: 'wc-seat-toggle', triggerEventValue: false }] : []),
-      { ...hinge, triggerEventKey: 'wc-lid-toggle', triggerEventValue: false },
+      ...(raiseSeat ? [{ ...hinge, ...(isMainToilet ? { triggerEventKey: 'wc-seat-toggle', triggerEventValue: false } : {}) }] : []),
+      { ...hinge, ...(isMainToilet ? { triggerEventKey: 'wc-lid-toggle', triggerEventValue: false } : {}) },
     ];
     if (activity === 'cleanToilet') return sequence;
-    const [sink, washHands] = LOCATIONS.hands;
+    const preferredSink = object === 'eglantine-toilet' ? 'eglantine-vasque-sdb' : 'vasque-sdb';
+    const sink = pickInteractionObject('hands', actor, hasShower, undefined, preferredSink);
+    const [, washHands] = LOCATIONS.hands;
     return [
       ...sequence,
-      ...interactionRoute('flush', actor, hasShower),
+      ...interactionRoute('flush', actor, hasShower, false, undefined, object),
       { ...target, type: 'USE_OBJECT', smartObjectId: sink, slotId: washHands,
         animation: SIMS4_HOUSEHOLD.hands[0], waitForAnimation: true, repeatCount: 1, repeatVariation: false },
     ];

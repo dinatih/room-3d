@@ -7,7 +7,7 @@ import { fitPostureTransition, mirrorSims4ClipX, unwrapSlotTransition } from '..
 import { cameraState } from '../cameraState';
 import { isSimsTable } from '../simsDining';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../sims4-comparison/sims4HouseholdAnimations';
-import type { createInteractionPlayback, InteractionStatus } from './simsInteractions';
+import { isToiletObject, type createInteractionPlayback, type InteractionStatus } from './simsInteractions';
 import { preferredTableSeat, tableTurnDelta, type TableSeat } from './simsLife';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight } from './simsFurnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './simsSeating';
@@ -158,8 +158,8 @@ export function createSimsPostureDriver(params: {
     upright = uprightSupport(world, scenario, rig.scale.y);
     const tableStep = scenario.find(step => isSimsTable(step.smartObjectId));
     usingTable = Boolean(tableStep);
-    const standingToilet = scenario.some(step => step.smartObjectId === 'toilet' && step.slotId === 'use-standing');
-    const useToilet = !standingToilet && (forceToilet || scenario.some(step => step.smartObjectId === 'toilet'));
+    const standingToilet = scenario.some(step => isToiletObject(step.smartObjectId) && step.slotId === 'use-standing');
+    const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.smartObjectId)));
     const useSofa = scenario.some(step => step.smartObjectId === 'sofa-garden-east' && step.slotId === 'lounge');
     posture = upright ? 'upright' : tableStep ? 'table' : useToilet ? 'toilet' : useSofa ? 'sofa'
       : scenario.some(step => step.smartObjectId === CHAIR_ID) ? 'chair' : 'upright';
