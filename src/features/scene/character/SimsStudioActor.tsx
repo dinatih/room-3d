@@ -198,7 +198,7 @@ export function SimsStudioActor({ actor, arrivals, playArrival, furnitureContact
     const first: AgentInstruction[] = [{ type: 'WAIT', animation: IDLE, duration: 0.5 }];
     body.position.set(spawn.x, 0, spawn.z);
     const controller = createAgentController(id, first, false, () => ({
-      x: spawn.x, y: body.position.y, z: spawn.z, rotY: body.rotation.y,
+      x: body.position.x, y: body.position.y, z: body.position.z, rotY: body.rotation.y,
     }), undefined, true, { animation: walkClipName, speed, recoverStalls: true });
     const disconnect = controller.connect();
     const manual = new SubjectDriver(id);
