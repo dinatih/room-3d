@@ -8,7 +8,8 @@ import { getObjectActionIds } from '../objectActions';
  * - Bac : shower.glb mis à l'échelle (71×71 cm), centré et posé au sol
  * - Robinetterie VALLAMOSSE : mitigeur thermostatique + barre réglable chromés
  * - Porte CADA (shower-door.glb) : cadre blanc double feuillure, verre dépoli,
- *   poignée verticale intégrée, joint magnétique et pivot d'ouverture côté Est
+ *   poignée verticale intégrée côté Est, joint magnétique et pivot déporté
+ *   à 10,5 cm du bord intérieur de l'ouverture côté Ouest
  */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
@@ -41,9 +42,9 @@ const TRAY_BODY_Y = 6;            // Dessous du corps du bac (au-dessus des pied
 const TRAY_TOP_Y = 0.16268815 * 100 * (TRAY_CM / 68); // Rebord supérieur du bac (≈ 17 cm)
 
 // Position de la buée (en m, repère local de ShowerDoorLeaf dans shower-door.glb)
-const LEAF_GLASS_W = 0.5055;
+const LEAF_GLASS_W = 0.520;
 const LEAF_GLASS_H = 1.849;
-const LEAF_GLASS_CX = -0.26925;
+const LEAF_GLASS_CX = 0.178;
 const LEAF_GLASS_CY = 0.9915;
 const LEAF_GLASS_INSIDE_Z = 0.003;
 
@@ -158,7 +159,7 @@ const coffrageMat = new THREE.MeshStandardMaterial({
   metalness: 0.05,
 });
 
-/** Porte de douche CADA chargée depuis shower-door.glb (charnière côté Est, ouverture vers -Z). */
+/** Porte de douche CADA chargée depuis shower-door.glb (pivot déporté côté Ouest à 10,5 cm, ouverture côté Est vers -Z). */
 function ShowerDoor({ isPreview, condensation, actionState }: { isPreview: boolean; condensation: THREE.ShaderMaterial; actionState: SceneItemProps['actionState'] }) {
   const { scene: door } = useGLTFClone(GLB_DOOR);
   const navigationEnabled = useNavigationEnabled() && !isPreview;
@@ -210,14 +211,15 @@ function ShowerDoor({ isPreview, condensation, actionState }: { isPreview: boole
   useFrame((_, delta) => {
     const leaf = leafRef.current;
     if (!leaf) return;
-    // Dans le repère local glTF, rotation.y négative ouvre le battant (-X) vers -Z (salle de bain).
-    const current = -leaf.rotation.y;
+    // Dans le repère local glTF, rotation.y positive ouvre le battant principal (+X) vers -Z (salle de bain)
+    // et rentre le petit talon Ouest (-X) vers +Z (intérieur douche).
+    const current = leaf.rotation.y;
     const { allowed, push, minimum } = !navigationEnabled
       ? { allowed: DOOR_CONFIGS.shower.maxAngle, push: 0, minimum: 0 }
       : computeDoorDynamics(DOOR_CONFIGS.shower, current);
     const targetAngle = Math.min(allowed, Math.max(minimum, push, open ? allowed : 0, navigationEnabled && doorRequested('shower') ? allowed : 0));
     const next = spring(current, targetAngle, delta, minimum, allowed);
-    leaf.rotation.y = -next;
+    leaf.rotation.y = next;
     if (next !== current) invalidate();
     if (navigationEnabled) doorCollisionState.shower.angle = next;
   });

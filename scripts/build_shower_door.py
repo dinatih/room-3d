@@ -17,10 +17,10 @@ Hierarchy exported to glTF:
   ShowerDoorFrame (Empty at origin)
     - Frame_* meshes (double-stepped wall jambs, top header rail, bottom sill,
       magnetic jamb seals, top/bottom pivot brackets, CADA sticker decal)
-  ShowerDoorLeaf (Empty at hinge pivot (+0.268, 0.0, 0.0))
-    - Leaf_* meshes (rounded hinge tube + caps, top/bottom rails with drip lip,
-      extruded ribbed C-grip closing/handle profile + magnetic seal + screws,
-      frosted pebbled glass panel)
+  ShowerDoorLeaf (Empty at offset hinge pivot (-0.184, 0.0065, 0.0), 10.5 cm from West jamb)
+    - Leaf_* meshes (West pivot-side stile, top/bottom rails with drip lip,
+      East extruded ribbed C-grip closing/handle profile + magnetic seal + screws,
+      continuous frosted pebbled glass panel)
 """
 
 import io
@@ -64,13 +64,14 @@ HEADER_D = 0.042
 SILL_H = 0.028
 SILL_D = 0.042
 
-# Hinge pivot on East (+X) side, slightly inset from East jamb inner face (matches Photo 5)
-PIVOT_X = 0.268
+# Offset pivot on West (-X, CADA) side: 10.5 cm inward from West inner jamb edge (-0.289)
+PIVOT_OFFSET_FROM_OPENING = 0.105
+PIVOT_X = -INNER_OPEN_HALF_W + PIVOT_OFFSET_FROM_OPENING  # -0.184 (17.1 cm from West wall)
 PIVOT_Y = 0.0065
 
 # Door leaf bounds in world X when closed
-LEAF_EAST_X = 0.284               # Hinge tube outer edge (0.5 cm gap to East jamb 0.289)
-LEAF_WEST_X = -0.286              # Magnetic closing edge meeting West jamb (-0.289 + 0.003 seal)
+LEAF_WEST_X = -0.286              # Pivot-side tail edge (0.3 cm gap to West jamb -0.289)
+LEAF_EAST_X = 0.286               # Magnetic closing edge meeting East jamb (+0.289 - 0.003 seal)
 LEAF_Z0 = 0.031                   # 3 mm clearance above sill
 LEAF_Z1 = TOTAL_H - HEADER_H - 0.004  # 1.952 (4 mm clearance under header rail)
 LEAF_H = LEAF_Z1 - LEAF_Z0
@@ -79,10 +80,7 @@ LEAF_H = LEAF_Z1 - LEAF_Z0
 RAIL_H = 0.036
 RAIL_D = 0.026
 GLASS_T = 0.005
-
-# Hinge vertical rounded tube
-HINGE_TUBE_R = 0.0125
-HINGE_TUBE_LOCAL_X = 0.0          # Centered directly on pivot axis!
+WEST_STILE_W = 0.022
 
 # Textures directory inside scratch (packed into GLB, no loose files in repo)
 TEX_TMP = "/tmp/shower_door_tex"
@@ -556,11 +554,11 @@ def build_frame(frame_root, mats):
         parent=frame_root,
     )
 
-    # Subtle stopper tab near West end under header rail (visible in Photo 2 top-right!)
+    # Subtle stopper tab near East closing end under header rail
     make_beveled_box(
         "Frame_TopStopper",
         (0.024, 0.018, 0.007),
-        (-0.228, 0.0, TOTAL_H - HEADER_H - 0.0025),
+        (0.228, 0.0, TOTAL_H - HEADER_H - 0.0025),
         mats["cap"],
         bevel_width=0.0010,
         parent=frame_root,
@@ -580,116 +578,96 @@ def build_frame(frame_root, mats):
 
 def closing_handle_profile_xy(origin_x: float):
     """
-    2D cross-section of the extruded white closing/handle edge profile (Photos 3 & 7).
-    Coordinates relative to door leaf local space (pivot at X=0; door runs toward -X).
+    2D cross-section of the extruded white closing/handle edge profile on East (+X) side
+    (Photos 3 & 7). Coordinates relative to door leaf local space (pivot at X=0;
+    main leaf runs toward +X, closing against East jamb).
     - Flat structural core holding the glass
     - Curved symmetric C-shaped vertical pull-handle grip lips on BOTH faces (+Y out, -Y in)
-    - Outer closing flange at -X holding the dark vertical magnetic seal strip
+    - Outer closing flange at +X holding the dark vertical magnetic seal strip
     """
-    # x0 is the rightmost (glass-side) edge of the handle profile; closes toward -X
     x_g = origin_x
     pts = [
         # Glass-side inner face (shower side -Y to bathroom side +Y)
-        (x_g + 0.012, -0.0115),
-        (x_g - 0.006, -0.0115),
+        (x_g - 0.012, -0.0115),
+        (x_g + 0.006, -0.0115),
         # Shower-side (-Y) curved C-grip lip (Photo 3 & 7)
-        (x_g - 0.010, -0.0155),
-        (x_g - 0.014, -0.0215),
-        (x_g - 0.018, -0.0245),
-        (x_g - 0.021, -0.0240),
-        (x_g - 0.021, -0.0210),
-        (x_g - 0.017, -0.0185),
-        (x_g - 0.015, -0.0125),
+        (x_g + 0.010, -0.0155),
+        (x_g + 0.014, -0.0215),
+        (x_g + 0.018, -0.0245),
+        (x_g + 0.021, -0.0240),
+        (x_g + 0.021, -0.0210),
+        (x_g + 0.017, -0.0185),
+        (x_g + 0.015, -0.0125),
         # Closing channel seat for magnetic seal
-        (x_g - 0.017, -0.0085),
-        (x_g - 0.023, -0.0085),
-        (x_g - 0.023, -0.0060),
-        (x_g - 0.018, -0.0060),
-        (x_g - 0.018, +0.0060),
-        (x_g - 0.023, +0.0060),
-        (x_g - 0.023, +0.0085),
-        (x_g - 0.017, +0.0085),
+        (x_g + 0.017, -0.0085),
+        (x_g + 0.023, -0.0085),
+        (x_g + 0.023, -0.0060),
+        (x_g + 0.018, -0.0060),
+        (x_g + 0.018, +0.0060),
+        (x_g + 0.023, +0.0060),
+        (x_g + 0.023, +0.0085),
+        (x_g + 0.017, +0.0085),
         # Bathroom-side (+Y) curved C-grip lip (prominent vertical ergonomic pull handle)
-        (x_g - 0.015, +0.0135),
-        (x_g - 0.018, +0.0195),
-        (x_g - 0.022, +0.0225),
-        (x_g - 0.024, +0.0255),
-        (x_g - 0.021, +0.0272),
-        (x_g - 0.016, +0.0265),
-        (x_g - 0.011, +0.0225),
-        (x_g - 0.006, +0.0150),
-        (x_g - 0.003, +0.0115),
-        (x_g + 0.012, +0.0115),
+        (x_g + 0.015, +0.0135),
+        (x_g + 0.018, +0.0195),
+        (x_g + 0.022, +0.0225),
+        (x_g + 0.024, +0.0255),
+        (x_g + 0.021, +0.0272),
+        (x_g + 0.016, +0.0265),
+        (x_g + 0.011, +0.0225),
+        (x_g + 0.006, +0.0150),
+        (x_g + 0.003, +0.0115),
+        (x_g - 0.012, +0.0115),
     ]
-    return pts
+    return list(reversed(pts))
 
 
 def build_leaf(leaf_root, mats):
-    """Build movable door leaf in local space relative to hinge pivot (PIVOT_X, PIVOT_Y, 0)."""
-    # Local X coordinates (0 = pivot axis at East side, extending toward -X to closing edge)
-    west_local_x = LEAF_WEST_X - PIVOT_X          # -0.551
-    east_edge_local_x = LEAF_EAST_X - PIVOT_X     # +0.016
+    """Build movable door leaf in local space relative to offset pivot (PIVOT_X, PIVOT_Y, 0)."""
+    # Local X coordinates (0 = offset pivot axis at 10.5 cm from West jamb opening)
+    # Short tail extends to -X (-0.102 m), main leaf extends to +X (+0.470 m)
+    west_local_x = LEAF_WEST_X - PIVOT_X          # -0.102
+    east_local_x = LEAF_EAST_X - PIVOT_X          # +0.470
 
-    # Handle / closing profile core reference X
-    handle_ref_x = west_local_x + 0.024           # -0.527
-    glass_east_x = -HINGE_TUBE_R - 0.004          # -0.0165
-    glass_west_x = handle_ref_x + 0.008           # -0.519
-    glass_w = glass_east_x - glass_west_x         # ~0.5025
-    glass_cx = (glass_east_x + glass_west_x) / 2.0
+    # East closing handle / magnetic profile reference X
+    handle_ref_x = east_local_x - 0.024           # +0.446
+    glass_west_x = west_local_x + WEST_STILE_W - 0.002   # -0.082
+    glass_east_x = handle_ref_x - 0.008                  # +0.438
+    glass_w = glass_east_x - glass_west_x                # +0.520
+    glass_cx = (glass_east_x + glass_west_x) / 2.0       # +0.178
 
-    # 1. Full-height rounded vertical white hinge/pivot tube (Photo 2 left, Photo 6)
-    # Centered on pivot axis (0, 0) so rotation stays strictly coaxial with zero wobble.
-    tube_y = 0.0
-    make_cylinder(
-        "Leaf_HingeTube",
-        radius=HINGE_TUBE_R,
-        height=LEAF_H,
-        center=(HINGE_TUBE_LOCAL_X, tube_y, (LEAF_Z0 + LEAF_Z1) / 2.0),
-        mat=mats["frame"],
-        segments=28,
-        parent=leaf_root,
-    )
-    # Molded connector flange between hinge tube and rails/glass stile
+    # 1. Slim vertical white stile on West (-X, CADA / pivot-tail) edge (Photo 2 right)
     make_beveled_box(
-        "Leaf_HingeFlange",
-        (0.022, 0.022, LEAF_H),
-        (-0.014, 0.0, (LEAF_Z0 + LEAF_Z1) / 2.0),
+        "Leaf_WestStile",
+        (WEST_STILE_W, RAIL_D, LEAF_H),
+        (west_local_x + WEST_STILE_W / 2.0, 0.0, (LEAF_Z0 + LEAF_Z1) / 2.0),
         mats["frame"],
-        bevel_width=0.0014,
+        bevel_width=0.0016,
         parent=leaf_root,
     )
-    # Flat-topped rounded white plastic end cap sitting proudly on top of hinge tube (Photo 6!)
+    # Top & bottom pivot collar sockets at exact offset pivot axis (0, 0) on top/bottom rails (Photo 5)
     make_cylinder(
-        "Leaf_HingeTopCap",
-        radius=HINGE_TUBE_R + 0.0022,
-        height=0.0095,
-        center=(HINGE_TUBE_LOCAL_X, tube_y, LEAF_Z1 + 0.0035),
+        "Leaf_TopPivotCollar",
+        radius=0.010,
+        height=0.008,
+        center=(0.0, 0.0, LEAF_Z1 + 0.0015),
         mat=mats["cap"],
-        segments=28,
+        segments=24,
         parent=leaf_root,
     )
     make_cylinder(
-        "Leaf_HingeBottomCap",
-        radius=HINGE_TUBE_R + 0.0020,
-        height=0.007,
-        center=(HINGE_TUBE_LOCAL_X, tube_y, LEAF_Z0 - 0.002),
+        "Leaf_BottomPivotCollar",
+        radius=0.010,
+        height=0.008,
+        center=(0.0, 0.0, LEAF_Z0 - 0.0015),
         mat=mats["cap"],
-        segments=28,
-        parent=leaf_root,
-    )
-    # Subtle outer hinge-corner shoulder bridge matching Photo 6
-    make_beveled_box(
-        "Leaf_HingeTopShoulder",
-        (0.024, 0.016, 0.010),
-        (-0.013, 0.003, LEAF_Z1 - 0.005),
-        mats["cap"],
-        bevel_width=0.0010,
+        segments=24,
         parent=leaf_root,
     )
 
-    # 2. Top and bottom extruded white door rails (Photo 2, 5, 6)
-    rail_east_x = -HINGE_TUBE_R - 0.001
-    rail_west_x = handle_ref_x + 0.002
+    # 2. Top and bottom extruded white door rails spanning FULL leaf (Photos 2, 5, 6)
+    rail_west_x = west_local_x + WEST_STILE_W - 0.002
+    rail_east_x = handle_ref_x - 0.002
     rail_w = rail_east_x - rail_west_x
     rail_cx = (rail_east_x + rail_west_x) / 2.0
     make_beveled_box(
@@ -700,7 +678,7 @@ def build_leaf(leaf_root, mats):
         bevel_width=0.0016,
         parent=leaf_root,
     )
-    # Raised outer lip along top rail stopping cleanly at hinge tube (visible in Photo 6 & Photo 5!)
+    # Raised outer & inner lips along top rail (visible in Photos 5 & 6)
     make_beveled_box(
         "Leaf_TopRailOuterLip",
         (rail_w + 0.002, 0.006, 0.007),
@@ -738,7 +716,7 @@ def build_leaf(leaf_root, mats):
         parent=leaf_root,
     )
 
-    # 3. Extruded C-grip closing / full-height vertical handle profile (Photos 3 & 7)
+    # 3. Extruded C-grip closing / full-height vertical handle profile on East (+X) edge (Photos 3 & 7)
     handle_pts = closing_handle_profile_xy(handle_ref_x)
     make_extruded_profile(
         "Leaf_ClosingHandleProfile",
@@ -754,18 +732,18 @@ def build_leaf(leaf_root, mats):
         make_beveled_box(
             f"Leaf_HandleTopRib_{k+1}",
             (0.0085, 0.0022, 0.0025),
-            (handle_ref_x - 0.009, k * 0.0042, LEAF_Z1 - 0.0005),
+            (handle_ref_x + 0.009, k * 0.0042, LEAF_Z1 - 0.0005),
             mats["cavity"],
             bevel_width=0.0002,
             segments=1,
             parent=leaf_root,
         )
 
-    # Dark brown/black magnetic seal strip embedded in closing edge (Photos 3 & 7)
+    # Dark brown/black magnetic seal strip embedded in East closing edge (Photos 3 & 7)
     make_beveled_box(
         "Leaf_MagneticSeal",
         (0.0080, 0.0112, LEAF_H - 0.004),
-        (handle_ref_x - 0.0225, 0.0, (LEAF_Z0 + LEAF_Z1) / 2.0),
+        (handle_ref_x + 0.0225, 0.0, (LEAF_Z0 + LEAF_Z1) / 2.0),
         mats["seal"],
         bevel_width=0.0009,
         segments=1,
@@ -774,7 +752,7 @@ def build_leaf(leaf_root, mats):
 
     # Recessed metallic Phillips screw heads sitting cleanly flush on outer handle face (Photo 3)
     for label, sz in (("Top", LEAF_Z1 - 0.016), ("Bottom", LEAF_Z0 + 0.016)):
-        sx = handle_ref_x - 0.0185
+        sx = handle_ref_x + 0.0185
         sy = 0.0268
         make_cylinder(
             f"Leaf_ClosingScrew_{label}",
@@ -806,7 +784,7 @@ def build_leaf(leaf_root, mats):
             parent=leaf_root,
         )
 
-    # 4. Frosted / pebbled warm translucent glass panel (Photos 1 & 2)
+    # 4. Continuous frosted / pebbled warm translucent glass panel (Photos 1 & 2)
     glass_z0 = LEAF_Z0 + RAIL_H - 0.004
     glass_z1 = LEAF_Z1 - RAIL_H + 0.004
     make_box_uv_glass(
@@ -904,14 +882,14 @@ def render_verification_views(render_dir: str, leaf_root):
 
     # 1. Front closed (compare directly with Photo 2)
     shoot("01_front_closed.png", (0.0, 2.9, 1.02), (0.0, 0.0, 1.00), lens=50, leaf_angle_deg=0.0)
-    # 2. 3/4 Open outward (positive Z rotation swings (-X) leaf toward (+Y) bathroom!)
-    shoot("02_three_quarter_open.png", (-0.85, 2.35, 1.25), (0.0, 0.12, 1.05), lens=40, leaf_angle_deg=-68.0)
-    # 3. Close-up closing/handle edge open (compare with Photos 3 & 7)
-    shoot("03_closeup_handle_open.png", (-0.18, 0.92, 2.08), (0.08, 0.44, 1.92), lens=52, leaf_angle_deg=-68.0)
-    # 4. Close-up top-right CADA sticker & hinge tube (compare with Photos 2, 6, 8)
-    shoot("04_closeup_cada_sticker.png", (-0.29, 0.42, 1.96), (-0.33, 0.02, 1.955), lens=65, leaf_angle_deg=0.0)
-    # 5. Close-up top-left hinge tube cap (compare with Photo 6)
-    shoot("05_closeup_hinge_cap.png", (0.20, 0.36, 1.97), (0.26, 0.0, 1.945), lens=55, leaf_angle_deg=0.0)
+    # 2. 3/4 Open outward (+Z rotation swings main +X leaf toward +Y bathroom & short -X tail toward -Y shower!)
+    shoot("02_three_quarter_open.png", (0.85, 2.35, 1.25), (0.0, 0.12, 1.05), lens=40, leaf_angle_deg=68.0)
+    # 3. Close-up East closing/handle edge open (compare with Photos 3 & 7)
+    shoot("03_closeup_handle_open.png", (0.18, 0.92, 2.08), (-0.04, 0.40, 1.92), lens=52, leaf_angle_deg=68.0)
+    # 4. Close-up top-right CADA sticker & West offset pivot (compare with Photos 2 & 8)
+    shoot("04_closeup_cada_sticker.png", (-0.22, 0.56, 1.96), (-0.25, 0.02, 1.95), lens=58, leaf_angle_deg=0.0)
+    # 5. Close-up top offset pivot from inside-looking-out while open (compare with Photo 5)
+    shoot("05_closeup_offset_pivot.png", (-0.08, -0.44, 1.80), (-0.19, 0.0, 1.94), lens=42, leaf_angle_deg=72.0)
 
     # Restore neutral state & remove mock walls
     leaf_root.rotation_euler = (0.0, 0.0, 0.0)
@@ -923,8 +901,8 @@ def render_verification_views(render_dir: str, leaf_root):
     scene.render.resolution_y = 512
     bg.inputs[0].default_value = (0.14, 0.14, 0.15, 1.0)
     bg.inputs[1].default_value = 0.65
-    leaf_root.rotation_euler = (0.0, 0.0, math.radians(-22.0))
-    cam.location = (-1.15, 2.55, 1.32)
+    leaf_root.rotation_euler = (0.0, 0.0, math.radians(24.0))
+    cam.location = (1.15, 2.55, 1.32)
     cam_data.lens = 38
     direction = Vector((0.0, 0.08, 1.00)) - cam.location
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
