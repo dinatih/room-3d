@@ -125,8 +125,17 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
     if (status === 'seated' || status === 'tableTalk' || status === 'tableListen') return { status, object, ...wait };
     return { status: 'waiting', ...wait };
   }
-  if (status === 'waiting' && agent.getStatus() === 'MOVING') return { status: 'walking', object };
-  if (status === 'waiting' && agent.getStatus() === 'INTERACTING' && object) return { status: 'working', reason: object.label, object };
+  if (status === 'waiting') {
+    const agentStatus = agent.getStatus();
+    if (agentStatus === 'MOVING') return { status: 'walking', object };
+    if (agentStatus === 'INTERACTING' && object) return { status: 'working', reason: object.label, object };
+    const reason = agentStatus === 'TRANSITIONING' ? (object ? `Transition en cours · ${object.label}` : 'Transition en cours')
+      : agentStatus === 'FINISHED' ? (object ? `Action terminée · ${object.label}` : 'Action terminée · choix de la prochaine activité')
+      : agentStatus === 'INTERACTING' ? 'Interaction en cours'
+      : agentStatus === 'BLOCKED' ? (object ? `Bloqué · ${object.label}` : 'Trajet sans progression')
+      : object ? `En attente · ${object.label}` : 'En attente d’une activité';
+    return object ? { status, reason, object } : { status, reason };
+  }
   if (status === 'blocked') return { status, reason: 'Trajet sans progression' };
   if (object && !isSimsTable(object.id) && (status === 'tableTalk' || status === 'tableListen')) {
     return { status: status === 'tableTalk' ? 'socialTalk' : 'socialListen', object };
