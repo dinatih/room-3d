@@ -243,7 +243,8 @@ export function createPostureDriver(params: {
     body.rotation.set(0, yaw, 0);
     applySeatOffset(rig, state.seatOffset, yaw);
     body.visible = true;
-    const clip = action.getClip().name;
+    const clipObj = action.getClip();
+    const clip = clipObj.name;
     // The bath root moves from the standing navigation point into the tub.
     const bathing = SIMS4_HOUSEHOLD.bath.some(name => name === clip);
     if (bathing || followsRoot) root.getWorldPosition(bathPosition);
@@ -254,6 +255,7 @@ export function createPostureDriver(params: {
       yaw,
       anim: clip,
       animTime: action.time,
+      animDuration: clipObj.duration,
     };
     return { sitting, seatedWeight };
   };

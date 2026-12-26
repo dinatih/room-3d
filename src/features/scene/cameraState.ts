@@ -57,7 +57,7 @@ export const cameraState = {
   characterZ: (initialChar?.pos[2] ?? 30) as number, 
   characterYaw: (initialChar?.rot ?? 1.9) as number,
   /** Positions enregistrées de tous les characters */
-  positions: {} as Record<string, {x: number, y: number, z: number, yaw: number, anim?: string, animTime?: number}>,
+  positions: {} as Record<string, {x: number, y: number, z: number, yaw: number, anim?: string, animTime?: number, animDuration?: number}>,
   /** Position monde réelle de la tête du character actif (calculée dynamiquement par Character d'après le squelette 3D) */
   activeHeadPos: null as { x: number; y: number; z: number } | null,
   /** Position monde réelle des hanches / centre de masse du character actif */

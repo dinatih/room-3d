@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useStore, type StoreApi } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { SimsUiStore } from '../scene/sims4/autonomy/uiStore';
@@ -32,6 +32,34 @@ import { openInventoryTarget } from '../ui/AppConsole';
 import './Sims4StudioHud.scss';
 
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
+
+function SimsClipProgress({ actorId }: { actorId: SimId }) {
+  const [label, setLabel] = useState('');
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const pose = cameraState.positions[actorId];
+      const duration = pose?.animDuration;
+      const time = pose?.animTime;
+      if (duration != null && Number.isFinite(duration) && duration > 0 && time != null && Number.isFinite(time)) {
+        const remaining = Math.max(0, duration - Math.min(time, duration));
+        const next = `${remaining.toFixed(1)}/${duration.toFixed(1)}s`;
+        setLabel(prev => prev === next ? prev : next);
+      } else {
+        setLabel(prev => prev === '' ? prev : '');
+      }
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    return () => cancelAnimationFrame(frame);
+  }, [actorId]);
+  if (!label) return null;
+  return (
+    <span className="ms-1 text-light opacity-75 font-monospace text-nowrap" title="Secondes restantes / durée totale du clip en cours">
+      {label}
+    </span>
+  );
+}
 
 function SimsNeedsSection({ needsStore, visibleSims }: {
   needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
@@ -169,19 +197,22 @@ export function Sims4StudioHud({
             <small className="d-block text-light text-break">
               {currentActivity.reason}
               {currentActivity.animation && (
-                <button
-                  type="button"
-                  className="btn btn-outline-danger py-0 px-1 lh-1 ms-1 align-baseline"
-                  style={{ fontSize: 'inherit' }}
-                  onClick={() => openInventoryTarget({
-                    type: 'animation',
-                    animation: currentActivity.animation!,
-                  })}
-                  title={`Ouvrir l'animation "${currentActivity.animation.label ?? currentActivity.animation.id}" dans Inventaire > Animations`}
-                  aria-label={`Ouvrir l'animation ${currentActivity.animation.id} dans Inventaire > Animations`}
-                >
-                  <i className="bi bi-film" aria-hidden="true" />
-                </button>
+                <>
+                  <SimsClipProgress actorId={initiator} />
+                  <button
+                    type="button"
+                    className="btn btn-outline-danger py-0 px-1 lh-1 ms-1 align-baseline"
+                    style={{ fontSize: 'inherit' }}
+                    onClick={() => openInventoryTarget({
+                      type: 'animation',
+                      animation: currentActivity.animation!,
+                    })}
+                    title={`Ouvrir l'animation "${currentActivity.animation.label ?? currentActivity.animation.id}" dans Inventaire > Animations`}
+                    aria-label={`Ouvrir l'animation ${currentActivity.animation.id} dans Inventaire > Animations`}
+                  >
+                    <i className="bi bi-film" aria-hidden="true" />
+                  </button>
+                </>
               )}
             </small>
           )}

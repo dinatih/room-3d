@@ -821,7 +821,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             if (active !== action) active = transitionPostureAction(active, action, 0.15, postureActions, idle, walk);
             active.paused = false;
             mixer.update(delta);
-            Object.assign(pose, { anim: active.getClip().name, animTime: active.time });
+            const currentClip = active.getClip();
+            Object.assign(pose, { anim: currentClip.name, animTime: active.time, animDuration: currentClip.duration });
             setAgentVelocity(id, delta > 0 ? { x: dx / delta, z: dz / delta } : null);
             activity = { status: manual.moving ? 'walking' : 'waiting', reason: 'Contrôle manuel' };
             invalidate();
@@ -1124,7 +1125,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             mixer.update(0);
           }
         }
-        cameraState.positions[id] = { x: body.position.x, y: body.position.y, z: body.position.z, yaw: body.rotation.y, anim: active.getClip().name };
+        const currentClip = active.getClip();
+        cameraState.positions[id] = { x: body.position.x, y: body.position.y, z: body.position.z, yaw: body.rotation.y, anim: currentClip.name, animTime: active.time, animDuration: currentClip.duration };
         onActivity(id, { ...activity, status: 'meeting', reason: DOG_SIM_INTERACTIONS[dogSession.kind].label, navigation: dogSession.phase === 'approaching' });
         camera.update();
         return;
