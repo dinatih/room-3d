@@ -4,7 +4,10 @@ import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import walkStyles from '../../sims4-comparison/sims4WalkStyles.json';
 import { ANIMATION_WALK_SPEEDS } from '../sims4/routing/walkAnimations';
 import type { SimInstruction } from '../sims4/objects/types';
-import { isToiletObject } from '../sims4/interactions/registry';
+import { isToiletObject, interactionActivityForSlot } from '../sims4/interactions/registry';
+import type { Emotion } from '../sims4/autonomy/buffs';
+import type { SimId } from '../sims4/autonomy/simInfo';
+import type { SimTraitId } from '../sims4/autonomy/traits';
 
 const speeds = new WeakMap<THREE.AnimationClip, number>();
 
@@ -61,27 +64,106 @@ export const SIMS_WALK_STYLE_LABELS = Object.fromEntries(Object.entries(walkStyl
   .map(([clip, { label }]) => [clip, `Marche — ${label}`]));
 export const SIMS_WALK_STYLES = Object.keys(SIMS_WALK_STYLE_LABELS);
 export const SIMS_PEE_WALK = 'walk-cycle-pee';
+const SIMS_FOCUSED_WALK = 'walk-cycle-focused';
+const SIMS_SHORT_WALK = 'a_loco_default_walk_fullCycle_short_x';
+const SIMS_ENERGETIC_WALK = 'a_CAS_loco_walk_energetic_medium_x';
+const SIMS_POWER_WALK = 'walk-cycle-power';
+const SIMS_CONFIDENT_WALK = 'a_CAS_loco_walk_confident_medium_x';
+const SIMS_PERKY_WALK = 'a_CAS_loco_walk_perky_medium_x';
+
+const FOCUSED_ACTIVITIES = new Set<string>([
+  'cleanBathtub',
+  'cleanShower',
+  'cleanSink',
+  'cleanBasin',
+  'cleanToilet',
+  'cleanCounter',
+  'dishes',
+  'computer',
+  'prepare',
+  'oven',
+]);
+
+/** Démarche personnelle de base par personnage (cohérente avec son identité et ses traits). */
+export const SIM_SIGNATURE_WALKS: Readonly<Record<SimId, string>> = {
+  dinatih: 'a_CAS_loco_walk_masculine_medium_x',
+  simsa: 'a_CAS_loco_female_walk_x',
+  'marissa-sim': 'a_CAS_loco_walk_perky_medium_x',
+  'rosanna-sim': 'a_CAS_loco_female_walk_x',
+  'delphina-sim': 'a_CAS_loco_walk_confident_medium_x',
+  'cha-sim': 'walk-cycle-focused',
+  'sabira-sim': 'a_CAS_loco_walk_feminine_medium_x',
+  'sara-sim': 'walk-cycle-celebrity',
+  'helena-sim': 'a_CAS_loco_walk_swagger_medium_x',
+  'lucia-sim': 'a_CAS_loco_walk_energetic_medium_x',
+  'inyeong-sim': 'walk-cycle-focused',
+  'angelina-sim': 'a_CAS_loco_walk_feminine_medium_x',
+  'sandra-sim': 'a_CAS_loco_walk_energetic_medium_x',
+  'safa-sim': 'a_CAS_loco_walk_confident_medium_x',
+  'rajaa-sim': 'a_CAS_loco_walk_snooty_medium_x',
+  'lgbta-sim': 'a_CAS_loco_walk_perky_medium_x',
+  'romana-sim': 'a_CAS_loco_female_walk_x',
+};
+
+export interface WalkStyleContext {
+  actorId: SimId;
+  step?: SimInstruction;
+  emotion: Emotion;
+  urgentBladder: boolean;
+  exhausted: boolean;
+  seekingShelter: boolean;
+  yogaActive: boolean;
+  traits: readonly SimTraitId[];
+}
+
+export function selectSimsWalkStyleName(context: WalkStyleContext): string {
+  const { actorId, step, emotion, urgentBladder, exhausted, seekingShelter, yogaActive, traits } = context;
+  const isMale = actorId === 'dinatih';
+  const goingToToilet = isToiletObject(step?.objectId) && (step?.slotId === 'use' || step?.slotId === 'use-standing');
+  if (goingToToilet && urgentBladder) return SIMS_PEE_WALK;
+  if (exhausted) return SIMS_SHORT_WALK;
+  if (seekingShelter) return SIMS_ENERGETIC_WALK;
+  const activity = step?.objectId && step.slotId ? interactionActivityForSlot(step.objectId, step.slotId) : undefined;
+  if (yogaActive || (activity !== undefined && FOCUSED_ACTIVITIES.has(activity))) return SIMS_FOCUSED_WALK;
+  if (emotion === 'energized') {
+    return !isMale && traits.includes('active') ? SIMS_POWER_WALK : SIMS_ENERGETIC_WALK;
+  }
+  if (emotion === 'tense') return SIMS_FOCUSED_WALK;
+  if (emotion === 'happy') {
+    if (isMale) return SIMS_CONFIDENT_WALK;
+    if (traits.includes('outgoing')) return SIMS_PERKY_WALK;
+  }
+  return SIM_SIGNATURE_WALKS[actorId];
+}
 
 export function bindSimsWalkStyles(
   mixer: THREE.AnimationMixer, rig: THREE.Object3D, clips: THREE.AnimationClip[], defaultWalk: THREE.AnimationAction,
 ) {
-  const actions = [defaultWalk, ...clips.map(clip => mixer.clipAction(clip))];
-  const peeAction = actions.find(candidate => candidate.getClip().name === SIMS_PEE_WALK);
-  const normalActions = actions.filter(candidate => candidate !== peeAction);
+  const actionsByName = new Map<string, THREE.AnimationAction>([
+    [defaultWalk.getClip().name, defaultWalk],
+    ...clips.map(clip => [clip.name, mixer.clipAction(clip)] as const),
+  ]);
   const root = rig.getObjectByName('b__ROOT_bind__');
   if (!root) throw new Error('Repère de locomotion auRig introuvable');
   let action = defaultWalk;
+  let wasMoving = false;
   let previousStep: SimInstruction | undefined;
-  return (step: SimInstruction | undefined, distance: number, delta: number) => {
-    const goingToToilet = isToiletObject(step?.objectId) && (step.slotId === 'use' || step.slotId === 'use-standing');
-    if (goingToToilet && peeAction) {
-      previousStep = step;
-      action = peeAction;
-    } else if (distance > 0 && step !== previousStep) {
-      previousStep = step;
-      const choices = normalActions.filter(candidate => candidate !== action);
-      action = choices[Math.floor(Math.random() * choices.length)];
+  return (context: WalkStyleContext, distance: number, delta: number) => {
+    const moving = distance > 0;
+    const stepChanged = context.step !== previousStep;
+    const urgentToilet = isToiletObject(context.step?.objectId)
+      && (context.step?.slotId === 'use' || context.step?.slotId === 'use-standing')
+      && context.urgentBladder;
+    if (moving && (!wasMoving || stepChanged || urgentToilet || context.seekingShelter)) {
+      const styleName = selectSimsWalkStyleName(context);
+      const selected = actionsByName.get(styleName);
+      if (!selected) throw new Error(`Style de marche introuvable : ${styleName}`);
+      action = selected;
+      previousStep = context.step;
+    } else if (!moving) {
+      previousStep = context.step;
     }
+    wasMoving = moving;
     action.setEffectiveTimeScale(walkTimeScale(distance, delta, measureWalkCycleSpeed(action.getClip(), rig)));
     return action;
   };

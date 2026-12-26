@@ -61,7 +61,7 @@ import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './aut
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
 
 import type { BuffManager } from './autonomy/buffs';
-import { traitBuffForBroadcast } from './autonomy/traits';
+import { getSimTraits, traitBuffForBroadcast } from './autonomy/traits';
 import { scoreAutonomyCandidate } from './autonomy/autonomyScorer';
 import { isObjectDirty } from './objects/objectStates';
 import { getObjectDefinition } from './objects/definitionManager';
@@ -1006,7 +1006,20 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       const localAction = local ? interactionActions.get(local.animation)!.action! : yogaLoad?.action ?? soloLoad?.action;
       const soloStep = soloLoad?.action ? controller.currentInstruction : undefined;
       if (localAction) action = localAction;
-      const stride = walkingStyle(controller.currentInstruction, state.animation === walkClipName ? distance : 0, delta);
+      const stride = walkingStyle(
+        {
+          actorId: id,
+          step: controller.currentInstruction,
+          emotion: moods.emotion(id).emotion,
+          urgentBladder: needs.bladder <= URGENT_BLADDER_MOTIVE,
+          exhausted: moods.has(id, 'exhausted'),
+          seekingShelter: simsNeedsShelter(state),
+          yogaActive,
+          traits: getSimTraits(id),
+        },
+        state.animation === walkClipName ? distance : 0,
+        delta,
+      );
       if (action === walk) action = stride;
       if (active !== action) {
         active = transitionPostureAction(active, action, 0.15, postureActions, idle, action === stride ? stride : lastWalk);
