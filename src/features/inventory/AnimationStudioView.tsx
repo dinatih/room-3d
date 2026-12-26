@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import type { AppLogAnimationRef } from '@features/ui/AppConsole';
 import { resolveDuoPreviewParticipants } from '@features/scene/animations/duoAnimations';
+import { CHARACTERS } from '@features/scene/characterConfig';
 import { listLocalAurigDuos } from '@features/sims4-comparison/localAurigScenes';
 import { isSims4MultiActorScene, listSims4MultiActorScenes } from '@features/sims4-comparison/sims4MultiActors';
 import { useSims4Catalog } from '@features/sims4-comparison/useSims4Catalog';
@@ -78,6 +79,7 @@ export function AnimationStudioView({
       ? externalTarget.actorId
       : DEFAULT_HUMAN_ID
   );
+  const [partnerActorId, setPartnerActorId] = useState<string>('');
 
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -209,7 +211,10 @@ export function AnimationStudioView({
     () => INVENTORY.find(i => i.id === humanActorId) ?? INVENTORY.find(i => i.id === DEFAULT_HUMAN_ID) ?? null,
     [humanActorId]
   );
-  const partnerId = active?.duo && previewItem ? resolveDuoPreviewParticipants(previewItem.id).partnerId : undefined;
+  const isMultiActor = Boolean(active && appAnimationActorCount(active) > 1);
+  const partnerId = isMultiActor && previewItem
+    ? resolveDuoPreviewParticipants(previewItem.id, partnerActorId).partnerId
+    : undefined;
 
   if (missingTarget && loadingCatalog) {
     return <p className="p-4 mb-0" role="status">Chargement du catalogue d’animations…</p>;
@@ -461,16 +466,30 @@ export function AnimationStudioView({
               initialDuoPartner={partnerId}
               onSelectItemId={setHumanActorId}
               toolbarPrefix={
-                <select
-                  aria-label="Personnage de prévisualisation"
-                  className="form-select form-select-sm w-auto"
-                  value={previewItem.id}
-                  onChange={e => setHumanActorId(e.target.value)}
-                >
-                  {humanActors.map(char => (
-                    <option key={char.id} value={char.id}>{char.name}</option>
-                  ))}
-                </select>
+                <>
+                  <select
+                    aria-label="Personnage de prévisualisation"
+                    className="form-select form-select-sm w-auto"
+                    value={previewItem.id}
+                    onChange={e => setHumanActorId(e.target.value)}
+                  >
+                    {humanActors.map(char => (
+                      <option key={char.id} value={char.id}>{char.name}</option>
+                    ))}
+                  </select>
+                  {isMultiActor && (
+                    <select
+                      aria-label="Second acteur de prévisualisation"
+                      className="form-select form-select-sm w-auto"
+                      value={partnerId ?? ''}
+                      onChange={e => setPartnerActorId(e.target.value)}
+                    >
+                      {CHARACTERS.filter(char => char.id !== previewItem.id).map(char => (
+                        <option key={char.id} value={char.id}>{char.name}</option>
+                      ))}
+                    </select>
+                  )}
+                </>
               }
             />
           ) : (

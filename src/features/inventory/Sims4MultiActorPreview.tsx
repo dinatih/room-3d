@@ -53,6 +53,7 @@ function loadObjectsIndex() {
 export function Sims4MultiActorPreview({
   selection,
   leaderId,
+  partnerId,
   glbPath,
   scale,
   breastIntensity,
@@ -62,6 +63,7 @@ export function Sims4MultiActorPreview({
 }: {
   selection: Sims4MultiActorScene;
   leaderId: string;
+  partnerId?: string;
   glbPath: string;
   scale?: number;
   breastIntensity?: number;
@@ -153,9 +155,9 @@ export function Sims4MultiActorPreview({
     return <Html center><span className="badge text-bg-light" role="status">Chargement du placement…</span></Html>;
   }
 
-  const partnerId = resolveDuoPreviewParticipants(leaderId).partnerId;
-  const firstPartner = CHARACTERS.find(actor => actor.id === partnerId);
-  const others = CHARACTERS.filter(actor => actor.id !== leaderId && actor.id !== partnerId);
+  const resolvedPartnerId = resolveDuoPreviewParticipants(leaderId, partnerId).partnerId;
+  const firstPartner = CHARACTERS.find(actor => actor.id === resolvedPartnerId);
+  const others = CHARACTERS.filter(actor => actor.id !== leaderId && actor.id !== resolvedPartnerId);
   const openShower = scene?.locations.some(loc => loc.toUpperCase() === 'OPEN_SHOWER') && !objectKey;
   const propAttachment = placements?.[0].propAttachment;
   const warning = placementError || (needsEstimate || scene?.placementEstimated ? 'Placement des acteurs estimé' : '');
@@ -168,7 +170,7 @@ export function Sims4MultiActorPreview({
         const character = index === 0 ? undefined : index === 1 ? firstPartner : others[(index - 2) % others.length];
         return (
           <Sims4ReferenceCharacter
-            key={actor.id}
+            key={`${actor.id}-${index === 0 ? leaderId : character?.id ?? ''}`}
             name={`animation-studio-actor-${index + 1}`}
             glbPath={index === 0 ? glbPath : character && `/${character.path}`}
             scale={index === 0 ? scale : undefined}

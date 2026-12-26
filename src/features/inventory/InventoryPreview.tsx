@@ -640,7 +640,7 @@ export function InventoryPreview({
     if (initialDuoPartner) setActionStates(s => ({ ...s, duoPartnerId: initialDuoPartner }));
   }, [initialDuoPartner]);
 
-  const duoParticipants = actionStates.duoAnimDef
+  const duoParticipants = actionStates.duoAnimDef || multiActorScene
     ? resolveDuoPreviewParticipants(item?.id, actionStates.duoPartnerId)
     : undefined;
   const [animationHeatmap, setAnimationHeatmap] = useState<AnimationHeatmapDisplay>({ ground: false, volume: false });

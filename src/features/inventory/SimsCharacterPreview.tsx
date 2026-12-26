@@ -70,6 +70,7 @@ export function SimsCharacterPreview(props: SimsCharacterPreviewProps) {
       key={sims4CatalogClipKey(scene.x)}
       selection={scene}
       leaderId={actionState.multiActorLeaderId}
+      partnerId={actionState.duoPartnerId}
       glbPath={glbPath}
       scale={scale}
       breastIntensity={breastIntensity}
