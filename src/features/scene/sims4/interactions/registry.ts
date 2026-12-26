@@ -117,15 +117,16 @@ function nextSofaClip(actor: string) {
 export type InteractionActivity = keyof typeof LOCATIONS;
 export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum' | 'phoneWander';
 
-/** Westernmost walkable anchor of the garden (west ground edge is x = -400). */
-export const GARDEN_WEST_PHONE_CENTER = { x: -315, z: -420 } as const;
-const GARDEN_WEST_CIRCLE_RADIUS = 45;
-
 /**
- * Generates a randomized ~15 simulated minute phone stroll in the westernmost
- * part of the garden, mixing standing phone clips and circular walking/pacing.
+ * Generates a randomized ~15 simulated minute phone stroll around the
+ * `garden-west-phone` SmartObject, mixing standing phone clips and circular pacing.
  */
 export function buildGardenWestPhoneRoute(steps = 6): SimInstruction[] {
+  const anchor = getObjectDefinition('garden-west-phone')?.position;
+  if (!anchor) throw new Error('SmartObject introuvable : garden-west-phone');
+  const radius = 45;
+  const centerX = anchor[0] + radius;
+  const centerZ = anchor[2];
   const instructions: SimInstruction[] = [
     { type: 'MOVE_TO', objectId: 'garden-west-phone', slotId: 'phone-wander' },
   ];
@@ -134,8 +135,8 @@ export function buildGardenWestPhoneRoute(steps = 6): SimInstruction[] {
     const moveInCircle = Math.random() < 0.55;
     if (moveInCircle) {
       angle += (0.9 + Math.random() * 1.1) * (Math.random() < 0.5 ? 1 : -1);
-      const tx = Math.max(-365, GARDEN_WEST_PHONE_CENTER.x + Math.cos(angle) * GARDEN_WEST_CIRCLE_RADIUS);
-      const tz = GARDEN_WEST_PHONE_CENTER.z + Math.sin(angle) * GARDEN_WEST_CIRCLE_RADIUS;
+      const tx = Math.max(anchor[0], centerX + Math.cos(angle) * radius);
+      const tz = centerZ + Math.sin(angle) * radius;
       instructions.push({ type: 'MOVE_TO', targetPos: [tx, 0, tz] });
       const pacing = Math.random() < 0.5
         ? 'mixamo-talking-phone-pacing'

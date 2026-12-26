@@ -21,7 +21,7 @@ import { DRONA_SE_ITEMS, KALLAX_SE_DRONA_POSITIONS } from './items/kallaxSeDrona
 import { DRONA_SPECIAL_ITEMS, KALLAX_NW_POSITION, KALLAX_NW_ROTATION } from './items/dronaStorage';
 import { SHOE_HAT_RACK } from './shoeHatRackData';
 import { positionState } from './positionState';
-import { BATHROOM_STORAGE_ITEMS } from './items/bathroomStorage';
+import { BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_TRANSFORM } from './items/bathroomStorage';
 import { KITCHEN_DRONA_ITEMS, KALLAX_CUISINE_POSITION, KALLAX_CUISINE_ROTATION, KALLAX_CUISINE_DRONA_POSITIONS } from './items/kallaxCuisineDrona';
 import { DYNAMIC_FURNITURE_ANCHORS, currentFurnitureTransforms, SINGLE_BED_POSITIONS, FurnitureTransform } from './furniturePositions';
 
@@ -159,6 +159,10 @@ function getStaticObjectTransform(itemId: string): ObjectTransform | undefined {
         position: [DOOR_START - 84, 0, BATH_NORTH_WALL + 24.5],
         rotationY: 0,
       };
+    case 'towel-rack-sdb':
+      return TOWEL_RACK_TRANSFORM;
+    case 'mixa-bebe':
+      return MIXA_BEBE_TRANSFORM;
 
     case 'shower':
       return {

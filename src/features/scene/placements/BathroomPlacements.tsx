@@ -48,7 +48,7 @@ import { Tackan } from '../items/Tackan';
 import { Fniss40295439, FNISS_D } from '../items/Fniss40295439';
 import { DroneCell, DF } from '../items/Drona';
 import { Wy0083, WY0083_HEIGHT } from '../items/Wy0083';
-import { BATHROOM_STORAGE_ITEMS } from '../items/bathroomStorage';
+import { BATHROOM_STORAGE_ITEMS, MIXA_BEBE_TRANSFORM, TOWEL_RACK_BASE_Y, TOWEL_RACK_TRANSFORM, TOWEL_RACK_Z } from '../items/bathroomStorage';
 import { TemuRollingBin, TEMU_ROLLING_BIN_DEPTH } from '../items/TemuRollingBin';
 import { CifInfiniteClean, W5Bleach, Plogsvaeng, FormilLessive, DoussyAdoucissant, FORMIL_LESSIVE_SIZE, DOUSSY_ADOUCISSANT_SIZE } from '../items/CleaningProducts';
 import { KabbaLaundryBag, KABBA_HANDLE_HEIGHT } from '../items/KabbaLaundryBag';
@@ -59,8 +59,6 @@ import { FishToiletBrush } from '../items/FishToiletBrush';
 
 import { WALL_H, BATH_SOUTH_WALL, BATH_WEST_WALL, BATH_EAST_WALL, BATH_NORTH_WALL, SHOWER_SOUTH_WALL, DiagWall } from '../wallData';
 
-const TOWEL_RACK_BASE_Y = 111;
-const TOWEL_RACK_Z = BATH_NORTH_WALL + 64 + 20.1;
 const HEATER_ABOVE_RACK_GAP = 22;
 const HEATER_DEPTH = 12.28;
 const HEATER_WALL_GAP = 0.5;
@@ -333,7 +331,7 @@ export function BathroomFurnishings() {
       <group position={[CLOSET_RIGHT_EDGE_X + 36, SDB_CLOSET_SHELF_TOP, CLOSET_SHELF_FRONT_Z + 12.1]} rotation-y={Math.PI} userData={{ sceneItemRoot: true, itemName: 'Défroisseur Rowenta DR8250' }}><RowentaDR8250 /></group>
 
       {/* Bord avant du METOD Est, flacon posé devant le DRÖNA. */}
-      <group position={[BATHROOM_STORAGE_ITEMS['bathroom-cabinet-east'].position[0], 60, BATH_NORTH_WALL + 35.8]} userData={{ sceneItemRoot: true, itemName: 'Mixa Bébé 750 ml' }}>
+      <group position={MIXA_BEBE_TRANSFORM.position} rotation-y={MIXA_BEBE_TRANSFORM.rotationY} userData={{ sceneItemRoot: true, itemName: 'Mixa Bébé 750 ml' }}>
         <MixaBebe />
       </group>
 
@@ -414,7 +412,7 @@ export function BathroomFurnishings() {
       </group>
 
       {/* Porte-serviettes WY008-3 sur le mur Ouest SDB (à 111 cm du sol, 64 cm du mur Nord) */}
-      <group position={[BATH_WEST_WALL + 11, TOWEL_RACK_BASE_Y, TOWEL_RACK_Z]} rotation-y={-Math.PI / 2} userData={{ sceneItemRoot: true, itemName: 'Porte-serviettes WY008-3' }}>
+      <group position={TOWEL_RACK_TRANSFORM.position} rotation-y={TOWEL_RACK_TRANSFORM.rotationY} userData={{ sceneItemRoot: true, itemName: 'Porte-serviettes WY008-3' }}>
         <Wy0083 />
         {/* Grande serviette pliée sur l'étage haut */}
         <group position={[0, 21.6, -0.7]} userData={{ sceneItemRoot: true, itemName: 'Grande serviette rouge pliée' }}>
