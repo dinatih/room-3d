@@ -199,7 +199,7 @@ export function SimsDogActor({
         } else if (value?.startsWith('sim:')) {
           const kind = value.slice(4) as DogSimInteractionKind;
           if (kind in DOG_SIM_INTERACTIONS && root.current) {
-            const simId = useSceneStore.getState().activeSimId ?? 'simsa';
+            const simId = useSceneStore.getState().activeSimId ?? 'dinatih';
             root.current.updateWorldMatrix(true, false);
             const pos = root.current.getWorldPosition(new Vector3());
             root.current.getWorldQuaternion(life.rotation);

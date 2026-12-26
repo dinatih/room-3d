@@ -210,7 +210,7 @@ const INITIAL_NEEDS: Record<SimId, Motives> = {
   'lgbta-sim': { bladder: 70, hunger: 24, energy: 52, fun: 36, social: 0, hygiene: 68 },
   'romana-sim': { bladder: 56, hunger: 8, energy: 64, fun: 48, social: 32, hygiene: 44 },
 };
-export const createMotives = (actor: SimId = 'simsa'): Motives => ({ ...INITIAL_NEEDS[actor] });
+export const createMotives = (actor: SimId = 'dinatih'): Motives => ({ ...INITIAL_NEEDS[actor] });
 
 export function tickMotives(needs: Motives, delta: number, night: boolean, restRecovery?: number, actor?: string) {
   const elapsed = simulationMinutes(delta) / MINUTES_PER_NEED_UNIT;

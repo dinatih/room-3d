@@ -400,7 +400,7 @@ function buildDefaultActionStates(itemId?: string, initialDuoAnim?: DuoAnimation
   }
   if (initialDuoAnim) {
     next.duoAnimDef = initialDuoAnim;
-    next.duoPartnerId = initialDuoPartner || (itemId === 'simsa' ? 'rosanna-sim' : 'simsa');
+    next.duoPartnerId = initialDuoPartner || (itemId === 'dinatih' ? 'simsa' : 'dinatih');
   }
   return next;
 }
@@ -558,7 +558,7 @@ export function InventoryPreview({
   const lastSoloAnimRef = useRef<string>('idle');
   const [simActive, setSimActive] = useState(false);
   const [simSlotId, setSimSlotId] = useState('lounge');
-  const [simActorId, setSimActorId] = useState<PreviewSimActorId>('simsa');
+  const [simActorId, setSimActorId] = useState<PreviewSimActorId>('dinatih');
   const [simRunKey, setSimRunKey] = useState(0);
   const [simPaused, setSimPaused] = useState(false);
   const [simLoop, setSimLoop] = useState(true);
@@ -628,7 +628,7 @@ export function InventoryPreview({
       setActionStates(s => ({
         ...s,
         duoAnimDef: initialDuoAnim,
-        duoPartnerId: initialDuoPartner || s.duoPartnerId || (item?.id === 'simsa' ? 'rosanna-sim' : 'simsa'),
+        duoPartnerId: initialDuoPartner || s.duoPartnerId || (item?.id === 'dinatih' ? 'simsa' : 'dinatih'),
         characterAnim: undefined,
         isPaused: false
       }));

@@ -199,9 +199,9 @@ export function canCharacterPerformDuo(_characterId: string, _def: DuoAnimationD
 }
 
 /** Participants réellement affichés dans un aperçu, sans modifier la fiche ouverte. */
-export function resolveDuoPreviewParticipants(leaderId = 'simsa', partnerId?: string): { leaderId: string; partnerId: string } {
+export function resolveDuoPreviewParticipants(leaderId = 'dinatih', partnerId?: string): { leaderId: string; partnerId: string } {
   const partner = partnerId && partnerId !== leaderId
     ? partnerId
-    : leaderId === 'simsa' ? 'rosanna-sim' : 'simsa';
+    : leaderId === 'dinatih' ? 'simsa' : 'dinatih';
   return { leaderId, partnerId: partner };
 }

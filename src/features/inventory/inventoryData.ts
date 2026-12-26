@@ -779,7 +779,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     dims: { w: 50, d: 30, h: dinatihSim.height },
     glbPath: dinatihSim.glbPath.replace(/^\//, ''),
     links: import.meta.env.MODE === 'pages' ? [] : [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html#dinatih` }],
-    notes: 'Dinatih (81 kg · chemise ouverte, bermuda et baskets rouges, rig auRig Sims 4, 181 cm).',
+    notes: 'Sim principal du foyer du Studio (Dinatih, 81 kg · chemise ouverte, bermuda et baskets rouges, rig auRig Sims 4, 181 cm).',
   },
   {
     id: 'simsa',
@@ -790,7 +790,7 @@ const SIMS_CHARACTER_ITEMS: InventoryItem[] = [
     dims: { w: 50, d: 30, h: SIMS4_STANDARD.height },
     glbPath: SIMS4_REAL_VARIANTS[0].glbPath.replace(/^\//, ''),
     links: import.meta.env.MODE === 'pages' ? [] : [{ label: 'Comparateur Sims 4', href: `${import.meta.env.BASE_URL}sims4-comparison.html` }],
-    notes: 'Sim principal du foyer du Studio (modèle Sims 4 standard sur rig auRig, 184,3 cm).',
+    notes: 'Simsa (modèle Sims 4 standard sur rig auRig, 184,3 cm).',
   },
   {
     id: 'lucia-sim',

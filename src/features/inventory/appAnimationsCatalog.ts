@@ -76,97 +76,97 @@ function buildSearchIndex(parts: Array<string | undefined>): string {
 
 const HOUSEHOLD_CLIP_META: Record<string, { label: string; category: string; usage: string }> = {
   // Cuisine & Repas
-  [SIMS4_HOUSEHOLD.cookMeal[0]]: { label: 'Cuisiner au four', category: 'kitchen', usage: 'Simsa / Foyer · Four Ninja' },
-  [SIMS4_HOUSEHOLD.prepare[0]]: { label: 'Préparer / couper sur plan de travail', category: 'kitchen', usage: 'Simsa / Foyer · Plan de travail' },
-  [SIMS4_HOUSEHOLD.eat[0]]: { label: 'Manger à table', category: 'kitchen', usage: 'Simsa / Foyer · Repas à table' },
-  [SIMS4_HOUSEHOLD.oven[0]]: { label: 'Nettoyer / inspecter le four', category: 'kitchen', usage: 'Simsa / Foyer · Four Ninja' },
-  [SIMS4_HOUSEHOLD.ovenOpen[0]]: { label: 'Ouvrir le four', category: 'kitchen', usage: 'Simsa / Foyer · Four Ninja' },
-  [SIMS4_HOUSEHOLD.ovenClose[0]]: { label: 'Fermer le four', category: 'kitchen', usage: 'Simsa / Foyer · Four Ninja' },
-  [SIMS4_HOUSEHOLD.fridge[0]]: { label: 'Ouvrir et prendre au frigo', category: 'kitchen', usage: 'Simsa / Foyer · Réfrigérateur' },
-  [SIMS4_HOUSEHOLD.fridgeClose[0]]: { label: 'Fermer le frigo', category: 'kitchen', usage: 'Simsa / Foyer · Réfrigérateur' },
-  [SIMS4_HOUSEHOLD.freezer[0]]: { label: 'Devant le congélateur', category: 'kitchen', usage: 'Simsa / Foyer · Congélateur' },
-  [SIMS4_HOUSEHOLD.freezerOpen[0]]: { label: 'Ouvrir le congélateur', category: 'kitchen', usage: 'Simsa / Foyer · Congélateur' },
-  [SIMS4_HOUSEHOLD.freezerClose[0]]: { label: 'Fermer le congélateur', category: 'kitchen', usage: 'Simsa / Foyer · Congélateur' },
-  [SIMS4_HOUSEHOLD.dishes[0]]: { label: 'Vaisselle — Début', category: 'kitchen', usage: 'Simsa / Foyer · Évier cuisine' },
-  [SIMS4_HOUSEHOLD.dishes[1]]: { label: 'Vaisselle — Boucle', category: 'kitchen', usage: 'Simsa / Foyer · Évier cuisine' },
-  [SIMS4_HOUSEHOLD.dishes[2]]: { label: 'Vaisselle — Fin', category: 'kitchen', usage: 'Simsa / Foyer · Évier cuisine' },
-  [SIMS4_HOUSEHOLD.cleanCounter[0]]: { label: 'Nettoyer plan de travail — Début', category: 'kitchen', usage: 'Simsa / Foyer · Plan de travail' },
-  [SIMS4_HOUSEHOLD.cleanCounter[1]]: { label: 'Nettoyer plan de travail — Frottement', category: 'kitchen', usage: 'Simsa / Foyer · Plan de travail' },
-  [SIMS4_HOUSEHOLD.cleanCounter[2]]: { label: 'Nettoyer plan de travail — Fin', category: 'kitchen', usage: 'Simsa / Foyer · Plan de travail' },
-  [SIMS4_CLEAN_SINK_START]: { label: 'Nettoyer évier / lavabo — Début', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
-  [SIMS4_CLEAN_SINK_LOOPS[0]]: { label: 'Nettoyer évier / lavabo — Frottement 1', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
-  [SIMS4_CLEAN_SINK_LOOPS[1]]: { label: 'Nettoyer évier / lavabo — Frottement 2', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
-  [SIMS4_CLEAN_SINK_STOP]: { label: 'Nettoyer évier / lavabo — Fin', category: 'kitchen', usage: 'Simsa / Foyer · Évier & Lavabo' },
+  [SIMS4_HOUSEHOLD.cookMeal[0]]: { label: 'Cuisiner au four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },
+  [SIMS4_HOUSEHOLD.prepare[0]]: { label: 'Préparer / couper sur plan de travail', category: 'kitchen', usage: 'Dinatih / Foyer · Plan de travail' },
+  [SIMS4_HOUSEHOLD.eat[0]]: { label: 'Manger à table', category: 'kitchen', usage: 'Dinatih / Foyer · Repas à table' },
+  [SIMS4_HOUSEHOLD.oven[0]]: { label: 'Nettoyer / inspecter le four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },
+  [SIMS4_HOUSEHOLD.ovenOpen[0]]: { label: 'Ouvrir le four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },
+  [SIMS4_HOUSEHOLD.ovenClose[0]]: { label: 'Fermer le four', category: 'kitchen', usage: 'Dinatih / Foyer · Four Ninja' },
+  [SIMS4_HOUSEHOLD.fridge[0]]: { label: 'Ouvrir et prendre au frigo', category: 'kitchen', usage: 'Dinatih / Foyer · Réfrigérateur' },
+  [SIMS4_HOUSEHOLD.fridgeClose[0]]: { label: 'Fermer le frigo', category: 'kitchen', usage: 'Dinatih / Foyer · Réfrigérateur' },
+  [SIMS4_HOUSEHOLD.freezer[0]]: { label: 'Devant le congélateur', category: 'kitchen', usage: 'Dinatih / Foyer · Congélateur' },
+  [SIMS4_HOUSEHOLD.freezerOpen[0]]: { label: 'Ouvrir le congélateur', category: 'kitchen', usage: 'Dinatih / Foyer · Congélateur' },
+  [SIMS4_HOUSEHOLD.freezerClose[0]]: { label: 'Fermer le congélateur', category: 'kitchen', usage: 'Dinatih / Foyer · Congélateur' },
+  [SIMS4_HOUSEHOLD.dishes[0]]: { label: 'Vaisselle — Début', category: 'kitchen', usage: 'Dinatih / Foyer · Évier cuisine' },
+  [SIMS4_HOUSEHOLD.dishes[1]]: { label: 'Vaisselle — Boucle', category: 'kitchen', usage: 'Dinatih / Foyer · Évier cuisine' },
+  [SIMS4_HOUSEHOLD.dishes[2]]: { label: 'Vaisselle — Fin', category: 'kitchen', usage: 'Dinatih / Foyer · Évier cuisine' },
+  [SIMS4_HOUSEHOLD.cleanCounter[0]]: { label: 'Nettoyer plan de travail — Début', category: 'kitchen', usage: 'Dinatih / Foyer · Plan de travail' },
+  [SIMS4_HOUSEHOLD.cleanCounter[1]]: { label: 'Nettoyer plan de travail — Frottement', category: 'kitchen', usage: 'Dinatih / Foyer · Plan de travail' },
+  [SIMS4_HOUSEHOLD.cleanCounter[2]]: { label: 'Nettoyer plan de travail — Fin', category: 'kitchen', usage: 'Dinatih / Foyer · Plan de travail' },
+  [SIMS4_CLEAN_SINK_START]: { label: 'Nettoyer évier / lavabo — Début', category: 'kitchen', usage: 'Dinatih / Foyer · Évier & Lavabo' },
+  [SIMS4_CLEAN_SINK_LOOPS[0]]: { label: 'Nettoyer évier / lavabo — Frottement 1', category: 'kitchen', usage: 'Dinatih / Foyer · Évier & Lavabo' },
+  [SIMS4_CLEAN_SINK_LOOPS[1]]: { label: 'Nettoyer évier / lavabo — Frottement 2', category: 'kitchen', usage: 'Dinatih / Foyer · Évier & Lavabo' },
+  [SIMS4_CLEAN_SINK_STOP]: { label: 'Nettoyer évier / lavabo — Fin', category: 'kitchen', usage: 'Dinatih / Foyer · Évier & Lavabo' },
 
   // Salle de bain & Hygiène
-  [SIMS4_BATH_START]: { label: 'Bain — Entrer dans la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_BATH_STOP]: { label: 'Bain — Sortir de la baignoire', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_SHOWER_START]: { label: 'Douche — Entrer sous la douche', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_SHOWER_STOP]: { label: 'Douche — Sortir de la douche', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_TEETH_START]: { label: 'Brosser les dents — Début', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_TEETH_LOOPS[0]]: { label: 'Brosser les dents — Boucle (douce)', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_TEETH_LOOPS[1]]: { label: 'Brosser les dents — Boucle (vigoureuse)', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_TEETH_STOP]: { label: 'Brosser les dents — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_HOUSEHOLD.hands[0]]: { label: 'Laver les mains — Début', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_HOUSEHOLD.hands[1]]: { label: 'Laver les mains — Boucle', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_HOUSEHOLD.hands[2]]: { label: 'Laver les mains — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Vasque SDB' },
-  [SIMS4_HOUSEHOLD.mirror[0]]: { label: 'Se coiffer devant le miroir', category: 'bathroom', usage: 'Simsa / Foyer · Miroir SDB' },
-  [SIMS4_HOUSEHOLD.cologne[0]]: { label: 'Se mettre du parfum', category: 'bathroom', usage: 'Simsa / Foyer · Routine du matin' },
-  [SIMS4_TOILET_TRANSITIONS[0]]: { label: 'Toilettes — S’asseoir', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  [SIMS4_HOUSEHOLD.toilet[0]]: { label: 'Toilettes — Posture assise', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  'a2o_talkingToilet_massage_loop1_seated_x': { label: 'Toilettes — Massage assis (boucle 1)', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  'a2o_talkingToilet_massage_loop2_seated_x': { label: 'Toilettes — Massage assis (boucle 2)', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  [SIMS4_TOILET_TRANSITIONS[1]]: { label: 'Toilettes — Se relever', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  [SIMS4_HOUSEHOLD.flush[0]]: { label: 'Toilettes — Tirer la chasse', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  [SIMS4_HOUSEHOLD.cleanToilet[0]]: { label: 'Nettoyer toilettes — Début', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  [SIMS4_HOUSEHOLD.cleanToilet[1]]: { label: 'Nettoyer toilettes — Frottement', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  [SIMS4_HOUSEHOLD.cleanToilet[2]]: { label: 'Nettoyer toilettes — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Toilettes' },
-  [SIMS4_CLEAN_BATHTUB[0]]: { label: 'Nettoyer baignoire — Début', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_CLEAN_BATHTUB[1]]: { label: 'Nettoyer baignoire — Gauche', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_CLEAN_BATHTUB[2]]: { label: 'Nettoyer baignoire — Centre', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_CLEAN_BATHTUB[3]]: { label: 'Nettoyer baignoire — Droite', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_CLEAN_BATHTUB[4]]: { label: 'Nettoyer baignoire — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Baignoire jardin' },
-  [SIMS4_CLEAN_SHOWER[0]]: { label: 'Nettoyer douche — Début', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_CLEAN_SHOWER[1]]: { label: 'Nettoyer douche — Vaporiser', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_CLEAN_SHOWER[2]]: { label: 'Nettoyer douche — Frotter', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_CLEAN_SHOWER[3]]: { label: 'Nettoyer douche — Vaporiser (tache)', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_CLEAN_SHOWER[4]]: { label: 'Nettoyer douche — Inspecter', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
-  [SIMS4_CLEAN_SHOWER[5]]: { label: 'Nettoyer douche — Fin', category: 'bathroom', usage: 'Simsa / Foyer · Douche SDB' },
+  [SIMS4_BATH_START]: { label: 'Bain — Entrer dans la baignoire', category: 'bathroom', usage: 'Dinatih / Foyer · Baignoire jardin' },
+  [SIMS4_BATH_STOP]: { label: 'Bain — Sortir de la baignoire', category: 'bathroom', usage: 'Dinatih / Foyer · Baignoire jardin' },
+  [SIMS4_SHOWER_START]: { label: 'Douche — Entrer sous la douche', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
+  [SIMS4_SHOWER_STOP]: { label: 'Douche — Sortir de la douche', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
+  [SIMS4_TEETH_START]: { label: 'Brosser les dents — Début', category: 'bathroom', usage: 'Dinatih / Foyer · Vasque SDB' },
+  [SIMS4_TEETH_LOOPS[0]]: { label: 'Brosser les dents — Boucle (douce)', category: 'bathroom', usage: 'Dinatih / Foyer · Vasque SDB' },
+  [SIMS4_TEETH_LOOPS[1]]: { label: 'Brosser les dents — Boucle (vigoureuse)', category: 'bathroom', usage: 'Dinatih / Foyer · Vasque SDB' },
+  [SIMS4_TEETH_STOP]: { label: 'Brosser les dents — Fin', category: 'bathroom', usage: 'Dinatih / Foyer · Vasque SDB' },
+  [SIMS4_HOUSEHOLD.hands[0]]: { label: 'Laver les mains — Début', category: 'bathroom', usage: 'Dinatih / Foyer · Vasque SDB' },
+  [SIMS4_HOUSEHOLD.hands[1]]: { label: 'Laver les mains — Boucle', category: 'bathroom', usage: 'Dinatih / Foyer · Vasque SDB' },
+  [SIMS4_HOUSEHOLD.hands[2]]: { label: 'Laver les mains — Fin', category: 'bathroom', usage: 'Dinatih / Foyer · Vasque SDB' },
+  [SIMS4_HOUSEHOLD.mirror[0]]: { label: 'Se coiffer devant le miroir', category: 'bathroom', usage: 'Dinatih / Foyer · Miroir SDB' },
+  [SIMS4_HOUSEHOLD.cologne[0]]: { label: 'Se mettre du parfum', category: 'bathroom', usage: 'Dinatih / Foyer · Routine du matin' },
+  [SIMS4_TOILET_TRANSITIONS[0]]: { label: 'Toilettes — S’asseoir', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.toilet[0]]: { label: 'Toilettes — Posture assise', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  'a2o_talkingToilet_massage_loop1_seated_x': { label: 'Toilettes — Massage assis (boucle 1)', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  'a2o_talkingToilet_massage_loop2_seated_x': { label: 'Toilettes — Massage assis (boucle 2)', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  [SIMS4_TOILET_TRANSITIONS[1]]: { label: 'Toilettes — Se relever', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.flush[0]]: { label: 'Toilettes — Tirer la chasse', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.cleanToilet[0]]: { label: 'Nettoyer toilettes — Début', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.cleanToilet[1]]: { label: 'Nettoyer toilettes — Frottement', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  [SIMS4_HOUSEHOLD.cleanToilet[2]]: { label: 'Nettoyer toilettes — Fin', category: 'bathroom', usage: 'Dinatih / Foyer · Toilettes' },
+  [SIMS4_CLEAN_BATHTUB[0]]: { label: 'Nettoyer baignoire — Début', category: 'bathroom', usage: 'Dinatih / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[1]]: { label: 'Nettoyer baignoire — Gauche', category: 'bathroom', usage: 'Dinatih / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[2]]: { label: 'Nettoyer baignoire — Centre', category: 'bathroom', usage: 'Dinatih / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[3]]: { label: 'Nettoyer baignoire — Droite', category: 'bathroom', usage: 'Dinatih / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_BATHTUB[4]]: { label: 'Nettoyer baignoire — Fin', category: 'bathroom', usage: 'Dinatih / Foyer · Baignoire jardin' },
+  [SIMS4_CLEAN_SHOWER[0]]: { label: 'Nettoyer douche — Début', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[1]]: { label: 'Nettoyer douche — Vaporiser', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[2]]: { label: 'Nettoyer douche — Frotter', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[3]]: { label: 'Nettoyer douche — Vaporiser (tache)', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[4]]: { label: 'Nettoyer douche — Inspecter', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
+  [SIMS4_CLEAN_SHOWER[5]]: { label: 'Nettoyer douche — Fin', category: 'bathroom', usage: 'Dinatih / Foyer · Douche SDB' },
 
   // Salon & Jardin
-  'a2o_loungeChair_transStand2Relax_x': { label: 'Canapé jardin — S’allonger', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.lounge[0]]: { label: 'Canapé jardin — Posture allongée', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.relax[0]]: { label: 'Canapé jardin — Détente', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  'a2o_loungeChair_transRelax2Stand_x': { label: 'Canapé jardin — Se relever', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.nap[0]]: { label: 'Sieste canapé — Début', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.nap[1]]: { label: 'Sieste canapé — Boucle', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.nap[2]]: { label: 'Sieste canapé — Fin', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbathe[0]]: { label: 'Bronzer — Début', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbathe[1]]: { label: 'Bronzer — Boucle 1', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbathe[2]]: { label: 'Bronzer — Boucle 2', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbathe[3]]: { label: 'Bronzer — Fin', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbatheLegUp[0]]: { label: 'Bronzer jambe levée — Début', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbatheLegUp[1]]: { label: 'Bronzer jambe levée — Boucle 1', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbatheLegUp[2]]: { label: 'Bronzer jambe levée — Boucle 2', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
-  [SIMS4_HOUSEHOLD.sunbatheLegUp[3]]: { label: 'Bronzer jambe levée — Fin', category: 'lounge', usage: 'Simsa / Foyer · Canapé jardin' },
+  'a2o_loungeChair_transStand2Relax_x': { label: 'Canapé jardin — S’allonger', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.lounge[0]]: { label: 'Canapé jardin — Posture allongée', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.relax[0]]: { label: 'Canapé jardin — Détente', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  'a2o_loungeChair_transRelax2Stand_x': { label: 'Canapé jardin — Se relever', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.nap[0]]: { label: 'Sieste canapé — Début', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.nap[1]]: { label: 'Sieste canapé — Boucle', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.nap[2]]: { label: 'Sieste canapé — Fin', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbathe[0]]: { label: 'Bronzer — Début', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbathe[1]]: { label: 'Bronzer — Boucle 1', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbathe[2]]: { label: 'Bronzer — Boucle 2', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbathe[3]]: { label: 'Bronzer — Fin', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbatheLegUp[0]]: { label: 'Bronzer jambe levée — Début', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbatheLegUp[1]]: { label: 'Bronzer jambe levée — Boucle 1', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbatheLegUp[2]]: { label: 'Bronzer jambe levée — Boucle 2', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
+  [SIMS4_HOUSEHOLD.sunbatheLegUp[3]]: { label: 'Bronzer jambe levée — Fin', category: 'lounge', usage: 'Dinatih / Foyer · Canapé jardin' },
 
   // Assises & Sommeil
-  [CHAIR_CLIPS[0]]: { label: 'Chaise — S’asseoir', category: 'seating_sleep', usage: 'Simsa / Foyer · Chaise & Tables' },
-  [CHAIR_CLIPS[1]]: { label: 'Chaise — Posture assise', category: 'seating_sleep', usage: 'Simsa / Foyer · Chaise, bureau & tables' },
-  [CHAIR_CLIPS[2]]: { label: 'Chaise — Se relever', category: 'seating_sleep', usage: 'Simsa / Foyer · Chaise & Tables' },
+  [CHAIR_CLIPS[0]]: { label: 'Chaise — S’asseoir', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise & Tables' },
+  [CHAIR_CLIPS[1]]: { label: 'Chaise — Posture assise', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise, bureau & tables' },
+  [CHAIR_CLIPS[2]]: { label: 'Chaise — Se relever', category: 'seating_sleep', usage: 'Dinatih / Foyer · Chaise & Tables' },
 
   // Social & Exercice
-  [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter à table (assis)', category: 'social', usage: 'Simsa / Foyer · Repas & Visites' },
-  [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter à table (assis)', category: 'social', usage: 'Simsa / Foyer · Repas & Visites' },
-  [SIMS4_HOUSEHOLD.visitDrink[0]]: { label: 'Boire un verre à table (visite)', category: 'social', usage: 'Simsa / Foyer · Visites & Apéritif' },
-  [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Simsa / Foyer · Danse solo / duo' },
+  [SIMS4_HOUSEHOLD.tableTalk[0]]: { label: 'Discuter à table (assis)', category: 'social', usage: 'Dinatih / Foyer · Repas & Visites' },
+  [SIMS4_HOUSEHOLD.tableListen[0]]: { label: 'Écouter à table (assis)', category: 'social', usage: 'Dinatih / Foyer · Repas & Visites' },
+  [SIMS4_HOUSEHOLD.visitDrink[0]]: { label: 'Boire un verre à table (visite)', category: 'social', usage: 'Dinatih / Foyer · Visites & Apéritif' },
+  [SIMS_EXERCISE_CLIP.dance]: { label: 'Danse — Bust a Move', category: 'exercise', usage: 'Dinatih / Foyer · Danse solo / duo' },
 };
 
 for (const [clip, label] of Object.entries({ ...SIMS_SEATED_IDLE_LABELS, ...SIMS_SEATED_PHONE_LABELS })) {
-  HOUSEHOLD_CLIP_META[clip] = { label, category: 'seating_sleep', usage: 'Simsa / Foyer · Attente assise' };
+  HOUSEHOLD_CLIP_META[clip] = { label, category: 'seating_sleep', usage: 'Dinatih / Foyer · Attente assise' };
 }
 for (const [clip, label] of Object.values(SIMS_CHAT_CLIP_LABELS).flatMap(group => Object.entries(group))) {
-  HOUSEHOLD_CLIP_META[clip] = { label, category: 'social', usage: 'Simsa / Foyer · Conversations assises' };
+  HOUSEHOLD_CLIP_META[clip] = { label, category: 'social', usage: 'Dinatih / Foyer · Conversations assises' };
 }
 
 const DRINK_LABELS: Record<string, string> = {
@@ -194,7 +194,7 @@ for (const drink of LOUNGE_DRINK_SEQUENCES) {
     HOUSEHOLD_CLIP_META[clip] = {
       label: `Boire au salon (${drinkName}) — ${phaseLabel}`,
       category: 'lounge',
-      usage: 'Simsa / Foyer · Canapé jardin',
+      usage: 'Dinatih / Foyer · Canapé jardin',
     };
   }
 }
@@ -238,7 +238,7 @@ for (const clip of SIMS4_BATH_POOL) {
   HOUSEHOLD_CLIP_META[clip] = {
     label: `Bain — ${BATH_POOL_LABELS[clip]}`,
     category: 'bathroom',
-    usage: 'Simsa / Foyer · Baignoire jardin',
+    usage: 'Dinatih / Foyer · Baignoire jardin',
   };
 }
 
@@ -261,18 +261,18 @@ for (const clip of SIMS4_SHOWER_POOL) {
   HOUSEHOLD_CLIP_META[clip] = {
     label: `Douche — ${SHOWER_POOL_LABELS[clip]}`,
     category: 'bathroom',
-    usage: 'Simsa / Foyer · Douche SDB',
+    usage: 'Dinatih / Foyer · Douche SDB',
   };
 }
 
 const SHAVE_ROUTINE_LABELS: Record<keyof typeof SIMS4_SHAVE_ROUTINES, { area: string; usage: string }> = {
-  arm: { area: 'Bras (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
-  back: { area: 'Dos (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
-  chest: { area: 'Torse (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
-  chestF: { area: 'Torse / poitrine (douche, F)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
-  faceMirror: { area: 'Visage (miroir)', usage: 'Simsa / Foyer · Miroir / Vasque SDB' },
-  faceShower: { area: 'Visage (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
-  leg: { area: 'Jambes (douche)', usage: 'Simsa / Foyer · Douche SDB (rasage)' },
+  arm: { area: 'Bras (douche)', usage: 'Dinatih / Foyer · Douche SDB (rasage)' },
+  back: { area: 'Dos (douche)', usage: 'Dinatih / Foyer · Douche SDB (rasage)' },
+  chest: { area: 'Torse (douche)', usage: 'Dinatih / Foyer · Douche SDB (rasage)' },
+  chestF: { area: 'Torse / poitrine (douche, F)', usage: 'Dinatih / Foyer · Douche SDB (rasage)' },
+  faceMirror: { area: 'Visage (miroir)', usage: 'Dinatih / Foyer · Miroir / Vasque SDB' },
+  faceShower: { area: 'Visage (douche)', usage: 'Dinatih / Foyer · Douche SDB (rasage)' },
+  leg: { area: 'Jambes (douche)', usage: 'Dinatih / Foyer · Douche SDB (rasage)' },
 };
 
 const SHAVE_PHASE_LABELS: Record<string, string> = {
@@ -301,33 +301,33 @@ for (const [key, clips] of Object.entries(SIMS4_SHAVE_ROUTINES) as Array<[keyof 
 HOUSEHOLD_CLIP_META[SIMS4_SHAVE_VARIANTS.faceMirrorNick] = {
   label: 'Rasage Visage (miroir) — Coupure',
   category: 'bathroom',
-  usage: 'Simsa / Foyer · Miroir / Vasque SDB',
+  usage: 'Dinatih / Foyer · Miroir / Vasque SDB',
 };
 HOUSEHOLD_CLIP_META[SIMS4_SHAVE_VARIANTS.faceShowerNick] = {
   label: 'Rasage Visage (douche) — Coupure',
   category: 'bathroom',
-  usage: 'Simsa / Foyer · Douche SDB (rasage)',
+  usage: 'Dinatih / Foyer · Douche SDB (rasage)',
 };
 HOUSEHOLD_CLIP_META[SIMS4_SHAVE_VARIANTS.legNick] = {
   label: 'Rasage Jambes (douche) — Coupure',
   category: 'bathroom',
-  usage: 'Simsa / Foyer · Douche SDB (rasage)',
+  usage: 'Dinatih / Foyer · Douche SDB (rasage)',
 };
 
 const DOMESTIC_EXTRA_CLIPS: Array<{ clip: string; label: string; category: string; usage: string }> = [
   ...Object.entries(domesticClips.cup).map(([clip, label]) => ({
-    clip, label: `Tasse — ${label}`, category: 'kitchen', usage: 'Simsa / Foyer · Pause boisson cuisine',
+    clip, label: `Tasse — ${label}`, category: 'kitchen', usage: 'Dinatih / Foyer · Pause boisson cuisine',
   })),
-  { clip: domesticClips.sleep.enter, label: 'Lit — Se coucher', category: 'seating_sleep', usage: 'Simsa / Foyer · Sommeil' },
+  { clip: domesticClips.sleep.enter, label: 'Lit — Se coucher', category: 'seating_sleep', usage: 'Dinatih / Foyer · Sommeil' },
   ...Object.entries(domesticClips.sleep.idle).map(([clip, label]) => ({
-    clip, label: `Lit — ${label}`, category: 'seating_sleep', usage: 'Simsa / Foyer · Sommeil',
+    clip, label: `Lit — ${label}`, category: 'seating_sleep', usage: 'Dinatih / Foyer · Sommeil',
   })),
   ...SIMS_SEATED_DRINKS.flatMap(({ name, clips }) => ['Sortir', 'Boire une gorgée', 'Ranger'].map((phase, index) => ({
-    clip: clips[index], label: `${name} — ${phase}`, category: 'seating_sleep', usage: 'Simsa / Foyer · Attente assise',
+    clip: clips[index], label: `${name} — ${phase}`, category: 'seating_sleep', usage: 'Dinatih / Foyer · Attente assise',
   }))),
-  { clip: domesticClips.sleep.exit, label: 'Lit — Se lever', category: 'seating_sleep', usage: 'Simsa / Foyer · Lit double' },
+  { clip: domesticClips.sleep.exit, label: 'Lit — Se lever', category: 'seating_sleep', usage: 'Dinatih / Foyer · Lit double' },
   ...Object.entries(SIMS_WALK_STYLE_LABELS).map(([clip, label]) => ({
-    clip, label, category: 'base', usage: 'Simsa / Foyer · Marche',
+    clip, label, category: 'base', usage: 'Dinatih / Foyer · Marche',
   })),
 ];
 
@@ -528,7 +528,7 @@ function buildCatalog(): AppAnimationEntry[] {
         category: 'social',
         categoryLabel: CATEGORY_LABEL_MAP.social,
         source: 'Sims 4 · Foyer',
-        usage: 'Simsa / Foyer · Câlin duo',
+        usage: 'Dinatih / Foyer · Câlin duo',
       });
     }
   }
@@ -538,7 +538,7 @@ function buildCatalog(): AppAnimationEntry[] {
     const label = clip.replace(/^(?:a2o|a2a|a)_/, '').replace(/_x$/, '')
       .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
     pushEntry({ id: clip, clipId: clip, annotationId: `anim:${clip}`, label,
-      category, categoryLabel: CATEGORY_LABEL_MAP[category], source: 'Sims 4 · Foyer', usage: 'Simsa / Foyer' });
+      category, categoryLabel: CATEGORY_LABEL_MAP[category], source: 'Sims 4 · Foyer', usage: 'Dinatih / Foyer' });
   }
 
   return entries;

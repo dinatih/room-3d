@@ -22,14 +22,27 @@ import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
 import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { SIMS4_LOUNGE_VARIATIONS } from '@features/sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '@features/sims4-comparison/sims4LoungeDrinks';
-import { SIMS4_GLB_PATH, SIMS4_REAL_SIM_GLB_PATH } from '@features/sims4-comparison/sims4Types';
+import { EXTRA_SIMS, SIMSA_ACTOR } from '@features/scene/sims4/autonomy/simInfo';
+import { SIMS4_GLB_PATH } from '@features/sims4-comparison/sims4Types';
 import type { PreviewSimPlan } from './smartObjectPreviewSim';
 
-export type PreviewSimActorId = 'simsa';
+export type PreviewSimActorId = 'dinatih' | 'simsa';
 
 export const PREVIEW_SIM_ACTORS: ReadonlyArray<{ id: PreviewSimActorId; label: string }> = [
+  { id: 'dinatih', label: 'Dinatih (auRig)' },
   { id: 'simsa', label: 'Simsa (auRig)' },
 ];
+
+const PREVIEW_ACTOR_MODELS: Record<PreviewSimActorId, { glbPath: string; walkClipName: string }> = {
+  dinatih: {
+    glbPath: EXTRA_SIMS.find(sim => sim.id === 'dinatih')!.glbPath,
+    walkClipName: 'walk_default',
+  },
+  simsa: {
+    glbPath: SIMSA_ACTOR.glbPath,
+    walkClipName: SIMSA_ACTOR.walkClip!,
+  },
+};
 
 export type PreviewSimPhase = 'walking' | 'turning' | 'entering' | 'using' | 'exiting' | 'done';
 
@@ -82,9 +95,9 @@ export function SmartObjectPreviewActor({
   onLoopReplay?: () => void;
 }) {
   const scale = 100;
-  const walkClipName = 'walk_female';
+  const { glbPath, walkClipName } = PREVIEW_ACTOR_MODELS[actorId];
 
-  const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
+  const { scene: template } = useGLTFClone(glbPath);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
   const chairAssets = useGLTF(CHAIR_CLIPS.map(getAurigClipUrl));
   const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getAurigClipUrl));

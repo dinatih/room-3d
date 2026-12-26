@@ -48,7 +48,7 @@ import {
   type LaraOutfitSummary,
 } from '../character/laraOutfits';
 import {
-  SIMS4_STANDARD,
+  CHARACTERS,
   parseUrlActiveCharacter,
   updateUrlActiveCharacter,
 } from '@features/scene/characterConfig';
@@ -327,7 +327,7 @@ export function resolveStoreKey(key: string): { type: 'furniture' | 'layer' | 'e
 }
 
 const initialActiveChar = parseUrlActiveCharacter();
-const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : SIMS4_STANDARD.id;
+const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : CHARACTERS[0].id;
 
 const { characterCount: urlCharacterCount, ...layerOverrides } = parseUrlLayerOverrides();
 const initialCharacterCount = urlCharacterCount || BASE_SIM_IDS.length;
@@ -342,7 +342,7 @@ if (urlGround.active !== undefined) {
 }
 
 const requestedMode = parseUrlCameraMode();
-const requestedTarget = parseUrlCameraTarget() ?? (requestedMode === 'fpv' || requestedMode === 'follow' ? 'simsa' : 'studio');
+const requestedTarget = parseUrlCameraTarget() ?? (requestedMode === 'fpv' || requestedMode === 'follow' ? 'dinatih' : 'studio');
 const initialVisibleSims = getVisibleSims(initialLayers.character, initialCharacterCount, Boolean(initialLayers.extraCharacters));
 const initialTarget = (isSimsCameraSubject(requestedTarget) && !initialVisibleSims.includes(requestedTarget)
   || requestedTarget === 'character' && !initialVisibleSims.length) ? 'studio' : requestedTarget;
@@ -365,7 +365,7 @@ function updateCharacters(state: SceneStore, enabled: boolean, count: number, ex
   updateUrlLayer('character', enabled, count);
   return {
     characterCount: count,
-    activeSimId: present.includes(state.activeSimId) ? state.activeSimId : 'simsa',
+    activeSimId: present.includes(state.activeSimId) ? state.activeSimId : 'dinatih',
     cameraTarget: (isSimsCameraSubject(target) && !present.includes(target)
       || target === 'character' && !enabled) ? 'studio' : target,
   };
@@ -378,7 +378,7 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
   layers: initialLayers,
   extraStates: initialExtraStates,
   activeCharacterId: initialActiveCharacterId,
-  activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'simsa',
+  activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'dinatih',
   characterCount: initialCharacterCount,
   setCharacterCount: (count) => {
     if (!Number.isInteger(count) || count < 0 || count > BASE_SIM_IDS.length) throw new RangeError(`Nombre de personnages invalide : ${count}`);

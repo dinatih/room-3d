@@ -604,7 +604,7 @@ export function Studio() {
     () => getVisibleSims(characterCount > 0, characterCount, extraCharacters),
     [characterCount, extraCharacters],
   );
-  const [preferredGuest, setSelectedGuest] = useState<SimId>(defaultSimsPartner.simsa);
+  const [preferredGuest, setSelectedGuest] = useState<SimId>(defaultSimsPartner.dinatih);
   const selectedGuest = [preferredGuest, defaultSimsPartner[selectedSim], ...visibleSims]
     .find(id => id !== selectedSim && visibleSims.includes(id));
   const [agenda] = useState(() => createAgenda(window.localStorage, simsUi.setAgendaChanges));

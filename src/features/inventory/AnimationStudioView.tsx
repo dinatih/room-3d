@@ -27,7 +27,7 @@ import {
   type AppAnimationFilters,
 } from './appAnimationsCatalog';
 
-const DEFAULT_HUMAN_ID = 'simsa';
+const DEFAULT_HUMAN_ID = 'dinatih';
 const PAGE_SIZE = 60;
 const HAS_LOCAL_SIMS4_CATALOGS = import.meta.env.MODE !== 'pages';
 const localDuos = listLocalAurigDuos().filter(isSims4MultiActorScene);

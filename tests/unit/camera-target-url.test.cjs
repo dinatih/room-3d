@@ -11,7 +11,7 @@ function browser(query) {
     replaceState(_, __, url) { window.location = new URL(url); },
   } };
 }
-it('ouvre Simsa en vue Studio sauf demande explicite d’une autre vue', () => {
+it('ouvre Dinatih en vue Studio sauf demande explicite d’une autre vue', () => {
   for (const [query, expected] of [['', 'orbit'], ['&fpv=1', 'fpv'], ['&follow=1', 'follow'], ['&target=plane', 'orbit']]) {
     browser(`?${query.replace(/^&/, '')}`);
     assert.equal(camera.parseUrlCameraMode(), expected);

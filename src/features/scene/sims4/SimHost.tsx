@@ -7,7 +7,7 @@ import { isAppIdle } from '../idleState';
 import { playHouseMusic } from '../utils/houseMusic';
 import { simsMissingStock, type SimsCommandQueue } from './interactions/commands';
 import { HOUSEHOLD_SIZE } from './autonomy/household';
-import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIMS_LABELS, type SimId } from './autonomy/simInfo';
+import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIM_IDS, SIMS_LABELS, type SimId } from './autonomy/simInfo';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision } from './interactions/social';
 import { isPausableSimsHug } from './autonomy/activity';
 import type { SimActor as SimsStudioActorComponent } from './SimActor';
@@ -64,11 +64,12 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
   const furnitureContacts = useStore(simsUi, state => state.furnitureContacts);
   const actors = useMemo(() => {
     const visible = new Set(visibleSims);
-    return [SIMSA_ACTOR, ...EXTRA_SIMS].filter(actor => visible.has(actor.id));
+    const byId = new Map([SIMSA_ACTOR, ...EXTRA_SIMS].map(actor => [actor.id, actor]));
+    return SIM_IDS.filter(id => visible.has(id)).map(id => byId.get(id)!);
   }, [visibleSims]);
   const handleActivity = useCallback<ActorProps['onActivity']>((id, activity) => {
     onActivity(id, activity);
-    if (id === 'simsa') {
+    if (id === 'dinatih') {
       const sceneFrame = shared.duoScenes.current?.host === id || shared.duoScenes.current?.places.has(id);
       simsUi.setStatus(sceneFrame && activity.status === 'hugging' ? 'meeting' : activity.status);
     }
