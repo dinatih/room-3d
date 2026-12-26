@@ -13,7 +13,8 @@ import type { SimId } from '../autonomy/simInfo';
 
 export type BathroomId = 'main' | 'eglantine';
 
-const QUEUE_CAPACITY = ROOM_CAPACITIES.corridor;
+// Reserve at least one corridor slot so waiting Sims cannot consume the whole transit capacity.
+const QUEUE_CAPACITY = Math.max(1, ROOM_CAPACITIES.corridor - 1);
 const QUEUE_WALL_OFFSET = 30;
 const QUEUE_NORTH_MARGIN = 20;
 const QUEUE_SOUTH_MARGIN = 25;

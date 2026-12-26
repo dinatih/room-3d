@@ -1,7 +1,7 @@
 import { movingFurniture } from '../../furniturePositions';
 import { architectureObstacles, walkableSurfaces, studioRobotObstacle } from './architecture';
 import { furnitureObstacles, getObstacleRevision, furnitureClearance, wallClearance, furnitureFootprint, getSimProfile, hasSimProfile, navigationDebug, agentProfileLifecycle, NAVIGATION_RADIUS_CM, type SimProfile } from './obstacles';
-import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance, BOOLEAN_PRECISION, type Point, type Polygon } from './geometry';
+import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
 import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutterState, glassDoorState, getDoorLimitDiagnostics, doorPolygon } from '../../doorObstacles';
 import { requestDoor, releaseSimDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
 import { limitSimMovement, isSimDestinationFree, getSimObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from './avoidance';
@@ -94,7 +94,8 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
   furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
   if (profile.excludeStudio) addObstacle(studioRobotObstacle.polygon);
   if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0));
-  for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, 0));
+  // Inflate beyond the runtime door footprint so worker vertex snapping cannot graze a blocked leaf.
+  for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, 0), NAVIGATION_RADIUS_CM + CLEARANCE_ERROR);
   // Surface boundaries are barriers, with the same body clearance as walls.
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
@@ -443,6 +444,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   const crowd = route.crowd;
   const segments = [[start, route.path[route.index] ?? target], ...(crowd ? [[crowd.resume.start, crowd.resume.next]] : [])];
   const fullTransitRooms = LIMITED_ROOMS.filter(room => !isInRoom(room, start) && !isInRoom(room, target)
+    && !(room === 'corridor' && isInRoom('bathroom', start))
     && !ReservationHandler.hasRoomCapacity(room, agentId) && segments.some(([a, b]) => !segmentFree(a, b, [[ROOM_FOOTPRINTS[room]]])));
   const roomPolygons = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].polygons);
   const roomObstacles = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].obstacles);
@@ -496,6 +498,8 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   try { limited = fullTransitRooms.length ? position : limitSimMovement(agentId, start, position); }
   finally { endActorBlockCheck(agentId); }
   for (const room of LIMITED_ROOMS) {
+    // The bathroom only exits through the corridor: never trap departing Sims inside a full corridor queue.
+    if (room === 'corridor' && isInRoom('bathroom', start) && !isInRoom('corridor', target)) continue;
     if (!isInRoom(room, start) && isInRoom(room, position) && !ReservationHandler.hasRoomCapacity(room, agentId)) {
       route.waitCode = 'room_full';
       route.waitReason = `${{ living: 'Séjour complet', bathroom: 'Salle de bains complète', corridor: 'Couloir complet' }[room]} (${ROOM_CAPACITIES[room]} ${room === 'living' ? 'PNJ' : 'personnages'})`;

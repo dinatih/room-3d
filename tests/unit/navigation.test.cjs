@@ -1175,6 +1175,18 @@ describe('Navigation et portes — géométrie isolée', () => {
                 assert.notEqual(route.waitCode, 'door_opening', `Ne doit pas attendre le battant gauche bloqué : ${route.waitReason}`);
             }
             assert.equal(g.distance(position, target), 0);
+            // Every segment next to glassLeft must stay strictly free of its inflated runtime footprint.
+            const leftFootprint = [g.inflate(doors.doorPolygon('glassLeft', 0), obstacles.NAVIGATION_RADIUS_CM)];
+            const routeFromGarden = nav.createRouteState();
+            let pos = { x: -30, z: -60 };
+            for (let frame = 0; frame < 100 && g.distance(pos, { x: 0, z: 30 }) > 0; frame++) {
+                const prev = pos;
+                pos = nav.followRoute(routeFromGarden, 'walker', pos, { x: 0, z: 30 }, 3);
+                assert.equal(routeFromGarden.error, null);
+                assert.notEqual(routeFromGarden.waitCode, 'door_opening', `Ne doit pas effleurer le battant gauche bloqué : ${routeFromGarden.waitReason}`);
+                assert(g.segmentFree(prev, pos, [leftFootprint]), `Segment crossed glassLeft footprint: ${JSON.stringify([prev, pos])}`);
+            }
+            assert.equal(g.distance(pos, { x: 0, z: 30 }), 0);
         } finally { obstacles.unregisterObstacle('desk-blocking-left'); }
     });
     it('conserve le motif d’attente porte lorsqu’un autre PNJ est sur le segment', () => {
