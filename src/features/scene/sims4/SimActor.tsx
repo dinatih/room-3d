@@ -47,7 +47,7 @@ import { resolveObjectInteractionCommand } from './objects/objectInteractions';
 import { isHouseholdChore, type SimsHousehold } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
-import { bindSimsMultiActor, multiActorMealProps, requestedGuests, duoClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
+import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, duoClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
 import { availableLeisure, availableLeisureSlot, leisureSlot, leisureSoloRoute } from './autonomy/leisure';
 import { getAnimationDef } from '../animations/animationResolver';
 import { loadAurigAnimationAsset, prepareAurigAnimationAsset } from './aurigRuntime';
@@ -70,7 +70,7 @@ import { bindSeatedHugAction, bindSimsPostureActions, createPostureClips, create
 import { createSimsGroupIntermission } from './interactions/groupIntermission';
 import { bindObjectContacts } from './interactions/objectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './routing/kitchenPassage';
-import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, type SimsActivity, type SimsActivityListener } from './autonomy/activity';
+import { SIM_LOADING, SIMS_WAIT_ON_SEAT, simsActivity, simsBetweenActions, simsDuoWait, simsName, type SimsActivity, type SimsActivityListener } from './autonomy/activity';
 import { nextSimsActivity } from './autonomy/nextActivity';
 import { bindSims4Physics } from './physics';
 import { bindSims4CartoonFace } from './cartoonFace';
@@ -1025,9 +1025,17 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           : 'waiting');
       activity = simsActivity(status, controller, sceneFrame && (held || sceneFrame.waitingForDiners) && !sceneFrame.complete ? simsDuoWait(id, duo.scene)
         : status === 'waiting' ? furnitureQueue.getWait(id) ?? invitedWait : status === 'seated' ? invitedWait : undefined);
+      const multiActors = seatedHug ? embrace!.pair
+        : standingHug?.time != null ? standingHug.pair
+        : sceneFrame && !held && duo.scene ? activeSceneActors(duo.scene)
+        : undefined;
+      const multiPartners = multiActors?.filter(actor => actor !== id).map(simsName) ?? [];
       if (local) {
         const smartDuo = duo.scene?.smartDuo;
-        activity.reason = smartDuo?.target.label;
+        const label = smartDuo?.target.label;
+        activity.reason = multiPartners.length
+          ? (label ? `${label} avec ${multiPartners.join(', ')}` : `avec ${multiPartners.join(', ')}`)
+          : label;
         const firstDuo = smartDuo?.clips[0];
         if (smartDuo && firstDuo) {
           activity.animation = {
@@ -1038,6 +1046,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
             partnerId: smartDuo.roleB,
           };
         }
+      } else if (multiPartners.length && !activity.reason && !activity.navigation) {
+        activity.reason = `avec ${multiPartners.join(', ')}`;
       }
       if (yogaActive && !interacting && activity.status === 'walking') {
         activity.reason = simsNeedsShelter(state) ? SIMS_YOGA_SHELTER_REASON : 'Va à la salle de yoga (Églantine)';

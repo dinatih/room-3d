@@ -113,7 +113,7 @@ export function createSpontaneousHugs(relations: ReturnType<typeof createRelatio
     get seated() { return active?.kind === 'seated' ? active : undefined; },
     standingFrame(id: SimId) {
       if (active?.kind === 'standing' && active.pair.includes(id) && actors.get(id)?.agent.passingHug === 'arrived') {
-        return { time: active.time, seated: false };
+        return { time: active.time, seated: false, pair: active.pair };
       }
     },
     tick(delta: number, paused: boolean, stabilizing: boolean, clips?: SpontaneousHugClips) {
