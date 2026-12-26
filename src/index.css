@@ -12,14 +12,25 @@ html, :root {
   font-family: 'Segoe UI', system-ui, sans-serif;
   color: #ccc;
   
-  /* Red Theme colors from reDaverse */
-  --red: #d32f2f;
-  --red-dark: #b71c1c;
-  --red-light: #ffebee;
-  --text: #212529;
-  --muted: #6c757d;
-  --border: #e9ecef;
-  --surface: #f8f9fa;
+  /* Candy Gloss theme palette (blanc nacré, rouge cerise & accents colorés) */
+  --red: #ff1e42;
+  --red-dark: #dc2626;
+  --red-light: #fff1f2;
+  --candy-border: #fecdd3;
+  --candy-border-soft: #ffe4e6;
+  --candy-ink: #881337;
+  --candy-shadow: 0 10px 26px rgba(225, 29, 72, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  --candy-grad-red: linear-gradient(135deg, #ff1e42 0%, #dc2626 100%);
+  --candy-grad-green: linear-gradient(135deg, #34d399 0%, #059669 100%);
+  --candy-grad-blue: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+  --candy-grad-amber: linear-gradient(135deg, #fcd34d 0%, #f97316 100%);
+  --candy-grad-violet: linear-gradient(135deg, #c084fc 0%, #7c3aed 100%);
+  --candy-grad-cyan: linear-gradient(135deg, #22d3ee 0%, #0284c7 100%);
+  --candy-grad-pink: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #ffe4e6;
+  --surface: #fffafb;
   --white: #ffffff;
   --thumb: 48px;
 }
@@ -41,13 +52,17 @@ button, input, select, textarea {
   font-size: inherit;
 }
 
-/* ── GLASSMORPHISM UTILITIES ── */
+/* ── CANDY GLOSS UTILITIES ── */
 .glass-card {
-  background: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.7) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.85) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.93) 0%, rgba(255, 241, 242, 0.89) 100%) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1.5px solid var(--candy-border) !important;
+  box-shadow: var(--candy-shadow) !important;
+}
+
+.glass-card.rounded-2 {
+  border-radius: 18px !important;
 }
 
 /* Formulaire de contact en verre dépoli */
@@ -115,10 +130,115 @@ button, input, select, textarea {
   background: rgba(255, 255, 255, 0.35) !important;
 }
 
-/* Badges dans les glass cards */
+/* Badges & boutons Candy Gloss dans les glass cards */
 .glass-card .badge {
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  font-weight: 700;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.14);
+}
+
+.glass-card .form-control,
+.glass-card .form-select {
+  border-color: var(--candy-border);
+  border-radius: 10px;
+  background-color: #fff;
+}
+
+.glass-card .form-control:focus,
+.glass-card .form-select:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 0.2rem rgba(255, 30, 66, 0.18);
+}
+
+.glass-card .btn-sm {
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.glass-card .btn-sm:active {
+  transform: scale(0.96);
+}
+
+.glass-card .btn-danger,
+.glass-card .badge.text-bg-danger,
+.glass-card .badge.bg-danger {
+  background: var(--candy-grad-red) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.34);
+}
+
+.glass-card .btn-success,
+.glass-card .badge.text-bg-success,
+.glass-card .badge.bg-success {
+  background: var(--candy-grad-green) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+}
+
+.glass-card .btn-primary,
+.glass-card .badge.text-bg-primary,
+.glass-card .badge.bg-primary {
+  background: var(--candy-grad-blue) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.glass-card .btn-warning,
+.glass-card .badge.text-bg-warning,
+.glass-card .badge.bg-warning {
+  background: var(--candy-grad-amber) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.32);
+}
+
+.glass-card .btn-info,
+.glass-card .badge.text-bg-info,
+.glass-card .badge.bg-info {
+  background: var(--candy-grad-cyan) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+}
+
+.glass-card .btn-outline-secondary {
+  color: var(--candy-ink);
+  border-color: var(--candy-border-soft);
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(136, 19, 55, 0.08);
+}
+
+.glass-card .btn-outline-secondary:hover,
+.glass-card .btn-outline-secondary:focus-visible {
+  color: #be123c;
+  background: var(--red-light);
+  border-color: var(--candy-border);
+}
+
+.glass-card .btn-outline-primary {
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+  background: #fff;
+}
+
+.glass-card .btn-outline-primary:hover {
+  background: var(--candy-grad-blue);
+  border-color: transparent;
+  color: #fff;
+}
+
+.glass-card .btn-outline-danger {
+  color: #dc2626;
+  border-color: var(--candy-border);
+  background: #fff;
+}
+
+.glass-card .btn-outline-danger:hover {
+  background: var(--candy-grad-red);
+  border-color: transparent;
+  color: #fff;
 }
 
 /* ── BOOTSTRAP HALF-STEP UTILITIES ── */

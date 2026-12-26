@@ -222,10 +222,10 @@ export function Sims4StudioHud({
   const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
   return (
     <section
-      className="sims4-studio-hud position-fixed start-0 m-2 p-2 glass-card text-dark rounded-2 d-grid gap-2 small overflow-auto"
+      className="sims4-studio-hud position-fixed start-0 m-2 p-2 glass-card text-dark d-grid gap-2 small overflow-auto"
       aria-label="Commandes du foyer Sims"
     >
-      <header className="d-flex align-items-start justify-content-between gap-2">
+      <header className="sims4-studio-hud__header d-flex align-items-start justify-content-between gap-2">
         <div aria-live="polite" aria-label="Activité du Sim actif">
           <strong>{simLabel(initiator)} ({visibleSims.length})</strong>
           <div className="text-muted">
@@ -260,7 +260,7 @@ export function Sims4StudioHud({
         </div>
         <button type="button" className="btn-close" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
       </header>
-      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled || !guest}
+      <button type="button" className="btn btn-sm btn-danger" disabled={commandsDisabled || !guest}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
       {hugging && <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled}
         onClick={() => setHugControls({ ...hugControls, paused: !hugControls.paused })}>

@@ -1265,7 +1265,7 @@ export function Studio() {
               type="button"
               role="tab"
               aria-selected={studioMode === 'vie'}
-              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'vie' ? 'btn-success text-white' : 'btn-outline-secondary'}`}
+              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'vie' ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
               onClick={() => setStudioMode('vie')}
               title="Mode Vie (Sims, suivi, Foyer)"
             >
@@ -1308,7 +1308,7 @@ export function Studio() {
             <>
               <button
                 type="button"
-                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-success text-white' : 'btn-outline-secondary'}`}
+                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
                 onClick={() => setShowSimsHud(visible => !visible)}
                 title="Afficher ou masquer le panneau du foyer (N)"
                 aria-pressed={showSimsHud}
@@ -1459,7 +1459,7 @@ export function Studio() {
               </PanelPopover>
               <button
                 type="button"
-                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-success text-white' : 'btn-outline-secondary'}`}
+                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
                 onClick={() => setShowSimsHud(visible => !visible)}
                 title="Afficher ou masquer le panneau du foyer / contacts meubles (N)"
                 aria-pressed={showSimsHud}

@@ -95,7 +95,15 @@
   padding: 0;
   width: 22rem;
   max-width: calc(100vw - 1rem);
+  border-radius: 20px;
   overflow-y: auto;
+
+  > .popover-header {
+    background: var(--candy-grad-pink);
+    color: #fff;
+    border-bottom: 0;
+    font-weight: 700;
+  }
 
   &--compact {
     width: 15.5rem;
@@ -103,22 +111,24 @@
 
   .btn {
     white-space: nowrap;
-    font-weight: 600;
+    font-weight: 700;
+    border-radius: 999px;
   }
 
   .btn-outline-secondary {
-    --bs-btn-color: #{palette.$gray-700};
-    --bs-btn-border-color: #{palette.$gray-500};
-    --bs-btn-hover-bg: #{palette.$gray-200};
-    --bs-btn-hover-color: #{palette.$gray-900};
+    --bs-btn-color: var(--candy-ink);
+    --bs-btn-border-color: var(--candy-border-soft);
+    --bs-btn-bg: #fff;
+    --bs-btn-hover-bg: var(--red-light);
+    --bs-btn-hover-color: #be123c;
   }
 
   .view-control-bar__outline--red {
-    --bs-btn-color: #{palette.$red};
-    --bs-btn-border-color: #{palette.$red};
+    --bs-btn-color: var(--red-dark);
+    --bs-btn-border-color: var(--candy-border);
     --bs-btn-hover-color: #{palette.$white};
-    --bs-btn-hover-bg: #{palette.$red};
-    --bs-btn-hover-border-color: #{palette.$red};
+    --bs-btn-hover-bg: var(--red);
+    --bs-btn-hover-border-color: var(--red);
   }
 
   &--dock-width {
@@ -196,42 +206,73 @@
 
 .view-control-bar .btn {
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.view-control-bar .btn-group {
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(136, 19, 55, 0.08);
+
+  > .btn {
+    border-radius: 0;
+  }
+
+  > .btn:first-child {
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+  }
+
+  > .btn:last-child {
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+  }
+}
+
+.view-control-bar .vr {
+  background-color: var(--candy-border);
+  opacity: 0.9;
 }
 
 .view-control-bar .btn-outline-secondary {
-  --bs-btn-color: #{palette.$gray-700};
-  --bs-btn-border-color: #{palette.$gray-500};
-  --bs-btn-hover-bg: #{palette.$gray-200};
-  --bs-btn-hover-color: #{palette.$gray-900};
+  --bs-btn-color: var(--candy-ink);
+  --bs-btn-border-color: var(--candy-border-soft);
+  --bs-btn-bg: #fff;
+  --bs-btn-hover-bg: var(--red-light);
+  --bs-btn-hover-color: #be123c;
+  --bs-btn-hover-border-color: var(--candy-border);
 }
 
-$control-colors: (
-  'cyan': (palette.$cyan, palette.$gray-900),
-  'green': (palette.$green, palette.$white),
-  'purple': (palette.$purple, palette.$white),
-  'blue': (palette.$blue, palette.$gray-900),
-  'yellow': (palette.$yellow, palette.$gray-900),
-  'indigo': (palette.$indigo, palette.$white),
-  'pink': (palette.$pink, palette.$gray-900),
-  'teal': (palette.$teal, palette.$gray-900),
-  'orange': (palette.$orange, palette.$gray-900),
+$candy-gradients: (
+  'cyan': (linear-gradient(135deg, #22d3ee 0%, #0284c7 100%), #fff, rgba(2, 132, 199, 0.3)),
+  'green': (linear-gradient(135deg, #34d399 0%, #059669 100%), #fff, rgba(5, 150, 105, 0.32)),
+  'purple': (linear-gradient(135deg, #c084fc 0%, #7c3aed 100%), #fff, rgba(124, 58, 237, 0.3)),
+  'blue': (linear-gradient(135deg, #60a5fa 0%, #2563eb 100%), #fff, rgba(37, 99, 235, 0.32)),
+  'yellow': (linear-gradient(135deg, #fcd34d 0%, #f97316 100%), #fff, rgba(249, 115, 22, 0.34)),
+  'indigo': (linear-gradient(135deg, #818cf8 0%, #6366f1 100%), #fff, rgba(99, 102, 241, 0.32)),
+  'pink': (linear-gradient(135deg, #fb7185 0%, #e11d48 100%), #fff, rgba(225, 29, 72, 0.32)),
+  'teal': (linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%), #fff, rgba(13, 148, 136, 0.3)),
+  'orange': (linear-gradient(135deg, #fbbf24 0%, #ea580c 100%), #fff, rgba(234, 88, 12, 0.32)),
 );
 
-@each $name, $pair in $control-colors {
-  $background: list.nth($pair, 1);
-  $foreground: list.nth($pair, 2);
+@each $name, $spec in $candy-gradients {
+  $gradient: list.nth($spec, 1);
+  $foreground: list.nth($spec, 2);
+  $shadow: list.nth($spec, 3);
 
   .view-control-bar .view-control-bar__btn--#{$name} {
-    --bs-btn-color: #{$foreground};
-    --bs-btn-bg: #{$background};
-    --bs-btn-border-color: #{$background};
-    --bs-btn-hover-color: #{$foreground};
-    --bs-btn-hover-bg: #{color.adjust($background, $lightness: -7%)};
-    --bs-btn-hover-border-color: #{color.adjust($background, $lightness: -7%)};
-    --bs-btn-active-color: #{$foreground};
-    --bs-btn-active-bg: #{color.adjust($background, $lightness: -10%)};
-    --bs-btn-active-border-color: #{color.adjust($background, $lightness: -10%)};
+    background: $gradient;
+    color: $foreground;
+    border-color: transparent;
+    box-shadow: 0 3px 10px $shadow;
+
+    &:hover,
+    &:focus-visible {
+      color: $foreground;
+      filter: brightness(1.06);
+      border-color: transparent;
+    }
   }
 }
 

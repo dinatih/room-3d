@@ -6,11 +6,69 @@
 }
 
 .sims4-studio-hud {
-  inline-size: min(19rem, calc(100vw - 1rem));
+  inline-size: min(19.5rem, calc(100vw - 1rem));
   max-block-size: calc(100dvh - 7.5rem);
+  border-radius: 22px;
+
+  &__header {
+    background: var(--candy-grad-pink);
+    color: #fff;
+    border-radius: 16px;
+    padding: 0.6rem 0.7rem;
+    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.25);
+
+    .text-muted,
+    .text-dark {
+      color: rgba(255, 255, 255, 0.92) !important;
+    }
+
+    .text-primary {
+      color: #fef08a !important;
+    }
+
+    .btn-close {
+      background-color: rgba(255, 255, 255, 0.92);
+      border-radius: 999px;
+      padding: 0.45rem;
+      opacity: 1;
+      box-shadow: 0 2px 6px rgba(136, 19, 55, 0.2);
+    }
+
+    .btn-outline-danger {
+      background: rgba(255, 255, 255, 0.9);
+      border-color: transparent;
+      color: #be123c;
+    }
+  }
+
+  .btn-sm {
+    border-radius: 999px;
+    font-weight: 700;
+  }
+
+  details {
+    border-color: var(--candy-border-soft) !important;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid var(--candy-border-soft);
+    border-radius: 14px;
+    padding: 0.5rem 0.65rem;
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.08);
+  }
 
   summary {
     cursor: pointer;
-    font-weight: 600;
+    font-weight: 800;
+    color: #e11d48 !important;
+    letter-spacing: 0.02em;
+  }
+
+  .progress {
+    height: 7px !important;
+    border-radius: 999px;
+    background-color: var(--candy-border-soft);
+
+    .progress-bar {
+      border-radius: 999px;
+    }
   }
 }
