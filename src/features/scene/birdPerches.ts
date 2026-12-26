@@ -565,7 +565,9 @@ export class RobinFootContact {
   private radius: number;
 
   constructor(model: THREE.Object3D) {
-    model.updateWorldMatrix(true, true);
+    model.updateWorldMatrix(true, false);
+    // SkinnedMesh.updateMatrixWorld also updates bindMatrixInverse after the bird moves.
+    model.updateMatrixWorld(true);
     const size = _tmpBox.setFromObject(model, true).getSize(_tmpSize);
     this.radius = Math.hypot(size.x, size.z) / 2;
     model.traverse(object => {
@@ -633,7 +635,9 @@ export class RobinFootContact {
   }
 
   measure(model: THREE.Object3D): BirdFootPose {
-    model.updateWorldMatrix(true, true);
+    model.updateWorldMatrix(true, false);
+    // SkinnedMesh.updateMatrixWorld also updates bindMatrixInverse after the bird moves.
+    model.updateMatrixWorld(true);
     this.inverse.copy(model.matrixWorld).invert();
     let changed = this.cachedPose === null;
     for (const entry of this.vertices) {
