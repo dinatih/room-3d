@@ -131,7 +131,7 @@ export function MannequinHead({
       }
     };
     document.addEventListener('furniture-toggle', handler);
-    // Notify HoverMenu of the initial states so the selectboxes aren't empty
+    // Notify PieMenu of the initial states so the selectboxes aren't empty
     document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: `mannequin-${mannequinId}-wig`, value: wigIndex.toString() } }));
     if (hairColor) document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: `mannequin-${mannequinId}-color`, value: hairColor } }));
 

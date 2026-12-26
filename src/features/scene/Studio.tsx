@@ -43,7 +43,7 @@ import { WireframeLayer }   from '@features/scene/WireframeLayer';
 import { WallEdgesLayer, EdgeHoverRaycaster, EdgeHoverOverlay } from '@features/scene/WallEdgesLayer';
 import { GridLayer }        from '@features/scene/Grid';
 import { LightHelpers }     from '@features/scene/LightHelpers';
-import { HoverRaycaster, HoverOverlay } from '@features/scene/HoverMenu';
+import { PieMenuPicker, PieMenuOverlay } from '@features/scene/PieMenu';
 import { DevToolsCollector }            from '@features/scene/DevToolsCollector';
 import { getUnusedShadows } from './utils/visibleShadowReceivers';
 import { VRMode }                       from '@features/scene/VRMode';
@@ -75,7 +75,7 @@ import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from 
 import { positionState } from './positionState';
 import type { SimsHome } from './sims4/autonomy/namedSaves';
 import { useDaySessions } from './sims4/autonomy/useDaySessions';
-import { SimsCharacters, SimsHoverOverlay, SimsHudHost } from './sims4/SimHost';
+import { SimsCharacters, SimsPieMenuOverlay, SimsHudHost } from './sims4/SimHost';
 import { createSimsUi } from './sims4/autonomy/uiStore';
 import { createBuffManager } from './sims4/autonomy/buffs';
 import { createDayCheckpoint } from './sims4/autonomy/dayCheckpoint';
@@ -1051,7 +1051,7 @@ export function Studio() {
         {showLandingStrips && <LandingStrips />}
         <VRMode />
         <ImmersiveMode fullscreenRoot={fullscreenRoot} />
-        <HoverRaycaster showSimsReservations={!isHaView} />
+        <PieMenuPicker showSimsReservations={!isHaView} />
         {!showInventory && <DevToolsCollector />}
         <GlbReveal />
         <PresenceLightController />
@@ -1228,7 +1228,7 @@ export function Studio() {
       <EarthTourHud />
       <LaraOutfitToast />
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
-      {isHaView && <HoverOverlay />}
+      {isHaView && <PieMenuOverlay />}
       <div className={`ui-fade-overlay ${hideUI ? 'ui-hidden' : ''}`}>
         {planeMode && <PlaneControls model={planeModel} onCycleModel={cyclePlaneModel} viewMode={planeViewMode} launched={planeLaunched} onExit={() => setPlaneMode(false)} />}
         <HornetControls hidden={planeMode || showInventory} />
@@ -1239,7 +1239,7 @@ export function Studio() {
           onToggleHideUI={toggleHideUI}
           directionalControls={<Controller visible={!hideUI && !planeMode && !showInventory} />}
         />
-        {!isHaView && <SimsHoverOverlay simsUi={simsUi} reservations={simsReservations} selectedSim={characterCount ? selectedSim : undefined} guest={selectedGuest}
+        {!isHaView && <SimsPieMenuOverlay simsUi={simsUi} reservations={simsReservations} selectedSim={characterCount ? selectedSim : undefined} guest={selectedGuest}
           blocked={checkpoint.reviewing || sessions.busy} commandQueue={simsCommandQueue} />}
         {layers.wallEdges && <EdgeHoverOverlay />}
       </div>

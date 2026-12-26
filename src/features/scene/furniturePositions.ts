@@ -1,6 +1,6 @@
 /**
  * furniturePositions.ts — Définitions centralisées des positions et orientations
- * pour les meubles mobiles/multipositions manipulés via le HoverMenu.
+ * pour les meubles mobiles/multipositions manipulés via le PieMenu.
  * Partagé entre le rendu 3D (Placements), les obstacles (furnitureObstacles)
  * et le système de SmartObjects (smartObjectRegistry / agentInstructionCoords).
  */

@@ -1,25 +1,25 @@
 /**
- * HoverMenu.tsx
+ * PieMenu.tsx
  *
- *   HoverRaycaster  — composant R3F (dans Canvas) : détecte l'objet survolé
- *   HoverOverlay    — composant HTML (hors Canvas) : dot sur hover, modal sur clic
+ *   PieMenuPicker  — composant R3F (dans Canvas) : détecte l'objet survolé
+ *   PieMenuOverlay    — composant HTML (hors Canvas) : dot sur hover, modal sur clic
  */
 import React, { useEffect, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE   from 'three';
-import { hoverState } from '@features/scene/hoverState';
+import { pieMenuState } from '@features/scene/pieMenuState';
 import { useSceneStore, getSceneActionValue, resolveStoreKey } from '@features/scene/store/useSceneStore';
 import { cameraState } from '@features/scene/cameraState';
 import { LAYER_NEIGHBORS, LAYER_LIDAR } from '@config';
 
 import { getActionDef, getActionLabel, type ActionDef } from './objectActionRegistry';
-import { createGpuPicker, type PickedAction } from './gpuPicker';
+import { createObjectPicker, type PickTarget } from './objectPicker';
 import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
 import { isHaUrl } from './camera/cameraUrlParams';
 import { SimsFurnitureReservations, type SimsReservations } from './sims4/reservations/FurnitureReservations';
 import type { SimsCommandInput } from './sims4/interactions/commands';
 
-export function isDomoticHoverAction(actionId: string): boolean {
+export function isDomoticPieAction(actionId: string): boolean {
   if (actionId === 'ceiling-camera-fisheye') return true;
   return isHomeAssistantAction(resolveStoreKey(actionId).name);
 }
@@ -28,17 +28,17 @@ function isReservationAction(id: string) {
   return id.startsWith('sims-reservations:::');
 }
 
-export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
-  return haViewOnly ? actionIds.filter(isDomoticHoverAction)
+export function filterPieMenuActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
+  return haViewOnly ? actionIds.filter(isDomoticPieAction)
     : actionIds.filter(id => !getActionDef(id)?.previewOnly
       && (showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::') && !id.startsWith('smart-object:::'))));
 }
 
-function resolveRootAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): PickedAction | null {
+function resolveRootAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): PickTarget | null {
   const ha = obj.userData?.hoverAction as { label?: string; actions?: string[]; actionId?: string } | undefined;
   if (!ha) return null;
   const rawIds = ha.actions ?? (ha.actionId ? [ha.actionId] : null);
-  const ids = rawIds ? filterHoverActions(rawIds, haViewOnly, showSimsReservations) : null;
+  const ids = rawIds ? filterPieMenuActions(rawIds, haViewOnly, showSimsReservations) : null;
   if (!ids?.length || !ids.some(id => getActionDef(id))) return null;
   return { label: ha.label ?? '', actionIds: ids };
 }
@@ -47,7 +47,7 @@ function resolveRootAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsRes
 
 const HOVER_PICK_INTERVAL_MS = 50;
 
-export function HoverRaycaster({ showSimsReservations = false }: { showSimsReservations?: boolean }) {
+export function PieMenuPicker({ showSimsReservations = false }: { showSimsReservations?: boolean }) {
   const { camera, gl, scene, invalidate } = useThree();
   const checkFrameHover = React.useRef<(() => void) | null>(null);
   useFrame(() => checkFrameHover.current?.());
@@ -55,7 +55,7 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
   useEffect(() => {
     const haViewOnly = isHaUrl();
     const canvas = gl.domElement;
-    const picker = createGpuPicker(gl);
+    const picker = createObjectPicker(gl);
     const pickLayers = new THREE.Layers();
     pickLayers.enableAll();
     pickLayers.disable(LAYER_NEIGHBORS);
@@ -78,16 +78,16 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
       if (showTimer) { clearTimeout(showTimer); showTimer = null; }
       currentHoverKey = null;
       showReady = false;
-      if (hoverState.visible) {
-        hoverState.visible = false;
-        hoverState.onUpdate?.();
+      if (pieMenuState.visible) {
+        pieMenuState.visible = false;
+        pieMenuState.onUpdate?.();
       }
       canvas.style.cursor = '';
     }
 
     const resolve = (obj: THREE.Object3D) => resolveRootAction(obj, haViewOnly, showSimsReservations);
 
-    function raycastAt(clientX: number, clientY: number): PickedAction | null {
+    function raycastAt(clientX: number, clientY: number): PickTarget | null {
       if (cameraState.isDragging) return null;
       const rect = cachedRect.width > 0 && cachedRect.height > 0 ? cachedRect : (cachedRect = canvas.getBoundingClientRect());
       return picker.pick(scene, camera, clientX, clientY, rect, pickLayers.mask, resolve);
@@ -111,11 +111,11 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
       if (e.detail >= 2) {
         if (showTimer) { clearTimeout(showTimer); showTimer = null; }
         currentHoverKey = null;
-        if (hoverState.locked) {
-          hoverState.locked = false;
+        if (pieMenuState.locked) {
+          pieMenuState.locked = false;
         }
-        hoverState.visible = false;
-        hoverState.onUpdate?.();
+        pieMenuState.visible = false;
+        pieMenuState.onUpdate?.();
       }
     };
 
@@ -131,15 +131,15 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
       if (found && newKey) {
         if (currentHoverKey === newKey) {
           if (!showReady) return;
-          hoverState.x = lastClientX;
-          hoverState.y = lastClientY;
-          if (!hoverState.visible) {
-            hoverState.visible   = true;
-            hoverState.label     = found.label;
-            hoverState.actionIds = found.actionIds;
+          pieMenuState.x = lastClientX;
+          pieMenuState.y = lastClientY;
+          if (!pieMenuState.visible) {
+            pieMenuState.visible   = true;
+            pieMenuState.label     = found.label;
+            pieMenuState.actionIds = found.actionIds;
             canvas.style.cursor  = 'pointer';
           }
-          hoverState.onUpdate?.();
+          pieMenuState.onUpdate?.();
         } else {
           hideDot();
           currentHoverKey = newKey;
@@ -176,7 +176,7 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
-      if (hoverState.touchActive) return;
+      if (pieMenuState.touchActive) return;
       pointerInside = true;
       pointerButtons = e.buttons;
       if (e.buttons === 0) isDragGesture = false;
@@ -211,48 +211,48 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
     const onDblClick = () => {
       if (showTimer) { clearTimeout(showTimer); showTimer = null; }
       currentHoverKey = null;
-      hoverState.locked = false;
-      hoverState.visible = false;
-      hoverState.onUpdate?.();
+      pieMenuState.locked = false;
+      pieMenuState.visible = false;
+      pieMenuState.onUpdate?.();
     };
 
     // ── Clic : épingle / ferme le modal ──────────────────────────────────────
     const onClick = (e: MouseEvent) => {
-      if (hoverState.touchActive) return;
+      if (pieMenuState.touchActive) return;
 
       // Double-clic, glissé de caméra ou caméra en cours de drag -> ignorer et fermer
       if (isDragGesture || e.detail >= 2 || cameraState.isDragging) {
-        if (hoverState.locked) {
-          hoverState.locked = false;
-          hoverState.onUpdate?.();
+        if (pieMenuState.locked) {
+          pieMenuState.locked = false;
+          pieMenuState.onUpdate?.();
         }
         return;
       }
 
       const found = raycastAt(e.clientX, e.clientY);
       if (found) {
-        const sameObject = hoverState.locked &&
-          hoverState.lockedActionIds.join(',') === found.actionIds.join(',');
+        const sameObject = pieMenuState.locked &&
+          pieMenuState.lockedActionIds.join(',') === found.actionIds.join(',');
         if (sameObject) {
-          hoverState.locked = false;
+          pieMenuState.locked = false;
         } else {
-          hoverState.locked           = true;
-          hoverState.lockedLabel      = found.label;
-          hoverState.lockedActionIds  = found.actionIds;
-          hoverState.lockedX          = e.clientX;
-          hoverState.lockedY          = e.clientY;
+          pieMenuState.locked           = true;
+          pieMenuState.lockedLabel      = found.label;
+          pieMenuState.lockedActionIds  = found.actionIds;
+          pieMenuState.lockedX          = e.clientX;
+          pieMenuState.lockedY          = e.clientY;
         }
       } else {
-        hoverState.locked = false;
+        pieMenuState.locked = false;
       }
-      hoverState.onUpdate?.();
+      pieMenuState.onUpdate?.();
     };
 
     // ── Echap : ferme le modal ────────────────────────────────────────────────
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && hoverState.locked) {
-        hoverState.locked = false;
-        hoverState.onUpdate?.();
+      if (e.key === 'Escape' && pieMenuState.locked) {
+        pieMenuState.locked = false;
+        pieMenuState.onUpdate?.();
       }
     };
 
@@ -267,24 +267,24 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
       if (!t) return;
       const found = raycastAt(t.clientX, t.clientY);
       if (found) {
-        const same = hoverState.touchActive &&
-          hoverState.lockedActionIds.join(',') === found.actionIds.join(',');
+        const same = pieMenuState.touchActive &&
+          pieMenuState.lockedActionIds.join(',') === found.actionIds.join(',');
         if (same) {
-          hoverState.locked      = false;
-          hoverState.touchActive = false;
+          pieMenuState.locked      = false;
+          pieMenuState.touchActive = false;
         } else {
-          hoverState.locked           = true;
-          hoverState.touchActive      = true;
-          hoverState.lockedLabel      = found.label;
-          hoverState.lockedActionIds  = found.actionIds;
-          hoverState.lockedX          = t.clientX;
-          hoverState.lockedY          = t.clientY;
+          pieMenuState.locked           = true;
+          pieMenuState.touchActive      = true;
+          pieMenuState.lockedLabel      = found.label;
+          pieMenuState.lockedActionIds  = found.actionIds;
+          pieMenuState.lockedX          = t.clientX;
+          pieMenuState.lockedY          = t.clientY;
         }
       } else {
-        hoverState.locked      = false;
-        hoverState.touchActive = false;
+        pieMenuState.locked      = false;
+        pieMenuState.touchActive = false;
       }
-      hoverState.onUpdate?.();
+      pieMenuState.onUpdate?.();
     };
 
     const onCacheInvalidate = () => {
@@ -347,7 +347,7 @@ function injectPulse() {
 }
 
 
-function HoverLockedModal({
+function PieMenuPanel({
   lockedLabel, lockedActionIds, lockedX, lockedY, simsReservations, simsActions,
 }: {
   lockedLabel: string;
@@ -377,7 +377,7 @@ function HoverLockedModal({
   }, []);
 
   const haViewOnly = isHaUrl();
-  const lockedIds = filterHoverActions(lockedActionIds, haViewOnly, Boolean(simsReservations));
+  const lockedIds = filterPieMenuActions(lockedActionIds, haViewOnly, Boolean(simsReservations));
   const lockedActions = lockedIds.filter(id => !isReservationAction(id)).map(getActionDef)
     .filter((action): action is ActionDef => Boolean(action && (!action.simsCommand || simsActions)));
   const reservationActions = simsReservations
@@ -419,9 +419,9 @@ function HoverLockedModal({
             <button type="button" className="btn btn-sm btn-outline-info" disabled={simsActions.disabled(simsCommand)}
               onClick={() => {
                 simsActions.run(simsCommand);
-                hoverState.locked = false;
-                hoverState.touchActive = false;
-                hoverState.onUpdate?.();
+                pieMenuState.locked = false;
+                pieMenuState.touchActive = false;
+                pieMenuState.onUpdate?.();
               }}>{getActionLabel(action.id)} · {simsActions.label}</button>
             {reason && <small className="text-warning">{reason}</small>}
           </div>;
@@ -440,7 +440,7 @@ function HoverLockedModal({
                   const newVal = e.target.value;
                   setSelectedValues(prev => ({ ...prev, [action.id]: newVal }));
                   document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: action.id, value: newVal } }));
-                  hoverState.onUpdate?.();
+                  pieMenuState.onUpdate?.();
                 }}
               >
                 <option value="" disabled>{getActionLabel(action.id, getSceneActionValue(action.id))} ({opts.length})</option>
@@ -460,9 +460,9 @@ function HoverLockedModal({
             className="btn btn-sm btn-outline-warning py-0 px-2 fw-semibold"
             onClick={() => {
               useSceneStore.getState().triggerAction(action.id, undefined, 'user');
-              hoverState.locked = false;
-              hoverState.touchActive = false;
-              hoverState.onUpdate?.();
+              pieMenuState.locked = false;
+              pieMenuState.touchActive = false;
+              pieMenuState.onUpdate?.();
             }}
           >
             {action.icon && <i className={`bi ${action.icon} me-1`} aria-hidden="true" />}
@@ -474,7 +474,7 @@ function HoverLockedModal({
   );
 }
 
-export function HoverOverlay({ simsReservations, simsActions }: {
+export function PieMenuOverlay({ simsReservations, simsActions }: {
   simsReservations?: SimsReservations;
   simsActions?: { label: string; disabled: (input: SimsCommandInput) => boolean; reason: (input: SimsCommandInput) => string | undefined; run: (input: SimsCommandInput) => void };
 }) {
@@ -487,35 +487,35 @@ export function HoverOverlay({ simsReservations, simsActions }: {
 
   useEffect(() => {
     injectPulse();
-    hoverState.onUpdate = () => {
+    pieMenuState.onUpdate = () => {
       // Direct DOM update for tracking (zero lag)
       if (dotRef.current) {
-        dotRef.current.style.left = `${hoverState.x + 10}px`;
-        dotRef.current.style.top = `${hoverState.y - 20}px`;
+        dotRef.current.style.left = `${pieMenuState.x + 10}px`;
+        dotRef.current.style.top = `${pieMenuState.y - 20}px`;
       }
 
       setState(prev => {
-        if (prev.visible !== hoverState.visible ||
-            prev.locked !== hoverState.locked ||
-            prev.lockedX !== hoverState.lockedX ||
-            prev.lockedY !== hoverState.lockedY ||
-            prev.actionIds.join(',') !== hoverState.actionIds.join(',') ||
-            prev.lockedActionIds.join(',') !== hoverState.lockedActionIds.join(',')) {
+        if (prev.visible !== pieMenuState.visible ||
+            prev.locked !== pieMenuState.locked ||
+            prev.lockedX !== pieMenuState.lockedX ||
+            prev.lockedY !== pieMenuState.lockedY ||
+            prev.actionIds.join(',') !== pieMenuState.actionIds.join(',') ||
+            prev.lockedActionIds.join(',') !== pieMenuState.lockedActionIds.join(',')) {
           return {
-            visible:         hoverState.visible,
-            label:           hoverState.label,
-            actionIds:       hoverState.actionIds,
-            locked:          hoverState.locked,
-            lockedLabel:     hoverState.lockedLabel,
-            lockedActionIds: hoverState.lockedActionIds,
-            lockedX:         hoverState.lockedX,
-            lockedY:         hoverState.lockedY,
+            visible:         pieMenuState.visible,
+            label:           pieMenuState.label,
+            actionIds:       pieMenuState.actionIds,
+            locked:          pieMenuState.locked,
+            lockedLabel:     pieMenuState.lockedLabel,
+            lockedActionIds: pieMenuState.lockedActionIds,
+            lockedX:         pieMenuState.lockedX,
+            lockedY:         pieMenuState.lockedY,
           };
         }
         return prev;
       });
     };
-    return () => { hoverState.onUpdate = null; };
+    return () => { pieMenuState.onUpdate = null; };
   }, []);
 
   const showDot = state.visible && !state.locked;
@@ -529,8 +529,8 @@ export function HoverOverlay({ simsReservations, simsActions }: {
         style={{
           position: 'fixed',
           display: showDot ? 'block' : 'none',
-          left: hoverState.x + 10,
-          top:  hoverState.y - 20,
+          left: pieMenuState.x + 10,
+          top:  pieMenuState.y - 20,
           width: 14, height: 14,
           borderRadius: '50%',
           background: 'rgba(255,215,0,0.55)',
@@ -543,7 +543,7 @@ export function HoverOverlay({ simsReservations, simsActions }: {
 
       {/* ── Modal épinglé au clic (abonnements store/HA uniquement quand ouvert) ── */}
       {state.locked && (
-        <HoverLockedModal
+        <PieMenuPanel
           lockedLabel={state.lockedLabel}
           lockedActionIds={state.lockedActionIds}
           lockedX={state.lockedX}

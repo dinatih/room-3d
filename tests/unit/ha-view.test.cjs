@@ -19,7 +19,7 @@ if (previousSessionStorage === undefined) delete global.sessionStorage;
 else global.sessionStorage = previousSessionStorage;
 const { AIR_PERFORMER_ACTION_IDS } = require('../../src/features/home-assistant/airPerformer.ts');
 
-const { isDomoticHoverAction, filterHoverActions } = load('src/features/scene/HoverMenu.tsx', {
+const { isDomoticPieAction, filterPieMenuActions } = load('src/features/scene/PieMenu.tsx', {
   '../home-assistant/connection': { isHomeAssistantAction },
   './objectActionRegistry': { getActionDef: () => undefined },
   '@features/scene/store/useSceneStore': {
@@ -44,9 +44,9 @@ const { isDomoticHoverAction, filterHoverActions } = load('src/features/scene/Ho
     },
   },
 }, source => {
-  const file = ts.createSourceFile('HoverMenu.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile('PieMenu.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const fns = file.statements
-    .filter(node => ts.isFunctionDeclaration(node) && ['isDomoticHoverAction', 'isReservationAction', 'filterHoverActions'].includes(node.name?.text))
+    .filter(node => ts.isFunctionDeclaration(node) && ['isDomoticPieAction', 'isReservationAction', 'filterPieMenuActions'].includes(node.name?.text))
     .map(node => node.getText(file))
     .join('\n\n');
   return `import { isHomeAssistantAction } from '../home-assistant/connection';
@@ -117,7 +117,7 @@ it('filtre uniquement les hover menus domotiques dans la vue HA', () => {
     ...AIR_PERFORMER_ACTION_IDS,
   ];
   for (const id of domotic) {
-    assert.equal(isDomoticHoverAction(id), true, `Action domotique attendue : ${id}`);
+    assert.equal(isDomoticPieAction(id), true, `Action domotique attendue : ${id}`);
   }
 
   const nonDomotic = [
@@ -138,18 +138,18 @@ it('filtre uniquement les hover menus domotiques dans la vue HA', () => {
     'ring-drone-patrol',
   ];
   for (const id of nonDomotic) {
-    assert.equal(isDomoticHoverAction(id), false, `Action non domotique rejetée : ${id}`);
+    assert.equal(isDomoticPieAction(id), false, `Action non domotique rejetée : ${id}`);
   }
 
-  assert.deepEqual(filterHoverActions(['tv-toggle', 'tv-clip-toggle', 'desk2-screen-toggle'], true), ['tv-toggle']);
-  assert.deepEqual(filterHoverActions(['eastGlassDoor', 'glassDoorV2LeftOpen', 'glassDoorV2ShutterPos'], true), ['glassDoorV2ShutterPos']);
-  assert.deepEqual(filterHoverActions(['fridge', 'fridge-crisper-toggle'], true), []);
-  assert.deepEqual(filterHoverActions(['fridge', 'tv-toggle'], false), ['fridge', 'tv-toggle']);
+  assert.deepEqual(filterPieMenuActions(['tv-toggle', 'tv-clip-toggle', 'desk2-screen-toggle'], true), ['tv-toggle']);
+  assert.deepEqual(filterPieMenuActions(['eastGlassDoor', 'glassDoorV2LeftOpen', 'glassDoorV2ShutterPos'], true), ['glassDoorV2ShutterPos']);
+  assert.deepEqual(filterPieMenuActions(['fridge', 'fridge-crisper-toggle'], true), []);
+  assert.deepEqual(filterPieMenuActions(['fridge', 'tv-toggle'], false), ['fridge', 'tv-toggle']);
   const reservations = 'sims-reservations:::sims-table';
   const smartObject = 'smart-object:::sofa-garden-east:::lounge';
-  assert.deepEqual(filterHoverActions([reservations, smartObject], false, true), [reservations, smartObject]);
-  assert.deepEqual(filterHoverActions([reservations, smartObject], false), []);
-  assert.deepEqual(filterHoverActions([reservations, smartObject], true, true), []);
-  assert.deepEqual(filterHoverActions(['select-character-marissa-sim'], false), ['select-character-marissa-sim']);
-  assert.deepEqual(filterHoverActions(['select-character-marissa-sim'], true), []);
+  assert.deepEqual(filterPieMenuActions([reservations, smartObject], false, true), [reservations, smartObject]);
+  assert.deepEqual(filterPieMenuActions([reservations, smartObject], false), []);
+  assert.deepEqual(filterPieMenuActions([reservations, smartObject], true, true), []);
+  assert.deepEqual(filterPieMenuActions(['select-character-marissa-sim'], false), ['select-character-marissa-sim']);
+  assert.deepEqual(filterPieMenuActions(['select-character-marissa-sim'], true), []);
 });

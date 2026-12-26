@@ -1,8 +1,8 @@
 /**
- * hoverState.ts — état partagé entre HoverRaycaster (dans Canvas)
- * et HoverOverlay (hors Canvas).
+ * pieMenuState.ts — état partagé entre PieMenuPicker (dans Canvas)
+ * et PieMenuOverlay (hors Canvas).
  */
-export const hoverState = {
+export const pieMenuState = {
   // Hover dot — follows cursor when over actionable object
   visible:   false,
   label:     '',

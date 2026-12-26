@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
-export interface PickedAction {
+export interface PickTarget {
   label: string;
   actionIds: string[];
 }
 
-export interface GpuPicker {
+export interface ObjectPicker {
   pick: (
     scene: THREE.Scene,
     camera: THREE.Camera,
@@ -13,8 +13,8 @@ export interface GpuPicker {
     clientY: number,
     rect: DOMRect,
     layerMask: number,
-    resolveRootAction: (obj: THREE.Object3D) => PickedAction | null,
-  ) => PickedAction | null;
+    resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
+  ) => PickTarget | null;
   dispose: () => void;
 }
 
@@ -47,7 +47,7 @@ function shouldHideObject(obj: THREE.Object3D): boolean {
  * - Zero CPU skinning for animated SkinnedMesh characters.
  * - Exact hardware depth occlusion across walls, doors, furniture and Sims.
  */
-export function createGpuPicker(gl: THREE.WebGLRenderer): GpuPicker {
+export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
   const target = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
@@ -68,7 +68,7 @@ export function createGpuPicker(gl: THREE.WebGLRenderer): GpuPicker {
   const materialCache = new Map<number, THREE.MeshBasicMaterial>();
   const savedMaterials: Array<{ mesh: THREE.Mesh; material: THREE.Material | THREE.Material[]; instanceColor: THREE.InstancedBufferAttribute | null }> = [];
   const savedVisibility: Array<{ obj: THREE.Object3D; visible: boolean }> = [];
-  const idToAction: Array<PickedAction | null> = [null];
+  const idToAction: Array<PickTarget | null> = [null];
   const rootActionCache = new Map<THREE.Object3D, number>();
 
   function getIdMaterial(id: number, side: THREE.Side): THREE.MeshBasicMaterial {
@@ -91,7 +91,7 @@ export function createGpuPicker(gl: THREE.WebGLRenderer): GpuPicker {
     obj: THREE.Object3D,
     inheritedId: number,
     layerMask: number,
-    resolveRootAction: (obj: THREE.Object3D) => PickedAction | null,
+    resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
   ): void {
     if (!obj.visible) return;
     if (shouldHideObject(obj)) {
@@ -191,8 +191,8 @@ export function createGpuPicker(gl: THREE.WebGLRenderer): GpuPicker {
     clientY: number,
     rect: DOMRect,
     layerMask: number,
-    resolveRootAction: (obj: THREE.Object3D) => PickedAction | null,
-  ): PickedAction | null {
+    resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
+  ): PickTarget | null {
     if (gl.xr.isPresenting || rect.width <= 0 || rect.height <= 0 || !scene.visible) return null;
     const px = clientX - rect.left;
     const py = clientY - rect.top;

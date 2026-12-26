@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from 'zustand';
-import { HoverOverlay } from '../HoverMenu';
+import { PieMenuOverlay } from '../PieMenu';
 import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
 import { playHouseMusic } from '../utils/houseMusic';
@@ -116,9 +116,9 @@ export function SimsHudHost({ visible, ...props }: Omit<HudProps, 'onSocialDecis
   </Suspense>;
 }
 
-export function SimsHoverOverlay({ simsUi, reservations, selectedSim, guest, blocked, commandQueue }: {
+export function SimsPieMenuOverlay({ simsUi, reservations, selectedSim, guest, blocked, commandQueue }: {
   simsUi: SimsUiStore;
-  reservations: NonNullable<ComponentProps<typeof HoverOverlay>['simsReservations']>;
+  reservations: NonNullable<ComponentProps<typeof PieMenuOverlay>['simsReservations']>;
   selectedSim: SimId | undefined;
   guest: SimId | undefined;
   blocked: boolean;
@@ -126,7 +126,7 @@ export function SimsHoverOverlay({ simsUi, reservations, selectedSim, guest, blo
 }) {
   const status = useStore(simsUi, state => state.status);
   const household = useStore(simsUi, state => state.household);
-  return <HoverOverlay simsReservations={reservations}
+  return <PieMenuOverlay simsReservations={reservations}
     simsActions={selectedSim ? {
       label: SIMS_LABELS[selectedSim],
       disabled: input => status === 'loading' || blocked || input.command === 'table' && !guest,

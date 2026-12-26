@@ -164,7 +164,7 @@ export function BlackHornetDrone({
     invalidate();
   }, [piloting, isPreview, invalidate]);
 
-  // Commandes via les actions UI (HoverMenu ou événements)
+  // Commandes via les actions UI (PieMenu ou événements)
   useEffect(() => {
     if (isPreview) return;
     const handler = (e: Event) => {
