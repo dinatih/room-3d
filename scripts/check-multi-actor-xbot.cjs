@@ -36,7 +36,7 @@ const combatIds = new Set([
   'b1', 'd1', 'd4', 'f2', 'h1', 'h2', 'h4', 'ko1', 'ko2', 'ko3', 'p1', 'p2',
   's1', 's2', 's3', 's4', 's5', 't1', 't3', 't4', 't5', 'double_leg_takedown',
   'double_leg_takedown_pair', 'release_hostage', 'fist_fight', 'taken_hostage',
-  'shoulder_throw', 'hell_slammer', 'brutal_assassination', 'multi-actor-martial-arts-combat',
+  'shoulder_throw', 'hell_slammer', 'brutal_assassination',
   ...interx.INTERX_MULTI_ACTOR_ANIMATIONS.filter(def => def.isCombat).map(def => def.id),
 ]);
 for (const def of multiActor.MULTI_ACTOR_ANIMATIONS) {

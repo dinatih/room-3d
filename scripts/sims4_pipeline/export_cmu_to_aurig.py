@@ -59,8 +59,6 @@ CMU_CLIPS: List[Dict] = [
     {"id": "get-up-bed", "stem": "anim_get_up_bed", "src": "140/140_01_stageii.npz", "category": "interactions", "label": "Se relever (lit / sol) (CMU)", "tags": ["cmu", "bed", "get-up"]},
     {"id": "basketball-cmu", "stem": "anim_basketball_cmu", "src": "06/06_01_stageii.npz", "category": "sports_fitness", "label": "Basket : Jeu & Dribbles (CMU)", "tags": ["cmu", "sport", "basketball"]},
     {"id": "soccer-kick", "stem": "anim_soccer_kick", "src": "10/10_01_stageii.npz", "category": "sports_fitness", "label": "Football : Frappe au but (CMU)", "tags": ["cmu", "sport", "soccer"]},
-    {"id": "multi-actor-martial-arts-combat", "stem": "anim_duo_martial_arts", "src": "60/60_01_stageii.npz", "category": "combat", "label": "Combat d’arts martiaux multi-acteurs (CMU)", "tags": ["cmu", "combat", "martial-arts"]},
-    {"id": "multi-actor-martial-arts-combat-b", "stem": "anim_duo_martial_arts_b", "src": "60/60_02_stageii.npz", "category": "combat", "label": "Combat d’arts martiaux multi-acteurs — prise 2 (CMU)", "tags": ["cmu", "combat", "martial-arts"]},
 ]
 
 

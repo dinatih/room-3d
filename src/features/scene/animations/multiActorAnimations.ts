@@ -173,7 +173,7 @@ const RAW_MULTI_ACTOR_ANIMATIONS: ReadonlyArray<Omit<MultiActorAnimationDef, 'du
   { id: 'hostage_situation_idle', isCombat: true, label: "Prise d'otage (Idle)", icon: '🚨', animA: 'hostage-situation-idle-villain', animB: 'hostage-situation-idle-hostage', offsetB: [0, 0, 50], tags: ['combat', 'mixamo'] },
   { id: 'pull_pilot_from_seat', isCombat: true, label: 'Sortir le pilote du siège', icon: '🪑', animA: 'pull-pilot-from-seat', animB: 'pulled-from-seat', rotB: Math.PI, offsetB: [0, 0, 110], tags: ['combat', 'mixamo'] },
   { id: 'carrying_multi_actor', isCombat: false, label: 'Porter quelqu’un', icon: '🧍', animA: 'carrying-multi-actor', animB: 'being-carried', offsetB: [0, 0, 35], tags: ['interaction', 'mixamo'] },
-  { id: 'conversation', isCombat: false, label: 'Discussion (Talking)', icon: '💬', animA: 'talking-multiActor-a', animB: 'talking-multiActor-b', rotB: Math.PI, offsetB: [0, 0, 100], tags: ['discussion', 'mixamo'] },
+  { id: 'conversation', isCombat: false, label: 'Discussion (Talking)', icon: '💬', animA: 'talking-multi-actor-a', animB: 'talking-multi-actor-b', rotB: Math.PI, offsetB: [0, 0, 100], tags: ['discussion', 'mixamo'] },
   { id: 'hokey_pokey', isCombat: false, label: 'Hokey Pokey', icon: '👯', animA: 'hokey-pokey', animB: 'hokey-pokey', offsetB: [-100, 0, 0], tags: ['dance', 'mixamo'] },
 ];
 

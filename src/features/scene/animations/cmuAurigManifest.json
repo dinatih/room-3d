@@ -22,7 +22,5 @@
   {"id":"cleaning-windows","category":"interactions","path":"animations/aurig/cmu/anim_cleaning_windows.aurig.glb","label":"Laver les vitres (CMU)","tags":["cmu","cleaning","window"],"duration":47.633},
   {"id":"get-up-bed","category":"interactions","path":"animations/aurig/cmu/anim_get_up_bed.aurig.glb","label":"Se relever (lit / sol) (CMU)","tags":["cmu","bed","get-up"],"duration":6.9},
   {"id":"basketball-cmu","category":"sports_fitness","path":"animations/aurig/cmu/anim_basketball_cmu.aurig.glb","label":"Basket : Jeu & Dribbles (CMU)","tags":["cmu","sport","basketball"],"duration":4.1},
-  {"id":"soccer-kick","category":"sports_fitness","path":"animations/aurig/cmu/anim_soccer_kick.aurig.glb","label":"Football : Frappe au but (CMU)","tags":["cmu","sport","soccer"],"duration":6.667},
-  {"id":"multi-actor-martial-arts-combat","category":"combat","path":"animations/aurig/cmu/anim_duo_martial_arts.aurig.glb","label":"Combat d’arts martiaux multi-acteurs (CMU)","tags":["cmu","combat","martial-arts"],"duration":37.333},
-  {"id":"multi-actor-martial-arts-combat-b","category":"combat","path":"animations/aurig/cmu/anim_duo_martial_arts_b.aurig.glb","label":"Combat d’arts martiaux multi-acteurs — prise 2 (CMU)","tags":["cmu","combat","martial-arts"],"duration":35.0}
+  {"id":"soccer-kick","category":"sports_fitness","path":"animations/aurig/cmu/anim_soccer_kick.aurig.glb","label":"Football : Frappe au but (CMU)","tags":["cmu","sport","soccer"],"duration":6.667}
 ]
