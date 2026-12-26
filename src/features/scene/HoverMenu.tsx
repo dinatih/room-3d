@@ -13,6 +13,7 @@ import { cameraState } from '@features/scene/cameraState';
 import { LAYER_NEIGHBORS, LAYER_LIDAR } from '@config';
 
 import { getActionDef, getActionLabel, type ActionDef } from './objectActionRegistry';
+import { createGpuPicker, type PickedAction } from './gpuPicker';
 import { isHomeAssistantAction, isHomeAssistantControlDisabled, useHomeAssistant } from '../home-assistant/connection';
 import { isHaUrl } from './camera/cameraUrlParams';
 import { SimsFurnitureReservations, type SimsReservations } from './sims4/reservations/FurnitureReservations';
@@ -29,26 +30,22 @@ function isReservationAction(id: string) {
 
 export function filterHoverActions(actionIds: readonly string[], haViewOnly: boolean, showSimsReservations = false): string[] {
   return haViewOnly ? actionIds.filter(isDomoticHoverAction)
-    : actionIds.filter(id => !id.startsWith('select-character-')
-      && !getActionDef(id)?.previewOnly
+    : actionIds.filter(id => !getActionDef(id)?.previewOnly
       && (showSimsReservations || (!isReservationAction(id) && !id.startsWith('sims:::') && !id.startsWith('smart-object:::'))));
 }
 
-function resolveAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): { label: string; actionIds: string[] } | null {
-  let cur: THREE.Object3D | null = obj;
-  while (cur) {
-    const ha = cur.userData?.hoverAction as any;
-    if (ha) {
-      const rawIds: string[] | null = ha.actions ?? (ha.actionId ? [ha.actionId] : null);
-      const ids = rawIds ? filterHoverActions(rawIds, haViewOnly, showSimsReservations) : null;
-      if (ids?.length) return { label: ha.label as string, actionIds: ids };
-    }
-    cur = cur.parent;
-  }
-  return null;
+function resolveRootAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): PickedAction | null {
+  const ha = obj.userData?.hoverAction as { label?: string; actions?: string[]; actionId?: string } | undefined;
+  if (!ha) return null;
+  const rawIds = ha.actions ?? (ha.actionId ? [ha.actionId] : null);
+  const ids = rawIds ? filterHoverActions(rawIds, haViewOnly, showSimsReservations) : null;
+  if (!ids?.length || !ids.some(id => getActionDef(id))) return null;
+  return { label: ha.label ?? '', actionIds: ids };
 }
 
 // ── Composant R3F (à placer dans Canvas) ─────────────────────────────────────
+
+const HOVER_PICK_INTERVAL_MS = 50;
 
 export function HoverRaycaster({ showSimsReservations = false }: { showSimsReservations?: boolean }) {
   const { camera, gl, scene, invalidate } = useThree();
@@ -58,11 +55,11 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
   useEffect(() => {
     const haViewOnly = isHaUrl();
     const canvas = gl.domElement;
-    const raycaster = new THREE.Raycaster();
-    const pointer   = new THREE.Vector2();
-    let interactiveCache: THREE.Object3D[] = [];
-    let occluderCache: THREE.Object3D[] = [];
-    let lastCacheTime = 0;
+    const picker = createGpuPicker(gl);
+    const pickLayers = new THREE.Layers();
+    pickLayers.enableAll();
+    pickLayers.disable(LAYER_NEIGHBORS);
+    pickLayers.disable(LAYER_LIDAR);
     const downPos = { x: 0, y: 0 };
     let isDragGesture = false;
     let pointerInside = false;
@@ -71,53 +68,11 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
     const lastCameraMatrix = camera.matrixWorld.clone();
     const lastProjectionMatrix = camera.projectionMatrix.clone();
     let cachedRect = canvas.getBoundingClientRect();
-    let lastCameraHoverMs = 0;
+    let lastPickMs = 0;
     const resizeObserver = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(() => { cachedRect = canvas.getBoundingClientRect(); })
       : null;
     resizeObserver?.observe(canvas);
-
-    function refreshCaches() {
-      const now = performance.now();
-      if (now - lastCacheTime < 3000 && interactiveCache.length > 0) return;
-      interactiveCache = [];
-      occluderCache = [];
-      scene.traverse(obj => {
-        const hoverAction = obj.userData?.hoverAction as { actions?: string[]; actionId?: string } | undefined;
-        if (hoverAction) {
-          const rawIds = hoverAction.actions ?? (hoverAction.actionId ? [hoverAction.actionId] : []);
-          if (filterHoverActions(rawIds, haViewOnly, showSimsReservations).length > 0) {
-            interactiveCache.push(obj);
-          }
-        }
-        // Collecter uniquement les structures opaques (murs, cloisons, portes) comme occulteurs potentiels
-        if (
-          obj.visible &&
-          (
-            obj.userData?.brickType === 'wall' ||
-            obj.userData?.isDoor ||
-            obj.name === 'merged-walls' ||
-            obj.name?.includes('door') ||
-            obj.name?.includes('Door') ||
-            obj.name === 'walls-group'
-          )
-        ) {
-          occluderCache.push(obj);
-        }
-      });
-      // intersectObjects est récursif : ne parcourir chaque sous-arbre qu'une fois.
-      for (const cache of [interactiveCache, occluderCache]) {
-        const roots = new Set(cache);
-        const unique = cache.filter(obj => {
-          for (let parent = obj.parent; parent; parent = parent.parent) {
-            if (roots.has(parent)) return false;
-          }
-          return true;
-        });
-        cache.splice(0, cache.length, ...unique);
-      }
-      lastCacheTime = now;
-    }
 
     function hideDot() {
       if (showTimer) { clearTimeout(showTimer); showTimer = null; }
@@ -130,119 +85,12 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
       canvas.style.cursor = '';
     }
 
-    const occlusionRaycaster = new THREE.Raycaster();
-    let occlusionHits: THREE.Intersection[] | null = null;
+    const resolve = (obj: THREE.Object3D) => resolveRootAction(obj, haViewOnly, showSimsReservations);
 
-    function isOccluded(targetPoint: THREE.Vector3, targetObj: THREE.Object3D): boolean {
-      const dist = targetPoint.distanceTo(raycaster.ray.origin);
-      if (dist < 1.0) return false;
-      // Tous les hits de ce survol partagent le même rayon caméra.
-      occlusionHits ??= occlusionRaycaster.intersectObjects(occluderCache, true);
-
-      // Trouver la racine de l'objet cible pour éviter l'auto-occlusion
-      let targetRoot: THREE.Object3D = targetObj;
-      while (targetRoot.parent && targetRoot.parent !== scene) {
-        if (targetRoot.userData?.hoverAction) break;
-        targetRoot = targetRoot.parent;
-      }
-
-      for (const occ of occlusionHits) {
-        if (occ.distance > Math.max(0.6, dist - 1.0)) break;
-        let ancestor: THREE.Object3D | null = occ.object;
-        while (ancestor && ancestor !== scene && ancestor.visible) ancestor = ancestor.parent;
-        if (ancestor !== scene || !scene.visible) continue;
-
-        // Ignorer les éléments non surfaciques (lignes, sprites, points)
-        if ((occ.object as any).isLine || (occ.object as any).isSprite || (occ.object as any).isPoints) continue;
-
-        // Ignorer si l'occulteur fait partie du même objet interactif
-        let cur: THREE.Object3D | null = occ.object;
-        let isSelf = false;
-        while (cur) {
-          if (cur === targetRoot || cur === targetObj || (targetRoot.userData?.hoverAction && cur.userData?.hoverAction === targetRoot.userData.hoverAction)) {
-            isSelf = true;
-            break;
-          }
-          cur = cur.parent;
-        }
-        if (isSelf) continue;
-
-        // Ignorer plafonds, sols et helpers
-        if (occ.object.userData?.brickType === 'ceiling' || occ.object.userData?.brickType === 'ground') continue;
-        if (occ.object.userData?.isHelper || occ.object.name?.includes('helper') || occ.object.name?.includes('Helper')) continue;
-
-        // Tester la face touchée : les murs peuvent mêler faces opaques et invisibles.
-        const materials = (occ.object as THREE.Mesh).material;
-        const mat = (Array.isArray(materials)
-          ? materials[occ.face!.materialIndex]
-          : materials) as THREE.Material & { transmission?: number };
-        if (mat) {
-          if (!mat.visible || (mat.transparent && mat.opacity < 1) || (mat.transmission ?? 0) > 0) continue;
-        }
-
-        // Un obstacle opaque se trouve entre la caméra et l'objet
-        return true;
-      }
-
-      return false;
-    }
-
-    function raycastAt(clientX: number, clientY: number): { label: string; actionIds: string[] } | null {
+    function raycastAt(clientX: number, clientY: number): PickedAction | null {
       if (cameraState.isDragging) return null;
-
-      refreshCaches();
-
       const rect = cachedRect.width > 0 && cachedRect.height > 0 ? cachedRect : (cachedRect = canvas.getBoundingClientRect());
-      pointer.x =  ((clientX - rect.left) / rect.width)  * 2 - 1;
-      pointer.y = -((clientY - rect.top)  / rect.height) * 2 + 1;
-
-      raycaster.setFromCamera(pointer, camera);
-      raycaster.layers.enableAll();
-      raycaster.layers.disable(LAYER_NEIGHBORS);
-      raycaster.layers.disable(LAYER_LIDAR);
-      const hits = raycaster.intersectObjects(interactiveCache, true);
-      occlusionHits = null;
-      occlusionRaycaster.ray.copy(raycaster.ray);
-      occlusionRaycaster.camera = camera;
-      occlusionRaycaster.layers.mask = raycaster.layers.mask;
-      occlusionRaycaster.near = 0.5;
-      occlusionRaycaster.far = hits.length ? Math.max(0.6, hits[hits.length - 1].distance - 1.0) : 0.6;
-      let bestAction: { label: string; actionIds: string[] } | null = null;
-
-      for (const hit of hits) {
-        let ancestor: THREE.Object3D | null = hit.object;
-        while (ancestor && ancestor !== scene && ancestor.visible) ancestor = ancestor.parent;
-        // Les caches peuvent encore contenir un objet démonté ou masqué par son parent.
-        if (ancestor !== scene || !scene.visible) continue;
-        const mat = (hit.object as THREE.Mesh).material as THREE.Material & {
-          transparent?: boolean; opacity?: number;
-        };
-        const isTransparent = Array.isArray(mat)
-          ? (mat as THREE.Material[]).every(m =>
-              (m as typeof mat).transparent && ((m as typeof mat).opacity ?? 1) < 0.3)
-          : mat?.transparent && (mat?.opacity ?? 1) < 0.3;
-        if (!hit.object.userData?.isHoverProxy && isTransparent) continue;
-        if (hit.object.userData?.brickType === 'ceiling') continue;
-        if (hit.object.userData?.brickType === 'ground')  continue;
-
-        const action = resolveAction(hit.object, haViewOnly, showSimsReservations);
-        if (action && action.actionIds.some(id => getActionDef(id))) {
-          // Vérifier si l'objet est masqué par un mur ou obstacle devant lui
-          if (isOccluded(hit.point, hit.object)) {
-            continue;
-          }
-
-          // Si on touche un smart-object (ex: cercle AiZone Dormir/S'asseoir), priorité absolue immédiate
-          if (action.actionIds.some(id => id.startsWith('smart-object:::'))) {
-            return action;
-          }
-          if (!bestAction) {
-            bestAction = action;
-            break;
-          }
-        }
-      }
-      return bestAction;
+      return picker.pick(scene, camera, clientX, clientY, rect, pickLayers.mask, resolve);
     }
 
     // ── Souris : hover → dot réactif (250ms) et suivi fluide ──
@@ -317,9 +165,9 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
           !camera.projectionMatrix.equals(lastProjectionMatrix);
       if (pointerDirty || cameraMoved) {
         const now = performance.now();
-        if (!pointerDirty && now - lastCameraHoverMs < 100) return;
+        if (now - lastPickMs < (pointerDirty ? HOVER_PICK_INTERVAL_MS : 100)) return;
         pointerDirty = false;
-        lastCameraHoverMs = now;
+        lastPickMs = now;
         lastCameraMatrix.copy(camera.matrixWorld);
         lastProjectionMatrix.copy(camera.projectionMatrix);
         checkHover();
@@ -440,7 +288,7 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
     };
 
     const onCacheInvalidate = () => {
-      lastCacheTime = 0;
+      lastPickMs = 0;
       pointerDirty = true;
       invalidate();
     };
@@ -459,6 +307,7 @@ export function HoverRaycaster({ showSimsReservations = false }: { showSimsReser
     canvas.addEventListener('touchend',     onTouchEnd);
     return () => {
       resizeObserver?.disconnect();
+      picker.dispose();
       canvas.removeEventListener('pointerdown',  onPointerDown);
       canvas.removeEventListener('pointerup',    onPointerUp);
       canvas.removeEventListener('pointermove',  onMove);
