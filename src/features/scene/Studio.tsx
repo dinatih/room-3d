@@ -90,7 +90,7 @@ import { createHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
 import { createRelationships } from './sims4/autonomy/relationships';
 import { setActiveJigs } from './sims4/routing/avoidance';
 import { ViewControlBar }        from './ViewControlBar';
-import { useIsMobile } from '@shared/hooks/useIsMobile';
+import { isMobileViewport, useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
 import { getObjectActionIds } from './objectActions';
 import { ReolinkFeW } from './items/ReolinkFeW';
@@ -527,7 +527,7 @@ export function Studio() {
   const [showInventory, setShowInventory] = useState(initialInvUrl.open);
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
-  const [showSimsHud, setShowSimsHud] = useState(!isHaView);
+  const [showSimsHud, setShowSimsHud] = useState(() => !isHaView && !isMobileViewport(991.98));
   const [simsUi] = useState(createSimsUi);
   const [simsActivities] = useState(() => createStore<SimsActivities>(() => ({})));
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {

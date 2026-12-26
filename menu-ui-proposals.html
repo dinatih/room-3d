@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Propositions de structure UI — Menus Studio (temporaire)</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      :root {
+        --bg: #f5f5f4;
+        --surface: #ffffff;
+        --surface-2: #ececeb;
+        --viewport: #e2e2e0;
+        --ink: #171717;
+        --muted: #5c5c5c;
+        --line: #bdbdbb;
+        --line-strong: #2b2b2b;
+        --radius: 8px;
+        --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.45;
+      }
+
+      .page {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+      }
+
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      h1 {
+        margin: 2px 0 4px;
+        font-size: 22px;
+        font-weight: 700;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+        max-width: 72ch;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        border-right: 1px solid var(--line);
+      }
+
+      .seg button:last-child { border-right: 0; }
+      .seg button.active {
+        background: var(--ink);
+        color: var(--surface);
+      }
+
+      .grid {
+        display: grid;
+        gap: 16px;
+        margin-top: 20px;
+        grid-template-columns: 1fr;
+      }
+
+      .grid.compare {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      @media (max-width: 1120px) {
+        .grid.compare {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .card h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .tag {
+        font-family: var(--mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        border: 1px solid var(--line-strong);
+        padding: 2px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+
+      .card p.desc {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .stage-wrap {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: var(--surface-2);
+        border: 1px dashed var(--line);
+        border-radius: var(--radius);
+        padding: 14px;
+        overflow-x: auto;
+      }
+
+      /* Simulated 3D viewport frame */
+      .frame {
+        position: relative;
+        background:
+          linear-gradient(to right, rgba(0,0,0,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+          linear-gradient(to bottom, rgba(0,0,0,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+          var(--viewport);
+        border: 2px solid var(--line-strong);
+        border-radius: 14px;
+        overflow: hidden;
+        flex-shrink: 0;
+        user-select: none;
+      }
+
+      .frame.mobile {
+        width: 320px;
+        height: 580px;
+      }
+
+      .frame.desktop {
+        width: 100%;
+        min-width: 680px;
+        max-width: 960px;
+        height: 520px;
+        border-radius: 8px;
+      }
+
+      .grid.compare .frame.desktop {
+        min-width: 0;
+        width: 100%;
+        height: 360px;
+      }
+
+      .scene-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        color: #6f6f6d;
+        font-family: var(--mono);
+        font-size: 11px;
+        gap: 4px;
+      }
+
+      .scene-room {
+        width: 44%;
+        height: 28%;
+        border: 1px dashed #8a8a87;
+        transform: skewX(-18deg) rotateX(22deg);
+        opacity: 0.6;
+      }
+
+      /* Wireframe UI atoms */
+      .wbar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        padding: 4px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      }
+
+      .wbtn {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 4px;
+        padding: 4px 7px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        font-family: var(--font);
+        line-height: 1.2;
+      }
+
+      .wbtn:hover { background: var(--surface-2); }
+      .wbtn.active {
+        background: var(--ink);
+        color: var(--surface);
+        border-color: var(--ink);
+      }
+
+      .wbtn.ghost {
+        border-style: dashed;
+        color: var(--muted);
+      }
+
+      .wpanel {
+        background: rgba(255, 255, 255, 0.97);
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        padding: 8px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+        font-size: 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow: auto;
+      }
+
+      .wpanel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 5px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 700;
+      }
+
+      .wgroup-title {
+        font-family: var(--mono);
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .wlist {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .wrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 4px 6px;
+        background: var(--surface);
+      }
+
+      .wrow small {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+      }
+
+      .wpos { position: absolute; z-index: 10; }
+      .wscroll {
+        overflow-x: auto;
+        max-width: 100%;
+        scrollbar-width: none;
+      }
+      .wscroll::-webkit-scrollbar { display: none; }
+
+      .sheet {
+        position: absolute;
+        left: 6px;
+        right: 6px;
+        bottom: 6px;
+        max-height: 54%;
+        z-index: 20;
+      }
+
+      .sheet-handle {
+        width: 36px;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--line);
+        margin: 0 auto 2px;
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        font-size: 12px;
+      }
+
+      .meta-box {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 10px;
+        background: var(--bg);
+      }
+
+      .meta-box strong {
+        display: block;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 3px;
+      }
+
+      .meta-box ul {
+        margin: 0;
+        padding-left: 16px;
+        color: var(--muted);
+      }
+
+      .comparison {
+        margin-top: 24px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px;
+        overflow-x: auto;
+      }
+
+      .comparison h2 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      th {
+        font-family: var(--mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        background: var(--bg);
+      }
+
+      .hint {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .pill-sep {
+        width: 1px;
+        height: 16px;
+        background: var(--line);
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div>
+          <div class="eyebrow">Page temporaire · Wireframe structurel (sans design couleur)</div>
+          <h1>3 propositions d’organisation des menus du Studio</h1>
+          <p class="subtitle">
+            Chaque maquette est cliquable : ouvre/ferme les panneaux pour tester l’encombrement et la hiérarchie.
+            Couvre les vrais contrôles du projet : Foyer, Caméra, Maison/HA, Calques, Météo, Plan 2D, Inventaire, Console, Perf et Outils Dev.
+          </p>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Format d’écran">
+            <button type="button" data-viewport="mobile" class="active">Mobile (320×580)</button>
+            <button type="button" data-viewport="desktop">Bureau</button>
+          </div>
+          <div class="seg" role="group" aria-label="Affichage">
+            <button type="button" data-layout="compare" class="active">Comparatif (3 côte à côte)</button>
+            <button type="button" data-layout="stack">Grand format</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="proposals" class="grid compare"></main>
+
+      <section class="comparison">
+        <h2>Synthèse comparative des 3 structures</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Critère</th>
+              <th>A — Dock 4 coins + Bottom Sheet</th>
+              <th>B — Rail / Onglets par domaine (5)</th>
+              <th>C — Modes Vie / Scène / Dev (Sims 4)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Vue 3D libre (fermé)</strong></td>
+              <td>Très élevée (4 petites zones aux bords, centre vide)</td>
+              <td>Maximale sur mobile (1 fine barre basse + mini-header)</td>
+              <td>Très élevée (mode actif + 1 bandeau court en bas)</td>
+            </tr>
+            <tr>
+              <td><strong>Ergonomie mobile 1 main</strong></td>
+              <td>Moyenne (menu haut-droit encore en haut, mais tiroirs en bas)</td>
+              <td>Excellente (tous les domaines accessibles au pouce en bas)</td>
+              <td>Bonne (changement de mode en haut, actions au pouce en bas)</td>
+            </tr>
+            <tr>
+              <td><strong>Séparation Utilisateur / Dev</strong></td>
+              <td>Dans le menu <code>⋮</code> en sections distinctes</td>
+              <td>Onglet dédié <code>Outils</code> (rien ne pollue les 4 autres)</td>
+              <td>Complète : mode <code>Dev</code> séparé des modes <code>Vie</code> et <code>Scène</code></td>
+            </tr>
+            <tr>
+              <td><strong>Empilement de panneaux</strong></td>
+              <td>Strictement 1 panneau/bottom-sheet ouvert à la fois</td>
+              <td>Strictement 1 tiroir lié à l’onglet actif</td>
+              <td>1 panneau contextuel à la fois dans le mode courant</td>
+            </tr>
+            <tr>
+              <td><strong>Effort d’intégration</strong></td>
+              <td>Faible (proche de l’existant, nettoyage progressif)</td>
+              <td>Moyen (regrouper les boutons existants par domaine)</td>
+              <td>Moyen/Élevé (introduit un état de mode global + filtrage)</td>
+            </tr>
+            <tr>
+              <td><strong>Nombre de clics (Foyer / Caméra / Lumières / Console)</strong></td>
+              <td>Foyer: 1 · Caméra: 1 · Lumières: 2 · Console: 2</td>
+              <td>Foyer: 1 · Caméra: 1 · Lumières: 1–2 · Console: 2</td>
+              <td>Foyer: 1 · Caméra: 1–2 · Lumières: 2 · Console: 2</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      const state = {
+        viewport: 'mobile',
+        layout: 'compare',
+        // Active panel per proposal
+        a: { panel: null },
+        b: { tab: null },
+        c: { mode: 'vie', panel: null },
+      };
+
+      const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[m]));
+
+      function renderPanelContent(kind, closeAttr) {
+        const closeBtn = closeAttr ? `<button type="button" class="wbtn" ${closeAttr}>Fermer</button>` : '';
+        switch (kind) {
+          case 'foyer':
+            return `
+              <div class="wpanel-head"><span>Foyer Sims 4 (Simsa · 3 Sims)</span>${closeBtn}</div>
+              <div class="wrow"><span>Activité : <strong>Repos canapé</strong></span><small>1.4 / 4.0s</small></div>
+              <div class="wlist">
+                <button class="wbtn" type="button">Câlin jardin</button>
+                <button class="wbtn" type="button">Actions à la demande</button>
+                <button class="wbtn" type="button">Besoins</button>
+                <button class="wbtn" type="button">Relations</button>
+                <button class="wbtn" type="button">Agenda</button>
+                <button class="wbtn" type="button">Sauvegardes</button>
+                <button class="wbtn ghost" type="button">Contacts meubles (calage)</button>
+              </div>`;
+          case 'camera':
+            return `
+              <div class="wpanel-head"><span>Caméra & Suivi</span>${closeBtn}</div>
+              <div class="wgroup-title">Suivi</div>
+              <div class="wlist">
+                <button class="wbtn" type="button">Aléa (S)</button>
+                <button class="wbtn active" type="button">Sujet : Simsa</button>
+                <button class="wbtn" type="button">Follow (F)</button>
+                <button class="wbtn" type="button">FPV (V)</button>
+                <button class="wbtn" type="button">Immer / VR</button>
+              </div>
+              <div class="wgroup-title">Projection & Angle</div>
+              <div class="wlist">
+                <button class="wbtn" type="button">Pers / Ortho</button>
+                <button class="wbtn" type="button">Rota / Trans</button>
+                <button class="wbtn" type="button">Top / Iso</button>
+                <button class="wbtn" type="button">Élévation</button>
+                <button class="wbtn" type="button">Cardinaux</button>
+                <button class="wbtn" type="button">Démo</button>
+              </div>`;
+          case 'maison':
+            return `
+              <div class="wpanel-head"><span>Maison & Home Assistant</span>${closeBtn}</div>
+              <div class="wgroup-title">Domotique rapide</div>
+              <div class="wrow"><span>Lumières (8)</span><small>ON/OFF</small></div>
+              <div class="wrow"><span>Portes & Volets (7)</span><small>OUVERT/FERMÉ</small></div>
+              <div class="wrow"><span>Placards (6)</span><small>OUVERT/FERMÉ</small></div>
+              <div class="wrow"><span>Mobilier & Électro</span><small>Lit, Frigo, TV, Bureaux, WC</small></div>
+              <div class="wrow"><span>Caméra plafond 360°</span><small>LIVE</small></div>`;
+          case 'scene':
+            return `
+              <div class="wpanel-head"><span>Scène & Affichage</span>${closeBtn}</div>
+              <div class="wlist">
+                <button class="wbtn" type="button">Calques & Wireframe</button>
+                <button class="wbtn" type="button">Miroirs / Vidéos</button>
+                <button class="wbtn" type="button">Nb Sims (0–N)</button>
+                <button class="wbtn" type="button">Météo & Heure</button>
+                <button class="wbtn" type="button">Plan 2D (M)</button>
+                <button class="wbtn" type="button">Inventaire (I)</button>
+                <button class="wbtn" type="button">Musique</button>
+                <button class="wbtn" type="button">Avion (F)</button>
+              </div>`;
+          case 'outils':
+            return `
+              <div class="wpanel-head"><span>Outils, Debug & Dev</span>${closeBtn}</div>
+              <div class="wlist">
+                <button class="wbtn" type="button">Console (B)</button>
+                <button class="wbtn" type="button">Perf / Stats (H)</button>
+                <button class="wbtn" type="button">Grille Inventaire</button>
+                <button class="wbtn" type="button">Grille Perruques</button>
+                <button class="wbtn" type="button">Physique & Taille Sims</button>
+                <button class="wbtn" type="button">Raytracing (F10)</button>
+                <button class="wbtn" type="button">Catalogue 23 080</button>
+                <button class="wbtn" type="button">Comparateur Sims 4</button>
+                <button class="wbtn" type="button">Raccourcis</button>
+              </div>`;
+          case 'more':
+            return `
+              <div class="wpanel-head"><span>Plus (Utilitaires & Dev)</span>${closeBtn}</div>
+              <div class="wgroup-title">Appartement</div>
+              <div class="wlist">
+                <button class="wbtn" type="button">Interactions / Domotique</button>
+                <button class="wbtn" type="button">Calques</button>
+                <button class="wbtn" type="button">Musique</button>
+                <button class="wbtn" type="button">CV / Profil</button>
+                <button class="wbtn" type="button">Masquer UI (0)</button>
+              </div>
+              <div class="wgroup-title">Outils & Dev</div>
+              <div class="wlist">
+                <button class="wbtn" type="button">Console (B)</button>
+                <button class="wbtn" type="button">Perf (H)</button>
+                <button class="wbtn" type="button">Grilles (Inv / Perruques)</button>
+                <button class="wbtn" type="button">Raytracing / Catalogue / Comp.</button>
+                <button class="wbtn" type="button">Raccourcis</button>
+              </div>`;
+          case 'minimap':
+            return `
+              <div class="wpanel-head"><span>Plan 2D</span>${closeBtn}</div>
+              <div style="height:82px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:var(--mono);font-size:10px;">
+                [ Schéma plan 2D + positions Sims ]
+              </div>`;
+          default:
+            return '';
+        }
+      }
+
+      function renderProposalA(isMobile) {
+        const p = state.a.panel;
+        const btn = (id, label) =>
+          `<button type="button" class="wbtn ${p === id ? 'active' : ''}" data-act="a:${id}">${esc(label)}</button>`;
+        const sheetOrPopover = p ? (
+          isMobile
+            ? `<div class="wpanel sheet"><div class="sheet-handle"></div>${renderPanelContent(p, 'data-act="a:close"')}</div>`
+            : `<div class="wpanel wpos" style="${p === 'foyer' ? 'left:10px;top:48px;width:270px;max-height:360px;' : p === 'camera' ? 'right:10px;bottom:52px;width:290px;' : 'right:10px;top:48px;width:280px;max-height:360px;'}">${renderPanelContent(p, 'data-act="a:close"')}</div>`
+        ) : '';
+
+        return `
+          <div class="frame ${isMobile ? 'mobile' : 'desktop'}">
+            <div class="scene-label"><div class="scene-room"></div><span>Scène 3D</span></div>
+
+            <!-- Haut-gauche : Foyer -->
+            <div class="wpos" style="top:8px;left:8px;">
+              <div class="wbar">${btn('foyer', '◆ Foyer')}</div>
+            </div>
+
+            <!-- Haut-droite : Actions courtes + ⋮ -->
+            <div class="wpos" style="top:8px;right:8px;">
+              <div class="wbar">
+                ${btn('minimap', 'Plan')}
+                ${btn('scene', 'Météo/Cal.')}
+                ${!isMobile ? btn('maison', 'Maison') : ''}
+                ${btn('more', '⋮')}
+              </div>
+            </div>
+
+            <!-- Bas-gauche : Sujet / suivi -->
+            <div class="wpos" style="bottom:8px;left:8px;">
+              <div class="wbar">
+                <button type="button" class="wbtn" data-act="a:camera">Simsa ▾</button>
+                <button type="button" class="wbtn" data-act="a:camera">Follow</button>
+                <button type="button" class="wbtn" data-act="a:camera">FPV</button>
+              </div>
+            </div>
+
+            <!-- Bas-droite : Caméra -->
+            <div class="wpos" style="bottom:8px;right:8px;">
+              <div class="wbar">
+                ${btn('camera', isMobile ? 'Vue ▾' : 'Pers · Top · Angles')}
+              </div>
+            </div>
+
+            ${sheetOrPopover}
+          </div>`;
+      }
+
+      function renderProposalB(isMobile) {
+        const t = state.b.tab;
+        const tabs = [
+          ['foyer', '◆ Foyer'],
+          ['camera', 'Caméra'],
+          ['maison', 'Maison'],
+          ['scene', 'Scène'],
+          ['outils', 'Outils'],
+        ];
+        const tabBtns = tabs.map(([id, label]) =>
+          `<button type="button" class="wbtn ${t === id ? 'active' : ''}" data-act="b:${id}">${esc(label)}</button>`
+        ).join('');
+
+        const drawer = t ? (
+          isMobile
+            ? `<div class="wpanel sheet" style="bottom:52px;"><div class="sheet-handle"></div>${renderPanelContent(t, 'data-act="b:close"')}</div>`
+            : `<div class="wpanel wpos" style="left:110px;top:46px;width:270px;max-height:calc(100% - 64px);">${renderPanelContent(t, 'data-act="b:close"')}</div>`
+        ) : '';
+
+        return `
+          <div class="frame ${isMobile ? 'mobile' : 'desktop'}">
+            <div class="scene-label"><div class="scene-room"></div><span>Scène 3D</span></div>
+
+            <!-- Bandeau haut minimal -->
+            <div class="wpos" style="top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;">
+              <div class="wbar" style="pointer-events:auto;">
+                <span style="font-size:11px;font-weight:700;padding:0 4px;">Simsa · 14:20</span>
+              </div>
+              <div class="wbar" style="pointer-events:auto;">
+                <button type="button" class="wbtn" data-act="b:scene">Plan</button>
+                <button type="button" class="wbtn ghost" data-act="b:close">Masquer</button>
+              </div>
+            </div>
+
+            ${isMobile ? `
+              <!-- Mobile : barre 5 domaines au pouce en bas -->
+              <div class="wpos" style="left:6px;right:6px;bottom:8px;">
+                <div class="wbar wscroll" style="justify-content:space-between;">
+                  ${tabBtns}
+                </div>
+              </div>
+            ` : `
+              <!-- Desktop : rail vertical gauche par domaine -->
+              <div class="wpos" style="left:8px;top:46px;">
+                <div class="wbar" style="flex-direction:column;align-items:stretch;width:92px;">
+                  ${tabBtns}
+                </div>
+              </div>
+            `}
+
+            ${drawer}
+          </div>`;
+      }
+
+      function renderProposalC(isMobile) {
+        const { mode, panel } = state.c;
+        const modeBar = [
+          ['vie', 'Vie'],
+          ['scene', 'Scène'],
+          ['dev', 'Dev'],
+        ].map(([id, label]) =>
+          `<button type="button" class="wbtn ${mode === id ? 'active' : ''}" data-act="cmode:${id}">${esc(label)}</button>`
+        ).join('');
+
+        const modeActions = {
+          vie: [
+            ['foyer', 'Foyer'],
+            ['foyer', 'Besoins'],
+            ['foyer', 'Relations'],
+            ['foyer', 'Agenda'],
+            ['camera', 'Follow/FPV'],
+          ],
+          scene: [
+            ['camera', 'Angles'],
+            ['maison', 'Lumières'],
+            ['maison', 'Portes'],
+            ['scene', 'Calques'],
+            ['scene', 'Avion'],
+          ],
+          dev: [
+            ['outils', 'Console'],
+            ['outils', 'Perf'],
+            ['outils', 'Grilles'],
+            ['foyer', 'Contacts'],
+            ['outils', 'Raytr. / Cat.'],
+          ],
+        }[mode];
+
+        const dockBtns = modeActions.map(([target, label]) =>
+          `<button type="button" class="wbtn ${panel === `${label}:${target}` ? 'active' : ''}" data-act="c:${label}:${target}">${esc(label)}</button>`
+        ).join('');
+
+        const panelKind = panel ? panel.split(':')[1] : null;
+        const panelView = panelKind ? (
+          isMobile
+            ? `<div class="wpanel sheet" style="bottom:52px;"><div class="sheet-handle"></div>${renderPanelContent(panelKind, 'data-act="c:close"')}</div>`
+            : `<div class="wpanel wpos" style="left:50%;transform:translateX(-50%);bottom:54px;width:min(360px, calc(100% - 20px));max-height:250px;">${renderPanelContent(panelKind, 'data-act="c:close"')}</div>`
+        ) : '';
+
+        return `
+          <div class="frame ${isMobile ? 'mobile' : 'desktop'}">
+            <div class="scene-label"><div class="scene-room"></div><span>Scène 3D · Mode « ${mode} »</span></div>
+
+            <!-- Haut-gauche : Sélecteur de mode -->
+            <div class="wpos" style="top:8px;left:8px;">
+              <div class="wbar">${modeBar}</div>
+            </div>
+
+            <!-- Haut-droite : Globaux permanents -->
+            <div class="wpos" style="top:8px;right:8px;">
+              <div class="wbar">
+                <button type="button" class="wbtn" data-act="c:Plan:minimap">Plan</button>
+                <button type="button" class="wbtn" data-act="c:Météo:scene">${isMobile ? 'Inv.' : 'Météo · Inv.'}</button>
+                <button type="button" class="wbtn ghost" data-act="c:close">0</button>
+              </div>
+            </div>
+
+            <!-- Bas : bandeau contextuel filtré par mode -->
+            <div class="wpos" style="bottom:8px;left:8px;right:8px;display:flex;justify-content:center;pointer-events:none;">
+              <div class="wbar wscroll" style="pointer-events:auto;">
+                ${dockBtns}
+              </div>
+            </div>
+
+            ${panelView}
+          </div>`;
+      }
+
+      const proposals = [
+        {
+          id: 'a',
+          title: 'A · Dock 4 coins + Bottom Sheet',
+          tag: 'Évolution douce',
+          desc: 'Garde l’esprit actuel mais supprime la barre chargée en haut et l’empilement sur mobile : 4 ancres minimales aux coins et un seul tiroir bas à la fois.',
+          render: renderProposalA,
+          pros: ['Migration progressive depuis l’existant', 'Centre de la vue 3D totalement libre', 'Sépare Appartement et Dev dans ⋮'],
+          cons: ['Menu ⋮ reste en haut à droite sur mobile', '2 clics pour Lumières / Console sur mobile'],
+        },
+        {
+          id: 'b',
+          title: 'B · 5 domaines (barre basse / rail gauche)',
+          tag: 'Mobile-first',
+          desc: 'Une seule barre de 5 domaines (Foyer, Caméra, Maison, Scène, Outils) en bas sur mobile et en rail vertical gauche sur bureau. Fini les menus dispersés.',
+          render: renderProposalB,
+          pros: ['Navigation 100 % au pouce sur mobile', 'Hiérarchie métier limpide (Outils isolés)', 'En-tête quasi invisible'],
+          cons: ['Demande de réorganiser les composants existants', 'Un clic d’onglet avant d’accéder à Follow/FPV'],
+        },
+        {
+          id: 'c',
+          title: 'C · Modes Vie / Scène / Dev',
+          tag: 'Esprit Sims 4',
+          desc: 'Un sélecteur de mode en haut filtre automatiquement les boutons du bandeau bas : on ne voit que les actions pertinentes pour jouer, cadrer ou déboguer.',
+          render: renderProposalC,
+          pros: ['Bandeau bas ultra lisible en usage courant', 'Isole vraiment les outils Dev / Debug', 'Cohérent avec la logique Sims 4'],
+          cons: ['Changement de mode en haut sur mobile', 'Ajoute une notion de mode global à mémoriser'],
+        },
+      ];
+
+      function render() {
+        const container = document.getElementById('proposals');
+        const isMobile = state.viewport === 'mobile';
+        container.className = `grid ${state.layout === 'compare' ? 'compare' : ''}`;
+        container.innerHTML = proposals.map((p) => `
+          <article class="card">
+            <div class="card-head">
+              <h2>${esc(p.title)}</h2>
+              <span class="tag">${esc(p.tag)}</span>
+            </div>
+            <p class="desc">${esc(p.desc)}</p>
+            <div class="stage-wrap">${p.render(isMobile)}</div>
+            <div class="meta-grid">
+              <div class="meta-box">
+                <strong>Atouts</strong>
+                <ul>${p.pros.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+              </div>
+              <div class="meta-box">
+                <strong>Limites</strong>
+                <ul>${p.cons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+              </div>
+            </div>
+            <div class="hint">Astuce : clique sur les boutons à l’intérieur de la maquette pour ouvrir/fermer les panneaux.</div>
+          </article>
+        `).join('');
+      }
+
+      document.addEventListener('click', (e) => {
+        const target = e.target.closest('button');
+        if (!target) return;
+
+        if (target.dataset.viewport) {
+          state.viewport = target.dataset.viewport;
+          document.querySelectorAll('[data-viewport]').forEach((b) =>
+            b.classList.toggle('active', b.dataset.viewport === state.viewport)
+          );
+          render();
+          return;
+        }
+
+        if (target.dataset.layout) {
+          state.layout = target.dataset.layout;
+          document.querySelectorAll('[data-layout]').forEach((b) =>
+            b.classList.toggle('active', b.dataset.layout === state.layout)
+          );
+          render();
+          return;
+        }
+
+        const act = target.dataset.act;
+        if (!act) return;
+
+        if (act.startsWith('a:')) {
+          const val = act.slice(2);
+          state.a.panel = (val === 'close' || state.a.panel === val) ? null : val;
+        } else if (act.startsWith('b:')) {
+          const val = act.slice(2);
+          state.b.tab = (val === 'close' || state.b.tab === val) ? null : val;
+        } else if (act.startsWith('cmode:')) {
+          state.c.mode = act.slice(6);
+          state.c.panel = null;
+        } else if (act.startsWith('c:')) {
+          const val = act.slice(2);
+          state.c.panel = (val === 'close' || state.c.panel === val) ? null : val;
+        }
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
