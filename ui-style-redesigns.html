@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3 redesigns visuels — Blanc, Rouge & Très Coloré (Studio)</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      :root {
+        --page-bg: #f6f3f4;
+        --page-ink: #18181b;
+        --page-muted: #52525b;
+        --page-border: #e4dfe1;
+        --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: var(--page-bg);
+        color: var(--page-ink);
+        line-height: 1.45;
+      }
+
+      .page {
+        max-width: 1460px;
+        margin: 0 auto;
+        padding: 20px 16px 56px;
+      }
+
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid #dc2626;
+      }
+
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #dc2626;
+      }
+
+      h1 {
+        margin: 2px 0 4px;
+        font-size: 24px;
+        font-weight: 800;
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 13px;
+        color: var(--page-muted);
+        max-width: 72ch;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .seg {
+        display: inline-flex;
+        border: 1px solid #d4cdd0;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #fff;
+      }
+
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: var(--page-ink);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .seg button.active {
+        background: #dc2626;
+        color: #fff;
+      }
+
+      .grid {
+        display: grid;
+        gap: 18px;
+        margin-top: 20px;
+        grid-template-columns: 1fr;
+      }
+
+      .grid.compare {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      @media (max-width: 1180px) {
+        .grid.compare {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .showcase {
+        background: #fff;
+        border: 1px solid var(--page-border);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 4px 20px rgba(24, 24, 27, 0.05);
+      }
+
+      .showcase-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .showcase h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+      }
+
+      .tag {
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #fee2e2;
+        color: #b91c1c;
+        white-space: nowrap;
+      }
+
+      .showcase p.desc {
+        margin: 0;
+        font-size: 13px;
+        color: var(--page-muted);
+      }
+
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--mono);
+        font-size: 10px;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: #f4f4f5;
+        border: 1px solid #e4e4e7;
+      }
+
+      .swatch i {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+      }
+
+      .stage {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12px;
+        border-radius: 12px;
+        background: #ece7e9;
+      }
+
+      /* Faux rendu 3D lumineux appartement + jardin */
+      .viewport {
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+        border-radius: 14px;
+        border: 2px solid #27272a;
+        background:
+          radial-gradient(circle at 20% 22%, rgba(255, 255, 255, 0.9), transparent 36%),
+          radial-gradient(circle at 82% 18%, rgba(186, 230, 253, 0.9), transparent 38%),
+          linear-gradient(180deg, #93c5fd 0%, #dbeafe 42%, #86efac 43%, #4ade80 72%, #d6d3d1 73%, #f5f5f4 100%);
+      }
+
+      .viewport.desktop {
+        width: 100%;
+        min-width: 720px;
+        max-width: 1060px;
+        height: 500px;
+        border-radius: 10px;
+      }
+
+      .grid.compare .viewport.desktop {
+        min-width: 0;
+        height: 400px;
+      }
+
+      .viewport.mobile {
+        width: 332px;
+        height: 600px;
+        border-radius: 26px;
+        border-width: 5px;
+      }
+
+      /* Décor isométrique léger pour tester la transparence */
+      .room-iso {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        width: 56%;
+        height: 44%;
+        transform: translate(-50%, -50%) perspective(500px) rotateX(48deg) rotateZ(-28deg);
+        background:
+          linear-gradient(135deg, #f8fafc 0%, #e7e5e4 55%, #d6d3d1 100%);
+        border: 4px solid #ffffff;
+        box-shadow: 0 24px 40px rgba(0, 0, 0, 0.16);
+        pointer-events: none;
+      }
+
+      .room-sofa {
+        position: absolute;
+        left: 16%;
+        top: 18%;
+        width: 34%;
+        height: 22%;
+        border-radius: 6px;
+        background: #ef4444;
+        box-shadow: 0 6px 0 #b91c1c;
+      }
+
+      .room-pool {
+        position: absolute;
+        right: 12%;
+        bottom: 14%;
+        width: 36%;
+        height: 26%;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #38bdf8, #0284c7);
+        border: 3px solid #fff;
+      }
+
+      .room-bed {
+        position: absolute;
+        right: 12%;
+        top: 14%;
+        width: 28%;
+        height: 30%;
+        border-radius: 5px;
+        background: #fef3c7;
+        border: 2px solid #f59e0b;
+      }
+
+      .pos { position: absolute; z-index: 10; }
+      .row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+      .scroll-x { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+      .scroll-x::-webkit-scrollbar { display: none; }
+
+      .ui-btn {
+        appearance: none;
+        cursor: pointer;
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 5px 8px;
+        transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+      }
+
+      .ui-btn:active { transform: scale(0.96); }
+
+      .ui-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 11px;
+        padding: 10px;
+        overflow-y: auto;
+      }
+
+      .ui-panel-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 6px;
+      }
+
+      .ui-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .ui-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+      }
+
+      .ui-bar-row { display: flex; flex-direction: column; gap: 3px; }
+      .ui-meter {
+        height: 6px;
+        width: 100%;
+        overflow: hidden;
+      }
+      .ui-meter > i {
+        display: block;
+        height: 100%;
+      }
+
+      .ui-sep {
+        width: 1px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      .ui-sec-title {
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      /* ═══════════════════════════════════════════════════════
+         STYLE 1 — GLASS POP (Verre blanc dépoli + Rouge & Néons)
+      ═══════════════════════════════════════════════════════ */
+      .s1 .ui-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border: 1px solid rgba(255, 255, 255, 0.92);
+        box-shadow: 0 8px 28px rgba(220, 38, 38, 0.14), 0 2px 6px rgba(15, 23, 42, 0.12), inset 0 1px 0 #fff;
+      }
+
+      .s1 .ui-sep { background: rgba(220, 38, 38, 0.2); }
+
+      .s1 .ui-btn {
+        border-radius: 8px;
+        border: 1px solid rgba(220, 38, 38, 0.18);
+        background: rgba(255, 255, 255, 0.85);
+        color: #18181b;
+      }
+      .s1 .ui-btn:hover { background: #fff; border-color: #dc2626; }
+      .s1 .ui-btn.red { background: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 3px 10px rgba(220, 38, 38, 0.35); }
+      .s1 .ui-btn.green { background: #10b981; color: #fff; border-color: #059669; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.32); }
+      .s1 .ui-btn.blue { background: #2563eb; color: #fff; border-color: #1d4ed8; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.32); }
+      .s1 .ui-btn.amber { background: #f59e0b; color: #18181b; border-color: #d97706; box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35); }
+      .s1 .ui-btn.pink { background: #ec4899; color: #fff; border-color: #db2777; }
+      .s1 .ui-btn.violet { background: #8b5cf6; color: #fff; border-color: #7c3aed; }
+      .s1 .ui-btn.cyan { background: #06b6d4; color: #fff; border-color: #0891b2; }
+
+      .s1 .ui-panel {
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.84);
+        backdrop-filter: blur(20px) saturate(165%);
+        -webkit-backdrop-filter: blur(20px) saturate(165%);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        box-shadow: 0 14px 36px rgba(220, 38, 38, 0.16), 0 4px 12px rgba(15, 23, 42, 0.12);
+        color: #18181b;
+      }
+      .s1 .ui-panel-head { border-bottom: 1px solid rgba(220, 38, 38, 0.16); }
+      .s1 .ui-sec-title { color: #dc2626; }
+      .s1 .ui-badge { border-radius: 999px; }
+      .s1 .ui-badge.emo { background: #10b981; color: #fff; }
+      .s1 .ui-badge.buff { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+      .s1 .ui-badge.trait { background: #ede9fe; color: #6d28d9; }
+      .s1 .ui-card-sub {
+        background: rgba(255, 255, 255, 0.65);
+        border: 1px solid rgba(220, 38, 38, 0.14);
+        border-radius: 10px;
+        padding: 7px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .s1 .ui-meter { background: rgba(24, 24, 27, 0.1); border-radius: 999px; }
+      .s1 .ui-meter > i { border-radius: 999px; }
+
+      /* ═══════════════════════════════════════════════════════
+         STYLE 2 — ARCADE POP (Blanc pur, Rouge vif, Contours francs)
+      ═══════════════════════════════════════════════════════ */
+      .s2 .ui-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 8px;
+        background: #ffffff;
+        border: 2px solid #18181b;
+        box-shadow: 3px 3px 0 #e11d48;
+      }
+
+      .s2 .ui-sep { width: 2px; background: #18181b; }
+
+      .s2 .ui-btn {
+        border-radius: 5px;
+        border: 2px solid #18181b;
+        background: #ffffff;
+        color: #18181b;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        font-size: 10px;
+      }
+      .s2 .ui-btn:hover { background: #fef2f2; transform: translate(-1px, -1px); box-shadow: 2px 2px 0 #18181b; }
+      .s2 .ui-btn.red { background: #e11d48; color: #fff; box-shadow: 2px 2px 0 #18181b; }
+      .s2 .ui-btn.green { background: #22c55e; color: #18181b; box-shadow: 2px 2px 0 #18181b; }
+      .s2 .ui-btn.blue { background: #3b82f6; color: #fff; box-shadow: 2px 2px 0 #18181b; }
+      .s2 .ui-btn.amber { background: #facc15; color: #18181b; box-shadow: 2px 2px 0 #18181b; }
+      .s2 .ui-btn.pink { background: #f43f5e; color: #fff; }
+      .s2 .ui-btn.violet { background: #a855f7; color: #fff; }
+      .s2 .ui-btn.cyan { background: #06b6d4; color: #18181b; }
+
+      .s2 .ui-panel {
+        border-radius: 10px;
+        background: #ffffff;
+        border: 2.5px solid #18181b;
+        box-shadow: 5px 5px 0 #e11d48;
+        color: #18181b;
+      }
+      .s2 .ui-panel-head {
+        border-bottom: 2px solid #18181b;
+        background: #e11d48;
+        color: #fff;
+        margin: -10px -10px 2px;
+        padding: 8px 10px;
+      }
+      .s2 .ui-panel-head .ui-btn {
+        background: #fff;
+        color: #18181b;
+      }
+      .s2 .ui-sec-title {
+        background: #facc15;
+        color: #18181b;
+        display: inline-block;
+        padding: 1px 6px;
+        border: 1.5px solid #18181b;
+        border-radius: 4px;
+        align-self: flex-start;
+      }
+      .s2 .ui-badge { border: 1.5px solid #18181b; border-radius: 4px; }
+      .s2 .ui-badge.emo { background: #22c55e; color: #18181b; }
+      .s2 .ui-badge.buff { background: #facc15; color: #18181b; }
+      .s2 .ui-badge.trait { background: #38bdf8; color: #18181b; }
+      .s2 .ui-card-sub {
+        background: #fff1f2;
+        border: 2px solid #18181b;
+        border-radius: 6px;
+        padding: 7px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .s2 .ui-meter { background: #e4e4e7; border: 1.5px solid #18181b; border-radius: 3px; height: 8px; }
+
+      /* ═══════════════════════════════════════════════════════
+         STYLE 3 — CANDY GLOSS (Blanc nacré, Pilules & Dégradés)
+      ═══════════════════════════════════════════════════════ */
+      .s3 .ui-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 5px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #ffffff 0%, #fff1f2 100%);
+        border: 1.5px solid #fecdd3;
+        box-shadow: 0 10px 26px rgba(230, 0, 38, 0.2), inset 0 2px 0 #fff;
+      }
+
+      .s3 .ui-sep { background: #fecdd3; }
+
+      .s3 .ui-btn {
+        border-radius: 999px;
+        border: 1px solid #ffe4e6;
+        background: #ffffff;
+        color: #881337;
+        box-shadow: 0 2px 6px rgba(136, 19, 55, 0.08);
+      }
+      .s3 .ui-btn:hover { background: #fff1f2; }
+      .s3 .ui-btn.red {
+        background: linear-gradient(135deg, #ff1e42 0%, #dc2626 100%);
+        color: #fff; border-color: transparent;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+      }
+      .s3 .ui-btn.green {
+        background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+        color: #fff; border-color: transparent;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+      }
+      .s3 .ui-btn.blue {
+        background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+        color: #fff; border-color: transparent;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      }
+      .s3 .ui-btn.amber {
+        background: linear-gradient(135deg, #fcd34d 0%, #f97316 100%);
+        color: #fff; border-color: transparent;
+        box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+      }
+      .s3 .ui-btn.pink {
+        background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+        color: #fff; border-color: transparent;
+      }
+      .s3 .ui-btn.violet {
+        background: linear-gradient(135deg, #c084fc 0%, #7c3aed 100%);
+        color: #fff; border-color: transparent;
+      }
+      .s3 .ui-btn.cyan {
+        background: linear-gradient(135deg, #22d3ee 0%, #0284c7 100%);
+        color: #fff; border-color: transparent;
+      }
+
+      .s3 .ui-panel {
+        border-radius: 22px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 241, 242, 0.95) 100%);
+        border: 1.5px solid #fecdd3;
+        box-shadow: 0 16px 40px rgba(225, 29, 72, 0.22), inset 0 2px 0 #fff;
+        color: #1f2937;
+      }
+      .s3 .ui-panel-head {
+        background: linear-gradient(135deg, #ff1e42 0%, #fb7185 100%);
+        color: #fff;
+        border-radius: 16px;
+        padding: 8px 10px;
+      }
+      .s3 .ui-panel-head .ui-btn {
+        background: rgba(255, 255, 255, 0.92);
+        color: #be123c;
+        border: 0;
+      }
+      .s3 .ui-sec-title { color: #e11d48; }
+      .s3 .ui-badge { border-radius: 999px; }
+      .s3 .ui-badge.emo { background: linear-gradient(135deg, #34d399, #059669); color: #fff; }
+      .s3 .ui-badge.buff { background: linear-gradient(135deg, #fde047, #fb923c); color: #7c2d12; }
+      .s3 .ui-badge.trait { background: linear-gradient(135deg, #f5d0fe, #c4b5fd); color: #5b21b6; }
+      .s3 .ui-card-sub {
+        background: #fff;
+        border: 1px solid #ffe4e6;
+        border-radius: 14px;
+        padding: 8px;
+        box-shadow: 0 3px 10px rgba(225, 29, 72, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .s3 .ui-meter { background: #ffe4e6; border-radius: 999px; height: 7px; }
+      .s3 .ui-meter > i { border-radius: 999px; }
+
+      .compare-table {
+        margin-top: 24px;
+        background: #fff;
+        border: 1px solid var(--page-border);
+        border-radius: 14px;
+        padding: 16px;
+        overflow-x: auto;
+      }
+      .compare-table h2 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--page-border); }
+      th { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--page-muted); background: #faf8f9; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div>
+          <div class="eyebrow">Page temporaire · Direction artistique (structure Proposition C)</div>
+          <h1>3 redesigns Blanc, Rouge & Très Coloré</h1>
+          <p class="subtitle">
+            Même structure <strong>Vie / Scène / Dev</strong> dans les 3 cas pour comparer uniquement le style visuel.
+            Change de mode, d’écran (Mobile / Bureau) et ouvre ou ferme le panneau <strong>Foyer</strong> pour sentir les contrastes et l’énergie.
+          </p>
+        </div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Format">
+            <button type="button" data-vp="desktop" class="active">Bureau</button>
+            <button type="button" data-vp="mobile">Mobile</button>
+          </div>
+          <div class="seg" role="group" aria-label="Disposition">
+            <button type="button" data-layout="compare" class="active">3 côte à côte</button>
+            <button type="button" data-layout="stack">Grand format</button>
+          </div>
+          <div class="seg" role="group" aria-label="Mode actif">
+            <button type="button" data-mode="vie" class="active">Vie</button>
+            <button type="button" data-mode="scene">Scène</button>
+            <button type="button" data-mode="dev">Dev</button>
+          </div>
+          <div class="seg" role="group" aria-label="Panneau Foyer">
+            <button type="button" data-foyer="open" class="active">Foyer ouvert</button>
+            <button type="button" data-foyer="closed">Foyer fermé</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="grid" class="grid compare"></main>
+
+      <section class="compare-table">
+        <h2>Comparatif rapide</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Critère</th>
+              <th>1 · Glass Pop</th>
+              <th>2 · Arcade Pop (Néo-brutaliste)</th>
+              <th>3 · Candy Gloss (Pilules & dégradés)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Ambiance générale</strong></td>
+              <td>Aérienne, lumineuse, moderne, laisse respirer la 3D</td>
+              <td>Explosive, graphique, façon jeu vidéo japonais</td>
+              <td>Joyeuse, tactile, façon Les Sims / app mobile pop</td>
+            </tr>
+            <tr>
+              <td><strong>Lisibilité en plein soleil (mobile)</strong></td>
+              <td>Bonne (verre blanc opaque à 80 %)</td>
+              <td>Excellente (blanc pur + contours noirs nets)</td>
+              <td>Très bonne (contraste rouge cerise / blanc nacré)</td>
+            </tr>
+            <tr>
+              <td><strong>Intégration avec Bootstrap / SCSS actuel</strong></td>
+              <td>Très rapide (direct sur <code>.glass-card</code>)</td>
+              <td>Rapide (variables + bordures + ombres franches)</td>
+              <td>Rapide (pilules + dégradés + ombres colorées)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      const state = {
+        vp: 'desktop',
+        layout: 'compare',
+        mode: 'vie',
+        foyer: 'open',
+      };
+
+      const styles = [
+        {
+          cls: 's1',
+          name: '1 · Glass Pop',
+          tag: 'Verre + Rouge & néons',
+          desc: 'Verre blanc dépoli ultra-lumineux souligné d’un rouge carmin franc, avec des boutons et badges saturés par domaine (émeraude, bleu, ambre, rose, violet).',
+          swatches: [
+            ['#ffffff', 'Verre blanc'],
+            ['#dc2626', 'Rouge principal'],
+            ['#10b981', 'Vie'],
+            ['#2563eb', 'Scène'],
+            ['#f59e0b', 'Dev'],
+            ['#ec4899', 'Suivi'],
+            ['#8b5cf6', 'Actions'],
+          ],
+        },
+        {
+          cls: 's2',
+          name: '2 · Arcade Pop',
+          tag: 'Blanc pur + Traits nets',
+          desc: 'Zéro flou, blanc éclatant, contours noirs nets et ombres portées rouges. Un rendu très jeu vidéo (type Persona/Splatoon en version lumineuse).',
+          swatches: [
+            ['#ffffff', 'Blanc pur'],
+            ['#e11d48', 'Rouge vermillon'],
+            ['#18181b', 'Contour'],
+            ['#22c55e', 'Vie'],
+            ['#3b82f6', 'Scène'],
+            ['#facc15', 'Dev / Tags'],
+            ['#a855f7', 'Social'],
+          ],
+        },
+        {
+          cls: 's3',
+          name: '3 · Candy Gloss',
+          tag: 'Pilules & Dégradés',
+          desc: 'Formes très rondes en pilules, blanc nacré rosé et dégradés vibrants (rouge cerise, menthe, cobalt, orange miel, lilas) avec ombres teintées.',
+          swatches: [
+            ['#fff1f2', 'Blanc nacré'],
+            ['#ff1e42', 'Rouge cerise'],
+            ['#34d399', 'Menthe'],
+            ['#60a5fa', 'Cobalt'],
+            ['#f97316', 'Miel'],
+            ['#c084fc', 'Lilas'],
+            ['#22d3ee', 'Aqua'],
+          ],
+        },
+      ];
+
+      function dockHtml() {
+        if (state.mode === 'vie') {
+          return `
+            <button type="button" class="ui-btn amber">🎲</button>
+            <button type="button" class="ui-btn">Simsa ▾</button>
+            <button type="button" class="ui-btn green">Follow</button>
+            <button type="button" class="ui-btn blue">FPV</button>
+            <span class="ui-sep"></span>
+            <button type="button" class="ui-btn red" data-toggle-foyer="1">◆ Foyer</button>
+            <button type="button" class="ui-btn violet">CV</button>
+            <button type="button" class="ui-btn pink">♪</button>`;
+        }
+        if (state.mode === 'scene') {
+          return `
+            <button type="button" class="ui-btn pink">Pers</button>
+            <button type="button" class="ui-btn amber">Rota</button>
+            <button type="button" class="ui-btn green">45° ▾</button>
+            <button type="button" class="ui-btn cyan">Top</button>
+            <span class="ui-sep"></span>
+            <button type="button" class="ui-btn red">Inter.</button>
+            <button type="button" class="ui-btn violet">Calques</button>
+            <button type="button" class="ui-btn blue">Avion</button>
+            <button type="button" class="ui-btn pink">♪</button>`;
+        }
+        return `
+          <button type="button" class="ui-btn red">Console</button>
+          <button type="button" class="ui-btn amber">Perf</button>
+          <button type="button" class="ui-btn violet">Grille</button>
+          <button type="button" class="ui-btn cyan">Perr.</button>
+          <button type="button" class="ui-btn blue">Sims</button>
+          <button type="button" class="ui-btn green">Foyer</button>
+          <button type="button" class="ui-btn pink">Raytr.</button>`;
+      }
+
+      function foyerHtml() {
+        if (state.foyer === 'closed') {
+          return `
+            <div class="pos" style="top:52px;left:8px;">
+              <div class="ui-bar">
+                <button type="button" class="ui-btn red" data-toggle-foyer="1">◆ Foyer</button>
+              </div>
+            </div>`;
+        }
+        const width = state.vp === 'mobile' ? 'calc(100% - 16px)' : '226px';
+        const maxH = state.vp === 'mobile' ? 'calc(100% - 118px)' : 'calc(100% - 116px)';
+        return `
+          <div class="pos ui-panel" style="top:52px;left:8px;width:${width};max-height:${maxH};">
+            <div class="ui-panel-head">
+              <div>
+                <div style="font-size:12px;font-weight:800;">👩 Simsa (3)</div>
+                <div style="font-size:10px;opacity:0.85;">Repos canapé · 1.4/4.0s</div>
+              </div>
+              <button type="button" class="ui-btn" data-toggle-foyer="1">✕</button>
+            </div>
+            <div class="ui-chips">
+              <span class="ui-badge emo">Heureuse +3</span>
+              <span class="ui-badge buff">Détendue</span>
+              <span class="ui-badge trait">Sociable</span>
+            </div>
+            <button type="button" class="ui-btn red" style="width:100%;">❤ Ajouter un câlin au jardin</button>
+            <div class="ui-card-sub">
+              <span class="ui-sec-title">Besoins</span>
+              <div class="ui-bar-row">
+                <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Énergie</span><span>78</span></div>
+                <div class="ui-meter"><i style="width:78%;background:linear-gradient(90deg,#10b981,#22c55e);"></i></div>
+              </div>
+              <div class="ui-bar-row">
+                <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Faim</span><span>46</span></div>
+                <div class="ui-meter"><i style="width:46%;background:linear-gradient(90deg,#f59e0b,#facc15);"></i></div>
+              </div>
+              <div class="ui-bar-row">
+                <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Social</span><span>22</span></div>
+                <div class="ui-meter"><i style="width:22%;background:linear-gradient(90deg,#e11d48,#fb7185);"></i></div>
+              </div>
+            </div>
+            <div class="ui-card-sub">
+              <span class="ui-sec-title">Actions rapides</span>
+              <div class="ui-chips">
+                <button type="button" class="ui-btn green">Cuisiner</button>
+                <button type="button" class="ui-btn blue">Douche</button>
+                <button type="button" class="ui-btn violet">Danse</button>
+                <button type="button" class="ui-btn amber">Agenda</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function renderCard(s) {
+        const isMob = state.vp === 'mobile';
+        return `
+          <article class="showcase">
+            <div class="showcase-head">
+              <h2>${s.name}</h2>
+              <span class="tag">${s.tag}</span>
+            </div>
+            <p class="desc">${s.desc}</p>
+            <div class="swatches">
+              ${s.swatches.map(([hex, label]) => `<span class="swatch"><i style="background:${hex};"></i>${label} ${hex}</span>`).join('')}
+            </div>
+            <div class="stage">
+              <div class="viewport ${state.vp} ${s.cls}">
+                <div class="room-iso">
+                  <div class="room-sofa"></div>
+                  <div class="room-bed"></div>
+                  <div class="room-pool"></div>
+                </div>
+
+                <!-- Haut-gauche : Modes Vie | Scène | Dev -->
+                <div class="pos" style="top:8px;left:8px;">
+                  <div class="ui-bar">
+                    <button type="button" class="ui-btn ${state.mode === 'vie' ? 'red' : ''}" data-pick-mode="vie">Vie</button>
+                    <button type="button" class="ui-btn ${state.mode === 'scene' ? 'blue' : ''}" data-pick-mode="scene">Scène</button>
+                    <button type="button" class="ui-btn ${state.mode === 'dev' ? 'amber' : ''}" data-pick-mode="dev">Dev</button>
+                  </div>
+                </div>
+
+                <!-- Haut-droite : Globaux -->
+                <div class="pos" style="top:8px;right:8px;">
+                  <div class="ui-bar">
+                    <button type="button" class="ui-btn cyan">🗺</button>
+                    <button type="button" class="ui-btn">☀ 14:20</button>
+                    ${!isMob ? '<button type="button" class="ui-btn amber">×1</button>' : ''}
+                    <button type="button" class="ui-btn red">📦</button>
+                    <button type="button" class="ui-btn">👁</button>
+                  </div>
+                </div>
+
+                ${foyerHtml()}
+
+                <!-- Bas centré : dock du mode actif -->
+                <div class="pos" style="bottom:8px;left:8px;right:8px;display:flex;justify-content:center;pointer-events:none;">
+                  <div class="ui-bar scroll-x" style="pointer-events:auto;">
+                    ${dockHtml()}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>`;
+      }
+
+      function render() {
+        const grid = document.getElementById('grid');
+        grid.className = `grid ${state.layout === 'compare' ? 'compare' : ''}`;
+        grid.innerHTML = styles.map(renderCard).join('');
+      }
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.vp) {
+          state.vp = btn.dataset.vp;
+          document.querySelectorAll('[data-vp]').forEach((b) => b.classList.toggle('active', b.dataset.vp === state.vp));
+          render();
+        } else if (btn.dataset.layout) {
+          state.layout = btn.dataset.layout;
+          document.querySelectorAll('[data-layout]').forEach((b) => b.classList.toggle('active', b.dataset.layout === state.layout));
+          render();
+        } else if (btn.dataset.mode || btn.dataset.pickMode) {
+          state.mode = btn.dataset.mode || btn.dataset.pickMode;
+          document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+          render();
+        } else if (btn.dataset.foyer) {
+          state.foyer = btn.dataset.foyer;
+          document.querySelectorAll('[data-foyer]').forEach((b) => b.classList.toggle('active', b.dataset.foyer === state.foyer));
+          render();
+        } else if (btn.dataset.toggleFoyer) {
+          state.foyer = state.foyer === 'open' ? 'closed' : 'open';
+          document.querySelectorAll('[data-foyer]').forEach((b) => b.classList.toggle('active', b.dataset.foyer === state.foyer));
+          render();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
