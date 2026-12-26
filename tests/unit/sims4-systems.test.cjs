@@ -310,9 +310,11 @@ it('gère le scheduler de routines générique, la résolution de tenues, les pr
   assert.equal(scheduler.due({ day: 2, time: '08:10' }, 'wake').length, 1);
 
   assert.equal(currentOutfitForActor({ sleeping: true }), 'SLEEP');
-  assert.equal(currentOutfitForActor({ bathing: true }), 'UNDERWEAR');
+  assert.equal(currentOutfitForActor({ bathing: true }), 'BATHING');
+  assert.equal(currentOutfitForActor({ underwear: true }), 'UNDERWEAR');
   assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'SLEEP'), '/models/dinatih_sleep.glb');
-  assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'BATHING'), '/models/dinatih_underwear.glb');
+  assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'BATHING'), '/models/dinatih_bathing.glb');
+  assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'UNDERWEAR'), '/models/dinatih_underwear.glb');
 
   const si = {
     id: 'test_si',
@@ -335,4 +337,37 @@ it('gère le scheduler de routines générique, la résolution de tenues, les pr
   assert.equal(resolveAsmBranch(asm, 'start', 'fail'), 'abort');
   assert.equal(resolveAsmBranch(asm, 'start', 'ok'), 'done');
   assert.throws(() => resolveAsmBranch(asm, 'start', 'unknown'));
+});
+
+it('teste le swap SkinnedMesh de tenue sans perdre les os vivants', () => {
+  const THREE = require('three');
+  const { createOutfitSwapper } = require('../../src/features/scene/sims4/outfitSwap.ts');
+  const makeRig = (color) => {
+    const root = new THREE.Group();
+    const bone = new THREE.Bone();
+    bone.name = 'b__ROOT_bind__';
+    root.add(bone);
+    const geom = new THREE.BoxGeometry(1, 1, 1);
+    const mat = new THREE.MeshBasicMaterial({ color });
+    const mesh = new THREE.SkinnedMesh(geom, mat);
+    mesh.name = 'Sims4_RealSim';
+    mesh.add(bone);
+    mesh.bind(new THREE.Skeleton([bone]));
+    root.add(mesh);
+    return { root, mesh, bone };
+  };
+  const base = makeRig(0x00ff00);
+  const bathing = makeRig(0xff0000);
+  const swapper = createOutfitSwapper(base.root, true);
+  swapper.apply('BATHING', bathing.root);
+  assert.equal(base.mesh.visible, false);
+  const swapped = base.root.children.find(child => child.userData.__isOutfitSwapMesh);
+  assert.ok(swapped);
+  assert.equal(swapped.visible, true);
+  assert.equal(swapped.skeleton.bones[0], base.bone);
+  swapper.apply('EVERYDAY', undefined);
+  assert.equal(base.mesh.visible, true);
+  assert.equal(swapped.visible, false);
+  swapper.dispose();
+  assert.equal(base.root.children.some(child => child.userData.__isOutfitSwapMesh), false);
 });

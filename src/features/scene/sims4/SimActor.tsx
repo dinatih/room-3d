@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
 import { SIMS4_HOUSEHOLD, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -26,7 +26,7 @@ import { measureHumanProfile } from './routing/profiles';
 import { getNavigationGraph, NavigationBlockedError } from './routing/routeService';
 import { RoutingPending } from './routing/routingScope';
 import { bindSimsWalkStyles, measureWalkCycleSpeed, SIMS_WALK_STYLE_SHORT_LABELS, walkTimeScale } from '../character/walkCadence';
-import { createInteractionPlayback, interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
+import { buildGardenWestPhoneRoute, createInteractionPlayback, interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget, pickInteractionObject, type InteractionActivity } from './interactions/registry';
 import { bathroomForObjectId, bathroomQueueReason, bathroomQueueRoute, isBathroomActivity, type SimsBathroomQueue } from './reservations/bathroomQueue';
 import { SimsInteractionProps } from './interactions/InteractionProps';
 import { getCachedSceneObject } from '../utils/sceneAnchorCache';
@@ -35,7 +35,9 @@ import { GroundPoint } from '../character/GroundPoint';
 import { SimsaMealProps, type MealProps } from './objects/MealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './postures/domestic';
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
-import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, SIM_IDS, currentOutfitForActor, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
+import { MAX_SIMS_FRAME_DELTA, SIM_OUTFIT_GLBS, SIM_PROFILES, SIM_IDS, currentOutfitForActor, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
+import type { OutfitCategory } from './tuning';
+import { createOutfitSwapper } from './outfitSwap';
 import { simsDayPhase } from './autonomy/dayPhase';
 import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, isOutdoorActivity, simsNeedsShelter, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
@@ -132,6 +134,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   const physics = useRef<ReturnType<typeof bindSims4Physics>>(null);
   const cartoonFace = useRef<ReturnType<typeof bindSims4CartoonFace>>(null);
   const pendantRef = useRef<Sims4PendantHandle>(null);
+  const outfitRef = useRef<OutfitCategory>('EVERYDAY');
   const showPendant = hasSims4LaraPendant(id);
   const world = useThree(state => state.scene);
   const invalidate = useThree(state => state.invalidate);
@@ -611,6 +614,17 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               ]);
               return;
             }
+            if (task === 'phoneWander') {
+              if (simsSeekShelter()) continue;
+              const phoneRoute = buildGardenWestPhoneRoute();
+              phoneRoute.forEach(step => {
+                if (step.animation) loadInteractionAction(step.animation);
+              });
+              configure(phoneRoute);
+              soloAutonomous = true;
+              morning.observe('phoneWander', phase);
+              return;
+            }
             if (simsSeekShelter() && isOutdoorActivity(task)) continue;
             const route = chores(task, id);
             if (route.length) { configure(route); return; }
@@ -857,7 +871,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           if (buff) moods.set(id, buff);
         }
         const bathingNow = activeObjectId === 'shower' || activeObjectId === 'eglantine-shower' || activeObjectId === 'bathtub-garden';
-        const currentOutfit = currentOutfitForActor({ sleeping, bathing: bathingNow });
+        const underwearNow = activeObjectId === 'towel-rack-sdb' || activeObjectId === 'mixa-bebe';
+        const currentOutfit = currentOutfitForActor({ sleeping, bathing: bathingNow, underwear: underwearNow });
+        outfitRef.current = currentOutfit;
         if (cameraState.positions[id]) cameraState.positions[id].outfit = currentOutfit;
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const urgent = urgentActivity();
@@ -1295,6 +1311,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     <HeartParachute ref={parachute} />
     <group ref={bodyRef} name={label} visible={false} dispose={null} userData={hoverUserData}>
       <primitive object={driver} />
+      {SIM_OUTFIT_GLBS[id] && (
+        <SimOutfitSwapper
+          driver={driver}
+          actorId={id}
+          getOutfit={() => outfitRef.current}
+          shadows={characterShadows}
+        />
+      )}
       {showPendant && (
         <Sims4Pendant
           ref={pendantRef}
@@ -1313,4 +1337,42 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       </group>
     </group>
   </>;
+}
+
+function SimOutfitSwapper({ driver, actorId, getOutfit, shadows }: {
+  driver: Group;
+  actorId: SimId;
+  getOutfit: () => OutfitCategory;
+  shadows: boolean;
+}) {
+  const outfits = SIM_OUTFIT_GLBS[actorId]!;
+  const swapEntries = useMemo(
+    () => (Object.entries(outfits) as [OutfitCategory, string][]).filter(([cat]) => cat !== 'EVERYDAY'),
+    [outfits],
+  );
+  const urls = useMemo(() => swapEntries.map(([, url]) => url), [swapEntries]);
+  const gltfs = useGLTF(urls, false, true, configureSceneDraco);
+  const outfitRoots = useMemo(() => {
+    const map = new Map<OutfitCategory, Group>();
+    swapEntries.forEach(([category], index) => {
+      map.set(category, gltfs[index].scene);
+    });
+    return map;
+  }, [gltfs, swapEntries]);
+  const swapperRef = useRef<ReturnType<typeof createOutfitSwapper> | null>(null);
+  useEffect(() => {
+    const swapper = createOutfitSwapper(driver, shadows);
+    swapperRef.current = swapper;
+    return () => {
+      swapper.dispose();
+      swapperRef.current = null;
+    };
+  }, [driver, shadows]);
+  useFrame(() => {
+    const swapper = swapperRef.current;
+    if (!swapper) return;
+    const outfit = getOutfit();
+    swapper.apply(outfit, outfitRoots.get(outfit));
+  }, -0.9);
+  return null;
 }

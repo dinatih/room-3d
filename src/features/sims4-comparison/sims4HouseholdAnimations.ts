@@ -187,6 +187,47 @@ export const SIMS4_VACUUM_LOOPS = [
   'a2o_vacuumCleaner_vacuumStanding_loop03_x',
 ] as const;
 
+export const SIMS4_PHONE_STANDING_CLIPS = [
+  'a2o_phone_on_x',
+  'a2o_phone_readLines_x',
+  'a2o_phone_readScratchHeadThinking_x',
+  'a2o_phone_Scrollpage_x',
+  'a2o_phone_SwipeFinger_x',
+  'a2o_phone_tapScreenIcon_x',
+  'a2o_phone_type_x',
+  'a2o_phone_call_start_x',
+  'a2o_phone_call_listen_neutral_01_x',
+  'a2o_phone_call_listen_neutral_02_x',
+  'a2o_phone_call_listen_neutral_03_x',
+  'a2o_phone_call_talk_neutral_01_x',
+  'a2o_phone_call_talk_neutral_02_x',
+  'a2o_phone_call_talk_neutral_03_x',
+  'a2o_phone_call_talk_happy_01_x',
+  'a2o_phone_call_talk_happy_02_x',
+  'a2o_phone_call_stop_x',
+  'a2o_phone_off_x',
+] as const;
+
+export const SIMS4_PHONE_AURIG_IDS = [
+  'mixamo-talking-on-a-cell-phone',
+  'mixamo-talking-on-phone',
+  'mixamo-talking-phone-pacing',
+  'fab-daily-life-check-phone-standing',
+  'fab-daily-life-take-photo-with-phone',
+] as const;
+
+export const SIMS4_DRY_TOWEL_CLIPS = [
+  'a2o_shower_takeShower_washFace_x',
+  'a2o_shower_takeShower_washBody_x',
+  'a2o_shower_takeShower_washHair_x',
+] as const;
+
+export const SIMS4_APPLY_LOTION_CLIPS = [
+  'a2o_bathtub_takeBath_washLeftArm_x',
+  'a2o_bathtub_takeBath_washRightArm_x',
+  'a2a_romantic_NT_cologne_m_succeed_x',
+] as const;
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],
@@ -226,6 +267,8 @@ export const SIMS4_HOUSEHOLD = {
   cleanShower: SIMS4_CLEAN_SHOWER,
   vacuum: [SIMS4_VACUUM_START, ...SIMS4_VACUUM_LOOPS, SIMS4_VACUUM_STOP],
   cologne: ['a2a_romantic_NT_cologne_m_succeed_x'],
+  dryWithTowel: SIMS4_DRY_TOWEL_CLIPS,
+  applyLotion: SIMS4_APPLY_LOTION_CLIPS,
   dishes: ['a2o_sink_washDishes_start_x', 'a2o_sink_washDishes_loop1_x', 'a2o_sink_washDishes_stop_x'],
 } as const;
 

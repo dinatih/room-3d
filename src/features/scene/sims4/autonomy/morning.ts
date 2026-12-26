@@ -24,9 +24,9 @@ const DEFAULT_STARTS: Partial<Record<SimId, string>> = {
 const MORNING_BEGIN = '06:00';
 const MORNING_END = '10:30';
 type MorningClock = { day: number; time: string };
-export type MorningTask = 'toilet' | 'shower' | 'bath' | 'teeth' | 'shaveFace' | 'cologne' | 'breakfast' | 'dishes' | 'computer';
+export type MorningTask = 'toilet' | 'shower' | 'bath' | 'dryWithTowel' | 'teeth' | 'applyLotion' | 'shaveFace' | 'cologne' | 'breakfast' | 'dishes' | 'phoneWander' | 'computer';
 export type SimsMorningProgress = { day: number; done: MorningTask[] };
-const MORNING_TASK_SET = new Set<string>(['toilet', 'shower', 'bath', 'teeth', 'shaveFace', 'cologne', 'breakfast', 'dishes', 'computer']);
+const MORNING_TASK_SET = new Set<string>(['toilet', 'shower', 'bath', 'dryWithTowel', 'teeth', 'applyLotion', 'shaveFace', 'cologne', 'breakfast', 'dishes', 'phoneWander', 'computer']);
 const inMorning = (time: string) => time >= MORNING_BEGIN && time < MORNING_END;
 
 function getWakeRoutine(actor: SimId) {
@@ -69,7 +69,8 @@ export function createSimsMorning(actor: SimId, saved?: SimsMorningProgress) {
       if (clip === SIMS4_HOUSEHOLD.eat[0]) done.add('breakfast');
       if (clip === SIMS4_HOUSEHOLD.flush[0]) done.add('toilet');
       if (clip === SIMS4_COMPUTER_STAND_STOP) done.add('computer');
-      for (const task of ['shower', 'bath', 'teeth', 'shaveFace', 'cologne', 'dishes'] as const) {
+      if (clip === 'phoneWander') done.add('phoneWander');
+      for (const task of ['shower', 'bath', 'dryWithTowel', 'teeth', 'applyLotion', 'shaveFace', 'cologne', 'dishes'] as const) {
         const clips = SIMS4_HOUSEHOLD[task];
         if (clip === clips[clips.length - 1]) done.add(task);
       }

@@ -17,6 +17,7 @@ import {
   SIMS4_COMPUTER_STAND_STOP,
   SIMS4_HOUSEHOLD,
   SIMS4_LOUNGE_VARIATIONS,
+  SIMS4_PHONE_AURIG_IDS,
   SIMS4_SHAVE_VARIANTS,
   SIMS4_SHOWER_POOL,
   SIMS4_SHOWER_SHAVE_SEQUENCES,
@@ -61,6 +62,8 @@ const LOCATIONS = {
   computer: ['desk-bollsidan-2', 'work-standing'],
   lounge: ['sofa-garden-east', 'lounge'],
   teeth: ['vasque-sdb', 'brush-teeth'],
+  dryWithTowel: ['towel-rack-sdb', 'dry-with-towel'],
+  applyLotion: ['mixa-bebe', 'apply-lotion'],
   toilet: ['toilet', 'use'],
   flush: ['toilet', 'flush'],
   hands: ['vasque-sdb', 'wash-hands'],
@@ -112,7 +115,39 @@ function nextSofaClip(actor: string) {
 }
 
 export type InteractionActivity = keyof typeof LOCATIONS;
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum';
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum' | 'phoneWander';
+
+/** Westernmost walkable anchor of the garden (west ground edge is x = -400). */
+export const GARDEN_WEST_PHONE_CENTER = { x: -315, z: -420 } as const;
+const GARDEN_WEST_CIRCLE_RADIUS = 45;
+
+/**
+ * Generates a randomized ~15 simulated minute phone stroll in the westernmost
+ * part of the garden, mixing standing phone clips and circular walking/pacing.
+ */
+export function buildGardenWestPhoneRoute(steps = 6): SimInstruction[] {
+  const instructions: SimInstruction[] = [
+    { type: 'MOVE_TO', objectId: 'garden-west-phone', slotId: 'phone-wander' },
+  ];
+  let angle = Math.random() * Math.PI * 2;
+  for (let i = 0; i < steps; i++) {
+    const moveInCircle = Math.random() < 0.55;
+    if (moveInCircle) {
+      angle += (0.9 + Math.random() * 1.1) * (Math.random() < 0.5 ? 1 : -1);
+      const tx = Math.max(-365, GARDEN_WEST_PHONE_CENTER.x + Math.cos(angle) * GARDEN_WEST_CIRCLE_RADIUS);
+      const tz = GARDEN_WEST_PHONE_CENTER.z + Math.sin(angle) * GARDEN_WEST_CIRCLE_RADIUS;
+      instructions.push({ type: 'MOVE_TO', targetPos: [tx, 0, tz] });
+      const pacing = Math.random() < 0.5
+        ? 'mixamo-talking-phone-pacing'
+        : SIMS4_PHONE_AURIG_IDS[Math.floor(Math.random() * SIMS4_PHONE_AURIG_IDS.length)];
+      instructions.push({ type: 'WAIT', animation: pacing, duration: 8 + Math.random() * 10, waitForAnimation: true });
+    } else {
+      const clip = SIMS4_PHONE_AURIG_IDS[Math.floor(Math.random() * SIMS4_PHONE_AURIG_IDS.length)];
+      instructions.push({ type: 'WAIT', animation: clip, duration: 8 + Math.random() * 12, waitForAnimation: true });
+    }
+  }
+  return instructions;
+}
 
 const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
   duration?: number;

@@ -38,9 +38,26 @@ ROOT = Path(__file__).resolve().parents[2]
 PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihPreset.json'
 SLEEP_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihSleepPreset.json'
 DRESSED_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihDressedPreset.json'
+BATHING_PRESET = ROOT / 'src/features/sims4-comparison/sims4DinatihBathingPreset.json'
 OUT = ROOT / 'public/models/dinatih_underwear.glb'
 SLEEP_OUT = ROOT / 'public/models/dinatih_sleep.glb'
 DRESSED_OUT = ROOT / 'public/models/dinatih_everyday.glb'
+BATHING_OUT = ROOT / 'public/models/dinatih_bathing.glb'
+
+
+def tint_rgba_preserve_shading(rgba, hex_color):
+    """Recolor an opaque/semi-opaque garment overlay while preserving fabric shading."""
+    rgb = np.array([int(hex_color[i:i + 2], 16) for i in (1, 3, 5)], dtype=np.float32) / 255.0
+    out = rgba.astype(np.float32).copy()
+    alpha = out[..., 3] > 0
+    if not np.any(alpha):
+        return rgba
+    lum = (0.299 * out[..., 0] + 0.587 * out[..., 1] + 0.114 * out[..., 2]) / 255.0
+    median_lum = float(np.median(lum[alpha])) or 0.5
+    shade = np.clip(lum / median_lum, 0.35, 1.35)
+    for c in range(3):
+        out[..., c] = np.where(alpha, np.clip(rgb[c] * shade * 255.0, 0, 255), out[..., c])
+    return out.astype(np.uint8)
 
 
 def gauss(value, center, width):
@@ -139,6 +156,8 @@ def build(install, preset, out):
         for name in [preset['shoes'], preset['bottom'], preset['top'], *visible_overlays]:
             overlay = optional_texture(name)
             if overlay is not None:
+                if name == preset['bottom'] and 'bottomTintHex' in preset:
+                    overlay = tint_rgba_preserve_shading(overlay, preset['bottomTintHex'])
                 atlas = composite_rgba(atlas, overlay)
 
         shoes_geoms = load_geoms(preset['shoes'])
@@ -188,3 +207,4 @@ if __name__ == '__main__':
     build(install, json.loads(PRESET.read_text(encoding='utf-8')), OUT)
     build(install, json.loads(SLEEP_PRESET.read_text(encoding='utf-8')), SLEEP_OUT)
     build(install, json.loads(DRESSED_PRESET.read_text(encoding='utf-8')), DRESSED_OUT)
+    build(install, json.loads(BATHING_PRESET.read_text(encoding='utf-8')), BATHING_OUT)

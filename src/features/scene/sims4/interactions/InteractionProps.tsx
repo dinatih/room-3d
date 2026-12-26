@@ -2,11 +2,12 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
-import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_APPLY_LOTION_CLIPS, SIMS4_DRY_TOWEL_CLIPS, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
 import { cameraState } from '../../cameraState';
 import { FISH_TOILET_BRUSH_GLB } from '../../items/FishToiletBrush';
-import { OralBToothbrush, RedPlate } from '../../items/staticGlbCatalog';
+import { MixaBebe, OralBToothbrush, RedPlate, TowelHangingLargeRed } from '../../items/staticGlbCatalog';
+import { SIMS_PHONE_URL } from '../assetPaths';
 
 import { PLATE_RADIUS, PLATE_TILT } from './objectContacts';
 import { heldSeatedDrink, SIMS_DRINK_GRIP, SIMS_SEATED_DRINKS } from '../postures/seatedDrinks';
@@ -48,7 +49,12 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
   const brushLength = useRef(0);
   const toiletBrush = useRef<Group>(null!);
   const plate = useRef<Group>(null!);
+  const towel = useRef<Group>(null!);
+  const lotion = useRef<Group>(null!);
+  const phone = useRef<Group>(null!);
   const { scene: toiletBrushScene } = useGLTF(FISH_TOILET_BRUSH_GLB);
+  const { scene: phoneScene } = useGLTF(SIMS_PHONE_URL);
+  const phoneMesh = useMemo(() => phoneScene.clone(true), [phoneScene]);
   const toiletBrushMesh = useMemo(() => {
     const lift = toiletBrushScene.getObjectByName('BrushLift');
     if (!lift) throw new Error('Nœud BrushLift introuvable dans fish-toilet-brush.glb');
@@ -79,6 +85,22 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
       drinkGrip.getWorldQuaternion(toiletBrush.current.quaternion);
     }
     plate.current.visible = !meal.current.plate && SIMS4_HOUSEHOLD.dishes.some(clip => clip === animation);
+    towel.current.visible = SIMS4_DRY_TOWEL_CLIPS.some(clip => clip === animation);
+    if (towel.current.visible) {
+      grip.getWorldPosition(towel.current.position);
+      grip.getWorldQuaternion(towel.current.quaternion);
+    }
+    lotion.current.visible = SIMS4_APPLY_LOTION_CLIPS.some(clip => clip === animation);
+    if (lotion.current.visible) {
+      drinkGrip.getWorldPosition(lotion.current.position);
+      drinkGrip.getWorldQuaternion(lotion.current.quaternion);
+    }
+    const usingStandingPhone = Boolean(animation && /phone|cell_phone|take_photo_with_phone/i.test(animation) && !/seated/i.test(animation));
+    phone.current.visible = usingStandingPhone;
+    if (phone.current.visible) {
+      drinkGrip.getWorldPosition(phone.current.position);
+      drinkGrip.getWorldQuaternion(phone.current.quaternion);
+    }
     if (brush.current.visible) brushHandle.current.position.y = BRUSH_REACH - brushLength.current;
     const held = brush.current.visible ? brush.current : plate.current.visible ? plate.current : null;
     if (!held) return;
@@ -111,6 +133,15 @@ export function SimsInteractionProps({ rig, actorId, meal, poseRef }: {
     </group>
     <group ref={plate} name={`${actorId}-dish`} visible={false}>
       <group position-y={PLATE_RADIUS} quaternion={PLATE_TILT}><RedPlate /></group>
+    </group>
+    <group ref={towel} name={`${actorId}-bath-towel`} visible={false}>
+      <group scale={0.55}><TowelHangingLargeRed /></group>
+    </group>
+    <group ref={lotion} name={`${actorId}-mixa-bebe`} visible={false}>
+      <group scale={0.9}><MixaBebe /></group>
+    </group>
+    <group ref={phone} name={`${actorId}-standing-phone`} visible={false}>
+      <primitive object={phoneMesh} />
     </group>
   </>;
 }

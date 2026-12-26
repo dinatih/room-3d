@@ -228,6 +228,36 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
       }
     ]
   },
+  'towel-rack-sdb': {
+    id: 'towel-rack-sdb',
+    name: 'Porte-serviettes SDB (WY008-3)',
+    category: 'hygiene',
+    exclusive: true,
+    position: [BATH_WEST_WALL + 11, 111, pNorth('shower-ne') + 64 + 20.1],
+    slots: [
+      {
+        slotId: 'dry-with-towel',
+        name: 'Se sécher avec une serviette rouge',
+        offset: [BATH_WEST_WALL + 45, 0, pNorth('shower-ne') + 64 + 20.1],
+        rotY: -Math.PI / 2,
+      },
+    ],
+  },
+  'mixa-bebe': {
+    id: 'mixa-bebe',
+    name: 'Mixa Bébé — lait de toilette 750 ml',
+    category: 'hygiene',
+    exclusive: true,
+    position: [BATHROOM_STORAGE_ITEMS['bathroom-cabinet-east'].position[0], 60, pNorth('shower-ne') + 35.8],
+    slots: [
+      {
+        slotId: 'apply-lotion',
+        name: 'Appliquer du lait Mixa Bébé',
+        offset: [BATHROOM_STORAGE_ITEMS['bathroom-cabinet-east'].position[0], 0, pNorth('shower-ne') + 35.8 + 42],
+        rotY: Math.PI,
+      },
+    ],
+  },
 
   'shower': {
     id: 'shower',
@@ -659,6 +689,20 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
         slotId: 'breathe',
         name: 'Prendre l\'air au fond',
         offset: [150, 0, -600],
+        rotY: 0,
+      }
+    ]
+  },
+  'garden-west-phone': {
+    id: 'garden-west-phone',
+    name: 'Jardin Ouest (téléphone)',
+    category: 'outdoor',
+    position: [-360, 0, -420],
+    slots: [
+      {
+        slotId: 'phone-wander',
+        name: 'Consulter son téléphone au jardin Ouest',
+        offset: [-360, 0, -420],
         rotY: 0,
       }
     ]
