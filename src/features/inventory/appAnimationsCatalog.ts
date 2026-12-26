@@ -54,6 +54,7 @@ export interface AppAnimationEntry {
   label: string;
   category: string;
   categoryLabel: string;
+  source: string;
   usage: string;
   duration?: number;
   searchIndex: string;
@@ -391,6 +392,7 @@ function buildCatalog(): AppAnimationEntry[] {
         ...(entry.aliases ?? []),
         entry.label,
         entry.categoryLabel,
+        entry.source,
         entry.usage,
       ]),
     });
@@ -409,6 +411,7 @@ function buildCatalog(): AppAnimationEntry[] {
       label: (def.label ?? def.id).replace(/^Sims 4 · /, ''),
       category,
       categoryLabel: CATEGORY_LABEL_MAP[category],
+      source: 'Sims 4 · Foyer',
       usage: 'Foyer Sims 4 · Locomotion, attente, danse & salut',
       duration: def.duration,
     });
@@ -423,6 +426,7 @@ function buildCatalog(): AppAnimationEntry[] {
       label: (def.label ?? def.id).replace(/^Yoga · /, ''),
       category: 'yoga',
       categoryLabel: CATEGORY_LABEL_MAP.yoga,
+      source: 'MOYO · Yoga mocap',
       usage: 'MOYO Mocap · Séance yoga',
       duration: def.duration,
     });
@@ -435,6 +439,13 @@ function buildCatalog(): AppAnimationEntry[] {
     const label = duo?.label ?? (def.label ?? def.id)
       .replace(/^\[MILEY\]\s*/i, '')
       .replace(/\s*\(\d+f\s*\/[^)]+\)$/, '');
+    const source = duo
+      ? (duo.tags?.includes('mixamo') || (!duo.animA.startsWith('miley-armature-') && !duo.animB.startsWith('miley-armature-'))
+        ? 'Mixamo · Duos'
+        : 'Miley · Duos')
+      : def.id.startsWith('miley-armature-')
+        ? 'Miley · Mocap'
+        : 'Mixamo · Solo';
     pushEntry({
       id: def.id,
       clipId: def.id,
@@ -444,6 +455,7 @@ function buildCatalog(): AppAnimationEntry[] {
       label,
       category,
       categoryLabel: CATEGORY_LABEL_MAP[category],
+      source,
       usage: duo ? 'Miley & Mixamo · Duo' : category === 'exercise' ? 'Miley Mocap · Danse & cardio' : 'Miley & Mixamo · Câlin & baiser',
       duration: duo?.duration ?? def.duration,
     });
@@ -452,6 +464,7 @@ function buildCatalog(): AppAnimationEntry[] {
   for (const pack of AURIG_SOLO_MANIFESTS) {
     for (const def of pack.definitions) {
       const category = appCategoryForDefinition(def.category);
+      const usage = typeof pack.usage === 'function' ? pack.usage(def) : pack.usage;
       pushEntry({
         id: def.id,
         clipId: def.id,
@@ -460,7 +473,8 @@ function buildCatalog(): AppAnimationEntry[] {
         label: def.label ?? def.id,
         category,
         categoryLabel: CATEGORY_LABEL_MAP[category],
-        usage: typeof pack.usage === 'function' ? pack.usage(def) : pack.usage,
+        source: usage,
+        usage,
         duration: def.duration,
       });
     }
@@ -474,6 +488,7 @@ function buildCatalog(): AppAnimationEntry[] {
       label: meta.label,
       category: meta.category,
       categoryLabel: CATEGORY_LABEL_MAP[meta.category] ?? meta.category,
+      source: 'Sims 4 · Foyer',
       usage: meta.usage,
     });
   }
@@ -486,6 +501,7 @@ function buildCatalog(): AppAnimationEntry[] {
       label: item.label,
       category: item.category,
       categoryLabel: CATEGORY_LABEL_MAP[item.category] ?? item.category,
+      source: 'Sims 4 · Foyer',
       usage: item.usage,
     });
   }
@@ -503,6 +519,7 @@ function buildCatalog(): AppAnimationEntry[] {
         label,
         category: 'social',
         categoryLabel: CATEGORY_LABEL_MAP.social,
+        source: 'Sims 4 · Foyer',
         usage: 'Simsa / Foyer · Câlin duo',
       });
     }
@@ -513,7 +530,7 @@ function buildCatalog(): AppAnimationEntry[] {
     const label = clip.replace(/^(?:a2o|a2a|a)_/, '').replace(/_x$/, '')
       .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
     pushEntry({ id: clip, clipId: clip, annotationId: `anim:${clip}`, label,
-      category, categoryLabel: CATEGORY_LABEL_MAP[category], usage: 'Simsa / Foyer' });
+      category, categoryLabel: CATEGORY_LABEL_MAP[category], source: 'Sims 4 · Foyer', usage: 'Simsa / Foyer' });
   }
 
   return entries;
@@ -552,6 +569,7 @@ export function extendAppAnimationCatalog(scenes: readonly Sims4MultiActorScene[
       label,
       category: MULTI_ACTOR_CATEGORY,
       categoryLabel: x.category,
+      source: x.source,
       usage: x.source,
       duration: scene.scene?.duration ?? Math.max(x.duration, y.duration),
       searchIndex: buildSearchIndex([id, label, x.category, x.source, ...aliases]),
@@ -563,6 +581,7 @@ export function extendAppAnimationCatalog(scenes: readonly Sims4MultiActorScene[
 export interface AppAnimationFilters {
   search: string;
   category: string;
+  source: string;
   status: '' | AnnotationStatus | 'unannotated';
   sort: 'catalog' | 'name' | 'id';
 }
@@ -570,6 +589,7 @@ export interface AppAnimationFilters {
 export const EMPTY_APP_ANIMATION_FILTERS: AppAnimationFilters = {
   search: '',
   category: '',
+  source: '',
   status: '',
   sort: 'catalog',
 };
@@ -595,6 +615,7 @@ export function filterAppAnimations(
     } else if (filters.category && a.category !== filters.category) {
       return false;
     }
+    if (filters.source && a.source !== filters.source) return false;
     const annotation = annotations[a.annotationId];
     if (filters.status === 'unannotated' ? Boolean(annotation) : filters.status && annotation?.status !== filters.status) return false;
     if (tokens.length > 0) {

@@ -94,7 +94,7 @@ export function AnimationStudioView({
   const pageCount = Math.ceil(results.length / PAGE_SIZE);
   const pageEntries = results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-  const isFiltered = Boolean(filters.search || filters.category || filters.status || filters.sort !== 'catalog');
+  const isFiltered = Boolean(filters.search || filters.category || filters.source || filters.status || filters.sort !== 'catalog');
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { [MULTI_ACTOR_CATEGORY]: 0 };
     for (const entry of catalog) {
@@ -102,6 +102,15 @@ export function AnimationStudioView({
       if (entry.category !== MULTI_ACTOR_CATEGORY) counts[entry.category] = (counts[entry.category] ?? 0) + 1;
     }
     return counts;
+  }, [catalog]);
+  const sources = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of catalog) {
+      counts.set(entry.source, (counts.get(entry.source) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+      .map(([name, count]) => ({ name, count }));
   }, [catalog]);
 
   useEffect(() => {
@@ -277,6 +286,20 @@ export function AnimationStudioView({
             {APP_ANIMATION_CATEGORIES.filter(c => (categoryCounts[c.id] ?? 0) > 0).map(c => (
               <option key={c.id} value={c.id}>
                 {c.label} ({categoryCounts[c.id]})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Source d’animation"
+            className="form-select form-select-sm"
+            value={filters.source}
+            onChange={e => updateFilters({ source: e.target.value })}
+          >
+            <option value="">Toutes sources ({catalog.length})</option>
+            {sources.map(({ name, count }) => (
+              <option key={name} value={name}>
+                {name} ({count})
               </option>
             ))}
           </select>
