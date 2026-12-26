@@ -904,50 +904,35 @@ export function Studio() {
   const revealScene = useCallback(() => {
     const cover = document.getElementById('loading');
     const card = document.getElementById('loading-card');
-    const envelope = document.getElementById('loading-envelope');
     const backdrop = document.getElementById('loading-backdrop');
-    if (parseUrlSkipIntro()) {
-      document.dispatchEvent(new CustomEvent('start-camera-intro', { detail: { skip:true } }));
+    if (parseUrlSkipIntro() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.dispatchEvent(new CustomEvent('start-camera-intro', { detail: { skip: true } }));
       cover?.remove();
       return;
     }
 
-    // Le vol caméra attend que la carte soit rentrée et la toile refermée.
     const startIntro = () => {
-      envelope?.removeEventListener('animationend', onEnvelopeExit);
-      if (backdrop) {
-        backdrop.classList.add('exiting');
-      }
+      const cleanup = () => {
+        window.removeEventListener('camera-intro-finished', cleanup);
+        window.clearTimeout(cleanupTimer);
+        cameraState.isSceneLaunched = true;
+        cover?.remove();
+      };
+
+      window.addEventListener('camera-intro-finished', cleanup);
+      // Retirer le préchargement si la caméra ne signale pas la fin de son intro.
+      const cleanupTimer = window.setTimeout(cleanup, 2200);
+      backdrop?.classList.add('exiting');
       document.dispatchEvent(new CustomEvent('start-camera-intro'));
-      // Sécurité si aucun événement de fin du vol caméra n'est reçu.
-      setTimeout(cleanup, 2200);
-    };
-    const onEnvelopeExit = (event: AnimationEvent) => {
-      if (event.animationName === 'loading-canvas-close') startIntro();
     };
 
-    let cleanedUp = false;
-    const cleanup = () => {
-      if (cleanedUp) return;
-      cleanedUp = true;
-      envelope?.removeEventListener('animationend', onEnvelopeExit);
-      cameraState.isSceneLaunched = true;
-      cover?.remove();
-    };
-
-    const onIntroFinish = () => {
-      window.removeEventListener('camera-intro-finished', onIntroFinish);
-      cleanup();
-    };
-
-    window.addEventListener('camera-intro-finished', onIntroFinish);
-
-    envelope?.addEventListener('animationend', onEnvelopeExit);
-    card?.classList.add('exiting');
-    envelope?.classList.add('exiting');
-    if (!envelope || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!card) {
       startIntro();
+      return;
     }
+    card.inert = true;
+    card.classList.add('exiting');
+    void Promise.allSettled(card.getAnimations().map(animation => animation.finished)).then(startIntro);
   }, []);
 
   const handleReady = useCallback(() => {
