@@ -124,9 +124,10 @@ export function Sims4StudioHud({
   const debugActors = useSceneStore(state => state.layers.debugNpcCollisions);
   const debugFurniture = useSceneStore(state => state.layers.debugFurnitureCollisions);
   const npcCollisions = useSceneStore(state => state.layers.npcCollisions);
-  const canRecover = useSimulationTime(() => hasActiveBuff(moods[initiator], 'exercised', simulationClock.minutes));
-  const actorBuffs = useSimulationTime(() => activeBuffs(moods[initiator], simulationClock.minutes));
-  const actorEmotion = dominantEmotion(actorBuffs, simulationClock.minutes);
+  const simulationMinute = useSimulationTime(state => state.minute);
+  const canRecover = hasActiveBuff(moods[initiator], 'exercised', simulationMinute);
+  const actorBuffs = activeBuffs(moods[initiator], simulationMinute);
+  const actorEmotion = dominantEmotion(actorBuffs, simulationMinute);
   const commandLabels = { waiting: 'en attente', running: 'en cours', cancelling: 'annulation en cours',
     paused: 'en pause · besoin urgent', cancelled: 'annulé', done: 'terminé' };
   const [contactClip, setContactClip] = useState<string>();
