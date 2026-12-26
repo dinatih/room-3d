@@ -352,7 +352,7 @@ const AURIG_SOLO_MANIFESTS: ReadonlyArray<{
   { definitions: DANCEDB_AURIG_DEFINITIONS, usage: 'DanceDB · Mocap' },
   { definitions: CMU_AURIG_DEFINITIONS, usage: 'CMU · Mocap' },
   { definitions: ALONEIMATION_AURIG_DEFINITIONS, usage: 'Aloneimation · Free Fire' },
-  { definitions: MIXAMO_ALL_AURIG_DEFINITIONS, usage: 'Mixamo · Solo' },
+  { definitions: MIXAMO_ALL_AURIG_DEFINITIONS, usage: 'Mixamo' },
   { definitions: OTHERS_AURIG_DEFINITIONS, usage: 'Autres · Signatures' },
   { definitions: ACCAD_SSM_AURIG_DEFINITIONS, usage: def => (def.id === 'soccer-dribble-kick' ? 'SSM · Mocap' : 'ACCAD · Mocap') },
 ];
@@ -439,13 +439,21 @@ function buildCatalog(): AppAnimationEntry[] {
     const label = duo?.label ?? (def.label ?? def.id)
       .replace(/^\[MILEY\]\s*/i, '')
       .replace(/\s*\(\d+f\s*\/[^)]+\)$/, '');
-    const source = duo
-      ? (duo.tags?.includes('mixamo') || (!duo.animA.startsWith('miley-armature-') && !duo.animB.startsWith('miley-armature-'))
-        ? 'Mixamo · Duos'
-        : 'Miley · Duos')
-      : def.id.startsWith('miley-armature-')
-        ? 'Miley · Mocap'
-        : 'Mixamo · Solo';
+    const isMixamo = duo
+      ? (duo.tags?.includes('mixamo') || (!duo.animA.startsWith('miley-armature-') && !duo.animB.startsWith('miley-armature-')))
+      : !def.id.startsWith('miley-armature-');
+    const source = isMixamo ? 'Mixamo' : 'Miley';
+    const usage = duo
+      ? `${source} · Duo`
+      : def.category === 'combat'
+        ? `${source} · Combat`
+        : category === 'exercise'
+          ? `${source} · Danse & cardio`
+          : def.category === 'locomotion'
+            ? `${source} · Locomotion`
+            : def.category === 'poses_idles'
+              ? `${source} · Pose`
+              : `${source} · Câlin & baiser`;
     pushEntry({
       id: def.id,
       clipId: def.id,
@@ -456,7 +464,7 @@ function buildCatalog(): AppAnimationEntry[] {
       category,
       categoryLabel: CATEGORY_LABEL_MAP[category],
       source,
-      usage: duo ? 'Miley & Mixamo · Duo' : category === 'exercise' ? 'Miley Mocap · Danse & cardio' : 'Miley & Mixamo · Câlin & baiser',
+      usage,
       duration: duo?.duration ?? def.duration,
     });
   }
