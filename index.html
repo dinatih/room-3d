@@ -6,7 +6,11 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="preload" as="image" href="/environment/ciel_paris_bg_aligned.webp" />
     <link href="/fonts/bebas-neue/font.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/preload-motion.css" />
     <title>Inventaire 3D</title>
+    <script>
+      document.documentElement.dataset.preloadEffect = Math.random() < 0.5 ? 'cinema' : 'glass';
+    </script>
     <script data-goatcounter="https://dinatih.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
     <style>
       html { font-size: 14px !important; }
@@ -66,18 +70,36 @@
         color: #0f172a;
         transition: opacity 0.45s ease-out, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      @starting-style {
-        #loading-card {
-          opacity: 0;
-          transform: translateY(12px) scale(0.985);
-        }
+      [data-preload-effect="cinema"] #loading-backdrop:not(.exiting) {
+        animation: cinema-open 1.15s cubic-bezier(0.24, 0.8, 0.25, 1) backwards, loading-bg-scroll 60s linear infinite;
+      }
+      [data-preload-effect="cinema"] #loading-card:not(.exiting) {
+        animation: cinema-card 0.85s cubic-bezier(0.18, 0.8, 0.25, 1) 0.24s backwards;
+      }
+      [data-preload-effect="glass"] #loading-backdrop:not(.exiting) {
+        animation: glass-focus 1.25s ease-out backwards, loading-bg-scroll 60s linear infinite;
+      }
+      [data-preload-effect="glass"] #loading-card:not(.exiting) {
+        animation: glass-tilt 1.1s ease-out backwards;
+      }
+      [data-preload-effect="glass"] #loading-card:not(.exiting)::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(112deg, transparent 30%, rgb(133 217 244 / 38%) 45%, rgb(255 255 255 / 65%) 51%, rgb(246 169 206 / 34%) 58%, transparent 72%);
+        opacity: 0;
+        animation: glass-sheen 1.35s ease-in-out 0.3s backwards;
+        pointer-events: none;
       }
       #loading-card.exiting {
         opacity: 0;
-        transform: translateY(-8px) scale(0.985);
+        transform: translateY(-38px);
         transition-duration: 0.28s;
         transition-timing-function: ease-in-out;
         pointer-events: none;
+      }
+      [data-preload-effect="glass"] #loading-card.exiting {
+        transform: perspective(860px) rotateY(34deg) translateX(52px) scale(0.9);
       }
 
       .editorial-main {
@@ -265,7 +287,9 @@
         #loading-backdrop,
         #loading-card,
         #loading-bar { transition: none; }
-        #loading-backdrop,
+        [data-preload-effect] #loading-backdrop:not(.exiting),
+        [data-preload-effect] #loading-card:not(.exiting),
+        [data-preload-effect] #loading-card:not(.exiting)::after,
         #loading-bar.is-preparing,
         .editorial-portrait .main-photo,
         .editorial-portrait .gh-photo { animation: none; }

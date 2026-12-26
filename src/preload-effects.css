@@ -229,16 +229,6 @@ body {
 [data-effect='cinema'].is-exiting .preview-placement { transform: translateY(-38px); }
 [data-effect='cinema'].is-exiting .preview-background { transform: scale(1.14) translateY(-1.5%); }
 
-@keyframes cinema-open {
-  from { clip-path: inset(44% 0); transform: scale(1.14); filter: brightness(0.55); }
-  to { clip-path: inset(0); transform: scale(1); filter: brightness(1); }
-}
-
-@keyframes cinema-card {
-  from { opacity: 0; transform: translateY(38px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
-
 /* Verre prismatique */
 [data-effect='glass'] .preview-card::after {
   content: '';
@@ -254,24 +244,6 @@ body {
 [data-effect='glass'].is-playing .preview-card::after { animation: glass-sheen 1.35s ease-in-out 0.3s both; }
 [data-effect='glass'].is-exiting .preview-placement { transform: perspective(860px) rotateY(34deg) translateX(52px) scale(0.9); }
 [data-effect='glass'].is-exiting .preview-background { transform: scale(1.12) translateX(-2%); }
-
-@keyframes glass-focus {
-  from { filter: blur(9px) brightness(0.65); transform: scale(1.08); }
-  to { filter: none; transform: scale(1); }
-}
-
-@keyframes glass-tilt {
-  from { opacity: 0; transform: perspective(860px) translateY(32px) rotateX(24deg) rotateY(-27deg) scale(0.84); }
-  32% { opacity: 1; transform: perspective(860px) translateY(8px) rotateX(9deg) rotateY(-15deg) scale(0.96); }
-  72% { transform: perspective(860px) translateY(0) rotateX(-2deg) rotateY(4deg) scale(1.015); }
-  to { opacity: 1; transform: perspective(860px) translateY(0) rotateX(0) rotateY(0) scale(1); }
-}
-
-@keyframes glass-sheen {
-  0% { opacity: 0; transform: translateX(-75%); }
-  28%, 64% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(75%); }
-}
 
 /* Portail panoramique */
 [data-effect='portal'] .preview-city {
