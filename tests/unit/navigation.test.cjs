@@ -1189,6 +1189,94 @@ describe('Navigation et portes — géométrie isolée', () => {
             assert.equal(g.distance(pos, { x: 0, z: 30 }), 0);
         } finally { obstacles.unregisterObstacle('desk-blocking-left'); }
     });
+    it('contourne le battant droit ouvert mais limité par un meuble (porte-fenêtre droite)', () => {
+        setup({
+            glassLeft: { ...leaf, length: 75, thickness: 5.5, margin: 3, pivot: { x: -75, z: 0 } },
+            glassRight: { ...leaf, length: 75, thickness: 5.5, margin: 3, pivot: { x: 75, z: 0 }, closedDir: { x: -1, z: 0 } },
+        }, 150);
+        obstacles.registerObstacle({ id: 'desk-blocking-left', polygon: g.rectangle(-41, 23.8, 68, 36), yMin: 0, yMax: 100 });
+        obstacles.registerObstacle({ id: 'furniture-limiting-right', polygon: g.rectangle(65, 84, 24, 16), yMin: 0, yMax: 150 });
+        try {
+            const rightLimit = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.glassRight);
+            assert(rightLimit > 1.0 && rightLimit < Math.PI / 2, `Expected partial right opening, got ${rightLimit}`);
+            doors.doorCollisionState.glassLeft.angle = 0;
+            doors.doorCollisionState.glassRight.angle = rightLimit;
+            const rightFootprint = [g.inflate(doors.doorPolygon('glassRight', rightLimit), obstacles.NAVIGATION_RADIUS_CM)];
+            const leftFootprint = [g.inflate(doors.doorPolygon('glassLeft', 0), obstacles.NAVIGATION_RADIUS_CM)];
+            for (const [start, target] of [[{ x: 45, z: 100 }, { x: 45, z: -100 }], [{ x: 45, z: -100 }, { x: 45, z: 100 }]]) {
+                const route = nav.createRouteState();
+                let pos = start;
+                for (let frame = 0; frame < 200 && g.distance(pos, target) > 0; frame++) {
+                    const prev = pos;
+                    pos = nav.followRoute(route, 'walker', pos, target, 3);
+                    assert.equal(route.error, null);
+                    assert.notEqual(route.waitCode, 'door_opening', `Ne doit pas attendre le battant déjà ouvert à sa butée (${rightLimit.toFixed(2)} rad) : ${route.waitReason}`);
+                    assert(g.segmentFree(prev, pos, [rightFootprint]), `Segment crossed glassRight footprint at limit: ${JSON.stringify([prev, pos])}`);
+                    assert(g.segmentFree(prev, pos, [leftFootprint]), `Segment crossed closed glassLeft footprint: ${JSON.stringify([prev, pos])}`);
+                }
+                assert.equal(g.distance(pos, target), 0);
+                nav.resetRoute(route, 'walker');
+            }
+        } finally {
+            obstacles.unregisterObstacle('desk-blocking-left');
+            obstacles.unregisterObstacle('furniture-limiting-right');
+        }
+    });
+    it('contourne une porte d’entrée ou de séjour déjà ouverte à sa butée meuble et attend normalement tant qu’elle s’ouvre', () => {
+        const entryConfig = {
+            pivot: { x: 50, z: 0 },
+            length: 90,
+            thickness: 4,
+            closedDir: { x: -1, z: 0 },
+            openNormal: { x: 0, z: 1 },
+            maxAngle: 2 * Math.PI / 3,
+            yMin: 0,
+            yMax: 204,
+            margin: 1.5,
+        };
+        setup({ entry: entryConfig }, 90);
+        // Obstacle mimicking the corridor scooter stopping entry near 90° instead of 120°.
+        obstacles.registerObstacle({ id: 'scooter-stop', polygon: g.rectangle(68, 45, 16, 60), yMin: 0, yMax: 130 });
+        try {
+            const limit = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.entry);
+            assert(limit > 1.2 && limit < entryConfig.maxAngle, `Expected partial entry opening, got ${limit}`);
+            const openFootprint = [g.inflate(doors.doorPolygon('entry', limit), obstacles.NAVIGATION_RADIUS_CM)];
+
+            // Closed -> opening -> open at limit must not deadlock when walking across the doorway.
+            doors.doorCollisionState.entry.angle = 0;
+            const route = nav.createRouteState();
+            const start = { x: 10, z: -120 }, target = { x: 20, z: 140 };
+            let pos = start;
+            pos = nav.followRoute(route, 'walker', pos, target, 3);
+            assert.equal(route.error, null);
+            assert.ok(requests.doorRequested('entry'), 'Doit demander l’ouverture de la porte fermée');
+            doors.doorCollisionState.entry.angle = limit;
+            for (let frame = 0; frame < 200 && g.distance(pos, target) > 0; frame++) {
+                const prev = pos;
+                pos = nav.followRoute(route, 'walker', pos, target, 3);
+                assert.equal(route.error, null);
+                assert.notEqual(route.waitCode, 'door_opening', `Ne doit pas attendre entry déjà ouvert à ${limit.toFixed(2)} rad : ${route.waitReason}`);
+                assert(g.segmentFree(prev, pos, [openFootprint]), `Segment crossed open entry leaf: ${JSON.stringify([prev, pos])}`);
+            }
+            assert.equal(g.distance(pos, target), 0);
+            nav.resetRoute(route, 'walker');
+
+            // Entering from outside while entry is already at its furniture limit must also succeed immediately.
+            const reverseRoute = nav.createRouteState();
+            let rev = target;
+            for (let frame = 0; frame < 200 && g.distance(rev, start) > 0; frame++) {
+                const prev = rev;
+                rev = nav.followRoute(reverseRoute, 'walker', rev, start, 3);
+                assert.equal(reverseRoute.error, null);
+                assert.notEqual(reverseRoute.waitCode, 'door_opening', `Ne doit pas bloquer en entrant quand entry est à sa butée : ${reverseRoute.waitReason}`);
+                assert(g.segmentFree(prev, rev, [openFootprint]), `Reverse segment crossed open entry leaf: ${JSON.stringify([prev, rev])}`);
+            }
+            assert.equal(g.distance(rev, start), 0);
+            nav.resetRoute(reverseRoute, 'walker');
+        } finally {
+            obstacles.unregisterObstacle('scooter-stop');
+        }
+    });
     it('conserve le motif d’attente porte lorsqu’un autre PNJ est sur le segment', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
         const blockerNav = load('src/features/scene/sims4/routing/routeService.ts', {

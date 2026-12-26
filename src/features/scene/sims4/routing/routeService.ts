@@ -73,15 +73,19 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
   if (!profileCache) { profileCache = new Map(); caches.set(profile, profileCache); }
   const revision = getObstacleRevision();
   const shutterBlocked = glassShutterState.clearHeight < profile.height;
-  // Doors locked by furniture so their opening gap cannot fit a navigation body close the static mesh so routes use any other open leaf.
-  const blockedDoors = doorKeys.filter(doorKey => {
+  // Doors limited by furniture keep their impassable closed or open-stop leaf in the static mesh so routes never walk into them and wait forever.
+  const blockedDoors: DoorKey[] = [];
+  const partialDoors: { key: DoorKey; angle: number }[] = [];
+  for (const doorKey of doorKeys) {
     const door = DOOR_CONFIGS[doorKey];
-    if (door.yMin >= profile.height || door.yMax <= 0) return false;
+    if (door.yMin >= profile.height || door.yMax <= 0) continue;
     const limits = getDoorLimitDiagnostics(doorKey);
+    if (!limits.contacts.some(contact => contact.obstacle)) continue;
     const openingGap = door.length * (1 - Math.cos(Math.min(limits.angle, Math.PI / 2)));
-    return openingGap < 2 * NAVIGATION_RADIUS_CM && limits.contacts.some(contact => contact.obstacle);
-  });
-  const portalState = `${shutterBlocked}:${blockedDoors.join(',')}:${architectureObstacles.length}`;
+    if (openingGap < 2 * NAVIGATION_RADIUS_CM) blockedDoors.push(doorKey);
+    else if (limits.angle < door.maxAngle) partialDoors.push({ key: doorKey, angle: limits.angle });
+  }
+  const portalState = `${shutterBlocked}:${blockedDoors.join(',')}:${partialDoors.map(d => `${d.key}@${d.angle.toFixed(4)}`).join(',')}:${architectureObstacles.length}`;
   const old = profileCache.get(key);
   if (old && old.portalState === portalState && (movingFurniture.size || old.revision === revision)) return old;
   const walls = architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0);
@@ -96,6 +100,7 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
   if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0));
   // Inflate beyond the runtime door footprint so worker vertex snapping cannot graze a blocked leaf.
   for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, 0), NAVIGATION_RADIUS_CM + CLEARANCE_ERROR);
+  for (const { key: doorKey, angle } of partialDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, angle), NAVIGATION_RADIUS_CM + CLEARANCE_ERROR);
   // Surface boundaries are barriers, with the same body clearance as walls.
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
