@@ -13,9 +13,9 @@ export function SimsSavedDays({ sessions, disabled }: { sessions: DaySessions; d
 
   return <>
     <div className="d-flex flex-wrap gap-1">
-      <button type="button" className="btn btn-sm btn-outline-light" disabled={unavailable}
+      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={unavailable}
         onClick={() => setNaming(value => !value)}>Enregistrer sous…</button>
-      <button type="button" className="btn btn-sm btn-outline-light" disabled={unavailable} onClick={sessions.observe}>
+      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={unavailable} onClick={sessions.observe}>
         Observer 24 h à ×10
       </button>
     </div>
@@ -30,7 +30,7 @@ export function SimsSavedDays({ sessions, disabled }: { sessions: DaySessions; d
       <label className="flex-grow-1">Nom de la sauvegarde
         <input className="form-control form-control-sm" value={name} onChange={event => setName(event.target.value)} required disabled={unavailable} />
       </label>
-      <button className="btn btn-sm btn-outline-light" disabled={unavailable}>Enregistrer</button>
+      <button className="btn btn-sm btn-outline-secondary" disabled={unavailable}>Enregistrer</button>
     </form>}
     <label>Sauvegarde du foyer
       <select className="form-select form-select-sm" value={selected?.name ?? ''} disabled={unavailable || !selected}
@@ -43,22 +43,22 @@ export function SimsSavedDays({ sessions, disabled }: { sessions: DaySessions; d
       </select>
     </label>
     <div className="d-flex flex-wrap gap-1">
-      <button type="button" className="btn btn-sm btn-outline-light" disabled={unavailable || !selected}
+      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={unavailable || !selected}
         onClick={() => selected && sessions.load(selected)}>Charger</button>
-      <button type="button" className="btn btn-sm btn-outline-light" disabled={unavailable || !selected}
+      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={unavailable || !selected}
         onClick={() => selected && sessions.compare(selected)}>Comparer temps sec et pluie</button>
     </div>
     {sessions.busy && <div>
       <div role="status">{sessions.stage}</div>
       {(sessions.observing || sessions.stage.startsWith('Essai')) && <progress className="w-100"
         aria-label="Minutes simulées" value={sessions.progress} max={SIMS_DAY_MINUTES} />}
-      <button type="button" className="btn btn-sm btn-outline-light" onClick={sessions.cancel}
+      <button type="button" className="btn btn-sm btn-outline-secondary" onClick={sessions.cancel}
         disabled={sessions.stage === 'Chargement du foyer' || sessions.stage === 'Restauration de la session'}>
         {sessions.observing ? 'Arrêter le bilan' : 'Annuler'}
       </button>
     </div>}
     {sessions.message && <div role="status">{sessions.message}</div>}
-    {sessions.error && <div className="text-warning" role="alert">{sessions.error}</div>}
+    {sessions.error && <div className="text-danger" role="alert">{sessions.error}</div>}
     {sessions.report && <SimsDayReport report={sessions.report} />}
     {sessions.comparison && <SimsDayComparison {...sessions.comparison} />}
   </>;

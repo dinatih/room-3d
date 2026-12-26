@@ -15,6 +15,7 @@ import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comp
 import { HouseholdProps } from './objects/HouseholdProps';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
+import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '../toolbarStyles';
 import '../../sims4-comparison/Sims4StudioHud.scss';
 
 const SimActor = lazy(() => import('./SimActor').then(module => ({ default: module.SimActor })));
@@ -119,17 +120,19 @@ export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 
   if (!visible) return null;
   if (!open) {
     return (
-      <button
-        type="button"
-        className="sims4-studio-hud-toggle position-fixed start-0 m-2 btn btn-dark btn-sm bg-dark bg-opacity-75 text-light border border-secondary shadow d-flex align-items-center gap-1"
-        onClick={onOpen}
-        aria-label="Afficher le panneau du foyer"
-        aria-expanded={false}
-        title="Afficher le panneau du foyer (N)"
-      >
-        <i className="bi bi-diamond-fill text-success" aria-hidden="true" />
-        <span className="fw-semibold">Foyer</span>
-      </button>
+      <div className={`sims4-studio-hud-toggle position-fixed start-0 m-2 ${TOOLBAR_CLASS}`}>
+        <button
+          type="button"
+          className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary text-dark`}
+          onClick={onOpen}
+          aria-label="Afficher le panneau du foyer"
+          aria-expanded={false}
+          title="Afficher le panneau du foyer (N)"
+        >
+          <i className="bi bi-diamond-fill text-success" aria-hidden="true" />
+          <span>Foyer</span>
+        </button>
+      </div>
     );
   }
   return <Suspense fallback={null}>

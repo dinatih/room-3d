@@ -18,8 +18,8 @@ export function SimsDayComparison({ name, dry, rain }: { name: string; dry: Sims
     return <tr key={label}><th scope="row">{label}</th><td>{dry}</td><td>{rain}</td><td>{difference > 0 ? '+' : ''}{difference}</td></tr>;
   };
   return <div className="table-responsive">
-    <table className="table table-sm table-dark align-middle mb-0">
-      <caption className="caption-top text-light">« {name} » · 24 h par essai à ×10</caption>
+    <table className="table table-sm align-middle mb-0">
+      <caption className="caption-top text-muted">« {name} » · 24 h par essai à ×10</caption>
       <thead><tr><th scope="col">Mesure</th><th scope="col">Temps sec</th><th scope="col">Pluie</th><th scope="col">Écart</th></tr></thead>
       <tbody>
         {row('Repas partagés', dry.meals, rain.meals)}

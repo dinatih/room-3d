@@ -64,7 +64,7 @@ function SimsClipProgress({ actorId }: { actorId: SimId }) {
   const clip = useLiveClip(actorId);
   if (!clip?.progress) return null;
   return (
-    <span className="ms-1 text-light opacity-75 font-monospace text-nowrap" title="Secondes restantes / durée totale du clip en cours">
+    <span className="ms-1 text-muted font-monospace text-nowrap" title="Secondes restantes / durée totale du clip en cours">
       {clip.progress}
     </span>
   );
@@ -89,7 +89,7 @@ function SimsLiveClipLine({ actorId }: { actorId: SimId }) {
   const clip = useLiveClip(actorId);
   if (!clip?.anim) return null;
   return (
-    <small className="d-block text-light opacity-75 font-monospace text-break" title="Clip en cours (secondes restantes / durée totale)">
+    <small className="d-block text-muted font-monospace text-break" title="Clip en cours (secondes restantes / durée totale)">
       {clip.anim}
       {clip.progress && <span className="ms-1 text-nowrap">{clip.progress}</span>}
       <SimsAnimationInventoryButton animation={{ id: clip.anim, mode: 'solo', label: clip.anim, actorId }} />
@@ -103,8 +103,8 @@ function SimsNeedsSection({ needsStore, visibleSims }: {
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <details className="border-top border-secondary pt-2" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="text-light user-select-none">Besoins</summary>
+    <details className="border-top border-secondary-subtle pt-2" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary className="text-dark user-select-none">Besoins</summary>
       {open && <SimsNeedsGrid needsStore={needsStore} visibleSims={visibleSims} />}
     </details>
   );
@@ -121,13 +121,13 @@ function SimsNeedsGrid({ needsStore, visibleSims }: {
       {visibleSims.map(id => (
         <div className="col-6" key={id}>
           <strong>{simLabel(id)}</strong>
-          <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
+          <div className="text-muted">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
           {cameraState.positions[id]?.outfit && (
-            <div className="text-light opacity-75">Tenue · {OUTFIT_LABELS[cameraState.positions[id].outfit as OutfitCategory] ?? cameraState.positions[id].outfit}</div>
+            <div className="text-muted">Tenue · {OUTFIT_LABELS[cameraState.positions[id].outfit as OutfitCategory] ?? cameraState.positions[id].outfit}</div>
           )}
           <div className="d-flex flex-wrap gap-1 my-1">
             {getSimTraits(id).map(trait => (
-              <span key={trait} className="badge text-bg-dark border border-secondary">{SIM_TRAITS[trait].label}</span>
+              <span key={trait} className="badge text-bg-light border">{SIM_TRAITS[trait].label}</span>
             ))}
           </div>
           {(Object.keys(MOTIVES) as Motive[]).map(need => {
@@ -222,18 +222,18 @@ export function Sims4StudioHud({
   const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
   return (
     <section
-      className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
+      className="sims4-studio-hud position-fixed start-0 m-2 p-2 glass-card text-dark rounded-2 d-grid gap-2 small overflow-auto"
       aria-label="Commandes du foyer Sims"
     >
       <header className="d-flex align-items-start justify-content-between gap-2">
         <div aria-live="polite" aria-label="Activité du Sim actif">
           <strong>{simLabel(initiator)} ({visibleSims.length})</strong>
-          <div className="text-light opacity-75">
+          <div className="text-muted">
             {SIMS_ACTIVITY_LABELS[currentActivity.status]}
             {currentActivity.status === 'walking' && currentActivity.walkStyle ? ` · ${currentActivity.walkStyle}` : ''}
           </div>
           {currentActivity.reason && (
-            <small className="d-block text-light text-break">
+            <small className="d-block text-dark text-break">
               {currentActivity.reason}
               {currentActivity.animation && (
                 <>
@@ -244,7 +244,7 @@ export function Sims4StudioHud({
             </small>
           )}
           {!currentActivity.animation && <SimsLiveClipLine actorId={initiator} />}
-          {currentActivity.next && <small className="d-block text-info text-break">
+          {currentActivity.next && <small className="d-block text-primary text-break">
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
           </small>}
           {actorBuffs.length > 0 && <div className="d-flex flex-wrap align-items-center gap-1 mt-1" aria-label="Émotion et buffs actifs">
@@ -258,16 +258,16 @@ export function Sims4StudioHud({
             ))}
           </div>}
         </div>
-        <button type="button" className="btn-close btn-close-white" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
+        <button type="button" className="btn-close" disabled={sessions.busy} onClick={onClose} aria-label="Masquer le panneau du foyer" title="Masquer le panneau du foyer" />
       </header>
-      <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled || !guest}
+      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled || !guest}
         onClick={() => onCommand(initiator, 'hug', guest)}>Ajouter un câlin au jardin</button>
-      {hugging && <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
+      {hugging && <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled}
         onClick={() => setHugControls({ ...hugControls, paused: !hugControls.paused })}>
         {hugControls.paused ? 'Reprendre le câlin' : 'Mettre le câlin en pause'}
       </button>}
-      <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Contacts des meubles</summary>
+      <details className="border-top border-secondary-subtle pt-2">
+        <summary className="text-dark user-select-none">Contacts des meubles</summary>
         <div className="d-grid gap-2 mt-2">
           <select aria-label="Contact à régler" className="form-select form-select-sm" value={furnitureContacts.target}
             onChange={event => setFurnitureContacts({ ...furnitureContacts, target: event.target.value as FurnitureContact })}>
@@ -282,9 +282,9 @@ export function Sims4StudioHud({
             </select>
           </label>
           <div className="d-flex flex-wrap gap-1" role="group" aria-label="Portée du calage">
-            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-outline-light' : 'btn-light'}`}
+            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-outline-secondary' : 'btn-primary'}`}
               onClick={() => setContactClip(undefined)} aria-pressed={!contactClip}>Par meuble</button>
-            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-light' : 'btn-outline-light'}`}
+            <button type="button" className={`btn btn-sm ${contactClip ? 'btn-primary' : 'btn-outline-secondary'}`}
               disabled={status === 'loading'} onClick={() => {
                 const clip = cameraState.positions[initiator]?.anim;
                 if (clip) setContactClip(clip);
@@ -305,24 +305,24 @@ export function Sims4StudioHud({
             </label>)}
           </div>
           <div className="d-flex flex-wrap gap-1">
-            <button type="button" className="btn btn-sm btn-outline-info" aria-pressed={furnitureContacts.show}
+            <button type="button" className="btn btn-sm btn-outline-primary" aria-pressed={furnitureContacts.show}
               onClick={() => setFurnitureContacts({ ...furnitureContacts, show: !furnitureContacts.show })}>Repères des meubles</button>
-            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.ik}
+            <button type="button" className="btn btn-sm btn-outline-secondary" aria-pressed={furnitureContacts.ik}
               onClick={() => setFurnitureContacts({ ...furnitureContacts, ik: !furnitureContacts.ik })}>IK des membres</button>
-            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={furnitureContacts.paused} disabled={commandsDisabled}
+            <button type="button" className="btn btn-sm btn-outline-secondary" aria-pressed={furnitureContacts.paused} disabled={commandsDisabled}
               onClick={() => setFurnitureContacts({ ...furnitureContacts, paused: !furnitureContacts.paused })}>
               {furnitureContacts.paused ? 'Reprendre' : 'Figer la pose'}
             </button>
-            <button type="button" className="btn btn-sm btn-outline-light" onClick={() =>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() =>
               setFurnitureContacts(editFurnitureOffset(furnitureContacts, contactClip, undefined, contactModel))}>Réinitialiser le calage</button>
           </div>
-          {furnitureContacts.show && <small><span className="text-info">Contact du Sim</span> · <span className="text-warning">Cible</span></small>}
+          {furnitureContacts.show && <small><span className="text-primary">Contact du Sim</span> · <span className="text-warning-emphasis">Cible</span></small>}
         </div>
       </details>
-      <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Actions à la demande</summary>
+      <details className="border-top border-secondary-subtle pt-2">
+        <summary className="text-dark user-select-none">Actions à la demande</summary>
         <div className="d-grid gap-2 mt-2">
-          {group?.hug && <div className="border border-secondary rounded p-2" aria-label="Câlin collectif">
+          {group?.hug && <div className="border border-secondary-subtle bg-white bg-opacity-25 rounded p-2" aria-label="Câlin collectif">
             <div className="fw-semibold">Câlin collectif</div>
             {visibleSims.map(id => {
               const present = group.seated.includes(id);
@@ -330,7 +330,7 @@ export function Sims4StudioHud({
               return <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
                 <span>{simLabel(id)}{present ? ' · Présent' : coming ? ' · En route' : ''}</span>
                 {!present && !coming && group.seated.length + group.arriving.length === 2 && <>
-                  <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled}
+                  <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled}
                     aria-label={`Rejoindre le câlin pour ${simLabel(id)}`}
                     onClick={() => setHugJoinError(scenes.requestJoin(id) ? undefined : id)}>Rejoindre</button>
                   {hugJoinError === id && <small role="status">Ce Sim est occupé. Réessayez quand il est disponible.</small>}
@@ -338,7 +338,7 @@ export function Sims4StudioHud({
               </div>;
             })}
           </div>}
-          {group && !group.hug && <div className="border border-secondary rounded p-2" aria-label="Discussion en cours">
+          {group && !group.hug && <div className="border border-secondary-subtle bg-white bg-opacity-25 rounded p-2" aria-label="Discussion en cours">
             <div className="fw-semibold">{group.indoors ? 'Discussion à l’intérieur' : 'Discussion en cours'}</div>
             {visibleSims.map(id => {
               const attending = group.seated.includes(id);
@@ -348,13 +348,13 @@ export function Sims4StudioHud({
               const member = attending || arriving || away;
               return <div key={id} className="d-flex flex-wrap justify-content-between align-items-center gap-1 mt-1">
                 <span>{simLabel(id)}{attending ? ' · Présent' : away ? ' · Aux toilettes' : arriving ? ' · Rejoint le groupe' : departing ? ' · S’en va' : ''}</span>
-                <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled || departing}
+                <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled || departing}
                   aria-label={`${member ? 'Quitter le groupe' : 'Rejoindre le groupe'} pour ${simLabel(id)}`}
                   onClick={() => member ? scenes.requestLeave(id) : scenes.requestJoin(id)}>{member ? 'Quitter' : 'Rejoindre'}</button>
               </div>;
             })}
           </div>}
-          <div className="small text-light" role="status" aria-label="Portions au frigo">
+          <div className="small text-muted" role="status" aria-label="Portions au frigo">
             {household.portions} {household.portions === 1 ? 'portion au frigo' : 'portions au frigo'}
           </div>
           <div className="row g-1">
@@ -371,7 +371,7 @@ export function Sims4StudioHud({
               </select>
             </label>
             <div className="col-auto align-self-end">
-              <button type="button" className="btn btn-sm btn-outline-light" disabled={commandsDisabled
+              <button type="button" className="btn btn-sm btn-outline-secondary" disabled={commandsDisabled
                 || !guest || (duoKind === 'reconciliation' && !relationship(relations, initiator, guest).disagreement)
                 || (duoKind === 'groupTable' && (guests.length < 2 || venue === 'beds' && doubleBed && guests.length > 2))}
                 onClick={() => duoKind === 'groupTable'
@@ -383,9 +383,9 @@ export function Sims4StudioHud({
           <Sims4SocialControls interaction={interaction} disabled={commandsDisabled}
             label={simLabel} onDecision={onSocialDecision} />
           <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Activité et récupération pour ${simLabel(initiator)}`}>
-            {(['yoga', 'dance'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-light"
+            {(['yoga', 'dance'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
               disabled={commandsDisabled} onClick={() => onCommand(initiator, command)}>{SIMS_COMMANDS[command]}</button>)}
-            {canRecover && (['shoulderMassage', 'legMassage'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-light"
+            {canRecover && (['shoulderMassage', 'legMassage'] as const).map(command => <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
               disabled={commandsDisabled || !guest || commands[initiator]?.some(request => isSimsMassage(request.command))}
               onClick={() => onCommand(initiator, command, guest)}>{SIMS_COMMANDS[command]}</button>)}
           </div>
@@ -416,11 +416,11 @@ export function Sims4StudioHud({
             </label>)}
           </fieldset>}
           {duoKind === 'groupTable' && <>
-            <button type="button" className="btn btn-sm btn-outline-light" disabled={groupUnavailable || outdoorUnavailable}
+            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={groupUnavailable || outdoorUnavailable}
               onClick={() => onCommand(initiator, 'groupTable', undefined, guests, 'tables', { sequence: APERITIF_SEQUENCE, aperitif: true })}>
               {outdoorUnavailable ? 'Apéro au jardin · météo défavorable' : 'Lancer l’apéro autour du plateau'}
             </button>
-            <details className="border rounded p-2">
+            <details className="border border-secondary-subtle bg-white bg-opacity-25 rounded p-2">
               <summary>Éditeur ASM de groupe</summary>
               <p className="small mt-2 mb-1">L’arrivée et le relèvement utilisent les assises du lieu choisi. Pour ajuster les contacts IK d’un modèle, ouvrir « Contacts des meubles ».</p>
               {venue === 'tables' && <label className="d-grid mb-2">Objet par rôle
@@ -450,20 +450,20 @@ export function Sims4StudioHud({
                     }} />
                 </label>
               </fieldset>)}
-              <button type="button" className="btn btn-sm btn-outline-light" disabled={groupUnavailable || (venue === 'beds' && doubleBed && guests.length > 2)}
+              <button type="button" className="btn btn-sm btn-outline-secondary" disabled={groupUnavailable || (venue === 'beds' && doubleBed && guests.length > 2)}
                 onClick={() => onCommand(initiator, 'groupTable', undefined, guests, venue, { sequence, prop: venue === 'tables' ? sceneProp : undefined })}>Tester la séquence</button>
             </details>
           </>}
           <div className="d-flex flex-wrap gap-1" role="group" aria-label={`Actions pour ${simLabel(initiator)}`}>
             {(Object.entries(SIMS_COMMANDS) as [HudSimsCommand, string][]).filter(([command]) => !isSimsDuo(command) && command !== 'yoga').map(([command, title]) => (
-              <button key={command} type="button" className="btn btn-sm btn-outline-light"
+              <button key={command} type="button" className="btn btn-sm btn-outline-secondary"
                 aria-label={`${title} pour ${simLabel(initiator)}`} disabled={commandsDisabled}
                 onClick={() => onCommand(initiator, command)}>{title}</button>
             ))}
           </div>
           <div>
             <div className="fw-semibold">File de {simLabel(initiator)}</div>
-            {!commands[initiator]?.length && <small className="text-light opacity-75">Aucune action en file</small>}
+            {!commands[initiator]?.length && <small className="text-muted">Aucune action en file</small>}
             <ol className="ps-3 mb-0" aria-label={`File de ${simLabel(initiator)}`}>
               {commands[initiator]?.map((request, index, queue) => {
                 const movable = request.phase === 'waiting' && request.eventId === undefined;
@@ -473,20 +473,20 @@ export function Sims4StudioHud({
                     ?? (currentActivity.status === 'waiting' || currentActivity.status === 'blocked' ? currentActivity.reason : undefined);
                 const requestLabel = simsCommandLabel(request);
                 return <li key={request.id} className="mt-1">
-                  <div className="text-info" role="status">{requestLabel} · {commandLabels[request.phase]}
+                  <div className="text-primary" role="status">{requestLabel} · {commandLabels[request.phase]}
                     {request.partner && ` · ${simLabel(request.partner)}`}
                     {request.guests && ` · ${request.guests.map(simLabel).join(', ')}`}
                   </div>
-                  {reason && <div className="text-warning">{reason}</div>}
+                  {reason && <div className="text-warning-emphasis">{reason}</div>}
                   {(request.phase !== 'cancelling' && (request.eventId === undefined || request.phase !== 'waiting')) &&
                     <div className="d-flex gap-1 mt-1">
                       {movable && <>
-                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={commandsDisabled || !canMove(index - 1)}
+                        <button type="button" className="btn btn-sm btn-outline-secondary py-0" disabled={commandsDisabled || !canMove(index - 1)}
                           aria-label={`Monter ${requestLabel}`} onClick={() => commandQueue.move(initiator, request.id, -1)}>↑</button>
-                        <button type="button" className="btn btn-sm btn-outline-light py-0" disabled={commandsDisabled || !canMove(index + 1)}
+                        <button type="button" className="btn btn-sm btn-outline-secondary py-0" disabled={commandsDisabled || !canMove(index + 1)}
                           aria-label={`Descendre ${requestLabel}`} onClick={() => commandQueue.move(initiator, request.id, 1)}>↓</button>
                       </>}
-                      <button type="button" className="btn btn-sm btn-outline-light py-0"
+                      <button type="button" className="btn btn-sm btn-outline-secondary py-0"
                         disabled={commandsDisabled} onClick={() => commandQueue.remove(initiator, request.id)}>{movable ? 'Retirer' : 'Annuler'}</button>
                     </div>}
                 </li>;
@@ -496,36 +496,36 @@ export function Sims4StudioHud({
         </div>
       </details>
       <SimsAgendaPanel events={appointments} disabled={commandsDisabled} save={onSaveAppointment} cancel={onCancelAppointment} />
-      <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Journée et navigation</summary>
+      <details className="border-top border-secondary-subtle pt-2">
+        <summary className="text-dark user-select-none">Journée et navigation</summary>
         <div className="d-grid gap-2 mt-2">
-          <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={debugActors && debugFurniture} onClick={toggleNavigationDebug}>
+          <button type="button" className="btn btn-sm btn-outline-secondary" aria-pressed={debugActors && debugFurniture} onClick={toggleNavigationDebug}>
             Contours de navigation (J)
           </button>
           {(debugActors || debugFurniture) && <RoutingDebugLegend furniture={debugFurniture} actors={debugActors} npcCollisions={npcCollisions} />}
           <SimsSavedDays sessions={sessions} disabled={!allReady || checkpoint.reviewing} />
-          <button type="button" className="btn btn-sm btn-outline-light" disabled={status === 'loading' || checkpoint.reviewing || sessions.busy}
+          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={status === 'loading' || checkpoint.reviewing || sessions.busy}
             onClick={() => { checkpoint.save(); setSavedDay(true); }}>
             Sauvegarder la journée
           </button>
           {savedDay && <small role="status">Journée sauvegardée</small>}
-          <button type="button" className="btn btn-sm btn-outline-light" disabled={!blockedRoute || status === 'loading' || sessions.busy} onClick={onReplay}>
+          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={!blockedRoute || status === 'loading' || sessions.busy} onClick={onReplay}>
             Rejouer le dernier trajet bloqué
           </button>
-          {checkpoint.reviewing && <button type="button" className="btn btn-sm btn-outline-light" onClick={onResumeDay}>
+          {checkpoint.reviewing && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onResumeDay}>
             Reprendre la journée sauvegardée
           </button>}
           {blockedRoute && <small>{simLabel(blockedRoute.actor)} · {blockedRoute.reason}</small>}
         </div>
       </details>
-      <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Maison et relations</summary>
+      <details className="border-top border-secondary-subtle pt-2">
+        <summary className="text-dark user-select-none">Maison et relations</summary>
         <div className="d-grid gap-2 mt-2">
           <div>{inventory.ingredients} portions d’ingrédients</div>
           <div>Solde des courses · {inventory.groceryCredits} crédits</div>
           <div>Dernier achat · {lastPurchase
             ? `${inventory.lastPurchase!.quantity} portions · J${lastPurchase.day} à ${lastPurchase.time}` : 'Aucun'}</div>
-          {groceryWait && <div className="text-warning" role="status">{groceryWait}</div>}
+          {groceryWait && <div className="text-warning-emphasis" role="status">{groceryWait}</div>}
           {(() => {
             const fridge = simsUi.objectStates.get('fridge') ?? getHouseholdObjectState('fridge', household);
             const sink = simsUi.objectStates.get('cuisine-group') ?? getHouseholdObjectState('cuisine-group', household);
@@ -555,7 +555,7 @@ export function Sims4StudioHud({
                       <span key={sentiment.kind} className="badge text-bg-info">{SIMS_SENTIMENT_LABELS[sentiment.kind]}</span>
                     ))}
                   </div>}
-                  {disagreement && <div className="text-warning">Désaccord en cours</div>}
+                  {disagreement && <div className="text-warning-emphasis">Désaccord en cours</div>}
                   {memories.length ? <ul className="ps-3 mb-1">
                     {memories.map(({ kind, minutes }, index) => {
                       const { day, time } = lifeClock(minutes);
@@ -569,18 +569,18 @@ export function Sims4StudioHud({
         </div>
       </details>
       <SimsNeedsSection needsStore={needsStore} visibleSims={visibleSims} />
-      <details className="border-top border-secondary pt-2">
-        <summary className="text-light user-select-none">Options</summary>
+      <details className="border-top border-secondary-subtle pt-2">
+        <summary className="text-dark user-select-none">Options</summary>
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-          <button type="button" className={`btn btn-sm ${hugControls.showContacts ? 'btn-info' : 'btn-outline-info'}`}
+          <button type="button" className={`btn btn-sm ${hugControls.showContacts ? 'btn-primary' : 'btn-outline-primary'}`}
             aria-pressed={hugControls.showContacts}
             onClick={() => setHugControls({ ...hugControls, showContacts: !hugControls.showContacts })}>Contacts du câlin</button>
           {hugControls.showContacts && <>
-            <button type="button" className="btn btn-sm btn-outline-light" aria-pressed={hugControls.ik}
+            <button type="button" className="btn btn-sm btn-outline-secondary" aria-pressed={hugControls.ik}
               onClick={() => setHugControls({ ...hugControls, ik: !hugControls.ik })}>IK du câlin</button>
-            <div className="w-100"><span className="text-info">Poignets</span> · <span className="text-warning">Cibles</span></div>
+            <div className="w-100"><span className="text-primary">Poignets</span> · <span className="text-warning-emphasis">Cibles</span></div>
           </>}
-          {import.meta.env.MODE !== 'pages' && <a className="btn btn-sm btn-outline-light" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
+          {import.meta.env.MODE !== 'pages' && <a className="btn btn-sm btn-outline-secondary" href="/sims4-comparison.html" target="_blank" rel="noopener noreferrer">
             Comparateur
           </a>}
         </div>

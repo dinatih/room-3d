@@ -22,10 +22,10 @@ export function SimsAgendaPanel({ events, disabled, save, cancel }: {
   const openEvent = events.find(event => event.id === editing && canEditAppointment(event));
   const reset = () => { setEditing(undefined); setForm(emptyForm()); setError(undefined); };
 
-  return <details className="border-top border-secondary pt-2" onToggle={event => {
+  return <details className="border-top border-secondary-subtle pt-2" onToggle={event => {
     if (event.currentTarget.open && editing === undefined) setForm(emptyForm());
   }}>
-    <summary className="text-light user-select-none">Agenda</summary>
+    <summary className="text-dark user-select-none">Agenda</summary>
     <form className="d-grid gap-2 mt-2" onSubmit={event => {
       event.preventDefault();
       if (editing !== undefined && !openEvent) { reset(); return; }
@@ -56,25 +56,25 @@ export function SimsAgendaPanel({ events, disabled, save, cancel }: {
         </label>)}
       </fieldset>
       <div className="d-flex gap-1">
-        <button type="submit" className="btn btn-sm btn-outline-light" disabled={disabled || (editing !== undefined && !openEvent)}>
+        <button type="submit" className="btn btn-sm btn-outline-secondary" disabled={disabled || (editing !== undefined && !openEvent)}>
           {editing === undefined ? 'Planifier' : 'Enregistrer la modification'}
         </button>
-        {editing !== undefined && <button type="button" className="btn btn-sm btn-outline-light" onClick={reset}>Fermer la modification</button>}
+        {editing !== undefined && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={reset}>Fermer la modification</button>}
       </div>
-      {error && <small role="alert" className="text-warning">{error}</small>}
+      {error && <small role="alert" className="text-danger">{error}</small>}
     </form>
     <ul className="list-unstyled d-grid gap-1 mt-2 mb-0" aria-label="Rendez-vous">
       {[...events].sort((a, b) => simsAppointmentMinute(a) - simsAppointmentMinute(b)).map(event => (
-        <li key={event.id} className="border border-secondary rounded p-2">
+        <li key={event.id} className="border border-secondary-subtle bg-white bg-opacity-25 rounded p-2">
           <div className="fw-semibold">{LABELS[event.kind]} · J{event.day} · {event.time}</div>
           <div>{SIMS_LABELS[event.host]} invite {SIMS_LABELS[event.guest]}</div>
-          <div className="text-info" role="status">{STATUSES[event.status]}{event.reason && ` · ${event.reason}`}</div>
+          <div className="text-primary" role="status">{STATUSES[event.status]}{event.reason && ` · ${event.reason}`}</div>
           {canEditAppointment(event) && <div className="d-flex gap-1 mt-1">
-            <button type="button" className="btn btn-sm btn-outline-light" disabled={disabled} onClick={() => {
+            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled} onClick={() => {
               const { kind, day, time, host, guest } = event;
               setEditing(event.id); setForm({ kind, day, time, host, guest }); setError(undefined);
             }}>Modifier</button>
-            <button type="button" className="btn btn-sm btn-outline-light" disabled={disabled} onClick={() => {
+            <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled} onClick={() => {
               cancel(event.id);
               if (editing === event.id) reset();
             }}>Annuler le rendez-vous</button>
