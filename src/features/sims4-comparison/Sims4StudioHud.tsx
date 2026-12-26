@@ -28,7 +28,7 @@ import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
 import type { DaySessions } from '../scene/sims4/autonomy/useDaySessions';
 import { useWeather } from '../scene/Weather';
-import { openInventoryTarget } from '../ui/AppConsole';
+import { openInventoryTarget, type AppLogAnimationRef } from '../ui/AppConsole';
 import './Sims4StudioHud.scss';
 
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
@@ -70,6 +70,21 @@ function SimsClipProgress({ actorId }: { actorId: SimId }) {
   );
 }
 
+function SimsAnimationInventoryButton({ animation }: { animation: AppLogAnimationRef }) {
+  return (
+    <button
+      type="button"
+      className="btn btn-outline-danger py-0 px-1 lh-1 ms-1 align-baseline"
+      style={{ fontSize: 'inherit' }}
+      onClick={() => openInventoryTarget({ type: 'animation', animation })}
+      title={`Ouvrir l'animation "${animation.label ?? animation.id}" dans Inventaire > Animations`}
+      aria-label={`Ouvrir l'animation ${animation.id} dans Inventaire > Animations`}
+    >
+      <i className="bi bi-film" aria-hidden="true" />
+    </button>
+  );
+}
+
 function SimsLiveClipLine({ actorId }: { actorId: SimId }) {
   const clip = useLiveClip(actorId);
   if (!clip?.anim) return null;
@@ -77,6 +92,7 @@ function SimsLiveClipLine({ actorId }: { actorId: SimId }) {
     <small className="d-block text-light opacity-75 font-monospace text-break" title="Clip en cours (secondes restantes / durée totale)">
       {clip.anim}
       {clip.progress && <span className="ms-1 text-nowrap">{clip.progress}</span>}
+      <SimsAnimationInventoryButton animation={{ id: clip.anim, mode: 'solo', label: clip.anim, actorId }} />
     </small>
   );
 }
@@ -219,19 +235,7 @@ export function Sims4StudioHud({
               {currentActivity.animation && (
                 <>
                   <SimsClipProgress actorId={initiator} />
-                  <button
-                    type="button"
-                    className="btn btn-outline-danger py-0 px-1 lh-1 ms-1 align-baseline"
-                    style={{ fontSize: 'inherit' }}
-                    onClick={() => openInventoryTarget({
-                      type: 'animation',
-                      animation: currentActivity.animation!,
-                    })}
-                    title={`Ouvrir l'animation "${currentActivity.animation.label ?? currentActivity.animation.id}" dans Inventaire > Animations`}
-                    aria-label={`Ouvrir l'animation ${currentActivity.animation.id} dans Inventaire > Animations`}
-                  >
-                    <i className="bi bi-film" aria-hidden="true" />
-                  </button>
+                  <SimsAnimationInventoryButton animation={currentActivity.animation} />
                 </>
               )}
             </small>
