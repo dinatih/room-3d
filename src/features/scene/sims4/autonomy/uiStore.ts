@@ -9,6 +9,7 @@ import type { SimsSocialInteraction } from '../interactions/social';
 import type { SimsCommandQueues } from '../interactions/commands';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from '../postures/furnitureContacts';
 import { loadSimsHousehold, type SimsHouseholdState } from './household';
+import { createObjectStateStore } from '../objects/objectStates';
 
 interface SimsUiState {
   status: SimsActivityStatus;
@@ -24,10 +25,13 @@ interface SimsUiState {
 }
 
 export function createSimsUi() {
+  const initialHousehold = loadSimsHousehold(window.localStorage);
+  const objectStates = createObjectStateStore();
+  objectStates.syncHousehold(initialHousehold);
   const store = createStore<SimsUiState>(() => ({
     status: 'loading',
     moods: {},
-    household: loadSimsHousehold(window.localStorage),
+    household: initialHousehold,
     relations: {},
     group: undefined,
     social: undefined,
@@ -39,9 +43,13 @@ export function createSimsUi() {
 
   return {
     ...store,
+    objectStates,
     setStatus: (status: SimsActivityStatus) => store.setState({ status }),
     setMoods: (moods: BuffStates) => store.setState({ moods }),
-    setHousehold: (household: SimsHouseholdState) => store.setState({ household }),
+    setHousehold: (household: SimsHouseholdState) => {
+      objectStates.syncHousehold(household);
+      store.setState({ household });
+    },
     setRelations: (relations: SimsRelations) => store.setState({ relations }),
     setGroup: (group: SimsGroupSnapshot | undefined) => store.setState({ group }),
     setSocial: (social: SimsSocialInteraction | undefined) => store.setState({ social }),

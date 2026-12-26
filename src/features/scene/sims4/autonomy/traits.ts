@@ -88,3 +88,23 @@ export function traitAutonomyBonus(actor: string | undefined, id: string, object
   }
   return bonus;
 }
+
+export function traitBuffForBroadcast(
+  actor: string | undefined,
+  kind: 'dancing' | 'cooking' | 'upset' | 'hugging' | 'music' | 'dirty_fixture',
+): 'inspired_music' | 'delicious_aroma' | 'dirty_surroundings' | 'comforted' | 'upset' | undefined {
+  const traits = getSimTraits(actor);
+  switch (kind) {
+    case 'dancing':
+    case 'music':
+      return traits.includes('loner') ? undefined : 'inspired_music';
+    case 'cooking':
+      return traits.includes('foodie') ? 'delicious_aroma' : undefined;
+    case 'dirty_fixture':
+      return traits.includes('neat') ? 'dirty_surroundings' : undefined;
+    case 'hugging':
+      return traits.includes('romantic') || traits.includes('outgoing') ? 'comforted' : undefined;
+    case 'upset':
+      return 'upset';
+  }
+}

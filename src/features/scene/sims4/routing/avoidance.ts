@@ -3,8 +3,13 @@ import { useSceneStore } from '../../store/useSceneStore';
 import { getSimProfile, hasSimProfile, AGENT_FOOTPRINT_SCALE, NAVIGATION_RADIUS_CM } from './obstacles';
 import { inflate, CLEARANCE_ERROR, BOOLEAN_PRECISION, pointInRing, projectToSegment, distance, type Point, type Polygon } from './geometry';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
+import type { JigReservationManager } from './jigs';
 
 export interface SteeringResult { steerX: number; steerZ: number }
+let activeJigs: Pick<JigReservationManager, 'isPointInsideOtherJig' | 'active'> | undefined;
+export function setActiveJigs(manager?: Pick<JigReservationManager, 'isPointInsideOtherJig' | 'active'>): void {
+  activeJigs = manager;
+}
 const SHARED_STEER: SteeringResult = { steerX: 0, steerZ: 0 };
 const TWO_PI = 2 * Math.PI;
 const STEERING_RADIUS_CM = 12;
@@ -62,6 +67,7 @@ export function reserveAgentDestination(id: string, target: Point | null): void 
 /** Stopping places use the same actor footprint as movement and detours. */
 export function isSimDestinationFree(id: string, target: Point, partner?: string): boolean {
   if (!useSceneStore.getState().layers.npcCollisions) return true;
+  if (activeJigs?.isPointInsideOtherJig(target, id)) return false;
   const profile = getSimProfile(id);
   for (const otherId in cameraState.positions) {
     if (otherId === id || otherId === partner || !hasSimProfile(otherId)) continue;
@@ -183,6 +189,21 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
       if (peerTurn !== 0 && peerSoonest < soonest) {
         soonest = peerSoonest;
         turn = peerTurn;
+      }
+    }
+    if (activeJigs) {
+      for (const jig of activeJigs.active()) {
+        if (jig.participants.includes(characterId)) continue;
+        const jigRadius = Math.hypot(jig.width, jig.depth) * 0.5;
+        const dx = jig.center.x - currentX, dz = jig.center.z - currentZ;
+        const forward = dx * dirX + dz * dirZ;
+        const cross = dirX * dz - dirZ * dx;
+        if (forward <= 0 || forward > Math.min(distToTarget, jigRadius + 80)) continue;
+        if (Math.abs(cross) > jigRadius) continue;
+        const ttc = forward / Math.max(speed, 1);
+        const side = cross > 0 ? -1 : 1;
+        const escape = side * Math.min(MAX_STEER_ANGLE, Math.atan2(jigRadius - Math.abs(cross) + CLEARANCE_ERROR, Math.max(forward, 1)));
+        if (ttc < soonest) { soonest = ttc; turn = escape; }
       }
     }
     steerX = dirX * Math.cos(turn) - dirZ * Math.sin(turn);

@@ -11,7 +11,7 @@ import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActiviti
 import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
 import type { createAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
-import { activeBuffs, dominantEmotion, hasActiveBuff, EMOTION_LABELS, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
+import { activeBuffs, dominantEmotion, hasActiveBuff, emotionLabel, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/sims4/autonomy/dayCheckpoint';
@@ -22,6 +22,7 @@ import type { createSocialScenes } from '../scene/sims4/interactions/multiActorS
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
+import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
 import { getHouseholdObjectState } from '../scene/sims4/objects/objectStates';
 import { APERITIF_SEQUENCE, DEFAULT_SCENE_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type SceneProp } from '../scene/sims4/postures/asm';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
@@ -121,6 +122,9 @@ function SimsNeedsGrid({ needsStore, visibleSims }: {
         <div className="col-6" key={id}>
           <strong>{simLabel(id)}</strong>
           <div className="text-light opacity-75">Place {SIM_PROFILES[id].seat} · {DRINK_LABELS[SIM_PROFILES[id].drink]}</div>
+          {cameraState.positions[id]?.outfit && (
+            <div className="text-light opacity-75">Tenue · {OUTFIT_LABELS[cameraState.positions[id].outfit as OutfitCategory] ?? cameraState.positions[id].outfit}</div>
+          )}
           <div className="d-flex flex-wrap gap-1 my-1">
             {getSimTraits(id).map(trait => (
               <span key={trait} className="badge text-bg-dark border border-secondary">{SIM_TRAITS[trait].label}</span>
@@ -245,7 +249,7 @@ export function Sims4StudioHud({
           </small>}
           {actorBuffs.length > 0 && <div className="d-flex flex-wrap align-items-center gap-1 mt-1" aria-label="Émotion et buffs actifs">
             <span className={`badge ${actorEmotion.emotion === 'uncomfortable' ? 'text-bg-danger' : actorEmotion.emotion === 'tense' ? 'text-bg-warning' : actorEmotion.emotion === 'energized' ? 'text-bg-info' : 'text-bg-success'}`}>
-              {EMOTION_LABELS[actorEmotion.emotion]} +{actorEmotion.score}
+              {emotionLabel(actorEmotion.emotion, actorEmotion.score)} +{actorEmotion.score}
             </span>
             {actorBuffs.map(buff => (
               <span key={buff.kind} className="badge text-bg-secondary" title={BUFF_DEFINITIONS[buff.kind].cause}>
@@ -523,14 +527,16 @@ export function Sims4StudioHud({
             ? `${inventory.lastPurchase!.quantity} portions · J${lastPurchase.day} à ${lastPurchase.time}` : 'Aucun'}</div>
           {groceryWait && <div className="text-warning" role="status">{groceryWait}</div>}
           {(() => {
-            const fridge = getHouseholdObjectState('fridge', household);
-            const sink = getHouseholdObjectState('cuisine-group', household);
-            const counter = getHouseholdObjectState('kallax-cuisine', household);
-            const toilet = getHouseholdObjectState('toilet', household);
-            const shower = getHouseholdObjectState('shower', household);
+            const fridge = simsUi.objectStates.get('fridge') ?? getHouseholdObjectState('fridge', household);
+            const sink = simsUi.objectStates.get('cuisine-group') ?? getHouseholdObjectState('cuisine-group', household);
+            const counter = simsUi.objectStates.get('kallax-cuisine') ?? getHouseholdObjectState('kallax-cuisine', household);
+            const toilet = simsUi.objectStates.get('toilet') ?? getHouseholdObjectState('toilet', household);
+            const shower = simsUi.objectStates.get('shower') ?? getHouseholdObjectState('shower', household);
+            const oven = simsUi.objectStates.get('oven');
             return <>
-              <div>Frigo · {fridge.servings ?? 0} portions · {fridge.ingredients ?? 0} ingrédients</div>
-              <div>Vaisselle · {sink.dirt} ({sink.cleanliness})</div>
+              <div>Frigo · {fridge.servings ?? 0} portions · {fridge.ingredients ?? 0} ingrédients{fridge.power ? ' · Ouvert' : ''}</div>
+              {oven?.power !== undefined && <div>Four · {oven.power ? 'Allumé' : 'Éteint'}</div>}
+              <div>Vaisselle · {sink.dirt ?? 0} ({sink.cleanliness ?? 'clean'})</div>
               <div>Plan de travail · {counter.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
               <div>Toilettes · {toilet.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
               <div>Douche · {shower.needsCleaning ? 'À nettoyer' : 'Propre'}</div>

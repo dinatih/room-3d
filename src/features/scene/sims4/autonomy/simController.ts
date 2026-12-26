@@ -4,7 +4,7 @@ import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionMa
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { buildSlotSequence } from '../interactions/slotSequence';
 import { getSlotDuration } from '../interactions/slotInteractions';
-import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, prepareInteractionNavigation } from '../routing/routeService';
+import { clearSimsPassing, createRouteState, followRoute, resetRoute, setRouteEvents, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, prepareInteractionNavigation } from '../routing/routeService';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from '../objects/kitchenStorageClearance';
 import { hasSimProfile, getObstacleRevision, furnitureClearance, getSimProfile, navigationDebug, furnitureObstacles } from '../routing/obstacles';
@@ -22,7 +22,7 @@ import { createAgentDiagnostics } from '../routing/routeDiagnostics';
 import { isCookingSlot, isKitchenPreparedObject, onSlotEnter, onSlotExit, onSlotRelease } from '../interactions/objectHooks';
 import { releaseSimDoors } from '../routing/doorRequests';
 import { RoutingScope, RoutingPending, type RoutingJob } from '../routing/routingScope';
-import { devLog } from '@/devLog';
+import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 
 
 export type { SimState };
@@ -675,6 +675,33 @@ export function createSimController(
           route.approach = target.approach;
           route.interactionTarget = { x: target.tx, z: target.tz };
         }
+        const routeEvents = [];
+        if (currentInstruction.objectId) {
+          const objId = currentInstruction.objectId;
+          const objLabel = OBJECT_DEFINITIONS[objId]?.name ?? objId;
+          routeEvents.push({
+            id: `approach:${objId}`,
+            atDistanceRemaining: 120,
+            onTrigger: () => {
+              if (NAV_TRACE_ENABLED) {
+                devLog({ tag: _characterId, category: 'nav', action: 'route_event_approach', data: { objectId: objId, label: objLabel } });
+              }
+            },
+          });
+        }
+        if (currentInstruction.protectedDoor) {
+          const door = currentInstruction.protectedDoor;
+          routeEvents.push({
+            id: `door:${door}`,
+            atDistanceRemaining: 140,
+            onTrigger: () => {
+              if (NAV_TRACE_ENABLED) {
+                devLog({ tag: _characterId, category: 'nav', action: 'route_event_door', data: { door } });
+              }
+            },
+          });
+        }
+        if (routeEvents.length) setRouteEvents(route, routeEvents);
       }
       const speed = walkSpeed();
       const oldPosition = { x: state.x, z: state.z };

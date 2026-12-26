@@ -16,6 +16,7 @@ export interface AutonomyCandidate {
   available?: boolean;
   position?: { x: number; z: number };
   advertisement?: AutonomyAdvertisement;
+  sentimentBonus?: number;
 }
 
 export interface ScoredAutonomyCandidate extends AutonomyCandidate {
@@ -24,6 +25,7 @@ export interface ScoredAutonomyCandidate extends AutonomyCandidate {
     needScore: number;
     emotionBonus: number;
     traitBonus: number;
+    sentimentBonus: number;
     baseScore: number;
     distancePenalty: number;
   };
@@ -62,7 +64,7 @@ export function scoreAutonomyCandidate(
   from?: { x: number; z: number },
   actor?: string,
 ): ScoredAutonomyCandidate {
-  const zero = { needScore: 0, emotionBonus: 0, traitBonus: 0, baseScore: 0, distancePenalty: 0 };
+  const zero = { needScore: 0, emotionBonus: 0, traitBonus: 0, sentimentBonus: 0, baseScore: 0, distancePenalty: 0 };
   if (candidate.available === false) return { ...candidate, score: 0, breakdown: zero };
   const ad = candidate.advertisement
     ?? OBJECT_ADVERTISEMENTS[candidate.id]
@@ -74,17 +76,18 @@ export function scoreAutonomyCandidate(
   const needScore = urgency * (ad.relief ?? 0);
   const emotionBonus = ad.emotionBonus?.[emotion] ?? 0;
   const traitBonus = traitAutonomyBonus(actor, candidate.id, candidate.objectId);
+  const sentimentBonus = candidate.sentimentBonus ?? 0;
   const baseScore = ad.baseScore ?? 0;
   const distanceCm = from && candidate.position
     ? Math.hypot(candidate.position.x - from.x, candidate.position.z - from.z)
     : 0;
   const distancePenalty = (distanceCm / 100) * DISTANCE_PENALTY_PER_METRE;
-  const score = Math.max(0, needScore + emotionBonus + traitBonus + baseScore - distancePenalty);
+  const score = Math.max(0, needScore + emotionBonus + traitBonus + sentimentBonus + baseScore - distancePenalty);
 
   return {
     ...candidate,
     score,
-    breakdown: { needScore, emotionBonus, traitBonus, baseScore, distancePenalty },
+    breakdown: { needScore, emotionBonus, traitBonus, sentimentBonus, baseScore, distancePenalty },
   };
 }
 

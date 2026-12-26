@@ -567,6 +567,36 @@ export function getActorRoutines(actor: string): RoutineDef[] {
   return SIMS_ROUTINES.filter(routine => routine.actor === actor);
 }
 
+export function getScheduledRoutines(actor: string, time: string, category?: RoutineCategory): RoutineDef[] {
+  return getActorRoutines(actor).filter(routine => {
+    if (category && routine.category !== category) return false;
+    return !routine.scheduleTime || time >= routine.scheduleTime;
+  });
+}
+
+export type RoutineSchedulerProgress = { day: number; completed: string[] };
+
+export function createRoutineScheduler(actor: SimId, saved?: RoutineSchedulerProgress) {
+  let day = saved?.day ?? 0;
+  const completed = new Set<string>(saved?.completed);
+  return {
+    snapshot: (): RoutineSchedulerProgress => ({ day, completed: [...completed] }),
+    due(clock: { day: number; time: string }, category?: RoutineCategory): RoutineDef[] {
+      if (day !== clock.day) { day = clock.day; completed.clear(); }
+      return getScheduledRoutines(actor, clock.time, category)
+        .filter(routine => !completed.has(routine.id) && routine.scheduleTime !== undefined);
+    },
+    complete(routineId: string, clock: { day: number }) {
+      if (day !== clock.day) { day = clock.day; completed.clear(); }
+      completed.add(routineId);
+    },
+    isComplete(routineId: string, clock: { day: number }): boolean {
+      if (day !== clock.day) return false;
+      return completed.has(routineId);
+    },
+  };
+}
+
 export function resolveRoutineSteps(routine: RoutineDef): Array<SuperInteraction & { blockLabel?: string }> {
   return routine.steps.flatMap(step => {
     if ('refBlock' in step) {

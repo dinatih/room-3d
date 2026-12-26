@@ -141,3 +141,22 @@ export const SIM_OUTFIT_GLBS: Partial<Record<SimId, Partial<Record<OutfitCategor
     UNDERWEAR: '/models/dinatih_underwear.glb',
   },
 };
+
+export function currentOutfitForActor(context: {
+  sleeping?: boolean;
+  bathing?: boolean;
+  requested?: OutfitCategory;
+}): OutfitCategory {
+  if (context.requested) return context.requested;
+  if (context.sleeping) return 'SLEEP';
+  if (context.bathing) return 'UNDERWEAR';
+  return 'EVERYDAY';
+}
+
+export function resolveActorOutfitGlb(actorId: SimId, defaultGlb: string, outfit: OutfitCategory): string {
+  const outfits = SIM_OUTFIT_GLBS[actorId];
+  if (!outfits) return defaultGlb;
+  if (outfits[outfit]) return outfits[outfit]!;
+  if (outfit === 'BATHING' && outfits.UNDERWEAR) return outfits.UNDERWEAR;
+  return outfits.EVERYDAY ?? defaultGlb;
+}

@@ -10,7 +10,7 @@ import { isToiletObject, type createInteractionPlayback, type InteractionStatus 
 import { preferredTableSeat, tableTurnDelta, type TableSeat } from '../autonomy/life';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, loungeCushionWeight, loungeWeight } from './furnitureContacts';
 import { applySeatOffset, SIMS_SEAT_IDLE, slotApproachDistance, uprightSupport } from './seating';
-import { getPostureNode, resolveTargetPosture, type PostureId } from './postureGraph';
+import { canTransitionPosture, findPosturePath, getPostureNode, resolveTargetPosture, type PostureEdge, type PostureId } from './postureGraph';
 import type { createSeatedIdlePlayback } from './seatedAnimations';
 import { postureMotionCurve } from '../../character/walkCadence';
 
@@ -148,6 +148,7 @@ export function createPostureDriver(params: {
   const root = rig.getObjectByName('b__ROOT_bind__')!;
   const bathPosition = new Vector3();
   let posture: PostureKind = 'chair';
+  let transitionPlan: PostureEdge[] = [];
   let usingTable = false;
   let upright: ReturnType<typeof uprightSupport>;
   let seatedWeight = 0;
@@ -161,13 +162,15 @@ export function createPostureDriver(params: {
     const standingToilet = scenario.some(step => isToiletObject(step.objectId) && step.slotId === 'use-standing');
     const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.objectId)));
     const useSofa = scenario.some(step => step.objectId === 'sofa-garden-east' && step.slotId === 'lounge');
-    posture = resolveTargetPosture({
+    const nextPosture = resolveTargetPosture({
       hasUpright: Boolean(upright),
       hasTableStep: Boolean(tableStep),
       useToilet,
       useSofa,
       useChair: scenario.some(step => step.objectId === CHAIR_ID),
     });
+    transitionPlan = canTransitionPosture(posture, nextPosture) ? [] : findPosturePath(posture, nextPosture);
+    posture = nextPosture;
     const node = getPostureNode(posture);
     const travel = upright?.travel ?? (posture === 'table' && tableStep?.objectId
       ? slotApproachDistance(tableStep.objectId, tableStep.slotId ?? 'south', agent.state)
@@ -265,6 +268,7 @@ export function createPostureDriver(params: {
     resolveAction,
     applyTransform,
     get posture() { return posture; },
+    get transitionPlan() { return transitionPlan; },
     get upright() { return upright; },
     get seatedWeight() { return seatedWeight; },
     get seatFloorContact() { return seatFloorContact; },

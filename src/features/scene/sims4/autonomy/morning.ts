@@ -1,6 +1,6 @@
 import type { SimId } from './simInfo';
 import { SIMS4_COMPUTER_STAND_STOP, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
-import { getActorRoutines, resolveRoutineSteps } from './routines';
+import { getActorRoutines, getScheduledRoutines, resolveRoutineSteps } from './routines';
 
 // Each resident has a different start time on the household's simulated clock.
 const DEFAULT_STARTS: Partial<Record<SimId, string>> = {
@@ -34,7 +34,7 @@ function getWakeRoutine(actor: SimId) {
 }
 
 function getWakeStart(actor: SimId): string {
-  const scheduled = getWakeRoutine(actor)?.scheduleTime ?? DEFAULT_STARTS[actor];
+  const scheduled = getScheduledRoutines(actor, '23:59', 'wake')[0]?.scheduleTime ?? DEFAULT_STARTS[actor];
   if (!scheduled) throw new Error(`Heure de réveil introuvable pour ${actor}`);
   return scheduled;
 }

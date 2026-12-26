@@ -20,6 +20,9 @@ export interface AsmStateNode<TRole extends string> {
   durationSeconds: number;
   loop: boolean;
   next?: string;
+  branches?: Record<string, string>;
+  mirrored?: boolean;
+  outfitChange?: OutfitCategory;
 }
 
 export interface AsmStateMachine<TRole extends string> {
@@ -92,6 +95,32 @@ export function sampleAsmState<TRole extends string>(
   throw new Error('La machine à états ASM ne contient aucun état.');
 }
 
+export function resolveAsmBranch<TRole extends string>(
+  asm: AsmStateMachine<TRole>,
+  stateId: string,
+  branchKey: string,
+): string {
+  const node = asm.states[stateId];
+  if (!node) throw new Error(`État ASM introuvable : "${stateId}".`);
+  const target = node.branches?.[branchKey] ?? node.next;
+  if (!target) throw new Error(`Branche ASM "${branchKey}" introuvable sur l'état "${stateId}".`);
+  if (!asm.states[target]) throw new Error(`État cible ASM introuvable : "${target}".`);
+  return target;
+}
+
+export interface SuperInteractionPreconditions {
+  minEnergy?: number;
+  minHygiene?: number;
+  requiredPosture?: string;
+  weather?: 'any' | 'dry';
+}
+
+export interface SuperInteractionOutcome {
+  motives?: Partial<Record<string, number>>;
+  buff?: string;
+  outfitChange?: OutfitCategory;
+}
+
 /** Mirrors The Sims 4 SuperInteraction tuning contract. */
 export interface SuperInteraction {
   id: string;
@@ -101,7 +130,24 @@ export interface SuperInteraction {
   asmState?: string;
   asm?: AsmStateMachine<string>;
   outfitChange?: OutfitCategory;
+  mirrored?: boolean;
   durationMinutes?: number;
+  preconditions?: SuperInteractionPreconditions;
+  outcome?: SuperInteractionOutcome;
   availability: InteractionAvailability;
   note?: string;
+}
+
+export function canRunSuperInteraction(
+  interaction: SuperInteraction,
+  context: { energy?: number; hygiene?: number; posture?: string; dry?: boolean },
+): boolean {
+  if (interaction.availability !== 'ready') return false;
+  const pre = interaction.preconditions;
+  if (!pre) return true;
+  if (pre.minEnergy !== undefined && (context.energy ?? 100) < pre.minEnergy) return false;
+  if (pre.minHygiene !== undefined && (context.hygiene ?? 100) < pre.minHygiene) return false;
+  if (pre.requiredPosture && context.posture !== pre.requiredPosture) return false;
+  if (pre.weather === 'dry' && context.dry === false) return false;
+  return true;
 }

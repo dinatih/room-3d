@@ -88,6 +88,7 @@ import { createSimsBathroomQueue } from './sims4/reservations/bathroomQueue';
 import { createSimsFurnitureQueue } from './sims4/reservations/furnitureQueue';
 import { createHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
 import { createRelationships } from './sims4/autonomy/relationships';
+import { setActiveJigs } from './sims4/routing/avoidance';
 import { ViewControlBar }        from './ViewControlBar';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
@@ -582,6 +583,10 @@ export function Studio() {
   const [simsScenes] = useState(() => createSocialScenes(() => false, simsHousehold, relationships, simsUi.setGroup, undefined, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial,
     () => simulationClock.minutes));
+  useEffect(() => {
+    setActiveJigs(simsScenes.jigs);
+    return () => setActiveJigs(undefined);
+  }, [simsScenes]);
   const updateActorNeeds = useCallback((actor: SimId, needs: Motives) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const selectedSim = useSceneStore(state => state.activeSimId);
   const characterCount = useSceneStore(selectCharacterCount);
@@ -649,7 +654,9 @@ export function Studio() {
     const { minutes, seekRevision, restoreRevision } = simulationClock;
     const previous = agendaClock.current;
     const skipped = previous.seekRevision !== seekRevision && previous.restoreRevision === restoreRevision;
+    const elapsedMinutes = Math.max(0, minutes - previous.minutes);
     agendaClock.current = { ...simulationClock };
+    if (elapsedMinutes > 0 && !skipped) relationships.decay(elapsedMinutes);
     simsHousehold.shop(minutes, lifeWakeDay(lifeClock(minutes)));
     agenda.tick(minutes, event => {
       const queued = simsCommandQueue.head(event.host);

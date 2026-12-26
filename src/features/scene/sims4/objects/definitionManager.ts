@@ -16,6 +16,7 @@ import { BATHTUB, BATH_STANDING_POSITION, BATH_STANDING_YAW } from '../../bathtu
 import { EXTERIOR_GROUND, NEIGHBOR_OFFSETS } from '../../environmentData';
 import { SALON_SEAT_POSITION, SIMS_SALON_SEAT } from '../postures/salonSeat';
 import { utakerFreeSide, utakerSeatAnchors, type UtakerSide } from '../../items/utakerBedRig';
+import { OBJECT_ADVERTISEMENTS } from '../autonomy/autonomyScorer';
 
 
 
@@ -78,7 +79,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'bed-west',
     name: 'Lit Utåker Ouest (Principal)',
     category: 'bed',
-    advertisement: { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
+    advertisement: OBJECT_ADVERTISEMENTS['bed-west'],
     itemId: 'bed-west',
     position: [SINGLE_BED_POSITIONS.west.x, 0, SINGLE_BED_POSITIONS.west.z],
     rotationY: 0,
@@ -96,7 +97,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'bed-east',
     name: 'Lit Utåker Est (Secondaire)',
     category: 'bed',
-    advertisement: { need: 'energy', relief: 1.0, emotionBonus: { tense: 0.2, uncomfortable: 0.3 } },
+    advertisement: OBJECT_ADVERTISEMENTS['bed-east'],
     itemId: 'bed-east',
     position: [SINGLE_BED_POSITIONS.east.x, 0, SINGLE_BED_POSITIONS.east.z],
     rotationY: 0,
@@ -171,7 +172,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     name: 'Toilettes WC',
     itemId: 'toilet',
     category: 'hygiene',
-    advertisement: { need: 'bladder', relief: 1.0, baseScore: 0.1 },
+    advertisement: OBJECT_ADVERTISEMENTS.toilet,
     exclusive: true,
     slots: [
       {
@@ -205,7 +206,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'vasque-sdb',
     name: 'Vasque Salle de bain',
     category: 'hygiene',
-    advertisement: { need: 'hygiene', relief: 0.4 },
+    advertisement: OBJECT_ADVERTISEMENTS['vasque-sdb'],
     exclusive: true,
     position: [116, 0, 555],
     slots: [
@@ -234,7 +235,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     approachDoor: 'shower',
     name: 'Douche',
     category: 'hygiene',
-    advertisement: { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25, uncomfortable: 0.25 } },
+    advertisement: OBJECT_ADVERTISEMENTS.shower,
     exclusive: true,
     position: [25, 15, 645],
     slots: [
@@ -259,7 +260,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     name: 'Toilettes WC (Églantine)',
     itemId: 'eglantine-toilet',
     category: 'hygiene',
-    advertisement: { need: 'bladder', relief: 1.0, baseScore: 0.1 },
+    advertisement: OBJECT_ADVERTISEMENTS['eglantine-toilet'],
     exclusive: true,
     slots: [
       {
@@ -311,7 +312,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     builtInFixture: true,
     name: 'Douche (Églantine)',
     category: 'hygiene',
-    advertisement: { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.25, uncomfortable: 0.25 } },
+    advertisement: OBJECT_ADVERTISEMENTS['eglantine-shower'],
     exclusive: true,
     position: shiftEglantine([25, 15, 645]),
     slots: [
@@ -373,7 +374,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'bathtub-garden',
     name: 'Baignoire Jardin',
     category: 'hygiene',
-    advertisement: { need: 'hygiene', relief: 1.0, emotionBonus: { tense: 0.35, uncomfortable: 0.3, happy: 0.15 } },
+    advertisement: OBJECT_ADVERTISEMENTS['bathtub-garden'],
     exclusive: true,
     position: BATHTUB.position,
     rotationY: BATHTUB.rotation[1],
@@ -402,7 +403,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'sofa-garden-east',
     name: 'Canapé Jardin Est',
     category: 'seating',
-    advertisement: { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.3, happy: 0.1 } },
+    advertisement: OBJECT_ADVERTISEMENTS['sofa-garden-east'],
     position: [SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z],
     rotationY: SOFA_EAST_TRANSFORM.ry,
     slots: [
@@ -520,7 +521,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
     id: 'fridge',
     name: 'Réfrigérateur LAGAN',
     category: 'appliance',
-    advertisement: { need: 'hunger', relief: 0.7, baseScore: 0.1 },
+    advertisement: OBJECT_ADVERTISEMENTS.fridge,
     itemId: 'fridge',
     slots: [
       {

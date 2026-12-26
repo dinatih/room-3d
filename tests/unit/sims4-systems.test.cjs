@@ -231,3 +231,106 @@ it('attribue 3 traits distincts par Sim et module besoins et autonomie', () => {
   assert.ok(traitAutonomyBonus('marissa-sim', 'dance') > traitAutonomyBonus('helena-sim', 'dance'));
   assert.ok(traitAutonomyBonus('helena-sim', 'lounge') > traitAutonomyBonus('marissa-sim', 'lounge'));
 });
+
+const { createCommandQueues } = require('../../src/features/scene/sims4/interactions/commands.ts');
+const { emotionIntensity, emotionLabel } = require('../../src/features/scene/sims4/autonomy/buffs.ts');
+const { traitBuffForBroadcast } = require('../../src/features/scene/sims4/autonomy/traits.ts');
+const { createRoutineScheduler, getScheduledRoutines } = require('../../src/features/scene/sims4/autonomy/routines.ts');
+const { currentOutfitForActor, resolveActorOutfitGlb } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
+const { canRunSuperInteraction, resolveAsmBranch } = require('../../src/features/scene/sims4/tuning.ts');
+
+it('priorise et préempte la file de commandes selon INTERACTION_PRIORITY_RANK', () => {
+  const queue = createCommandQueues(() => {}, () => {}, () => {});
+  const auto = queue.enqueue('simsa', { command: 'westRest' }, 'autonomy');
+  queue.phase('simsa', auto, 'running');
+  const social = queue.enqueue('simsa', { command: 'hug' }, 'social');
+  assert.equal(queue.head('simsa').id, auto);
+  assert.equal(queue.head('simsa').phase, 'cancelling');
+  assert.equal(queue.head('simsa').cancelReason, 'preempted');
+  assert.equal(queue.snapshot().simsa[1].id, social);
+  const urgent = queue.enqueue('simsa', { command: 'shower' }, 'urgent_need');
+  assert.equal(queue.snapshot().simsa[1].id, urgent);
+  queue.clear('simsa', 'scene_aborted');
+  assert.equal(queue.head('simsa').cancelReason, 'scene_aborted');
+  assert.equal(queue.snapshot().simsa.length, 1);
+});
+
+it('synchronise ObjectStates avec household sans écraser power', () => {
+  const store = createObjectStateStore();
+  store.setPower('fridge', true);
+  store.syncHousehold({
+    portions: 2, ingredients: 5, dishes: 3, counter: 0, sink: 0, basin: 0, toilet: 1, bathtub: 0, shower: 0,
+    groceryCredits: 12, groceryDay: 1,
+  });
+  assert.equal(store.get('fridge').power, true);
+  assert.equal(store.get('fridge').servings, 2);
+  assert.equal(store.get('cuisine-group').needsCleaning, true);
+  assert.equal(store.get('toilet').needsCleaning, true);
+});
+
+it('étend PostureGraph avec bed/shower/bath/carry et conserve les transitions via stand', () => {
+  assert.equal(getPostureNode('carry').mobile, true);
+  assert.equal(getPostureNode('bed').mobile, false);
+  const path = findPosturePath('bed', 'shower');
+  assert.deepEqual(path.map(edge => `${edge.from}->${edge.to}`), ['bed->stand', 'stand->shower']);
+});
+
+it('gère intensité émotionnelle, buffs par trait/broadcast, sentiments dans rank() et décroissance', () => {
+  assert.equal(emotionIntensity('fine', 0), 'none');
+  assert.equal(emotionIntensity('happy', 2), 'normal');
+  assert.equal(emotionIntensity('happy', 4), 'very');
+  assert.equal(emotionLabel('happy', 4), 'Très heureux');
+  assert.equal(traitBuffForBroadcast('dinatih', 'cooking'), 'delicious_aroma');
+  assert.equal(traitBuffForBroadcast('dinatih', 'dirty_fixture'), 'dirty_surroundings');
+  assert.equal(traitBuffForBroadcast('helena-sim', 'music'), undefined);
+
+  let now = 10;
+  const rels = createRelationships(() => {}, () => now);
+  rels.met(['simsa', 'marissa-sim'], { friendship: 20, sentiment: 'close' }, ['hug']);
+  rels.met(['simsa', 'dinatih'], { friendship: 20, sentiment: 'hurt' }, []);
+  const ranked = rels.rank('simsa', ['dinatih', 'marissa-sim'], 'dinatih');
+  assert.equal(ranked[0], 'marissa-sim');
+  now = 250;
+  rels.decay(120);
+  const decayed = relationship(rels.snapshot(), 'simsa', 'marissa-sim');
+  assert.equal(decayed.friendship, 19);
+  assert.deepEqual(decayed.sentiments, []);
+});
+
+it('gère le scheduler de routines générique, la résolution de tenues, les préconditions SI et les branches ASM', () => {
+  const scheduled = getScheduledRoutines('dinatih', '23:45');
+  assert.ok(scheduled.some(r => r.id === 'dinatih_wake_up'));
+  assert.ok(scheduled.some(r => r.id === 'dinatih_bedtime'));
+  const scheduler = createRoutineScheduler('dinatih');
+  assert.ok(scheduler.due({ day: 1, time: '08:05' }, 'wake').some(r => r.id === 'dinatih_wake_up'));
+  scheduler.complete('dinatih_wake_up', { day: 1 });
+  assert.equal(scheduler.due({ day: 1, time: '08:10' }, 'wake').length, 0);
+  assert.equal(scheduler.due({ day: 2, time: '08:10' }, 'wake').length, 1);
+
+  assert.equal(currentOutfitForActor({ sleeping: true }), 'SLEEP');
+  assert.equal(currentOutfitForActor({ bathing: true }), 'UNDERWEAR');
+  assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'SLEEP'), '/models/dinatih_sleep.glb');
+  assert.equal(resolveActorOutfitGlb('dinatih', '/models/dinatih_everyday.glb', 'BATHING'), '/models/dinatih_underwear.glb');
+
+  const si = {
+    id: 'test_si',
+    label: 'Test',
+    availability: 'ready',
+    preconditions: { minEnergy: 0, weather: 'dry' },
+  };
+  assert.equal(canRunSuperInteraction(si, { energy: 10, dry: true }), true);
+  assert.equal(canRunSuperInteraction(si, { energy: -10, dry: true }), false);
+  assert.equal(canRunSuperInteraction(si, { energy: 10, dry: false }), false);
+
+  const asm = {
+    initialState: 'start',
+    states: {
+      start: { id: 'start', roles: { actor: { clip: 'a' } }, durationSeconds: 1, loop: false, branches: { fail: 'abort', ok: 'done' } },
+      done: { id: 'done', roles: { actor: { clip: 'b' } }, durationSeconds: 1, loop: false },
+      abort: { id: 'abort', roles: { actor: { clip: 'c' } }, durationSeconds: 1, loop: false },
+    },
+  };
+  assert.equal(resolveAsmBranch(asm, 'start', 'fail'), 'abort');
+  assert.equal(resolveAsmBranch(asm, 'start', 'ok'), 'done');
+  assert.throws(() => resolveAsmBranch(asm, 'start', 'unknown'));
+});

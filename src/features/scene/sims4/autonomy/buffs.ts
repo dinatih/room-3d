@@ -25,6 +25,9 @@ export const BUFF_DEFINITIONS = {
   bored: { label: 'Ennuyé', cause: 'Manque de divertissement', emotion: 'tense', weight: 2, durationMinutes: 60 },
   lonely: { label: 'Solitaire', cause: 'Besoin de compagnie', emotion: 'tense', weight: 2, durationMinutes: 60 },
   grimy: { label: 'Sale', cause: 'Besoin d’une douche ou d’un bain', emotion: 'uncomfortable', weight: 2, durationMinutes: 60 },
+  inspired_music: { label: 'Entraîné par la musique', cause: 'Musique ou danse à proximité', emotion: 'energized', weight: 1, durationMinutes: 45 },
+  delicious_aroma: { label: 'Arôme appétissant', cause: 'Repas en préparation à proximité', emotion: 'happy', weight: 1, durationMinutes: 30 },
+  dirty_surroundings: { label: 'Environnement sale', cause: 'Équipement sale à proximité', emotion: 'uncomfortable', weight: 2, durationMinutes: 45 },
 } as const satisfies Record<string, {
   label: string;
   cause: string;
@@ -56,6 +59,18 @@ export function activeBuffs(buffs: readonly Buff[] | undefined, minutes: number)
 
 export function hasActiveBuff(buffs: readonly Buff[] | undefined, kind: BuffKind, minutes: number): boolean {
   return activeBuffs(buffs, minutes).some(buff => buff.kind === kind);
+}
+
+export type EmotionIntensity = 'none' | 'normal' | 'very';
+
+export function emotionIntensity(emotion: Emotion, score: number): EmotionIntensity {
+  if (emotion === 'fine' || score <= 0) return 'none';
+  return score >= 4 ? 'very' : 'normal';
+}
+
+export function emotionLabel(emotion: Emotion, score: number): string {
+  const base = EMOTION_LABELS[emotion];
+  return emotionIntensity(emotion, score) === 'very' ? `Très ${base.toLowerCase()}` : base;
 }
 
 export function dominantEmotion(buffs: readonly Buff[] | undefined, minutes: number): { emotion: Emotion; score: number } {

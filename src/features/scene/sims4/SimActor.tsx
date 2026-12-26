@@ -35,7 +35,7 @@ import { GroundPoint } from '../character/GroundPoint';
 import { SimsaMealProps, type MealProps } from './objects/MealProps';
 import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, type DomesticPlan } from './postures/domestic';
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
-import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, SIM_IDS, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
+import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, SIM_IDS, currentOutfitForActor, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
 import { simsDayPhase } from './autonomy/dayPhase';
 import { SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
@@ -59,6 +59,7 @@ import { isYogaRoomVisible, yogaSessionRoute, type SimsYogaSession } from './aut
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from './reservations/furnitureQueue';
 
 import type { BuffManager } from './autonomy/buffs';
+import { traitBuffForBroadcast } from './autonomy/traits';
 import { scoreAutonomyCandidate } from './autonomy/autonomyScorer';
 import { isObjectDirty } from './objects/objectStates';
 import { getObjectDefinition } from './objects/definitionManager';
@@ -322,9 +323,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           !(sheltered && simsOutdoorLeisure(activity))
           && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))));
       const emotion = moods.emotion(id).emotion;
+      const from = { x: controller.state.x, z: controller.state.z };
+      const toPosition = (activity: string) => {
+        const pos = getObjectDefinition(activity)?.position;
+        return pos ? { x: pos[0], z: pos[2] } : undefined;
+      };
       return [...base].sort((a, b) => {
-        const sa = scoreAutonomyCandidate({ id: a, advertisement: getObjectDefinition(a)?.advertisement }, needs, emotion, undefined, id).score;
-        const sb = scoreAutonomyCandidate({ id: b, advertisement: getObjectDefinition(b)?.advertisement }, needs, emotion, undefined, id).score;
+        const sa = scoreAutonomyCandidate({ id: a, position: toPosition(a), advertisement: getObjectDefinition(a)?.advertisement }, needs, emotion, from, id).score;
+        const sb = scoreAutonomyCandidate({ id: b, position: toPosition(b), advertisement: getObjectDefinition(b)?.advertisement }, needs, emotion, from, id).score;
         if (sa === 0 && sb === 0) return 0;
         return sb - sa;
       });
@@ -782,13 +788,39 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       moods.syncNeedBuffs(id, needs);
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
+        const activeBroadcastIds = new Set(duoScenes.broadcaster.active().map(item => item.id));
+        for (const seenId of heardBroadcasts) {
+          if (!activeBroadcastIds.has(seenId)) heardBroadcasts.delete(seenId);
+        }
+        const activeObjectId = controller.currentInstruction?.objectId;
+        if (activeObjectId === 'cuisine-group' && controller.currentInstruction?.slotId === 'cook-oven') {
+          duoScenes.broadcaster.emit({
+            id: `cooking:${id}`, source: id, kind: 'cooking',
+            position: { x: controller.state.x, z: controller.state.z }, radiusCm: 350, ttlMinutes: 2,
+          });
+        } else if (soloLeisure && (activity.status === 'dance' || activity.status === 'yoga')) {
+          duoScenes.broadcaster.emit({
+            id: `music:${id}`, source: id, kind: 'music',
+            position: { x: controller.state.x, z: controller.state.z }, radiusCm: 350, ttlMinutes: 2,
+          });
+        } else if (activeObjectId && isObjectDirty(activeObjectId, household.inventory())) {
+          duoScenes.broadcaster.emit({
+            id: `dirty:${activeObjectId}`, source: id, kind: 'dirty_fixture',
+            position: { x: controller.state.x, z: controller.state.z }, radiusCm: 250, ttlMinutes: 2,
+          });
+        }
         for (const { broadcast } of duoScenes.broadcaster.sampleForListener(id, controller.state)) {
           if (heardBroadcasts.has(broadcast.id)) continue;
           heardBroadcasts.add(broadcast.id);
-          if (broadcast.kind === 'dancing') recoverMotive(needs, 'fun', 15);
+          if (broadcast.kind === 'dancing' || broadcast.kind === 'music') recoverMotive(needs, 'fun', 15);
           else if (broadcast.kind === 'hugging') recoverMotive(needs, 'social', 10);
           else if (broadcast.kind === 'upset') recoverMotive(needs, 'social', -5);
+          const buff = traitBuffForBroadcast(id, broadcast.kind);
+          if (buff) moods.set(id, buff);
         }
+        const bathingNow = activeObjectId === 'shower' || activeObjectId === 'eglantine-shower' || activeObjectId === 'bathtub-garden';
+        const currentOutfit = currentOutfitForActor({ sleeping, bathing: bathingNow });
+        if (cameraState.positions[id]) cameraState.positions[id].outfit = currentOutfit;
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();

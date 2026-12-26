@@ -103,6 +103,13 @@ export function createObjectStateStore() {
     setPower(objectId: string, on: boolean) {
       this.set(objectId, { power: on });
     },
+    syncHousehold(stock: SimsHouseholdState) {
+      for (const snap of householdObjectStates(stock)) {
+        const prev = states.get(snap.objectId);
+        states.set(snap.objectId, { ...prev, ...snap });
+      }
+      notify();
+    },
     snapshot(): Record<string, Partial<ObjectStateSnapshot>> {
       return Object.fromEntries([...states.entries()].map(([id, value]) => [id, { ...value }]));
     },

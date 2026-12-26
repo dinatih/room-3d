@@ -72,6 +72,7 @@ export type SimsMultiActorScene = {
   mealChatTime?: number;
   visit?: Visit;
   smartDuo?: SmartDuo;
+  broadcastId?: string;
 };
 
 const isMealScene = (scene: SimsMultiActorScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'table';
@@ -219,9 +220,10 @@ const isConversation = (kind: SimsMultiActorScene['kind']) =>
 export function createSocialScenes(_tableReserved: (table: string) => boolean, house: SimsHousehold, relationships: ReturnType<typeof createRelationships>,
   onGroup: (state: SimsGroupSnapshot | undefined) => void = () => {}, _mealService?: unknown, seekShelter: () => boolean = () => false,
   onSharedMeal?: (diners: SimId[]) => void, onSocial: (state: SimsSocialInteraction | undefined) => void = () => {},
-  clock: () => number = () => 0) {
+  clock: () => number = () => 0, getStaticObstacles?: () => import('../routing/geometry').Polygon[][]) {
   const jigs = createJigReservationManager();
   const broadcaster = createSocialBroadcaster(clock);
+  let broadcastSerial = 0;
   const actors = new Map<SimId, {
     canAccept: () => boolean;
     position: () => Point;
@@ -518,14 +520,16 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       width: kind === 'groupHug' ? 140 : 110,
       depth: kind === 'groupHug' ? 140 : 110,
       participants,
-    })) {
+    }, getStaticObstacles?.())) {
       if (stored) house.release(host);
       for (const [id, place] of places) release(id, place);
       return false;
     }
+    let broadcastId: string | undefined;
     if (hasCoords && (kind === 'hug' || kind === 'groupHug' || kind === 'danceTogether' || kind === 'disagreement')) {
+      broadcastId = `scene:${host}:${++broadcastSerial}`;
       broadcaster.emit({
-        id: `scene:${host}`,
+        id: broadcastId,
         source: host,
         kind: kind === 'danceTogether' ? 'dancing' : kind === 'disagreement' ? 'upset' : 'hugging',
         position: hostPos,
@@ -533,7 +537,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
         ttlMinutes: 10,
       });
     }
-    current = { host, kind, request, places, aborted: false, time: null, storedMeal: stored, venue,
+    current = { host, kind, request, places, aborted: false, time: null, storedMeal: stored, venue, broadcastId,
       hugGroup: hugRoutes ? { third: hugRoutes[2] } : undefined,
       visit: kind === 'visit' ? { stage: 'welcome', ready: new Set(), meal: visitMeal, sipping: false } : undefined,
       group: kind === 'groupTable' ? { venue, joining: new Set(), breaks: new Set(), talked: new Set(), closing: false, settledTime: 0 } : undefined };
@@ -595,7 +599,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
             : kind === 'hug' || kind === 'comfortHug' || kind === 'disagreement' || kind === 'reconciliation' || kind === 'danceTogether' ? [kind] : []);
       }
       jigs.release(`scene:${scene.host}`);
-      broadcaster.clear(`scene:${scene.host}`);
+      if (scene.broadcastId) broadcaster.clear(scene.broadcastId);
       current = undefined;
       if (scene.group || scene.hugGroup) publishGroup();
       if (scene.social && !scene.socialDone) onSocial(undefined);

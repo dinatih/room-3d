@@ -1,4 +1,4 @@
-export type PostureId = 'stand' | 'table' | 'chair' | 'toilet' | 'sofa' | 'upright';
+export type PostureId = 'stand' | 'table' | 'chair' | 'toilet' | 'sofa' | 'upright' | 'bed' | 'shower' | 'bath' | 'carry';
 export type PostureClipSet = 'chair' | 'toilet' | 'sofa';
 
 export interface PostureNode {
@@ -15,7 +15,7 @@ export interface PostureEdge {
   to: PostureId;
   cost: number;
   phase: 'enter' | 'exit';
-  clipSet: PostureClipSet;
+  clipSet?: PostureClipSet;
 }
 
 export const POSTURE_NODES: Readonly<Record<PostureId, PostureNode>> = {
@@ -25,15 +25,19 @@ export const POSTURE_NODES: Readonly<Record<PostureId, PostureNode>> = {
   toilet: { id: 'toilet', mobile: false, seatFloorContact: false, clipSet: 'toilet' },
   sofa: { id: 'sofa', mobile: false, seatFloorContact: true, clipSet: 'sofa', instantCurve: true, usesLoungeYaw: true },
   upright: { id: 'upright', mobile: false, seatFloorContact: true, clipSet: 'chair' },
+  bed: { id: 'bed', mobile: false, seatFloorContact: false },
+  shower: { id: 'shower', mobile: false, seatFloorContact: false },
+  bath: { id: 'bath', mobile: false, seatFloorContact: false },
+  carry: { id: 'carry', mobile: true, seatFloorContact: false },
 };
 
-const SEATED_POSTURES: readonly PostureId[] = ['table', 'chair', 'toilet', 'sofa', 'upright'];
+const NON_STAND_POSTURES: readonly PostureId[] = ['table', 'chair', 'toilet', 'sofa', 'upright', 'bed', 'shower', 'bath', 'carry'];
 
-export const POSTURE_EDGES: readonly PostureEdge[] = SEATED_POSTURES.flatMap(posture => {
-  const clipSet = POSTURE_NODES[posture].clipSet!;
+export const POSTURE_EDGES: readonly PostureEdge[] = NON_STAND_POSTURES.flatMap(posture => {
+  const clipSet = POSTURE_NODES[posture].clipSet;
   return [
-    { from: 'stand' as const, to: posture, cost: 1, phase: 'enter' as const, clipSet },
-    { from: posture, to: 'stand' as const, cost: 1, phase: 'exit' as const, clipSet },
+    { from: 'stand' as const, to: posture, cost: 1, phase: 'enter' as const, ...(clipSet ? { clipSet } : {}) },
+    { from: posture, to: 'stand' as const, cost: 1, phase: 'exit' as const, ...(clipSet ? { clipSet } : {}) },
   ];
 });
 

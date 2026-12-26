@@ -35,6 +35,13 @@ export type RelationTrackUpdate = {
 export type SimsRelations = Record<string, Relation>;
 
 const clampTrack = (value: number) => Math.max(-100, Math.min(100, value));
+const SENTIMENT_RANK_BONUS: Readonly<Record<SentimentKind, number>> = {
+  close: 10,
+  inspired: 8,
+  hurt: -12,
+};
+/** Slow drift toward neutral per simulated hour without interaction. */
+const RELATIONSHIP_DECAY_PER_HOUR = 0.5;
 const pairKey = (first: SimId, second: SimId) => [first, second].sort().join(':');
 export const relationship = (relations: SimsRelations, first: SimId, second: SimId): Relation =>
   relations[pairKey(first, second)] ?? {
@@ -54,16 +61,44 @@ export function createRelationships(onChange: (relations: SimsRelations) => void
       onChange(relations);
     },
     rank(host: SimId, actors: SimId[], preferred: SimId) {
+      const minutes = clock();
       const recent = Math.max(0, ...actors.map(actor => relationship(relations, host, actor).latest));
-      const priority = (relation: Relation) => relation.friendship + relation.romance
-        + (relation.memories.some(memory => memory.kind !== 'disagreement') ? POSITIVE_MEMORY_BONUS : 0)
-        - (relation.latest > 0 && relation.latest === recent ? RECENT_PARTNER_PENALTY : 0);
+      const priority = (relation: Relation) => {
+        const sentimentBonus = activeSentiments(relation, minutes)
+          .reduce((sum, s) => sum + SENTIMENT_RANK_BONUS[s.kind], 0);
+        return relation.friendship + relation.romance + sentimentBonus
+          + (relation.memories.some(memory => memory.kind !== 'disagreement') ? POSITIVE_MEMORY_BONUS : 0)
+          - (relation.latest > 0 && relation.latest === recent ? RECENT_PARTNER_PENALTY : 0);
+      };
       return actors.sort((a, b) => {
         const first = relationship(relations, host, a);
         const second = relationship(relations, host, b);
         return Number(first.disagreement) - Number(second.disagreement)
           || priority(second) - priority(first) || Number(b === preferred) - Number(a === preferred);
       });
+    },
+    decay(elapsedMinutes: number) {
+      if (elapsedMinutes <= 0) return;
+      const step = (elapsedMinutes / 60) * RELATIONSHIP_DECAY_PER_HOUR;
+      const minutes = clock();
+      let changed = false;
+      const next: SimsRelations = {};
+      const drift = (value: number) => Math.abs(value) <= step ? 0 : value - Math.sign(value) * step;
+      for (const [key, relation] of Object.entries(relations)) {
+        const friendship = drift(relation.friendship);
+        const romance = drift(relation.romance);
+        const sentiments = activeSentiments(relation, minutes);
+        if (friendship !== relation.friendship || romance !== relation.romance || sentiments.length !== relation.sentiments.length) {
+          changed = true;
+          next[key] = { ...relation, friendship, romance, sentiments };
+        } else {
+          next[key] = relation;
+        }
+      }
+      if (changed) {
+        relations = next;
+        onChange(relations);
+      }
     },
     met(actors: SimId[], track: RelationTrackUpdate = {}, moments: MemoryKind[] = []) {
       serial++;

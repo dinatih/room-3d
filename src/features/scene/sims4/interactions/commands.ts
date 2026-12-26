@@ -1,7 +1,7 @@
 import type { SimId } from '../autonomy/simInfo';
 import type { SceneProp, SceneSequence } from '../postures/asm';
 import type { SimsHairChoice } from './social';
-import type { CancelReason, InteractionPriority } from './interactionQueue';
+import { INTERACTION_PRIORITY_RANK, type CancelReason, type InteractionPriority } from './interactionQueue';
 
 export const SIMS_COMMANDS = {
   fridge: 'Frigo', oven: 'Four', shower: 'Prendre une douche', dishes: 'Vaisselle', meal: 'Repas', batchMeal: 'Cuisiner pour quatre',
@@ -92,8 +92,33 @@ export function createCommandQueues(onChange: (queues: SimsCommandQueues) => voi
     },
     enqueue(actor: SimId, input: SimsCommandInput, priority: InteractionPriority = 'user') {
       const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting', priority };
-      replace(actor, [...(queues[actor] ?? []), request]);
+      const current = queues[actor] ?? [];
+      const rank = INTERACTION_PRIORITY_RANK[priority];
+      const headItem = current[0];
+      const headRank = headItem ? INTERACTION_PRIORITY_RANK[headItem.priority ?? 'user'] : -1;
+      if (headItem && headItem.phase !== 'waiting' && headItem.phase !== 'cancelling' && rank > headRank) {
+        const preemptedHead: SimsCommandRequest = { ...headItem, phase: 'cancelling', cancelReason: 'preempted' };
+        replace(actor, [preemptedHead, request, ...current.slice(1)]);
+        return request.id;
+      }
+      const insertStart = headItem && headItem.phase !== 'waiting' ? 1 : 0;
+      let insertAt = current.length;
+      for (let i = insertStart; i < current.length; i++) {
+        const itemRank = INTERACTION_PRIORITY_RANK[current[i].priority ?? 'user'];
+        if (rank > itemRank) { insertAt = i; break; }
+      }
+      replace(actor, [...current.slice(0, insertAt), request, ...current.slice(insertAt)]);
       return request.id;
+    },
+    clear(actor: SimId, reason: CancelReason = 'user') {
+      const current = queues[actor];
+      if (!current?.length) return;
+      const headItem = current[0];
+      if (headItem.phase !== 'waiting') {
+        replace(actor, [{ ...headItem, phase: 'cancelling', cancelReason: reason }]);
+        return;
+      }
+      replace(actor, []);
     },
     remove(actor: SimId, id: number) {
       const request = head(actor);
