@@ -8,7 +8,7 @@ import type { AnimationDefinition } from '../../animations/animationRegistry';
 import { NEIGHBOR_OFFSETS } from '../../environmentData';
 import { useSceneStore } from '../../store/useSceneStore';
 import { ROOM_NORTH_WALL, ROOM_SOUTH_WALL, ROOM_W, WALL_THICKNESS } from '../../wallData';
-import { drawWithoutReplacement } from './leisure';
+import { drawWithoutReplacement } from './autonomousInteractions';
 import type { SimId } from './simInfo';
 
 const YOGA_SESSION_WAIT = 'sims-yoga-session';

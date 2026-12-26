@@ -115,23 +115,23 @@ export function isSimId(id: string): id is SimId {
 }
 
 export const SIM_PROFILES = {
-  simsa: { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', energyAt: 4, socialAt: -52 },
-  dinatih: { leisure: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: -4, socialAt: -44 },
-  'marissa-sim': { leisure: 'dance', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: 0, socialAt: -40 },
-  'rosanna-sim': { leisure: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: -8, socialAt: -32 },
-  'delphina-sim': { leisure: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: -16, socialAt: -48 },
-  'cha-sim': { leisure: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: 2, socialAt: -56 },
-  'sabira-sim': { leisure: 'bath', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: -6, socialAt: -42 },
-  'sara-sim': { leisure: 'mirror', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: -12, socialAt: -38 },
-  'helena-sim': { leisure: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: -2, socialAt: -46 },
-  'lucia-sim': { leisure: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'hot', rest: 'bed', energyAt: -10, socialAt: -36 },
-  'inyeong-sim': { leisure: 'computer', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', energyAt: 6, socialAt: -34 },
-  'angelina-sim': { leisure: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', energyAt: -4, socialAt: -40 },
-  'sandra-sim': { leisure: 'dance', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', energyAt: -8, socialAt: -36 },
-  'safa-sim': { leisure: 'garden', drink: 'Tumbler', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', energyAt: 0, socialAt: -44 },
-  'rajaa-sim': { leisure: 'mirror', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', energyAt: -14, socialAt: -38 },
-  'lgbta-sim': { leisure: 'dance', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', energyAt: 2, socialAt: -50 },
-  'romana-sim': { leisure: 'bath', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', energyAt: -6, socialAt: -42 },
+  simsa: { preferredActivity: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', energyAt: 4, socialAt: -52 },
+  dinatih: { preferredActivity: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: -4, socialAt: -44 },
+  'marissa-sim': { preferredActivity: 'dance', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: 0, socialAt: -40 },
+  'rosanna-sim': { preferredActivity: 'lounge', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: -8, socialAt: -32 },
+  'delphina-sim': { preferredActivity: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: -16, socialAt: -48 },
+  'cha-sim': { preferredActivity: 'computer', drink: 'Tumbler', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: 2, socialAt: -56 },
+  'sabira-sim': { preferredActivity: 'bath', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: -6, socialAt: -42 },
+  'sara-sim': { preferredActivity: 'mirror', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'sofa', energyAt: -12, socialAt: -38 },
+  'helena-sim': { preferredActivity: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'bed', energyAt: -2, socialAt: -46 },
+  'lucia-sim': { preferredActivity: 'garden', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'hot', rest: 'bed', energyAt: -10, socialAt: -36 },
+  'inyeong-sim': { preferredActivity: 'computer', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'cold', rest: 'sofa', energyAt: 6, socialAt: -34 },
+  'angelina-sim': { preferredActivity: 'lounge', drink: 'Stemmed', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', energyAt: -4, socialAt: -40 },
+  'sandra-sim': { preferredActivity: 'dance', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', energyAt: -8, socialAt: -36 },
+  'safa-sim': { preferredActivity: 'garden', drink: 'Tumbler', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', energyAt: 0, socialAt: -44 },
+  'rajaa-sim': { preferredActivity: 'mirror', drink: 'Bottle', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', energyAt: -14, socialAt: -38 },
+  'lgbta-sim': { preferredActivity: 'dance', drink: 'TumblerStraw', seat: 'Nord', table: 'sims-table-west', meal: 'cold', rest: 'sofa', energyAt: 2, socialAt: -50 },
+  'romana-sim': { preferredActivity: 'bath', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', energyAt: -6, socialAt: -42 },
 } as const;
 
 export const SIM_OUTFIT_GLBS: Partial<Record<SimId, Partial<Record<OutfitCategory, string>>>> = {
@@ -139,17 +139,20 @@ export const SIM_OUTFIT_GLBS: Partial<Record<SimId, Partial<Record<OutfitCategor
     EVERYDAY: '/models/dinatih_everyday.glb',
     SLEEP: '/models/dinatih_sleep.glb',
     UNDERWEAR: '/models/dinatih_underwear.glb',
+    BATHING: '/models/dinatih_bathing.glb',
   },
 };
 
 export function currentOutfitForActor(context: {
   sleeping?: boolean;
   bathing?: boolean;
+  underwear?: boolean;
   requested?: OutfitCategory;
 }): OutfitCategory {
   if (context.requested) return context.requested;
   if (context.sleeping) return 'SLEEP';
-  if (context.bathing) return 'UNDERWEAR';
+  if (context.bathing) return 'BATHING';
+  if (context.underwear) return 'UNDERWEAR';
   return 'EVERYDAY';
 }
 
@@ -157,6 +160,5 @@ export function resolveActorOutfitGlb(actorId: SimId, defaultGlb: string, outfit
   const outfits = SIM_OUTFIT_GLBS[actorId];
   if (!outfits) return defaultGlb;
   if (outfits[outfit]) return outfits[outfit]!;
-  if (outfit === 'BATHING' && outfits.UNDERWEAR) return outfits.UNDERWEAR;
   return outfits.EVERYDAY ?? defaultGlb;
 }

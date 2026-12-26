@@ -16,7 +16,7 @@ export function simsShelterRoute(position: { x: number; y: number; z: number }, 
 
 export const simsNeedsShelter = (position: { x: number; y: number; z: number }) =>
   simsSeekShelter() && position.y >= roofHeightAt(position.x, position.z, useSceneStore.getState().layers.neighbors);
-export const simsOutdoorLeisure = (activity: string) => ['garden', 'bath', 'cleanBathtub', 'dance'].includes(activity)
+export const isOutdoorActivity = (activity: string) => ['garden', 'bath', 'cleanBathtub', 'dance'].includes(activity)
   || activity === 'lounge' && !isShelteredSeat(EAST_SOFA, 'lounge');
 export const SIMS_SHELTER_REASON = 'Se met à l’abri dans le séjour';
 export const SIMS_YOGA_SHELTER_REASON = 'Se met à l’abri dans la salle de yoga (Églantine)';

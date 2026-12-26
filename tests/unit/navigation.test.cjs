@@ -723,7 +723,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             './routeService': nav, './obstacles': obstacles, './doorRequests': requests,
             '../../cameraState': { cameraState }, './destinations': {},
-            '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+            '../interactions/affordancePools': { getAffordancePool: () => undefined },
             '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
             '../objects/definitionManager': { getObjectDefinition: () => ({ id: 'chair-office', name: 'Chaise', category: 'seating',
                 slots: [{ slotId: 'sit', offset: [seat.x, 0, seat.z], approachOffset: [48, 0, 0], rotY: -Math.PI / 2,
@@ -752,7 +752,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             '../objects/types': {}, './routeService': nav, './obstacles': obstacles,
             './doorRequests': requests, '../../cameraState': { cameraState },
-            './destinations': {}, '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+            './destinations': {}, '../interactions/affordancePools': { getAffordancePool: () => undefined },
             '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
             '../objects/definitionManager': { getObjectDefinition: () => ({
                 id: 'next-activity', name: 'Next activity', category: 'storage', position: [goal.x, 0, goal.z], rotationY: 0,
@@ -997,7 +997,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const coords = load('src/features/scene/sims4/routing/routeGoals.ts', {
             '../objects/types': {}, './routeService': nav, './obstacles': obstacles, './doorRequests': requests, '../../cameraState': { cameraState },
             './destinations': { getZoneDestination: () => ({ x: 0, z: 100 }) },
-            '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
+            '../interactions/affordancePools': { getAffordancePool: () => undefined },
             '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
             '../objects/definitionManager': { getObjectDefinition: () => ({ id: 'storage-fixture', name: 'Storage', category: 'storage', position: [0, 0, 100], rotationY: 0, slots: [{ slotId: 'use', offset: [40, 0, 50] }] }) },
             '../../animations/animationResolver': { resolveSlotAnimation: () => null }, './routeTypes': {},

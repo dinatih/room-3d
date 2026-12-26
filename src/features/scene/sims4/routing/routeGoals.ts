@@ -5,7 +5,7 @@ import { frontObstacleApproach, getSimProfile, hasSimProfile, lateralObstacleApp
 import { protectDoor } from './doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from './destinations';
-import { getLeisureSlotPool } from '../interactions/leisureSlotPools';
+import { getAffordancePool } from '../interactions/affordancePools';
 import { getSlotAnimation, getSlotDuration } from '../interactions/slotInteractions';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { resolveSlotAnimation } from '../../animations/animationResolver';
@@ -143,8 +143,8 @@ export function resolveInstructionCoords(
       rotY: finalRotY,
       anim: resolved?.animation ?? getSlotAnimation(obj.id, slot?.slotId),
       duration: getSlotDuration(obj.id, slot?.slotId),
-      repeatCount: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatCount,
-      repeatVariation: getLeisureSlotPool(obj.id, slot?.slotId)?.repeatVariation
+      repeatCount: getAffordancePool(obj.id, slot?.slotId)?.repeatCount,
+      repeatVariation: getAffordancePool(obj.id, slot?.slotId)?.repeatVariation
     };
   }
   if (instr.type === 'WAIT' || instr.type === 'ROTATE_360') return { tx: 0, tz: 0, label: instr.type };

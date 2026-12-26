@@ -30,12 +30,12 @@ it('cumule les buffs indépendants, calcule l’émotion dominante et départage
   const choices = ['garden', 'toilet', 'lounge', 'dishes'];
   assert.equal(activeBuffs(moods.snapshot()[actor], now).length, 2);
   assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'tense', score: 2 });
-  assert.deepEqual(moods.leisureOrder(actor, choices), ['lounge', 'toilet', 'garden', 'dishes']);
+  assert.deepEqual(moods.autonomyOrder(actor, choices), ['lounge', 'toilet', 'garden', 'dishes']);
   assert.equal(dominantBuff(moods.snapshot()[actor], 170).kind, 'upset');
   assert.equal(dominantBuff(moods.snapshot()[actor], 170.25), undefined);
   assert.equal(dominantEmotion(moods.snapshot()[actor], 160.25).emotion, 'tense');
   now = 170.25;
-  assert.deepEqual(moods.leisureOrder(actor, choices), choices);
+  assert.deepEqual(moods.autonomyOrder(actor, choices), choices);
   moods.set(actor, 'upset');
   moods.set(actor, 'comforted');
   assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'happy', score: 3 });
@@ -43,7 +43,7 @@ it('cumule les buffs indépendants, calcule l’émotion dominante et départage
   moods.set(actor, 'exercised');
   moods.set(actor, 'recovered');
   assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'energized', score: 5 });
-  assert.deepEqual(moods.leisureOrder(actor, choices), ['garden', 'toilet', 'lounge', 'dishes']);
+  assert.deepEqual(moods.autonomyOrder(actor, choices), ['garden', 'toilet', 'lounge', 'dishes']);
 });
 
 it('garde le désaccord ouvert même après cinq souvenirs et rend la préférence à la réconciliation', () => {

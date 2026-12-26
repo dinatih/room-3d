@@ -108,7 +108,7 @@ function makeLabelSprite(
 import { useThree } from '@react-three/fiber';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { useLotDebugStore } from './lotDebugStore';
-import { getLeisureSlotPool } from '../interactions/leisureSlotPools';
+import { getAffordancePool } from '../interactions/affordancePools';
 import { getSlotDuration } from '../interactions/slotInteractions';
 import { resolveSlotAnimationInfo } from '../../animations/animationResolver';
 
@@ -250,9 +250,9 @@ function AiZonesHelperContent() {
                     .join(', ');
                   lines.push(`Variantes : ${varStr}`);
                 }
-                const leisurePool = getLeisureSlotPool(obj.id, slot.slotId);
-                if (leisurePool?.repeatCount !== undefined) {
-                  lines.push(`Répétitions : ${leisurePool.repeatCount}${leisurePool.repeatVariation ? ' (variation)' : ''}`);
+                const affordancePool = getAffordancePool(obj.id, slot.slotId);
+                if (affordancePool?.repeatCount !== undefined) {
+                  lines.push(`Répétitions : ${affordancePool.repeatCount}${affordancePool.repeatVariation ? ' (variation)' : ''}`);
                 }
 
                 if (obj.slots.length > 1) {

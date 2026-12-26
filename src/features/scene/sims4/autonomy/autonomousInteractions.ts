@@ -1,7 +1,7 @@
 import type { SimInstruction, InteractionSlot } from '../objects/types';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getAllObjectDefinitions, getObjectDefinition } from '../objects/definitionManager';
-import { getLeisureSlotPool } from '../interactions/leisureSlotPools';
+import { getAffordancePool } from '../interactions/affordancePools';
 import { getSlotAnimation } from '../interactions/slotInteractions';
 import { getAnimationDef, getAnimationsByTags } from '../../animations/animationResolver';
 import { ANIMATION_DEFINITIONS, type AnimationDefinition } from '../../animations/animationRegistry';
@@ -42,7 +42,7 @@ const danceGenres: Record<string, RegExp> = {
 };
 
 function soloPool(objectId: string, slot: InteractionSlot) {
-  const poolDef = getLeisureSlotPool(objectId, slot.slotId);
+  const poolDef = getAffordancePool(objectId, slot.slotId);
   const slotAnim = getSlotAnimation(objectId, slot.slotId);
   const queries = poolDef?.animationsRandom
     ? [poolDef.animationsRandom].flat()
@@ -57,22 +57,22 @@ function soloPool(objectId: string, slot: InteractionSlot) {
 }
 
 const supported = (objectId: string, slot: InteractionSlot) =>
-  slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom);
+  slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getAffordancePool(objectId, slot.slotId)?.animationsRandom);
 
-export function leisureSlot({ objectId, slotId }: ObjectSlotTarget) {
+export function autonomousAffordance({ objectId, slotId }: ObjectSlotTarget) {
   const object = getObjectDefinition(objectId);
   const slot = object?.slots.find(item => item.slotId === slotId);
   if (object && slot && supported(objectId, slot)) return { object, slot };
 }
 
-export const availableLeisureSlot = (actor: SimId, { objectId, slotId }: ObjectSlotTarget) =>
+export const isAffordanceAvailable = (actor: SimId, { objectId, slotId }: ObjectSlotTarget) =>
   ReservationHandler.canUseObject(objectId, actor) && !ReservationHandler.isSlotOccupied(objectId, slotId, actor);
 
-export function* availableLeisure(actor: SimId, previous?: string) {
+export function* availableAutonomousInteractions(actor: SimId, previous?: string) {
   const { enabled, rain } = useWeather.getState();
   const candidates = getAllObjectDefinitions().flatMap(object => {
     const slots = object.slots.filter(slot => {
-      if (!supported(object.id, slot) || !availableLeisureSlot(actor, { objectId: object.id, slotId: slot.slotId })) return false;
+      if (!supported(object.id, slot) || !isAffordanceAvailable(actor, { objectId: object.id, slotId: slot.slotId })) return false;
       if (object.id === 'rain-dance') return enabled && rain > 0;
       const [x, y, z] = slot.offset!;
       return !simsNeedsShelter({ x, y, z });
@@ -101,14 +101,14 @@ export function drawWithoutReplacement<T>(pool: readonly T[], count: number): T[
 
 const soloPools = new WeakMap<InteractionSlot, AnimationDefinition[]>();
 
-export function leisureSoloRoute(target: ObjectSlotTarget, slot: InteractionSlot): SimInstruction[] {
+export function autonomousSoloRoute(target: ObjectSlotTarget, slot: InteractionSlot): SimInstruction[] {
   let pool = soloPools.get(slot);
   if (!pool) {
     pool = soloPool(target.objectId, slot);
     if (!pool.length) throw new Error(`Aucun clip auRig pour ${target.objectId} / ${target.slotId}`);
     soloPools.set(slot, pool);
   }
-  const poolDef = getLeisureSlotPool(target.objectId, slot.slotId);
+  const poolDef = getAffordancePool(target.objectId, slot.slotId);
   const varied = poolDef?.repeatVariation && pool.length > 1;
   const clips = drawWithoutReplacement(pool, varied ? poolDef.repeatCount ?? 1 : 1);
   return clips.map((clip, index) => ({
@@ -120,8 +120,8 @@ export function leisureSoloRoute(target: ObjectSlotTarget, slot: InteractionSlot
   }));
 }
 
-export function leisureDuoClips(slot: InteractionSlot, objectId?: string) {
-  const poolDef = getLeisureSlotPool(objectId, slot.slotId);
+export function autonomousDuoClips(slot: InteractionSlot, objectId?: string) {
+  const poolDef = getAffordancePool(objectId, slot.slotId);
   const ids = poolDef?.duoPool;
   const pool = ids?.length ? ids.map(id => {
     const duo = duoById.get(id);

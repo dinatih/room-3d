@@ -17,7 +17,7 @@ const ROUTINE_LABELS: Record<string, string> = {
   shaveFace: 'Se raser le visage',
   cologne: 'Se mettre du parfum',
   breakfast: 'Prendre le petit-déjeuner',
-  smartLeisure: 'Choisir un loisir',
+  autonomousInteraction: 'Choisir un loisir',
   yoga: 'Aller à la salle de yoga (Églantine)',
   vacuumLiving: 'Passer l’aspirateur (Séjour)',
   vacuumBathroom: 'Passer l’aspirateur (Salle de bain)',

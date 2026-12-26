@@ -25,7 +25,7 @@ import { studioSequenceDuration, studioSequenceFrame } from '../postures/asm';
 import { createSpontaneousHugs } from './spontaneousHugs';
 import { createJigReservationManager } from '../routing/jigs';
 import { createSocialBroadcaster } from '../autonomy/broadcasters';
-import { leisureDuoClips, leisureSlot } from '../autonomy/leisure';
+import { autonomousDuoClips, autonomousAffordance } from '../autonomy/autonomousInteractions';
 import { combatScenarioToDuoClips, generateCombatScenario, getCombatPreset } from '../../animations/combatScenarios';
 
 const SMART_DUO_WAIT = 'sims-smart-duo';
@@ -34,7 +34,7 @@ type SmartDuo = {
   origin: [number, number, number];
   yaw: number;
   roleB: SimId;
-  clips: ReturnType<typeof leisureDuoClips>;
+  clips: ReturnType<typeof autonomousDuoClips>;
   duration: number;
 };
 
@@ -397,7 +397,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
   };
   const inviteSmartObject = (host: SimId, target: ObjectSlotTarget, request?: SimsCommandRequest) => {
     if (current || cook && !request || spontaneous.standingFrame(host)) return false;
-    const resolved = leisureSlot(target);
+    const resolved = autonomousAffordance(target);
     if (!resolved?.slot.isDuo || !ReservationHandler.canUseObject(target.objectId, host)
       || ReservationHandler.isSlotOccupied(target.objectId, target.slotId, host)) return false;
     const { slot } = resolved;
@@ -423,7 +423,7 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
         if (!segmentFree(a, center, hostGraph.obstacles) || !segmentFree(b, center, guestGraph.obstacles)
           || !hostGraph.canReach(leader.position(), a) || !guestGraph.canReach(partner.position(), b)
           || !isSimDestinationFree(host, a, guest) || !isSimDestinationFree(guest, b, host)) continue;
-        const clips = leisureDuoClips(slot, target.objectId);
+        const clips = autonomousDuoClips(slot, target.objectId);
         const routes = [standingRoute(a, yaw, SMART_DUO_WAIT), standingRoute(b, yaw, SMART_DUO_WAIT)];
         for (const step of routes[0]) {
           step.objectId = target.objectId;

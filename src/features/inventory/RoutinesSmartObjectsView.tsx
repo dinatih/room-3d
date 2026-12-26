@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { OBJECT_DEFINITIONS } from '@features/scene/sims4/objects/definitionManager';
-import { getLeisureSlotPool } from '@features/scene/sims4/interactions/leisureSlotPools';
+import { getAffordancePool } from '@features/scene/sims4/interactions/affordancePools';
 import { getSlotAnimation, getSlotDuration } from '@features/scene/sims4/interactions/slotInteractions';
 import type { ObjectCategory, ObjectDefinition } from '@features/scene/sims4/objects/types';
 import {
@@ -254,7 +254,7 @@ export function RoutinesSmartObjectsView({
           obj.category,
           SMART_OBJECT_CATEGORY_LABELS[obj.category],
           obj.exclusiveGroup ?? '',
-          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, getSlotAnimation(obj.id, slot.slotId) ?? '', ...(getLeisureSlotPool(obj.id, slot.slotId)?.duoPool ?? [])]),
+          ...obj.slots.flatMap(slot => [slot.slotId, slot.name, getSlotAnimation(obj.id, slot.slotId) ?? '', ...(getAffordancePool(obj.id, slot.slotId)?.duoPool ?? [])]),
         ].join(' ')),
         data: obj,
       }));
@@ -506,10 +506,10 @@ export function RoutinesSmartObjectsView({
           ) : (
             <div className="list-group list-group-flush">
               {obj.slots.map(slot => {
-                const leisurePool = getLeisureSlotPool(obj.id, slot.slotId);
-                const randomTags = Array.isArray(leisurePool?.animationsRandom)
-                  ? leisurePool.animationsRandom
-                  : leisurePool?.animationsRandom ? [leisurePool.animationsRandom] : [];
+                const affordancePool = getAffordancePool(obj.id, slot.slotId);
+                const randomTags = Array.isArray(affordancePool?.animationsRandom)
+                  ? affordancePool.animationsRandom
+                  : affordancePool?.animationsRandom ? [affordancePool.animationsRandom] : [];
                 return (
                   <div key={slot.slotId} className="list-group-item py-2 px-3 small">
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -521,7 +521,7 @@ export function RoutinesSmartObjectsView({
                         {slot.isDuo && <span className="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Duo</span>}
                         {slot.relative && <span className="badge bg-light text-secondary border">relatif</span>}
                         {getSlotDuration(obj.id, slot.slotId) !== undefined && <span className="badge bg-light text-dark border">{getSlotDuration(obj.id, slot.slotId)} s</span>}
-                        {leisurePool?.repeatCount && leisurePool.repeatCount > 1 && <span className="badge bg-light text-dark border">×{leisurePool.repeatCount}</span>}
+                        {affordancePool?.repeatCount && affordancePool.repeatCount > 1 && <span className="badge bg-light text-dark border">×{affordancePool.repeatCount}</span>}
                       </div>
                     </div>
 
@@ -539,8 +539,8 @@ export function RoutinesSmartObjectsView({
                       {slot.entryAnimation && <span className="badge bg-light text-dark border">entrée : {slot.entryAnimation}</span>}
                       {slot.exitAnimation && <span className="badge bg-light text-dark border">sortie : {slot.exitAnimation}</span>}
                       {getSlotAnimation(obj.id, slot.slotId) && <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">anim : {getSlotAnimation(obj.id, slot.slotId)}</span>}
-                      {leisurePool?.duoPool && leisurePool.duoPool.length > 0 && (
-                        <span className="badge bg-danger-subtle text-danger-emphasis">pool : {leisurePool.duoPool.join(', ')}</span>
+                      {affordancePool?.duoPool && affordancePool.duoPool.length > 0 && (
+                        <span className="badge bg-danger-subtle text-danger-emphasis">pool : {affordancePool.duoPool.join(', ')}</span>
                       )}
                       {randomTags.length > 0 && (
                         <span className="badge bg-info-subtle text-info-emphasis">random : {randomTags.join(', ')}</span>

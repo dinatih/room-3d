@@ -1,5 +1,5 @@
 import type { SimInstruction } from '../objects/types';
-import { getLeisureSlotPool } from './leisureSlotPools';
+import { getAffordancePool } from './affordancePools';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getSlotAnimation, getSlotDuration } from './slotInteractions';
 import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
@@ -37,15 +37,15 @@ export function buildSlotSequence(
     ? obj.slots.find(s => s.slotId === chosenSlotId)!
     : obj.slots[Math.floor(Math.random() * obj.slots.length)];
 
-  const leisurePool = getLeisureSlotPool(obj.id, slot.slotId);
+  const affordancePool = getAffordancePool(obj.id, slot.slotId);
   const baseInstruction: SimInstruction = {
     type: 'USE_OBJECT',
     objectId: obj.id,
     slotId: slot.slotId,
-    animation: leisurePool?.animationsRandom ? undefined : getSlotAnimation(obj.id, slot.slotId),
+    animation: affordancePool?.animationsRandom ? undefined : getSlotAnimation(obj.id, slot.slotId),
     duration: getSlotDuration(obj.id, slot.slotId),
-    repeatCount: leisurePool?.repeatCount,
-    repeatVariation: leisurePool?.repeatVariation,
+    repeatCount: affordancePool?.repeatCount,
+    repeatVariation: affordancePool?.repeatVariation,
     rotY: slot.rotY,
   };
 

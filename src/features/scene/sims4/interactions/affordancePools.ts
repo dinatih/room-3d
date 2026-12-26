@@ -1,6 +1,6 @@
 import { DUO_ANIMATIONS, getAllDuoAnimationIds } from '../../animations/duoAnimations';
 
-export interface LeisureSlotPool {
+export interface AffordancePool {
   animationsRandom?: string | string[];
   repeatCount?: number;
   repeatVariation?: boolean;
@@ -19,10 +19,10 @@ const INYEONG_CHA_DUO_IDS = [
   'energetic_dance',
 ];
 
-const DANCE_POOL: LeisureSlotPool = { animationsRandom: 'dance' };
-const DANCE_TIGHT_POOL: LeisureSlotPool = { animationsRandom: 'dance-tight' };
+const DANCE_POOL: AffordancePool = { animationsRandom: 'dance' };
+const DANCE_TIGHT_POOL: AffordancePool = { animationsRandom: 'dance-tight' };
 
-export const LEISURE_SLOT_POOLS: Record<string, LeisureSlotPool> = {
+export const AFFORDANCE_POOLS: Record<string, AffordancePool> = {
   'garden-conversation:chat': { duoPool: ['conversation'], duoCount: 1 },
   'garden-fresh-air:breathe': { animationsRandom: 'dance', repeatCount: 2, repeatVariation: false },
   'building-b-corridor-end:watchdog': DANCE_POOL,
@@ -60,7 +60,7 @@ export const LEISURE_SLOT_POOLS: Record<string, LeisureSlotPool> = {
   'dance-mirror-south:dance': DANCE_TIGHT_POOL,
 };
 
-export function getLeisureSlotPool(objectId?: string, slotId?: string): LeisureSlotPool | undefined {
+export function getAffordancePool(objectId?: string, slotId?: string): AffordancePool | undefined {
   if (!objectId || !slotId) return undefined;
-  return LEISURE_SLOT_POOLS[`${objectId}:${slotId}`];
+  return AFFORDANCE_POOLS[`${objectId}:${slotId}`];
 }

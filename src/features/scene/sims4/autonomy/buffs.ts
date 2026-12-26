@@ -49,8 +49,8 @@ const NEED_DISTRESS_BUFFS: Readonly<Record<Motive, { kind: BuffKind; threshold: 
   hygiene: { kind: 'grimy', threshold: -40 },
 };
 
-const QUIET_LEISURE = new Set(['lounge', 'cup', 'chair', 'mirror', 'living', 'computer']);
-const ACTIVE_LEISURE = new Set(['garden', 'social']);
+const QUIET_ACTIVITIES = new Set(['lounge', 'cup', 'chair', 'mirror', 'living', 'computer']);
+const ACTIVE_ACTIVITIES = new Set(['garden', 'social']);
 
 export function activeBuffs(buffs: readonly Buff[] | undefined, minutes: number): Buff[] {
   if (!buffs?.length) return [];
@@ -157,16 +157,16 @@ export function createBuffManager(clock: () => number, onChange: (moods: BuffSta
     emotion(actor: SimId): { emotion: Emotion; score: number } {
       return dominantEmotion(moods[actor], clock());
     },
-    leisureOrder<T extends string>(actor: SimId, activities: readonly T[], chairId = 'chair') {
+    autonomyOrder<T extends string>(actor: SimId, activities: readonly T[], chairId = 'chair') {
       const { emotion } = dominantEmotion(moods[actor], clock());
       if (emotion === 'fine') return activities;
-      const isQuiet = (activity: T) => activity === chairId || QUIET_LEISURE.has(activity);
-      const isLeisure = (activity: T) => isQuiet(activity) || ACTIVE_LEISURE.has(activity);
+      const isQuiet = (activity: T) => activity === chairId || QUIET_ACTIVITIES.has(activity);
+      const isMoodSorted = (activity: T) => isQuiet(activity) || ACTIVE_ACTIVITIES.has(activity);
       const prefersQuiet = emotion !== 'energized';
-      const leisure = activities.filter(isLeisure).sort((a, b) =>
+      const sorted = activities.filter(isMoodSorted).sort((a, b) =>
         Number(isQuiet(b) === prefersQuiet) - Number(isQuiet(a) === prefersQuiet));
       let index = 0;
-      return activities.map(activity => isLeisure(activity) ? leisure[index++] : activity);
+      return activities.map(activity => isMoodSorted(activity) ? sorted[index++] : activity);
     },
   };
 }

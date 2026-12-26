@@ -55,7 +55,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
         Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))),
     },
-    '../autonomy/leisure': {},
+    '../autonomy/autonomousInteractions': {},
     '../../animations/combatScenarios': {},
     './spontaneousHugs': { createSpontaneousHugs: () => ({ tick() {} }) },
     '../routing/jigs': require('../../src/features/scene/sims4/routing/jigs.ts'),

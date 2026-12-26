@@ -221,7 +221,7 @@ function parseSlotTags(input: string | string[]): string[] {
   return [input];
 }
 
-import { getLeisureSlotPool } from '../sims4/interactions/leisureSlotPools';
+import { getAffordancePool } from '../sims4/interactions/affordancePools';
 import { getSlotAnimation, getSlotDuration } from '../sims4/interactions/slotInteractions';
 
 /**
@@ -232,17 +232,17 @@ export function resolveSlotAnimationInfo(slot: {
   isDuo?: boolean;
   slotId?: string;
 }, objectId?: string): SlotAnimationMeta {
-  const leisurePool = getLeisureSlotPool(objectId, slot.slotId);
+  const affordancePool = getAffordancePool(objectId, slot.slotId);
   const slotDuration = getSlotDuration(objectId, slot.slotId);
   const slotAnimation = getSlotAnimation(objectId, slot.slotId);
   // ── Duo ──────────────────────────────────────────────────────────────────
   if (slot.isDuo) {
-    if (leisurePool?.duoPool?.length) {
-      const duoDefs = leisurePool.duoPool
+    if (affordancePool?.duoPool?.length) {
+      const duoDefs = affordancePool.duoPool
         .map((id) => getDuoAnimationDef(id))
         .filter((d): d is DuoAnimationDef => d !== undefined);
       const first = duoDefs[0];
-      const id = first?.id ?? leisurePool.duoPool[0];
+      const id = first?.id ?? affordancePool.duoPool[0];
       return {
         canonicalId: id,
         tags: ['duo'],
@@ -277,8 +277,8 @@ export function resolveSlotAnimationInfo(slot: {
   }
 
   // ── animationsRandom (tag pool ou liste d'animations) ─────────────────────
-  if (leisurePool?.animationsRandom) {
-    const rawList = Array.isArray(leisurePool.animationsRandom) ? leisurePool.animationsRandom : parseSlotTags(leisurePool.animationsRandom);
+  if (affordancePool?.animationsRandom) {
+    const rawList = Array.isArray(affordancePool.animationsRandom) ? affordancePool.animationsRandom : parseSlotTags(affordancePool.animationsRandom);
     const defSet = new Set<AnimationDefinition>();
     for (const item of rawList) {
       const byDef = getAnimationDef(item);
@@ -292,7 +292,7 @@ export function resolveSlotAnimationInfo(slot: {
     }
     const matchingDefs = Array.from(defSet);
     const first = matchingDefs[0];
-    const fallbackLabel = Array.isArray(leisurePool.animationsRandom) ? leisurePool.animationsRandom.join(', ') : leisurePool.animationsRandom;
+    const fallbackLabel = Array.isArray(affordancePool.animationsRandom) ? affordancePool.animationsRandom.join(', ') : affordancePool.animationsRandom;
 
     const pool = matchingDefs.slice(0, 16);
 
@@ -316,7 +316,7 @@ export function resolveSlotAnimation(slot: {
   rotY?: number;
 }, objectId?: string): { animation: string; rotY: number; offset?: [number, number, number] } {
   const baseRotY = slot.rotY ?? 0;
-  const animRandom = getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom;
+  const animRandom = getAffordancePool(objectId, slot.slotId)?.animationsRandom;
   const slotAnimation = getSlotAnimation(objectId, slot.slotId);
 
   // 1. Requête par tags ou alias via animationsRandom (ex: 'seated-front', 'dance', 'tag:sitting', etc.)
