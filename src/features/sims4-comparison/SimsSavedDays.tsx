@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { lifeClock } from '../scene/simulationTime';
 import { SIMS_DAY_MINUTES } from '../scene/sims4/autonomy/dayReport';
-import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
+import type { DaySessions } from '../scene/sims4/autonomy/useDaySessions';
 import { SimsDayComparison, SimsDayReport } from './SimsDayReport';
 
-export function SimsSavedDays({ sessions, disabled }: { sessions: SimsDaySessions; disabled: boolean }) {
+export function SimsSavedDays({ sessions, disabled }: { sessions: DaySessions; disabled: boolean }) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [selection, setSelection] = useState('');

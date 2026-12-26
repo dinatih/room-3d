@@ -10,7 +10,7 @@ import { getInterXAurigAction, INTERX_AURIG_DUOS } from '../../animations/interx
 import { useWeather } from '../../Weather';
 import { simsNeedsShelter } from './weatherShelter';
 import type { ObjectSlotTarget } from '../interactions/commands';
-import type { StudioSimId } from './simInfo';
+import type { SimId } from './simInfo';
 
 const SOLO_SPOTS = new Set([
   'garden-fresh-air', 'building-b-corridor-end', 'building-b-corridor', 'building-b-garden',
@@ -59,20 +59,20 @@ function soloPool(objectId: string, slot: InteractionSlot) {
 const supported = (objectId: string, slot: InteractionSlot) =>
   slot.isDuo || SOLO_SPOTS.has(objectId) && Boolean(getSlotAnimation(objectId, slot.slotId) || getLeisureSlotPool(objectId, slot.slotId)?.animationsRandom);
 
-export function smartLeisureSlot({ objectId, slotId }: ObjectSlotTarget) {
+export function leisureSlot({ objectId, slotId }: ObjectSlotTarget) {
   const object = getObjectDefinition(objectId);
   const slot = object?.slots.find(item => item.slotId === slotId);
   if (object && slot && supported(objectId, slot)) return { object, slot };
 }
 
-export const availableSmartLeisureSlot = (actor: StudioSimId, { objectId, slotId }: ObjectSlotTarget) =>
+export const availableLeisureSlot = (actor: SimId, { objectId, slotId }: ObjectSlotTarget) =>
   ReservationHandler.canUseObject(objectId, actor) && !ReservationHandler.isSlotOccupied(objectId, slotId, actor);
 
-export function* availableSimsSmartLeisure(actor: StudioSimId, previous?: string) {
+export function* availableLeisure(actor: SimId, previous?: string) {
   const { enabled, rain } = useWeather.getState();
   const candidates = getAllObjectDefinitions().flatMap(object => {
     const slots = object.slots.filter(slot => {
-      if (!supported(object.id, slot) || !availableSmartLeisureSlot(actor, { objectId: object.id, slotId: slot.slotId })) return false;
+      if (!supported(object.id, slot) || !availableLeisureSlot(actor, { objectId: object.id, slotId: slot.slotId })) return false;
       if (object.id === 'rain-dance') return enabled && rain > 0;
       const [x, y, z] = slot.offset!;
       return !simsNeedsShelter({ x, y, z });
@@ -101,7 +101,7 @@ export function drawWithoutReplacement<T>(pool: readonly T[], count: number): T[
 
 const soloPools = new WeakMap<InteractionSlot, AnimationDefinition[]>();
 
-export function smartSoloRoute(target: ObjectSlotTarget, slot: InteractionSlot): SimInstruction[] {
+export function leisureSoloRoute(target: ObjectSlotTarget, slot: InteractionSlot): SimInstruction[] {
   let pool = soloPools.get(slot);
   if (!pool) {
     pool = soloPool(target.objectId, slot);
@@ -120,7 +120,7 @@ export function smartSoloRoute(target: ObjectSlotTarget, slot: InteractionSlot):
   }));
 }
 
-export function simsSmartDuoClips(slot: InteractionSlot, objectId?: string) {
+export function leisureDuoClips(slot: InteractionSlot, objectId?: string) {
   const poolDef = getLeisureSlotPool(objectId, slot.slotId);
   const ids = poolDef?.duoPool;
   const pool = ids?.length ? ids.map(id => {

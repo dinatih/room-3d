@@ -6,21 +6,21 @@ export type StudioSceneClip = keyof typeof SCENE_CLIPS;
 export const SCENE_PHASES = { transition: 'Transition assise', loop: 'Boucle', exit: 'Dernier geste avant de se lever' } as const;
 export type StudioScenePhase = keyof typeof SCENE_PHASES;
 export type StudioSceneRole = 'host' | 'guest';
-export type StudioSceneSequence = Record<StudioScenePhase, { host: StudioSceneClip; guest: StudioSceneClip; seconds: number }>;
-export type StudioSceneProp = 'cup' | 'plate';
+export type SceneSequence = Record<StudioScenePhase, { host: StudioSceneClip; guest: StudioSceneClip; seconds: number }>;
+export type SceneProp = 'cup' | 'plate';
 
-export const DEFAULT_STUDIO_SEQUENCE: StudioSceneSequence = {
+export const DEFAULT_SCENE_SEQUENCE: SceneSequence = {
   transition: { host: 'tableTalk', guest: 'tableListen', seconds: 4 },
   loop: { host: 'tableTalk', guest: 'tableListen', seconds: 16 },
   exit: { host: 'tableListen', guest: 'tableTalk', seconds: 4 },
 };
-export const APERITIF_SEQUENCE: StudioSceneSequence = {
-  transition: DEFAULT_STUDIO_SEQUENCE.transition,
+export const APERITIF_SEQUENCE: SceneSequence = {
+  transition: DEFAULT_SCENE_SEQUENCE.transition,
   loop: { host: 'visitDrink', guest: 'visitDrink', seconds: 12 },
-  exit: DEFAULT_STUDIO_SEQUENCE.exit,
+  exit: DEFAULT_SCENE_SEQUENCE.exit,
 };
 
-export function toStudioAsm(sequence: StudioSceneSequence): AsmStateMachine<StudioSceneRole> {
+export function toAsm(sequence: SceneSequence): AsmStateMachine<StudioSceneRole> {
   return {
     initialState: 'transition',
     states: {
@@ -57,8 +57,8 @@ export function toStudioAsm(sequence: StudioSceneSequence): AsmStateMachine<Stud
   };
 }
 
-export function studioSequenceFrame(sequence: StudioSceneSequence, time: number, role: StudioSceneRole) {
-  return sampleAsmState(toStudioAsm(sequence), time, role);
+export function studioSequenceFrame(sequence: SceneSequence, time: number, role: StudioSceneRole) {
+  return sampleAsmState(toAsm(sequence), time, role);
 }
 
-export const studioSequenceDuration = (sequence: StudioSceneSequence) => asmDuration(toStudioAsm(sequence));
+export const studioSequenceDuration = (sequence: SceneSequence) => asmDuration(toAsm(sequence));

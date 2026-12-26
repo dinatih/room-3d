@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AgentProfile } from './obstacles';
+import type { SimProfile } from './obstacles';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const TORSO_BONE_PATTERN = /spine|chest|pelvis|hip|torso|clavicle|collar/i;
@@ -51,7 +51,7 @@ function buildArmAxes(bones: THREE.Bone[], rootInverse: THREE.Matrix4): Partial<
 }
 
 /** Measure the standing torso and shoulder girdle around the root before locomotion. */
-export function measureHumanProfile(root: THREE.Object3D, height: number): AgentProfile {
+export function measureHumanProfile(root: THREE.Object3D, height: number): SimProfile {
   root.updateWorldMatrix(true, true);
   const inverse = root.matrixWorld.clone().invert();
   let radius = 0;

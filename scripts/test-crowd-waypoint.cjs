@@ -7,7 +7,7 @@ const declaration = source.statements.find(node => ts.isFunctionDeclaration(node
 const code = ts.transpileModule(declaration.getText(source), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const graph = { obstacles: [], canReach: () => true };
-const advance = new Function('getAgentProfile', 'getNavigationGraph', 'furnitureObstacles', 'getContainingObjectOwner', 'retainValidRoute', 'distance', 'segmentFree', 'passDoors', `${code}; return advanceRoute;`)(
+const advance = new Function('getSimProfile', 'getNavigationGraph', 'furnitureObstacles', 'getContainingObjectOwner', 'retainValidRoute', 'distance', 'segmentFree', 'passDoors', `${code}; return advanceRoute;`)(
   () => ({ height: 170 }), () => graph, new Map(), () => undefined, () => {}, distance, () => true,
   (_route, _id, _profile, _start, proposed) => proposed,
 );

@@ -7,7 +7,7 @@ import { isHomeAssistantLinked, isHomeAssistantAction, requestHomeAssistantActio
 import { cameraState } from '@features/scene/cameraState';
 import type { ArrowControl, CameraMovement, CameraTarget, OrbitMouseMode } from '@features/scene/camera/types';
 import { isSimsCameraSubject } from '../camera/cameraSubjects';
-import { BASE_STUDIO_SIMS, getVisibleSims, type StudioSimId } from '../sims4/autonomy/simInfo';
+import { BASE_SIM_IDS, getVisibleSims, type SimId } from '../sims4/autonomy/simInfo';
 import { DEFAULT_SIMS4_PHYSICS } from '../sims4/physics';
 import {
   parseUrlCameraMode,
@@ -73,7 +73,7 @@ interface SceneStore {
   layers: LayerState;
   extraStates: Record<string, any>;
   activeCharacterId: string;
-  activeSimId: StudioSimId;
+  activeSimId: SimId;
   characterCount: number;
   setCharacterCount: (count: number) => void;
   currentHdri: string;
@@ -329,7 +329,7 @@ const initialActiveChar = parseUrlActiveCharacter();
 const initialActiveCharacterId = initialActiveChar ? initialActiveChar.id : SIMS4_STANDARD.id;
 
 const { characterCount: urlCharacterCount, ...layerOverrides } = parseUrlLayerOverrides();
-const initialCharacterCount = urlCharacterCount || BASE_STUDIO_SIMS.length;
+const initialCharacterCount = urlCharacterCount || BASE_SIM_IDS.length;
 Object.assign(initialLayers, layerOverrides);
 
 const urlGround = parseUrlGroundType();
@@ -380,7 +380,7 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
   activeSimId: isSimsCameraSubject(initialTarget) ? initialTarget : 'simsa',
   characterCount: initialCharacterCount,
   setCharacterCount: (count) => {
-    if (!Number.isInteger(count) || count < 0 || count > BASE_STUDIO_SIMS.length) throw new RangeError(`Nombre de personnages invalide : ${count}`);
+    if (!Number.isInteger(count) || count < 0 || count > BASE_SIM_IDS.length) throw new RangeError(`Nombre de personnages invalide : ${count}`);
     set(state => ({
       ...updateCharacters(state, count > 0, count || state.characterCount, Boolean(state.layers.extraCharacters)),
       layers: { ...state.layers, character: count > 0 },

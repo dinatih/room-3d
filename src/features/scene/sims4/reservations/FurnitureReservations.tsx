@@ -5,7 +5,7 @@ import { findCharacter } from '../../characterConfig';
 import { simsName, type SimsActivities } from '../autonomy/activity';
 import { KITCHEN_CLEARANCE_REASON } from '../routing/kitchenPassage';
 import type { createSimsFurnitureQueue } from './furnitureQueue';
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 
 export type SimsReservations = { queue: ReturnType<typeof createSimsFurnitureQueue>; activitiesStore: StoreApi<SimsActivities> };
 const RESERVATION_REFRESH_MS = 500;
@@ -23,7 +23,7 @@ export function SimsFurnitureReservations({ actions, queue, activitiesStore }: S
     targets.some(([, object, slot]) => object === id && (!slot || slot === slotId?.split(':')[0]));
   const rows = new Map<string, string>();
   const progress = (actor: string, id: string, slotId?: string) => {
-    const activity = activities[actor as StudioSimId];
+    const activity = activities[actor as SimId];
     if (activity?.reason === KITCHEN_CLEARANCE_REASON) return activity.reason;
     if (activity?.object?.id !== id || !matches(id, activity.object.slotId ?? slotId)) return 'Réservé';
     if (activity.navigation) return activity.reason ?? 'En route';

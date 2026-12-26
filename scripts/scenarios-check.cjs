@@ -13,7 +13,7 @@ module.exports = async function checkScenarios(page) {
     const nav = window.nav, occupancy = window.occupancy, camera = window.cameraState;
     const privateId = 'xbot-garden-rest';
     const origin = { x: 160, y: 0, z: 300, rotY: 0 };
-    const profile = nav.getAgentProfile('native');
+    const profile = nav.getSimProfile('native');
     camera.isSceneLaunched = true;
     for (const id of Object.keys(camera.positions)) delete camera.positions[id];
     nav.useSceneStore.setState(s => ({ layers: { ...s.layers, npcCollisions: true } }));

@@ -3,8 +3,8 @@ import { LOT_ZONES_CONFIG } from '../objects/lotZone';
 import { DOOR_CONFIGS } from '../../doorObstacles';
 import { architectureObstacles, walkableSurfaces } from './architecture';
 import { getNavigationGraph, getObjectApproach, NavigationBlockedError } from './routeService';
-import { furnitureObstacles, furnitureClearance, getAgentProfile, hasAgentProfile, wallClearance } from './obstacles';
-import { isAgentDestinationFree, getAgentObstacles } from './avoidance';
+import { furnitureObstacles, furnitureClearance, getSimProfile, hasSimProfile, wallClearance } from './obstacles';
+import { isSimDestinationFree, getSimObstacles } from './avoidance';
 import { distance, inflate, insideObstacle, pointInRing, projectToSegment, type Point, type Polygon } from './geometry';
 
 const MAX_RANDOM_SPAWN_ATTEMPTS = 512;
@@ -26,7 +26,7 @@ function inWalkableSurface(point: Point, margin: number): boolean {
 }
 
 function getSpawnBlockedPolygons(agentId: string): { wallMargin: number; blocked: Polygon[] } {
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   const wallMargin = wallClearance(profile);
   const furnMargin = furnitureClearance(profile);
   const blocked: Polygon[] = [];
@@ -65,7 +65,7 @@ export function getRandomSceneSpawn(agentId: string): Point {
     };
     if (!inWalkableSurface(candidate, wallMargin)) continue;
     if (blocked.some(poly => pointInRing(candidate, poly))) continue;
-    if (!isAgentDestinationFree(agentId, candidate)) continue;
+    if (!isSimDestinationFree(agentId, candidate)) continue;
     return candidate;
   }
   throw new NavigationBlockedError(`No free random spawn in scene for ${agentId}`, {
@@ -76,7 +76,7 @@ export function getRandomSceneSpawn(agentId: string): Point {
 
 /** Intentional destinations are derived from room geometry, not mandatory transit nodes. */
 export function getZoneDestination(id: string, agentId?: string, start?: Point, departureOwner?: string): Point {
-  const radius = agentId && hasAgentProfile(agentId) ? getAgentProfile(agentId).radius : 0;
+  const radius = agentId && hasSimProfile(agentId) ? getSimProfile(agentId).radius : 0;
   const diagonal = (x: number) => DiagWall.A.z + (x - DiagWall.A.x) * DiagWall.slope;
   const entry = DOOR_CONFIGS.entry;
   const entryClearance = entry.length + radius + entry.thickness / 2 + entry.margin;
@@ -93,10 +93,10 @@ export function getZoneDestination(id: string, agentId?: string, start?: Point, 
   };
   const center = centers[id];
   if (!center) throw new Error(`Unknown navigation destination ${id}`);
-  if (!agentId || !hasAgentProfile(agentId)) return center;
-  const graph = getNavigationGraph(getAgentProfile(agentId));
+  if (!agentId || !hasSimProfile(agentId)) return center;
+  const graph = getNavigationGraph(getSimProfile(agentId));
   if (start && departureOwner && insideObstacle(start, graph.obstacles)) start = getObjectApproach(departureOwner, center, agentId, start, true) ?? start;
-  if (!start && !insideObstacle(center, graph.obstacles) && isAgentDestinationFree(agentId, center)) return center;
+  if (!start && !insideObstacle(center, graph.obstacles) && isSimDestinationFree(agentId, center)) return center;
   const belongs = (p: Point) => id === 'living' ? p.x >= BATH_WEST_WALL && p.x <= ROOM_EAST_WALL && p.z >= ROOM_NORTH_WALL && p.z <= ROOM_SOUTH_WALL
     : id === 'bathroom' ? p.x >= BATH_WEST_WALL && p.x < BATH_EAST_WALL && p.z >= BATH_NORTH_WALL && p.z <= diagonal(p.x)
     : id === 'corridor' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL && p.z >= CORRIDOR_NORTH_WALL && p.z <= diagonal(p.x)
@@ -104,10 +104,10 @@ export function getZoneDestination(id: string, agentId?: string, start?: Point, 
         : id === 'entrance-host' ? p.x >= BATH_EAST_WALL && p.x <= ROOM_EAST_WALL
           && p.z >= CORRIDOR_NORTH_WALL && p.z <= diagonal(p.x) && distance(p, entry.pivot) > entryClearance
           : id === 'entrance-inside' ? p.z <= diagonal(p.x) : id === 'entrance-outside' ? p.z >= diagonal(p.x) : true;
-  let candidates = [...graph.vertices, ...getAgentObstacles(agentId).flat()].filter(p => belongs(p) && !insideObstacle(p, graph.obstacles));
+  let candidates = [...graph.vertices, ...getSimObstacles(agentId).flat()].filter(p => belongs(p) && !insideObstacle(p, graph.obstacles));
   candidates.sort((a, b) => distance(a, center) - distance(b, center));
   if (belongs(center) && !insideObstacle(center, graph.obstacles)) candidates.unshift(center);
-  const free = new Set(candidates.filter(p => isAgentDestinationFree(agentId, p)));
+  const free = new Set(candidates.filter(p => isSimDestinationFree(agentId, p)));
   candidates = [...free, ...candidates.filter(p => !free.has(p))];
   const target = start ? graph.findReachable(start, candidates) : candidates[0];
   if (target) return target;

@@ -1,7 +1,7 @@
 import { DOOR_CONFIGS, doorCollisionState, doorPolygon } from '../../doorObstacles';
 import { requestDoor, releaseDoor, doorOpeningKey, type DoorKey } from './doorRequests';
 import { inflate, segmentFree, distance, BOOLEAN_PRECISION, CLEARANCE_ERROR, type Point, type Polygon } from './geometry';
-import { NAVIGATION_RADIUS_CM, type AgentProfile } from './obstacles';
+import { NAVIGATION_RADIUS_CM, type SimProfile } from './obstacles';
 import { createSimsPassing } from './passing';
 import { KITCHEN_EAST_WALL, KITCHEN_WEST_WALL, ROOM_D } from '../../wallData';
 import type { RouteWaitCode } from './routeService';
@@ -30,9 +30,9 @@ export const clearSimsPassing = (agentId: string) => portalPassing.forget(agentI
 
 // Keep only the closed pose and the latest moving pose, never every angle
 // visited during an animation. Equal agent profiles share these footprints.
-const doorFootprints = new WeakMap<AgentProfile, Map<DoorKey, { closed: Polygon[][]; angle: number; actual: Polygon[][] }>>();
+const doorFootprints = new WeakMap<SimProfile, Map<DoorKey, { closed: Polygon[][]; angle: number; actual: Polygon[][] }>>();
 
-export function doorFootprint(profile: AgentProfile, key: DoorKey, angle = 0): Polygon[][] {
+export function doorFootprint(profile: SimProfile, key: DoorKey, angle = 0): Polygon[][] {
   let footprints = doorFootprints.get(profile);
   if (!footprints) { footprints = new Map(); doorFootprints.set(profile, footprints); }
   let footprint = footprints.get(key);
@@ -63,7 +63,7 @@ export interface PortalRouteState {
   waitReason?: string;
 }
 
-export function releaseClearedDoors(route: PortalRouteState, agentId: string, profile: AgentProfile, position: Point): void {
+export function releaseClearedDoors(route: PortalRouteState, agentId: string, profile: SimProfile, position: Point): void {
   for (const opening of route.doors) {
     if (route.protectedDoor && opening === doorOpeningKey(route.protectedDoor)) continue;
     const leaves = doorKeys.filter(k => doorOpeningKey(k) === opening);
@@ -84,7 +84,7 @@ export function releaseClearedDoors(route: PortalRouteState, agentId: string, pr
   }
 }
 
-export function passDoors(route: PortalRouteState, agentId: string, profile: AgentProfile, start: Point, proposed: Point, y = 0): Point {
+export function passDoors(route: PortalRouteState, agentId: string, profile: SimProfile, start: Point, proposed: Point, y = 0): Point {
   releaseClearedDoors(route, agentId, profile, start);
   // Open the next crossing before approaching the leaf's swing area.
   const points = [start, ...route.path.slice(route.index)];

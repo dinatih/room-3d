@@ -8,12 +8,12 @@ import { GroundPoint } from '@features/scene/character/GroundPoint';
 import { SimsInteractionProps, type InteractionPose } from '@features/scene/sims4/interactions/InteractionProps';
 import type { MealProps } from '@features/scene/sims4/objects/MealProps';
 import { CHAIR_CLIPS } from '@features/scene/sims4/autonomy/life';
-import { bindSimsPostureActions, createSimsPostureClips, loungeStandingYawOffsets, rootTrackPosition, transitionPostureAction } from '@features/scene/sims4/postures/actorPostures';
+import { bindSimsPostureActions, createPostureClips, loungeStandingYawOffsets, rootTrackPosition, transitionPostureAction } from '@features/scene/sims4/postures/actorPostures';
 import { LOUNGE_SUPPORT_Y, LOUNGE_YAW_OFFSET, SOFA_CUSHION_TOP, initialFurnitureContacts, loungeCushionWeight, loungeWeight, smoothstep } from '@features/scene/sims4/postures/furnitureContacts';
 import { bindObjectContacts } from '@features/scene/sims4/interactions/objectContacts';
 import { createInteractionPlayback, INTERACTION_CLIPS } from '@features/scene/sims4/interactions/registry';
 import { createDomesticPlayer, domesticClipNames, type DomesticManifest } from '@features/scene/sims4/postures/domestic';
-import { DOMESTIC_MANIFEST, getSims4StudioAurigUrl } from '@features/scene/sims4/assetPaths';
+import { DOMESTIC_MANIFEST, getAurigClipUrl } from '@features/scene/sims4/assetPaths';
 import { applySeatOffset, resolveSeatBones } from '@features/scene/sims4/postures/seating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
 import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
@@ -86,11 +86,11 @@ export function SmartObjectPreviewActor({
 
   const { scene: template } = useGLTFClone(SIMS4_REAL_SIM_GLB_PATH);
   const { animations } = useGLTF(SIMS4_GLB_PATH, false, true, configureSceneDraco);
-  const chairAssets = useGLTF(CHAIR_CLIPS.map(getSims4StudioAurigUrl));
-  const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getSims4StudioAurigUrl));
+  const chairAssets = useGLTF(CHAIR_CLIPS.map(getAurigClipUrl));
+  const interactionAssets = useGLTF(INTERACTION_CLIPS.map(getAurigClipUrl));
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST);
   const domesticData = useMemo(() => JSON.parse(domesticJson as string) as DomesticManifest, [domesticJson]);
-  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getSims4StudioAurigUrl));
+  const domesticAssets = useGLTF(domesticClipNames(domesticData).map(getAurigClipUrl));
 
   const bodyRef = useRef<Group>(null!);
   const poseRef = useRef<InteractionPose | undefined>(undefined);
@@ -119,7 +119,7 @@ export function SmartObjectPreviewActor({
     const walk = mixer.clipAction(walkClip);
     const idle = mixer.clipAction(idleClip).play();
     const interactions = createInteractionPlayback(mixer, interactionAssets.flatMap(asset => asset.animations));
-    const postureClips = createSimsPostureClips(interactions, chairAssets, driver);
+    const postureClips = createPostureClips(interactions, chairAssets, driver);
     const postureActions = bindSimsPostureActions(mixer, driver, idleClip, postureClips);
     const speed = measureWalkCycleSpeed(walkClip, supportRig);
 

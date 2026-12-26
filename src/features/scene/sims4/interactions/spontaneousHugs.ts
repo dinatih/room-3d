@@ -1,22 +1,22 @@
 import { Vector3 } from 'three';
 import type { SeatedHugClip, SpontaneousHugClips, StandingHugClip } from './hugClips';
-import { isAgentDestinationFree } from '../routing/avoidance';
+import { isSimDestinationFree } from '../routing/avoidance';
 import type { createSimController } from '../autonomy/simController';
 import type { SimInstruction } from '../objects/types';
 import { distance, segmentFree, BOOLEAN_PRECISION, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
-import { getAgentProfile } from '../routing/obstacles';
+import { getSimProfile } from '../routing/obstacles';
 import { RoutingPending } from '../routing/routingScope';
 import { getNavigationGraph } from '../routing/routeService';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
-import { relationship, type createSimsRelationships } from '../autonomy/relationships';
+import { relationship, type createRelationships } from '../autonomy/relationships';
 import { neighbouringSimsSeats } from '../postures/seating';
 import { careDuration } from './care';
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 
 type Agent = ReturnType<typeof createSimController>;
 type Walk = NonNullable<Agent['crossingWalk']>;
-type Pair = [StudioSimId, StudioSimId];
+type Pair = [SimId, SimId];
 type Seat = { step: SimInstruction; seconds: number };
 type Actor = { agent: Agent; available: (seated: boolean) => boolean; seat: () => Seat | undefined };
 type Standing = { kind: 'standing'; pair: Pair; time: number | null; duration: number;
@@ -47,7 +47,7 @@ function encounterPoint(first: Walk, second: Walk): Point | undefined {
 
 function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: StandingHugClip) {
   const [first, second] = walks;
-  const graphs = pair.map(id => getNavigationGraph(getAgentProfile(id)));
+  const graphs = pair.map(id => getNavigationGraph(getSimProfile(id)));
   const approach = Math.atan2(second.from.x - first.from.x, second.from.z - first.from.z);
   const bearing = Math.atan2(hug.offset.x, hug.offset.z);
   const spacing = HUMAN_BODY_RADIUS * 2;
@@ -75,7 +75,7 @@ function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: 
     if (placements.every(({ path }, index) => {
       const spot = spots[index];
       const { from, destination } = walks[index], graph = graphs[index];
-      return segmentFree(a, b, graph.obstacles) && segmentFree(from, spot, graph.obstacles) && isAgentDestinationFree(pair[index], spot)
+      return segmentFree(a, b, graph.obstacles) && segmentFree(from, spot, graph.obstacles) && isSimDestinationFree(pair[index], spot)
         && graph.canReach(from, spot) && graph.canReach(path?.[path.length - 1] ?? spot, destination)
         && (!path || path.every((point, i) =>
           Math.abs(getWalkableGroundY(point.x, point.z) - heights[index]) <= BOOLEAN_PRECISION
@@ -84,8 +84,8 @@ function standingPositions(pair: Pair, walks: [Walk, Walk], center: Point, hug: 
   }
 }
 
-export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSimsRelationships>, now = () => performance.now()) {
-  const actors = new Map<StudioSimId, Actor>();
+export function createSpontaneousHugs(relations: ReturnType<typeof createRelationships>, now = () => performance.now()) {
+  const actors = new Map<SimId, Actor>();
   const keyFor = ([a, b]: Pair) => [a, b].sort().join(':');
   const seen = new Map<string, Hug['kind']>();
   const cooldown = new Map<string, number>();
@@ -103,7 +103,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
     if (completed) relations.met(pair, { friendship: 10, sentiment: 'close' }, ['hug']);
   };
   return {
-    register(id: StudioSimId, actor: Actor) {
+    register(id: SimId, actor: Actor) {
       actors.set(id, actor);
       return () => {
         if (active?.pair.includes(id)) finish(false);
@@ -111,13 +111,13 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
       };
     },
     get seated() { return active?.kind === 'seated' ? active : undefined; },
-    standingFrame(id: StudioSimId) {
+    standingFrame(id: SimId) {
       if (active?.kind === 'standing' && active.pair.includes(id) && actors.get(id)?.agent.passingHug === 'arrived') {
         return { time: active.time, seated: false };
       }
     },
     tick(delta: number, paused: boolean, stabilizing: boolean, clips?: SpontaneousHugClips) {
-      const seat = (id: StudioSimId) => actors.get(id)?.seat();
+      const seat = (id: SimId) => actors.get(id)?.seat();
       const stillSeated = ([a, b]: Pair) => {
         const first = seat(a), second = seat(b);
         return first && second && neighbouringSimsSeats(first.step, second.step) ? [first, second] : undefined;
@@ -137,7 +137,7 @@ export function createSimsSpontaneousHugs(relations: ReturnType<typeof createSim
             current.time = current.time === null ? 0 : current.time + delta;
             const time = Math.min(current.time, current.duration);
             const positions = current.placements.map(place => place.positionAt?.(time));
-            if (positions.some((point, i) => point && !isAgentDestinationFree(pair[i], point, pair[1 - i]))) finish(false);
+            if (positions.some((point, i) => point && !isSimDestinationFree(pair[i], point, pair[1 - i]))) finish(false);
             else {
               positions.forEach((point, i) => { if (point) actors.get(pair[i])!.agent.positionPassingHug(point); });
               if (current.time >= current.duration) finish(true);

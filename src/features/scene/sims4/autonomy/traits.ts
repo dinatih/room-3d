@@ -1,10 +1,10 @@
-import type { Need } from './life';
+import type { Motive } from './life';
 
 export type SimTraitId = 'active' | 'neat' | 'outgoing' | 'loner' | 'lazy' | 'foodie' | 'romantic';
 
 export interface SimTraitDef {
   label: string;
-  needDecay?: Partial<Record<Need, number>>;
+  needDecay?: Partial<Record<Motive, number>>;
   autonomyBonus?: Readonly<Record<string, number>>;
 }
 
@@ -70,7 +70,7 @@ export function getSimTraits(actor?: string): readonly SimTraitId[] {
   return actor ? SIM_TRAIT_ASSIGNMENTS[actor] ?? [] : [];
 }
 
-export function traitNeedDecayMultiplier(actor: string | undefined, need: Need): number {
+export function traitNeedDecayMultiplier(actor: string | undefined, need: Motive): number {
   let multiplier = 1;
   for (const trait of getSimTraits(actor)) {
     const factor = SIM_TRAITS[trait].needDecay?.[need];

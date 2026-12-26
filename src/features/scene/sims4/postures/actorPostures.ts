@@ -19,7 +19,7 @@ const CM_PER_METRE = 100;
 const CHAIR_ID = 'chair-office';
 
 type Agent = ReturnType<typeof createSimController>;
-type AgentState = ReturnType<Agent['update']>;
+type SimState = ReturnType<Agent['update']>;
 type PostureKind = Exclude<PostureId, 'stand'>;
 
 export function rootTrackPosition(clip: AnimationClip, end = false) {
@@ -41,7 +41,7 @@ export function loungeStandingYawOffsets(idle: AnimationClip, entry: AnimationCl
   return { entry: slotToIdle + rootYaw(entry), exit: slotToIdle + rootYaw(exit, true) };
 }
 
-export function createSimsPostureClips(
+export function createPostureClips(
   interactions: ReturnType<typeof createInteractionPlayback>,
   chairAssets: readonly { animations: AnimationClip[] }[],
   mirrorRig: Object3D,
@@ -75,7 +75,7 @@ export function createSimsPostureClips(
   };
 }
 
-export type SimsPostureClips = ReturnType<typeof createSimsPostureClips>;
+export type SimsPostureClips = ReturnType<typeof createPostureClips>;
 
 /** Avoid 0.16s root-bone crossfades when switching between standing idle/walk and unwrapped lounge entry/exit frames. */
 export function transitionPostureAction(
@@ -134,7 +134,7 @@ export function bindSeatedHugAction(mixer: AnimationMixer, clip: AnimationClip, 
 
 export type SimsPostureActions = ReturnType<typeof bindSimsPostureActions>;
 
-export function createSimsPostureDriver(params: {
+export function createPostureDriver(params: {
   actorId: Parameters<typeof preferredTableSeat>[0];
   world: Object3D;
   rig: Object3D;
@@ -219,7 +219,7 @@ export function createSimsPostureDriver(params: {
 
   const applyTransform = (params: {
     body: Object3D;
-    state: AgentState;
+    state: SimState;
     action: AnimationAction;
     entry: boolean;
     exit: boolean;

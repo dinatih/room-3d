@@ -6,7 +6,7 @@ import type { SceneItemProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone } from '../useGLTFClone';
 import { useDoorOpen } from './useDoorOpen';
-import { SmartObjectSlotBones } from './SmartObjectSlotBones';
+import { ObjectSlotBones } from './ObjectSlotBones';
 import { FURNITURE_ANCHORS, SOFA_CUSHION_TOP } from '../sims4/postures/furnitureContacts';
 
 const PATH = '/items/armrest-sofa-gris/TectakeSintra.glb';
@@ -79,7 +79,7 @@ export function ArmrestSofa({ actionState = {}, onSize, isPreview = false }: Par
   return (
     <>
       <primitive object={scene} />
-      <SmartObjectSlotBones objectId="sofa-garden-east" slotIds={['seat-1', 'lounge', 'seat-2']} />
+      <ObjectSlotBones objectId="sofa-garden-east" slotIds={['seat-1', 'lounge', 'seat-2']} />
       <group name={FURNITURE_ANCHORS.sofa} position={[52, SOFA_CUSHION_TOP + 20, 0]} />
     </>
   );

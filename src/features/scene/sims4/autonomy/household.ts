@@ -1,4 +1,4 @@
-import { SIMS_LABELS, type StudioSimId } from './simInfo';
+import { SIMS_LABELS, type SimId } from './simInfo';
 
 export const HOUSEHOLD_SIZE = Object.keys(SIMS_LABELS).length;
 const STORAGE_KEY = 'studio-sims-household';
@@ -42,11 +42,11 @@ export function loadSimsHousehold(storage: Storage): SimsHouseholdState {
   }
 }
 
-export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => void, storage?: Storage) {
+export function createHousehold(onChange: (snapshot: SimsHouseholdState) => void, storage?: Storage) {
   let state: SimsHouseholdState = storage ? loadSimsHousehold(storage) : { ...INITIAL };
   let temporary = false;
-  const portions = new Map<StudioSimId, number>();
-  const ingredients = new Map<StudioSimId, number>();
+  const portions = new Map<SimId, number>();
+  const ingredients = new Map<SimId, number>();
   const availableIngredients = () => state.ingredients - [...ingredients.values()].reduce((total, count) => total + count, 0);
   const availablePortions = () => state.portions - [...portions.values()].reduce((total, count) => total + count, 0);
   const snapshot = () => ({ ...state, portions: availablePortions(), ingredients: availableIngredients() });
@@ -81,26 +81,26 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
     },
     get portions() { return availablePortions(); },
     get ingredients() { return availableIngredients(); },
-    reserve(actor: StudioSimId, count = 1) {
+    reserve(actor: SimId, count = 1) {
       if (availablePortions() < count || portions.has(actor)) return false;
       portions.set(actor, count);
       onChange(snapshot());
       return true;
     },
-    share(host: StudioSimId, guests: StudioSimId[]) {
+    share(host: SimId, guests: SimId[]) {
       const reserved = portions.get(host) ?? 0;
       if (reserved <= guests.length || guests.some(actor => portions.has(actor))) return false;
       portions.set(host, reserved - guests.length);
       for (const actor of guests) portions.set(actor, 1);
       return true;
     },
-    reserveIngredients(actor: StudioSimId, count: number) {
+    reserveIngredients(actor: SimId, count: number) {
       if (availableIngredients() < count || ingredients.has(actor)) return false;
       ingredients.set(actor, count);
       onChange(snapshot());
       return true;
     },
-    collectIngredients(actor: StudioSimId) {
+    collectIngredients(actor: SimId) {
       state.ingredients -= ingredients.get(actor) ?? 0;
       ingredients.delete(actor);
       update();
@@ -112,7 +112,7 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
     usedToiletForBowel() { state.toilet++; update(); },
     usedBathtub() { state.bathtub++; update(); },
     usedShower() { state.shower++; update(); },
-    release(actor: StudioSimId, eaten = false) {
+    release(actor: SimId, eaten = false) {
       const released = portions.delete(actor);
       const cancelledIngredients = ingredients.delete(actor);
       if (released && eaten) { state.portions--; update(); }
@@ -140,7 +140,7 @@ export function createSimsHousehold(onChange: (snapshot: SimsHouseholdState) => 
     },
   };
 }
-export type SimsHousehold = ReturnType<typeof createSimsHousehold>;
+export type SimsHousehold = ReturnType<typeof createHousehold>;
 
 export function simsGroceryWait(stock: SimsHouseholdState) {
   if (stock.ingredients <= GROCERY_THRESHOLD && !stock.groceryCredits) return 'Budget épuisé · prochaines courses au réveil';

@@ -1,11 +1,11 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createSimsCommandQueues, simsCommandLabel, simsMissingStock } = require('../../src/features/scene/sims4/interactions/commands.ts');
+const { createCommandQueues, simsCommandLabel, simsMissingStock } = require('../../src/features/scene/sims4/interactions/commands.ts');
 const { load } = require('../support/load-ts.cjs');
 const { createSimsFurnitureQueue } = require('../../src/features/scene/sims4/reservations/furnitureQueue.ts');
-const { createSimsAgenda } = require('../../src/features/scene/sims4/autonomy/agenda.ts');
-const { createSimsHousehold, simsGroceryWait, HOUSEHOLD_SIZE, DAILY_GROCERY_CREDITS } = require('../../src/features/scene/sims4/autonomy/household.ts');
+const { createAgenda } = require('../../src/features/scene/sims4/autonomy/agenda.ts');
+const { createHousehold, simsGroceryWait, HOUSEHOLD_SIZE, DAILY_GROCERY_CREDITS } = require('../../src/features/scene/sims4/autonomy/household.ts');
 const { lifeClock, lifeWakeDay, LIFE_MINUTES_PER_SECOND } = require('../../src/features/scene/simulationTime.ts');
 
 const host = 'simsa', guest = 'lara-sim';
@@ -17,7 +17,7 @@ function memoryStorage() {
 it('exécute uniquement la tête de chaque file et permet de déplacer ou retirer les commandes en attente', () => {
   const started = [];
   let snapshot;
-  const queue = createSimsCommandQueues(next => { snapshot = next; }, () => {}, request => started.push(request.id));
+  const queue = createCommandQueues(next => { snapshot = next; }, () => {}, request => started.push(request.id));
   const shower = queue.enqueue(host, { command: 'shower' });
   const fridge = queue.enqueue(host, { command: 'fridge' });
   const rest = queue.enqueue(host, { command: 'westRest' });
@@ -43,7 +43,7 @@ it('attend la sortie du meuble avant de remettre la file en marche après une an
   const furniture = createSimsFurnitureQueue();
   const route = () => [{ type: 'USE_OBJECT', objectId: 'shower' }];
   const target = { id: 'shower', label: 'Douche' };
-  const queue = createSimsCommandQueues(() => {}, furniture.cancel, () => {});
+  const queue = createCommandQueues(() => {}, furniture.cancel, () => {});
   const shower = queue.enqueue(host, { command: 'shower' });
   const next = queue.enqueue(host, { command: 'westRest' });
   furniture.take(host, 'shower', route, true, target);
@@ -67,8 +67,8 @@ it('identifie le stock requis pour la commande de frigo et le dîner', () => {
 
 it('réessaie le dîner à ×10, lance une seule commande et conserve le lancement au rechargement', () => {
   const storage = memoryStorage();
-  const agenda = createSimsAgenda(storage, () => {});
-  const queue = createSimsCommandQueues(() => {}, () => {}, request => agenda.start(request.eventId));
+  const agenda = createAgenda(storage, () => {});
+  const queue = createCommandQueues(() => {}, () => {}, request => agenda.start(request.eventId));
   agenda.save({ kind: 'dinner', day: 1, time: '08:02', host, guest }, 0);
   const frame = LIFE_MINUTES_PER_SECOND * 10 / 60;
   let launches = 0;
@@ -89,7 +89,7 @@ it('réessaie le dîner à ×10, lance une seule commande et conserve le lanceme
   queue.phase(host, queue.head(host).id, 'running');
   queue.phase(host, queue.head(host).id, 'done');
   agenda.tick(10, dispatch);
-  const reloaded = createSimsAgenda(storage, () => {});
+  const reloaded = createAgenda(storage, () => {});
   reloaded.tick(11, dispatch);
   assert.equal(reloaded.events[0].status, 'started');
   assert.equal(launches, 1);
@@ -97,7 +97,7 @@ it('réessaie le dîner à ×10, lance une seule commande et conserve le lanceme
 
 it('permet de modifier et annuler avant le départ, puis marque les rendez-vous dépassés ou bloqués', () => {
   const storage = memoryStorage();
-  let agenda = createSimsAgenda(storage, () => {});
+  let agenda = createAgenda(storage, () => {});
   const input = { kind: 'visit', day: 1, time: '08:10', host, guest };
   assert.match(agenda.save({ ...input, guest: host }, 0), /deux Sims/);
   agenda.save(input, 0);
@@ -109,7 +109,7 @@ it('permet de modifier et annuler avant le départ, puis marque les rendez-vous 
   agenda.tick(18, () => assert.fail('Lancement rétroactif'), 8);
   assert.equal(agenda.events[0].status, 'missed');
   agenda.tick(20, () => 'Table occupée');
-  agenda = createSimsAgenda(storage, () => {});
+  agenda = createAgenda(storage, () => {});
   assert.equal(agenda.events[1].status, 'waiting');
   agenda.tick(79.99, () => 'Table occupée');
   assert.equal(agenda.events[1].status, 'waiting');
@@ -122,7 +122,7 @@ it('permet de modifier et annuler avant le départ, puis marque les rendez-vous 
 it('achète selon le stock physique, débite un achat partiel et renouvelle le solde une fois au réveil', () => {
   const storage = memoryStorage();
   storage.setItem('studio-sims-household', JSON.stringify({ ingredients: HOUSEHOLD_SIZE + 1, groceryCredits: 1 }));
-  const house = createSimsHousehold(() => {}, storage);
+  const house = createHousehold(() => {}, storage);
   assert(house.reserveIngredients(host, 4));
   house.shop(50, lifeWakeDay(lifeClock(50)));
   assert.equal(house.inventory().ingredients, HOUSEHOLD_SIZE + 1);
@@ -133,7 +133,7 @@ it('achète selon le stock physique, débite un achat partiel et renouvelle le s
   assert.equal(house.inventory().groceryCredits, 0);
   assert.deepEqual(house.inventory().lastPurchase, { minutes: 51, quantity: 1 });
   assert.match(simsGroceryWait(house.inventory()), /Budget épuisé/);
-  const restored = createSimsHousehold(() => {}, storage);
+  const restored = createHousehold(() => {}, storage);
   assert.deepEqual(restored.inventory(), house.inventory());
   const beforeWake = 22 * 60 - 1;
   restored.shop(beforeWake, lifeWakeDay(lifeClock(beforeWake)));

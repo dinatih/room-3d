@@ -4,8 +4,8 @@ import type { SimsAgenda } from './agenda';
 import type { SimsDayCheckpoint, StableSimsActors } from './dayCheckpoint';
 import type { SimsHousehold } from './household';
 import type { SimsMealService } from '../interactions/mealService';
-import type { SimsMoodState, SimsMoods } from './moods';
-import type { createSimsRelationships, SimsRelations } from './relationships';
+import type { BuffManager, BuffStates } from './buffs';
+import type { createRelationships, SimsRelations } from './relationships';
 import type { SimsCommandQueue, SimsCommandQueues } from '../interactions/commands';
 import { SIMS_LABELS } from './simInfo';
 
@@ -24,7 +24,7 @@ export type SimsSavedDay = {
   stock: ReturnType<SimsHousehold['inventory']>;
   service: ReturnType<SimsMealService['snapshot']>;
   agenda: SimsAgenda['events'];
-  moods: SimsMoods;
+  moods: BuffStates;
   relations: SimsRelations;
   commands: SimsCommandQueues;
 };
@@ -50,8 +50,8 @@ export type SimsDayServices = {
   household: SimsHousehold;
   mealService: SimsMealService;
   agenda: SimsAgenda;
-  moods: SimsMoodState;
-  relationships: ReturnType<typeof createSimsRelationships>;
+  moods: BuffManager;
+  relationships: ReturnType<typeof createRelationships>;
   commands: SimsCommandQueue;
   activities: () => SimsActivities;
   readHome: () => SimsHome;

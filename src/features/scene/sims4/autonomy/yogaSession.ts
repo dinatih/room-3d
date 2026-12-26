@@ -1,5 +1,5 @@
 import type { SimInstruction } from '../objects/types';
-import { isAgentDestinationFree } from '../routing/avoidance';
+import { isSimDestinationFree } from '../routing/avoidance';
 import { distance, insideObstacle, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import type { NavigationGraph } from '../routing/pathfindingClient';
@@ -8,8 +8,8 @@ import type { AnimationDefinition } from '../../animations/animationRegistry';
 import { NEIGHBOR_OFFSETS } from '../../environmentData';
 import { useSceneStore } from '../../store/useSceneStore';
 import { ROOM_NORTH_WALL, ROOM_SOUTH_WALL, ROOM_W, WALL_THICKNESS } from '../../wallData';
-import { drawWithoutReplacement } from './smartLeisure';
-import type { StudioSimId } from './simInfo';
+import { drawWithoutReplacement } from './leisure';
+import type { SimId } from './simInfo';
 
 const YOGA_SESSION_WAIT = 'sims-yoga-session';
 const POSES_PER_SESSION = 6;
@@ -93,7 +93,7 @@ type YogaSessionState = {
   totalDuration: number;
   elapsed: number;
   started: boolean;
-  participants: Map<StudioSimId, YogaParticipant>;
+  participants: Map<SimId, YogaParticipant>;
 };
 
 export function yogaSessionRoute(spot: Point, rotY: number): SimInstruction[] {
@@ -111,7 +111,7 @@ function createFreshSession(): YogaSessionState {
 }
 
 function findYogaSpot(
-  actor: StudioSimId,
+  actor: SimId,
   start: Point,
   graph: NavigationGraph,
   taken: readonly Point[],
@@ -129,7 +129,7 @@ function findYogaSpot(
   for (const candidate of candidates) {
     if (taken.some(other => distance(candidate, other) < YOGA_MIN_MAT_DISTANCE)) continue;
     if (insideObstacle(candidate, graph.obstacles)) continue;
-    if (!isAgentDestinationFree(actor, candidate)) continue;
+    if (!isSimDestinationFree(actor, candidate)) continue;
     if (!graph.canReach(start, candidate)) continue;
     return candidate;
   }
@@ -163,7 +163,7 @@ export function createSimsYogaSession() {
   };
 
   return {
-    join(actor: StudioSimId, start: Point, graph: NavigationGraph): YogaJoinResult | undefined {
+    join(actor: SimId, start: Point, graph: NavigationGraph): YogaJoinResult | undefined {
       if (!isYogaRoomVisible()) return undefined;
       // Leave any stale reservation for this actor before picking a fresh spot.
       session?.participants.delete(actor);
@@ -190,7 +190,7 @@ export function createSimsYogaSession() {
       session.elapsed += delta;
     },
 
-    sample(actor: StudioSimId): YogaSample {
+    sample(actor: SimId): YogaSample {
       if (!session) return { done: true, withOthers: false };
       let participant = session.participants.get(actor);
       if (!participant) return { done: true, withOthers: false };
@@ -223,7 +223,7 @@ export function createSimsYogaSession() {
       return { done: false, pose, poseTime, nextPose, count: session.participants.size };
     },
 
-    leave(actor: StudioSimId) {
+    leave(actor: SimId) {
       if (!session) return;
       session.participants.delete(actor);
       if (!session.participants.size) session = undefined;

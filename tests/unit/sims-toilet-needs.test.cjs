@@ -26,7 +26,7 @@ const {
 const householdAnimations = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = householdAnimations;
 
-const { NEEDS, createNeeds, satisfyNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.ts', {
+const { MOTIVES, createMotives, satisfyMotives, tickMotives } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
   '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
@@ -47,17 +47,17 @@ it('fait évoluer les besoins et le délai des toilettes de la même façon à �
   const after = (speed, realSeconds) => {
     resetToiletSchedule(actor);
     useSimulationTime.setState({ speed });
-    const needs = createNeeds(actor);
-    tickNeeds(needs, realSeconds, true, sleepRestRecovery(realSeconds), actor);
+    const needs = createMotives(actor);
+    tickMotives(needs, realSeconds, true, sleepRestRecovery(realSeconds), actor);
     return { needs, bowelDueIn: simsToilet.bowelTimeRemaining(actor) };
   };
   try {
     assert.deepEqual(after(10, 3), after(1, 30));
-    const needs = createNeeds(actor);
+    const needs = createMotives(actor);
     restoreToiletSchedule(actor, 100);
-    tickNeeds(needs, 30, false, undefined, actor);
+    tickMotives(needs, 30, false, undefined, actor);
     assert.equal(simsToilet.bowelTimeRemaining(actor), 90);
-    assert.equal(needs.hunger, createNeeds(actor).hunger - (10 * 200) / NEEDS.hunger.period);
+    assert.equal(needs.hunger, createMotives(actor).hunger - (10 * 200) / MOTIVES.hunger.period);
   } finally {
     useSimulationTime.setState({ speed: savedSpeed });
     resetToiletSchedule(actor);
@@ -92,31 +92,31 @@ const { interactionRoute } = load('src/features/scene/sims4/interactions/registr
 
 it('ralentit l’évolution du besoin Toilette pour rester entre 4 et 8 passages par jour virtuel', () => {
   resetToiletSchedule();
-  assert.equal(NEEDS.bladder.period, TOILET_NEED_PERIOD);
+  assert.equal(MOTIVES.bladder.period, TOILET_NEED_PERIOD);
   assert.equal(TOILET_NEED_PERIOD, 180);
 
-  const needs = createNeeds('simsa');
+  const needs = createMotives('simsa');
   needs.bladder = 100;
 
   // Simuler 36 minutes réelles à ×1, dont 12 minutes de sommeil.
   let visits = 0;
   for (let s = 0; s < 36 * 60; s += 3) {
     const sleeping = s >= 24 * 60;
-    tickNeeds(needs, 3, sleeping, sleeping ? 0.01 : undefined);
+    tickMotives(needs, 3, sleeping, sleeping ? 0.01 : undefined);
     if (needs.bladder <= BLADDER_NEED_THRESHOLD) {
       visits++;
-      satisfyNeeds(needs, SIMS4_HOUSEHOLD.flush[0]);
+      satisfyMotives(needs, SIMS4_HOUSEHOLD.flush[0]);
     }
   }
   assert.ok(visits >= 4 && visits <= 8, `Attendu 4 à 8 passages/jour, obtenu ${visits}`);
 
   // Vérifier que le sommeil réduit bien de moitié l'évolution de la vessie
-  const awake = createNeeds('simsa');
-  const asleep = createNeeds('simsa');
+  const awake = createMotives('simsa');
+  const asleep = createMotives('simsa');
   awake.bladder = 100;
   asleep.bladder = 100;
-  tickNeeds(awake, 60, false);
-  tickNeeds(asleep, 60, true, 0.1);
+  tickMotives(awake, 60, false);
+  tickMotives(asleep, 60, true, 0.1);
   assert.equal(Math.round(((100 - awake.bladder) / (100 - asleep.bladder)) * 100) / 100, 2);
 });
 
@@ -159,9 +159,9 @@ it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à 
   assert.equal(isBowelDue(actor), false);
 
   // Déclencher une selle après 18 minutes réelles (12 heures virtuelles).
-  const needs = createNeeds(actor);
+  const needs = createMotives(actor);
   needs.bladder = 100;
-  tickNeeds(needs, 18 * 60, false, undefined, actor);
+  tickMotives(needs, 18 * 60, false, undefined, actor);
   assert.equal(isBowelDue(actor), true);
   assert.ok(needs.bladder <= BLADDER_NEED_THRESHOLD);
 
@@ -173,13 +173,13 @@ it('adapte les durées réelles (21 s pour uriner, 1 à 5 min pour la selle) à 
   assert.equal(isBowelDue(actor), true);
 
   // Tirer la chasse puis se laver les mains réinitialise les besoins une seule fois
-  satisfyNeeds(needs, SIMS4_HOUSEHOLD.flush[0], actor);
+  satisfyMotives(needs, SIMS4_HOUSEHOLD.flush[0], actor);
   assert.equal(needs.bladder, 100);
   assert.equal(isBowelDue(actor), false);
 
   // Le lavage des mains qui suit la chasse garde le nouvel intervalle intact
   tickToiletSchedule(actor, 10);
-  satisfyNeeds(needs, SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1], actor);
+  satisfyMotives(needs, SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1], actor);
   assert.equal(nextToiletDuration(actor), TOILET_URINATION_DURATION);
   completeToiletVisit(actor);
 });

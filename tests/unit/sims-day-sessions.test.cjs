@@ -1,9 +1,9 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { createSimsMoods, activeSimsMood, dominantEmotion, activeBuffs } = require('../../src/features/scene/sims4/autonomy/moods.ts');
-const { createSimsRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
-const { createSimsDayCheckpoint } = load('src/features/scene/sims4/autonomy/dayCheckpoint.ts', {
+const { createBuffManager, dominantBuff, dominantEmotion, activeBuffs } = require('../../src/features/scene/sims4/autonomy/buffs.ts');
+const { createRelationships, relationship } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
+const { createDayCheckpoint } = load('src/features/scene/sims4/autonomy/dayCheckpoint.ts', {
   '../routing/routeService': { getContainingObjectOwner: () => undefined },
   '../routing/destinations': { isPointInsideWallOrObstacle: () => false },
   '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
@@ -12,7 +12,7 @@ const { bowelTimeRemaining, tickToiletSchedule, resetToiletSchedule } = require(
 const { collectSimsDayReport, SIMS_DAY_MINUTES } = require('../../src/features/scene/sims4/autonomy/dayReport.ts');
 const { readSimsNamedSaves, storeSimsNamedSaves, captureSimsDay, restoreSimsDay } = require('../../src/features/scene/sims4/autonomy/namedSaves.ts');
 
-const { STUDIO_SIMS } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
+const { SIM_IDS } = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
 const actor = 'simsa';
 const partner = 'marissa-sim';
 const other = 'rosanna-sim';
@@ -23,7 +23,7 @@ const blankStorage = () => {
 
 it('cumule les buffs indépendants, calcule l’émotion dominante et départage seulement les loisirs', () => {
   let now = 100.25;
-  const moods = createSimsMoods(() => now, () => {});
+  const moods = createBuffManager(() => now, () => {});
   moods.set(actor, 'satisfied');
   now += 10;
   moods.set(actor, 'upset');
@@ -31,15 +31,15 @@ it('cumule les buffs indépendants, calcule l’émotion dominante et départage
   assert.equal(activeBuffs(moods.snapshot()[actor], now).length, 2);
   assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'tense', score: 2 });
   assert.deepEqual(moods.leisureOrder(actor, choices), ['lounge', 'toilet', 'garden', 'dishes']);
-  assert.equal(activeSimsMood(moods.snapshot()[actor], 170).kind, 'upset');
-  assert.equal(activeSimsMood(moods.snapshot()[actor], 170.25), undefined);
+  assert.equal(dominantBuff(moods.snapshot()[actor], 170).kind, 'upset');
+  assert.equal(dominantBuff(moods.snapshot()[actor], 170.25), undefined);
   assert.equal(dominantEmotion(moods.snapshot()[actor], 160.25).emotion, 'tense');
   now = 170.25;
   assert.deepEqual(moods.leisureOrder(actor, choices), choices);
   moods.set(actor, 'upset');
   moods.set(actor, 'comforted');
   assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'happy', score: 3 });
-  assert.equal(activeSimsMood(moods.snapshot()[actor], now).kind, 'comforted');
+  assert.equal(dominantBuff(moods.snapshot()[actor], now).kind, 'comforted');
   moods.set(actor, 'exercised');
   moods.set(actor, 'recovered');
   assert.deepEqual(dominantEmotion(moods.snapshot()[actor], now), { emotion: 'energized', score: 5 });
@@ -48,7 +48,7 @@ it('cumule les buffs indépendants, calcule l’émotion dominante et départage
 
 it('garde le désaccord ouvert même après cinq souvenirs et rend la préférence à la réconciliation', () => {
   let now = 30;
-  const relations = createSimsRelationships(() => {}, () => now++);
+  const relations = createRelationships(() => {}, () => now++);
   const rank = () => relations.rank(actor, [partner, other], other);
   relations.met([actor, partner], { friendship: 5 }, ['visit']);
   assert.equal(rank()[0], partner);
@@ -68,7 +68,7 @@ it('garde le désaccord ouvert même après cinq souvenirs et rend la préféren
 
 it('attend tout le foyer et charge des copies indépendantes du même état', () => {
   const storage = blankStorage();
-  const checkpoint = createSimsDayCheckpoint(storage, () => 55);
+  const checkpoint = createDayCheckpoint(storage, () => 55);
   const agent = { state: { x: 45, y: 0, z: 80, rotY: 1.5 } };
   const morning = { day: 1, done: ['teeth'] };
   const needs = { hunger: 0.53, hygiene: 0.2, rest: 0.5, company: 0.4, toilet: 0.56 };
@@ -76,14 +76,14 @@ it('attend tout le foyer et charge des copies indépendantes du même état', ()
   tickToiletSchedule(actor, 41);
   const bowelDueIn = bowelTimeRemaining(actor);
   checkpoint.beginStabilizing();
-  for (const id of STUDIO_SIMS) checkpoint.attach(id);
-  for (const id of STUDIO_SIMS.slice(0, -1)) checkpoint.hold(id, needs, agent, morning, 0);
+  for (const id of SIM_IDS) checkpoint.attach(id);
+  for (const id of SIM_IDS.slice(0, -1)) checkpoint.hold(id, needs, agent, morning, 0);
   assert.equal(checkpoint.stableActors(), undefined);
-  checkpoint.hold(STUDIO_SIMS.at(-1), needs, agent, morning, 0);
+  checkpoint.hold(SIM_IDS.at(-1), needs, agent, morning, 0);
   const stock = { ingredients: 6, groceryCredits: 4 };
   const events = [{ id: 1, status: 'planned' }];
-  const relations = createSimsRelationships(() => {});
-  const moods = createSimsMoods(() => 55, () => {});
+  const relations = createRelationships(() => {});
+  const moods = createBuffManager(() => 55, () => {});
   moods.set(actor, 'upset');
   const restored = {};
   const services = {

@@ -1,7 +1,7 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
-const { createSimsDayCheckpoint, restoreSimsActor } = load('src/features/scene/sims4/autonomy/dayCheckpoint.ts', {
+const { createDayCheckpoint, restoreSimsActor } = load('src/features/scene/sims4/autonomy/dayCheckpoint.ts', {
   '../routing/routeService': { getContainingObjectOwner: () => undefined },
   '../routing/destinations': { isPointInsideWallOrObstacle: () => false },
   '../postures/toilet': require('../../src/features/scene/sims4/postures/toilet.ts'),
@@ -12,7 +12,7 @@ const { Object3D } = require('three');
 it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => {
   let value;
   const storage = { getItem: () => value, setItem: (_, next) => { value = next; } };
-  const create = () => createSimsDayCheckpoint(storage, () => 55);
+  const create = () => createDayCheckpoint(storage, () => 55);
   const day = create();
   const position = { x: 45, y: 0, z: 80, rotY: 1.5 };
   const agent = { hasResolvedSpawn: true, state: position, getStatus: () => 'MOVING',
@@ -45,7 +45,7 @@ it('sauvegarde les besoins, la ronde du matin et le trajet à reprendre', () => 
 it('charge le dernier blocage avec la position de départ et le trajet sans événement du meuble', () => {
   let value;
   const storage = { getItem: () => value, setItem: (_, next) => { value = next; } };
-  const create = () => createSimsDayCheckpoint(storage, () => 403);
+  const create = () => createDayCheckpoint(storage, () => 403);
   const day = create();
   const agent = { hasResolvedSpawn: true, state: { x: 40, y: 0, z: 80, rotY: 0 }, getStatus: () => 'BLOCKED',
     navigationStop: { label: 'Cuisine', reason: 'Trajet obstrué', pending: false },

@@ -69,26 +69,26 @@ import { MeasurementTool }            from './MeasurementTool';
 import { RealMeasurementsLayer }      from './RealMeasurementsLayer';
 import { AppConsole, appLog, type AppLogEntry }                 from '@features/ui/AppConsole';
 import { GlobalSkeletonHelpers } from './utils/GlobalSkeletonHelpers';
-import { createSimsCommandQueues, isSimsDuo, simsMissingStock, type SimsCommandRequest } from './sims4/interactions/commands';
-import { canEditAppointment, createSimsAgenda, type SimsAppointment, type SimsAppointmentInput } from './sims4/autonomy/agenda';
+import { createCommandQueues, isSimsDuo, simsMissingStock, type SimsCommandRequest } from './sims4/interactions/commands';
+import { canEditAppointment, createAgenda, type SimsAppointment, type SimsAppointmentInput } from './sims4/autonomy/agenda';
 import { lifeClock, lifeWakeDay, restoreSimulationClock, simulationClock } from './simulationTime';
 import { positionState } from './positionState';
 import type { SimsHome } from './sims4/autonomy/namedSaves';
-import { useSimsDaySessions } from './character/useSimsDaySessions';
+import { useDaySessions } from './sims4/autonomy/useDaySessions';
 import { SimsCharacters, SimsHoverOverlay, SimsHudHost } from './sims4/SimHost';
 import { createSimsUi } from './sims4/autonomy/uiStore';
-import { createSimsMoods } from './sims4/autonomy/moods';
-import { createSimsDayCheckpoint } from './sims4/autonomy/dayCheckpoint';
-import type { Needs } from './sims4/autonomy/life';
-import { getVisibleSims, SIMS_LABELS, type StudioSimId } from './sims4/autonomy/simInfo';
+import { createBuffManager } from './sims4/autonomy/buffs';
+import { createDayCheckpoint } from './sims4/autonomy/dayCheckpoint';
+import type { Motives } from './sims4/autonomy/life';
+import { getVisibleSims, SIMS_LABELS, type SimId } from './sims4/autonomy/simInfo';
 import { sameSimsActivity, SIMS_ACTIVITY_LABELS, type SimsActivities, type SimsActivityListener } from './sims4/autonomy/activity';
-import { createSimsMultiActorScenes, defaultSimsPartner, requestedGuests } from './sims4/interactions/multiActorScenes';
+import { createSocialScenes, defaultSimsPartner, requestedGuests } from './sims4/interactions/multiActorScenes';
 import { createSimsYogaSession } from './sims4/autonomy/yogaSession';
 import { createSimsBathroomQueue } from './sims4/reservations/bathroomQueue';
 import { createSimsFurnitureQueue } from './sims4/reservations/furnitureQueue';
-import { createSimsHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
-import { createSimsRelationships } from './sims4/autonomy/relationships';
-import { createSimsMealService } from './sims4/interactions/mealService';
+import { createHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
+import { createRelationships } from './sims4/autonomy/relationships';
+import { createMealService } from './sims4/interactions/mealService';
 import { ViewControlBar }        from './ViewControlBar';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
@@ -542,11 +542,11 @@ export function Studio() {
         { category: 'life', action: 'sims_activity', actors: [actor], reason: activity.reason, object: activity.object });
     }
   }, [simsActivities]);
-  const [moods] = useState(() => createSimsMoods(() => simulationClock.minutes, simsUi.setMoods));
-  const [simsNeeds] = useState(() => createStore<Partial<Record<StudioSimId, Needs>>>(() => ({})));
+  const [moods] = useState(() => createBuffManager(() => simulationClock.minutes, simsUi.setMoods));
+  const [simsNeeds] = useState(() => createStore<Partial<Record<SimId, Motives>>>(() => ({})));
   const [simsFurnitureQueue] = useState(createSimsFurnitureQueue);
   const [simsReservations] = useState(() => ({ queue: simsFurnitureQueue, activitiesStore: simsActivities }));
-  const [checkpoint] = useState(() => createSimsDayCheckpoint(window.localStorage, () => simulationClock.minutes, {
+  const [checkpoint] = useState(() => createDayCheckpoint(window.localStorage, () => simulationClock.minutes, {
     read: () => Object.fromEntries(SIMS_REPLAY_DOORS.map(door => [door, Boolean(getSceneActionValue(door))])),
     restore: states => {
       for (const door of SIMS_REPLAY_DOORS) {
@@ -561,14 +561,14 @@ export function Studio() {
       const entry = (event as CustomEvent<AppLogEntry>).detail;
       if (checkpoint.reviewing || entry.reason !== 'Trajet abandonné après recalcul') return;
       for (const actor of entry.actors) {
-        if (Object.prototype.hasOwnProperty.call(SIMS_LABELS, actor)) moods.set(actor as StudioSimId, 'upset');
+        if (Object.prototype.hasOwnProperty.call(SIMS_LABELS, actor)) moods.set(actor as SimId, 'upset');
       }
     };
     document.addEventListener('app-log', onLog);
     return () => document.removeEventListener('app-log', onLog);
   }, [moods, checkpoint]);
   const [replayEpoch, setReplayEpoch] = useState(0);
-  const [simsArrivalStarts] = useState(() => new Map<StudioSimId, number>());
+  const [simsArrivalStarts] = useState(() => new Map<SimId, number>());
   const restoredClock = useRef(false);
   useLayoutEffect(() => {
     if (restoredClock.current) return;
@@ -576,16 +576,16 @@ export function Studio() {
     const savedTime = checkpoint.resume();
     if (savedTime !== undefined) restoreSimulationClock(savedTime);
   }, [checkpoint]);
-  const [simsHousehold] = useState(() => createSimsHousehold(simsUi.setHousehold, window.localStorage));
-  const [relationships] = useState(() => createSimsRelationships(simsUi.setRelations, () => simulationClock.minutes));
-  const [mealService] = useState(() => createSimsMealService(simsUi.setPlates, () => simsHousehold.snapshot().dishes > 0));
+  const [simsHousehold] = useState(() => createHousehold(simsUi.setHousehold, window.localStorage));
+  const [relationships] = useState(() => createRelationships(simsUi.setRelations, () => simulationClock.minutes));
+  const [mealService] = useState(() => createMealService(simsUi.setPlates, () => simsHousehold.snapshot().dishes > 0));
   const [simsYogaSession] = useState(() => createSimsYogaSession());
   const [simsBathroomQueue] = useState(() => createSimsBathroomQueue());
-  const [simsScenes] = useState(() => createSimsMultiActorScenes(table =>
+  const [simsScenes] = useState(() => createSocialScenes(table =>
     simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, simsUi.setGroup, mealService, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial,
     () => simulationClock.minutes));
-  const updateActorNeeds = useCallback((actor: StudioSimId, needs: Needs) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
+  const updateActorNeeds = useCallback((actor: SimId, needs: Motives) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
   const selectedSim = useSceneStore(state => state.activeSimId);
   const characterCount = useSceneStore(selectCharacterCount);
   const extraCharacters = useSceneStore(state => Boolean(state.layers.extraCharacters));
@@ -593,11 +593,11 @@ export function Studio() {
     () => getVisibleSims(characterCount > 0, characterCount, extraCharacters),
     [characterCount, extraCharacters],
   );
-  const [preferredGuest, setSelectedGuest] = useState<StudioSimId>(defaultSimsPartner.simsa);
+  const [preferredGuest, setSelectedGuest] = useState<SimId>(defaultSimsPartner.simsa);
   const selectedGuest = [preferredGuest, defaultSimsPartner[selectedSim], ...visibleSims]
     .find(id => id !== selectedSim && visibleSims.includes(id));
-  const [agenda] = useState(() => createSimsAgenda(window.localStorage, simsUi.setAgendaChanges));
-  const [simsCommandQueue] = useState(() => createSimsCommandQueues(simsUi.setCommands, simsFurnitureQueue.cancel, request => {
+  const [agenda] = useState(() => createAgenda(window.localStorage, simsUi.setAgendaChanges));
+  const [simsCommandQueue] = useState(() => createCommandQueues(simsUi.setCommands, simsFurnitureQueue.cancel, request => {
     if (request.eventId !== undefined) agenda.start(request.eventId);
   }));
   useEffect(() => {
@@ -664,7 +664,7 @@ export function Studio() {
     for (const event of agenda.events) if (event.status === 'missed') clearAppointmentCommand(event);
     return limit;
   };
-  const sessions = useSimsDaySessions({
+  const sessions = useDaySessions({
     checkpoint, household: simsHousehold, agenda, moods, relationships, commands: simsCommandQueue, mealService,
     activities: simsActivities.getState, readHome: readSimsHome, restoreHome: restoreSimsHome,
   }, () => {

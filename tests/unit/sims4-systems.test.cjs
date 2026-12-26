@@ -2,10 +2,10 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
 const {
-  createSimsMoods,
+  createBuffManager,
   dominantEmotion,
   hasActiveBuff,
-} = require('../../src/features/scene/sims4/autonomy/moods.ts');
+} = require('../../src/features/scene/sims4/autonomy/buffs.ts');
 const {
   cleanlinessFromDirt,
   getHouseholdObjectState,
@@ -22,7 +22,7 @@ const {
 
 it('gère les buffs cumulables, la suppression et le clonage au restore', () => {
   let now = 10;
-  const moods = createSimsMoods(() => now, () => {});
+  const moods = createBuffManager(() => now, () => {});
   moods.set('simsa', 'relaxed'); // happy +1 (until 70)
   moods.set('simsa', 'upset');   // tense +2 (until 70)
   assert.deepEqual(moods.emotion('simsa'), { emotion: 'tense', score: 2 });
@@ -106,7 +106,7 @@ const {
   createSocialBroadcaster,
 } = require('../../src/features/scene/sims4/autonomy/broadcasters.ts');
 const {
-  createSimsRelationships,
+  createRelationships,
   relationship,
   activeSentiments,
 } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
@@ -184,7 +184,7 @@ it('diffuse les événements sociaux de proximité et gère les pistes relationn
   now = 35;
   assert.equal(broadcaster.sampleForListener('lara-sim', { x: 0, z: 0 }).length, 0);
 
-  const relations = createSimsRelationships(() => {}, () => now);
+  const relations = createRelationships(() => {}, () => now);
   relations.met(['simsa', 'lara-sim'], { friendship: 15, romance: 10, sentiment: 'inspired' }, ['danceTogether']);
   const rel = relationship(relations.snapshot(), 'simsa', 'lara-sim');
   assert.equal(rel.friendship, 15);
@@ -194,7 +194,7 @@ it('diffuse les événements sociaux de proximité et gère les pistes relationn
 });
 
 it('déclenche et retire automatiquement les buffs de détresse selon les 6 besoins Sims 4', () => {
-  const moods = createSimsMoods(() => 10, () => {});
+  const moods = createBuffManager(() => 10, () => {});
   const needs = { bladder: 80, hunger: 80, energy: 80, fun: 80, social: 80, hygiene: 80 };
   moods.syncNeedBuffs('simsa', needs);
   assert.equal(moods.emotion('simsa').emotion, 'fine');

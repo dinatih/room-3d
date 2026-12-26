@@ -81,7 +81,7 @@ const manager = load('src/features/scene/ai/duoSessionManager.ts', {
   './autonomousActivities': { INITIAL_SMART_OBJECT_BY_CHAR: {} },
   './navigation/duoPlacement': { findDuoAnchor: anchor => anchor },
   './navigation/service': { getNavigationGraph: () => ({}) },
-  './navigation/obstacles': { getAgentProfile: () => ({}) },
+  './navigation/obstacles': { getSimProfile: () => ({}) },
   '../store/useSceneStore': { useSceneStore: { getState: () => store } },
 }).duoSessionManager;
 function reset() {

@@ -1,15 +1,15 @@
 import type { SimInstruction } from '../objects/types';
-import { isAgentDestinationFree } from '../routing/avoidance';
+import { isSimDestinationFree } from '../routing/avoidance';
 import { distance, insideObstacle, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
-import { getAgentProfile } from '../routing/obstacles';
+import { getSimProfile } from '../routing/obstacles';
 import type { NavigationGraph } from '../routing/pathfindingClient';
 import { ROOM_CAPACITIES } from './reservationHandler';
 import { NEIGHBOR_OFFSETS } from '../../environmentData';
 import { useSceneStore } from '../../store/useSceneStore';
 import { CORRIDOR_EAST_WALL, CORRIDOR_NORTH_WALL, DiagWall } from '../../wallData';
 import type { InteractionActivity } from '../interactions/registry';
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 
 export type BathroomId = 'main' | 'eglantine';
 
@@ -76,14 +76,14 @@ export function bathroomQueueReason(slot: BathroomQueueSlot, label: string): str
 }
 
 export function bathroomQueueRoute(
-  actor: StudioSimId,
+  actor: SimId,
   slot: BathroomQueueSlot,
   start: Point,
   graph: NavigationGraph,
   idleClip: string,
   waitSeconds: number,
 ): SimInstruction[] | undefined {
-  const arriveRadius = getAgentProfile(actor).radius * 2;
+  const arriveRadius = getSimProfile(actor).radius * 2;
   if (distance(start, slot.spot) <= arriveRadius) {
     return [{
       type: 'WAIT',
@@ -93,7 +93,7 @@ export function bathroomQueueRoute(
       duration: waitSeconds,
     }];
   }
-  if (insideObstacle(slot.spot, graph.obstacles) || !isAgentDestinationFree(actor, slot.spot)) return undefined;
+  if (insideObstacle(slot.spot, graph.obstacles) || !isSimDestinationFree(actor, slot.spot)) return undefined;
   if (!graph.canReach(start, slot.spot)) return undefined;
   const targetPos: [number, number, number] = [slot.spot.x, getWalkableGroundY(slot.spot.x, slot.spot.z), slot.spot.z];
   return [
@@ -103,12 +103,12 @@ export function bathroomQueueRoute(
 }
 
 export function createSimsBathroomQueue() {
-  const queues: Record<BathroomId, StudioSimId[]> = {
+  const queues: Record<BathroomId, SimId[]> = {
     main: [],
     eglantine: [],
   };
 
-  const locate = (actor: StudioSimId): { bathroom: BathroomId; index: number } | undefined => {
+  const locate = (actor: SimId): { bathroom: BathroomId; index: number } | undefined => {
     for (const bathroom of ['main', 'eglantine'] as const) {
       const index = queues[bathroom].indexOf(actor);
       if (index >= 0) return { bathroom, index };
@@ -125,7 +125,7 @@ export function createSimsBathroomQueue() {
   });
 
   return {
-    enqueue(actor: StudioSimId, preferred?: BathroomId): BathroomQueueSlot | undefined {
+    enqueue(actor: SimId, preferred?: BathroomId): BathroomQueueSlot | undefined {
       const existing = locate(actor);
       if (existing) {
         if (!preferred || existing.bathroom === preferred) return toSlot(existing.bathroom, existing.index);
@@ -148,14 +148,14 @@ export function createSimsBathroomQueue() {
       return undefined;
     },
 
-    leave(actor: StudioSimId) {
+    leave(actor: SimId) {
       for (const bathroom of ['main', 'eglantine'] as const) {
         const index = queues[bathroom].indexOf(actor);
         if (index >= 0) queues[bathroom].splice(index, 1);
       }
     },
 
-    slotOf(actor: StudioSimId): BathroomQueueSlot | undefined {
+    slotOf(actor: SimId): BathroomQueueSlot | undefined {
       const existing = locate(actor);
       return existing ? toSlot(existing.bathroom, existing.index) : undefined;
     },

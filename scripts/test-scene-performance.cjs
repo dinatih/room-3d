@@ -31,8 +31,8 @@ function navigation() {
   for(let i=0;i<10000;i++) assert.equal(obstacles.furnitureFootprint(box,profile),first);
   const wider=obstacles.furnitureFootprint(box,otherProfile);assert.notDeepEqual(wider,first);
   obstacles.setAgentProfile('first',profile);obstacles.setAgentProfile('second',profile);
-  assert.equal(obstacles.getAgentProfile('first'),obstacles.getAgentProfile('second'));
-  assert.equal(obstacles.furnitureFootprint(box,obstacles.getAgentProfile('first')),obstacles.furnitureFootprint(box,obstacles.getAgentProfile('second')));
+  assert.equal(obstacles.getSimProfile('first'),obstacles.getSimProfile('second'));
+  assert.equal(obstacles.furnitureFootprint(box,obstacles.getSimProfile('first')),obstacles.furnitureFootprint(box,obstacles.getSimProfile('second')));
   const moved={...box,polygon:g.rectangle(40,20,30,40)};obstacles.registerObstacle(moved);
   assert.notEqual(obstacles.furnitureFootprint(moved,profile),first);
   assert.deepEqual(obstacles.furnitureFootprint(moved,profile),g.inflate(moved.polygon,obstacles.furnitureClearance(profile)));

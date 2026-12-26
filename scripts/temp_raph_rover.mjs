@@ -37,7 +37,7 @@ if (process.argv.includes('--scene')) {
     const result = await page.evaluate(async () => {
       const state = window.raphSceneState, camera = window.raphCameraState;
       state.setFrameloop('never');
-      const { getAgentProfile } = await import(window.raphObstaclesModulePath);
+      const { getSimProfile } = await import(window.raphObstaclesModulePath);
       const { resolveCameraSubject } = await import('/src/features/scene/camera/cameraSubjects.ts');
       const before = { ...camera.positions['raph-rover'] };
       for (let frame = 1; frame <= 600; frame++) {
@@ -54,7 +54,7 @@ if (process.argv.includes('--scene')) {
       for (let frame = 601; frame <= 660; frame++) state.advance(frame / 60, true);
       if (stopped.x !== camera.positions['raph-rover'].x || stopped.z !== camera.positions['raph-rover'].z) throw new Error('Manual gesture did not stop patrol');
       document.dispatchEvent(new CustomEvent('furniture-toggle', { detail: { key: 'raph-rover-autonomous' } }));
-      return { before, after, profile: getAgentProfile('raph-rover'), camera: camera.animalViews['raph-rover'] };
+      return { before, after, profile: getSimProfile('raph-rover'), camera: camera.animalViews['raph-rover'] };
     });
     if (errors.length) throw new Error(errors.join('\n'));
     console.log('PASS Raph scene patrol, grounding, manual animation and camera:', result);

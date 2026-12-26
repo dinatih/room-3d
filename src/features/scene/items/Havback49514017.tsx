@@ -1,6 +1,6 @@
 import type { SceneModelProps } from '@shared/types';
 import { FaucetWater } from './FaucetWater';
-import { SmartObjectSlotBones } from './SmartObjectSlotBones';
+import { ObjectSlotBones } from './ObjectSlotBones';
 import { createStaticGlbItem } from './createStaticGlbItem';
 
 /**
@@ -18,7 +18,7 @@ export function Havback49514017({ showSlotBones = true, ...props }: SceneModelPr
     <FaucetWater objectId="vasque-sdb" slotIds={['wash-hands', 'brush-teeth']} position={[0, 76, -7]} basinY={58} isPreview={props.isPreview} />
     {showSlotBones && (
       <group position={[0, -14, HAVBACK_D / 2 + 42.4]}>
-        <SmartObjectSlotBones objectId="vasque-sdb" seatY={0} approachZ={0} />
+        <ObjectSlotBones objectId="vasque-sdb" seatY={0} approachZ={0} />
       </group>
     )}
   </>;

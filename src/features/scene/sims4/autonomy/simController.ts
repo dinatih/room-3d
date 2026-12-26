@@ -7,25 +7,25 @@ import { getSlotDuration } from '../interactions/slotInteractions';
 import { clearSimsPassing, createRouteState, followRoute, resetRoute, recoverDoorContact, getInteractionOwner, getContainingObjectOwner, NavigationBlockedError, getNavigationGraph, prepareInteractionNavigation } from '../routing/routeService';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { prepareKitchenStorageAccess, releaseKitchenStorageAccess } from '../objects/kitchenStorageClearance';
-import { hasAgentProfile, getObstacleRevision, furnitureClearance, getAgentProfile, navigationDebug, furnitureObstacles } from '../routing/obstacles';
+import { hasSimProfile, getObstacleRevision, furnitureClearance, getSimProfile, navigationDebug, furnitureObstacles } from '../routing/obstacles';
 import { distance, inflate, pointInRing, BOOLEAN_PRECISION } from '../routing/geometry';
 import { useSceneStore } from '../../store/useSceneStore';
 import { appLog } from '@features/ui/AppConsole';
 import { getEstimatedClipDuration } from '../../animOptions';
 import { resolveAnimationId, getAnimationDef, resolveSlotAnimation } from '../../animations/animationResolver';
 
-import { AgentState, AgentStatus } from '../routing/routeTypes';
+import { SimState, SimStatus } from '../routing/routeTypes';
 import { resolveInstructionCoords } from '../routing/routeGoals';
 import { createStallRecovery } from '../routing/stallRecovery';
 import { computeSteeringVector, computeRotYStep, turnInPlace, setAgentVelocity, reserveAgentDestination, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, type ActorBlockers } from '../routing/avoidance';
 import { createAgentDiagnostics } from '../routing/routeDiagnostics';
 import { isCookingSlot, isKitchenPreparedObject, onSlotEnter, onSlotExit, onSlotRelease } from '../interactions/objectHooks';
-import { releaseAgentDoors } from '../routing/doorRequests';
+import { releaseSimDoors } from '../routing/doorRequests';
 import { RoutingScope, RoutingPending, type RoutingJob } from '../routing/routingScope';
 import { devLog } from '@/devLog';
 
 
-export type { AgentState };
+export type { SimState };
 
 export const NAVIGATION_WAIT_ANIMATION = resolveAnimationId('idle');
 const NAVIGATION_BLOCKED_ANIMATION = resolveAnimationId('sad-idle');
@@ -51,7 +51,7 @@ export function createSimController(
     ? { x: firstCoords.tx, y: firstCoords.ty ?? 0, z: firstCoords.tz, rotY: firstCoords.rotY ?? 0 }
     : getRealPosition();
 
-  let state: AgentState = {
+  let state: SimState = {
     x: initialPos.x,
     y: initialPos.y,
     z: initialPos.z,
@@ -62,7 +62,7 @@ export function createSimController(
 
   let stepIndex = 0;
   let timer = 0;
-  let agentStatus: AgentStatus = 'IDLE';
+  let agentStatus: SimStatus = 'IDLE';
   let animationPlayback: { animation: string; progress: number; finished: boolean } | null = null;
   let postureTransition: {
     animation: string; targetAnimation: string; y: number;
@@ -91,7 +91,7 @@ export function createSimController(
     });
   };
   let initialProfileResolved = false;
-  let blockedCoords: { instruction: SimInstruction; graph: ReturnType<typeof getNavigationGraph>; x: number; z: number; owner?: string; status: AgentStatus; actorBlockers: ActorBlockers } | null = null;
+  let blockedCoords: { instruction: SimInstruction; graph: ReturnType<typeof getNavigationGraph>; x: number; z: number; owner?: string; status: SimStatus; actorBlockers: ActorBlockers } | null = null;
 
   // Animation de marche courante pour les trajets
   const chooseWalkAnimation = () => walk?.animation ?? 'walk_default';
@@ -127,9 +127,9 @@ export function createSimController(
     const slot = object ? object.slots.find(slot => slot.slotId === instr.slotId) ?? object.slots[0] : undefined;
     const targetChanged = cachedTargetObject !== object || cachedTargetSlot !== slot;
     const coords = cachedCoords;
-    const obstructedTarget = coords && cachedCoordsRevision !== revision && hasAgentProfile(_characterId) && (coords.entryAnimation || [...furnitureObstacles.values()]
-      .some(o => (!coords.owner || !o.owner || getInteractionOwner(o.owner) !== getInteractionOwner(coords.owner)) && o.yMin < getAgentProfile(_characterId).height && o.yMax > 0
-        && pointInRing({ x: coords.tx, z: coords.tz }, inflate(o.polygon, furnitureClearance(getAgentProfile(_characterId))))));
+    const obstructedTarget = coords && cachedCoordsRevision !== revision && hasSimProfile(_characterId) && (coords.entryAnimation || [...furnitureObstacles.values()]
+      .some(o => (!coords.owner || !o.owner || getInteractionOwner(o.owner) !== getInteractionOwner(coords.owner)) && o.yMin < getSimProfile(_characterId).height && o.yMax > 0
+        && pointInRing({ x: coords.tx, z: coords.tz }, inflate(o.polygon, furnitureClearance(getSimProfile(_characterId))))));
     if (obstructedTarget || targetChanged || cachedCoordsInstruction !== instr || !cachedCoords) {
       beginActorBlockCheck(_characterId);
       try {
@@ -208,7 +208,7 @@ export function createSimController(
       releaseKitchenStorageAccess(_characterId);
       const previousAnimation = state.animation;
       const departureOwner = route.owner ?? claimedSlot?.objectId
-        ?? (hasAgentProfile(_characterId) ? getContainingObjectOwner(_characterId, getRealPosition()) : undefined);
+        ?? (hasSimProfile(_characterId) ? getContainingObjectOwner(_characterId, getRealPosition()) : undefined);
       if (claimedSlot) {
         releaseClaimedSlot();
         ReservationHandler.releaseAllForCharacter(_characterId);
@@ -317,8 +317,8 @@ export function createSimController(
 
   // Process instruction changes on the next frame. Recursive retries can loop
   // forever within one frame when every object in a looping scenario is busy.
-  const advance = (dt: number): AgentState => {
-    if (!initialProfileResolved && enabled && hasAgentProfile(_characterId)) {
+  const advance = (dt: number): SimState => {
+    if (!initialProfileResolved && enabled && hasSimProfile(_characterId)) {
       cachedCoords = null;
       if (scenario?.length && scenario[0].type !== 'OBSERVE_OBJECT') {
         beginActorBlockCheck(_characterId);
@@ -578,7 +578,7 @@ export function createSimController(
         const target = getResolvedCoords(currentInstruction);
         const next = hasNavStep ? dynamicNavQueue[dynamicNavIndex + 1] : scenario?.[stepIndex + 1];
         if (currentInstruction.type === 'MOVE_TO' && next?.objectId && next.objectId === currentInstruction.objectId
-          && (next.navigation === 'interaction' || next.type === 'USE_OBJECT') && hasAgentProfile(_characterId)) {
+          && (next.navigation === 'interaction' || next.type === 'USE_OBJECT') && hasSimProfile(_characterId)) {
           const object = getObjectDefinition(next.objectId), slot = object?.slots.find(slot => slot.slotId === next.slotId);
           if (object && slot?.offset) prepareInteractionNavigation(_characterId, slot.navigationOwner ?? object.id, { x: slot.offset[0], z: slot.offset[2] });
         }
@@ -667,7 +667,7 @@ export function createSimController(
         return state;
       }
 
-      if (!hasAgentProfile(_characterId)) return state;
+      if (!hasSimProfile(_characterId)) return state;
       if (routeInstruction !== currentInstruction) {
         resetRoute(route, _characterId, currentInstruction.protectedDoor);
         routeInstruction = currentInstruction;
@@ -984,12 +984,12 @@ export function createSimController(
     return state;
   };
 
-  const updateCurrent = (dt: number): AgentState => {
+  const updateCurrent = (dt: number): SimState => {
     if (!enabled) return state;
     const instruction = dynamicNavIndex < dynamicNavQueue.length
       ? dynamicNavQueue[dynamicNavIndex] : scenario?.[stepIndex];
     if (abandonedMove && abandonedMove === instruction) return state;
-    if (hasAgentProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
+    if (hasSimProfile(_characterId) && (agentStatus === 'MOVING' || agentStatus === 'BLOCKED' || agentStatus === 'IDLE')) {
       const escape = recoverDoorContact(route, _characterId, state, walkSpeed() * dt);
       if (escape) {
         state.rotY = computeRotYStep(state.rotY, Math.atan2(escape.x - state.x, escape.z - state.z), ROT_SPEED, dt);
@@ -1003,7 +1003,7 @@ export function createSimController(
     }
     const blocked = blockedCoords;
     if (blocked && blocked.instruction === instruction && blocked.x === state.x && blocked.z === state.z
-      && blocked.owner === route.owner && blocked.graph === getNavigationGraph(getAgentProfile(_characterId), undefined)
+      && blocked.owner === route.owner && blocked.graph === getNavigationGraph(getSimProfile(_characterId), undefined)
       && actorBlocksUnchanged(blocked.actorBlockers)) return state;
     if (blocked && blocked.instruction === instruction) agentStatus = blocked.status;
     blockedCoords = null;
@@ -1011,8 +1011,8 @@ export function createSimController(
     try { return advance(dt); }
     catch (error) {
       if (!(error instanceof NavigationBlockedError) || !instruction) throw error;
-      releaseAgentDoors(_characterId);
-      blockedCoords = { instruction, graph: getNavigationGraph(getAgentProfile(_characterId), undefined), x:state.x, z:state.z, owner:route.owner, status, actorBlockers:error.actorBlockers };
+      releaseSimDoors(_characterId);
+      blockedCoords = { instruction, graph: getNavigationGraph(getSimProfile(_characterId), undefined), x:state.x, z:state.z, owner:route.owner, status, actorBlockers:error.actorBlockers };
       state.animation = NAVIGATION_BLOCKED_ANIMATION;
       agentStatus = 'BLOCKED';
       const label = instruction.objectId ? (OBJECT_DEFINITIONS[instruction.objectId]?.name ?? instruction.objectId) : instruction.targetZoneId ?? instruction.type;
@@ -1050,7 +1050,7 @@ export function createSimController(
 
   const setRotation = (rotY: number) => { state.rotY = rotY; };
 
-  const update = (dt: number): AgentState => {
+  const update = (dt: number): SimState => {
     diagnostics.beginFrame();
     const { x, z } = state;
     const instruction = dynamicNavQueue[dynamicNavIndex] ?? scenario?.[stepIndex];

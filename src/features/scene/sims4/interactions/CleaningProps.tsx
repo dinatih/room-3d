@@ -11,14 +11,14 @@ import { loadSims4Catalog } from '../../../sims4-comparison/useSims4Catalog';
 import { HeartSponge, HeldW5Bleach } from '../../items/CleaningProducts';
 import type { PreviewPlayback } from '../../character/characterTypes';
 import type { InteractionPose } from './InteractionProps';
-import { getSims4StudioPlacementUrl } from '../assetPaths';
+import { getPlacementAssetUrl } from '../assetPaths';
 
 const cleaningPlacements = new Map<string, Promise<Sims4PropAttachment>>();
 
 function loadCleaningPlacement(clip: string, categories: readonly string[]) {
   const cached = cleaningPlacements.get(clip);
   if (cached) return cached;
-  const pending = fetch(getSims4StudioPlacementUrl(clip)).then(async response => {
+  const pending = fetch(getPlacementAssetUrl(clip)).then(async response => {
     if (!response.ok) throw new Error(`Placement indisponible (${response.status})`);
     const { propAttachment } = await response.json() as Sims4ClipPlacement;
     if (!propAttachment || categories.some(category => !resolveSims4PropBone(category, propAttachment, 0))) {

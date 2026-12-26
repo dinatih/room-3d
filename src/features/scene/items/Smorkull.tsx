@@ -13,7 +13,7 @@ import { glbLocalBBox } from '../glbUtils';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { getObjectActionIds } from '../objectActions';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
-import { SmartObjectSlotBones } from './SmartObjectSlotBones';
+import { ObjectSlotBones } from './ObjectSlotBones';
 
 const GLB_PATH = 'items/smorkull60503437/Smorkull60503437_actionable.glb';
 const ACTION_KEYS = [
@@ -293,7 +293,7 @@ export function Smorkull({
   return (
     <>
       <primitive object={scene} />
-      <SmartObjectSlotBones objectId="chair-office" />
+      <ObjectSlotBones objectId="chair-office" />
     </>
   );
 }

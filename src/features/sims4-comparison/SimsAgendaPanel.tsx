@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { simulationClock, lifeClock } from '../scene/simulationTime';
 import { canEditAppointment, simsAppointmentMinute, type SimsAppointment, type SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
-import { SIMS_LABELS, type StudioSimId } from '../scene/sims4/autonomy/simInfo';
+import { SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 
 const LABELS = { dinner: 'Dîner', visit: 'Visite' };
 const STATUSES = { planned: 'Prévu', waiting: 'En attente', started: 'Lancé', missed: 'Manqué', cancelled: 'Annulé' };
@@ -50,7 +50,7 @@ export function SimsAgendaPanel({ events, disabled, save, cancel }: {
         </label>
         {(['host', 'guest'] as const).map(role => <label key={role} className="col-6">{role === 'host' ? 'Hôte' : 'Invité'}
           <select className="form-select form-select-sm" value={form[role]}
-            onChange={event => setForm({ ...form, [role]: event.target.value as StudioSimId })}>
+            onChange={event => setForm({ ...form, [role]: event.target.value as SimId })}>
             {RESIDENTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>)}

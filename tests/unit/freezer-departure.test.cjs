@@ -72,7 +72,7 @@ it('arrive au point de l’animation avant ouverture, sans étape de dégagement
       getObjectApproach: (owner, target) => target,
       getDoorApproach: () => ({ x: 190, z: 300 }),
     },
-    './obstacles': { hasAgentProfile: () => true, getAgentProfile: () => ({ radius: 13.3, height: 170 }) },
+    './obstacles': { hasSimProfile: () => true, getSimProfile: () => ({ radius: 13.3, height: 170 }) },
     './doorRequests': { protectDoor: (key, id, body) => protections.push({ key, body }) },
     '../../cameraState': { cameraState: { positions: {} } },
     './destinations': {},

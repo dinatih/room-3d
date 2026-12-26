@@ -8,7 +8,7 @@ import { architectureObstacles } from './sims4/routing/architecture';
 import { furnitureObstacles, getObstacleRevision, type RoutingObstacleDef } from './sims4/routing/obstacles';
 import { inflate, convexHull, segmentFree, GEOMETRY_EPSILON, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
 import { DOOR_CONFIGS, doorPolygon, doorCollisionState, glassShutterState } from './doorObstacles';
-import { requestDoor, releaseAgentDoors, type DoorKey } from './sims4/routing/doorRequests';
+import { requestDoor, releaseSimDoors, type DoorKey } from './sims4/routing/doorRequests';
 
 export type TourRoom = 'garden' | 'living' | 'kitchen' | 'bathroom' | 'corridor';
 export interface HornetObservation {
@@ -170,7 +170,7 @@ export class HornetTour {
     if (room) this.roomIndex = ROOMS.indexOf(room);
     this.revision = -1;
   }
-  release(): void { releaseAgentDoors(this.agentId); }
+  release(): void { releaseSimDoors(this.agentId); }
   goTo(waypoints: Vector3[], label: string): void {
     this.release();
     const target = waypoints[waypoints.length - 1];

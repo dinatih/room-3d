@@ -1,4 +1,4 @@
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 
 export const SIMS_HAIRSTYLES = {
   braid: { label: 'Tresse sur le côté', part: 'yfHair_EP02BraidSide_NeutralBlack' },
@@ -9,8 +9,8 @@ export type SimsHairChoice = { style: SimsHairStyle; path: string };
 export const SIMS_DANCE_TEMPOS = { slow: 0.8, normal: 1, fast: 1.2 };
 export type SimsDanceTempo = keyof typeof SIMS_DANCE_TEMPOS;
 
-export type SimsSocialInteraction = { host: StudioSimId; guest: StudioSimId } & (
-  | { kind: 'mutualMassage'; receiver: StudioSimId }
+export type SimsSocialInteraction = { host: SimId; guest: SimId } & (
+  | { kind: 'mutualMassage'; receiver: SimId }
   | { kind: 'hairStyling'; hair: SimsHairChoice; reviewing: boolean }
   | { kind: 'danceTogether'; accepted: boolean; tempo: SimsDanceTempo }
 );

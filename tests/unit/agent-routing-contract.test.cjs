@@ -36,7 +36,7 @@ function makeController({ approach, target, rotY = 0 }) {
     },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
     '../objects/kitchenStorageClearance': { prepareKitchenStorageAccess: () => true, releaseKitchenStorageAccess() {} },
-    '../routing/obstacles': { hasAgentProfile: () => true, getObstacleRevision: () => 0, furnitureClearance: () => 6, getAgentProfile: () => ({ radius: 20, height: 170 }), navigationDebug: new Map(), furnitureObstacles: new Map() },
+    '../routing/obstacles': { hasSimProfile: () => true, getObstacleRevision: () => 0, furnitureClearance: () => 6, getSimProfile: () => ({ radius: 20, height: 170 }), navigationDebug: new Map(), furnitureObstacles: new Map() },
     '../routing/geometry': { distance: (a, b) => Math.hypot(a.x - b.x, a.z - b.z), inflate: p => p, pointInRing: () => false, BOOLEAN_PRECISION: 0.01 },
     '../../store/useSceneStore': { useSceneStore: { getState: () => ({ triggerAction() {}, layers: { npcCollisions: true } }) } },
     '@features/ui/AppConsole': { appLog: (_tag, msg, meta) => logs.push({ msg, ...meta }) },
@@ -63,7 +63,7 @@ function makeController({ approach, target, rotY = 0 }) {
       reserveAgentDestination: (id, goal) => reservations.push({ id, goal }),
       beginActorBlockCheck() {}, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true,
     },
-    '../routing/doorRequests': { releaseAgentDoors() {} },
+    '../routing/doorRequests': { releaseSimDoors() {} },
     '../routing/routingScope': { RoutingScope: class { run(fn) { return fn(); } clear() {} }, RoutingPending: class extends Error {} },
     '@/devLog': { devLog() {}, NAV_TRACE_ENABLED: false },
   });

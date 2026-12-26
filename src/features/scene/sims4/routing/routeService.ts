@@ -1,16 +1,16 @@
 import { movingFurniture } from '../../furniturePositions';
 import { architectureObstacles, walkableSurfaces, studioRobotObstacle } from './architecture';
-import { furnitureObstacles, getObstacleRevision, furnitureClearance, wallClearance, furnitureFootprint, getAgentProfile, hasAgentProfile, navigationDebug, agentProfileLifecycle, NAVIGATION_RADIUS_CM, type AgentProfile } from './obstacles';
+import { furnitureObstacles, getObstacleRevision, furnitureClearance, wallClearance, furnitureFootprint, getSimProfile, hasSimProfile, navigationDebug, agentProfileLifecycle, NAVIGATION_RADIUS_CM, type SimProfile } from './obstacles';
 import { inflate, rectangle, pointInRing, insideObstacle, segmentFree, distance, BOOLEAN_PRECISION, type Point, type Polygon } from './geometry';
 import { DOOR_CONFIGS, computeDoorAllowedAngle, doorCollisionState, glassShutterState, glassDoorState, getDoorLimitDiagnostics, doorPolygon } from '../../doorObstacles';
-import { requestDoor, releaseAgentDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
-import { limitAgentMovement, isAgentDestinationFree, getAgentObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from './avoidance';
+import { requestDoor, releaseSimDoors, doorOpeningKey, getAgentDoorProtection, protectDoor, getDoorRequestDiagnostics, type DoorKey, type DoorProtection } from './doorRequests';
+import { limitSimMovement, isSimDestinationFree, getSimObstacles, beginActorBlockCheck, endActorBlockCheck, actorBlocksUnchanged, getActorNavigationDiagnostics, clearPassingSides, type ActorBlockers } from './avoidance';
 import type { GraphDefinition, ApproachRegion } from './queries';
 import { RoutingScope, RoutingPending, routingValue, getRoutingScope } from './routingScope';
 import { findPath, prepareNavigationGraph, readObjectApproach, getNavigationJobDiagnostics, type NavigationGraph } from './pathfindingClient';
 import { ReservationHandler, isInRoom, LIMITED_ROOMS, ROOM_CAPACITIES, ROOM_FOOTPRINTS } from '../reservations/reservationHandler';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
-import { SIM_PROFILES, SIMS_LABELS, type StudioSimId } from '../autonomy/simInfo';
+import { SIM_PROFILES, SIMS_LABELS, type SimId } from '../autonomy/simInfo';
 import { doorKeys, portalPassing, clearSimsPassing, doorFootprint, doorSwingRadius, releaseClearedDoors, passDoors } from './portals';
 import { getInteractionOwner, precomputedRoomPolygons, getCachedLiveFurniture, getCachedOwnedFurniture } from './roomObstacles';
 import { createRouteEventRunner, type RouteEvent } from './routeEvents';
@@ -22,14 +22,14 @@ export class NavigationBlockedError extends Error {
 }
 /** Prepare the local entry network while the actor is still walking to its approach. */
 export function prepareInteractionNavigation(agentId: string, owner: string, goal: Point): void {
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   owner = getInteractionOwner(owner);
   if ([...furnitureObstacles.values()].some(o => o.owner === owner && o.yMin < profile.height && o.yMax > 0
     && pointInRing(goal, furnitureFootprint(o, profile)))) getNavigationPreparation(profile, owner);
 }
 /** Recover the furniture to exit when a scenario starts from a seated character. */
 export function getContainingObjectOwner(agentId: string, position: Point): string | undefined {
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   for (const obstacle of furnitureObstacles.values()) {
     if (obstacle.yMin < profile.height && obstacle.yMax > 0 && pointInRing(position, furnitureFootprint(obstacle, profile))) {
       return obstacle.owner ? getInteractionOwner(obstacle.owner) : undefined;
@@ -37,8 +37,8 @@ export function getContainingObjectOwner(agentId: string, position: Point): stri
   }
   return undefined;
 }
-const caches = new WeakMap<AgentProfile, Map<string, { revision: number; portalState: string; signature: string; preparation: ReturnType<typeof prepareNavigationGraph>; previous?: ReturnType<typeof prepareNavigationGraph>; graph?: NavigationGraph }>>();
-const releaseProfile = (profile: AgentProfile) => {
+const caches = new WeakMap<SimProfile, Map<string, { revision: number; portalState: string; signature: string; preparation: ReturnType<typeof prepareNavigationGraph>; previous?: ReturnType<typeof prepareNavigationGraph>; graph?: NavigationGraph }>>();
+const releaseProfile = (profile: SimProfile) => {
   for (const entry of caches.get(profile)?.values() ?? []) { entry.preparation.cancel(); entry.previous?.cancel(); }
   caches.delete(profile);
 };
@@ -53,7 +53,7 @@ export function getDoorApproach(key: DoorKey, agentId?: string, preferred?: Poin
     z: door.pivot.z + door.closedDir.z * (door.length + clearance) + door.openNormal.z * clearance,
   };
   if (!agentId) return desired;
-  const graph = getNavigationGraph(getAgentProfile(agentId), undefined);
+  const graph = getNavigationGraph(getSimProfile(agentId), undefined);
   const goal = preferred ?? desired;
   if (start && departureOwner && insideObstacle(start, graph.obstacles)) start = getObjectApproach(departureOwner, goal, agentId, start, true, undefined) ?? start;
   const candidates = [desired, ...graph.vertices].filter(p => inSurface(p) && !insideObstacle(p, graph.obstacles) && distance(p, door.pivot) >= door.length + clearance
@@ -64,7 +64,7 @@ export function getDoorApproach(key: DoorKey, agentId?: string, preferred?: Poin
   if (!candidate) throw new NavigationBlockedError(`No safe approach for door ${key}`, goal);
   return candidate;
 }
-function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string | string[] | Set<string>) {
+function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | string[] | Set<string>) {
   const excludeSet = excludeOwner
     ? (excludeOwner instanceof Set ? excludeOwner : new Set((Array.isArray(excludeOwner) ? excludeOwner : excludeOwner.split('+')).map(getInteractionOwner)))
     : null;
@@ -110,7 +110,7 @@ function getNavigationPreparation(profile: AgentProfile, excludeOwner?: string |
   return entry;
 }
 
-export function getNavigationGraph(profile: AgentProfile, excludeOwner?: string | string[] | Set<string>, continuingRoute = false): NavigationGraph {
+export function getNavigationGraph(profile: SimProfile, excludeOwner?: string | string[] | Set<string>, continuingRoute = false): NavigationGraph {
   const owners = excludeOwner instanceof Set ? [...excludeOwner] : Array.isArray(excludeOwner) ? excludeOwner : excludeOwner?.split('+') ?? [];
   const scope = getRoutingScope();
   // One asynchronous operation must finish against one immutable snapshot.
@@ -133,7 +133,7 @@ function readPreparedGraph(entry: ReturnType<typeof getNavigationPreparation>, c
 /** Geometry preparation and candidate reachability execute entirely in the worker. */
 export function getObjectApproach(owner: string, goal: Point, agentId: string, start?: Point, exiting = false, departureOwner?: string, flexible = false, region?: ApproachRegion, avoid?: Point): Point | null {
   owner = getInteractionOwner(owner);
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   let graph = getNavigationGraph(profile);
   // A pending operation may retain an older leaf pose. Refresh before rejecting
   // every activity merely because its start now lies inside that obsolete pose.
@@ -153,10 +153,10 @@ export function getObjectApproach(owner: string, goal: Point, agentId: string, s
   const candidates = readObjectApproach(graph, {
     owner,
     goal: { x: goal.x, z: goal.z }, start: start ? { x: start.x, z: start.z } : undefined, owned: owned.map(o => ({ polygon: o.polygon, radius: furnitureClearance(profile) })),
-    surfaces: walkableSurfaces, actors: getAgentObstacles(agentId), exiting, flexible, region, escape,
+    surfaces: walkableSurfaces, actors: getSimObstacles(agentId), exiting, flexible, region, escape,
   });
-  const alternative = avoid && flexible && candidates.find(p => distance(p, avoid) >= profile.radius && isAgentDestinationFree(agentId, p));
-  const free = alternative || candidates.find(p => isAgentDestinationFree(agentId, p)) || candidates[0];
+  const alternative = avoid && flexible && candidates.find(p => distance(p, avoid) >= profile.radius && isSimDestinationFree(agentId, p));
+  const free = alternative || candidates.find(p => isSimDestinationFree(agentId, p)) || candidates[0];
   if (NAV_TRACE_ENABLED) devLog({ tag: agentId, category: 'nav', action: 'nav_approach_selected', data: { owner, goal, start, exiting, flexible, region, epoch: graph.epoch, graphId: graph.id, candidates, selected: free ?? null, containingOwners } });
   return free ?? null;
 }
@@ -199,11 +199,11 @@ let lastWorldDiagnosticAt = -Infinity;
 /** Called at stop transitions and once per second, never for every collision check. */
 export function navigationDiagnostics(route: RouteState, agentId: string, start: Point) {
   const next = route.path[route.index];
-  const profile = hasAgentProfile(agentId) ? getAgentProfile(agentId) : undefined;
+  const profile = hasSimProfile(agentId) ? getSimProfile(agentId) : undefined;
   let limited: Point | undefined, blockers: ActorBlockers | undefined;
   if (next && profile) {
     beginActorBlockCheck(agentId);
-    try { limited = limitAgentMovement(agentId, start, next); }
+    try { limited = limitSimMovement(agentId, start, next); }
     finally { blockers = endActorBlockCheck(agentId); }
   }
   if (NAV_TRACE_ENABLED && performance.now() - lastWorldDiagnosticAt >= 1000) {
@@ -236,7 +236,7 @@ export const createRouteState = (): RouteState => ({ path: [], index: 0, target:
 
 /** Leave a leaf's swing before asking it to open; never cross static geometry. */
 export function recoverDoorContact(route: RouteState, agentId: string, start: Point, travel: number, manual?: { requester: string; retreat: Point }): Point | undefined {
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   const leaves = doorKeys.filter(key => DOOR_CONFIGS[key].yMin < profile.height && DOOR_CONFIGS[key].yMax > 0);
   const actual = leaves.map(key => doorFootprint(profile, key, doorCollisionState[key].angle));
   const blocking = route.doorEscape?.key ?? leaves.find((key, i) => insideObstacle(start, actual[i])
@@ -309,7 +309,7 @@ export function recoverDoorContact(route: RouteState, agentId: string, start: Po
 
 /** Animation-driven furniture transition: keep its trajectory, wait if it becomes blocked. */
 export function isPostureTransitionFree(agentId: string, start: Point, target: Point, owner: string): boolean {
-  return segmentFree(start, target, getNavigationGraph(getAgentProfile(agentId), owner).obstacles);
+  return segmentFree(start, target, getNavigationGraph(getSimProfile(agentId), owner).obstacles);
 }
 export function movePostureTransition(route: RouteState, agentId: string, start: Point, target: Point, owner: string): Point {
   route.waitCode = undefined;
@@ -323,7 +323,7 @@ export function movePostureTransition(route: RouteState, agentId: string, start:
 }
 export function resetRoute(route: RouteState, agentId: string, keepProtectedDoor?: DoorKey): void {
   routeScopes.get(route)?.clear();
-  releaseAgentDoors(agentId, keepProtectedDoor);
+  releaseSimDoors(agentId, keepProtectedDoor);
   clearPassingSides(agentId);
   route.path = []; route.index = 0; route.target = null; route.graph = null; route.error = null; route.doors.clear();
   route.destination = undefined;
@@ -343,7 +343,7 @@ export function resetRoute(route: RouteState, agentId: string, keepProtectedDoor
 }
 
 export function planRoute(route: RouteState, agentId: string, start: Point, target: Point): boolean {
-  const base = getNavigationGraph(getAgentProfile(agentId), undefined);
+  const base = getNavigationGraph(getSimProfile(agentId), undefined);
   let graph = route.crowd?.base === base && route.crowd.graph?.canReach(start, target) ? route.crowd.graph : base;
   if (!inSurface(start) || !inSurface(target)) {
     route.error = 'Destination ou départ hors du sol praticable';
@@ -368,7 +368,7 @@ export function planRoute(route: RouteState, agentId: string, start: Point, targ
 
 /** Reuse the same leaf requests for a straight step under manual control. */
 export function moveManualStep(route: RouteState, agentId: string, requester: string, start: Point & { y: number }, goal: Point): Point {
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   const travel = distance(start, goal);
   if (!travel) {
     route.path = [];
@@ -387,7 +387,7 @@ export function moveManualStep(route: RouteState, agentId: string, requester: st
   route.path = [ahead];
   const recover = () => {
     const escape = recoverDoorContact(route, agentId, start, travel, { requester, retreat: { x: -direction.x, z: -direction.z } });
-    return escape && limitAgentMovement(agentId, start, escape);
+    return escape && limitSimMovement(agentId, start, escape);
   };
   if (route.doorEscape && !segmentFree(start, ahead, doorFootprint(profile, route.doorEscape.key))) {
     const retreat = recover();
@@ -397,7 +397,7 @@ export function moveManualStep(route: RouteState, agentId: string, requester: st
   route.waitCode = undefined;
   route.waitReason = undefined;
   const graph = getNavigationGraph(profile);
-  const proposed = segmentFree(start, goal, graph.obstacles) ? limitAgentMovement(agentId, start, goal) : start;
+  const proposed = segmentFree(start, goal, graph.obstacles) ? limitSimMovement(agentId, start, goal) : start;
   const next = passDoors(route, requester, profile, start, proposed, start.y);
   if (route.waitReason && route.waitReason === previousWait) {
     const retreat = recover();
@@ -418,18 +418,18 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   route.waitReason = undefined;
   owner = owner ? getInteractionOwner(owner) : undefined;
   if (Object.prototype.hasOwnProperty.call(SIM_PROFILES, agentId) && !route.error && travel > 0) {
-    const profile = getAgentProfile(agentId);
+    const profile = getSimProfile(agentId);
     const toward = route.path[route.index] ?? target;
     const yieldStep = portalPassing.step({ id: agentId, from: start, toward, radius: profile.radius }, point => {
       const graph = getNavigationGraph(profile);
       return inSurface(point) && graph.canReach(start, point) && segmentFree(start, point, graph.obstacles)
-        && isAgentDestinationFree(agentId, point)
+        && isSimDestinationFree(agentId, point)
         && LIMITED_ROOMS.every(room => isInRoom(room, start) || !isInRoom(room, point) || ReservationHandler.hasRoomCapacity(room, agentId));
     }, travel);
     if (yieldStep) {
       route.waitCode = 'yielding';
-      route.waitReason = `Laisse passer ${SIMS_LABELS[yieldStep.to as StudioSimId]} ${yieldStep.label}`;
-      return passDoors(route, agentId, profile, start, limitAgentMovement(agentId, start, yieldStep.position));
+      route.waitReason = `Laisse passer ${SIMS_LABELS[yieldStep.to as SimId]} ${yieldStep.label}`;
+      return passDoors(route, agentId, profile, start, limitSimMovement(agentId, start, yieldStep.position));
     }
   }
   const crowd = route.crowd;
@@ -439,7 +439,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   const roomPolygons = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].polygons);
   const roomObstacles = fullTransitRooms.flatMap(room => precomputedRoomPolygons[room].obstacles);
   if (crowd?.graph || crowd?.planning || crowd?.preparing) {
-    const reachable = limitAgentMovement(agentId, crowd.resume.start, crowd.resume.next);
+    const reachable = limitSimMovement(agentId, crowd.resume.start, crowd.resume.next);
     if (reachable.x === crowd.resume.next.x && reachable.z === crowd.resume.next.z && segmentFree(crowd.resume.start, crowd.resume.next, roomObstacles)) {
       // The obstruction has cleared: recover the shorter static route without
       // rebuilding a crowd graph every time a distant actor moves.
@@ -449,7 +449,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   }
   const failed = route.failure;
   if (failed) {
-    if (failed.graph === getNavigationGraph(getAgentProfile(agentId), undefined)
+    if (failed.graph === getNavigationGraph(getSimProfile(agentId), undefined)
       && failed.start.x === start.x && failed.start.z === start.z
       && failed.target.x === target.x && failed.target.z === target.z
       && failed.owner === owner && failed.interaction === interaction && failed.protectedDoor === protectedDoor
@@ -469,13 +469,13 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   if (route.error) {
     const doorProtection = protectedDoor ? getAgentDoorProtection(protectedDoor, agentId) : undefined;
     // An impossible route must not retain a passage needed by other agents.
-    releaseAgentDoors(agentId);
+    releaseSimDoors(agentId);
     route.doors.clear();
     // Releasing the interaction footprint changes the graph too. Cache the
     // released geometry, and restore the footprint only when retrying the route.
-    route.failure = { graph: readPreparedGraph(getNavigationPreparation(getAgentProfile(agentId)), false), start: { ...start }, target: { ...target }, owner, interaction, protectedDoor, doorProtection, actorBlockers };
+    route.failure = { graph: readPreparedGraph(getNavigationPreparation(getSimProfile(agentId)), false), start: { ...start }, target: { ...target }, owner, interaction, protectedDoor, doorProtection, actorBlockers };
   }
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   const liveFurniture = getCachedLiveFurniture(profile, route.owner);
   if (!segmentFree(start, position, liveFurniture)
     || (glassShutterState.clearHeight < profile.height && (['glassLeft', 'glassRight'] as const).some(key => !segmentFree(start, position, doorFootprint(profile, key))))) {
@@ -485,7 +485,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   }
   beginActorBlockCheck(agentId);
   let limited: Point;
-  try { limited = fullTransitRooms.length ? position : limitAgentMovement(agentId, start, position); }
+  try { limited = fullTransitRooms.length ? position : limitSimMovement(agentId, start, position); }
   finally { endActorBlockCheck(agentId); }
   for (const room of LIMITED_ROOMS) {
     if (!isInRoom(room, start) && isInRoom(room, position) && !ReservationHandler.hasRoomCapacity(room, agentId)) {
@@ -497,7 +497,7 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
   }
   // Plan before contact along the next segment.
   const nextWaypoint = route.path[route.index];
-  const ahead = nextWaypoint ? limitAgentMovement(agentId, start, nextWaypoint) : position;
+  const ahead = nextWaypoint ? limitSimMovement(agentId, start, nextWaypoint) : position;
   const blockedAhead = !!nextWaypoint && (ahead.x !== nextWaypoint.x || ahead.z !== nextWaypoint.z || !segmentFree(start, nextWaypoint, roomObstacles));
   if (limited.x !== position.x || limited.z !== position.z || blockedAhead) {
     const progressing = limited.x !== start.x || limited.z !== start.z;
@@ -505,8 +505,8 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
     route.waitReason ??= 'Déplacement limité par le corps d’un autre PNJ';
     // A stop at contact is insufficient: keep a real path around the other bodies.
     const base = route.crowd && (route.crowd.graph === route.graph || route.crowd.planning) ? route.crowd.base
-      : route.graph ?? getNavigationGraph(getAgentProfile(agentId), undefined);
-    const obstacles = fullTransitRooms.length ? roomPolygons : getAgentObstacles(agentId, start);
+      : route.graph ?? getNavigationGraph(getSimProfile(agentId), undefined);
+    const obstacles = fullTransitRooms.length ? roomPolygons : getSimObstacles(agentId, start);
     const signature = JSON.stringify(obstacles);
     if (route.crowd?.graph && route.crowd.base === base && route.crowd.signature !== signature) {
       const remaining = [start, ...route.path.slice(route.index)];
@@ -595,7 +595,7 @@ function retainValidRoute(route: RouteState, graph: NavigationGraph, start: Poin
 }
 
 function advanceRoute(route: RouteState, agentId: string, start: Point, target: Point, travel: number, steer?: (direction: Point, remaining: number) => Point, owner?: string, interaction = false, protectedDoor?: DoorKey): Point {
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   route.protectedDoor = protectedDoor;
   if (protectedDoor) route.doors.add(doorOpeningKey(protectedDoor));
   if (distance(start, target) === 0) return target;
@@ -701,7 +701,7 @@ function advanceRoute(route: RouteState, agentId: string, start: Point, target: 
 
 /** Computed only when reporting a stop, never on every walking frame. */
 export function describeNavigationBlock(agentId: string, start: Point, target: Point, route: RouteState, actorBlockers?: ActorBlockers): string {
-  const profile = getAgentProfile(agentId);
+  const profile = getSimProfile(agentId);
   const at = (point: Point) => `(${point.x.toFixed(1)}, ${point.z.toFixed(1)})`;
   const details = [`position ${at(start)} → cible ${at(target)}`, `marge aux murs ${wallClearance(profile)} cm`, `rayon de navigation ${NAVIGATION_RADIUS_CM} cm`];
   if (route.owner) details.push(`sortie de ${route.owner}`);
@@ -717,8 +717,8 @@ export function describeNavigationBlock(agentId: string, start: Point, target: P
     if (obstacles.length) details.push(`${label} dans : ${[...new Set(obstacles)].join(', ')}`);
   }
   beginActorBlockCheck(agentId);
-  isAgentDestinationFree(agentId, start);
-  isAgentDestinationFree(agentId, target);
+  isSimDestinationFree(agentId, start);
+  isSimDestinationFree(agentId, target);
   const actors = new Set([...(actorBlockers?.keys() ?? []), ...(route.failure?.actorBlockers.keys() ?? []), ...endActorBlockCheck(agentId).keys()]);
   if (actors.size) details.push(`PNJ en collision au départ / à la cible ou ayant refusé une approche : ${[...actors].join(', ')}`);
   return details.join(' ; ');
@@ -726,7 +726,7 @@ export function describeNavigationBlock(agentId: string, start: Point, target: P
 
 /** Pick free destinations by area, rather than sampling arbitrary room rectangles. */
 export function randomReachableTarget(agentId: string, start: Point): Point | null {
-  const graph = getNavigationGraph(getAgentProfile(agentId));
+  const graph = getNavigationGraph(getSimProfile(agentId));
   const rings = walkableSurfaces.flat();
   const xs = rings.flat().map(p => p.x), zs = rings.flat().map(p => p.z);
   const xMin = Math.min(...xs), xMax = Math.max(...xs), zMin = Math.min(...zs), zMax = Math.max(...zs);

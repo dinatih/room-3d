@@ -22,13 +22,13 @@ import {
   CORRIDOR_NORTH_WALL,
 } from '../wallData';
 import { DOOR_CONFIGS } from '../doorObstacles';
-import { requestDoor, releaseDoor, releaseAgentDoors, type DoorKey } from '../sims4/routing/doorRequests';
+import { requestDoor, releaseDoor, releaseSimDoors, type DoorKey } from '../sims4/routing/doorRequests';
 import { BATHTUB } from '../bathtubData';
 import { TV_POSITION } from '../tvData';
 import { SOFA_EAST_TRANSFORM, SOFA_WEST_TRANSFORM, DESK1_POSITIONS } from '../furniturePositions';
 import { advanceToTime, restoreSimulationClock, simulationClock, useSimulationTime } from '../simulationTime';
 import { useWeather, WEATHER_PHASES } from '../Weather';
-import { STUDIO_SIMS } from '../sims4/autonomy/simInfo';
+import { SIM_IDS } from '../sims4/autonomy/simInfo';
 import { EIFFEL_TOWER_WORLD_CENTER, EIFFEL_TOWER_WORLD_SUMMIT } from '../EiffelTowerLights';
 import { useDemoStore, getDemoTourMeta, type DemoLighting, type DemoMode } from './demoStore';
 
@@ -194,7 +194,7 @@ function buildWalkthroughRig(): WalkthroughRig {
 }
 
 function getLiveSimFocus(): THREE.Vector3 | null {
-  for (const id of STUDIO_SIMS) {
+  for (const id of SIM_IDS) {
     const pos = cameraState.positions[id];
     if (pos) return new THREE.Vector3(pos.x, pos.y + 110, pos.z);
   }
@@ -277,7 +277,7 @@ export function DemoTourController({
   const droneTourTriggeredRef = useRef(false);
 
   const restoreSnapshot = () => {
-    releaseAgentDoors(DEMO_DOOR_AGENT);
+    releaseSimDoors(DEMO_DOOR_AGENT);
     const snap = snapshotRef.current;
     if (!snap) return;
     snapshotRef.current = null;
@@ -364,7 +364,7 @@ export function DemoTourController({
         weather: w,
       };
     } else {
-      releaseAgentDoors(DEMO_DOOR_AGENT);
+      releaseSimDoors(DEMO_DOOR_AGENT);
       store.setLayers({ cutWalls: false });
       nightAppliedRef.current = false;
       weatherAppliedRef.current = 'none';

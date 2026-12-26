@@ -4,13 +4,13 @@ const { readFile } = require('node:fs/promises');
 const { load } = require('../support/load-ts.cjs');
 const { fitShowerTransition } = require('../../src/features/scene/animations/postureTransition.ts');
 const { SIMS4_SHOWER_START, SIMS4_SHOWER_STOP } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
-const { getSims4StudioAurigUrl } = require('../../src/features/scene/sims4/assetPaths.ts');
+const { getAurigClipUrl } = require('../../src/features/scene/sims4/assetPaths.ts');
 
 it('garde le personnage dans la cabine pendant les transitions de douche', async () => {
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const loader = new GLTFLoader();
   for (const [name, side] of [[SIMS4_SHOWER_START, 'entry'], [SIMS4_SHOWER_STOP, 'exit']]) {
-    const bytes = await readFile(`public${getSims4StudioAurigUrl(name)}`);
+    const bytes = await readFile(`public${getAurigClipUrl(name)}`);
     const { animations: [original] } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     const clip = fitShowerTransition(original, side);
     assert.equal(clip.name, original.name);
@@ -37,7 +37,7 @@ it('respecte une approche de douche explicite sans déplacer les poses de douche
       getDoorApproach: () => { throw Error('Generic door approach must not replace the shower approach'); },
       getObjectApproach: (owner, goal) => { approaches.push({ owner, goal }); return goal; },
     },
-    './obstacles': { hasAgentProfile: () => true },
+    './obstacles': { hasSimProfile: () => true },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
     '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
     '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
@@ -71,7 +71,7 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
   });
   const { resolveInstructionCoords } = load('src/features/scene/sims4/routing/routeGoals.ts', {
     './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (owner, goal) => goal, isPostureTransitionFree: () => true },
-    './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, furnitureObstacles },
+    './obstacles': { hasSimProfile: () => true, frontObstacleApproach, furnitureObstacles },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
     '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
     '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },
@@ -109,7 +109,7 @@ it('choisit le côté libre le plus proche pour une chaise de table sans contour
   const tableObj = { id: 'sims-table', name: 'Table Est', category: 'seating', position: [225, 0, -485], slots: [worldSeat] };
   const { resolveInstructionCoords } = load('src/features/scene/sims4/routing/routeGoals.ts', {
     './routeService': { getContainingObjectOwner: () => undefined, getObjectApproach: (_, goal) => goal, isPostureTransitionFree: () => true },
-    './obstacles': { hasAgentProfile: () => true, frontObstacleApproach, lateralObstacleApproach, furnitureObstacles },
+    './obstacles': { hasSimProfile: () => true, frontObstacleApproach, lateralObstacleApproach, furnitureObstacles },
     './doorRequests': {}, '../../cameraState': {}, './destinations': {},
     '../interactions/leisureSlotPools': { getLeisureSlotPool: () => undefined },
     '../interactions/slotInteractions': { getSlotAnimation: () => undefined, getSlotDuration: () => undefined },

@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const profiles = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
 const dining = require('../../src/features/scene/simsDining.ts');
-const { createSimsHousehold } = require('../../src/features/scene/sims4/autonomy/household.ts');
-const { createSimsRelationships } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
+const { createHousehold } = require('../../src/features/scene/sims4/autonomy/household.ts');
+const { createRelationships } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
 const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/sims4/postures/asm.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const { CARE_POSE, careDuration, completeSimsScene, SIMS_EXERCISE_CLIP } = require('../../src/features/scene/sims4/interactions/care.ts');
-const { createSimsMoods } = require('../../src/features/scene/sims4/autonomy/moods.ts');
+const { createBuffManager } = require('../../src/features/scene/sims4/autonomy/buffs.ts');
 
 const ids = ['simsa', 'dinatih', 'marissa-sim', 'rosanna-sim'];
 it('lit les rôles et les trois phases d’un apéro sur une horloge commune', () => {
@@ -23,15 +23,15 @@ it('lit les rôles et les trois phases d’un apéro sur une horloge commune', (
 });
 function fixture(tableReserved = () => false, onRelations = () => {}, seekShelter, onSocial, covered = () => true, mealService) {
   const seats = new Map();
-  const house = createSimsHousehold(() => {});
-  const relationships = createSimsRelationships(onRelations);
-  const { createSimsMultiActorScenes, bindSimsMultiActor, multiActorMealProps } = load('src/features/scene/sims4/interactions/multiActorScenes.ts', {
+  const house = createHousehold(() => {});
+  const relationships = createRelationships(onRelations);
+  const { createSocialScenes, bindSimsMultiActor, multiActorMealProps } = load('src/features/scene/sims4/interactions/multiActorScenes.ts', {
     three: {},
-    '../routing/avoidance': { isAgentDestinationFree: () => true },
+    '../routing/avoidance': { isSimDestinationFree: () => true },
     '../routing/destinations': { getZoneDestination: () => ({ x: 50, z: 50 }) },
     '../routing/geometry': { segmentFree: () => true },
     '../routing/groundElevation': { getWalkableGroundY: () => 0 },
-    '../routing/obstacles': { getAgentProfile: () => ({}) },
+    '../routing/obstacles': { getSimProfile: () => ({}) },
     '../routing/routeService': { getNavigationGraph: () => ({ canReach: () => true }) },
     '../../doorObstacles': { HUMAN_BODY_RADIUS: 28 },
     '../routing/routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
@@ -57,9 +57,9 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       freeSimsSeats: (_actor, objects) => objects.flatMap(id =>
         Array.from({ length: id.startsWith('bed') ? 3 : 2 }, (_, index) => ({ id, slot: `seat-${index}`, approach: [index * 50, 0, 0] }))),
     },
-    '../autonomy/smartLeisure': {},
+    '../autonomy/leisure': {},
     '../../animations/combatScenarios': {},
-    './spontaneousHugs': { createSimsSpontaneousHugs: () => ({ tick() {} }) },
+    './spontaneousHugs': { createSpontaneousHugs: () => ({ tick() {} }) },
     '../routing/jigs': require('../../src/features/scene/sims4/routing/jigs.ts'),
     '../autonomy/broadcasters': require('../../src/features/scene/sims4/autonomy/broadcasters.ts'),
     '../postures/asm': require('../../src/features/scene/sims4/postures/asm.ts'),
@@ -74,7 +74,7 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       startSimsMeal: (_actor, _house, _request, guests, menu) => ({ guests, menu }),
     },
   });
-  return { scenes: createSimsMultiActorScenes(tableReserved, house, relationships, undefined, mealService, seekShelter, undefined, onSocial), bindSimsMultiActor, multiActorMealProps, seats, house };
+  return { scenes: createSocialScenes(tableReserved, house, relationships, undefined, mealService, seekShelter, undefined, onSocial), bindSimsMultiActor, multiActorMealProps, seats, house };
 }
 
 it('échange les rôles et prolonge le massage sans rendre les assises', () => {
@@ -168,7 +168,7 @@ it('réserve deux assises voisines et applique le réconfort seulement à la fin
   const { scenes, bindSimsMultiActor, seats } = fixture(undefined, undefined, () => true);
   const [host, guest] = ids;
   const request = { id: 1, command: 'comfortHug', phase: 'running', partner: guest };
-  const moods = createSimsMoods(() => 0, () => {});
+  const moods = createBuffManager(() => 0, () => {});
   moods.set(host, 'upset');
   for (const id of [host, guest]) scenes.register(id, () => true, () => ({}), () => id === host ? request : undefined);
   assert(scenes.invite(host, request.command, {}, request));
@@ -227,7 +227,7 @@ it('joue l’exercice en solo et distingue détente des épaules et récupérati
   const { scenes, bindSimsMultiActor } = fixture();
   const [host] = ids;
   const request = { id: 1, command: 'dance', phase: 'running' };
-  const moods = createSimsMoods(() => 0, () => {});
+  const moods = createBuffManager(() => 0, () => {});
   const needs = { bladder: 50, hunger: 50, energy: 50, fun: 40, social: 20, hygiene: 50 };
   scenes.register(host, () => true, () => ({}), () => request);
   assert(scenes.invite(host, request.command, {}, request));
@@ -607,7 +607,7 @@ it('inscrit le désaccord et la réconciliation seulement après une discussion 
 });
 
 it('privilégie une affinité durable et alterne après une rencontre récente', () => {
-  const relations = createSimsRelationships(() => {});
+  const relations = createRelationships(() => {});
   const rank = () => relations.rank('simsa', ['dinatih', 'marissa-sim'], 'dinatih')[0];
   assert.equal(rank(), 'dinatih');
   relations.met(['simsa', 'dinatih'], { friendship: 5 });

@@ -2,7 +2,7 @@ import type { createSimController } from './simController';
 import type { AppLogAnimationRef, AppLogObjectRef } from '../../../ui/AppConsole';
 import type { DomesticStatus } from '../postures/domestic';
 import type { InteractionStatus } from '../interactions/registry';
-import { SIMS_LABELS, type StudioSimId } from './simInfo';
+import { SIMS_LABELS, type SimId } from './simInfo';
 import type { SimsMultiActorScene } from '../interactions/multiActorScenes';
 import { isSimsExercise, isSimsMassage } from '../interactions/commands';
 import { isSimsTable, SIMS_TABLE, SIMS_TABLES } from '../../simsDining';
@@ -14,8 +14,8 @@ export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' |
 export type SimsWait = { reason: string; object?: AppLogObjectRef };
 export type SimsNextActivity = { label: string; tentative?: boolean };
 export type SimsActivity = { status: SimsActivityStatus; reason?: string; object?: AppLogObjectRef; animation?: AppLogAnimationRef; navigation?: boolean; next?: SimsNextActivity; walkStyle?: string };
-export type SimsActivities = Partial<Record<StudioSimId, SimsActivity>>;
-export type SimsActivityListener = (id: StudioSimId, activity: SimsActivity) => void;
+export type SimsActivities = Partial<Record<SimId, SimsActivity>>;
+export type SimsActivityListener = (id: SimId, activity: SimsActivity) => void;
 export const SIMS_WAIT_ON_SEAT: SimsWait = { reason: 'Attend qu’une activité se libère' };
 export const SIM_LOADING: SimsActivity = { status: 'loading' };
 export const isPausableSimsHug = (activity: SimsActivity) => activity.status === 'hugging' || activity.status === 'groupHug';
@@ -91,9 +91,9 @@ export function simsBetweenActions(agent: Agent) {
 const DOOR_LABELS: Record<string, string> = { bath: 'de la salle de bains', shower: 'de la douche', living: 'du séjour',
   entry: 'd’entrée', glassLeft: 'vitrée gauche', glassRight: 'vitrée droite' };
 
-export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id) ? SIMS_LABELS[id as StudioSimId] : id;
+export const simsName = (id: string) => Object.prototype.hasOwnProperty.call(SIMS_LABELS, id) ? SIMS_LABELS[id as SimId] : id;
 
-export function simsDuoWait(id: StudioSimId, scene?: SimsMultiActorScene): SimsWait {
+export function simsDuoWait(id: SimId, scene?: SimsMultiActorScene): SimsWait {
   if (scene?.visit?.stage === 'welcome') return { reason: 'Attend à la porte pour l’accueil' };
   if (scene?.visit?.stage === 'farewell') return { reason: 'Attend à la porte pour le départ' };
   const partners = scene && [...scene.places].filter(([actor, place]) => actor !== id && !place.arrived).map(([actor]) => simsName(actor));

@@ -2,13 +2,13 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const root = '../../src/features/scene/sims4/';
-const { createSimsHousehold, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS } = require(root + 'autonomy/household.ts');
+const { createHousehold, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS } = require(root + 'autonomy/household.ts');
 const { createSimsMorning } = require(root + 'autonomy/morning.ts');
 const { createSimsFurnitureQueue } = require(root + 'reservations/furnitureQueue.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
 const dining = require('../../src/features/scene/simsDining.ts');
 const {
-  createNeeds, startSimsMeal, finishMealStep, reserveMealStep, tryMealToiletBreak, observeMealToiletBreak,
+  createMotives, startSimsMeal, finishMealStep, reserveMealStep, tryMealToiletBreak, observeMealToiletBreak,
 } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map([
@@ -26,10 +26,10 @@ const {
 });
 
 it('termine l’étape en cours avant de faire une pause et reprend au même endroit', () => {
-  const portions = createSimsHousehold(() => {});
+  const portions = createHousehold(() => {});
   const meal = startSimsMeal('simsa', portions);
   const toilet = [{ type: 'USE_OBJECT', objectId: 'toilet' }];
-  const hungry = { ...createNeeds(), bladder: -80 };
+  const hungry = { ...createMotives(), bladder: -80 };
   meal.playing = meal.completed = true;
   assert.equal(finishMealStep('simsa', meal, portions), false);
   assert.equal(meal.steps[meal.step], 'prepare');
@@ -50,7 +50,7 @@ it('termine l’étape en cours avant de faire une pause et reprend au même end
 
 it('stocke une portion par convive restant après une fournée et rend une portion réservée si le convive annule', () => {
   let stock = 0;
-  const portions = createSimsHousehold(state => { stock = state.portions; });
+  const portions = createHousehold(state => { stock = state.portions; });
   const meal = startSimsMeal('simsa', portions, { command: 'batchMeal', id: 1, phase: 'running' });
   Object.assign(meal, { step: meal.steps.indexOf('oven'), playing: true, completed: true });
   finishMealStep('simsa', meal, portions);
@@ -76,7 +76,7 @@ it('prépare les portions à partager à la dernière étape de chaque menu et s
   for (const [menu, steps] of [
     ['breakfast', ['fridge', 'eat']], ['cold', ['fridge', 'prepare', 'eat']], ['hot', ['fridge', 'prepare', 'oven', 'eat']],
   ]) {
-    const house = createSimsHousehold(() => {});
+    const house = createHousehold(() => {});
     const meal = startSimsMeal('simsa', house, undefined, ['delphina-sim'], menu);
     assert.deepEqual(meal.steps, steps);
     for (const step of steps.slice(0, -1)) {
@@ -113,7 +113,7 @@ it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () =>
   const storage = new Map();
   storage.getItem = key => storage.get(key);
   storage.setItem = (key, value) => storage.set(key, value);
-  const create = () => createSimsHousehold(() => {}, storage);
+  const create = () => createHousehold(() => {}, storage);
   const first = create();
   first.reserveIngredients('simsa', 4);
   first.collectIngredients('simsa');

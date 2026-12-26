@@ -1,6 +1,6 @@
 import { cameraState } from '../../cameraState';
 import { useSceneStore } from '../../store/useSceneStore';
-import { getAgentProfile, hasAgentProfile, AGENT_FOOTPRINT_SCALE, NAVIGATION_RADIUS_CM } from './obstacles';
+import { getSimProfile, hasSimProfile, AGENT_FOOTPRINT_SCALE, NAVIGATION_RADIUS_CM } from './obstacles';
 import { inflate, CLEARANCE_ERROR, BOOLEAN_PRECISION, pointInRing, projectToSegment, distance, type Point, type Polygon } from './geometry';
 import { devLog, NAV_TRACE_ENABLED } from '@/devLog';
 
@@ -27,7 +27,7 @@ export type ActorBlockers = Map<string, string>;
 const observedBlockers = new Map<string, ActorBlockers>();
 function actorState(id: string): string {
   const p = cameraState.positions[id], d = destinations.get(id);
-  return JSON.stringify([p?.x, p?.y, p?.z, hasAgentProfile(id) ? getAgentProfile(id) : null, d]);
+  return JSON.stringify([p?.x, p?.y, p?.z, hasSimProfile(id) ? getSimProfile(id) : null, d]);
 }
 export function beginActorBlockCheck(id: string): void { observedBlockers.set(id, new Map()); }
 export function endActorBlockCheck(id: string): ActorBlockers {
@@ -60,13 +60,13 @@ export function reserveAgentDestination(id: string, target: Point | null): void 
 }
 
 /** Stopping places use the same actor footprint as movement and detours. */
-export function isAgentDestinationFree(id: string, target: Point, partner?: string): boolean {
+export function isSimDestinationFree(id: string, target: Point, partner?: string): boolean {
   if (!useSceneStore.getState().layers.npcCollisions) return true;
-  const profile = getAgentProfile(id);
+  const profile = getSimProfile(id);
   for (const otherId in cameraState.positions) {
-    if (otherId === id || otherId === partner || !hasAgentProfile(otherId)) continue;
+    if (otherId === id || otherId === partner || !hasSimProfile(otherId)) continue;
     const other = cameraState.positions[otherId];
-    const body = getAgentProfile(otherId);
+    const body = getSimProfile(otherId);
     const separation = actorClearance(profile, body);
     if (other.y >= profile.height || other.y + body.height <= 0) continue;
     const destination = destinations.get(otherId);
@@ -107,7 +107,7 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
   const ownVelocity = velocities.get(characterId);
   const speed = ownVelocity ? Math.hypot(ownVelocity.x, ownVelocity.z) : 1;
   if (useSceneStore.getState().layers.npcCollisions) {
-    const profile = getAgentProfile(characterId);
+    const profile = getSimProfile(characterId);
     const y = cameraState.positions[characterId]?.y ?? 0;
     const targetX = currentX + dirX * distToTarget;
     const targetZ = currentZ + dirZ * distToTarget;
@@ -117,8 +117,8 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
     let sides = passingSides.get(characterId);
     if (!sides) { sides = new Map(); passingSides.set(characterId, sides); }
     for (const otherId in cameraState.positions) {
-      if (otherId === characterId || !hasAgentProfile(otherId)) continue;
-      const other = cameraState.positions[otherId], body = getAgentProfile(otherId);
+      if (otherId === characterId || !hasSimProfile(otherId)) continue;
+      const other = cameraState.positions[otherId], body = getSimProfile(otherId);
       if (other.y >= y + profile.height || other.y + body.height <= y) continue;
       const peerVelocity = velocities.get(otherId);
       // Do not orbit around a stationary neighbour standing within the target's soft zone.
@@ -195,17 +195,17 @@ export function computeSteeringVector(characterId: string, currentX: number, cur
 }
 
 /** Sweep every actor body, without teleporting or tunnelling. */
-export function limitAgentMovement(id: string, start: Point, proposed: Point): Point {
+export function limitSimMovement(id: string, start: Point, proposed: Point): Point {
   if (!useSceneStore.getState().layers.npcCollisions) return proposed;
-  const profile = getAgentProfile(id);
+  const profile = getSimProfile(id);
   const vx = proposed.x - start.x, vz = proposed.z - start.z;
   const lengthSquared = vx * vx + vz * vz;
   if (lengthSquared === 0) return proposed;
   const y = cameraState.positions[id]?.y ?? 0;
   let fraction = 1;
   for (const otherId in cameraState.positions) {
-    if (otherId === id || !hasAgentProfile(otherId)) continue;
-    const other = cameraState.positions[otherId], body = getAgentProfile(otherId);
+    if (otherId === id || !hasSimProfile(otherId)) continue;
+    const other = cameraState.positions[otherId], body = getSimProfile(otherId);
     if (other.y >= y + profile.height || other.y + body.height <= y) continue;
     const dx = start.x - other.x, dz = start.z - other.z;
     // Most actors are nowhere near this swept step; avoid constructing their polygons.
@@ -247,14 +247,14 @@ export function limitAgentMovement(id: string, start: Point, proposed: Point): P
 }
 
 /** With a start, plan movement; without one, find a ground destination including reservations. */
-export function getAgentObstacles(id: string, start?: Point): Polygon[] {
+export function getSimObstacles(id: string, start?: Point): Polygon[] {
   if (!useSceneStore.getState().layers.npcCollisions) return [];
-  const profile = getAgentProfile(id);
+  const profile = getSimProfile(id);
   const y = start ? cameraState.positions[id]?.y ?? 0 : 0;
   const obstacles: Polygon[] = [];
   for (const otherId in cameraState.positions) {
-    if (otherId === id || !hasAgentProfile(otherId)) continue;
-    const other = cameraState.positions[otherId], body = getAgentProfile(otherId);
+    if (otherId === id || !hasSimProfile(otherId)) continue;
+    const other = cameraState.positions[otherId], body = getSimProfile(otherId);
     if (other.y >= y + profile.height || other.y + body.height <= y) continue;
     const radius = actorClearance(profile, body);
     let polygon = inflate([{ x: other.x, z: other.z }], radius);
@@ -305,8 +305,8 @@ export function turnInPlace(currentRotY: number, targetRotY: number, rotSpeed: n
 export function getActorNavigationDiagnostics() {
   return Object.entries(cameraState.positions).map(([id, position]) => ({
     id, position, destination: destinations.get(id), velocity: velocities.get(id),
-    profile: hasAgentProfile(id) ? getAgentProfile(id) : undefined,
-    avoidanceRadius: hasAgentProfile(id) ? actorRadius(getAgentProfile(id)) : undefined,
+    profile: hasSimProfile(id) ? getSimProfile(id) : undefined,
+    avoidanceRadius: hasSimProfile(id) ? actorRadius(getSimProfile(id)) : undefined,
     passingSides: [...(passingSides.get(id) ?? [])],
   }));
 }

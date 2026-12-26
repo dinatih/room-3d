@@ -14,12 +14,12 @@ const doors=load('src/features/scene/doorObstacles.ts',{
 const architecture={architectureObstacles:[],walkableSurfaces:[[g.rectangle(0,0,600,600)]]};
 const nav=load('src/features/scene/sims4/routing/routeService.ts',{
   '../../positionState':{positionState:{}},'../../furniturePositions':{movingFurniture:new Set()},'./architecture':architecture,'./obstacles':obstacles,'./geometry':g,
-  '../../doorObstacles':doors,'./doorRequests':requests,'./avoidance':{limitAgentMovement:(id,start,proposed)=>proposed,isAgentDestinationFree:()=>true,getAgentObstacles:()=>[],beginActorBlockCheck:()=>{},endActorBlockCheck:()=>new Map(),actorBlocksUnchanged:()=>true},
+  '../../doorObstacles':doors,'./doorRequests':requests,'./avoidance':{limitSimMovement:(id,start,proposed)=>proposed,isSimDestinationFree:()=>true,getSimObstacles:()=>[],beginActorBlockCheck:()=>{},endActorBlockCheck:()=>new Map(),actorBlocksUnchanged:()=>true},
   './comfort':require('../src/features/scene/ai/navigation/comfort.ts'),'./pathfindingClient':{requestPath:(graph,start,target)=>({graph,start,target,status:'ready',path:graph.find(start,target),cancel:()=>{}})},'../../cameraState':{cameraState},
 });
 function setup(active,gap){
   for(const [key,door]of Object.entries(doors.DOOR_CONFIGS)){
-    requests.releaseAgentDoors('walker');requests.releaseAgentDoors('storage');
+    requests.releaseSimDoors('walker');requests.releaseSimDoors('storage');
     door.pivot={x:1000,z:1000};doors.doorCollisionState[key].angle=0;
   }
   architecture.architectureObstacles.splice(0,architecture.architectureObstacles.length,
@@ -29,7 +29,7 @@ function setup(active,gap){
   obstacles.registerObstacle({id:'revision-marker',polygon:g.rectangle(1000,1000,1,1),yMin:0,yMax:1});obstacles.unregisterObstacle('revision-marker');
   obstacles.removeAgentProfile('walker');obstacles.setAgentProfile('walker',{radius:13.3,height:170});
   for(const [key,config]of Object.entries(active))Object.assign(doors.DOOR_CONFIGS[key],config);
-  requests.protectDoor('entry','revision',{x:1000,z:1000,y:0,radius:1,height:1});requests.releaseAgentDoors('revision');
+  requests.protectDoor('entry','revision',{x:1000,z:1000,y:0,radius:1,height:1});requests.releaseSimDoors('revision');
 }
 function walk(start,target,keys,steer){
   const route=nav.createRouteState();let position=start;
@@ -57,7 +57,7 @@ const blockedRoute=nav.createRouteState();doors.doorCollisionState.living.angle=
 const start={x:20,z:-50};let next=start;for(let i=0;i<100&&!blockedRoute.waitReason;i++)next=nav.followRoute(blockedRoute,'walker',next,{x:20,z:100},3);
 assert.equal(blockedRoute.error,null);assert(/Battant/.test(blockedRoute.waitReason),'Must wait on the real closed leaf');
 nav.resetRoute(blockedRoute,'walker');
-requests.releaseAgentDoors('storage');assert.equal(doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.living),Math.PI/2);
+requests.releaseSimDoors('storage');assert.equal(doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.living),Math.PI/2);
 console.log('Living door: partial protected opening passes; actual closed leaf still blocks; stable geometry cache passed',limit*180/Math.PI);
 setup({glassLeft:{...leaf,length:75,thickness:5.5,margin:3,pivot:{x:-75,z:0}},glassRight:{...leaf,length:75,thickness:5.5,margin:3,pivot:{x:75,z:0},closedDir:{x:-1,z:0}}},150);
 requests.protectDoor('glassRight','storage',{x:40,z:50,y:0,radius:13.3,height:170});
@@ -66,7 +66,7 @@ assert.equal(left,Math.PI/2);assert(right>0&&right<Math.PI/2);
 doors.doorCollisionState.glassLeft.angle=-left;doors.doorCollisionState.glassRight.angle=right;
 walk({x:-30,z:-50},{x:-30,z:100},['glassLeft','glassRight']);
 assert.equal([...requests.getDoorProtections('glassLeft')].length,1,'Glass leaves share the protected footprint');
-requests.releaseAgentDoors('storage');
+requests.releaseSimDoors('storage');
 console.log('Double door: one protected partial leaf leaves the other passage usable',right*180/Math.PI);
 // Coordinate resolution protects the interaction pose and retains it while exiting.
 const coords=load('src/features/scene/sims4/routing/routeGoals.ts',{
@@ -78,7 +78,7 @@ coords.resolveInstructionCoords({type:'MOVE_TO',objectId:'storage-fixture',slotI
 const protectedPoint=[...requests.getDoorProtections('glassRight')][0];assert.equal(protectedPoint.x,40);assert.equal(protectedPoint.z,50);
 coords.resolveInstructionCoords({type:'MOVE_TO',objectId:'storage-fixture',slotId:'use',doorKey:'glassRight',protectedDoor:'glassRight'},null,'walker',{x:-30,z:100});
 assert.deepEqual([...requests.getDoorProtections('glassRight')][0],protectedPoint,'Exit must keep the interaction footprint until clear');
-requests.releaseAgentDoors('walker');
+requests.releaseSimDoors('walker');
 console.log('Interaction coordinates: protected pose registered and retained through exit');
 
 // Failed routes release their footprint without invalidating their own failure
@@ -140,18 +140,18 @@ if(process.argv.includes('--browser'))(async()=>{
         requests.requestDoor(key,walker);
         const start=getZoneDestination(key==='living'?'corridor':'garden',walker);
         const end=getZoneDestination('living',walker,start);
-        const graph=nav.getNavigationGraph(profiles.getAgentProfile(walker));
+        const graph=nav.getNavigationGraph(profiles.getSimProfile(walker));
         if(!graph.canReach(start,end))throw Error('Actual apartment passage blocked for '+objectId);
         results.push({objectId,target,angleDegrees:limit*180/Math.PI,obstacles:profiles.furnitureObstacles.size,passage:true});
-        requests.releaseAgentDoors(id);requests.releaseAgentDoors(walker);
-      }}finally{requests.releaseAgentDoors(id);requests.releaseAgentDoors(walker);profiles.removeAgentProfile(id);profiles.removeAgentProfile(walker);}
+        requests.releaseSimDoors(id);requests.releaseSimDoors(walker);
+      }}finally{requests.releaseSimDoors(id);requests.releaseSimDoors(walker);profiles.removeAgentProfile(id);profiles.removeAgentProfile(walker);}
       // Exercise the real planner, worker and steering together in the loaded
       // garden. Fifteen routes converge on a target occupied by a stationary NPC.
       const ids=Array.from({length:15},(_,i)=>'arrival-test-'+i),blocker='arrival-test-blocker';
       try{
         for(const id of [...ids,blocker])profiles.setAgentProfile(id,{radius:13.3,height:170});
         const start=getZoneDestination('garden',ids[0]);
-        const graph=nav.getNavigationGraph(profiles.getAgentProfile(ids[0]));
+        const graph=nav.getNavigationGraph(profiles.getSimProfile(ids[0]));
         const target=[{x:50,z:0},{x:-50,z:0},{x:0,z:50},{x:0,z:-50}]
           .map(d=>({x:start.x+d.x,z:start.z+d.z}))
           .find(point=>geometry.segmentFree(start,point,graph.obstacles));

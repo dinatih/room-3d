@@ -12,7 +12,7 @@ import { createPostureMotion, fitPostureTransition } from '/src/features/scene/a
 import { extractCharacterParts } from '/src/features/scene/characterParts.ts';
 import { getObjectDefinition } from '/src/features/scene/sims4/objects/definitionManager.ts';
 import { setAgentProfile, removeAgentProfile, navigationDebug, furnitureObstacles, registerObstacle, unregisterObstacle } from '/src/features/scene/sims4/routing/obstacles.ts';
-import { releaseAgentDoors, getAgentDoorProtection, protectDoor } from '/src/features/scene/sims4/routing/doorRequests.ts';
+import { releaseSimDoors, getAgentDoorProtection, protectDoor } from '/src/features/scene/sims4/routing/doorRequests.ts';
 import { getZoneDestination } from '/src/features/scene/sims4/routing/destinations.ts';
 import { check, trace } from './apartment.mjs';
 import { cameraState } from '/src/features/scene/cameraState.ts';
@@ -60,7 +60,7 @@ export async function kitchenAccess(fixture) {
         document.removeEventListener('kitchen-trash-clearance', onClearance);
         actor?.close();
         ReservationHandler.releaseAllForCharacter(id);
-        releaseAgentDoors(id); removeAgentProfile(id); delete cameraState.positions[id];
+        releaseSimDoors(id); removeAgentProfile(id); delete cameraState.positions[id];
     }
 }
 export async function exercise(fixture) {
@@ -200,7 +200,7 @@ export async function exercise(fixture) {
         model?.traverse(o => { o.geometry?.dispose(); if (o.material)
             for (const mat of Array.isArray(o.material) ? o.material : [o.material])
                 mat.dispose(); });
-        releaseAgentDoors(id);
+        releaseSimDoors(id);
         removeAgentProfile(id);
         navigationDebug.delete(id);
         resetSimDeployment(id);
@@ -306,7 +306,7 @@ export async function failedAction(fixture) {
         for (const i of polygons.keys())
             unregisterObstacle(`suite-seal-${i}`);
         ReservationHandler.releaseAllForCharacter(id);
-        releaseAgentDoors(id);
+        releaseSimDoors(id);
         removeAgentProfile(id);
         navigationDebug.delete(id);
     }

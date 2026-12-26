@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { restoreSimulationClock, simulationClock, useSimulationTime } from '../simulationTime';
-import { cameraState } from '../cameraState';
-import { resetAppIdle } from '../idleState';
-import { setSimsTrialWeather } from '../Weather';
-import type { AppLogEntry } from '../../ui/AppConsole';
-import { collectSimsDayReport, SIMS_REPORT_SPEED, type SimsDayReportData } from '../sims4/autonomy/dayReport';
+import { restoreSimulationClock, simulationClock, useSimulationTime } from '../../simulationTime';
+import { cameraState } from '../../cameraState';
+import { resetAppIdle } from '../../idleState';
+import { setSimsTrialWeather } from '../../Weather';
+import type { AppLogEntry } from '../../../ui/AppConsole';
+import { collectSimsDayReport, SIMS_REPORT_SPEED, type SimsDayReportData } from './dayReport';
 import { captureSimsDay, readSimsNamedSaves, restoreSimsDay, storeSimsNamedSaves,
-  type SimsDayServices, type SimsNamedSave, type SimsSavedDay } from '../sims4/autonomy/namedSaves';
+  type SimsDayServices, type SimsNamedSave, type SimsSavedDay } from './namedSaves';
 
 type Speed = ReturnType<typeof useSimulationTime.getState>['speed'];
 type Run = ReturnType<typeof collectSimsDayReport>;
@@ -24,7 +24,7 @@ const setSpeed = (speed: Speed) => useSimulationTime.setState({ speed });
 const startRun = () => collectSimsDayReport(simulationClock.minutes, simulationClock.seekRevision);
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-export function useSimsDaySessions(services: SimsDayServices, unfreeze: () => void) {
+export function useDaySessions(services: SimsDayServices, unfreeze: () => void) {
   const { checkpoint, household, agenda } = services;
   const job = useRef<Job | undefined>(undefined);
   const currentJob = useCallback(() => job.current?.kind, []);
@@ -225,4 +225,4 @@ export function useSimsDaySessions(services: SimsDayServices, unfreeze: () => vo
   };
 }
 
-export type SimsDaySessions = ReturnType<typeof useSimsDaySessions>;
+export type DaySessions = ReturnType<typeof useDaySessions>;

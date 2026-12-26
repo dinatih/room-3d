@@ -1,7 +1,7 @@
 import { createStore } from 'zustand';
 import type { HugControls } from '../../../sims4-comparison/sims4Hug';
 import type { SimsActivityStatus } from './activity';
-import type { SimsMoods } from './moods';
+import type { BuffStates } from './buffs';
 import type { SimsRelations } from './relationships';
 import type { ServicePlate } from '../interactions/mealService';
 import type { SimsGroupSnapshot } from '../interactions/multiActorScenes';
@@ -13,7 +13,7 @@ import { loadSimsHousehold, type SimsHouseholdState } from './household';
 
 interface SimsUiState {
   status: SimsActivityStatus;
-  moods: SimsMoods;
+  moods: BuffStates;
   household: SimsHouseholdState;
   relations: SimsRelations;
   plates: ServicePlate[];
@@ -43,7 +43,7 @@ export function createSimsUi() {
   return {
     ...store,
     setStatus: (status: SimsActivityStatus) => store.setState({ status }),
-    setMoods: (moods: SimsMoods) => store.setState({ moods }),
+    setMoods: (moods: BuffStates) => store.setState({ moods }),
     setHousehold: (household: SimsHouseholdState) => store.setState({ household }),
     setRelations: (relations: SimsRelations) => store.setState({ relations }),
     setPlates: (plates: ServicePlate[]) => store.setState({ plates }),

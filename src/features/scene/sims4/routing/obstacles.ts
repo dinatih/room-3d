@@ -24,17 +24,17 @@ export function registerObstacle(obstacle: RoutingObstacleDef): void {
 export function unregisterObstacle(id: string): void {
   if (furnitureObstacles.delete(id)) revision++;
 }
-export interface AgentProfile {
+export interface SimProfile {
   radius: number;
   height: number;
   excludeStudio?: boolean;
 }
-const profiles = new Map<string, AgentProfile>();
-export const agentProfileLifecycle = { onUsed: (_profile: AgentProfile): void => {}, onUnused: (_profile: AgentProfile): void => {} };
-function releaseUnusedProfile(profile: AgentProfile | undefined): void {
+const profiles = new Map<string, SimProfile>();
+export const agentProfileLifecycle = { onUsed: (_profile: SimProfile): void => {}, onUnused: (_profile: SimProfile): void => {} };
+function releaseUnusedProfile(profile: SimProfile | undefined): void {
   if (profile && ![...profiles.values()].includes(profile)) agentProfileLifecycle.onUnused(profile);
 }
-export function setAgentProfile(id: string, profile: AgentProfile): void {
+export function setAgentProfile(id: string, profile: SimProfile): void {
   if (!Number.isFinite(profile.radius) || !Number.isFinite(profile.height) || !(profile.radius > 0) || !(profile.height > 0)) throw new Error(`Invalid navigation profile ${id}`);
   const scale = Math.round(1 / BOOLEAN_PRECISION);
   const outward = (value: number) => {
@@ -55,16 +55,16 @@ export function removeAgentProfile(id: string): void {
   profiles.delete(id);
   releaseUnusedProfile(previous);
 }
-export function getAgentProfile(id: string): AgentProfile {
+export function getSimProfile(id: string): SimProfile {
   const profile = profiles.get(id);
   if (!profile) throw new Error(`Missing navigation profile ${id}`);
   return profile;
 }
-export function hasAgentProfile(id: string): boolean { return profiles.has(id); }
+export function hasSimProfile(id: string): boolean { return profiles.has(id); }
 export const navigationDebug = new Map<string, { path: Point[]; target: Point; error?: string }>();
 
-export function wallClearance(profile: AgentProfile): number { return Math.max(NAVIGATION_RADIUS_CM, profile.radius); }
-export function furnitureClearance(_profile: AgentProfile): number { return NAVIGATION_RADIUS_CM; }
+export function wallClearance(profile: SimProfile): number { return Math.max(NAVIGATION_RADIUS_CM, profile.radius); }
+export function furnitureClearance(_profile: SimProfile): number { return NAVIGATION_RADIUS_CM; }
 
 /** Cast forward along +local Z (rotY) from origin to exit the given polygons plus clearance. */
 export function polygonFrontApproach(
@@ -132,9 +132,9 @@ export function lateralObstacleApproach(
   return candidates[0];
 }
 
-const footprintCaches = new WeakMap<AgentProfile, { revision: number; polygons: WeakMap<RoutingObstacleDef, Polygon> }>();
+const footprintCaches = new WeakMap<SimProfile, { revision: number; polygons: WeakMap<RoutingObstacleDef, Polygon> }>();
 /** Reuse exact furniture footprints until registered geometry changes. */
-export function furnitureFootprint(obstacle: RoutingObstacleDef, profile: AgentProfile): Polygon {
+export function furnitureFootprint(obstacle: RoutingObstacleDef, profile: SimProfile): Polygon {
   let cache = footprintCaches.get(profile);
   if (!cache || cache.revision !== revision) {
     cache = { revision, polygons: new WeakMap() };

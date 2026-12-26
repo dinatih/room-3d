@@ -1,10 +1,10 @@
-import type { StudioSimId } from './simInfo';
+import type { SimId } from './simInfo';
 
 export type BroadcastKind = 'dancing' | 'cooking' | 'upset' | 'hugging' | 'music' | 'dirty_fixture';
 
 export interface SocialBroadcast {
   id: string;
-  source: StudioSimId;
+  source: SimId;
   kind: BroadcastKind;
   position: { x: number; z: number };
   radiusCm: number;
@@ -28,7 +28,7 @@ export function createSocialBroadcaster(clock: () => number) {
   return {
     emit(input: {
       id: string;
-      source: StudioSimId;
+      source: SimId;
       kind: BroadcastKind;
       position: { x: number; z: number };
       radiusCm: number;
@@ -50,7 +50,7 @@ export function createSocialBroadcaster(clock: () => number) {
     clear(id: string): boolean {
       return active.delete(id);
     },
-    clearBySource(source: StudioSimId): void {
+    clearBySource(source: SimId): void {
       for (const [id, item] of active) {
         if (item.source === source) active.delete(id);
       }
@@ -60,7 +60,7 @@ export function createSocialBroadcaster(clock: () => number) {
       prune();
       return [...active.values()];
     },
-    sampleForListener(listener: StudioSimId, position: { x: number; z: number }): BroadcastEvent[] {
+    sampleForListener(listener: SimId, position: { x: number; z: number }): BroadcastEvent[] {
       prune();
       const heard: BroadcastEvent[] = [];
       for (const broadcast of active.values()) {

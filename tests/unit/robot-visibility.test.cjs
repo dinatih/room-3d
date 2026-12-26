@@ -20,8 +20,8 @@ it('sépare les profils robots des profils humains de mêmes dimensions', () => 
   try {
     profiles.setAgentProfile('test-human', { radius: 10, height: 50 });
     profiles.setAgentProfile('test-robot', { radius: 10, height: 50, excludeStudio: true });
-    assert.notStrictEqual(profiles.getAgentProfile('test-human'), profiles.getAgentProfile('test-robot'));
-    assert.equal(profiles.getAgentProfile('test-robot').excludeStudio, true);
+    assert.notStrictEqual(profiles.getSimProfile('test-human'), profiles.getSimProfile('test-robot'));
+    assert.equal(profiles.getSimProfile('test-robot').excludeStudio, true);
   } finally { profiles.removeAgentProfile('test-human'); profiles.removeAgentProfile('test-robot'); }
 });
 

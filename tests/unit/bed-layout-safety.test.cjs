@@ -14,7 +14,7 @@ function fixture() {
   const safety = load('src/features/scene/sims4/objects/bedLayout.ts', {
     '../../cameraState': { cameraState }, '../../positionState': { positionState: {} },
     '../../furniturePositions': { ...positions, currentFurnitureTransforms, movingFurniture },
-    '../routing/obstacles': { furnitureObstacles, hasAgentProfile: () => true, getAgentProfile: () => ({ radius: 14, height: 170 }) },
+    '../routing/obstacles': { furnitureObstacles, hasSimProfile: () => true, getSimProfile: () => ({ radius: 14, height: 170 }) },
     '../routing/geometry': geometry, '../reservations/reservationHandler': { ReservationHandler: { getReservations: () => reservations } },
     '@features/ui/AppConsole': { appLog() {} },
   });

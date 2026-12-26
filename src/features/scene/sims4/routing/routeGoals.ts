@@ -1,7 +1,7 @@
 import type { ApproachRegion } from './queries';
 import { SimInstruction } from '../objects/types';
 import { getObjectApproach, getDoorApproach, getContainingObjectOwner, isPostureTransitionFree, NavigationBlockedError } from './routeService';
-import { frontObstacleApproach, getAgentProfile, hasAgentProfile, lateralObstacleApproach, NAVIGATION_RADIUS_CM } from './obstacles';
+import { frontObstacleApproach, getSimProfile, hasSimProfile, lateralObstacleApproach, NAVIGATION_RADIUS_CM } from './obstacles';
 import { protectDoor } from './doorRequests';
 import { cameraState } from '../../cameraState';
 import { getZoneDestination } from './destinations';
@@ -22,7 +22,7 @@ export function resolveInstructionCoords(
   avoidApproach?: { x: number; z: number },
 ): ResolvedInstructionCoords {
   // Resolve accessibility from the actual furniture exit, before planning the next activity.
-  if (agentId && currentPosition && hasAgentProfile(agentId)) departureOwner = getContainingObjectOwner(agentId, currentPosition) ?? departureOwner;
+  if (agentId && currentPosition && hasSimProfile(agentId)) departureOwner = getContainingObjectOwner(agentId, currentPosition) ?? departureOwner;
   if (instr.type === 'RETURN_TO_START' && startPos) {
     return { tx: startPos.x, ty: startPos.y, tz: startPos.z, rotY: startPos.rotY, owner: startPos.owner, label: 'point de départ' };
   }
@@ -39,7 +39,7 @@ export function resolveInstructionCoords(
     if (!obj) throw new Error('A local navigation target requires a SmartObject');
     const [x, y, z] = instr.targetLocalPos, c = Math.cos(obj.rotationY), s = Math.sin(obj.rotationY);
     const target = { x: obj.position[0] + x * c + z * s, z: obj.position[2] - x * s + z * c };
-    const approach = instr.navigation !== 'interaction' && agentId && hasAgentProfile(agentId) ? getObjectApproach(obj.id, target, agentId, currentPosition, false, departureOwner) : target;
+    const approach = instr.navigation !== 'interaction' && agentId && hasSimProfile(agentId) ? getObjectApproach(obj.id, target, agentId, currentPosition, false, departureOwner) : target;
     if (!approach) throw new NavigationBlockedError(`No approach for ${obj.id}`, target);
     return { tx: approach.x, ty: obj.position[1] + y, tz: approach.z, label: obj.name, rotY: instr.rotY };
   }
@@ -63,7 +63,7 @@ export function resolveInstructionCoords(
   if (instr.type === 'OBSERVE_OBJECT') {
     if (!obj) throw new Error(`Unknown observation target ${instr.objectId}`);
     const goal = { x: obj.position[0], z: obj.position[2] };
-    const approach = agentId && hasAgentProfile(agentId)
+    const approach = agentId && hasSimProfile(agentId)
       ? getObjectApproach(obj.id, goal, agentId, currentPosition, false, departureOwner, true)
       : goal;
     if (!approach) throw new NavigationBlockedError(`No observation approach for ${obj.id}`, goal);
@@ -76,7 +76,7 @@ export function resolveInstructionCoords(
       : obj.slots[0];
     const isMoveOnly = instr.type === 'MOVE_TO';
     const resolved = slot ? resolveSlotAnimation(slot, obj.id) : null;
-    const profileId = agentId && hasAgentProfile(agentId) ? agentId : undefined;
+    const profileId = agentId && hasSimProfile(agentId) ? agentId : undefined;
     const owner = slot?.navigationOwner ?? obj.id;
     let finalRotY = resolved?.rotY ?? slot?.rotY;
     const slotApproach = slot?.approachOffset ?? (() => {
@@ -111,7 +111,7 @@ export function resolveInstructionCoords(
     // Keep the interaction footprint stable through its exit step. A moving
     // reservation would rebuild the shared door graph on every walking frame.
     if (instr.protectedDoor && profileId && !instr.doorKey) {
-      const body = getAgentProfile(profileId);
+      const body = getSimProfile(profileId);
       protectDoor(instr.protectedDoor, profileId, { ...desired, y: cameraState.positions[profileId]?.y ?? 0, radius: NAVIGATION_RADIUS_CM, height: body.height });
     }
     const flexible = slot?.arrival === 'approach' || Boolean(obj.approachDoor) || obj.category === 'storage' || obj.category === 'outdoor';

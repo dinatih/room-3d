@@ -15,12 +15,12 @@ const launch = require('./browser-test-options.cjs');
    const {createRoot}=(await import('/node_modules/.vite/deps/react-dom_client.js')).default;
    const {Canvas,useFrame}=await import('/node_modules/.vite/deps/@react-three_fiber.js');
    const {ImportedDog}=await import('/src/features/scene/items/ImportedDog.tsx');
-   const {getAgentProfile}=await import('/src/features/scene/sims4/routing/obstacles.ts');
+   const {getSimProfile}=await import('/src/features/scene/sims4/routing/obstacles.ts');
    const {cameraState}=await import('/src/features/scene/cameraState.ts');
    const metadata=await(await fetch('/node_modules/.vite/deps/_metadata.json')).json();
    (await import('/node_modules/.vite/deps/@react-three_drei.js?v='+metadata.browserHash)).useGLTF.setDecoderPath('/draco/');
    const e=React.createElement,container=document.createElement('div');container.style.cssText='width:400px;height:300px';document.body.replaceChildren(container);
-   function Probe(){useFrame(()=>{if(window.reported)window.result={without:getAgentProfile('profile-without-callback'),with:getAgentProfile('profile-with-callback'),reported:window.reported};});return null;}
+   function Probe(){useFrame(()=>{if(window.reported)window.result={without:getSimProfile('profile-without-callback'),with:getSimProfile('profile-with-callback'),reported:window.reported};});return null;}
    const props={path:'/characters/bloodhund-from-cotw-game-ears-has-animglitch/dog.glb',height:65,clip:'idle drop',walkClip:'walk fwd',runClip:'run fwd',heading:-Math.PI/2};
    createRoot(container).render(e(Canvas,{},e(React.Suspense,{fallback:null},e('group',{position:[230,0,-200]},e(ImportedDog,{...props,agentId:'profile-without-callback'})),e('group',{position:[50,0,-200]},e(ImportedDog,{...props,agentId:'profile-with-callback',onSize:size=>{window.reported=size.toArray();}})),e(Probe))));
   });

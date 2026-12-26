@@ -10,23 +10,23 @@ import { RoutingDebugLegend } from '../scene/sims4/routing/RoutingDebugHelper';
 import { isPausableSimsHug, SIM_LOADING, SIMS_ACTIVITY_LABELS, type SimsActivities } from '../scene/sims4/autonomy/activity';
 import { isSimsDuo, isSimsMassage, SIMS_COMMANDS, simsCommandLabel, simsMissingStock, type SimsCommandQueue, type SimsDuoKind, type SimsSceneOptions, type SimsVenue } from '../scene/sims4/interactions/commands';
 type HudSimsCommand = keyof typeof SIMS_COMMANDS;
-import type { createSimsAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
-import { activeBuffs, dominantEmotion, hasActiveBuff, SIMS_EMOTION_LABELS, SIMS_MOODS } from '../scene/sims4/autonomy/moods';
+import type { createAgenda, SimsAppointmentInput } from '../scene/sims4/autonomy/agenda';
+import { activeBuffs, dominantEmotion, hasActiveBuff, EMOTION_LABELS, BUFF_DEFINITIONS } from '../scene/sims4/autonomy/buffs';
 import { simulationClock, useSimulationTime, lifeClock } from '../scene/simulationTime';
 import { SimsAgendaPanel } from './SimsAgendaPanel';
 import type { SimsDayCheckpoint } from '../scene/sims4/autonomy/dayCheckpoint';
-import { motiveToPercent, NEEDS, type Need, type Needs } from '../scene/sims4/autonomy/life';
-import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type StudioSimId } from '../scene/sims4/autonomy/simInfo';
+import { motiveToPercent, MOTIVES, type Motive, type Motives } from '../scene/sims4/autonomy/life';
+import { SIM_PROFILES, SIMS_APPEARANCE, SIMS_LABELS, type SimId } from '../scene/sims4/autonomy/simInfo';
 import { editFurnitureOffset, furnitureOffset, FURNITURE_CONTACTS, type FurnitureContact } from '../scene/sims4/postures/furnitureContacts';
-import type { createSimsMultiActorScenes } from '../scene/sims4/interactions/multiActorScenes';
+import type { createSocialScenes } from '../scene/sims4/interactions/multiActorScenes';
 import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/sims4/autonomy/household';
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { getHouseholdObjectState } from '../scene/sims4/objects/objectStates';
-import { APERITIF_SEQUENCE, DEFAULT_STUDIO_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type StudioSceneProp } from '../scene/sims4/postures/asm';
+import { APERITIF_SEQUENCE, DEFAULT_SCENE_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type SceneProp } from '../scene/sims4/postures/asm';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
-import type { SimsDaySessions } from '../scene/character/useSimsDaySessions';
+import type { DaySessions } from '../scene/sims4/autonomy/useDaySessions';
 import { useWeather } from '../scene/Weather';
 import { openInventoryTarget } from '../ui/AppConsole';
 import './Sims4StudioHud.scss';
@@ -34,8 +34,8 @@ import './Sims4StudioHud.scss';
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
 function SimsNeedsSection({ needsStore, visibleSims }: {
-  needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
-  visibleSims: readonly StudioSimId[];
+  needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
+  visibleSims: readonly SimId[];
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -47,11 +47,11 @@ function SimsNeedsSection({ needsStore, visibleSims }: {
 }
 
 function SimsNeedsGrid({ needsStore, visibleSims }: {
-  needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
-  visibleSims: readonly StudioSimId[];
+  needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
+  visibleSims: readonly SimId[];
 }) {
   const needs = useStore(needsStore);
-  const simLabel = (id: StudioSimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
+  const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
   return (
     <div className="row g-2 mt-1">
       {visibleSims.map(id => (
@@ -63,13 +63,13 @@ function SimsNeedsGrid({ needsStore, visibleSims }: {
               <span key={trait} className="badge text-bg-dark border border-secondary">{SIM_TRAITS[trait].label}</span>
             ))}
           </div>
-          {(Object.keys(NEEDS) as Need[]).map(need => {
+          {(Object.keys(MOTIVES) as Motive[]).map(need => {
             const raw = Math.round(needs[id]?.[need] ?? 100);
             const percent = motiveToPercent(raw);
             const barClass = raw >= 25 ? 'bg-success' : raw >= -40 ? 'bg-warning' : 'bg-danger';
             return <div key={need} className="mb-1">
               <div className="d-flex justify-content-between gap-1">
-                <span>{NEEDS[need].label}</span><span>{raw}</span>
+                <span>{MOTIVES[need].label}</span><span>{raw}</span>
               </div>
               <div className="progress" style={{ height: '4px' }} role="progressbar" aria-valuenow={raw} aria-valuemin={-100} aria-valuemax={100}>
                 <div className={`progress-bar ${barClass}`} style={{ width: `${percent}%` }} />
@@ -89,19 +89,19 @@ export function Sims4StudioHud({
 }: {
   simsUi: SimsUiStore;
   activitiesStore: StoreApi<SimsActivities>;
-  needsStore: StoreApi<Partial<Record<StudioSimId, Needs>>>;
+  needsStore: StoreApi<Partial<Record<SimId, Motives>>>;
   simsHousehold: SimsHousehold;
-  agenda: ReturnType<typeof createSimsAgenda>;
-  scenes: ReturnType<typeof createSimsMultiActorScenes>;
+  agenda: ReturnType<typeof createAgenda>;
+  scenes: ReturnType<typeof createSocialScenes>;
   commandQueue: SimsCommandQueue;
-  visibleSims: readonly StudioSimId[];
-  selectedSim: StudioSimId;
-  guest: StudioSimId | undefined;
-  onGuest: (id: StudioSimId) => void;
+  visibleSims: readonly SimId[];
+  selectedSim: SimId;
+  guest: SimId | undefined;
+  onGuest: (id: SimId) => void;
   onSaveAppointment: (input: SimsAppointmentInput, id?: number) => string | undefined;
   onCancelAppointment: (id: number) => void;
   checkpoint: SimsDayCheckpoint;
-  sessions: SimsDaySessions;
+  sessions: DaySessions;
   onReplay: () => void;
   onResumeDay: () => void;
   onClose: () => void;
@@ -136,22 +136,22 @@ export function Sims4StudioHud({
   const doubleBed = useSceneStore(state => state.furniture.bedDouble);
   const [duoKind, setDuoKind] = useState<SimsDuoKind>('table');
   const [combatPreset, setCombatPreset] = useState<string>('');
-  const [excludedGuests, setExcludedGuests] = useState<StudioSimId[]>([]);
+  const [excludedGuests, setExcludedGuests] = useState<SimId[]>([]);
   const partners = visibleSims.filter(id => id !== initiator);
   const guests = partners.filter(id => !excludedGuests.includes(id));
-  const [sequence, setSequence] = useState(DEFAULT_STUDIO_SEQUENCE);
-  const [sceneProp, setSceneProp] = useState<StudioSceneProp>();
-  const [hugJoinError, setHugJoinError] = useState<StudioSimId>();
+  const [sequence, setSequence] = useState(DEFAULT_SCENE_SEQUENCE);
+  const [sceneProp, setSceneProp] = useState<SceneProp>();
+  const [hugJoinError, setHugJoinError] = useState<SimId>();
   const outdoorUnavailable = useWeather(state => state.enabled && (state.rain > 0 || state.snow > 0));
   const commandsDisabled = status === 'loading' || checkpoint.reviewing || sessions.busy && !sessions.observing;
   const groupUnavailable = commandsDisabled || guests.length < 2;
-  const onCommand = (actor: StudioSimId, command: HudSimsCommand, partner?: StudioSimId, guests?: StudioSimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
+  const onCommand = (actor: SimId, command: HudSimsCommand, partner?: SimId, guests?: SimId[], venue?: SimsVenue, options?: SimsSceneOptions) =>
     commandQueue.enqueue(actor, { ...options, command, partner, guests, venue });
   const groceryWait = simsGroceryWait(inventory);
   const lastPurchase = inventory.lastPurchase && lifeClock(inventory.lastPurchase.minutes);
   const contactModel = modelContact ? initiator : undefined;
   const contactOffset = furnitureOffset(furnitureContacts, furnitureContacts.target, contactClip, contactModel);
-  const simLabel = (id: StudioSimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
+  const simLabel = (id: SimId) => `${SIMS_APPEARANCE[id].emoji} ${SIMS_LABELS[id]}`;
   return (
     <section
       className="sims4-studio-hud position-fixed start-0 m-2 p-2 bg-dark bg-opacity-75 text-light rounded border border-secondary shadow d-grid gap-2 small overflow-auto"
@@ -189,11 +189,11 @@ export function Sims4StudioHud({
           </small>}
           {actorBuffs.length > 0 && <div className="d-flex flex-wrap align-items-center gap-1 mt-1" aria-label="Émotion et buffs actifs">
             <span className={`badge ${actorEmotion.emotion === 'uncomfortable' ? 'text-bg-danger' : actorEmotion.emotion === 'tense' ? 'text-bg-warning' : actorEmotion.emotion === 'energized' ? 'text-bg-info' : 'text-bg-success'}`}>
-              {SIMS_EMOTION_LABELS[actorEmotion.emotion]} +{actorEmotion.score}
+              {EMOTION_LABELS[actorEmotion.emotion]} +{actorEmotion.score}
             </span>
             {actorBuffs.map(buff => (
-              <span key={buff.kind} className="badge text-bg-secondary" title={SIMS_MOODS[buff.kind].cause}>
-                {SIMS_MOODS[buff.kind].label}
+              <span key={buff.kind} className="badge text-bg-secondary" title={BUFF_DEFINITIONS[buff.kind].cause}>
+                {BUFF_DEFINITIONS[buff.kind].label}
               </span>
             ))}
           </div>}
@@ -300,7 +300,7 @@ export function Sims4StudioHud({
           <div className="row g-1">
             <label className="col-6">{duoKind === 'visit' ? 'Invité' : 'Partenaire'}
               <select className="form-select form-select-sm" value={guest ?? ''} disabled={!guest}
-                onChange={event => onGuest(event.target.value as StudioSimId)}>
+                onChange={event => onGuest(event.target.value as SimId)}>
                 {!guest && <option value="">Aucun</option>}
                 {partners.map(id => <option key={id} value={id}>{simLabel(id)}</option>)}
               </select>

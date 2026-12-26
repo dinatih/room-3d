@@ -16,7 +16,7 @@ import { adaptSims4DogClip, captureDogRigRestProfile, prepareDogTarget } from '.
 import { configureSceneDraco } from '../utils/sceneDracoLoader';
 import { getObjectActionIds } from '../objectActions';
 import { SIMS4_DOG_AL_REFERENCE_GLB_PATH } from '../../sims4-comparison/sims4DogTypes';
-import { getSims4StudioDogUrl } from '../sims4/assetPaths';
+import { getDogClipUrl } from '../sims4/assetPaths';
 import { DOG_ONE_SHOTS, SIMS4_DOG_LIFE_CLIPS } from './dogLifeClips';
 import { DOG_SIM_INTERACTIONS, dogSimSession, type DogSimInteractionKind } from './dogSimInteractions';
 import {
@@ -32,7 +32,7 @@ import {
 
 const SIMS4_DOG_PAUSES: DogAction[] = ['idle', 'rest', 'sniff', 'shake', 'lie', 'sleep', 'pee', 'bark'];
 const CLIP_NAMES = Object.values(SIMS4_DOG_LIFE_CLIPS);
-const CLIP_URLS = CLIP_NAMES.map(getSims4StudioDogUrl);
+const CLIP_URLS = CLIP_NAMES.map(getDogClipUrl);
 
 export function SimsDogActor({
   agentId,

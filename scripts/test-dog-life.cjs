@@ -23,8 +23,8 @@ let budget;
 const nav={createRouteState:()=>({}),resetRoute:()=>{},randomReachableTarget:()=>null,getNavigationGraph:()=>({canReach:()=>true}),followRoute:(route,id,start,target,step)=>{budget=step;return target;}};
 const life=load('src/features/scene/items/dogBehavior.ts',{
  three:THREE,'./dogLifeClips':clips,'../ai/LotZone':{LotZoneManager:{getZoneAt:()=>null}},'../ai/navigation/service':nav,
- '../ai/navigation/groundElevation':{getWalkableGroundY:()=>0},'../ai/navigation/obstacles':{getAgentProfile:()=>({})},
- '../ai/agent/agentAvoidance':{reserveAgentDestination:()=>{},isAgentDestinationFree:()=>true,computeRotYStep:()=>0,computeSteeringVector:()=>({steerX:0,steerZ:1})},
+ '../ai/navigation/groundElevation':{getWalkableGroundY:()=>0},'../ai/navigation/obstacles':{getSimProfile:()=>({})},
+ '../ai/agent/agentAvoidance':{reserveAgentDestination:()=>{},isSimDestinationFree:()=>true,computeRotYStep:()=>0,computeSteeringVector:()=>({steerX:0,steerZ:1})},
  '@features/ui/AppConsole':{appLog:()=>{}},'./dogBowlData':{dogFeedingStation:{}},'../ai/navigation/navigationScope':{RoutingScope:class{clear(){}poll(f){f();}},routingValue:(key,f)=>f()},'../camera/subjectControls':{SubjectDriver:class{}},
 });
 const root=new THREE.Group(),parent=new THREE.Group();parent.add(root);const calls=[];

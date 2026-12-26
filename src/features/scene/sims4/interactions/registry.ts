@@ -31,7 +31,7 @@ import {
 
 import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
 
-import { SIM_PROFILES, type StudioSimId } from '../autonomy/simInfo';
+import { SIM_PROFILES, type SimId } from '../autonomy/simInfo';
 import { SIMS_KITCHEN_RESOURCE } from '../reservations/furnitureQueue';
 import { useSceneStore } from '../../store/useSceneStore';
 import { FRIDGE_DOOR_DURATION } from '../../items/Fridge';
@@ -85,7 +85,7 @@ function nextSofaClip(actor: string) {
   let state = sofaDecks.get(actor);
   if (!state) sofaDecks.set(actor, state = { queue: [] });
   if (!state.queue.length) {
-    const preferred = LOUNGE_DRINK_SEQUENCES.find(drink => drink.name === SIM_PROFILES[actor as StudioSimId]?.drink)?.clips[0];
+    const preferred = LOUNGE_DRINK_SEQUENCES.find(drink => drink.name === SIM_PROFILES[actor as SimId]?.drink)?.clips[0];
     const poses = shuffleClips(SOFA_POSES);
     const drinks = shuffleClips(LOUNGE_DRINK_SEQUENCES.map(drink => drink.clips[0]));
     if (!state.last && preferred) {

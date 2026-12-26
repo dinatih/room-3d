@@ -7,7 +7,7 @@
  */
 
 import { cameraState } from './cameraState';
-import { furnitureObstacles, getObstacleRevision, getAgentProfile, hasAgentProfile, NAVIGATION_RADIUS_CM } from './sims4/routing/obstacles';
+import { furnitureObstacles, getObstacleRevision, getSimProfile, hasSimProfile, NAVIGATION_RADIUS_CM } from './sims4/routing/obstacles';
 import { inflate, pointInRing, rectangle, CLEARANCE_ERROR, type Polygon } from './sims4/routing/geometry';
 import { getDoorProtections, getDoorProtectionRevision, type DoorKey, type DoorProtection } from './sims4/routing/doorRequests';
 import { pX, pZ, DiagWall, BATH_WEST_WALL, SHOWER_SOUTH_WALL } from './wallData';
@@ -145,7 +145,7 @@ export function computeDoorDynamics(
   let push = 0, minimum = 0, maximum = furnitureMaxAngle;
   for (const id in cameraState.positions) {
     const p = cameraState.positions[id];
-    const height = hasAgentProfile(id) ? getAgentProfile(id).height : (id === 'robin' ? 15 : HUMAN_BODY_HEIGHT);
+    const height = hasSimProfile(id) ? getSimProfile(id).height : (id === 'robin' ? 15 : HUMAN_BODY_HEIGHT);
     if (p.y > door.yMax || p.y + height < door.yMin) continue;
 
     const vx = p.x - door.pivot.x;

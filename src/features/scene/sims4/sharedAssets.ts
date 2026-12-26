@@ -10,18 +10,18 @@ import { INTERACTION_CLIPS } from './interactions/registry';
 import { CHAIR_CLIPS } from './autonomy/life';
 import { SIMS_EXERCISE_CLIP } from './interactions/care';
 import { domesticClipNames, type DomesticManifest } from './postures/domestic';
-import { DOMESTIC_MANIFEST, getSims4StudioAurigUrl, SIMS_PHONE_URL, SIMS4_HUG_MANIFEST } from './assetPaths';
+import { DOMESTIC_MANIFEST, getAurigClipUrl, SIMS_PHONE_URL, SIMS4_HUG_MANIFEST } from './assetPaths';
 import { LOCAL_HUG_URLS } from './interactions/hugClips';
-import { useSimsHugClips } from '../character/useSimsHugClips';
+import { useHugClips } from '../sims4/interactions/useHugClips';
 import { DOG_SIM_CLIP_URLS } from '../items/dogSimInteractions';
 import { HEART_PARACHUTE_MODEL } from '../character/HeartParachute';
 import { SIMS_ARRIVAL_CLIP_URLS } from './postures/arrival';
 
-export const SIMS_WALK_CLIP_URLS = SIMS_WALK_STYLES.map(getSims4StudioAurigUrl);
-export const SIMS_CHAIR_CLIP_URLS = CHAIR_CLIPS.map(getSims4StudioAurigUrl);
-export const SIMS_INTERACTION_CLIP_URLS = INTERACTION_CLIPS.map(getSims4StudioAurigUrl);
-export const SIMS_EXERCISE_CLIP_URLS = Object.values(SIMS_EXERCISE_CLIP).map(getSims4StudioAurigUrl);
-const SEATED_HUG_URLS = SEATED_HUG_PAIRS.flat().map(getSims4StudioAurigUrl);
+export const SIMS_WALK_CLIP_URLS = SIMS_WALK_STYLES.map(getAurigClipUrl);
+export const SIMS_CHAIR_CLIP_URLS = CHAIR_CLIPS.map(getAurigClipUrl);
+export const SIMS_INTERACTION_CLIP_URLS = INTERACTION_CLIPS.map(getAurigClipUrl);
+export const SIMS_EXERCISE_CLIP_URLS = Object.values(SIMS_EXERCISE_CLIP).map(getAurigClipUrl);
+const SEATED_HUG_URLS = SEATED_HUG_PAIRS.flat().map(getAurigClipUrl);
 
 let preloadedShared = false;
 export function preloadSimsSharedAssets() {
@@ -51,7 +51,7 @@ export function parseDomesticManifest(json: string): { domesticData: DomesticMan
   if (cachedDomesticJson !== json || !cachedDomesticData || !cachedDomesticUrls) {
     cachedDomesticJson = json;
     cachedDomesticData = JSON.parse(json) as DomesticManifest;
-    cachedDomesticUrls = domesticClipNames(cachedDomesticData).map(getSims4StudioAurigUrl);
+    cachedDomesticUrls = domesticClipNames(cachedDomesticData).map(getAurigClipUrl);
   }
   return { domesticData: cachedDomesticData, domesticUrls: cachedDomesticUrls };
 }
@@ -63,7 +63,7 @@ export function useSimsSharedAssets() {
   const chairAssets = useGLTF(SIMS_CHAIR_CLIP_URLS, false, true, configureSceneDraco);
   const interactionAssets = useGLTF(SIMS_INTERACTION_CLIP_URLS, false, true, configureSceneDraco);
   const { scene: phone } = useGLTFClone(SIMS_PHONE_URL);
-  const hugClips = useSimsHugClips();
+  const hugClips = useHugClips();
   const exerciseAssets = useGLTF(SIMS_EXERCISE_CLIP_URLS, false, true, configureSceneDraco);
   const domesticJson = useLoader(FileLoader, DOMESTIC_MANIFEST) as string;
   const { domesticData, domesticUrls } = parseDomesticManifest(domesticJson);

@@ -2,7 +2,7 @@ import { SIMS_ACTIVITY_LABELS, type SimsActivityStatus, type SimsNextActivity } 
 import { SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest } from '../interactions/commands';
 import type { MealProgress, MealStep } from './life';
 import type { SimsMultiActorScene } from '../interactions/multiActorScenes';
-import type { StudioSimId } from './simInfo';
+import type { SimId } from './simInfo';
 
 const MEAL_LABELS: Record<MealStep, string> = {
   fridge: 'Sortir les ingrédients du frigo',
@@ -22,7 +22,7 @@ const ROUTINE_LABELS: Record<string, string> = {
 };
 
 export function nextSimsActivity(
-  actor: StudioSimId,
+  actor: SimId,
   request: SimsCommandRequest | undefined,
   meal: MealProgress | undefined,
   scene: SimsMultiActorScene | undefined,

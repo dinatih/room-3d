@@ -1,7 +1,7 @@
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 import { LIFE_MINUTES_PER_SECOND } from '../../simulationTime';
 
-/** Needs periods and saved bowel countdowns use units of two virtual minutes. */
+/** Motives periods and saved bowel countdowns use units of two virtual minutes. */
 export const MINUTES_PER_NEED_UNIT = 2;
 const NEED_UNITS_PER_DAY = 24 * 60 / MINUTES_PER_NEED_UNIT;
 
@@ -26,7 +26,7 @@ export const BOWEL_MIN_INTERVAL = NEED_UNITS_PER_DAY / 3;
 export const BOWEL_MODE_INTERVAL = NEED_UNITS_PER_DAY;
 export const BOWEL_MAX_INTERVAL = (NEED_UNITS_PER_DAY * 7) / 3;
 
-const INITIAL_BOWEL_FACTORS: Record<StudioSimId, number> = {
+const INITIAL_BOWEL_FACTORS: Record<SimId, number> = {
   simsa: 0.5,
   dinatih: 0.6,
   'marissa-sim': 0.85,
@@ -56,7 +56,7 @@ type ToiletState = {
 const toiletStates = new Map<string, ToiletState>();
 
 function initialBowelDueIn(actor: string) {
-  const factor = INITIAL_BOWEL_FACTORS[actor as StudioSimId] ?? 0.5;
+  const factor = INITIAL_BOWEL_FACTORS[actor as SimId] ?? 0.5;
   return BOWEL_MODE_INTERVAL * factor;
 }
 

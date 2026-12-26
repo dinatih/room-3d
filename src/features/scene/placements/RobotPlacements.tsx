@@ -18,8 +18,8 @@ import { getActionDef } from '../objectActionRegistry';
 import { useRoutingEnabled } from '../sims4/routing/RoutingContext';
 import { randomReachableTarget, createRouteState, followRoute, resetRoute } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
-import { setAgentProfile, removeAgentProfile, type AgentProfile } from '../sims4/routing/obstacles';
-import { computeSteeringVector, computeRotYStep, isAgentDestinationFree, reserveAgentDestination } from '../sims4/routing/avoidance';
+import { setAgentProfile, removeAgentProfile, type SimProfile } from '../sims4/routing/obstacles';
+import { computeSteeringVector, computeRotYStep, isSimDestinationFree, reserveAgentDestination } from '../sims4/routing/avoidance';
 import type { Point } from '../sims4/routing/geometry';
 import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
@@ -49,7 +49,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
   const cameraLens = useRef<Object3D | null | undefined>(undefined);
   const hiddenMeshes = useRef(new Map<Mesh, number>());
   const cameraRadius = useRef(0);
-  const [profile, setProfile] = useState<AgentProfile | null>(null);
+  const [profile, setProfile] = useState<SimProfile | null>(null);
   const wheeled = config.walk === 'roll';
   const snowTrail = useMemo(() => createGroundTrail(wheeled ? 'wheel' : 'robot',
     wheeled ? 5 : (profile?.height ?? 1) / 4), [wheeled, profile]);
@@ -185,7 +185,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
             const start = { x: root.position.x, z: root.position.z };
             const target = randomReachableTarget(id, start);
             if (target && Math.hypot(start.x - target.x, start.z - target.z) >= profile.radius * 2
-              && isAgentDestinationFree(id, target)) {
+              && isSimDestinationFree(id, target)) {
               ai.target = target;
               ai.searching = false;
               reserveAgentDestination(id, target);

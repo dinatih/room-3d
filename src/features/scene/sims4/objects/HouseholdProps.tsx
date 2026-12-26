@@ -11,7 +11,7 @@ const SHELVES = [0, -19, -38];
 const ROW = [-29, -17, -5, 7];
 const upright = new Quaternion();
 
-export function SimsHouseholdProps({ stock, dirtyOnTables }: { stock: SimsHouseholdState; dirtyOnTables: number }) {
+export function HouseholdProps({ stock, dirtyOnTables }: { stock: SimsHouseholdState; dirtyOnTables: number }) {
   const world = useThree(state => state.scene);
   const fridge = useRef<Group>(null!);
   const sink = useRef<Group>(null!);

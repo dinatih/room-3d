@@ -1,7 +1,7 @@
 import { cameraState } from '../../cameraState';
 import { positionState } from '../../positionState';
 import { currentFurnitureTransforms, movingFurniture, SINGLE_BED_POSITIONS, DOUBLE_BED_POSITIONS, DESK1_POSITIONS, DESK2_POSITIONS, SMORKULL_POSITIONS, type FurnitureTransform } from '../../furniturePositions';
-import { furnitureObstacles, hasAgentProfile, getAgentProfile } from '../routing/obstacles';
+import { furnitureObstacles, hasSimProfile, getSimProfile } from '../routing/obstacles';
 import { convexHull, inflate, pointInRing } from '../routing/geometry';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { appLog } from '@features/ui/AppConsole';
@@ -22,8 +22,8 @@ export function furnitureActorBlock(key: string, from: FurnitureTransform, to: F
     const polygon = angle === 0 ? convexHull([...obstacle.polygon, ...obstacle.polygon.map(p => ({ x: p.x + to.x - from.x, z: p.z + to.z - from.z }))])
       : inflate([from, to], Math.max(...obstacle.polygon.map(p => Math.hypot(p.x - from.x, p.z - from.z))));
     for (const [id, p] of Object.entries(cameraState.positions)) {
-      if (!hasAgentProfile(id)) continue;
-      const body = getAgentProfile(id);
+      if (!hasSimProfile(id)) continue;
+      const body = getSimProfile(id);
       if (p.y < obstacle.yMax && p.y + body.height > obstacle.yMin && pointInRing(p, inflate(polygon, body.radius))) return id;
     }
   }

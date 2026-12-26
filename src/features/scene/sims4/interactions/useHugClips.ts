@@ -2,14 +2,14 @@ import { useMemo } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { FileLoader } from 'three';
-import { hugClipNames, SEATED_HUG_PAIRS, type Sims4HugManifest } from '../../sims4-comparison/sims4Hug';
-import { getSims4StudioAurigUrl, SIMS4_HUG_MANIFEST } from '../sims4/assetPaths';
-import { configureSceneDraco } from '../utils/sceneDracoLoader';
-import { LOCAL_HUG_URLS, prepareSimsHugClips } from '../sims4/interactions/hugClips';
+import { hugClipNames, SEATED_HUG_PAIRS, type Sims4HugManifest } from '../../../sims4-comparison/sims4Hug';
+import { getAurigClipUrl, SIMS4_HUG_MANIFEST } from '../assetPaths';
+import { configureSceneDraco } from '../../utils/sceneDracoLoader';
+import { LOCAL_HUG_URLS, prepareSimsHugClips } from './hugClips';
 
-import { prepareAurigAnimationAsset } from '../sims4/aurigRuntime';
+import { prepareAurigAnimationAsset } from '../aurigRuntime';
 
-const SEATED_HUG_URLS = SEATED_HUG_PAIRS.flat().map(getSims4StudioAurigUrl);
+const SEATED_HUG_URLS = SEATED_HUG_PAIRS.flat().map(getAurigClipUrl);
 
 let cachedJsonText: string | undefined;
 let cachedHugData: Sims4HugManifest | undefined;
@@ -21,12 +21,12 @@ export function parseHugManifest(json: string): { hugData: Sims4HugManifest; sta
   if (cachedJsonText !== json || !cachedHugData || !cachedStandingUrls) {
     cachedJsonText = json;
     cachedHugData = JSON.parse(json) as Sims4HugManifest;
-    cachedStandingUrls = hugClipNames(cachedHugData).map(getSims4StudioAurigUrl);
+    cachedStandingUrls = hugClipNames(cachedHugData).map(getAurigClipUrl);
   }
   return { hugData: cachedHugData, standingUrls: cachedStandingUrls };
 }
 
-export function useSimsHugClips() {
+export function useHugClips() {
   const json = useLoader(FileLoader, SIMS4_HUG_MANIFEST) as string;
   const { hugData, standingUrls } = parseHugManifest(json);
   const seated = useGLTF(SEATED_HUG_URLS, false, true, configureSceneDraco);

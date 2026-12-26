@@ -39,7 +39,7 @@ it('conserve les demandes des autres drones lorsqu’une visite libère ses port
   } finally { ring.release(); other.release(); }
 });
 afterEach(() => {
-  requests.releaseAgentDoors('drone');
+  requests.releaseSimDoors('drone');
   for (const id of [...obstacles.furnitureObstacles.keys()]) if (id.startsWith('hornet-test-')) obstacles.unregisterObstacle(id);
   for (const key of Object.keys(doors.DOOR_CONFIGS)) doors.doorCollisionState[key].angle = 0;
   doors.glassShutterState.clearHeight = 210;

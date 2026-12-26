@@ -11,7 +11,7 @@ import type { DomesticPlan } from '../postures/domestic';
 import { interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget } from '../interactions/registry';
 import { tableRoute, type TableSeat } from '../autonomy/life';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from '../reservations/furnitureQueue';
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 import { isRestSeat, SIMS_SEAT_IDLE } from '../postures/seating';
 
 export type ObjectInteractionResolution =
@@ -21,14 +21,14 @@ export type ObjectInteractionResolution =
 
 /** Resolve a hover-triggered SmartObject slot into an executable Sims 4 household route. */
 export function resolveObjectInteractionCommand(params: {
-  actor: StudioSimId;
+  actor: SimId;
   target: ObjectSlotTarget;
   hasShower: boolean;
   furnitureQueue: ReturnType<typeof createSimsFurnitureQueue>;
   position: Point;
   graph: NavigationGraph;
-  cupPlan: (actor: StudioSimId, start: Point, graph: NavigationGraph) => DomesticPlan | undefined;
-  sleepPlan: (actor: StudioSimId, start: Point, graph: NavigationGraph, target: { objectId: string; slotId: string }) => DomesticPlan | undefined;
+  cupPlan: (actor: SimId, start: Point, graph: NavigationGraph) => DomesticPlan | undefined;
+  sleepPlan: (actor: SimId, start: Point, graph: NavigationGraph, target: { objectId: string; slotId: string }) => DomesticPlan | undefined;
   domesticRoute: (plan: DomesticPlan) => SimInstruction[];
 }): ObjectInteractionResolution {
   const { actor, target, hasShower, furnitureQueue, position, graph, cupPlan, sleepPlan, domesticRoute } = params;

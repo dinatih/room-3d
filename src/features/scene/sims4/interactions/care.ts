@@ -1,11 +1,11 @@
 import { MathUtils, type Object3D, Quaternion, Vector3 } from 'three';
 import { solveLimb } from '../../../sims4-comparison/sims4CuddlePose';
 import type { SimsActivityStatus } from '../autonomy/activity';
-import type { SimsMoodState } from '../autonomy/moods';
+import type { BuffManager } from '../autonomy/buffs';
 import { clampMotive, MOTIVE_MAX, MOTIVE_MIN } from '../autonomy/motives';
-import type { Needs } from '../autonomy/life';
+import type { Motives } from '../autonomy/life';
 import { isSimsExercise, isSimsMassage, type SimsDuoKind, type SimsExercise, type SimsMassage } from './commands';
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 
 export const SIMS_EXERCISE_CLIP: Record<SimsExercise, string> = {
   dance: 'a2o_stereo_dance_bustAMove01_x',
@@ -27,7 +27,7 @@ export function careStatus(kind: SimsDuoKind | 'smartObject'): SimsActivityStatu
   return 'waiting';
 }
 
-export function completeSimsScene(host: boolean, kind: SimsDuoKind, actor: StudioSimId, needs: Needs, moods: SimsMoodState,
+export function completeSimsScene(host: boolean, kind: SimsDuoKind, actor: SimId, needs: Motives, moods: BuffManager,
   receivedMassage = false) {
   if (!isSimsExercise(kind)) needs.social = MOTIVE_MAX;
   if (kind === 'danceTogether') needs.fun = clampMotive(needs.fun + 45);

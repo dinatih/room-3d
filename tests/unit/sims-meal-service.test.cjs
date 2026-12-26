@@ -1,11 +1,11 @@
 const { it } = require('node:test');
 const assert = require('node:assert/strict');
 require('../support/load-ts.cjs');
-const { createSimsMealService, bindSimsMealWork } = require('../../src/features/scene/sims4/interactions/mealService.ts');
+const { createMealService, bindSimsMealWork } = require('../../src/features/scene/sims4/interactions/mealService.ts');
 
 it('confie la mise de table au convive puis le débarrassage et la vaisselle à deux Sims', () => {
   let visible = [];
-  const service = createSimsMealService(plates => { visible = plates; }, () => true);
+  const service = createMealService(plates => { visible = plates; }, () => true);
   const places = [{ table: 'sims-table', seat: 'south' }, { table: 'sims-table', seat: 'north' }];
   const helper = bindSimsMealWork('lara-sim', service, 'idle_standing');
   const washer = bindSimsMealWork('simsa', service, 'idle_standing');
@@ -30,7 +30,7 @@ it('confie la mise de table au convive puis le débarrassage et la vaisselle à 
 });
 
 it('empêche un autre Sim de débarrasser ou faire la vaisselle sans allowClean et autorise le relais', () => {
-  const service = createSimsMealService(() => {}, () => true);
+  const service = createMealService(() => {}, () => true);
   const places = [{ table: 'sims-table', seat: 'south' }, { table: 'sims-table', seat: 'north' }];
   const simsa = bindSimsMealWork('simsa', service, 'idle_standing');
   const dinatih = bindSimsMealWork('dinatih', service, 'idle_standing');

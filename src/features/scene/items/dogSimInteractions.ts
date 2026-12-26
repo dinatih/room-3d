@@ -1,5 +1,5 @@
-import { getSims4StudioAurigUrl } from '../sims4/assetPaths';
-import type { StudioSimId } from '../sims4/autonomy/simInfo';
+import { getAurigClipUrl } from '../sims4/assetPaths';
+import type { SimId } from '../sims4/autonomy/simInfo';
 import type { DogAction } from './dogLifeClips';
 
 export const DOG_SIM_INTERACTIONS = {
@@ -47,11 +47,11 @@ export const DOG_SIM_INTERACTIONS = {
 
 export type DogSimInteractionKind = keyof typeof DOG_SIM_INTERACTIONS;
 
-export const DOG_SIM_CLIP_URLS = Object.values(DOG_SIM_INTERACTIONS).map(spec => getSims4StudioAurigUrl(spec.simClip));
+export const DOG_SIM_CLIP_URLS = Object.values(DOG_SIM_INTERACTIONS).map(spec => getAurigClipUrl(spec.simClip));
 
 export interface DogSimSession {
   kind: DogSimInteractionKind;
-  simId: StudioSimId;
+  simId: SimId;
   phase: 'approaching' | 'playing';
   dogX: number;
   dogY: number;
@@ -70,7 +70,7 @@ export interface DogSimSession {
 class DogSimSessionStore {
   current: DogSimSession | null = null;
 
-  start(kind: DogSimInteractionKind, simId: StudioSimId, dogPos: { x: number; y: number; z: number }, dogYaw: number): DogSimSession {
+  start(kind: DogSimInteractionKind, simId: SimId, dogPos: { x: number; y: number; z: number }, dogYaw: number): DogSimSession {
     const spec = DOG_SIM_INTERACTIONS[kind];
     const simTargetX = dogPos.x + Math.sin(dogYaw) * spec.distanceCm;
     const simTargetZ = dogPos.z + Math.cos(dogYaw) * spec.distanceCm;

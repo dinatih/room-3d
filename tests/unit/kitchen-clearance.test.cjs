@@ -21,7 +21,7 @@ it('attend la chaise en retour, réserve le dégagement et restitue les deux meu
         claimSlot: (object, slot, actor) => { if (reservations.has('chair')) return false; reservations.set('chair', actor); return true; },
         releaseSlot: () => reservations.delete('chair'),
       } },
-      '../routing/obstacles': { furnitureObstacles, furnitureClearance: profile => profile.radius / 4, getAgentProfile: () => ({ radius: 13.3, height: 170 }) },
+      '../routing/obstacles': { furnitureObstacles, furnitureClearance: profile => profile.radius / 4, getSimProfile: () => ({ radius: 13.3, height: 170 }) },
       '../routing/geometry': geometry,
       './definitionManager': { getObjectDefinition: () => ({ slots: [{ offset: [10, 0, 10] }] }) },
     });

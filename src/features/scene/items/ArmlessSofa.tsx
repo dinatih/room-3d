@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { SceneModelProps } from '@shared/types';
 import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone } from '../useGLTFClone';
-import { SmartObjectSlotBones } from './SmartObjectSlotBones';
+import { ObjectSlotBones } from './ObjectSlotBones';
 
 const PATH = '/items/armless-sofa/armless-sofa.glb';
 
@@ -31,7 +31,7 @@ export function ArmlessSofa({ onSize }: SceneModelProps) {
   return (
     <>
       <primitive object={scene} />
-      <SmartObjectSlotBones objectId="sofa-garden-west" />
+      <ObjectSlotBones objectId="sofa-garden-west" />
     </>
   );
 }

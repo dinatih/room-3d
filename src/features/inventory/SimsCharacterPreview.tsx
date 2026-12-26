@@ -9,8 +9,8 @@ import { resolveSims4ClipName } from '@features/scene/sims4/aurigRuntime';
 import { SIMS_PHONE_GRIP, SIMS_SEATED_PHONE_LABELS } from '@features/scene/sims4/postures/seatedAnimations';
 import { heldSeatedDrink, seatedDrinkForClip, SIMS_DRINK_GRIP } from '@features/scene/sims4/postures/seatedDrinks';
 import { SimsDrinkVessel } from '@features/scene/sims4/objects/DrinkVessel';
-import { getSims4StudioAurigUrl, SIMS4_HUG_MANIFEST, SIMS_PHONE_URL } from '@features/scene/sims4/assetPaths';
-import { parseHugManifest } from '@features/scene/character/useSimsHugClips';
+import { getAurigClipUrl, SIMS4_HUG_MANIFEST, SIMS_PHONE_URL } from '@features/scene/sims4/assetPaths';
+import { parseHugManifest } from '@features/scene/sims4/interactions/useHugClips';
 import { findCharacter } from '@features/scene/characterConfig';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
@@ -150,7 +150,7 @@ function SimsSoloOrDuoPreview({
       scale={scale}
       preserveHorizontalRootMotion={Boolean(duoDef)}
       animationName={animName}
-      resolveClipUrl={getSims4StudioAurigUrl}
+      resolveClipUrl={getAurigClipUrl}
       playing={false}
       wireframe={wireframe}
       showSkeleton={false}
@@ -172,7 +172,7 @@ function SimsSoloOrDuoPreview({
           glbPath={partnerGlbPath}
           preserveHorizontalRootMotion
           animationName={partnerAnimName}
-          resolveClipUrl={getSims4StudioAurigUrl}
+          resolveClipUrl={getAurigClipUrl}
           playing={false}
           wireframe={wireframe}
           showSkeleton={false}

@@ -1,4 +1,4 @@
-import type { StudioSimId } from './simInfo';
+import type { SimId } from './simInfo';
 
 const MEMORY_LIMIT = 5;
 const RECENT_PARTNER_PENALTY = 10;
@@ -35,15 +35,15 @@ export type RelationTrackUpdate = {
 export type SimsRelations = Record<string, Relation>;
 
 const clampTrack = (value: number) => Math.max(-100, Math.min(100, value));
-const pairKey = (first: StudioSimId, second: StudioSimId) => [first, second].sort().join(':');
-export const relationship = (relations: SimsRelations, first: StudioSimId, second: StudioSimId): Relation =>
+const pairKey = (first: SimId, second: SimId) => [first, second].sort().join(':');
+export const relationship = (relations: SimsRelations, first: SimId, second: SimId): Relation =>
   relations[pairKey(first, second)] ?? {
     friendship: 0, romance: 0, sentiments: [], encounters: 0, latest: 0, memories: [], disagreement: false,
   };
 export const activeSentiments = (relation: Relation, minutes: number): Sentiment[] =>
   relation.sentiments.filter(sentiment => sentiment.until > minutes);
 
-export function createSimsRelationships(onChange: (relations: SimsRelations) => void, clock = () => 0) {
+export function createRelationships(onChange: (relations: SimsRelations) => void, clock = () => 0) {
   let relations: SimsRelations = {};
   let serial = 0;
   return {
@@ -53,7 +53,7 @@ export function createSimsRelationships(onChange: (relations: SimsRelations) => 
       serial = Math.max(0, ...Object.values(relations).map(relation => relation.latest));
       onChange(relations);
     },
-    rank(host: StudioSimId, actors: StudioSimId[], preferred: StudioSimId) {
+    rank(host: SimId, actors: SimId[], preferred: SimId) {
       const recent = Math.max(0, ...actors.map(actor => relationship(relations, host, actor).latest));
       const priority = (relation: Relation) => relation.friendship + relation.romance
         + (relation.memories.some(memory => memory.kind !== 'disagreement') ? POSITIVE_MEMORY_BONUS : 0)
@@ -65,7 +65,7 @@ export function createSimsRelationships(onChange: (relations: SimsRelations) => 
           || priority(second) - priority(first) || Number(b === preferred) - Number(a === preferred);
       });
     },
-    met(actors: StudioSimId[], track: RelationTrackUpdate = {}, moments: MemoryKind[] = []) {
+    met(actors: SimId[], track: RelationTrackUpdate = {}, moments: MemoryKind[] = []) {
       serial++;
       const minutes = clock();
       const next = { ...relations };

@@ -40,7 +40,7 @@ export function releaseDoor(key: DoorKey, agentId: string): void {
   if (bodies?.delete(agentId)) protectionRevision++;
   if (!bodies?.size) protections.delete(key);
 }
-export function releaseAgentDoors(agentId: string, keep?: DoorKey): void {
+export function releaseSimDoors(agentId: string, keep?: DoorKey): void {
   const retained = keep && doorOpeningKey(keep);
   for (const key of new Set([...passages.keys(), ...protections.keys()])) if (key !== retained) releaseDoor(key, agentId);
 }

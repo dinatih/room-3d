@@ -8,12 +8,12 @@ import { isAppIdle } from '../idleState';
 import { playHouseMusic } from '../utils/houseMusic';
 import { simsMissingStock, type SimsCommandQueue } from './interactions/commands';
 import { HOUSEHOLD_SIZE } from './autonomy/household';
-import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIMS_LABELS, type StudioSimId } from './autonomy/simInfo';
+import { EXTRA_SIMS, MAX_SIMS_FRAME_DELTA, SIMSA_ACTOR, SIMS_LABELS, type SimId } from './autonomy/simInfo';
 import { SIMS_DANCE_TEMPOS, type SimsSocialDecision } from './interactions/social';
 import { isPausableSimsHug } from './autonomy/activity';
 import type { SimActor as SimsStudioActorComponent } from './SimActor';
 import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comparison/Sims4StudioHud';
-import { SimsHouseholdProps } from './objects/HouseholdProps';
+import { HouseholdProps } from './objects/HouseholdProps';
 import { SimsDiningPlacement } from '../placements/GardenPlacements';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
@@ -26,7 +26,7 @@ type HudProps = ComponentProps<typeof Sims4StudioHudComponent>;
 
 interface SimsCharactersProps extends Omit<ActorProps, 'actor' | 'playArrival' | 'furnitureContacts' | 'onNeeds'> {
   simsUi: SimsUiStore;
-  visibleSims: readonly StudioSimId[];
+  visibleSims: readonly SimId[];
   replayEpoch: number;
   onActorNeeds: ActorProps['onNeeds'];
 }
@@ -57,7 +57,7 @@ function SimsKitchenProps({ simsUi, household }: { simsUi: SimsUiStore; househol
   const householdState = useStore(simsUi, state => state.household);
   const dirtyOnTables = useStore(simsUi, state => state.plates.filter(plate => plate.dirty).length);
   const stock = useMemo(() => household.inventory(), [household, householdState]);
-  return <SimsHouseholdProps stock={stock} dirtyOnTables={dirtyOnTables} />;
+  return <HouseholdProps stock={stock} dirtyOnTables={dirtyOnTables} />;
 }
 
 function SimsDiningProps({ simsUi }: { simsUi: SimsUiStore }) {
@@ -129,8 +129,8 @@ export function SimsHudHost({ visible, ...props }: Omit<HudProps, 'onSocialDecis
 export function SimsHoverOverlay({ simsUi, reservations, selectedSim, guest, blocked, commandQueue }: {
   simsUi: SimsUiStore;
   reservations: NonNullable<ComponentProps<typeof HoverOverlay>['simsReservations']>;
-  selectedSim: StudioSimId | undefined;
-  guest: StudioSimId | undefined;
+  selectedSim: SimId | undefined;
+  guest: SimId | undefined;
   blocked: boolean;
   commandQueue: SimsCommandQueue;
 }) {

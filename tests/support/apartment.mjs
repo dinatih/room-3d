@@ -23,7 +23,7 @@ export async function autonomous(fixture) {
     const spawns = Object.fromEntries(['ybot', 'xbot'].filter(id => ids.includes(id)).map(id => {
         const position = cameraState.positions[id];
         check(position && (position.x !== 0 || position.z !== 0), `Character remained at the origin: ${id}`);
-        check(profiles.hasAgentProfile(id), `Missing autonomous character profile: ${id}`);
+        check(profiles.hasSimProfile(id), `Missing autonomous character profile: ${id}`);
         return [id, { ...position }];
     }));
     const positions = new Map(), moved = new Set(), roomMax = Object.fromEntries(LIMITED_ROOMS.map(room => [room, 0]));
@@ -60,7 +60,7 @@ export async function duoFencePlacement(fixture) {
     object.slots[0] = { ...original, offset: anchor, duoPool: [first.id, def.id], duoCount: 2 };
     for (const id of ids) register(id, fixture);
     try {
-        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getAgentProfile('sara')));
+        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getSimProfile('sara')));
         const result = await resolveNavigation(() => duoSessionManager.startDuoSession(objectId, original.slotId, ...ids));
         check(result, 'The recorded Inter-X duo could not be placed');
         const session = duoSessionManager.getSessionFor('sara');
@@ -116,7 +116,7 @@ export async function fullLivingTransit(fixture) {
     }
 }
 const release = id => {
-    requests.releaseAgentDoors(id);
+    requests.releaseSimDoors(id);
     avoidance.reserveAgentDestination(id, null);
     delete cameraState.positions[id];
     profiles.removeAgentProfile(id);
@@ -170,7 +170,7 @@ export async function arrival(fixture) {
         for (const id of [...ids, blocker])
             register(id, fixture);
         const start = await resolveNavigation(() => getZoneDestination(fixture.startZone, ids[0]));
-        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getAgentProfile(ids[0])));
+        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getSimProfile(ids[0])));
         const target = fixture.arrivalOffsets
             .map(d => ({ x: start.x + d.x, z: start.z + d.z })).find(p => geometry.segmentFree(start, p, graph.obstacles));
         check(target, 'No clear garden segment');
@@ -198,7 +198,7 @@ export async function soloDoors(fixture) {
     register(id, fixture);
     try {
         const deadline = performance.now() + fixture.timeoutMs;
-        while (Object.keys(cameraState.positions).some(actor => actor !== id && profiles.hasAgentProfile(actor)) || pathfindingStats.running || pathfindingStats.queued) {
+        while (Object.keys(cameraState.positions).some(actor => actor !== id && profiles.hasSimProfile(actor)) || pathfindingStats.running || pathfindingStats.queued) {
             check(performance.now() < deadline, 'Background actors or navigation jobs still active in the solitary test');
             await nextTask();
         }
@@ -232,7 +232,7 @@ export async function snapshotChurn(fixture) {
     register(id, fixture);
     try {
         const start = await resolveNavigation(() => getZoneDestination('garden', id));
-        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getAgentProfile(id)));
+        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getSimProfile(id)));
         const target = fixture.arrivalOffsets.map(d => ({ x: start.x + d.x, z: start.z + d.z }))
             .find(p => geometry.segmentFree(start, p, graph.obstacles));
         check(target, 'No clear snapshot test segment');
@@ -242,14 +242,14 @@ export async function snapshotChurn(fixture) {
         for (;;) {
             check(performance.now() < deadline, 'Accessibility restarted indefinitely during geometry changes');
             try {
-                check(scope.run(() => nav.getNavigationGraph(profiles.getAgentProfile(id)).canReach(start, target)), 'Clear target became inaccessible');
+                check(scope.run(() => nav.getNavigationGraph(profiles.getSimProfile(id)).canReach(start, target)), 'Clear target became inaccessible');
                 break;
             } catch (error) {
                 if (!(error instanceof RoutingPending)) throw error;
                 phases.push(error.job.description);
                 changeGeometry();
                 // A different operation replaces the shared graph before this reader resumes.
-                await resolveNavigation(() => nav.getNavigationGraph(profiles.getAgentProfile(id)));
+                await resolveNavigation(() => nav.getNavigationGraph(profiles.getSimProfile(id)));
                 await error.job.settled;
             }
         }
@@ -269,7 +269,7 @@ export async function locomotion(fixture) {
     try {
         for (const actor of actors) register(actor.id, fixture);
         const start = await resolveNavigation(() => getZoneDestination('garden', actors[0].id));
-        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getAgentProfile(actors[0].id)));
+        const graph = await resolveNavigation(() => nav.getNavigationGraph(profiles.getSimProfile(actors[0].id)));
         const target = fixture.arrivalOffsets.map(d => ({ x: start.x + d.x, z: start.z + d.z }))
             .find(p => geometry.segmentFree(start, p, graph.obstacles));
         check(target, 'No clear locomotion test segment');
@@ -337,7 +337,7 @@ export async function reachability(fixture) {
     const id = 'suite-accessibility';
     register(id, fixture);
     try {
-        const snapshot = await resolveNavigation(() => nav.getNavigationGraph(profiles.getAgentProfile(id)));
+        const snapshot = await resolveNavigation(() => nav.getNavigationGraph(profiles.getSimProfile(id)));
         const garden = await resolveNavigation(() => getZoneDestination('garden', id));
         const living = await resolveNavigation(() => getZoneDestination('living', id, garden));
         const corridor = await resolveNavigation(() => getZoneDestination('corridor', id, living));

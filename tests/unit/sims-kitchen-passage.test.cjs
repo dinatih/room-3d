@@ -19,9 +19,9 @@ function fixture() {
       if (!destination) throw new NavigationBlockedError();
       return destination;
     } },
-    './obstacles': { getAgentProfile: () => ({ radius: 6 }) },
+    './obstacles': { getSimProfile: () => ({ radius: 6 }) },
     './routeService': { NavigationBlockedError },
-    './avoidance': { isAgentDestinationFree: () => free },
+    './avoidance': { isSimDestinationFree: () => free },
     '../objects/definitionManager': { getObjectDefinition: () => ({ slots: [{ slotId: 'open-pick', offset: [101.5, 0, 335] }] }) },
     '../../wallData': { KITCHEN_EAST_WALL: 126, KITCHEN_WEST_WALL: 33, ROOM_D: 400 },
   });

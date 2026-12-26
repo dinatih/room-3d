@@ -5,7 +5,7 @@ import { useSceneStore } from '../../store/useSceneStore';
 import { actorRadius } from './avoidance';
 import { cameraState } from '../../cameraState';
 import { architectureObstacles } from './architecture';
-import { furnitureObstacles, getObstacleRevision, navigationDebug, getAgentProfile, hasAgentProfile, wallClearance } from './obstacles';
+import { furnitureObstacles, getObstacleRevision, navigationDebug, getSimProfile, hasSimProfile, wallClearance } from './obstacles';
 import { doorKeys, getNavigationGraph } from './routeService';
 import { doorPolygon, doorCollisionState } from '../../doorObstacles';
 import { inflate, type Point } from './geometry';
@@ -76,8 +76,8 @@ export function RoutingDebugHelper() {
     const furniture = layers.debugFurnitureCollisions;
     const actors = layers.debugNpcCollisions;
     let graph: ReturnType<typeof getNavigationGraph> | undefined;
-    if (furniture && hasAgentProfile(activeSimId)) {
-      try { graph = getNavigationGraph(getAgentProfile(activeSimId), undefined, true); }
+    if (furniture && hasSimProfile(activeSimId)) {
+      try { graph = getNavigationGraph(getSimProfile(activeSimId), undefined, true); }
       catch (error) { if (!(error instanceof RoutingPending)) throw error; }
     }
 
@@ -94,8 +94,8 @@ export function RoutingDebugHelper() {
     }
 
     const positions = actors ? Object.entries(cameraState.positions).flatMap(([id, { x, z }]) => {
-      if (!hasAgentProfile(id)) return [];
-      const profile = getAgentProfile(id);
+      if (!hasSimProfile(id)) return [];
+      const profile = getSimProfile(id);
       return [{ x, z, body: wallClearance(profile), avoidance: actorRadius(profile) }];
     }) : [];
     const angles = furniture ? doorKeys.map(key => doorCollisionState[key].angle) : [];

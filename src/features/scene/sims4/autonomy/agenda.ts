@@ -1,11 +1,11 @@
-import type { StudioSimId } from './simInfo';
+import type { SimId } from './simInfo';
 
 const STORAGE_KEY = 'studio-sims-agenda';
 const START_HOUR = 8;
 const MINUTES_PER_DAY = 24 * 60;
 const RETRY_MINUTES = 60;
 
-export type SimsAppointmentInput = { kind: 'dinner' | 'visit'; day: number; time: string; host: StudioSimId; guest: StudioSimId };
+export type SimsAppointmentInput = { kind: 'dinner' | 'visit'; day: number; time: string; host: SimId; guest: SimId };
 export type SimsAppointment = SimsAppointmentInput & {
   id: number;
   status: 'planned' | 'waiting' | 'started' | 'missed' | 'cancelled';
@@ -18,7 +18,7 @@ export function simsAppointmentMinute({ day, time }: SimsAppointmentInput) {
   return (day - 1) * MINUTES_PER_DAY + (hour - START_HOUR) * 60 + minute;
 }
 
-export function createSimsAgenda(storage: Storage, onChange: (events: SimsAppointment[]) => void) {
+export function createAgenda(storage: Storage, onChange: (events: SimsAppointment[]) => void) {
   let events: SimsAppointment[] = [];
   try { events = JSON.parse(storage.getItem(STORAGE_KEY) ?? '[]'); }
   catch (error) { console.warn('Agenda Sims illisible', error); }
@@ -69,4 +69,4 @@ export function createSimsAgenda(storage: Storage, onChange: (events: SimsAppoin
   };
 }
 
-export type SimsAgenda = ReturnType<typeof createSimsAgenda>;
+export type SimsAgenda = ReturnType<typeof createAgenda>;

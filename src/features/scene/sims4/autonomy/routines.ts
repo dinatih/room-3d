@@ -1,4 +1,4 @@
-import type { StudioSimId } from './simInfo';
+import type { SimId } from './simInfo';
 import type { AsmStateMachine, AsmStateNode, SuperInteraction } from '../tuning';
 import {
   SIMS4_BATH_POOL,
@@ -26,7 +26,7 @@ export type RoutineCategory = 'wake' | 'bedtime' | 'meal' | 'cleaning' | 'hygien
 /** Mirrors a Sims 4 Schedule / RoleState routine entry. */
 export interface RoutineDef {
   id: string;
-  actor: StudioSimId;
+  actor: SimId;
   category: RoutineCategory;
   label: string;
   scheduleTime?: string;

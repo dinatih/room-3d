@@ -9,7 +9,7 @@ import { glbLocalBBox } from '../glbUtils';
 import { useGLTFClone } from '../useGLTFClone';
 import { BATHTUB } from '../bathtubData';
 import { FURNITURE_ANCHORS } from '../sims4/postures/furnitureContacts';
-import { SmartObjectSlotBones } from './SmartObjectSlotBones';
+import { ObjectSlotBones } from './ObjectSlotBones';
 
 const PATH = '/items/bathtub/bathtub.glb';
 
@@ -37,7 +37,7 @@ export function Bathtub({ onSize }: SceneModelProps) {
   return (
     <>
       <primitive object={scene} />
-      <SmartObjectSlotBones objectId="bathtub-garden" slotIds={['native-bath']} />
+      <ObjectSlotBones objectId="bathtub-garden" slotIds={['native-bath']} />
       <group name={FURNITURE_ANCHORS.bath} position-y={BATHTUB.floorHeight} />
     </>
   );

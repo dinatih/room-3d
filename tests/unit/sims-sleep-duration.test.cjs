@@ -12,7 +12,7 @@ const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticCl
   three,
   './seatedAnimations': require('../../src/features/scene/sims4/postures/seatedAnimations.ts'),
   '../../../sims4-comparison/sims4CuddlePose': cuddlePose,
-  '../routing/avoidance': { isAgentDestinationFree: () => true },
+  '../routing/avoidance': { isSimDestinationFree: () => true },
   '../reservations/reservationHandler': { ReservationHandler: { canUseObject: () => true, isSlotOccupied: () => false } },
   '../objects/definitionManager': { getObjectDefinition: () => undefined },
   '../routing/groundElevation': { getWalkableGroundY: () => 0 },
@@ -20,7 +20,7 @@ const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticCl
   '../../simulationTime': simulationTime,
   '../../store/useSceneStore': { useSceneStore: { getState: () => ({ furniture: { bedDouble: false, cabinet: false }, triggerAction() {} }) } },
 });
-const { createNeeds, tickNeeds } = load('src/features/scene/sims4/autonomy/life.ts', {
+const { createMotives, tickMotives } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
   '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
@@ -174,7 +174,7 @@ it('maintient le Sim endormi pendant au moins 2 h virtuelles avant le réveil', 
     const outcome = player.takeSleepOutcome();
     assert.deepEqual(outcome, { completed: true, nightDay: 1 });
 
-    const needs = createNeeds();
+    const needs = createMotives();
     needs.energy = -40;
     let relaxed = false;
     const nextSleepDay = applySleepOutcome(outcome, needs, 0, () => { relaxed = true; });
@@ -233,10 +233,10 @@ it('permet un réveil anticipé sur interruption sans marquer le sommeil comme c
     const outcome = player.takeSleepOutcome();
     assert.deepEqual(outcome, { completed: false, nightDay: 1 });
 
-    const needs = createNeeds();
+    const needs = createMotives();
     needs.energy = -20;
     useSimulationTime.setState({ speed: 1 });
-    tickNeeds(needs, 15, true, sleepRestRecovery(15));
+    tickMotives(needs, 15, true, sleepRestRecovery(15));
     assert.equal(needs.energy > -20, true);
     assert.equal(applySleepOutcome(outcome, needs, 0, () => { throw new Error('ne doit pas relaxer'); }), 0);
   } finally {
@@ -284,9 +284,9 @@ it('permute les variantes sans répétition sur chaque repère de lit et garde l
 
 it('les besoins initiaux sont décalés entre les 4 Sims pour éviter qu’ils dorment tous en même temps', () => {
   const actors = ['simsa', 'marissa-sim', 'rosanna-sim', 'dinatih'];
-  const allNeeds = actors.map((actor) => createNeeds(actor));
+  const allNeeds = actors.map((actor) => createMotives(actor));
   const energyValues = allNeeds.map((needs) => needs.energy);
   assert.equal(new Set(energyValues).size, actors.length);
-  assert.deepEqual([...actors].sort((a, b) => createNeeds(b).energy - createNeeds(a).energy),
+  assert.deepEqual([...actors].sort((a, b) => createMotives(b).energy - createMotives(a).energy),
     ['rosanna-sim', 'dinatih', 'marissa-sim', 'simsa']);
 });

@@ -8,8 +8,8 @@ import type { OutfitCategory } from '../tuning';
 export const MAX_SIMS_FRAME_DELTA = 0.1;
 const DINATIH_STANDARD_SCALE = 100 * SIMS4_AURIG_DEFAULT_ROOT_Y / 0.9799902483156456;
 
-export interface StudioActorConfig {
-  id: StudioSimId;
+export interface SimInfoConfig {
+  id: SimId;
   glbPath: string;
   height?: number;
   realScale: number;
@@ -19,11 +19,11 @@ export interface StudioActorConfig {
   walkClip?: string;
 }
 
-export function studioActorScale(actor: StudioActorConfig, useRealHeight: boolean): number {
+export function simScale(actor: SimInfoConfig, useRealHeight: boolean): number {
   return useRealHeight ? actor.realScale : actor.defaultScale;
 }
 
-export const SIMSA_ACTOR: StudioActorConfig = {
+export const SIMSA_ACTOR: SimInfoConfig = {
   id: 'simsa',
   glbPath: SIMS4_REAL_SIM_GLB_PATH,
   realScale: 100,
@@ -52,9 +52,9 @@ export const EXTRA_SIMS = [
   { id: 'romana-sim', glbPath: SIMS4_EXTRA_PRESETS.romana.glbPath, height: SIMS4_EXTRA_PRESETS.romana.height, realScale: SIMS4_EXTRA_PRESETS.romana.scale, defaultScale: 100, label: SIMS4_EXTRA_PRESETS.romana.label, spawnZone: SIMS4_EXTRA_PRESETS.romana.spawnZone },
 ] as const;
 export type ExtraSim = typeof EXTRA_SIMS[number];
-export type StudioSimId = 'simsa' | ExtraSim['id'];
-export const STUDIO_SIMS: readonly StudioSimId[] = ['simsa', ...EXTRA_SIMS.map(sim => sim.id)];
-export const EXTRA_CHARACTER_IDS = new Set<StudioSimId>([
+export type SimId = 'simsa' | ExtraSim['id'];
+export const SIM_IDS: readonly SimId[] = ['simsa', ...EXTRA_SIMS.map(sim => sim.id)];
+export const EXTRA_CHARACTER_IDS = new Set<SimId>([
   'angelina-sim',
   'sandra-sim',
   'safa-sim',
@@ -62,15 +62,15 @@ export const EXTRA_CHARACTER_IDS = new Set<StudioSimId>([
   'lgbta-sim',
   'romana-sim',
 ]);
-export const BASE_STUDIO_SIMS: readonly StudioSimId[] = STUDIO_SIMS.filter(id => !EXTRA_CHARACTER_IDS.has(id));
-export const EXTRA_CHARACTER_SIMS: readonly StudioSimId[] = STUDIO_SIMS.filter(id => EXTRA_CHARACTER_IDS.has(id));
+export const BASE_SIM_IDS: readonly SimId[] = SIM_IDS.filter(id => !EXTRA_CHARACTER_IDS.has(id));
+export const EXTRA_SIM_IDS: readonly SimId[] = SIM_IDS.filter(id => EXTRA_CHARACTER_IDS.has(id));
 
-export function getVisibleSims(enabled: boolean, characterCount: number, extraCharacters: boolean): StudioSimId[] {
+export function getVisibleSims(enabled: boolean, characterCount: number, extraCharacters: boolean): SimId[] {
   if (!enabled || characterCount <= 0) return [];
-  const base = BASE_STUDIO_SIMS.slice(0, characterCount);
-  return extraCharacters ? [...base, ...EXTRA_CHARACTER_SIMS] : base;
+  const base = BASE_SIM_IDS.slice(0, characterCount);
+  return extraCharacters ? [...base, ...EXTRA_SIM_IDS] : base;
 }
-export const SIMS_LABELS: Record<StudioSimId, string> = {
+export const SIMS_LABELS: Record<SimId, string> = {
   simsa: 'Simsa',
   dinatih: EXTRA_SIMS[0].label,
   'marissa-sim': EXTRA_SIMS[1].label,
@@ -90,7 +90,7 @@ export const SIMS_LABELS: Record<StudioSimId, string> = {
   'romana-sim': EXTRA_SIMS[15].label,
 };
 
-export const SIMS_APPEARANCE: Record<StudioSimId, { emoji: string; color: string }> = {
+export const SIMS_APPEARANCE: Record<SimId, { emoji: string; color: string }> = {
   simsa: { emoji: '💎', color: '#22c55e' },
   dinatih: { emoji: '🍫', color: '#357abd' },
   'marissa-sim': { emoji: '💇‍♀️', color: '#ff6b9d' },
@@ -110,7 +110,7 @@ export const SIMS_APPEARANCE: Record<StudioSimId, { emoji: string; color: string
   'romana-sim': { emoji: '🍷', color: '#800020' },
 };
 
-export function isStudioSimId(id: string): id is StudioSimId {
+export function isSimId(id: string): id is SimId {
   return Object.prototype.hasOwnProperty.call(SIMS_LABELS, id);
 }
 
@@ -134,7 +134,7 @@ export const SIM_PROFILES = {
   'romana-sim': { leisure: 'bath', drink: 'Stemmed', seat: 'Sud', table: 'sims-table', meal: 'hot', rest: 'bed', energyAt: -6, socialAt: -42 },
 } as const;
 
-export const SIM_OUTFIT_GLBS: Partial<Record<StudioSimId, Partial<Record<OutfitCategory, string>>>> = {
+export const SIM_OUTFIT_GLBS: Partial<Record<SimId, Partial<Record<OutfitCategory, string>>>> = {
   dinatih: {
     EVERYDAY: '/models/dinatih_everyday.glb',
     SLEEP: '/models/dinatih_sleep.glb',

@@ -1,13 +1,13 @@
 import { MOTIVE_MAX, MOTIVE_SPAN } from './motives';
 import { traitAutonomyBonus } from './traits';
-import type { Need, Needs } from './life';
-import type { SimsEmotion } from './moods';
+import type { Motive, Motives } from './life';
+import type { Emotion } from './buffs';
 
 export interface AutonomyAdvertisement {
-  need?: Need;
+  need?: Motive;
   relief?: number;
   baseScore?: number;
-  emotionBonus?: Partial<Record<SimsEmotion, number>>;
+  emotionBonus?: Partial<Record<Emotion, number>>;
 }
 
 export interface AutonomyCandidate {
@@ -57,8 +57,8 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
 
 export function scoreAutonomyCandidate(
   candidate: AutonomyCandidate,
-  needs: Needs,
-  emotion: SimsEmotion,
+  needs: Motives,
+  emotion: Emotion,
   from?: { x: number; z: number },
   actor?: string,
 ): ScoredAutonomyCandidate {
@@ -90,8 +90,8 @@ export function scoreAutonomyCandidate(
 
 export function rankAutonomyCandidates(
   candidates: readonly AutonomyCandidate[],
-  needs: Needs,
-  emotion: SimsEmotion,
+  needs: Motives,
+  emotion: Emotion,
   from?: { x: number; z: number },
   actor?: string,
 ): ScoredAutonomyCandidate[] {
@@ -103,8 +103,8 @@ export function rankAutonomyCandidates(
 
 export function pickBestAutonomyCandidate(
   candidates: readonly AutonomyCandidate[],
-  needs: Needs,
-  emotion: SimsEmotion,
+  needs: Motives,
+  emotion: Emotion,
   from?: { x: number; z: number },
   actor?: string,
 ): ScoredAutonomyCandidate | undefined {

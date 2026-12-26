@@ -1,9 +1,9 @@
-import type { StudioSimId } from './simInfo';
-import type { Need, Needs } from './life';
+import type { SimId } from './simInfo';
+import type { Motive, Motives } from './life';
 
-export type SimsEmotion = 'fine' | 'happy' | 'tense' | 'uncomfortable' | 'energized';
+export type Emotion = 'fine' | 'happy' | 'tense' | 'uncomfortable' | 'energized';
 
-export const SIMS_EMOTION_LABELS: Record<SimsEmotion, string> = {
+export const EMOTION_LABELS: Record<Emotion, string> = {
   fine: 'Normal',
   happy: 'Heureux',
   tense: 'Tendu',
@@ -11,7 +11,7 @@ export const SIMS_EMOTION_LABELS: Record<SimsEmotion, string> = {
   energized: 'Énergisé',
 };
 
-export const SIMS_MOODS = {
+export const BUFF_DEFINITIONS = {
   satisfied: { label: 'Satisfait', cause: 'Repas terminé', emotion: 'happy', weight: 2, durationMinutes: 60 },
   relaxed: { label: 'Détendu', cause: 'Repos terminé', emotion: 'happy', weight: 1, durationMinutes: 60 },
   upset: { label: 'Contrarié', cause: 'Trajet abandonné', emotion: 'tense', weight: 2, durationMinutes: 60 },
@@ -28,16 +28,16 @@ export const SIMS_MOODS = {
 } as const satisfies Record<string, {
   label: string;
   cause: string;
-  emotion: Exclude<SimsEmotion, 'fine'>;
+  emotion: Exclude<Emotion, 'fine'>;
   weight: number;
   durationMinutes: number;
 }>;
 
-export type SimsMoodKind = keyof typeof SIMS_MOODS;
-export type SimsBuff = { kind: SimsMoodKind; until: number; weight: number };
-export type SimsMoods = Partial<Record<StudioSimId, SimsBuff[]>>;
+export type BuffKind = keyof typeof BUFF_DEFINITIONS;
+export type Buff = { kind: BuffKind; until: number; weight: number };
+export type BuffStates = Partial<Record<SimId, Buff[]>>;
 
-const NEED_DISTRESS_BUFFS: Readonly<Record<Need, { kind: SimsMoodKind; threshold: number }>> = {
+const NEED_DISTRESS_BUFFS: Readonly<Record<Motive, { kind: BuffKind; threshold: number }>> = {
   bladder: { kind: 'full_bladder', threshold: -40 },
   hunger: { kind: 'hungry', threshold: -40 },
   energy: { kind: 'exhausted', threshold: -40 },
@@ -49,28 +49,28 @@ const NEED_DISTRESS_BUFFS: Readonly<Record<Need, { kind: SimsMoodKind; threshold
 const QUIET_LEISURE = new Set(['lounge', 'cup', 'chair', 'mirror', 'living', 'computer']);
 const ACTIVE_LEISURE = new Set(['garden', 'social']);
 
-export function activeBuffs(buffs: readonly SimsBuff[] | undefined, minutes: number): SimsBuff[] {
+export function activeBuffs(buffs: readonly Buff[] | undefined, minutes: number): Buff[] {
   if (!buffs?.length) return [];
   return buffs.filter(buff => buff.until > minutes);
 }
 
-export function hasActiveBuff(buffs: readonly SimsBuff[] | undefined, kind: SimsMoodKind, minutes: number): boolean {
+export function hasActiveBuff(buffs: readonly Buff[] | undefined, kind: BuffKind, minutes: number): boolean {
   return activeBuffs(buffs, minutes).some(buff => buff.kind === kind);
 }
 
-export function dominantEmotion(buffs: readonly SimsBuff[] | undefined, minutes: number): { emotion: SimsEmotion; score: number } {
+export function dominantEmotion(buffs: readonly Buff[] | undefined, minutes: number): { emotion: Emotion; score: number } {
   const current = activeBuffs(buffs, minutes);
   if (!current.length) return { emotion: 'fine', score: 0 };
-  const scores = new Map<Exclude<SimsEmotion, 'fine'>, { total: number; latest: number }>();
+  const scores = new Map<Exclude<Emotion, 'fine'>, { total: number; latest: number }>();
   for (const buff of current) {
-    const emotion = SIMS_MOODS[buff.kind].emotion;
+    const emotion = BUFF_DEFINITIONS[buff.kind].emotion;
     const prev = scores.get(emotion);
     scores.set(emotion, {
       total: (prev?.total ?? 0) + buff.weight,
       latest: Math.max(prev?.latest ?? 0, buff.until),
     });
   }
-  let best: { emotion: SimsEmotion; score: number; latest: number } = { emotion: 'fine', score: 0, latest: 0 };
+  let best: { emotion: Emotion; score: number; latest: number } = { emotion: 'fine', score: 0, latest: 0 };
   for (const [emotion, { total, latest }] of scores) {
     if (total > best.score || (total === best.score && latest > best.latest)) {
       best = { emotion, score: total, latest };
@@ -79,49 +79,49 @@ export function dominantEmotion(buffs: readonly SimsBuff[] | undefined, minutes:
   return { emotion: best.emotion, score: best.score };
 }
 
-export function activeSimsMood(buffs: readonly SimsBuff[] | undefined, minutes: number): SimsBuff | undefined {
+export function dominantBuff(buffs: readonly Buff[] | undefined, minutes: number): Buff | undefined {
   const current = activeBuffs(buffs, minutes);
   if (!current.length) return undefined;
   return current.reduce((best, buff) =>
     buff.weight > best.weight || (buff.weight === best.weight && buff.until > best.until) ? buff : best);
 }
 
-export function createSimsMoods(clock: () => number, onChange: (moods: SimsMoods) => void) {
-  let moods: SimsMoods = {};
+export function createBuffManager(clock: () => number, onChange: (moods: BuffStates) => void) {
+  let moods: BuffStates = {};
   return {
     snapshot: () => moods,
-    restore(snapshot: SimsMoods) {
+    restore(snapshot: BuffStates) {
       moods = Object.fromEntries(
         Object.entries(snapshot).map(([actor, buffs]) => [actor, buffs ? buffs.map(buff => ({ ...buff })) : undefined]),
-      ) as SimsMoods;
+      ) as BuffStates;
       onChange(moods);
     },
-    set(actor: StudioSimId, kind: SimsMoodKind) {
+    set(actor: SimId, kind: BuffKind) {
       const now = clock();
-      const def = SIMS_MOODS[kind];
+      const def = BUFF_DEFINITIONS[kind];
       const next = activeBuffs(moods[actor], now).filter(buff => buff.kind !== kind);
       next.push({ kind, until: now + def.durationMinutes, weight: def.weight });
       moods = { ...moods, [actor]: next };
       onChange(moods);
     },
-    remove(actor: StudioSimId, kind: SimsMoodKind) {
+    remove(actor: SimId, kind: BuffKind) {
       const current = activeBuffs(moods[actor], clock());
       const next = current.filter(buff => buff.kind !== kind);
       if (next.length === (moods[actor]?.length ?? 0)) return;
       moods = { ...moods, [actor]: next.length ? next : undefined };
       onChange(moods);
     },
-    syncNeedBuffs(actor: StudioSimId, needs: Needs) {
+    syncNeedBuffs(actor: SimId, needs: Motives) {
       const now = clock();
       const prev = moods[actor] ?? [];
       let next = activeBuffs(prev, now);
       let changed = next.length !== prev.length;
-      for (const need of Object.keys(NEED_DISTRESS_BUFFS) as Need[]) {
+      for (const need of Object.keys(NEED_DISTRESS_BUFFS) as Motive[]) {
         const { kind, threshold } = NEED_DISTRESS_BUFFS[need];
         const wants = needs[need] <= threshold;
         const has = next.some(buff => buff.kind === kind);
         if (wants && !has) {
-          const def = SIMS_MOODS[kind];
+          const def = BUFF_DEFINITIONS[kind];
           next.push({ kind, until: now + def.durationMinutes, weight: def.weight });
           changed = true;
         } else if (!wants && has) {
@@ -133,16 +133,16 @@ export function createSimsMoods(clock: () => number, onChange: (moods: SimsMoods
       moods = { ...moods, [actor]: next.length ? next : undefined };
       onChange(moods);
     },
-    buffs(actor: StudioSimId): SimsBuff[] {
+    buffs(actor: SimId): Buff[] {
       return activeBuffs(moods[actor], clock());
     },
-    has(actor: StudioSimId, kind: SimsMoodKind): boolean {
+    has(actor: SimId, kind: BuffKind): boolean {
       return hasActiveBuff(moods[actor], kind, clock());
     },
-    emotion(actor: StudioSimId): { emotion: SimsEmotion; score: number } {
+    emotion(actor: SimId): { emotion: Emotion; score: number } {
       return dominantEmotion(moods[actor], clock());
     },
-    leisureOrder<T extends string>(actor: StudioSimId, activities: readonly T[], chairId = 'chair') {
+    leisureOrder<T extends string>(actor: SimId, activities: readonly T[], chairId = 'chair') {
       const { emotion } = dominantEmotion(moods[actor], clock());
       if (emotion === 'fine') return activities;
       const isQuiet = (activity: T) => activity === chairId || QUIET_LEISURE.has(activity);
@@ -156,4 +156,4 @@ export function createSimsMoods(clock: () => number, onChange: (moods: SimsMoods
   };
 }
 
-export type SimsMoodState = ReturnType<typeof createSimsMoods>;
+export type BuffManager = ReturnType<typeof createBuffManager>;

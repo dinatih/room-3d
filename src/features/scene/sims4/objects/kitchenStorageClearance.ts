@@ -2,7 +2,7 @@ import { currentFurnitureTransforms, movingFurniture, type FurnitureTransform } 
 import { BATH_WEST_WALL, ROOM_D, FURNITURE_WALL_CLEARANCE } from '../../wallData';
 import { KALLAX_CUISINE_POSITION } from '../../items/kallaxCuisineDrona';
 import { ReservationHandler } from '../reservations/reservationHandler';
-import { furnitureObstacles, furnitureClearance, getAgentProfile } from '../routing/obstacles';
+import { furnitureObstacles, furnitureClearance, getSimProfile } from '../routing/obstacles';
 import { inflate, pointInRing } from '../routing/geometry';
 import { getObjectDefinition } from './definitionManager';
 
@@ -23,7 +23,7 @@ export function prepareKitchenChair(actorId: string): boolean {
     if (movingFurniture.has('smorkull-position')) return false;
     const [x, , z] = getObjectDefinition('drona-kitchen-diy')!.slots[0].offset!;
     const target = { x, z };
-    const radius = furnitureClearance(getAgentProfile(actorId));
+    const radius = furnitureClearance(getSimProfile(actorId));
     const blocked = [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'chair-office'
       && pointInRing(target, inflate(obstacle.polygon, radius)));
     if (!blocked) return true;

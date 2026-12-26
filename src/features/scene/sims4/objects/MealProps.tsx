@@ -6,7 +6,7 @@ import { SIMS_TABLE, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../../sim
 import { getObjectDefinition } from './definitionManager';
 import { PLATE_RADIUS, PLATE_TILT } from '../interactions/objectContacts';
 import { preferredTableSeat, tableSide, type TableSeat } from '../autonomy/life';
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 import { FURNITURE_ANCHORS } from '../postures/furnitureContacts';
 import { getCachedSceneObject } from '../../utils/sceneAnchorCache';
 
@@ -20,7 +20,7 @@ export type MealProps = {
 };
 
 export function SimsaMealProps({ world, rig, actorId, state }: {
-  world: Object3D; rig: Object3D; actorId: StudioSimId; state: RefObject<MealProps>;
+  world: Object3D; rig: Object3D; actorId: SimId; state: RefObject<MealProps>;
 }) {
   const grip = useMemo(() => {
     const left = rig.getObjectByName('b__L_Stigmata');

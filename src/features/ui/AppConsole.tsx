@@ -7,7 +7,7 @@
  */
 import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CHARACTERS, findCharacter } from '@features/scene/characterConfig';
-import { isStudioSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/sims4/autonomy/simInfo';
+import { isSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/sims4/autonomy/simInfo';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
 import { getDebugPreset } from '@features/scene/store/debugPresets';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
@@ -166,7 +166,7 @@ export const appLog = (tag: string, message: string, meta?: AppLogMetadata): voi
   const actors = meta?.actors ?? tag
     .split('+')
     .map(s => s.trim())
-    .filter(s => Boolean(findCharacter(s)) || isStudioSimId(s));
+    .filter(s => Boolean(findCharacter(s)) || isSimId(s));
   const entry: AppLogEntry = {
     id: ++_logCounter,
     tag,
@@ -257,7 +257,7 @@ const ConsoleLogRow = memo(function ConsoleLogRow({ entry, filteredActorId, onSe
             </span>
           ) : tagParts.map((part, i) => {
             const ch = findCharacter(part);
-            const sim = !ch && isStudioSimId(part)
+            const sim = !ch && isSimId(part)
               ? { id: part, name: SIMS_LABELS[part], ...SIMS_APPEARANCE[part] }
               : undefined;
             const actor = ch ?? sim;
@@ -514,7 +514,7 @@ export function AppConsole({
   }, [hidden, isMobile]);
 
   const selectLogCharacter = useCallback((id: string) => {
-    if (isStudioSimId(id)) useSceneStore.getState().setCameraTarget(id);
+    if (isSimId(id)) useSceneStore.getState().setCameraTarget(id);
     else useSceneStore.getState().setActiveCharacterId(id);
     setFilterBubbleOnly(true);
     setCategoryFilter('');
@@ -527,7 +527,7 @@ export function AppConsole({
   const availableHeight = `calc(100dvh - ${bottomDockHeight}px - ${isMobile ? 'env(safe-area-inset-top) - 16px' : '32px'})`;
   const panelWidth = bottomDockWidth ?? (isMobile ? 260 : 280);
   const dockRightOffset = bottomDockRight ?? (isMobile ? 8 : 12);
-  const pnjColor = (isStudioSimId(logActorId) ? SIMS_APPEARANCE[logActorId].color : undefined) ?? activeChar?.color ?? '#6c757d';
+  const pnjColor = (isSimId(logActorId) ? SIMS_APPEARANCE[logActorId].color : undefined) ?? activeChar?.color ?? '#6c757d';
 
   const handleToggle = () => {
     setIsPaused(true);

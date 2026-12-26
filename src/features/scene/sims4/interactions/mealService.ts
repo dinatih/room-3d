@@ -1,20 +1,20 @@
 import { SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../../simsDining';
 import { lateralObstacleApproach } from '../routing/obstacles';
 import type { SimInstruction } from '../objects/types';
-import type { StudioSimId } from '../autonomy/simInfo';
+import type { SimId } from '../autonomy/simInfo';
 import type { TableSeat } from '../autonomy/life';
 
 export type ServicePlace = { table: SimsTableId; seat: TableSeat };
 export type ServicePlate = ServicePlace & { dirty: boolean };
 type TaskKind = 'set' | 'clear' | 'wash';
-type Task = { kind: TaskKind; actor: StudioSimId; places: ServicePlace[]; running: boolean };
+type Task = { kind: TaskKind; actor: SimId; places: ServicePlace[]; running: boolean };
 const LABELS: Record<TaskKind, string> = { set: 'Met la table', clear: 'Débarrasse la table', wash: 'Fait la vaisselle' };
 const TABLE_SERVICE_SECONDS = 1;
 
-export function createSimsMealService(onPlates: (plates: ServicePlate[]) => void, needsWashing: () => boolean) {
-  let preparation: { host: StudioSimId; task: Task } | undefined;
+export function createMealService(onPlates: (plates: ServicePlate[]) => void, needsWashing: () => boolean) {
+  let preparation: { host: SimId; task: Task } | undefined;
   let cleanup: { clear: Task; wash: Task; cleared: boolean } | undefined;
-  let prepared: { host: StudioSimId; plates: ServicePlate[] } | undefined;
+  let prepared: { host: SimId; plates: ServicePlate[] } | undefined;
   const publish = () => onPlates([
     ...(prepared?.plates ?? []),
     ...(cleanup && !cleanup.cleared ? cleanup.clear.places.map(place => ({ ...place, dirty: true })) : []),
@@ -25,14 +25,14 @@ export function createSimsMealService(onPlates: (plates: ServicePlate[]) => void
       ({ preparation, cleanup, prepared } = snapshot);
       publish();
     },
-    prepare(host: StudioSimId, helper: StudioSimId, places: ServicePlace[]) {
+    prepare(host: SimId, helper: SimId, places: ServicePlace[]) {
       if (preparation || prepared || cleanup && !cleanup.cleared) return;
       preparation = { host, task: { kind: 'set', actor: helper, places, running: false } };
     },
-    isSetting(host: StudioSimId) { return preparation?.host === host && preparation.task.running; },
-    hasPreparation(host: StudioSimId) { return preparation?.host === host || prepared?.host === host; },
+    isSetting(host: SimId) { return preparation?.host === host && preparation.task.running; },
+    hasPreparation(host: SimId) { return preparation?.host === host || prepared?.host === host; },
     handlesDishes() { return Boolean(cleanup); },
-    cancelPreparation(host: StudioSimId) {
+    cancelPreparation(host: SimId) {
       if (preparation?.host !== host && prepared?.host !== host) return;
       preparation = undefined;
       prepared = undefined;
@@ -43,13 +43,13 @@ export function createSimsMealService(onPlates: (plates: ServicePlate[]) => void
       prepared = undefined;
       publish();
     },
-    afterMeal(places: ServicePlace[], cleaner: StudioSimId, washer: StudioSimId) {
+    afterMeal(places: ServicePlace[], cleaner: SimId, washer: SimId) {
       if (cleanup) return;
       cleanup = { clear: { kind: 'clear', actor: cleaner, places, running: false },
         wash: { kind: 'wash', actor: washer, places, running: false }, cleared: false };
       publish();
     },
-    task(id: StudioSimId, takeover?: (assigned: StudioSimId) => boolean) {
+    task(id: SimId, takeover?: (assigned: SimId) => boolean) {
       const current = cleanup?.cleared ? cleanup.wash : cleanup?.clear;
       if (current && (current.actor === id || (!current.running && takeover?.(current.actor)))) return current;
       return preparation?.task.actor === id ? preparation.task : undefined;
@@ -66,23 +66,23 @@ export function createSimsMealService(onPlates: (plates: ServicePlate[]) => void
       task.running = false;
       publish();
     },
-    leave(id: StudioSimId) {
+    leave(id: SimId) {
       if (preparation?.task.actor === id) preparation = undefined;
       if (cleanup?.clear.actor === id || cleanup?.wash.actor === id) cleanup = undefined;
       publish();
     },
   };
 }
-export type SimsMealService = ReturnType<typeof createSimsMealService>;
+export type SimsMealService = ReturnType<typeof createMealService>;
 
-export function bindSimsMealWork(id: StudioSimId, service: SimsMealService, idle: string) {
+export function bindSimsMealWork(id: SimId, service: SimsMealService, idle: string) {
   let task: Task | undefined;
   return {
     get active() { return task !== undefined; },
     get reason() { return task ? LABELS[task.kind] : undefined; },
     carriesPlate(step?: SimInstruction) { return task?.kind === 'set' || task?.kind === 'clear' && step?.objectId === 'cuisine-group'; },
     boundary(reached: boolean, clean: boolean, wash: () => SimInstruction[], configure: (steps: SimInstruction[]) => void,
-      allowStart = true, from?: { x: number; z: number }, allowClean = true, takeover?: (assigned: StudioSimId) => boolean) {
+      allowStart = true, from?: { x: number; z: number }, allowClean = true, takeover?: (assigned: SimId) => boolean) {
       if (task) {
         service.finish(task, task.kind === 'wash' ? clean : reached);
         task = undefined;

@@ -1,5 +1,5 @@
-import type { StudioSimId } from '../autonomy/simInfo';
-import type { StudioSceneProp, StudioSceneSequence } from '../postures/asm';
+import type { SimId } from '../autonomy/simInfo';
+import type { SceneProp, SceneSequence } from '../postures/asm';
 import type { SimsTableId } from '../../simsDining';
 import type { SimsHairChoice } from './social';
 import type { CancelReason, InteractionPriority } from './interactionQueue';
@@ -33,10 +33,10 @@ export type SimsActor = 'simsa';
 export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
-export type SimsSceneOptions = { sequence?: StudioSceneSequence; aperitif?: boolean; prop?: StudioSceneProp; table?: SimsTableId; hair?: SimsHairChoice; combatPreset?: string };
+export type SimsSceneOptions = { sequence?: SceneSequence; aperitif?: boolean; prop?: SceneProp; table?: SimsTableId; hair?: SimsHairChoice; combatPreset?: string };
 export type ObjectSlotTarget = { objectId: string; slotId: string; label?: string };
 export type SimsCommandInput = SimsSceneOptions & {
-  command: SimsCommand; partner?: StudioSimId; guests?: StudioSimId[]; venue?: SimsVenue; eventId?: number;
+  command: SimsCommand; partner?: SimId; guests?: SimId[]; venue?: SimsVenue; eventId?: number;
   smartObject?: ObjectSlotTarget;
 };
 export type SimsCommandRequest = SimsCommandInput & {
@@ -45,7 +45,7 @@ export type SimsCommandRequest = SimsCommandInput & {
   priority?: InteractionPriority;
   cancelReason?: CancelReason;
 };
-export type SimsCommandQueues = Partial<Record<StudioSimId, readonly SimsCommandRequest[]>>;
+export type SimsCommandQueues = Partial<Record<SimId, readonly SimsCommandRequest[]>>;
 
 export function simsCommandLabel(request: SimsCommandInput): string {
   return request.command === 'smartObject'
@@ -64,17 +64,17 @@ export function simsMissingStock(input: SimsCommandInput, stock: { portions: num
   }
 }
 
-export function createSimsCommandQueues(onChange: (queues: SimsCommandQueues) => void,
-  releaseWait: (actor: StudioSimId) => void, onStart: (request: SimsCommandRequest) => void) {
+export function createCommandQueues(onChange: (queues: SimsCommandQueues) => void,
+  releaseWait: (actor: SimId) => void, onStart: (request: SimsCommandRequest) => void) {
   let queues: SimsCommandQueues = {};
   let serial = 0;
-  const head = (actor: StudioSimId) => queues[actor]?.[0];
-  const replace = (actor: StudioSimId, items: readonly SimsCommandRequest[]) => {
+  const head = (actor: SimId) => queues[actor]?.[0];
+  const replace = (actor: SimId, items: readonly SimsCommandRequest[]) => {
     if (head(actor)?.id !== items[0]?.id) releaseWait(actor);
     queues = { ...queues, [actor]: items };
     onChange(queues);
   };
-  const phase = (actor: StudioSimId, id: number, next: SimsCommandPhase, cancelReason?: CancelReason) => {
+  const phase = (actor: SimId, id: number, next: SimsCommandPhase, cancelReason?: CancelReason) => {
     const request = head(actor);
     if (!request || request.id !== id || request.phase === next
       || (request.phase === 'cancelling' && next !== 'cancelled')) return;
@@ -91,18 +91,18 @@ export function createSimsCommandQueues(onChange: (queues: SimsCommandQueues) =>
       serial = Math.max(0, ...Object.values(queues).flatMap(items => items.map(item => item.id)));
       onChange(queues);
     },
-    enqueue(actor: StudioSimId, input: SimsCommandInput, priority: InteractionPriority = 'user') {
+    enqueue(actor: SimId, input: SimsCommandInput, priority: InteractionPriority = 'user') {
       const request: SimsCommandRequest = { ...input, id: ++serial, phase: 'waiting', priority };
       replace(actor, [...(queues[actor] ?? []), request]);
       return request.id;
     },
-    remove(actor: StudioSimId, id: number) {
+    remove(actor: SimId, id: number) {
       const request = head(actor);
       if (request?.id === id && request.phase !== 'waiting') { phase(actor, id, 'cancelling'); return; }
       const items = queues[actor];
       if (items?.some(item => item.id === id)) replace(actor, items.filter(item => item.id !== id));
     },
-    move(actor: StudioSimId, id: number, direction: -1 | 1) {
+    move(actor: SimId, id: number, direction: -1 | 1) {
       const items = [...(queues[actor] ?? [])];
       const index = items.findIndex(item => item.id === id);
       const destination = index + direction;
@@ -111,10 +111,10 @@ export function createSimsCommandQueues(onChange: (queues: SimsCommandQueues) =>
       [items[index], items[destination]] = [items[destination], items[index]];
       replace(actor, items);
     },
-    resetActor(actor: StudioSimId) {
+    resetActor(actor: SimId) {
       const request = head(actor);
       if (request && (request.phase !== 'waiting' || request.eventId !== undefined)) phase(actor, request.id, 'cancelled');
     },
   };
 }
-export type SimsCommandQueue = ReturnType<typeof createSimsCommandQueues>;
+export type SimsCommandQueue = ReturnType<typeof createCommandQueues>;

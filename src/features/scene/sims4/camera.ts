@@ -3,11 +3,11 @@ import { LAYER_WALKER_DETAIL } from '@config';
 import { isHeadMesh } from '../characterParts';
 import { resolveTargetBoneName } from '../retargeting/boneResolver';
 import { cameraState } from '../cameraState';
-import type { StudioSimId } from './autonomy/simInfo';
+import type { SimId } from './autonomy/simInfo';
 
 const SIMS_FPV_DOWNWARD_PITCH = MathUtils.degToRad(18);
 
-export function bindSimsCamera(id: StudioSimId, rig: Object3D, body: Group, height: number, initialSkin: Object3D | null = rig) {
+export function bindSimsCamera(id: SimId, rig: Object3D, body: Group, height: number, initialSkin: Object3D | null = rig) {
   const head = rig.getObjectByName('b__Head__');
   const chest = rig.getObjectByName('b__Spine2__');
   const leftEye = rig.getObjectByName('b__L_Eye__');

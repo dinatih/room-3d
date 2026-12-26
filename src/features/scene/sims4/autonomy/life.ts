@@ -4,7 +4,7 @@ import { furnitureObstacles } from '../routing/obstacles';
 import { SIMS_TABLE_IDS, SIMS_TABLES, type SimsTableId } from '../../simsDining';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
-import { SIM_PROFILES, type StudioSimId } from './simInfo';
+import { SIM_PROFILES, type SimId } from './simInfo';
 import type { AnimationAction } from 'three';
 import type { MealProps } from '../objects/MealProps';
 import { HOUSEHOLD_SIZE, isHouseholdChore, type SimsHousehold } from './household';
@@ -18,7 +18,7 @@ import { traitNeedDecayMultiplier } from './traits';
 export { BLADDER_NEED_THRESHOLD, clampMotive, MOTIVE_MAX, MOTIVE_MIN, MOTIVE_SPAN, motiveToPercent };
 export const HYGIENE_URGENT_MOTIVE = -40;
 export const HUNGER_COOK_MOTIVE = 0;
-export function recoverMotive(needs: Needs, key: Need, amount: number) {
+export function recoverMotive(needs: Motives, key: Motive, amount: number) {
   needs[key] = clampMotive(needs[key] + amount);
 }
 
@@ -36,19 +36,19 @@ const HANDS = SIMS4_HOUSEHOLD.hands;
 const WASHED_HANDS = HANDS[HANDS.length - 1];
 
 export type TableSeat = 'south' | 'north';
-export const preferredTableSeat = (actor: StudioSimId): TableSeat => SIM_PROFILES[actor].seat === 'Sud' ? 'south' : 'north';
+export const preferredTableSeat = (actor: SimId): TableSeat => SIM_PROFILES[actor].seat === 'Sud' ? 'south' : 'north';
 export const tableSide = (seat: TableSeat) => seat === 'south' ? 1 : -1;
 /** Shortest yaw delta (radians) to turn from lateral entry/exit axis toward the seated table facing. */
 export function tableTurnDelta(entryRotY: number, seat: TableSeat): number {
   const targetYaw = seat === 'south' ? Math.PI : 0;
   return Math.atan2(Math.sin(targetYaw - entryRotY), Math.cos(targetYaw - entryRotY));
 }
-export const preferredSimsTables = (actor: StudioSimId): SimsTableId[] => {
+export const preferredSimsTables = (actor: SimId): SimsTableId[] => {
   const preferred = SIM_PROFILES[actor].table;
   return [preferred, ...SIMS_TABLE_IDS.filter(table => table !== preferred)];
 };
 
-export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | 'tableListen',
+export function tableRoute(actor: SimId, activity: 'eat' | 'tableTalk' | 'tableListen',
   slot: TableSeat, table: SimsTableId): SimInstruction[] {
   if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === table)
     || ReservationHandler.isSlotOccupied(table, slot, actor)) return [];
@@ -56,7 +56,7 @@ export function tableRoute(actor: StudioSimId, activity: 'eat' | 'tableTalk' | '
     waitForAnimation: true, repeatCount: activity === 'eat' ? 4 : 1, skipWhenUnavailable: true }];
 }
 
-export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: StudioSimId, step: MealStep, meal: MealProgress) {
+export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: SimId, step: MealStep, meal: MealProgress) {
   if (step !== 'eat') return queue.take(actor, interactionResource(step), () => interactionRoute(step, actor, false, step === 'oven'), true, interactionTarget(step));
   const preferred = preferredTableSeat(actor);
   const other = preferred === 'south' ? 'north' : 'south';
@@ -85,10 +85,10 @@ export function mealCompletionClip(step: MealStep | 'shower' | 'dishes') {
 export type MealProgress = {
   menu: MealMenu; steps: readonly MealStep[];
   step: number; playing: boolean; completed: boolean; seat?: TableSeat; table?: SimsTableId;
-  request?: SimsCommandRequest; guests: StudioSimId[]; stored?: boolean; servings: number; unserved?: number;
+  request?: SimsCommandRequest; guests: SimId[]; stored?: boolean; servings: number; unserved?: number;
   toiletBreakStep?: number; pausedForToilet?: boolean; waitingToWash?: boolean;
 };
-export function startSimsMeal(actor: StudioSimId, house: SimsHousehold, request?: SimsCommandRequest, guests: StudioSimId[] = [], menu: MealMenu = 'hot'): MealProgress | undefined {
+export function startSimsMeal(actor: SimId, house: SimsHousehold, request?: SimsCommandRequest, guests: SimId[] = [], menu: MealMenu = 'hot'): MealProgress | undefined {
   const servings = request?.command === 'batchMeal' ? HOUSEHOLD_SIZE : guests.length + 1;
   const stored = request?.command !== 'batchMeal' && (menu !== 'breakfast' || house.ingredients < servings) && house.reserve(actor, servings);
   if (request?.command === 'leftover' && !stored) return;
@@ -96,7 +96,7 @@ export function startSimsMeal(actor: StudioSimId, house: SimsHousehold, request?
   return { menu, steps: stored ? MEAL_ROUTES.breakfast : MEAL_ROUTES[menu], step: 0, playing: false, completed: false, request, guests, stored, servings };
 }
 
-export function restoreSimsMeal(actor: StudioSimId, saved: MealProgress | undefined, house: SimsHousehold) {
+export function restoreSimsMeal(actor: SimId, saved: MealProgress | undefined, house: SimsHousehold) {
   if (!saved) return;
   const reserved = saved.stored ? house.reserve(actor, saved.servings)
     : saved.step !== 0 || house.reserveIngredients(actor, saved.servings);
@@ -104,7 +104,7 @@ export function restoreSimsMeal(actor: StudioSimId, saved: MealProgress | undefi
   return { ...saved };
 }
 
-export function finishMealStep(actor: StudioSimId, meal: MealProgress, house: SimsHousehold) {
+export function finishMealStep(actor: SimId, meal: MealProgress, house: SimsHousehold) {
   if (meal.playing && meal.completed) {
     const step = meal.steps[meal.step++];
     if (step === 'fridge' && !meal.stored) house.collectIngredients(actor);
@@ -120,13 +120,13 @@ export function finishMealStep(actor: StudioSimId, meal: MealProgress, house: Si
   return retry;
 }
 
-export function releaseSimsMeal(actor: StudioSimId, meal: MealProgress | undefined, house: SimsHousehold) {
+export function releaseSimsMeal(actor: SimId, meal: MealProgress | undefined, house: SimsHousehold) {
   if (meal?.unserved) { house.cooked(meal.unserved); meal.unserved = 0; }
   house.release(actor);
 }
 
 export const URGENT_BLADDER_MOTIVE = -70;
-export function tryMealToiletBreak(meal: MealProgress, needs: Needs, route: (task: 'toilet' | 'hands') => SimInstruction[]) {
+export function tryMealToiletBreak(meal: MealProgress, needs: Motives, route: (task: 'toilet' | 'hands') => SimInstruction[]) {
   if (meal.waitingToWash && [...furnitureObstacles.values()].some(obstacle => obstacle.owner === 'vasque-sdb' || obstacle.owner === 'eglantine-vasque-sdb')) return route('hands');
   meal.pausedForToilet = meal.waitingToWash = false;
   if (needs.bladder > URGENT_BLADDER_MOTIVE || meal.toiletBreakStep === meal.step) return;
@@ -210,7 +210,7 @@ export function mealProps(meal: MealProgress | undefined, action: AnimationActio
   }
 }
 
-export const NEEDS = {
+export const MOTIVES = {
   bladder: { period: TOILET_NEED_PERIOD, label: 'Vessie' },
   hunger: { period: 150, label: 'Faim' },
   energy: { period: 220, label: 'Énergie' },
@@ -218,10 +218,10 @@ export const NEEDS = {
   social: { period: 115, label: 'Social' },
   hygiene: { period: 175, label: 'Hygiène' },
 } as const;
-export type Need = keyof typeof NEEDS;
-export type Needs = Record<Need, number>;
+export type Motive = keyof typeof MOTIVES;
+export type Motives = Record<Motive, number>;
 // Official Sims 4 motive scale: -100 (critical/red) to +100 (full/green).
-const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
+const INITIAL_NEEDS: Record<SimId, Motives> = {
   simsa: { bladder: 50, hunger: -30, energy: 28, fun: 40, social: -10, hygiene: 10 },
   dinatih: { bladder: 80, hunger: 10, energy: 60, fun: 55, social: 30, hygiene: 52 },
   'marissa-sim': { bladder: 64, hunger: 40, energy: 56, fun: 45, social: 4, hygiene: 72 },
@@ -240,18 +240,18 @@ const INITIAL_NEEDS: Record<StudioSimId, Needs> = {
   'lgbta-sim': { bladder: 70, hunger: 24, energy: 52, fun: 36, social: 0, hygiene: 68 },
   'romana-sim': { bladder: 56, hunger: 8, energy: 64, fun: 48, social: 32, hygiene: 44 },
 };
-export const createNeeds = (actor: StudioSimId = 'simsa'): Needs => ({ ...INITIAL_NEEDS[actor] });
+export const createMotives = (actor: SimId = 'simsa'): Motives => ({ ...INITIAL_NEEDS[actor] });
 
-export function tickNeeds(needs: Needs, delta: number, night: boolean, restRecovery?: number, actor?: string) {
+export function tickMotives(needs: Motives, delta: number, night: boolean, restRecovery?: number, actor?: string) {
   const elapsed = simulationMinutes(delta) / MINUTES_PER_NEED_UNIT;
   const sleeping = restRecovery !== undefined;
-  for (const key of Object.keys(NEEDS) as Need[]) {
+  for (const key of Object.keys(MOTIVES) as Motive[]) {
     if (key === 'energy' && sleeping) {
       needs.energy = clampMotive(needs.energy + restRecovery * MOTIVE_SPAN);
       continue;
     }
     const rate = (key === 'energy' && night ? 2 : key === 'bladder' && sleeping ? 0.5 : 1) * traitNeedDecayMultiplier(actor, key);
-    needs[key] = clampMotive(needs[key] - (elapsed * rate * MOTIVE_SPAN) / NEEDS[key].period);
+    needs[key] = clampMotive(needs[key] - (elapsed * rate * MOTIVE_SPAN) / MOTIVES[key].period);
   }
   if (actor && tickToiletSchedule(actor, elapsed * (sleeping ? 0.5 : 1))) {
     needs.bladder = Math.min(needs.bladder, BLADDER_NEED_THRESHOLD);
@@ -262,7 +262,7 @@ const BATH_STOP = SIMS4_HOUSEHOLD.bath[SIMS4_HOUSEHOLD.bath.length - 1];
 const SHOWER_STOP = SIMS4_HOUSEHOLD.shower[SIMS4_HOUSEHOLD.shower.length - 1];
 const HYGIENE_ENDINGS = [BATH_STOP, SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1], SHOWER_STOP];
 
-export function satisfyNeeds(needs: Needs, clip: string, actor?: string, house?: SimsHousehold) {
+export function satisfyMotives(needs: Motives, clip: string, actor?: string, house?: SimsHousehold) {
   if (HYGIENE_ENDINGS.some(name => name === clip)) needs.hygiene = MOTIVE_MAX;
   if (clip === BATH_STOP) {
     recoverMotive(needs, 'fun', 35);
@@ -276,7 +276,7 @@ export function satisfyNeeds(needs: Needs, clip: string, actor?: string, house?:
   if (clip === SIMS4_HOUSEHOLD.eat[0]) needs.hunger = MOTIVE_MAX;
 }
 
-const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social' | 'dance', Need>> = {
+const ACTIVITY_NEED: Partial<Record<InteractionActivity | 'sleep' | 'chair' | 'social' | 'dance', Motive>> = {
   bath: 'hygiene', shower: 'hygiene', teeth: 'hygiene', toilet: 'bladder', lounge: 'energy',
   sleep: 'energy', chair: 'energy', social: 'social', dance: 'fun',
 };

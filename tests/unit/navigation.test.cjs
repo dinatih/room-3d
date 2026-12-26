@@ -22,7 +22,7 @@ const navigationDependencies = {
     './routingScope': require('../../src/features/scene/sims4/routing/routingScope.ts'),
     '../reservations/reservationHandler': { ReservationHandler: { hasRoomCapacity: room => room !== checkedRoom || !roomFull }, isInRoom: (room, point) => room === checkedRoom && point.x > 0, LIMITED_ROOMS: ['living', 'bathroom', 'corridor'], ROOM_CAPACITIES: { living: 8, bathroom: 3, corridor: 2 }, ROOM_FOOTPRINTS: Object.fromEntries(['living', 'bathroom', 'corridor'].map(room => [room, g.rectangle(0, 0, 600, 600)])) },
     '../../positionState': { positionState: {} }, '../../furniturePositions': { movingFurniture: new Set() }, './architecture': architecture, './obstacles': obstacles, './geometry': g,
-    '../../doorObstacles': doors, './doorRequests': requests, './avoidance': { limitAgentMovement: (id, start, proposed) => proposed, isAgentDestinationFree: () => true, getAgentObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
+    '../../doorObstacles': doors, './doorRequests': requests, './avoidance': { limitSimMovement: (id, start, proposed) => proposed, isSimDestinationFree: () => true, getSimObstacles: () => [], beginActorBlockCheck: () => { }, endActorBlockCheck: () => new Map(), actorBlocksUnchanged: () => true, clearPassingSides: () => { } },
     './pathfindingClient': {
       prepareNavigationGraph: definition => { const graph = 'solids' in definition ? queries.buildNavigationGraph(definition) : new g.VisibilityGraph(g.mergeObstacles(definition.obstacles)); let ready = false; graph.definition = definition; graph.findReachable = (start, targets) => targets.find(target => graph.canReach(start, target)) ?? null; return { get pending() { return holdBuilds && !ready; }, retain: () => () => {}, read: () => { if (holdBuilds && !ready) throw new navigationDependencies['./routingScope'].RoutingPending({ status: 'pending', settled: Promise.resolve(), cancel() {} }); ready = true; return graph; }, cancel() { cancelledGraphs++; } }; },
       readObjectApproach: (graph, query) => queries.objectApproachCandidates(query, graph),
@@ -40,8 +40,8 @@ const loadAvoidance = (footprintScale = obstacles.AGENT_FOOTPRINT_SCALE) => load
 });
 function setup(active, gap) {
     for (const [key, door] of Object.entries(doors.DOOR_CONFIGS)) {
-        requests.releaseAgentDoors('walker');
-        requests.releaseAgentDoors('storage');
+        requests.releaseSimDoors('walker');
+        requests.releaseSimDoors('storage');
         door.pivot = { x: 1000, z: 1000 };
         doors.doorCollisionState[key].angle = 0;
     }
@@ -54,7 +54,7 @@ function setup(active, gap) {
     for (const [key, config] of Object.entries(active))
         Object.assign(doors.DOOR_CONFIGS[key], config);
     requests.protectDoor('entry', 'revision', { x: 1000, z: 1000, y: 0, radius: 1, height: 1 });
-    requests.releaseAgentDoors('revision');
+    requests.releaseSimDoors('revision');
 }
 function walk(start, target, keys, steer) {
     const route = nav.createRouteState();
@@ -115,7 +115,7 @@ describe('Navigation et portes — géométrie isolée', () => {
             assert.deepEqual(requests.getDoorRequestDiagnostics().passages, [{ door: 'living', actors: ['walker'] }]);
         } finally {
             nav.resetRoute(route, requester);
-            requests.releaseAgentDoors('walker');
+            requests.releaseSimDoors('walker');
         }
     });
 
@@ -175,7 +175,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     });
     it('réutilise le réseau après une révision sans changement de géométrie retenue', () => {
         setup({}, 83);
-        const profile = obstacles.getAgentProfile('walker'), graph = nav.getNavigationGraph(profile);
+        const profile = obstacles.getSimProfile('walker'), graph = nav.getNavigationGraph(profile);
         try {
             obstacles.registerObstacle({ id: 'above-agent', polygon: g.rectangle(0, 0, 40, 40), yMin: 300, yMax: 400 });
             assert.equal(nav.getNavigationGraph(profile), graph, 'An obstacle above the actor must not replace its network');
@@ -197,7 +197,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         });
         holdBuilds = true;
         try {
-            const profile = obstacles.getAgentProfile('walker');
+            const profile = obstacles.getSimProfile('walker');
             assert.throws(() => pending.getNavigationGraph(profile), navigationDependencies['./routingScope'].RoutingPending);
             obstacles.registerObstacle({ id: 'replacement-order', polygon: g.rectangle(0, 0, 40, 40), yMin: 0, yMax: 200 });
             assert.throws(() => pending.getNavigationGraph(profile), navigationDependencies['./routingScope'].RoutingPending);
@@ -207,8 +207,8 @@ describe('Navigation et portes — géométrie isolée', () => {
     for (const crossing of [false, true]) for (const travel of [3, 11]) it(`${crossing ? 'croise à angle droit' : 'anticipe un face-à-face'} sans arrêt (${travel} cm par pas)`, () => {
         setup({}, 83);
         const avoidance = loadAvoidance(), ids = ['walker', 'oncoming'];
-        obstacles.setAgentProfile('oncoming', obstacles.getAgentProfile('walker'));
-        const clearance = avoidance.actorClearance(...ids.map(obstacles.getAgentProfile));
+        obstacles.setAgentProfile('oncoming', obstacles.getSimProfile('walker'));
+        const clearance = avoidance.actorClearance(...ids.map(obstacles.getSimProfile));
         const actors = ids.map((id, i) => ({ id, position: crossing && i ? { x: 0, z: -10 } : { x: i ? 60 : -60, z: 50 }, target: crossing && i ? { x: 0, z: 110 } : { x: i ? -60 : 60, z: 50 } }));
         try {
             let anticipated = false;
@@ -225,7 +225,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                     const s = avoidance.computeSteeringVector(a.id, a.position.x, a.position.z, dx, dz, remaining);
                     if (frame === 0 && s.steerZ !== 0) anticipated = true;
                     const proposed = remaining <= travel ? a.target : { x: a.position.x + s.steerX * travel, z: a.position.z + s.steerZ * travel };
-                    const p = avoidance.limitAgentMovement(a.id, a.position, proposed);
+                    const p = avoidance.limitSimMovement(a.id, a.position, proposed);
                     assert(g.distance(a.position, p) > 0, JSON.stringify({ crossing, travel, frame, actor: a, steering: s }));
                     cameraState.positions[a.id] = { ...p, y: 0 };
                     avoidance.setAgentVelocity(a.id, { x: p.x - a.position.x, z: p.z - a.position.z });
@@ -283,7 +283,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         const recovery = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const ids = ['escape-a', 'escape-b', 'escape-c'];
         const actors = ids.map((id, i) => {
-            obstacles.setAgentProfile(id, obstacles.getAgentProfile('walker'));
+            obstacles.setAgentProfile(id, obstacles.getSimProfile('walker'));
             const position = { x: -5 + i * 16, z: 15 + i * 12 };
             cameraState.positions[id] = { ...position, y: 0 };
             const route = recovery.createRouteState();
@@ -328,11 +328,11 @@ describe('Navigation et portes — géométrie isolée', () => {
                 position = next;
             }
             assert(!g.pointInRing(position, g.inflate(doors.doorPolygon('living', 0), obstacles.NAVIGATION_RADIUS_CM)), 'An actor already inside a leaf must also escape');
-        } finally { for (const id of ids) { delete cameraState.positions[id]; obstacles.removeAgentProfile(id); requests.releaseAgentDoors(id); } }
+        } finally { for (const id of ids) { delete cameraState.positions[id]; obstacles.removeAgentProfile(id); requests.releaseSimDoors(id); } }
     });
     it('traverse un PNJ qui bouche un couloir sans traverser les murs', () => {
         setup({}, 83);
-        const halfGap = obstacles.wallClearance(obstacles.getAgentProfile('walker')) + g.CLEARANCE_ERROR;
+        const halfGap = obstacles.wallClearance(obstacles.getSimProfile('walker')) + g.CLEARANCE_ERROR;
         architecture.architectureObstacles.splice(0, architecture.architectureObstacles.length,
             ...[-1, 1].map(side => ({ id: `neck-${side}`, polygon: g.rectangle(side * (150 + halfGap / 2), 0, 300 - halfGap, 80), yMin: 0, yMax: 250 })));
         const avoidance = loadAvoidance(), { NavigationMesh } = require('../../src/features/scene/sims4/routing/mesh.ts');
@@ -346,7 +346,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         });
         const route = crowded.createRouteState(), target = { x: 0, z: -100 };
         let position = { x: 0, z: 100 }, crossed = false;
-        obstacles.setAgentProfile('blocker', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('blocker', obstacles.getSimProfile('walker'));
         cameraState.positions.blocker = { x: 0, y: 0, z: 0 };
         cameraState.positions.walker = { ...position, y: 0 };
         try {
@@ -357,7 +357,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 assert.equal(route.error, null);
                 assert(g.segmentFree(before, position, route.crowd?.base.obstacles ?? route.graph.obstacles), 'Walls must still block every step');
                 cameraState.positions.walker = { ...position, y: 0 };
-                crossed ||= g.distance(position, cameraState.positions.blocker) < 2 * avoidance.actorRadius(obstacles.getAgentProfile('walker'));
+                crossed ||= g.distance(position, cameraState.positions.blocker) < 2 * avoidance.actorRadius(obstacles.getSimProfile('walker'));
             }
             assert(crossed, 'An impossible detour must allow crossing the actor');
             assert.deepEqual(position, target);
@@ -381,20 +381,20 @@ describe('Navigation et portes — géométrie isolée', () => {
             [{ x: -216.83606, z: -217.32803 }, { x: -211.06665584452736, z: -206.72909010546846 }, { x: -211.06666, z: -219.7178 }, true],
             [{ x: 228.0614667015447, z: -83.23971738885206 }, { x: 239.70823511084012, z: -80 }, { x: 227.55645, z: -80 }, false],
         ];
-        obstacles.setAgentProfile('encounter', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('encounter', obstacles.getSimProfile('walker'));
         try {
             for (const [position, other, tangent, traversable] of cases) {
                 cameraState.positions.walker = { ...position, y: 0 };
                 cameraState.positions.encounter = { ...other, y: 0 };
-                const next = avoidance.limitAgentMovement('walker', position, tangent);
-                const footprints = avoidance.getAgentObstacles('walker', position).map(polygon => [polygon]);
+                const next = avoidance.limitSimMovement('walker', position, tangent);
+                const footprints = avoidance.getSimObstacles('walker', position).map(polygon => [polygon]);
                 const { NavigationMesh } = require('../../src/features/scene/sims4/routing/mesh.ts');
                 const graph = new NavigationMesh(g.mergeObstacles(footprints), [[g.rectangle(0, 0, 2000, 2000)]]);
                 assert(graph.canReach(position, position), 'Rounded overlap contours must not enclose the departure');
                 if (traversable) assert(g.distance(next, position) > 0, `The computed tangent must remain usable at ${JSON.stringify(position)}`);
                 else assert.deepEqual(next, position, 'An obsolete inward detour must still be rejected');
-                assert(g.distance(other, g.projectToSegment(other, position, next)) >= avoidance.actorClearance(obstacles.getAgentProfile('walker'), obstacles.getAgentProfile('encounter')) - Math.SQRT2 * g.BOOLEAN_PRECISION);
-                assert.deepEqual(avoidance.limitAgentMovement('walker', position, other), position, 'Inward movement must still stop');
+                assert(g.distance(other, g.projectToSegment(other, position, next)) >= avoidance.actorClearance(obstacles.getSimProfile('walker'), obstacles.getSimProfile('encounter')) - Math.SQRT2 * g.BOOLEAN_PRECISION);
+                assert.deepEqual(avoidance.limitSimMovement('walker', position, other), position, 'Inward movement must still stop');
             }
         } finally { delete cameraState.positions.walker; delete cameraState.positions.encounter; obstacles.removeAgentProfile('encounter'); }
     });
@@ -420,7 +420,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 lateral = Math.max(lateral, Math.abs(next.z));
                 position = next;
             }
-            assert(lateral > avoidance.actorRadius(obstacles.getAgentProfile('walker')), 'The sidestep must be visible beyond the hard footprint');
+            assert(lateral > avoidance.actorRadius(obstacles.getSimProfile('walker')), 'The sidestep must be visible beyond the hard footprint');
             assert.deepEqual(position, target);
         } finally {
             crowded.resetRoute(route, 'walker');
@@ -432,7 +432,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('dégage le corps des murs tout en franchissant une ouverture de largeur suffisante', () => {
         const gap = 40;
         setup({ living: { ...leaf, length: gap, thickness: 1, pivot: { x: -gap / 2, z: 0 } } }, gap);
-        const profile = obstacles.getAgentProfile('walker'), graph = nav.getNavigationGraph(profile);
+        const profile = obstacles.getSimProfile('walker'), graph = nav.getNavigationGraph(profile);
         const clearance = obstacles.wallClearance(profile);
         assert.equal(clearance, profile.radius);
         assert.equal(loadAvoidance().actorRadius(profile), obstacles.NAVIGATION_RADIUS_CM / 2);
@@ -446,7 +446,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         doors.doorCollisionState.living.angle = Math.PI / 2;
         walk(start, target, ['living']);
         setup({}, clearance * 2 - g.CLEARANCE_ERROR);
-        assert(!nav.getNavigationGraph(obstacles.getAgentProfile('walker')).canReach(start, target), 'Une ouverture plus étroite que le gabarit de navigation est bloquée');
+        assert(!nav.getNavigationGraph(obstacles.getSimProfile('walker')).canReach(start, target), 'Une ouverture plus étroite que le gabarit de navigation est bloquée');
     });
     it('contourne une pièce de transit pleine puis reprend le chemin direct quand elle se libère', () => {
         setup({}, 83);
@@ -490,18 +490,18 @@ describe('Navigation et portes — géométrie isolée', () => {
             { id: 'walker', position: { x: 249.43726991434085, z: -413.99102991434086 }, target: { x: 400, z: -300 }, route: crowded.createRouteState() },
             { id: 'encounter', position: { x: 250.52280797221866, z: -412.24813860307967 }, target: { x: -300, z: -200 }, route: crowded.createRouteState() },
         ];
-        obstacles.setAgentProfile('encounter', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('encounter', obstacles.getSimProfile('walker'));
         actors.forEach(actor => { cameraState.positions[actor.id] = { ...actor.position, y: 0 }; });
         try {
             for (const actor of actors) {
                 const other = actors.find(other => other !== actor);
-                assert.deepEqual(avoidance.limitAgentMovement(actor.id, actor.position, other.position), actor.position, 'Deepening the body overlap must remain forbidden');
+                assert.deepEqual(avoidance.limitSimMovement(actor.id, actor.position, other.position), actor.position, 'Deepening the body overlap must remain forbidden');
                 const before = actor.position;
                 actor.position = crowded.followRoute(actor.route, actor.id, actor.position, actor.target, 3);
                 cameraState.positions[actor.id] = { ...actor.position, y: 0 };
                 if (g.distance(before, actor.position) === 0) {
                     const next = crowded.followRoute(actor.route, actor.id, actor.position, actor.target, 3);
-                    assert(g.distance(next, actor.position) > 0, `${actor.id} remains blocked after a ready detour: ${JSON.stringify({ position: actor.position, others: cameraState.positions, path: actor.route.path, obstacles: avoidance.getAgentObstacles(actor.id, actor.position) })}`);
+                    assert(g.distance(next, actor.position) > 0, `${actor.id} remains blocked after a ready detour: ${JSON.stringify({ position: actor.position, others: cameraState.positions, path: actor.route.path, obstacles: avoidance.getSimObstacles(actor.id, actor.position) })}`);
                     assert(g.distance(next, other.position) >= g.distance(actor.position, other.position) - Math.SQRT2 * g.BOOLEAN_PRECISION);
                 }
             }
@@ -513,7 +513,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     });
     it('conserve le réseau statique lors de la protection ou du mouvement d’une porte', () => {
         setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
-        const profile = obstacles.getAgentProfile('walker');
+        const profile = obstacles.getSimProfile('walker');
         const before = nav.getNavigationGraph(profile);
         const angle = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.living);
         const insideDoorArc = { x: -41.5 + Math.cos(angle) * leaf.length / 2, z: Math.sin(angle) * leaf.length / 2 };
@@ -522,21 +522,21 @@ describe('Navigation et portes — géométrie isolée', () => {
             const after = nav.getNavigationGraph(profile);
             assert.equal(after, before, 'Door protection must not rebuild the static navigation mesh');
             assert(after.canReach(insideDoorArc, insideDoorArc), 'Door leaves are dynamic portals, not baked into the mesh');
-        } finally { requests.releaseAgentDoors('storage'); }
+        } finally { requests.releaseSimDoors('storage'); }
     });
     it('partage le même réseau pour les écarts flottants du même gabarit sans réduire les dimensions', () => {
         setup({}, 83);
         const radii = [13.265273447935224, 13.265273447935268, 13.265273447935357];
         try {
             radii.forEach((radius, i) => obstacles.setAgentProfile(`same-body-${i}`, { radius, height: 173.4 }));
-            const profile = obstacles.getAgentProfile('same-body-0'), graph = nav.getNavigationGraph(profile);
+            const profile = obstacles.getSimProfile('same-body-0'), graph = nav.getNavigationGraph(profile);
             radii.forEach((radius, i) => {
-                assert.equal(obstacles.getAgentProfile(`same-body-${i}`), profile);
+                assert.equal(obstacles.getSimProfile(`same-body-${i}`), profile);
                 assert(profile.radius >= radius && profile.radius - radius <= g.BOOLEAN_PRECISION);
-                assert.equal(nav.getNavigationGraph(obstacles.getAgentProfile(`same-body-${i}`)), graph);
+                assert.equal(nav.getNavigationGraph(obstacles.getSimProfile(`same-body-${i}`)), graph);
             });
             obstacles.setAgentProfile('same-body-0', profile);
-            assert.equal(obstacles.getAgentProfile('same-body-0'), profile, 'Canonical profiles must not grow when registered again');
+            assert.equal(obstacles.getSimProfile('same-body-0'), profile, 'Canonical profiles must not grow when registered again');
         } finally { radii.forEach((_, i) => obstacles.removeAgentProfile(`same-body-${i}`)); }
     });
 
@@ -546,11 +546,11 @@ describe('Navigation et portes — géométrie isolée', () => {
         const avoidance = loadAvoidance();
         let limitStep = false;
         const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': { ...avoidance,
-            limitAgentMovement: (id, start, proposed) => limitStep && g.distance(start, proposed) <= 3 + g.BOOLEAN_PRECISION ? start : avoidance.limitAgentMovement(id, start, proposed),
+            limitSimMovement: (id, start, proposed) => limitStep && g.distance(start, proposed) <= 3 + g.BOOLEAN_PRECISION ? start : avoidance.limitSimMovement(id, start, proposed),
         } });
         const route = crowded.createRouteState(), target = { x: 100, z: -100 };
         let position = { x: -100, z: -100 };
-        obstacles.setAgentProfile('blocker', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('blocker', obstacles.getSimProfile('walker'));
         cameraState.positions.blocker = { x: 0, y: 0, z: -100 };
         cameraState.positions.walker = { ...position, y: 0 };
         try {
@@ -558,7 +558,7 @@ describe('Navigation et portes — géométrie isolée', () => {
             position = crowded.followRoute(route, 'walker', position, target, 3);
             cameraState.positions.walker = { ...position, y: 0 };
             const readyPreparation = route.crowd.preparation, waypoint = route.path[route.index];
-            obstacles.setAgentProfile('distant', obstacles.getAgentProfile('walker'));
+            obstacles.setAgentProfile('distant', obstacles.getSimProfile('walker'));
             cameraState.positions.distant = { x: 200, y: 0, z: 200 };
             for (const z of [190, 180]) {
                 cameraState.positions.distant.z = z;
@@ -587,7 +587,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 if (preparation) assert.equal(route.crowd.preparation, preparation);
                 cameraState.positions.walker = { ...position, y: 0 };
             }
-            const footprints = avoidance.getAgentObstacles('walker', position).map(polygon => [polygon]);
+            const footprints = avoidance.getSimObstacles('walker', position).map(polygon => [polygon]);
             position = footprints[0][0].reduce((a, b) => a.x < b.x ? a : b);
             cameraState.positions.walker = { ...position, y: 0 };
             const crossing = crowded.followRoute(route, 'walker', position, target, 3);
@@ -618,13 +618,13 @@ describe('Navigation et portes — géométrie isolée', () => {
         const start = { x: 498.3174969946046, z: -298.91871689634644 }, target = { x: 500, z: -100 };
         cameraState.positions.walker = { ...start, y: 0 };
         cameraState.positions.sandra = { x: 500, z: -300, y: 0 };
-        obstacles.setAgentProfile('sandra', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('sandra', obstacles.getSimProfile('walker'));
         const surfaces = architecture.walkableSurfaces.splice(0, architecture.walkableSurfaces.length, [g.rectangle(0, 0, 2000, 2000)]);
         const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const route = crowded.createRouteState();
         try {
-            assert.deepEqual(avoidance.limitAgentMovement('walker', start, target), target, 'Separating from contact must remain possible');
-            assert.deepEqual(avoidance.limitAgentMovement('walker', start, cameraState.positions.sandra), start, 'Entering the same body must still be blocked');
+            assert.deepEqual(avoidance.limitSimMovement('walker', start, target), target, 'Separating from contact must remain possible');
+            assert.deepEqual(avoidance.limitSimMovement('walker', start, cameraState.positions.sandra), start, 'Entering the same body must still be blocked');
             let position = start;
             for (let frame = 0; frame < Math.ceil(g.distance(start, target) / 3); frame++) {
                 const next = crowded.followRoute(route, 'walker', position, target, 3);
@@ -647,18 +647,18 @@ describe('Navigation et portes — géométrie isolée', () => {
         const avoidance = loadAvoidance();
         const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const goal = { x: -100, z: -200 };
-        obstacles.setAgentProfile('sandra', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('sandra', obstacles.getSimProfile('walker'));
         cameraState.positions.walker = { ...goal, y: 2500 };
         try {
             for (const reserved of [false, true]) {
                 cameraState.positions.sandra = { x: reserved ? 100 : goal.x, z: goal.z, y: 0 };
                 avoidance.reserveAgentDestination('sandra', reserved ? goal : null);
-                assert.equal(avoidance.isAgentDestinationFree('walker', goal), false);
+                assert.equal(avoidance.isSimDestinationFree('walker', goal), false);
                 const target = crowded.getObjectApproach('duo-zone', goal, 'walker');
                 assert(target, reserved ? 'A reservation must offer a neighbouring landing point' : 'Landing must consider actors on the ground');
-                assert(avoidance.isAgentDestinationFree('walker', target));
+                assert(avoidance.isSimDestinationFree('walker', target));
                 assert(g.distance(target, goal) <= avoidance.actorClearance({}, {}) + g.CLEARANCE_ERROR);
-                if (reserved) assert.equal(avoidance.getAgentObstacles('walker', { x: -150, z: -200 }).length, 0, 'Ground reservations must not become bodies at the flying actor’s altitude');
+                if (reserved) assert.equal(avoidance.getSimObstacles('walker', { x: -150, z: -200 }).length, 0, 'Ground reservations must not become bodies at the flying actor’s altitude');
             }
         } finally {
             avoidance.reserveAgentDestination('sandra', null);
@@ -765,7 +765,7 @@ describe('Navigation et portes — géométrie isolée', () => {
             for (const rememberedOwner of [undefined, 'old-unrelated-object']) {
                 const target = coords.resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'next-activity', slotId: 'use' }, null, 'walker', start, rememberedOwner);
                 const destination = { x: target.tx, z: target.tz };
-                assert(!g.insideObstacle(destination, nav.getNavigationGraph(obstacles.getAgentProfile('walker')).obstacles));
+                assert(!g.insideObstacle(destination, nav.getNavigationGraph(obstacles.getSimProfile('walker')).obstacles));
                 let position = start;
                 for (let frame = 0; frame < 1000 && g.distance(position, destination) > 0; frame++) {
                     position = nav.followRoute(route, 'walker', position, destination, 3, undefined, target.owner);
@@ -800,7 +800,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                 return { read: () => graph, retain: () => { users++; return release; }, cancel: release };
             },
         } });
-        const profile = obstacles.getAgentProfile('walker');
+        const profile = obstacles.getSimProfile('walker');
         const operation = () => stable.getNavigationGraph(profile).canReach({ x: -100, z: 0 }, { x: 100, z: 0 });
         try {
             assert.throws(() => scope.run(operation), RoutingPending);
@@ -820,7 +820,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('continue un trajet libre pendant une reconstruction partagée et l’attente d’un autre acteur', () => {
         setup({}, 83);
         architecture.architectureObstacles.length = 0;
-        obstacles.setAgentProfile('waiting', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('waiting', obstacles.getSimProfile('walker'));
         const route = nav.createRouteState(), waiting = nav.createRouteState();
         const target = { x: 100, z: -50 }, blockedStart = { x: -100, z: 100 }, blockedTarget = { x: 0, z: 100 };
         try {
@@ -846,7 +846,7 @@ describe('Navigation et portes — géométrie isolée', () => {
             holdBuilds = false;
             const next = nav.followRoute(route, 'walker', position, target, 3);
             assert(g.distance(position, next) > 0, 'A blocked route must replan once its graph is ready');
-            assert(g.segmentFree(position, next, [[g.inflate(barrier, obstacles.furnitureClearance(obstacles.getAgentProfile('walker')))]]));
+            assert(g.segmentFree(position, next, [[g.inflate(barrier, obstacles.furnitureClearance(obstacles.getSimProfile('walker')))]]));
         } finally {
             holdBuilds = false;
             nav.resetRoute(route, 'walker'); nav.resetRoute(waiting, 'waiting');
@@ -916,7 +916,7 @@ describe('Navigation et portes — géométrie isolée', () => {
             assert.equal(pathRequests, planned, 'Admission must resume the existing path');
             roomFull = true;
             const contact = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies,
-                './avoidance': { ...navigationDependencies['./avoidance'], limitAgentMovement: (_id, start) => start } });
+                './avoidance': { ...navigationDependencies['./avoidance'], limitSimMovement: (_id, start) => start } });
             assert.deepEqual(contact.followRoute(contact.createRouteState(), 'walker', { x: 0, z: -100 }, target, 3), { x: 0, z: -100 },
                 'Crossing an actor must still respect room admission even when contact clips the step before the entrance');
             position = nav.followRoute(route, 'walker', position, { x: -3, z: -100 }, 6);
@@ -973,7 +973,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         assert.equal(blockedRoute.waitCode, 'door_opening');
         assert(/Battant/.test(blockedRoute.waitReason), 'Must wait on the real closed leaf');
         nav.resetRoute(blockedRoute, 'walker');
-        requests.releaseAgentDoors('storage');
+        requests.releaseSimDoors('storage');
         assert.equal(doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.living), Math.PI / 2);
         console.log('Living door: partial protected opening passes; actual closed leaf still blocks; stable geometry cache passed', limit * 180 / Math.PI);
     });
@@ -989,7 +989,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         doors.doorCollisionState.glassRight.angle = right;
         walk({ x: -30, z: -50 }, { x: -30, z: 100 }, ['glassLeft', 'glassRight']);
         assert.equal([...requests.getDoorProtections('glassLeft')].length, 1, 'Glass leaves share the protected footprint');
-        requests.releaseAgentDoors('storage');
+        requests.releaseSimDoors('storage');
         console.log('Double door: one protected partial leaf leaves the other passage usable', right * 180 / Math.PI);
         assert.equal(doors.getDoorLimitDiagnostics('glassRight').angle, Math.PI / 2);
         assert.deepEqual(doors.getDoorLimitDiagnostics('glassRight').contacts, []);
@@ -1008,7 +1008,7 @@ describe('Navigation et portes — géométrie isolée', () => {
         assert.equal(protectedPoint.z, 50);
         coords.resolveInstructionCoords({ type: 'MOVE_TO', objectId: 'storage-fixture', slotId: 'use', doorKey: 'glassRight', protectedDoor: 'glassRight' }, null, 'walker', { x: -30, z: 100 });
         assert.deepEqual([...requests.getDoorProtections('glassRight')][0], protectedPoint, 'Exit must keep the interaction footprint until clear');
-        requests.releaseAgentDoors('walker');
+        requests.releaseSimDoors('walker');
         console.log('Interaction coordinates: protected pose registered and retained through exit');
     });
     it("libère la protection après échec et ne recalcule pas sans changement", () => {
@@ -1066,7 +1066,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('dégage deux personnages déjà dans la zone souple sans blocage ni orbite', () => {
         setup({}, 83);
         const avoidance = loadAvoidance(), ids = ['walker', 'oncoming'];
-        obstacles.setAgentProfile('oncoming', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('oncoming', obstacles.getSimProfile('walker'));
         try {
             for (const dist of [10, 15, 20, 23]) {
                 const actors = [
@@ -1083,7 +1083,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                         assert(dx * s.steerX + dz * s.steerZ > 0, `Steering reversed toward behind the target (dist=${dist}, frame=${frame})`);
                         const step = Math.min(2, rem);
                         const proposed = step === rem ? a.target : { x: a.position.x + s.steerX * step, z: a.position.z + s.steerZ * step };
-                        const next = avoidance.limitAgentMovement(a.id, a.position, proposed);
+                        const next = avoidance.limitSimMovement(a.id, a.position, proposed);
                         avoidance.setAgentVelocity(a.id, { x: next.x - a.position.x, z: next.z - a.position.z });
                         a.position = next;
                         cameraState.positions[a.id] = { ...next, y: 0 };
@@ -1096,7 +1096,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('n’orbite pas autour d’un personnage immobile proche de la cible et oublie le côté après resetRoute', () => {
         setup({}, 83);
         const avoidance = loadAvoidance(), ids = ['walker', 'stationary'];
-        obstacles.setAgentProfile('stationary', obstacles.getAgentProfile('walker'));
+        obstacles.setAgentProfile('stationary', obstacles.getSimProfile('walker'));
         const crowded = load('src/features/scene/sims4/routing/routeService.ts', { ...navigationDependencies, './avoidance': avoidance });
         const route = crowded.createRouteState();
         try {
@@ -1129,7 +1129,7 @@ describe('Navigation et portes — géométrie isolée', () => {
     it('ne retourne jamais en arrière lors d’un croisement dense dans une pièce étroite', () => {
         setup({}, 83);
         const avoidance = loadAvoidance(), ids = ['a', 'b', 'c', 'd'];
-        ids.forEach(id => obstacles.setAgentProfile(id, obstacles.getAgentProfile('walker')));
+        ids.forEach(id => obstacles.setAgentProfile(id, obstacles.getSimProfile('walker')));
         const actors = [
             { id: 'a', position: { x: -45, z: -20 }, target: { x: 45, z: 25 } },
             { id: 'b', position: { x: 45, z: -25 }, target: { x: -45, z: 20 } },
@@ -1147,7 +1147,7 @@ describe('Navigation et portes — géométrie isolée', () => {
                     assert(dx * s.steerX + dz * s.steerZ > 0, `Agent ${a.id} steered backwards at frame ${frame}`);
                     const step = Math.min(2, rem);
                     const proposed = step === rem ? a.target : { x: a.position.x + s.steerX * step, z: a.position.z + s.steerZ * step };
-                    const next = avoidance.limitAgentMovement(a.id, a.position, proposed);
+                    const next = avoidance.limitSimMovement(a.id, a.position, proposed);
                     avoidance.setAgentVelocity(a.id, { x: next.x - a.position.x, z: next.z - a.position.z });
                     a.position = next;
                     cameraState.positions[a.id] = { ...next, y: 0 };

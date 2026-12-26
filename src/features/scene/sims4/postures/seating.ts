@@ -2,14 +2,14 @@ import { Vector3, type Object3D } from 'three';
 import type { SimInstruction } from '../objects/types';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { ReservationHandler } from '../reservations/reservationHandler';
-import { furnitureObstacles, frontObstacleApproach, getAgentProfile, hasAgentProfile, lateralObstacleApproach } from '../routing/obstacles';
+import { furnitureObstacles, frontObstacleApproach, getSimProfile, hasSimProfile, lateralObstacleApproach } from '../routing/obstacles';
 import { getNavigationGraph, isPostureTransitionFree } from '../routing/routeService';
 import { CHAIR_SEAT_HEIGHT } from '../../simsDining';
 import { GARDEN_SOFA_SEAT_Y } from '../../furniturePositions';
 import { UTAKER_FOOT_TARGETS } from '../../items/utakerBedRig';
 import { positionState } from '../../positionState';
 import { roofHeightAt } from '../../building/roofData';
-import { SIM_PROFILES, type StudioSimId } from '../autonomy/simInfo';
+import { SIM_PROFILES, type SimId } from '../autonomy/simInfo';
 import { SIMS_SALON_SEAT } from './salonSeat';
 
 export const WEST_SOFA = 'sofa-garden-west';
@@ -57,8 +57,8 @@ function resolveSeatApproach(
   return front ? [front.x, 0, front.z] as [number, number, number] : undefined;
 }
 
-export function freeSimsSeats(actor: StudioSimId, objects: string[], from?: { x: number; z: number }) {
-  const profile = hasAgentProfile(actor) ? getAgentProfile(actor) : undefined;
+export function freeSimsSeats(actor: SimId, objects: string[], from?: { x: number; z: number }) {
+  const profile = hasSimProfile(actor) ? getSimProfile(actor) : undefined;
   const graph = profile && from ? getNavigationGraph(profile) : undefined;
   return objects.flatMap(id => {
     const object = getObjectDefinition(id);
@@ -82,7 +82,7 @@ export function applySeatOffset(rig: { position: { set: (x: number, y: number, z
   rig.position.set(offset.x * cos - offset.z * sin, 0, offset.x * sin + offset.z * cos);
 }
 
-export function restRoute(actor: StudioSimId, location?: 'beds' | 'westSofa' | 'indoors', from?: { x: number; z: number },
+export function restRoute(actor: SimId, location?: 'beds' | 'westSofa' | 'indoors', from?: { x: number; z: number },
   sheltered = false): SimInstruction[] {
   const beds = bedSeatObjects();
   const objects = location === 'beds' ? beds : location === 'westSofa' ? [WEST_SOFA] : location === 'indoors'

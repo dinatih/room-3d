@@ -3,7 +3,7 @@ import type { AnimationClip } from 'three';
 import type { Contact, Quat, Vec3 } from '../../../sims4-comparison/sims4Asm';
 import { mergeContactTarget, sampleContactTarget, solveLimb, type Target } from '../../../sims4-comparison/sims4CuddlePose';
 import type { SimInstruction } from '../objects/types';
-import { isAgentDestinationFree } from '../routing/avoidance';
+import { isSimDestinationFree } from '../routing/avoidance';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getObjectDefinition } from '../objects/definitionManager';
 import { getWalkableGroundY } from '../routing/groundElevation';
@@ -12,7 +12,7 @@ import type { NavigationGraph } from '../routing/pathfindingClient';
 import { KITCHEN_CABINET_HINGE, KITCHEN_CABINET_OPEN_ANGLE, KITCHEN_CUP, KITCHEN_CUP_SHELF } from '../../items/KitchenCabinet';
 import { lifeClock, lifeNightDay, simulationClock, sleepDurationMinutes } from '../../simulationTime';
 import { useSceneStore } from '../../store/useSceneStore';
-import type { Needs } from '../autonomy/life';
+import type { Motives } from '../autonomy/life';
 import { pickSimsVariant } from './seatedAnimations';
 
 export const DOMESTIC_WAIT = 'simsa-domestic';
@@ -77,7 +77,7 @@ export function canSleepDuringRound(nightDay: number | null, energy: number, ene
   return nightDay !== null ? lastSleepDay !== nightDay && energy <= energyAt : energy <= -60;
 }
 
-export function applySleepOutcome(outcome: SleepOutcome | null, needs: Needs, lastSleepDay: number, onRelaxed: () => void) {
+export function applySleepOutcome(outcome: SleepOutcome | null, needs: Motives, lastSleepDay: number, onRelaxed: () => void) {
   if (!outcome) return lastSleepDay;
   if (outcome.completed) {
     needs.energy = 100;
@@ -228,7 +228,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     const [x, , z] = plan.position;
     return ReservationHandler.canUseObject(plan.objectId, actor)
       && !ReservationHandler.isSlotOccupied(plan.objectId, plan.slotId, actor)
-      && isAgentDestinationFree(actor, { x, z }) && graph.canReach(start, { x, z });
+      && isSimDestinationFree(actor, { x, z }) && graph.canReach(start, { x, z });
   };
 
   const cupPlan = (actor: string, start: Point, graph: NavigationGraph): CupPlan | undefined => {

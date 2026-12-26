@@ -1,5 +1,5 @@
 import { positionState } from '../../positionState';
-import { furnitureObstacles, getObstacleRevision, furnitureFootprint, type AgentProfile } from './obstacles';
+import { furnitureObstacles, getObstacleRevision, furnitureFootprint, type SimProfile } from './obstacles';
 import { inflate, BOOLEAN_PRECISION, type Polygon } from './geometry';
 import { LIMITED_ROOMS, ROOM_FOOTPRINTS } from '../reservations/reservationHandler';
 
@@ -25,7 +25,7 @@ function syncCacheRevision(): void {
   }
 }
 
-export function getCachedLiveFurniture(profile: AgentProfile, owner?: string): Polygon[][] {
+export function getCachedLiveFurniture(profile: SimProfile, owner?: string): Polygon[][] {
   syncCacheRevision();
   const key = `${profile.height}:${profile.radius}:${owner ?? ''}`;
   let cached = liveFurnitureCache.get(key);
@@ -41,7 +41,7 @@ export function getCachedLiveFurniture(profile: AgentProfile, owner?: string): P
   return cached;
 }
 
-export function getCachedOwnedFurniture(profile: AgentProfile, ownerId: string): Polygon[] {
+export function getCachedOwnedFurniture(profile: SimProfile, ownerId: string): Polygon[] {
   syncCacheRevision();
   const key = `${profile.height}:${profile.radius}:${ownerId}`;
   let cached = ownedFurnitureCache.get(key);

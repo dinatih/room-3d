@@ -4,8 +4,8 @@ export type { DogAction } from './dogLifeClips';
 import { LotZoneManager } from '../sims4/objects/lotZone';
 import { randomReachableTarget, getNavigationGraph, followRoute, resetRoute, createRouteState } from '../sims4/routing/routeService';
 import { getWalkableGroundY } from '../sims4/routing/groundElevation';
-import { getAgentProfile } from '../sims4/routing/obstacles';
-import { computeSteeringVector, computeRotYStep, reserveAgentDestination, isAgentDestinationFree } from '../sims4/routing/avoidance';
+import { getSimProfile } from '../sims4/routing/obstacles';
+import { computeSteeringVector, computeRotYStep, reserveAgentDestination, isSimDestinationFree } from '../sims4/routing/avoidance';
 import { appLog } from '@features/ui/AppConsole';
 import { dogFeedingStation } from './dogBowlData';
 import { RoutingScope, routingValue } from '../sims4/routing/routingScope';
@@ -112,7 +112,7 @@ function pickDestination(state: DogBehavior, id: string) {
     x: THREE.MathUtils.lerp(zone.bounds.min[0], zone.bounds.max[0], Math.random()),
     z: THREE.MathUtils.lerp(zone.bounds.min[2], zone.bounds.max[2], Math.random()),
   }));
-  return isAgentDestinationFree(id, target) && getNavigationGraph(getAgentProfile(id)).canReach(state.position, target) ? target : null;
+  return isSimDestinationFree(id, target) && getNavigationGraph(getSimProfile(id)).canReach(state.position, target) ? target : null;
 }
 function postponeMeal(state: DogBehavior, context: DogContext) {
   state.mealRemaining = DOG_ACTIVITY.mealRetrySeconds;
@@ -148,7 +148,7 @@ function advanceDogBehavior(state: DogBehavior, context: DogContext, delta: numb
     if (context.eatingMuzzle && station && state.mealRemaining <= 0) {
       // Arrivée orientée vers +Z : le museau doit tomber au centre de la gamelle.
       const target = { x: station.x - context.eatingMuzzle.x, z: station.z - context.eatingMuzzle.z };
-      if (!isAgentDestinationFree(id, target) || !getNavigationGraph(getAgentProfile(id)).canReach(state.position, target)) {
+      if (!isSimDestinationFree(id, target) || !getNavigationGraph(getSimProfile(id)).canReach(state.position, target)) {
         postponeMeal(state, context);
         return;
       }
@@ -165,7 +165,7 @@ function advanceDogBehavior(state: DogBehavior, context: DogContext, delta: numb
     return;
   }
   if (state.mode === 'meal-align') {
-    if (!dogFeedingStation.position || !isAgentDestinationFree(id, state.target)) { postponeMeal(state, context); return; }
+    if (!dogFeedingStation.position || !isSimDestinationFree(id, state.target)) { postponeMeal(state, context); return; }
     // Une rotation bornée termine exactement à zéro pour déclencher le repas.
     const turn = Math.atan2(Math.sin(-yaw), Math.cos(-yaw));
     const step = Math.sign(turn) * Math.min(Math.abs(turn), DOG_ACTIVITY.turnSpeed * delta);
@@ -177,7 +177,7 @@ function advanceDogBehavior(state: DogBehavior, context: DogContext, delta: numb
     return;
   }
   const meal = state.mode === 'meal-approach';
-  if (meal && (!dogFeedingStation.position || !isAgentDestinationFree(id, state.target))) { postponeMeal(state, context); return; }
+  if (meal && (!dogFeedingStation.position || !isSimDestinationFree(id, state.target))) { postponeMeal(state, context); return; }
   const before = { x: state.position.x, z: state.position.z };
   const speed = state.gait !== 'run' ? (context.walkSpeed ?? DOG_WALK_SPEED[id as keyof typeof DOG_WALK_SPEED]) : DOG_ACTIVITY.runSpeed;
   const next = followRoute(state.route, id, before, state.target, speed * delta, (direction, remaining) => {

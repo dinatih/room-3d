@@ -1,9 +1,9 @@
 import type { SimInstruction } from '../objects/types';
-import type { createSimsMultiActorScenes } from './multiActorScenes';
-import type { StudioSimId } from '../autonomy/simInfo';
-import { URGENT_BLADDER_MOTIVE, type Needs } from '../autonomy/life';
+import type { createSocialScenes } from './multiActorScenes';
+import type { SimId } from '../autonomy/simInfo';
+import { URGENT_BLADDER_MOTIVE, type Motives } from '../autonomy/life';
 
-export function createSimsGroupIntermission(id: StudioSimId, scenes: ReturnType<typeof createSimsMultiActorScenes>, needs: Needs) {
+export function createSimsGroupIntermission(id: SimId, scenes: ReturnType<typeof createSocialScenes>, needs: Motives) {
   let visited = false;
   return {
     duringConversation() {

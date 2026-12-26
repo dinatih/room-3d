@@ -1,6 +1,6 @@
 import type { CameraMode, CameraTarget } from './types';
 
-import { EXTRA_SIMS, SIMS_APPEARANCE, type StudioSimId } from '../sims4/autonomy/simInfo';
+import { EXTRA_SIMS, SIMS_APPEARANCE, type SimId } from '../sims4/autonomy/simInfo';
 
 export const CHARACTER_CONTROL_ANIMATIONS = {
   Elevate: 'miley-armature-cheer-feminine-jump',
@@ -25,7 +25,7 @@ export const CAMERA_SUBJECTS = [
 ] as const;
 
 export type CameraSubjectId = typeof CAMERA_SUBJECTS[number]['id'];
-export function isSimsCameraSubject(id: string | null | undefined): id is StudioSimId {
+export function isSimsCameraSubject(id: string | null | undefined): id is SimId {
   return id === 'simsa' || EXTRA_SIMS.some(sim => sim.id === id);
 }
 export function isFlyingSubject(id: string | null): boolean {

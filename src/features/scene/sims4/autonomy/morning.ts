@@ -1,9 +1,9 @@
-import type { StudioSimId } from './simInfo';
+import type { SimId } from './simInfo';
 import { SIMS4_COMPUTER_STAND_STOP, SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { getActorRoutines, resolveRoutineSteps } from './routines';
 
 // Each resident has a different start time on the household's simulated clock.
-const DEFAULT_STARTS: Partial<Record<StudioSimId, string>> = {
+const DEFAULT_STARTS: Partial<Record<SimId, string>> = {
   simsa: '08:00',
   'marissa-sim': '09:40',
   'rosanna-sim': '09:50',
@@ -29,17 +29,17 @@ export type SimsMorningProgress = { day: number; done: MorningTask[] };
 const MORNING_TASK_SET = new Set<string>(['toilet', 'shower', 'bath', 'teeth', 'shaveFace', 'cologne', 'breakfast', 'dishes', 'computer']);
 const inMorning = (time: string) => time >= MORNING_BEGIN && time < MORNING_END;
 
-function getWakeRoutine(actor: StudioSimId) {
+function getWakeRoutine(actor: SimId) {
   return getActorRoutines(actor).find(routine => routine.category === 'wake');
 }
 
-function getWakeStart(actor: StudioSimId): string {
+function getWakeStart(actor: SimId): string {
   const scheduled = getWakeRoutine(actor)?.scheduleTime ?? DEFAULT_STARTS[actor];
   if (!scheduled) throw new Error(`Heure de réveil introuvable pour ${actor}`);
   return scheduled;
 }
 
-function getWakeTasks(actor: StudioSimId, hasShower: boolean): MorningTask[] {
+function getWakeTasks(actor: SimId, hasShower: boolean): MorningTask[] {
   const routine = getWakeRoutine(actor);
   if (!routine) return [hasShower ? 'shower' : 'bath', 'breakfast'];
   const tasks: MorningTask[] = [];
@@ -51,7 +51,7 @@ function getWakeTasks(actor: StudioSimId, hasShower: boolean): MorningTask[] {
   return tasks;
 }
 
-export function createSimsMorning(actor: StudioSimId, saved?: SimsMorningProgress) {
+export function createSimsMorning(actor: SimId, saved?: SimsMorningProgress) {
   let day = saved?.day ?? 0;
   const done = new Set<MorningTask>(saved?.done);
   const startTime = getWakeStart(actor);
