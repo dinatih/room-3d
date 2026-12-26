@@ -26,10 +26,12 @@ import { SKY_START_POS }     from '@features/scene/camera';
 import { parseUrlHideUI, updateUrlHideUI, parseUrlFlightMode, updateUrlFlightMode, parseUrlSkipIntro, getRaytracingPreset, getDefaultRaytracingUrl, isHaUrl } from '@features/scene/camera/cameraUrlParams';
 import { parseUrlInventory, updateUrlInventory } from '@features/inventory/inventoryUrlParams';
 import type { LidarMode } from './sidepanel/types';
-import { ToolbarPanelsRow } from './ToolbarPanelsRow';
 import { LayersButton } from './LayersButton';
+import { ProfileButton } from './ProfileButton';
+import { InteractiveSection } from './sidepanel/sections/InteractiveSection';
 import { PanelPopover } from './sidepanel/PanelPopover';
-import { TOOLBAR_BUTTON_CLASS } from './toolbarStyles';
+import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from './toolbarStyles';
+import { isHouseMusicPlaying, playHouseMusic, stopHouseMusic } from './utils/houseMusic';
 import { ShortcutsModal } from './sidepanel/modals/ShortcutsModal';
 import { matchLayerShortcut } from './layerShortcuts';
 import { Walls, Floor, DoorsPlacement, MirrorFrames, MirrorReflectors } from './Building';
@@ -528,6 +530,13 @@ export function Studio() {
   const [inventoryInitialCat, setInventoryInitialCat] = useState<string>(initialInvUrl.category);
   const [inventoryNavigation, setInventoryNavigation] = useState(0);
   const [showSimsHud, setShowSimsHud] = useState(() => !isHaView && !isMobileViewport(991.98));
+  const [studioMode, setStudioMode] = useState<'vie' | 'scene' | 'dev'>('vie');
+  const [isPlayingMusic, setIsPlayingMusic] = useState(isHouseMusicPlaying);
+  useEffect(() => {
+    const onMusic = (e: Event) => setIsPlayingMusic(Boolean((e as CustomEvent<{ playing?: boolean }>).detail?.playing));
+    document.addEventListener('npc-life-music', onMusic);
+    return () => document.removeEventListener('npc-life-music', onMusic);
+  }, []);
   const [simsUi] = useState(createSimsUi);
   const [simsActivities] = useState(() => createStore<SimsActivities>(() => ({})));
   const updateSimActivity = useCallback<SimsActivityListener>((actor, activity) => {
@@ -1241,12 +1250,282 @@ export function Studio() {
       <div className={`ui-fade-overlay ${hideUI ? 'ui-hidden' : ''}`}>
         {planeMode && <PlaneControls model={planeModel} onCycleModel={cyclePlaneModel} viewMode={planeViewMode} launched={planeLaunched} onExit={() => setPlaneMode(false)} />}
         <HornetControls hidden={planeMode || showInventory} />
+        {!planeMode && !showInventory && (
+          <div
+            className={`position-fixed ${TOOLBAR_CLASS}`}
+            style={{
+              top: isMobile ? 'calc(env(safe-area-inset-top) + 8px)' : 12,
+              left: isMobile ? 8 : 12,
+              zIndex: 1000,
+            }}
+            role="tablist"
+            aria-label="Mode de l'interface"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioMode === 'vie'}
+              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'vie' ? 'btn-success text-white' : 'btn-outline-secondary'}`}
+              onClick={() => setStudioMode('vie')}
+              title="Mode Vie (Sims, suivi, Foyer)"
+            >
+              <i className="bi bi-diamond-fill d-none d-sm-inline" aria-hidden="true" />
+              <span>Vie</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioMode === 'scene'}
+              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'scene' ? 'btn-primary text-white' : 'btn-outline-secondary'}`}
+              onClick={() => setStudioMode('scene')}
+              title="Mode Scène (caméra, interactions, calques)"
+            >
+              <i className="bi bi-camera-video-fill d-none d-sm-inline" aria-hidden="true" />
+              <span>Scène</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioMode === 'dev'}
+              className={`${TOOLBAR_BUTTON_CLASS} ${studioMode === 'dev' ? 'btn-warning text-dark' : 'btn-outline-secondary'}`}
+              onClick={() => setStudioMode('dev')}
+              title="Mode Dev (console, perf, grilles, outils)"
+            >
+              <i className="bi bi-wrench-adjustable d-none d-sm-inline" aria-hidden="true" />
+              <span>Dev</span>
+            </button>
+          </div>
+        )}
         <ViewControlBar
+          position="bottom-center"
           hidden={planeMode || showInventory}
           showCharacterModes
           hideUI={hideUI}
           onToggleHideUI={toggleHideUI}
+          dockSection={studioMode === 'vie' ? 'life' : studioMode}
           directionalControls={<Controller visible={!hideUI && !planeMode && !showInventory} />}
+          extraActions={studioMode === 'vie' ? (
+            <>
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-success text-white' : 'btn-outline-secondary'}`}
+                onClick={() => setShowSimsHud(visible => !visible)}
+                title="Afficher ou masquer le panneau du foyer (N)"
+                aria-pressed={showSimsHud}
+              >
+                <i className="bi bi-diamond-fill" aria-hidden="true" />
+                <span>Foyer</span>
+              </button>
+              <ProfileButton hideUI={hideUI} />
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} ${isPlayingMusic ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+                onClick={() => (isPlayingMusic ? stopHouseMusic() : void playHouseMusic())}
+                title={isPlayingMusic ? 'Arrêter la musique' : 'Jouer la musique'}
+                aria-label={isPlayingMusic ? 'Arrêter la musique' : 'Jouer la musique'}
+              >
+                <i className="bi bi-music-note-beamed" aria-hidden="true" />
+                <i className={`bi bi-${isPlayingMusic ? 'pause' : 'play'}-fill`} aria-hidden="true" />
+              </button>
+            </>
+          ) : studioMode === 'scene' ? (
+            <>
+              <PanelPopover
+                icon="bi-controller"
+                label="Interactions"
+                title="Objets interactifs & Domotique"
+                hideUI={hideUI || planeMode || (isMobile && showInventory)}
+              >
+                <InteractiveSection
+                  isMobile={isMobile}
+                  planeModel={planeModel}
+                  onSetPlaneModel={setPlaneModel}
+                  autopilotVisible={autopilotVisible}
+                  onToggleAutopilot={() => setAutopilotVisible(v => !v)}
+                  showLandingStrips={showLandingStrips}
+                  onToggleLandingStrips={() => {
+                    setShowLandingStrips(v => {
+                      cameraState.landingStripsVisible = !v;
+                      return !v;
+                    });
+                  }}
+                />
+              </PanelPopover>
+              <LayersButton
+                layers={layers}
+                onToggleLayer={toggleLayer}
+                lidarMode={lidarMode}
+                onCycleLidar={onCycleLidar}
+                lidarOpacity={lidarOpacity}
+                onToggleLidarOpacity={onToggleLidarOpacity}
+                hideUI={hideUI || planeMode || (isMobile && showInventory)}
+              />
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
+                onClick={() => {
+                  setPlaneViewMode('prelaunch');
+                  setPlaneLaunched(false);
+                  setPlaneMode(true);
+                }}
+                title="Activer le mode avion (Alt+V)"
+                aria-label="Activer le mode avion (Alt+V)"
+              >
+                <i className="bi bi-airplane-fill" aria-hidden="true" />
+                <span>Avion</span>
+              </button>
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} ${isPlayingMusic ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+                onClick={() => (isPlayingMusic ? stopHouseMusic() : void playHouseMusic())}
+                title={isPlayingMusic ? 'Arrêter la musique' : 'Jouer la musique'}
+                aria-label={isPlayingMusic ? 'Arrêter la musique' : 'Jouer la musique'}
+              >
+                <i className="bi bi-music-note-beamed" aria-hidden="true" />
+                <i className={`bi bi-${isPlayingMusic ? 'pause' : 'play'}-fill`} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
+                onClick={() => document.dispatchEvent(new CustomEvent('toggle-console'))}
+                title="Ouvrir ou fermer la console (B)"
+                aria-label="Ouvrir ou fermer la console (B)"
+              >
+                <i className="bi bi-terminal" aria-hidden="true" />
+                <span>Console</span>
+              </button>
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
+                onClick={() => document.dispatchEvent(new CustomEvent('toggle-perf'))}
+                title="Performances & Stats (H)"
+                aria-label="Performances & Stats (H)"
+              >
+                <i className="bi bi-bar-chart-fill" aria-hidden="true" />
+                <span>Perf</span>
+              </button>
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} ${layers.inventoryGrid ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+                onClick={() => toggleLayer('inventoryGrid')}
+                title="Afficher ou masquer la grille des objets d'inventaire (Alt+I)"
+                aria-label="Grille inventaire (Alt+I)"
+                aria-pressed={Boolean(layers.inventoryGrid)}
+              >
+                <i className="bi bi-box-seam" aria-hidden="true" />
+                <span>Grille Inv.</span>
+              </button>
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} ${layers.wigGrid ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+                onClick={() => toggleLayer('wigGrid')}
+                title="Afficher ou masquer toutes les perruques sur les bustes de Lara"
+                aria-label="Grille perruques"
+                aria-pressed={Boolean(layers.wigGrid)}
+              >
+                <i className="bi bi-person-bust" aria-hidden="true" />
+                <span>Perruques</span>
+              </button>
+              <PanelPopover
+                icon="bi-sliders"
+                label="Sims"
+                title="Taille & physique des personnages"
+                hideUI={hideUI}
+              >
+                <div className="p-2">
+                  <div className="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Taille des personnages">
+                    <button
+                      type="button"
+                      className={`btn ${!layers.characterRealHeight ? 'btn-primary' : 'btn-outline-secondary'}`}
+                      aria-pressed={!layers.characterRealHeight}
+                      onClick={() => useSceneStore.getState().setLayers({ characterRealHeight: false })}
+                    >
+                      Sims 4 (184 cm)
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn ${layers.characterRealHeight ? 'btn-primary' : 'btn-outline-secondary'}`}
+                      aria-pressed={Boolean(layers.characterRealHeight)}
+                      onClick={() => useSceneStore.getState().setLayers({ characterRealHeight: true })}
+                    >
+                      Taille réelle
+                    </button>
+                  </div>
+                  <Sims4PhysicsControls settings={layers} onChange={useSceneStore.getState().setLayers} />
+                </div>
+              </PanelPopover>
+              <button
+                type="button"
+                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-success text-white' : 'btn-outline-secondary'}`}
+                onClick={() => setShowSimsHud(visible => !visible)}
+                title="Afficher ou masquer le panneau du foyer / contacts meubles (N)"
+                aria-pressed={showSimsHud}
+              >
+                <i className="bi bi-diamond-fill" aria-hidden="true" />
+                <span>Foyer</span>
+              </button>
+              {!isMobile && (
+                <>
+                  <button
+                    type="button"
+                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
+                    onClick={() => useSceneStore.getState().setPhotoModeOpen(true)}
+                    title="Ouvrir le mode photo Raytracing (F10)"
+                    aria-label="Ouvrir le mode photo Raytracing (F10)"
+                  >
+                    <i className="bi bi-camera-fill" aria-hidden="true" />
+                    <span>Raytracing</span>
+                  </button>
+                  <a
+                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary text-decoration-none`}
+                    href={getDefaultRaytracingUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Ouvrir la vue raytracing par défaut (?raytracing=debug) dans un nouvel onglet"
+                    aria-label="Ouvrir la vue raytracing par défaut (?raytracing=debug)"
+                  >
+                    <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                  </a>
+                  {import.meta.env.MODE !== 'pages' && (
+                    <>
+                      <button
+                        type="button"
+                        className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Catalog ? 'btn-warning text-dark' : 'btn-outline-secondary'}`}
+                        onClick={() => setShowSims4Catalog(v => !v)}
+                        title="Explorer et lancer les 23 080 animations adultes Les Sims 4 sur nos personnages"
+                        aria-pressed={showSims4Catalog}
+                      >
+                        <i className="bi bi-collection-play" aria-hidden="true" />
+                        <span>Catalogue</span>
+                      </button>
+                      <a
+                        className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary text-decoration-none`}
+                        href="/sims4-comparison.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Ouvrir le comparateur dédié Sims 4 vs personnages du studio"
+                      >
+                        <i className="bi bi-people" aria-hidden="true" />
+                        <span>Comparateur</span>
+                      </a>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
+                    onClick={() => window.dispatchEvent(new Event('open-shortcuts-modal'))}
+                    title="Afficher tous les raccourcis clavier"
+                    aria-label="Afficher tous les raccourcis clavier"
+                  >
+                    <i className="bi bi-keyboard-fill" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </>
+          )}
         />
         {!isHaView && <SimsPieMenuOverlay simsUi={simsUi} reservations={simsReservations} selectedSim={characterCount ? selectedSim : undefined} guest={selectedGuest}
           blocked={checkpoint.reviewing || sessions.busy} commandQueue={simsCommandQueue} />}
@@ -1272,157 +1551,12 @@ export function Studio() {
         }}
         hidden={showInventory || planeMode}
         hideUI={hideUI}
+        showConsoleBar={studioMode === 'dev'}
         onToggleHideUI={toggleHideUI}
         onOpenInventory={() => {
           setInventoryInitialCat('all');
           setShowInventory(true);
         }}
-        layersMenu={
-          <LayersButton
-            layers={layers}
-            onToggleLayer={toggleLayer}
-            lidarMode={lidarMode}
-            onCycleLidar={onCycleLidar}
-            lidarOpacity={lidarOpacity}
-            onToggleLidarOpacity={onToggleLidarOpacity}
-            hideUI={hideUI || planeMode || (isMobile && showInventory)}
-          />
-        }
-        actionsMenu={
-          <PanelPopover
-            icon="bi-plus-lg"
-            chevron
-            title="Outils & Actions"
-            noHeader
-            hideUI={hideUI}
-          >
-            <div className="d-flex flex-column gap-1 p-1">
-              <button
-                type="button"
-                className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100`}
-                onClick={() => {
-                  setPlaneViewMode('prelaunch');
-                  setPlaneLaunched(false);
-                  setPlaneMode(true);
-                }}
-                title="Activer le mode avion (Alt+V)"
-                aria-label="Activer le mode avion (Alt+V)"
-              >
-                <i className="bi bi-airplane-fill" aria-hidden="true" />
-                <span className="fw-semibold">Avion</span>
-              </button>
-              <ToolbarPanelsRow
-                layers={layers} onToggleLayer={toggleLayer}
-                lidarMode={lidarMode} onCycleLidar={onCycleLidar}
-                lidarOpacity={lidarOpacity} onToggleLidarOpacity={onToggleLidarOpacity}
-                planeModel={planeModel}
-                onSetPlaneModel={setPlaneModel}
-                autopilotVisible={autopilotVisible}
-                onToggleAutopilot={() => setAutopilotVisible(v => !v)}
-                showLandingStrips={showLandingStrips}
-                onToggleLandingStrips={() => {
-                  setShowLandingStrips(v => {
-                    cameraState.landingStripsVisible = !v;
-                    return !v;
-                  });
-                }}
-                hideUI={hideUI || planeMode || (isMobile && showInventory)}
-                asVerticalList
-              />
-              <details className="rounded border px-2 py-1">
-                <summary className="small fw-semibold">Personnages</summary>
-                <div className="pt-2">
-                  <div className="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Taille des personnages">
-                    <button
-                      type="button"
-                      className={`btn ${!layers.characterRealHeight ? 'btn-primary' : 'btn-outline-secondary'}`}
-                      aria-pressed={!layers.characterRealHeight}
-                      onClick={() => useSceneStore.getState().setLayers({ characterRealHeight: false })}
-                    >
-                      Sims 4 (184 cm)
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn ${layers.characterRealHeight ? 'btn-primary' : 'btn-outline-secondary'}`}
-                      aria-pressed={Boolean(layers.characterRealHeight)}
-                      onClick={() => useSceneStore.getState().setLayers({ characterRealHeight: true })}
-                    >
-                      Taille réelle
-                    </button>
-                  </div>
-                  <Sims4PhysicsControls settings={layers} onChange={useSceneStore.getState().setLayers} />
-                </div>
-              </details>
-              <button
-                type="button"
-                className={`${TOOLBAR_BUTTON_CLASS} ${showSimsHud ? 'btn-success text-white' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
-                onClick={() => setShowSimsHud(visible => !visible)}
-                title="Afficher ou masquer le panneau du foyer"
-                aria-pressed={showSimsHud}
-              >
-                <i className="bi bi-diamond-fill" aria-hidden="true" />
-                <span className="fw-semibold">Foyer Sims 4</span>
-              </button>
-              {!isMobile && (
-                <>
-                  <button
-                    type="button"
-                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100`}
-                    onClick={() => useSceneStore.getState().setPhotoModeOpen(true)}
-                    title="Ouvrir le mode photo Raytracing (F10)"
-                    aria-label="Ouvrir le mode photo Raytracing (F10)"
-                  >
-                    <i className="bi bi-camera-fill" aria-hidden="true" />
-                    <span className="fw-semibold">Raytracing (F10)</span>
-                  </button>
-                  <a
-                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100 text-decoration-none`}
-                    href={getDefaultRaytracingUrl()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Ouvrir la vue raytracing par défaut (?raytracing=debug) dans un nouvel onglet"
-                    aria-label="Ouvrir la vue raytracing par défaut (?raytracing=debug)"
-                  >
-                    <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
-                    <span className="fw-semibold">Raytracing par défaut</span>
-                  </a>
-                  {import.meta.env.MODE !== 'pages' && <>
-                    <button
-                      type="button"
-                      className={`${TOOLBAR_BUTTON_CLASS} ${showSims4Catalog ? 'btn-warning text-dark' : 'btn-outline-secondary'} d-flex align-items-center gap-2 text-start w-100`}
-                      onClick={() => setShowSims4Catalog(v => !v)}
-                      title="Explorer et lancer les 23 080 animations adultes Les Sims 4 sur nos personnages"
-                      aria-pressed={showSims4Catalog}
-                    >
-                      <i className="bi bi-collection-play" aria-hidden="true" />
-                      <span className="fw-semibold">Catalogue Sims 4 (23 080)</span>
-                    </button>
-                    <a
-                      className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100 text-decoration-none`}
-                      href="/sims4-comparison.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="Ouvrir le comparateur dédié Sims 4 vs personnages du studio"
-                    >
-                      <i className="bi bi-people" aria-hidden="true" />
-                      <span className="fw-semibold">Comparateur Sims 4</span>
-                    </a>
-                  </>}
-                  <button
-                    type="button"
-                    className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary d-flex align-items-center gap-2 text-start w-100`}
-                    onClick={() => window.dispatchEvent(new Event('open-shortcuts-modal'))}
-                    title="Afficher tous les raccourcis clavier"
-                    aria-label="Afficher tous les raccourcis clavier"
-                  >
-                    <i className="bi bi-keyboard-fill" aria-hidden="true" />
-                    <span className="fw-semibold">Raccourcis</span>
-                  </button>
-                </>
-              )}
-            </div>
-          </PanelPopover>
-        }
       />
       {isPhotoModeOpen && activeSceneRef.current && activeCameraRef.current && activeGlRef.current && (
         <Suspense fallback={null}>
@@ -1440,7 +1574,7 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      <SimsHudHost visible={!hideUI && !showInventory && characterCount > 0} open={showSimsHud}
+      <SimsHudHost visible={!hideUI && !showInventory && characterCount > 0 && (showSimsHud || studioMode === 'vie')} open={showSimsHud}
         onOpen={() => setShowSimsHud(true)} simsUi={simsUi}
         simsHousehold={simsHousehold} agenda={agenda} scenes={simsScenes} activitiesStore={simsActivities}
         needsStore={simsNeeds} visibleSims={visibleSims} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}

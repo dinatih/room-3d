@@ -245,6 +245,6 @@ export function EnvironmentButton({ hideUI = false }: { hideUI?: boolean }) {
 
       </div>
     </PanelPopover>
-    {!hideUI && <LifeSpeedButton className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary text-nowrap`} />}
+    {!hideUI && <LifeSpeedButton className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary text-nowrap d-none d-md-flex`} />}
   </>);
 }

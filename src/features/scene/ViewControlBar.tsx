@@ -35,6 +35,10 @@ export interface ViewControlBarProps {
   panelControls?: ReactNode;
   /** Commandes directionnelles placées au-dessus du dock de la scène. */
   directionalControls?: ReactNode;
+  /** Section affichée selon le mode du Studio (défaut : 'all' pour les aperçus). */
+  dockSection?: 'all' | 'life' | 'scene' | 'dev';
+  /** Actions supplémentaires intégrées dans la rangée du mode actif. */
+  extraActions?: ReactNode;
   children?: ReactNode;
 }
 
@@ -128,6 +132,8 @@ export function ViewControlBar({
   beforeAmbianceActions,
   panelControls: _panelControls,
   directionalControls,
+  dockSection = 'all',
+  extraActions,
   children,
 }: ViewControlBarProps) {
   const isMobile = useIsMobile();
@@ -320,97 +326,128 @@ export function ViewControlBar({
     />
   );
 
-  const bar = (
+  const subjectControls = showCharacterModes && (
+    <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Sélection et suivi des personnages">
+      <button
+        type="button"
+        className={`${TOOLBAR_BUTTON_CLASS} view-control-bar__btn--yellow`}
+        onClick={chooseRandomCharacter}
+        title="Changer aléatoirement de sujet (personnages, robots, animaux) (S)"
+        aria-label="Changer aléatoirement de sujet (S)"
+        aria-keyshortcuts="s"
+      >
+        <i className="bi bi-shuffle" aria-hidden="true" />
+      </button>
+      <SceneSubjectSelect hideUI={hideUI} />
+      <button
+        type="button"
+        className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'follow' ? 'view-control-bar__btn--green' : 'btn-outline-secondary'}`}
+        onClick={() => dispatchCameraMode('toggle-follow')}
+        title="Follow / FPV (F / V : alterner)"
+        aria-pressed={cameraMode === 'follow'}
+      ><span className="fw-semibold">Follow</span></button>
+      <button
+        type="button"
+        className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'fpv' ? 'view-control-bar__btn--blue' : 'btn-outline-secondary'}`}
+        onClick={() => dispatchCameraMode('fpv')}
+        title="FPV / Follow (V / F : alterner)"
+        aria-pressed={cameraMode === 'fpv'}
+      ><i className="bi bi-eye-fill" aria-hidden="true" /><span className="fw-semibold">FPV</span></button>
+      {(isVRSupported || isVRActive) && (
+        <button
+          type="button"
+          onClick={() => {
+            document.dispatchEvent(new CustomEvent('toggle-vr'));
+          }}
+          className={`${TOOLBAR_BUTTON_CLASS} ${isVRActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+          title="Mode Réalité Virtuelle (WebXR)"
+          aria-pressed={isVRActive}
+          disabled={isImmersiveActive}
+        >
+          <i className="bi bi-headset-vr" aria-hidden="true" />
+          <span className="fw-semibold">{isVRActive && <i className="bi bi-x-lg me-1" aria-hidden="true" />}VR</span>
+        </button>
+      )}
+      {isMobile && (
+        <button
+          type="button"
+          onClick={() => {
+            document.dispatchEvent(new CustomEvent('toggle-immersive'));
+          }}
+          className={`${TOOLBAR_BUTTON_CLASS} ${isImmersiveActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+          title="Mode Immersif Gyroscope (Plein écran)"
+          aria-pressed={isImmersiveActive}
+          disabled={isVRActive}
+        >
+          <i className="bi bi-eye-fill" aria-hidden="true" />
+          <span className="fw-semibold">{isImmersiveActive ? 'Quitter' : 'Immer'}</span>
+        </button>
+      )}
+    </div>
+  );
+
+  const followExtraControls = (
     <>
+      {cameraMode === 'follow' && (
+        <button
+          type="button"
+          className={`${TOOLBAR_BUTTON_CLASS} ${smartFollowCamera ? 'view-control-bar__btn--cyan' : 'btn-outline-secondary'}`}
+          onClick={() => toggleLayer('smartFollowCamera')}
+          title={smartFollowCamera ? 'Caméra intelligente active (évitement murs, portes, plafond et meubles) — Désactiver' : 'Caméra intelligente désactivée — Activer'}
+          aria-label="Caméra 3ᵉ personne intelligente"
+          aria-pressed={smartFollowCamera}
+        >
+          <i className="bi bi-magic" aria-hidden="true" /><span className="fw-semibold">Smart</span>
+        </button>
+      )}
+      {(cameraMode === 'follow' || cameraMode === 'fpv') && (
+        <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Quitter la vue embarquée" aria-label="Quitter la vue embarquée">
+          <i className="bi bi-box-arrow-right" aria-hidden="true" /><span className="fw-semibold">Quitter</span>
+        </button>
+      )}
+    </>
+  );
+
+  const cameraControls = (
+    <>
+      {perspButton}
+      {rotButton}
+      {elevationGroup}
+      {topIsoButton}
+      {cardinalGroup}
+      {demoMenu}
+    </>
+  );
+
+  const bar = dockSection === 'all' ? (
     <div className={`${TOOLBAR_CLASS} ${showCharacterModes ? 'flex-column align-items-stretch view-control-bar--multi-rows' : ''} ${inline ? 'view-control-bar--inline overflow-x-auto' : ''}`} role="toolbar" aria-label="Contrôle des vues">
       <div className="d-flex flex-nowrap align-items-center gap-1 view-control-bar__row">
-        {showCharacterModes && (
-          <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Sélection et suivi des personnages">
-            <button
-              type="button"
-              className={`${TOOLBAR_BUTTON_CLASS} view-control-bar__btn--yellow`}
-              onClick={chooseRandomCharacter}
-              title="Changer aléatoirement de sujet (personnages, robots, animaux) (S)"
-              aria-label="Changer aléatoirement de sujet (S)"
-              aria-keyshortcuts="s"
-            >
-              <i className="bi bi-shuffle" aria-hidden="true" />
-            </button>
-            <SceneSubjectSelect hideUI={hideUI} />
-            <button
-              type="button"
-              className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'follow' ? 'view-control-bar__btn--green' : 'btn-outline-secondary'}`}
-              onClick={() => dispatchCameraMode('toggle-follow')}
-              title="Follow / FPV (F / V : alterner)"
-              aria-pressed={cameraMode === 'follow'}
-            ><span className="fw-semibold">Follow</span></button>
-            <button
-              type="button"
-              className={`${TOOLBAR_BUTTON_CLASS} ${cameraMode === 'fpv' ? 'view-control-bar__btn--blue' : 'btn-outline-secondary'}`}
-              onClick={() => dispatchCameraMode('fpv')}
-              title="FPV / Follow (V / F : alterner)"
-              aria-pressed={cameraMode === 'fpv'}
-            ><i className="bi bi-eye-fill" aria-hidden="true" /><span className="fw-semibold">FPV</span></button>
-            {(isVRSupported || isVRActive) && (
-              <button
-                type="button"
-                onClick={() => {
-                  document.dispatchEvent(new CustomEvent('toggle-vr'));
-                }}
-                className={`${TOOLBAR_BUTTON_CLASS} ${isVRActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-                title="Mode Réalité Virtuelle (WebXR)"
-                aria-pressed={isVRActive}
-                disabled={isImmersiveActive}
-              >
-                <i className="bi bi-headset-vr" aria-hidden="true" />
-                <span className="fw-semibold">{isVRActive && <i className="bi bi-x-lg me-1" aria-hidden="true" />}VR</span>
-              </button>
-            )}
-            {isMobile && (
-              <button
-                type="button"
-                onClick={() => {
-                  document.dispatchEvent(new CustomEvent('toggle-immersive'));
-                }}
-                className={`${TOOLBAR_BUTTON_CLASS} ${isImmersiveActive ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-                title="Mode Immersif Gyroscope (Plein écran)"
-                aria-pressed={isImmersiveActive}
-                disabled={isVRActive}
-              >
-                <i className="bi bi-eye-fill" aria-hidden="true" />
-                <span className="fw-semibold">{isImmersiveActive ? 'Quitter' : 'Immer'}</span>
-              </button>
-            )}
-          </div>
-        )}
+        {subjectControls}
       </div>
-        <div className="d-flex flex-nowrap align-items-center gap-1 view-control-bar__row">
-          {perspButton}
-          {rotButton}
-          {elevationGroup}
-          {topIsoButton}
-          {cardinalGroup}
-          {demoMenu}
-          {cameraMode === 'follow' && (
-            <button
-              type="button"
-              className={`${TOOLBAR_BUTTON_CLASS} ${smartFollowCamera ? 'view-control-bar__btn--cyan' : 'btn-outline-secondary'}`}
-              onClick={() => toggleLayer('smartFollowCamera')}
-              title={smartFollowCamera ? 'Caméra intelligente active (évitement murs, portes, plafond et meubles) — Désactiver' : 'Caméra intelligente désactivée — Activer'}
-              aria-label="Caméra 3ᵉ personne intelligente"
-              aria-pressed={smartFollowCamera}
-            >
-              <i className="bi bi-magic" aria-hidden="true" /><span className="fw-semibold">Smart</span>
-            </button>
-          )}
-          {(cameraMode === 'follow' || cameraMode === 'fpv') && (
-            <button type="button" className={`${TOOLBAR_BUTTON_CLASS} btn-outline-danger`} onClick={() => dispatchCameraMode('reset-orbit')} title="Quitter la vue embarquée" aria-label="Quitter la vue embarquée">
-              <i className="bi bi-box-arrow-right" aria-hidden="true" /><span className="fw-semibold">Quitter</span>
-            </button>
-          )}
-        </div>
+      <div className="d-flex flex-nowrap align-items-center gap-1 view-control-bar__row">
+        {cameraControls}
+        {followExtraControls}
+      </div>
     </div>
-    </>
+  ) : (
+    <div className={`${TOOLBAR_CLASS} overflow-x-auto`} role="toolbar" aria-label={dockSection === 'life' ? 'Mode Vie' : dockSection === 'scene' ? 'Mode Scène' : 'Mode Dev'}>
+      {dockSection === 'life' && (
+        <>
+          {subjectControls}
+          {followExtraControls}
+          {extraActions && <div className="vr my-1 flex-shrink-0" aria-hidden="true" />}
+          {extraActions}
+        </>
+      )}
+      {dockSection === 'scene' && (
+        <>
+          {cameraControls}
+          {extraActions && <div className="vr my-1 flex-shrink-0" aria-hidden="true" />}
+          {extraActions}
+        </>
+      )}
+      {dockSection === 'dev' && extraActions}
+    </div>
   );
 
   if (inline) {
@@ -485,7 +522,7 @@ export function ViewControlBar({
   }
 
   return (
-    <div className={`view-control-bar-dock ${children ? 'view-control-bar-dock--stacked gap-2' : ''}`} style={{ position: 'fixed', zIndex: 1000, ...positionStyle, ...mobilePositionStyle, ...mobileDockOffset }}>
+    <div className={`view-control-bar-dock ${position === 'bottom-center' ? 'view-control-bar-dock--center' : ''} ${children ? 'view-control-bar-dock--stacked gap-2' : ''}`} style={{ position: 'fixed', zIndex: 1000, ...positionStyle, ...mobilePositionStyle, ...mobileDockOffset }}>
       {directionalControls}
       {bar}
       {children && <div className="view-control-bar-dock__content mw-100">{children}</div>}

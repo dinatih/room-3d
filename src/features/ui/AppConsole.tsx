@@ -5,7 +5,7 @@
  * Utilise le composant Group (glass-card accordion) pour l'harmonie visuelle
  * avec les autres composants (Minimap, DevTools).
  */
-import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { memo, useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { CHARACTERS, findCharacter } from '@features/scene/characterConfig';
 import { isSimId, SIMS_APPEARANCE, SIMS_LABELS } from '@features/scene/sims4/autonomy/simInfo';
 import { useSceneStore } from '@features/scene/store/useSceneStore';
@@ -15,9 +15,7 @@ import { TOOLBAR_CLASS, TOOLBAR_BUTTON_CLASS } from '@features/scene/toolbarStyl
 import { Minimap } from '@features/scene/Minimap';
 import { DevToolsGroups } from '@features/scene/DevToolsOverlay';
 import { useAppIdle } from '@features/scene/idleState';
-import { ProfileButton } from '@features/scene/ProfileButton';
 import { EnvironmentButton } from '@features/scene/EnvironmentButton';
-import { isHouseMusicPlaying, playHouseMusic, stopHouseMusic } from '@features/scene/utils/houseMusic';
 import { devLog } from '@/devLog';
 
 // ── Palette de couleurs par tag ────────────────────────────────────────────
@@ -363,20 +361,16 @@ export function AppConsole({
   logActor,
   hidden = false,
   hideUI = false,
+  showConsoleBar = true,
   onToggleHideUI,
   onOpenInventory,
-  layersMenu,
-  characterMenu,
-  actionsMenu,
 }: {
   logActor?: { id: string; label: string };
   hidden?: boolean;
   hideUI?: boolean;
+  showConsoleBar?: boolean;
   onToggleHideUI?: () => void;
   onOpenInventory?: () => void;
-  layersMenu?: ReactNode;
-  characterMenu?: ReactNode;
-  actionsMenu?: ReactNode;
 }) {
   const isMobile = useIsMobile();
   const activeCharacterId = useSceneStore(state => state.activeCharacterId);
@@ -397,26 +391,29 @@ export function AppConsole({
   const logAreaRef = useRef<HTMLDivElement>(null);
   const [bottomDockHeight, setBottomDockHeight] = useState(0);
   const [bottomDockWidth, setBottomDockWidth] = useState<number | null>(null);
-  const [bottomDockRight, setBottomDockRight] = useState<number | null>(null);
   const [isMaximized, setIsMaximized] = useState(false);
   const [showMinimap, setShowMinimap] = useUrlPanelToggle('minimap');
   const [showPerf, setShowPerf] = useUrlPanelToggle('perfGraph');
-  const [isPlayingMusic, setIsPlayingMusic] = useState(isHouseMusicPlaying);
-
-  useEffect(() => {
-    const onMusic = (e: Event) => setIsPlayingMusic(Boolean((e as CustomEvent<{ playing?: boolean }>).detail?.playing));
-    document.addEventListener('npc-life-music', onMusic);
-    return () => document.removeEventListener('npc-life-music', onMusic);
-  }, []);
 
   useEffect(() => {
     const onToggleMinimap = () => setShowMinimap(v => !v);
     const onTogglePerf = () => setShowPerf(v => !v);
+    const onToggleConsole = () => {
+      setIsPaused(true);
+      setOpen(prev => {
+        const next = !prev;
+        setCycleStep(next ? 1 : 0);
+        setIsMaximized(next);
+        return next;
+      });
+    };
     document.addEventListener('toggle-minimap', onToggleMinimap);
     document.addEventListener('toggle-perf', onTogglePerf);
+    document.addEventListener('toggle-console', onToggleConsole);
     return () => {
       document.removeEventListener('toggle-minimap', onToggleMinimap);
       document.removeEventListener('toggle-perf', onTogglePerf);
+      document.removeEventListener('toggle-console', onToggleConsole);
     };
   }, []);
 
@@ -496,9 +493,6 @@ export function AppConsole({
         if (rect.width > 0) {
           setBottomDockWidth(Math.round(rect.width));
         }
-        if (rect.right > 0) {
-          setBottomDockRight(Math.round(window.innerWidth - rect.right));
-        }
         setBottomDockHeight(Math.max(0, window.innerHeight - rect.top));
       }
     };
@@ -525,8 +519,8 @@ export function AppConsole({
   if (hidden) return null;
 
   const availableHeight = `calc(100dvh - ${bottomDockHeight}px - ${isMobile ? 'env(safe-area-inset-top) - 16px' : '32px'})`;
-  const panelWidth = bottomDockWidth ?? (isMobile ? 260 : 280);
-  const dockRightOffset = bottomDockRight ?? (isMobile ? 8 : 12);
+  const panelWidth = Math.min(bottomDockWidth ?? (isMobile ? 260 : 280), isMobile ? 260 : 280);
+  const dockRightOffset = isMobile ? 8 : 12;
   const pnjColor = (isSimId(logActorId) ? SIMS_APPEARANCE[logActorId].color : undefined) ?? activeChar?.color ?? '#6c757d';
 
   const handleToggle = () => {
@@ -574,6 +568,64 @@ export function AppConsole({
       }}
     >
       <div className={`d-flex flex-column align-items-end gap-1 mw-100 ${open && !hideUI ? 'w-100 flex-grow-1' : ''} ${hideUI ? 'd-none' : ''}`} style={{ minHeight: 0 }}>
+      {/* Barre globale haut-droite : Plan 2D, Météo/Heure, Inventaire, Masquer UI */}
+      <div
+        className={`${TOOLBAR_CLASS} flex-shrink-0 align-self-end`}
+        style={{
+          pointerEvents: 'auto',
+          width: 'fit-content',
+        }}
+        role="toolbar"
+        aria-label="Contrôles globaux"
+      >
+        <button
+          type="button"
+          className={`${TOOLBAR_BUTTON_CLASS} ${showMinimap ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
+          onClick={() => setShowMinimap(v => !v)}
+          title="Plan 2D (Touche M)"
+          aria-expanded={showMinimap}
+        >
+          <i className="bi bi-map-fill" aria-hidden="true" />
+        </button>
+
+        <EnvironmentButton hideUI={hideUI} />
+
+        {isIdle && (
+          <span
+            className="badge text-warning-emphasis bg-warning-subtle border border-warning-subtle py-1 px-2 fw-semibold user-select-none d-flex align-items-center gap-1"
+            title="Application en veille (rendu 3D suspendu)"
+          >
+            <i className="bi bi-moon-stars-fill" aria-hidden="true" />
+            <span>En veille</span>
+          </span>
+        )}
+
+        {onOpenInventory && (
+          <button
+            type="button"
+            className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary view-control-bar__outline--red`}
+            onClick={onOpenInventory}
+            title="Ouvrir l'inventaire (I) · Studio animations (Maj+I)"
+            aria-label="Ouvrir l'inventaire (I)"
+          >
+            <i className="bi bi-box-seam-fill" aria-hidden="true" />
+          </button>
+        )}
+
+        {onToggleHideUI && (
+          <button
+            type="button"
+            className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
+            onClick={onToggleHideUI}
+            title={`${hideUI ? 'Afficher' : 'Masquer'} l'interface 2D (0)`}
+            aria-label={`${hideUI ? 'Afficher' : 'Masquer'} l'interface 2D (0)`}
+          >
+            <i className={`bi ${hideUI ? 'bi-eye' : 'bi-eye-slash'}`} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {(showConsoleBar || open) && (
       <div
         className={`${TOOLBAR_CLASS} mw-100 overflow-hidden ${open ? 'w-100 flex-column align-items-stretch' : ''}`}
         style={{
@@ -721,101 +773,9 @@ export function AppConsole({
           </div>
         )}
       </div>
+      )}
 
-      {/* Barre de contrôle sous la card Console - largeur minimale nécessaire */}
-      <div
-        className={`${TOOLBAR_CLASS} flex-shrink-0 align-self-end`}
-        style={{
-          pointerEvents: 'auto',
-          width: 'fit-content',
-        }}
-        role="toolbar"
-        aria-label="Contrôles secondaires"
-      >
-        {/* 1. Mon CV (en premier) */}
-        <ProfileButton hideUI={hideUI} />
-
-        {/* Musique d'ambiance */}
-        <button
-          type="button"
-          className={`${TOOLBAR_BUTTON_CLASS} ${isPlayingMusic ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-          onClick={() => (isPlayingMusic ? stopHouseMusic() : void playHouseMusic())}
-          title={isPlayingMusic ? 'Arrêter la musique' : 'Jouer la musique'}
-          aria-label={isPlayingMusic ? 'Arrêter la musique' : 'Jouer la musique'}
-        >
-          <i className="bi bi-music-note-beamed me-1" aria-hidden="true" />
-          <i className={`bi bi-${isPlayingMusic ? 'pause' : 'play'}-fill`} aria-hidden="true" />
-        </button>
-
-        {/* 2. Minimap */}
-        <button
-          type="button"
-          className={`${TOOLBAR_BUTTON_CLASS} ${showMinimap ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
-          onClick={() => setShowMinimap(v => !v)}
-          title="Plan 2D (Touche M)"
-          aria-expanded={showMinimap}
-        >
-          <i className="bi bi-map-fill" aria-hidden="true" />
-        </button>
-
-        {/* 2b. Environnement & Météo */}
-        <EnvironmentButton hideUI={hideUI} />
-
-        {/* Indicateur de veille */}
-        {isIdle && (
-          <span
-            className="badge text-warning-emphasis bg-warning-subtle border border-warning-subtle py-1 px-2 fw-semibold user-select-none d-flex align-items-center gap-1"
-            title="Application en veille (rendu 3D suspendu)"
-          >
-            <i className="bi bi-moon-stars-fill" aria-hidden="true" />
-            <span>En veille</span>
-          </span>
-        )}
-
-        {/* 3 & 4. Groupe Perf + Preset */}
-        <div className="btn-group btn-group-sm view-control-bar__group" role="group" aria-label="Performances et qualité graphique">
-          <button
-            type="button"
-            className={`${TOOLBAR_BUTTON_CLASS} ${showPerf ? 'btn-danger text-white' : 'btn-outline-secondary'} border-end-0`}
-            onClick={() => setShowPerf(v => !v)}
-            title="Performances & Stats (Touche H)"
-            aria-expanded={showPerf}
-          >
-            <i className="bi bi-bar-chart-fill" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* 5. Calques, Personnages, Inventaire & + Chevrons (à la suite du btn Preset) */}
-        {layersMenu}
-        {characterMenu}
-        {onOpenInventory && (
-          <button
-            type="button"
-            className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary view-control-bar__outline--red`}
-            onClick={onOpenInventory}
-            title="Ouvrir l'inventaire (I) · Studio animations (Maj+I)"
-            aria-label="Ouvrir l'inventaire (I)"
-          >
-            <i className="bi bi-box-seam-fill" aria-hidden="true" />
-          </button>
-        )}
-        {actionsMenu}
-
-        {/* 6. Hide UI */}
-        {onToggleHideUI && (
-          <button
-            type="button"
-            className={`${TOOLBAR_BUTTON_CLASS} btn-outline-secondary`}
-            onClick={onToggleHideUI}
-            title={`${hideUI ? 'Afficher' : 'Masquer'} l'interface 2D (0)`}
-            aria-label={`${hideUI ? 'Afficher' : 'Masquer'} l'interface 2D (0)`}
-          >
-            <i className={`bi ${hideUI ? 'bi-eye' : 'bi-eye-slash'}`} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      {/* Panneaux empilés sous le menu Mon CV */}
+      {/* Panneaux empilés sous la barre globale */}
       {showMinimap && (
         <div
           className="glass-card shadow-lg rounded-2 p-1 align-self-end overflow-hidden"
