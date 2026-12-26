@@ -30,6 +30,7 @@ import { useSceneStore } from '../store/useSceneStore';
 
 const DEG = Math.PI / 180;
 const OBLIQUITY = 23.4393 * DEG; // inclinaison réelle de l'axe terrestre par rapport à l'écliptique
+const MOON_INCLINATION = 5.128 * DEG; // inclinaison réelle de l'orbite lunaire sur l'écliptique
 const EARTH_RADIUS = 50; // 100 cm de diamètre
 const CLOUD_RADIUS = EARTH_RADIUS * 1.014;
 const ATMOSPHERE_RADIUS = EARTH_RADIUS * 1.065;
@@ -70,6 +71,8 @@ function computeEclipticState(
   sunOut: Vector3,
   moonOut: Vector3,
   spinQuatOut: Quaternion,
+  ascNodeOut: Vector3,
+  moonOrbitQuatOut: Quaternion,
   lockSolarNoonLngDeg?: number,
 ): void {
   const d = (date.getTime() - J2000_MS) / DAY_MS;
@@ -80,14 +83,15 @@ function computeEclipticState(
   const sunLon = sunMeanLon + (1.9148 * Math.sin(sunMeanAnomaly) + 0.02 * Math.sin(2 * sunMeanAnomaly)) * DEG;
   sunOut.set(Math.cos(sunLon), 0, -Math.sin(sunLon));
 
-  // Lune (longitude et latitude écliptiques, inclinaison réelle ≈ 5,1°)
+  // Lune et son plan orbital incliné de 5,128° autour de la ligne des nœuds
   const moonMeanLon = (218.316 + 13.176396 * d) * DEG;
   const moonMeanAnomaly = (134.963 + 13.064993 * d) * DEG;
   const moonArgLat = (93.272 + 13.22935 * d) * DEG;
   const moonLon = moonMeanLon + 6.289 * DEG * Math.sin(moonMeanAnomaly);
-  const moonLat = 5.128 * DEG * Math.sin(moonArgLat);
-  const cosLat = Math.cos(moonLat);
-  moonOut.set(cosLat * Math.cos(moonLon), Math.sin(moonLat), -cosLat * Math.sin(moonLon));
+  const omega = moonMeanLon - moonArgLat; // longitude du nœud ascendant (précession nodale incluse)
+  ascNodeOut.set(Math.cos(omega), 0, -Math.sin(omega));
+  moonOrbitQuatOut.setFromAxisAngle(ascNodeOut, MOON_INCLINATION);
+  moonOut.set(Math.cos(moonLon), 0, -Math.sin(moonLon)).applyQuaternion(moonOrbitQuatOut);
 
   // Rotation diurne autour de l'axe incliné : GMST réel, ou verrouillée à midi solaire local
   // pendant les accélérés saisonniers/lunaires pour éviter le stroboscope.
@@ -559,6 +563,9 @@ export function EarthMoonGlobe() {
   const atmoMatRef = useRef<ShaderMaterial>(null!);
   const moonRef = useRef<Mesh>(null!);
   const moonMatRef = useRef<ShaderMaterial>(null!);
+  const moonOrbitGroupRef = useRef<import('three').Group>(null!);
+  const ascNodeRef = useRef<Mesh>(null!);
+  const descNodeRef = useRef<Mesh>(null!);
   const sunGroupRef = useRef<import('three').Group>(null!);
   const sunMatRef = useRef<ShaderMaterial>(null!);
   const addressPinRef = useRef<import('three').Group>(null!);
@@ -569,6 +576,8 @@ export function EarthMoonGlobe() {
   const worldCenter = useMemo(() => new Vector3(centerX, EARTH_CENTER_Y, centerZ), [centerX, centerZ]);
   const sunDir = useMemo(() => new Vector3(1, 0, 0), []);
   const moonDir = useMemo(() => new Vector3(-1, 0, 0), []);
+  const ascNodeDir = useMemo(() => new Vector3(1, 0, 0), []);
+  const moonOrbitQuat = useMemo(() => new Quaternion(), []);
   const spinQuat = useMemo(() => new Quaternion(), []);
 
   const tourRef = useRef<TourSnapshot | null>(null);
@@ -749,7 +758,12 @@ export function EarthMoonGlobe() {
       date = liveDate;
     }
 
-    computeEclipticState(date, sunDir, moonDir, spinQuat, lockNoonLng);
+    computeEclipticState(date, sunDir, moonDir, spinQuat, ascNodeDir, moonOrbitQuat, lockNoonLng);
+
+    // Inclinaison en direct du plan orbital lunaire (5,13°) et des deux nœuds d'intersection
+    moonOrbitGroupRef.current.quaternion.copy(moonOrbitQuat);
+    ascNodeRef.current.position.copy(ascNodeDir).multiplyScalar(MOON_ORBIT_RADIUS);
+    descNodeRef.current.position.copy(ascNodeDir).multiplyScalar(-MOON_ORBIT_RADIUS);
 
     const cloudOffset = (clock.elapsedTime * 0.002) % 1;
     earthSpinRef.current.quaternion.copy(spinQuat);
@@ -1107,10 +1121,22 @@ export function EarthMoonGlobe() {
 
         {/* Plan écliptique (plan horizontal du Soleil) en lévitation à Y = 140 cm */}
         <group position={[0, EARTH_CENTER_Y, 0]}>
-          {/* Anneau de l'orbite lunaire */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[MOON_ORBIT_RADIUS - 0.5, MOON_ORBIT_RADIUS + 0.5, 96]} />
-            <meshBasicMaterial color="#93c5fd" transparent opacity={0.28} side={DoubleSide} depthWrite={false} />
+          {/* Anneau de l'orbite lunaire incliné à 5,13° (suit la précession nodale réelle) */}
+          <group ref={moonOrbitGroupRef}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[MOON_ORBIT_RADIUS - 0.55, MOON_ORBIT_RADIUS + 0.55, 96]} />
+              <meshBasicMaterial color="#93c5fd" transparent opacity={0.44} side={DoubleSide} depthWrite={false} />
+            </mesh>
+          </group>
+
+          {/* Les 2 nœuds lunaires (croisement avec le plan de l'écliptique) */}
+          <mesh ref={ascNodeRef} position={[MOON_ORBIT_RADIUS, 0, 0]}>
+            <sphereGeometry args={[1.5, 12, 10]} />
+            <meshBasicMaterial color="#38bdf8" toneMapped={false} />
+          </mesh>
+          <mesh ref={descNodeRef} position={[-MOON_ORBIT_RADIUS, 0, 0]}>
+            <sphereGeometry args={[1.5, 12, 10]} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.75} toneMapped={false} />
           </mesh>
 
           {/* Anneau écliptique doré (trajectoire apparente du Soleil) */}
