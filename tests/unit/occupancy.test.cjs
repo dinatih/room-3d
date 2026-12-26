@@ -12,7 +12,6 @@ function fixture() {
     const movingFurniture = new Set();
     const module = load('src/features/scene/sims4/reservations/reservationHandler.ts', {
         '../autonomy/simInfo': require('../../src/features/scene/sims4/autonomy/simInfo.ts'),
-        '../../simsDining': require('../../src/features/scene/simsDining.ts'),
         '../objects/definitionManager': { OBJECT_DEFINITIONS: objects, getObjectDefinition: id => objects[id] },
         '../../cameraState': { cameraState: camera }, '../../characterConfig': { CHARACTERS: [...ids, 'player', 'ybot'].map(id => ({ id })) },
         '../../store/useSceneStore': { useSceneStore: { getState: () => store } },

@@ -1,4 +1,4 @@
-import { CHAIR_SEAT_HEIGHT, SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SEATS } from '../../simsDining';
+import { CHAIR_SEAT_HEIGHT } from '../../furniturePositions';
 import { SOFA_CUSHION_TOP } from '../postures/furnitureContacts';
 import { ObjectDefinition, ObjectCategory, ResolvedObjectDefinition } from './types';
 import { getObjectTransform } from '../../objectTransforms';
@@ -510,11 +510,7 @@ export const OBJECT_DEFINITIONS: Record<string, ObjectDefinition> = {
         offset: [KITCHEN_WEST_WALL + 40 / 2, 0, ROOM_D - HUMAN_BODY_RADIUS], rotY: 0 },
     ]
   },
-  ...Object.fromEntries(SIMS_TABLE_IDS.map(id => [id, {
-    id, name: SIMS_TABLES[id].label, category: 'seating' as const,
-    position: [...SIMS_TABLES[id].position] as [number, number, number],
-    slots: TABLE_SEATS,
-  }])),
+
   'simsa-cabinet': {
     id: 'simsa-cabinet', name: 'Placard sous évier', category: 'surface', itemId: 'cuisine-group',
     exclusiveGroup: 'kallax-cuisine', ownerCharacterId: 'simsa',

@@ -29,7 +29,6 @@ const { SIMS4_HOUSEHOLD, SIMS4_LOUNGE_VARIATIONS, SIMS4_TOILET_TRANSITIONS } = h
 const { MOTIVES, createMotives, satisfyMotives, tickMotives } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false, canUseObject: () => true } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
-  '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../../simulationTime': simulationTime,
   '../../../sims4-comparison/sims4HouseholdAnimations': householdAnimations,
   '../interactions/registry': {},

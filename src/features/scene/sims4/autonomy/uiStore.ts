@@ -3,11 +3,10 @@ import type { HugControls } from '../../../sims4-comparison/sims4Hug';
 import type { SimsActivityStatus } from './activity';
 import type { BuffStates } from './buffs';
 import type { SimsRelations } from './relationships';
-import type { ServicePlate } from '../interactions/mealService';
+import type { SimsAppointment } from './agenda';
 import type { SimsGroupSnapshot } from '../interactions/multiActorScenes';
 import type { SimsSocialInteraction } from '../interactions/social';
 import type { SimsCommandQueues } from '../interactions/commands';
-import type { SimsAppointment } from './agenda';
 import { initialFurnitureContacts, saveFurnitureContacts, type FurnitureContacts } from '../postures/furnitureContacts';
 import { loadSimsHousehold, type SimsHouseholdState } from './household';
 
@@ -16,7 +15,6 @@ interface SimsUiState {
   moods: BuffStates;
   household: SimsHouseholdState;
   relations: SimsRelations;
-  plates: ServicePlate[];
   group: SimsGroupSnapshot | undefined;
   social: SimsSocialInteraction | undefined;
   commands: SimsCommandQueues;
@@ -31,7 +29,6 @@ export function createSimsUi() {
     moods: {},
     household: loadSimsHousehold(window.localStorage),
     relations: {},
-    plates: [],
     group: undefined,
     social: undefined,
     commands: {},
@@ -46,7 +43,6 @@ export function createSimsUi() {
     setMoods: (moods: BuffStates) => store.setState({ moods }),
     setHousehold: (household: SimsHouseholdState) => store.setState({ household }),
     setRelations: (relations: SimsRelations) => store.setState({ relations }),
-    setPlates: (plates: ServicePlate[]) => store.setState({ plates }),
     setGroup: (group: SimsGroupSnapshot | undefined) => store.setState({ group }),
     setSocial: (social: SimsSocialInteraction | undefined) => store.setState({ social }),
     setCommands: (commands: SimsCommandQueues) => store.setState({ commands }),

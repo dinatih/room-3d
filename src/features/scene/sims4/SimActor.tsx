@@ -66,7 +66,6 @@ import { restoreSimsActor, type SimsDayCheckpoint } from './autonomy/dayCheckpoi
 import { restRoute, SIMS_SEAT_IDLE } from './postures/seating';
 import { createSeatedIdlePlayback } from './postures/seatedAnimations';
 import { bindSeatedHugAction, bindSimsPostureActions, createPostureClips, createPostureDriver, transitionPostureAction } from './postures/actorPostures';
-import { bindSimsMealWork, type SimsMealService } from './interactions/mealService';
 import { createSimsGroupIntermission } from './interactions/groupIntermission';
 import { bindObjectContacts } from './interactions/objectContacts';
 import { kitchenClearanceRoute, KITCHEN_CLEARANCE_REASON } from './routing/kitchenPassage';
@@ -96,7 +95,7 @@ function getScaledSupportRig(template: Group): Group {
   return rig;
 }
 
-export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods, mealService }: {
+export function SimActor({ actor, arrivals, playArrival, furnitureContacts, commands, scheduledWait, onNeeds, onActivity, duoScenes, yogaSession, bathroomQueue, furnitureQueue, household, checkpoint, moods }: {
   actor: SimInfoConfig; arrivals: Map<SimId, number>; playArrival: boolean; furnitureContacts: FurnitureContacts; commands: SimsCommandQueue;
   scheduledWait: (request: SimsCommandRequest) => string | undefined;
   onActivity: SimsActivityListener;
@@ -108,7 +107,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   household: SimsHousehold;
   checkpoint: SimsDayCheckpoint;
   moods: BuffManager;
-  mealService: SimsMealService;
 }) {
   const { id, label, height: configuredHeight, glbPath, walkClip: walkClipName = WALK } = actor;
   const { scene: driver } = useGLTFClone(glbPath);
@@ -265,7 +263,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     configure(first);
     const needs = { ...(checkpoint.actor(id)?.needs ?? createMotives(id)) };
     const intermission = createSimsGroupIntermission(id, duoScenes, needs);
-    const mealWork = bindSimsMealWork(id, mealService, IDLE);
+    const mealWork = {
+      active: false,
+      reason: undefined as string | undefined,
+      boundary: (..._args: unknown[]) => false,
+      carriesPlate: (_step?: unknown) => false,
+      frame: () => undefined,
+      reset: () => {},
+    };
     const morning = createSimsMorning(id, checkpoint.actor(id)?.morning);
     restoreSimsActor(checkpoint, id, controller, body, configure, IDLE);
     // Au lancement, la position restaurée sert de point d’atterrissage.
@@ -621,7 +626,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               return;
             }
             if (shared === false) {
-              invitedWait = mealService.isSetting(id) ? { reason: 'Attend que la table soit mise' } : simsDuoWait(id);
+              invitedWait = simsDuoWait(id);
               wait();
               return;
             }
@@ -737,8 +742,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         }
         if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
           || (!mayClean && isHouseholdChore(activity))
-          || (duoScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)
-          || (activity === 'dishes' && mealService.handlesDishes())) continue;
+          || (duoScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)) continue;
         const route = chores(activity, id);
         if (route.length) { configure(route); return; }
       }
@@ -1171,7 +1175,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       mixer.stopAllAction();
       mixer.uncacheRoot(driver);
     };
-  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, mealService, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
+  }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
 

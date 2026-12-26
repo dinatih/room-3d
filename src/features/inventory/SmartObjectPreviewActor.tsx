@@ -16,7 +16,7 @@ import { createDomesticPlayer, domesticClipNames, type DomesticManifest } from '
 import { DOMESTIC_MANIFEST, getAurigClipUrl } from '@features/scene/sims4/assetPaths';
 import { applySeatOffset, resolveSeatBones } from '@features/scene/sims4/postures/seating';
 import { measureWalkCycleSpeed, postureMotionCurve, walkTimeScale } from '@features/scene/character/walkCadence';
-import { CHAIR_SEAT_HEIGHT } from '@features/scene/simsDining';
+import { CHAIR_SEAT_HEIGHT } from '@features/scene/furniturePositions';
 import { useGLTFClone } from '@features/scene/useGLTFClone';
 import { configureSceneDraco } from '@features/scene/utils/sceneDracoLoader';
 import { SIMS4_HOUSEHOLD } from '@features/sims4-comparison/sims4HouseholdAnimations';

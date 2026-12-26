@@ -1,6 +1,5 @@
 import type { SimId } from '../autonomy/simInfo';
 import type { SceneProp, SceneSequence } from '../postures/asm';
-import type { SimsTableId } from '../../simsDining';
 import type { SimsHairChoice } from './social';
 import type { CancelReason, InteractionPriority } from './interactionQueue';
 
@@ -33,7 +32,7 @@ export type SimsActor = 'simsa';
 export type SimsCommandPhase = 'waiting' | 'running' | 'paused' | 'cancelling' | 'cancelled' | 'done';
 export type SimsVenue = 'tables' | 'sofas' | 'beds';
 export const isRestCommand = (command: SimsCommand): command is 'westRest' | 'bedRest' => command === 'westRest' || command === 'bedRest';
-export type SimsSceneOptions = { sequence?: SceneSequence; aperitif?: boolean; prop?: SceneProp; table?: SimsTableId; hair?: SimsHairChoice; combatPreset?: string };
+export type SimsSceneOptions = { sequence?: SceneSequence; aperitif?: boolean; prop?: SceneProp; hair?: SimsHairChoice; combatPreset?: string };
 export type ObjectSlotTarget = { objectId: string; slotId: string; label?: string };
 export type SimsCommandInput = SimsSceneOptions & {
   command: SimsCommand; partner?: SimId; guests?: SimId[]; venue?: SimsVenue; eventId?: number;

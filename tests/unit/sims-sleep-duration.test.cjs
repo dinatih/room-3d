@@ -23,7 +23,6 @@ const { applySleepOutcome, canSleepDuringRound, createDomesticPlayer, domesticCl
 const { createMotives, tickMotives } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
   '../routing/obstacles': { furnitureObstacles: new Map() },
-  '../../simsDining': { SIMS_TABLE_IDS: [], SIMS_TABLES: {} },
   '../../simulationTime': simulationTime,
   '../../../sims4-comparison/sims4HouseholdAnimations': require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts'),
   '../interactions/registry': {},

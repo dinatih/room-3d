@@ -5,7 +5,6 @@ import { getObjectDefinition } from '../objects/definitionManager';
 import { resolveAnimationId } from '../../animations/animationResolver';
 import { fitPostureTransition, mirrorSims4ClipX, unwrapSlotTransition } from '../../animations/postureTransition';
 import { cameraState } from '../../cameraState';
-import { isSimsTable } from '../../simsDining';
 import { SIMS4_HOUSEHOLD, SIMS4_TOILET_TRANSITIONS } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { isToiletObject, type createInteractionPlayback, type InteractionStatus } from '../interactions/registry';
 import { preferredTableSeat, tableTurnDelta, type TableSeat } from '../autonomy/life';
@@ -157,7 +156,7 @@ export function createPostureDriver(params: {
   const configureRoute = (scenario: SimInstruction[], forceToilet = false) => {
     seatedIdle.stop();
     upright = uprightSupport(world, scenario, rig.scale.y);
-    const tableStep = scenario.find(step => isSimsTable(step.objectId));
+    const tableStep = undefined as SimInstruction | undefined;
     usingTable = Boolean(tableStep);
     const standingToilet = scenario.some(step => isToiletObject(step.objectId) && step.slotId === 'use-standing');
     const useToilet = !standingToilet && (forceToilet || scenario.some(step => isToiletObject(step.objectId)));

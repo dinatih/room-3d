@@ -1,5 +1,3 @@
-import { isSimsTable } from '../../simsDining';
-import { SIM_PROFILES } from '../autonomy/simInfo';
 import { OBJECT_DEFINITIONS, getObjectDefinition } from '../objects/definitionManager';
 import { cameraState } from '../../cameraState';
 import { CHARACTERS } from '../../characterConfig';
@@ -62,7 +60,6 @@ class ObjectReservationHandler {
   }
 
   canUseObject(objectId: string, characterId?: string): boolean {
-    if (isSimsTable(objectId)) return characterId !== undefined && Object.prototype.hasOwnProperty.call(SIM_PROFILES, characterId);
     const state = useSceneStore.getState();
     if (objectId in MOVING_OBJECT_KEYS && (LAYOUT_KEYS.some(key => movingFurniture.has(key))
       || state.furniture.bedDouble !== (positionState['bed-double']?.idx === 1)

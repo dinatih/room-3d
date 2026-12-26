@@ -5,11 +5,9 @@ import type { NavigationGraph } from '../routing/pathfindingClient';
 import { ReservationHandler } from '../reservations/reservationHandler';
 import { getObjectDefinition } from './definitionManager';
 import { buildSlotSequence } from '../interactions/slotSequence';
-import { isSimsTable, SIMS_TABLES } from '../../simsDining';
 import type { ObjectSlotTarget } from '../interactions/commands';
 import type { DomesticPlan } from '../postures/domestic';
 import { interactionActivityForSlot, interactionResource, interactionRoute, interactionTarget } from '../interactions/registry';
-import { tableRoute, type TableSeat } from '../autonomy/life';
 import { SIMS_KITCHEN_RESOURCE, type createSimsFurnitureQueue } from '../reservations/furnitureQueue';
 import type { SimId } from '../autonomy/simInfo';
 import { isRestSeat, SIMS_SEAT_IDLE } from '../postures/seating';
@@ -63,17 +61,6 @@ export function resolveObjectInteractionCommand(params: {
   if ((objectId === 'bed-west' || objectId === 'bed-east' || objectId === 'bed-double') && slotId.startsWith('lie-down')) {
     const plan = sleepPlan(actor, position, graph, { objectId, slotId });
     return plan ? { kind: 'domestic', plan, route: domesticRoute(plan) } : { kind: 'wait', reason: 'Lit occupé ou inaccessible' };
-  }
-
-  if (isSimsTable(objectId) && (slotId === 'north' || slotId === 'south')) {
-    const route = furnitureQueue.take(
-      actor,
-      `${objectId}:${slotId}`,
-      () => tableRoute(actor, 'tableTalk', slotId as TableSeat, objectId),
-      true,
-      { id: objectId, slotId, label: SIMS_TABLES[objectId].label },
-    );
-    return route.length ? { kind: 'route', route } : { kind: 'wait', reason: 'Place à table occupée' };
   }
 
   const seatStep: SimInstruction = {

@@ -10,10 +10,6 @@ import { getObjectActionIds } from '../objectActions';
 import { useFurnitureToggles } from '../utils/useFurnitureToggles';
 import { MergedStaticGroup } from '../Building';
 import { OBJECT_DEFINITIONS } from '../sims4/objects/definitionManager';
-
-import { SimsDiningServicePlates, SimsDiningTable } from '../items/SimsDiningTable';
-import { SIMS_TABLE_IDS, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../simsDining';
-import type { ServicePlate } from '../sims4/interactions/mealService';
 import { ArmrestSofa } from '../items/ArmrestSofa';
 import { ArmlessSofa } from '../items/ArmlessSofa';
 import { Bathtub } from '../items/Bathtub';
@@ -31,19 +27,6 @@ import { BeachBall } from '../items/BeachBall';
 import { EarthMoonGlobe } from '../items/EarthMoonGlobe';
 
 // Pass 1 — Furniture (Structure & gros volumes)
-export function SimsDiningPlacement({ plates, trayTables }: { plates: ServicePlate[]; trayTables?: SimsTableId[] }) {
-  return <>{SIMS_TABLE_IDS.map(id => <group key={id} position={SIMS_TABLES[id].position}>
-    <RoutingObstacle id={id}><SimsDiningTable id={id} /></RoutingObstacle>
-    <SimsDiningServicePlates id={id} plates={plates} />
-    {trayTables?.includes(id) && <group position-y={TABLE_SIZE[1]}>
-      <mesh position-y={1}><boxGeometry args={[34, 2, 20]} /><meshStandardMaterial color="#574234" /></mesh>
-      {[-10, 0, 10].map(x => <mesh key={x} position={[x, 4, 0]}>
-        <sphereGeometry args={[3, 10, 6]} /><meshStandardMaterial color="#d3a05c" />
-      </mesh>)}
-    </group>}
-  </group>)}</>;
-}
-
 export function GardenFurniture() {
   const as = useFurnitureToggles(['sofa-arm-left', 'sofa-arm-right', ...getObjectActionIds('chest-bench'), ...getObjectActionIds('vatterso20562909')]);
 

@@ -2,7 +2,6 @@ const { it } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('../support/load-ts.cjs');
 const profiles = require('../../src/features/scene/sims4/autonomy/simInfo.ts');
-const dining = require('../../src/features/scene/simsDining.ts');
 const { createHousehold } = require('../../src/features/scene/sims4/autonomy/household.ts');
 const { createRelationships } = require('../../src/features/scene/sims4/autonomy/relationships.ts');
 const { APERITIF_SEQUENCE, studioSequenceFrame, studioSequenceDuration } = require('../../src/features/scene/sims4/postures/asm.ts');
@@ -44,7 +43,6 @@ function fixture(tableReserved = () => false, onRelations = () => {}, seekShelte
       },
       releaseSlot(object, seat, actor) { const key = `${object}:${seat}`; if (seats.get(key) === actor) seats.delete(key); },
     } },
-    '../../simsDining': dining,
     '../autonomy/simInfo': profiles,
     '../../../sims4-comparison/sims4Hug': {}, '../../../sims4-comparison/sims4HouseholdAnimations': {
       SIMS4_HOUSEHOLD: { tableTalk: ['tableTalk'], tableListen: ['tableListen'], visitDrink: ['sip'], eat: ['eat'] },

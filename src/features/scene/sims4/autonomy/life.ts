@@ -1,7 +1,5 @@
 import type { SimInstruction } from '../objects/types';
-import { ReservationHandler } from '../reservations/reservationHandler';
 import { furnitureObstacles } from '../routing/obstacles';
-import { SIMS_TABLE_IDS, SIMS_TABLES, type SimsTableId } from '../../simsDining';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
 import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionTarget, type InteractionActivity } from '../interactions/registry';
 import { SIM_PROFILES, type SimId } from './simInfo';
@@ -43,38 +41,10 @@ export function tableTurnDelta(entryRotY: number, seat: TableSeat): number {
   const targetYaw = seat === 'south' ? Math.PI : 0;
   return Math.atan2(Math.sin(targetYaw - entryRotY), Math.cos(targetYaw - entryRotY));
 }
-export const preferredSimsTables = (actor: SimId): SimsTableId[] => {
-  const preferred = SIM_PROFILES[actor].table;
-  return [preferred, ...SIMS_TABLE_IDS.filter(table => table !== preferred)];
-};
 
-export function tableRoute(actor: SimId, activity: 'eat' | 'tableTalk' | 'tableListen',
-  slot: TableSeat, table: SimsTableId): SimInstruction[] {
-  if (![...furnitureObstacles.values()].some(obstacle => obstacle.owner === table)
-    || ReservationHandler.isSlotOccupied(table, slot, actor)) return [];
-  return [{ type: 'USE_OBJECT', objectId: table, slotId: slot, animation: SIMS4_HOUSEHOLD[activity][0],
-    waitForAnimation: true, repeatCount: activity === 'eat' ? 4 : 1, skipWhenUnavailable: true }];
-}
-
-export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: SimId, step: MealStep, meal: MealProgress) {
-  if (step !== 'eat') return queue.take(actor, interactionResource(step), () => interactionRoute(step, actor, false, step === 'oven'), true, interactionTarget(step));
-  const preferred = preferredTableSeat(actor);
-  const other = preferred === 'south' ? 'north' : 'south';
-  const reserve = (table: SimsTableId, seat: TableSeat, wait: boolean) => queue.take(actor, `${table}:${seat}`,
-    () => tableRoute(actor, 'eat', seat, table), wait, { id: table, slotId: seat, label: SIMS_TABLES[table].label });
-  for (const table of preferredSimsTables(actor)) for (const seat of [preferred, other] as const) {
-    const route = reserve(table, seat, false);
-    if (route.length) {
-      queue.cancel(actor);
-      meal.seat = seat;
-      meal.table = table;
-      return route;
-    }
-  }
-  const table = SIM_PROFILES[actor].table;
-  const route = reserve(table, preferred, true);
-  if (route.length) { meal.seat = preferred; meal.table = table; }
-  return route;
+export function reserveMealStep(queue: ReturnType<typeof createSimsFurnitureQueue>, actor: SimId, step: MealStep, _meal: MealProgress): SimInstruction[] {
+  if (step === 'eat') return [];
+  return queue.take(actor, interactionResource(step), () => interactionRoute(step, actor, false, step === 'oven'), true, interactionTarget(step));
 }
 
 export function mealCompletionClip(step: MealStep | 'shower' | 'dishes') {
@@ -84,7 +54,7 @@ export function mealCompletionClip(step: MealStep | 'shower' | 'dishes') {
 
 export type MealProgress = {
   menu: MealMenu; steps: readonly MealStep[];
-  step: number; playing: boolean; completed: boolean; seat?: TableSeat; table?: SimsTableId;
+  step: number; playing: boolean; completed: boolean; seat?: TableSeat;
   request?: SimsCommandRequest; guests: SimId[]; stored?: boolean; servings: number; unserved?: number;
   toiletBreakStep?: number; pausedForToilet?: boolean; waitingToWash?: boolean;
 };
@@ -205,7 +175,7 @@ export function mealProps(meal: MealProgress | undefined, action: AnimationActio
     case 'oven':
       if (meal.completed || clip === SIMS4_HOUSEHOLD.ovenClose[0]) return { plate: 'hand' };
       return { ingredient: clip === SIMS4_HOUSEHOLD.cookMeal[0] ? 'oven' : 'hand' };
-    case 'eat': return { plate: clip === SIMS4_HOUSEHOLD.eat[0] ? 'table' : 'hand', eaten: meal.completed, seat: meal.seat, table: meal.table };
+    case 'eat': return { plate: clip === SIMS4_HOUSEHOLD.eat[0] ? 'sink' : 'hand', eaten: meal.completed, seat: meal.seat };
     default: return {};
   }
 }

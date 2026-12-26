@@ -14,17 +14,12 @@ const actions = load('src/features/scene/objectActionRegistry.ts', {
   },
   './objectActions': {},
   './sims4/interactions/commands': require('../../src/features/scene/sims4/interactions/commands.ts'),
-  './simsDining': require('../../src/features/scene/simsDining.ts'),
   '@features/inventory/inventoryData': { WIGS_ITEMS: [] },
 });
 const scene = {};
 
-it('utilise le registre du menu pour les commandes Sims et la table cliquée', () => {
-  const table = actions.getActionDef('sims:::table:::sims-table-west');
-  assert.equal(table.label, 'Discuter à table');
-  assert.deepEqual(table.simsCommand, { command: 'table', table: 'sims-table-west' });
-  assert.equal(table.sceneOnly, true);
-  assert.equal(actions.getActionDef('sims:::table:::inconnue'), undefined);
+it('utilise le registre du menu pour les commandes Sims', () => {
+  assert.equal(actions.getActionDef('sims:::table:::sims-table-west'), undefined);
   assert.equal(actions.getActionDef('sims:::leftover').label, 'Prendre une portion');
   const smart = actions.getActionDef('smart-object:::sofa-garden-east:::lounge');
   assert.equal(smart.label, '⚡ Utiliser (Se détendre au centre)');

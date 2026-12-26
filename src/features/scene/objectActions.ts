@@ -1,5 +1,4 @@
 import { AIR_PERFORMER_ACTION_IDS } from '../home-assistant/airPerformer';
-import { isSimsTable } from './simsDining';
 
 /** Inventory products whose scene interactions use a placement identifier. */
 export const INVENTORY_SMART_OBJECT_IDS: Record<string, readonly string[]> = {
@@ -128,6 +127,5 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
 
 /** Shared by scene hover menus, inventory filters and 3D previews. */
 export function getObjectActionIds(objectId: string): readonly string[] {
-  if (isSimsTable(objectId)) return [`sims:::table:::${objectId}`];
   return OBJECT_ACTIONS[objectId] ?? [];
 }

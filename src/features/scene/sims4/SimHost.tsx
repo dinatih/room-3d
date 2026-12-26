@@ -1,7 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
 import { HoverOverlay } from '../HoverMenu';
 import { cameraState } from '../cameraState';
 import { isAppIdle } from '../idleState';
@@ -14,7 +13,6 @@ import { isPausableSimsHug } from './autonomy/activity';
 import type { SimActor as SimsStudioActorComponent } from './SimActor';
 import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comparison/Sims4StudioHud';
 import { HouseholdProps } from './objects/HouseholdProps';
-import { SimsDiningPlacement } from '../placements/GardenPlacements';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
 
@@ -55,15 +53,8 @@ function SimsDuoTicker({ duoScenes, yogaSession, checkpoint, paused }: {
 
 function SimsKitchenProps({ simsUi, household }: { simsUi: SimsUiStore; household: ActorProps['household'] }) {
   const householdState = useStore(simsUi, state => state.household);
-  const dirtyOnTables = useStore(simsUi, state => state.plates.filter(plate => plate.dirty).length);
   const stock = useMemo(() => household.inventory(), [household, householdState]);
-  return <HouseholdProps stock={stock} dirtyOnTables={dirtyOnTables} />;
-}
-
-function SimsDiningProps({ simsUi }: { simsUi: SimsUiStore }) {
-  const plates = useStore(simsUi, state => state.plates);
-  const trayTables = useStore(simsUi, useShallow(state => state.group?.trayTables));
-  return <SimsDiningPlacement plates={plates} trayTables={trayTables} />;
+  return <HouseholdProps stock={stock} dirtyOnTables={0} />;
 }
 
 export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims, replayEpoch, onActorNeeds, onActivity, ...shared }: SimsCharactersProps) {
@@ -84,7 +75,6 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
     <Suspense fallback={null}>
       <SimsDuoTicker duoScenes={shared.duoScenes} yogaSession={shared.yogaSession} checkpoint={shared.checkpoint} paused={hugControls.paused} />
       <SimsKitchenProps simsUi={simsUi} household={shared.household} />
-      <SimsDiningProps simsUi={simsUi} />
     </Suspense>
     {actors.map(actor => <Suspense key={`${actor.id}:${replayEpoch}`} fallback={null}>
       <SimActor actor={actor} playArrival={replayEpoch === 0} {...shared} onActivity={handleActivity} onNeeds={onActorNeeds} furnitureContacts={furnitureContacts} />

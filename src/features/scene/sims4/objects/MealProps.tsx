@@ -2,21 +2,19 @@ import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { RedPlate, Kejserlig90511501 } from '../../items/staticGlbCatalog';
-import { SIMS_TABLE, SIMS_TABLES, TABLE_SIZE, type SimsTableId } from '../../simsDining';
 import { getObjectDefinition } from './definitionManager';
 import { PLATE_RADIUS, PLATE_TILT } from '../interactions/objectContacts';
-import { preferredTableSeat, tableSide, type TableSeat } from '../autonomy/life';
+import type { TableSeat } from '../autonomy/life';
 import type { SimId } from '../autonomy/simInfo';
 import { FURNITURE_ANCHORS } from '../postures/furnitureContacts';
 import { getCachedSceneObject } from '../../utils/sceneAnchorCache';
 
 export type MealProps = {
   ingredient?: 'fridge' | 'hand' | 'board' | 'oven';
-  plate?: 'fridge' | 'hand' | 'table' | 'sink';
-  cup?: 'hand' | 'table' | 'sink';
+  plate?: 'fridge' | 'hand' | 'sink';
+  cup?: 'hand' | 'sink';
   eaten?: boolean;
   seat?: TableSeat;
-  table?: SimsTableId;
 };
 
 export function SimsaMealProps({ world, rig, actorId, state }: {
@@ -40,10 +38,6 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
     if (pose.cup === 'hand') {
       grip.right.getWorldPosition(cup.current.position);
       grip.right.getWorldQuaternion(cup.current.quaternion);
-    } else if (pose.cup === 'table') {
-      const [x, y, z] = SIMS_TABLES[pose.table ?? SIMS_TABLE].position;
-      cup.current.position.set(x, y + TABLE_SIZE[1], z + tableSide(pose.seat ?? preferredTableSeat(actorId)) * TABLE_SIZE[2] / 4);
-      cup.current.quaternion.identity();
     } else if (pose.cup === 'sink') {
       const sink = getCachedSceneObject(world, FURNITURE_ANCHORS.sink);
       cup.current.visible = Boolean(sink);
@@ -82,10 +76,6 @@ export function SimsaMealProps({ world, rig, actorId, state }: {
       if (pose.plate === 'fridge') {
         if (source) source.getWorldPosition(plate.current.position);
         else plate.current.visible = false;
-      }
-      if (pose.plate === 'table') {
-        const [x, y, z] = SIMS_TABLES[pose.table ?? SIMS_TABLE].position;
-        plate.current.position.set(x, y + TABLE_SIZE[1], z + tableSide(pose.seat ?? preferredTableSeat(actorId)) * (TABLE_SIZE[2] / 2 - 12));
       }
       if (pose.plate === 'sink') {
         if (sink) sink.getWorldPosition(plate.current.position);

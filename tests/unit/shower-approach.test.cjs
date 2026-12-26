@@ -93,8 +93,7 @@ it('conserve l’approche frontale du WC lors du passage à la pose assise', () 
 
 it('choisit le côté libre le plus proche pour une chaise de table sans contourner par l’Est', () => {
   const { frontObstacleApproach, lateralObstacleApproach, furnitureObstacles, registerObstacle } = require('../../src/features/scene/sims4/routing/obstacles.ts');
-  const { TABLE_SEATS } = require('../../src/features/scene/simsDining.ts');
-  const seat = TABLE_SEATS[0];
+  const seat = { slotId: 'south', name: 'Place sud', offset: [0, 0, 56], approachSide: 'lateral', relative: true, rotY: Math.PI, entryAnimation: 'stand-to-sit', exitAnimation: 'sit-to-stand' };
   const worldSeat = {
     ...seat,
     offset: [225 + seat.offset[0], 0, -485 + seat.offset[2]],

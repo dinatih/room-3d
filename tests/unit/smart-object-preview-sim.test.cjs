@@ -13,7 +13,6 @@ const obstacles = load('src/features/scene/sims4/routing/obstacles.ts', {
   './geometry': geometry,
 });
 const { OBJECT_DEFINITIONS, getObjectDefinition, objectSlotLocalTransform } = load('src/features/scene/sims4/objects/definitionManager.ts', {
-  '../../simsDining': { CHAIR_SEAT_HEIGHT: 45, SIMS_TABLE_IDS: [], SIMS_TABLES: {}, TABLE_SEATS: [] },
   '../reservations/reservationHandler': { ReservationHandler: {} },
   '../../objectTransforms': { getObjectTransform(id) {
     const side = id.slice(4);

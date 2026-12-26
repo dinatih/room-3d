@@ -8,6 +8,8 @@
 import { SHOE_HAT_RACK } from './shoeHatRackData';
 import { ROOM_D, ROOM_W, FURNITURE_WALL_CLEARANCE } from './wallData';
 
+export const CHAIR_SEAT_HEIGHT = 45;
+
 export interface FurnitureTransform {
   x: number;
   y?: number;

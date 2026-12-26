@@ -88,7 +88,6 @@ import { createSimsBathroomQueue } from './sims4/reservations/bathroomQueue';
 import { createSimsFurnitureQueue } from './sims4/reservations/furnitureQueue';
 import { createHousehold, HOUSEHOLD_SIZE } from './sims4/autonomy/household';
 import { createRelationships } from './sims4/autonomy/relationships';
-import { createMealService } from './sims4/interactions/mealService';
 import { ViewControlBar }        from './ViewControlBar';
 import { useIsMobile } from '@shared/hooks/useIsMobile';
 import { ROOM_W, ROOM_D, WALL_H } from './wallData';
@@ -578,11 +577,9 @@ export function Studio() {
   }, [checkpoint]);
   const [simsHousehold] = useState(() => createHousehold(simsUi.setHousehold, window.localStorage));
   const [relationships] = useState(() => createRelationships(simsUi.setRelations, () => simulationClock.minutes));
-  const [mealService] = useState(() => createMealService(simsUi.setPlates, () => simsHousehold.snapshot().dishes > 0));
   const [simsYogaSession] = useState(() => createSimsYogaSession());
   const [simsBathroomQueue] = useState(() => createSimsBathroomQueue());
-  const [simsScenes] = useState(() => createSocialScenes(table =>
-    simsFurnitureQueue.reservations().some(({ target, waiting }) => target.id === table && !waiting), simsHousehold, relationships, simsUi.setGroup, mealService, simsSeekShelter,
+  const [simsScenes] = useState(() => createSocialScenes(() => false, simsHousehold, relationships, simsUi.setGroup, undefined, simsSeekShelter,
     actors => appLog('system', 'Repas partagé terminé', { category: 'life', action: 'sims_shared_meal', actors }), simsUi.setSocial,
     () => simulationClock.minutes));
   const updateActorNeeds = useCallback((actor: SimId, needs: Motives) => simsNeeds.setState({ [actor]: needs }), [simsNeeds]);
@@ -665,7 +662,7 @@ export function Studio() {
     return limit;
   };
   const sessions = useDaySessions({
-    checkpoint, household: simsHousehold, agenda, moods, relationships, commands: simsCommandQueue, mealService,
+    checkpoint, household: simsHousehold, agenda, moods, relationships, commands: simsCommandQueue,
     activities: simsActivities.getState, readHome: readSimsHome, restoreHome: restoreSimsHome,
   }, () => {
     simsUi.resumeFurniture();
@@ -1127,7 +1124,7 @@ export function Studio() {
               <SimsCharacters simsUi={simsUi} visibleSims={visibleSims} replayEpoch={replayEpoch} arrivals={simsArrivalStarts}
                 onActivity={updateSimActivity} onActorNeeds={updateActorNeeds}
                 commands={simsCommandQueue} scheduledWait={scheduledWait} duoScenes={simsScenes} yogaSession={simsYogaSession} bathroomQueue={simsBathroomQueue}
-                furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} mealService={mealService} />
+                furnitureQueue={simsFurnitureQueue} household={simsHousehold} checkpoint={checkpoint} moods={moods} />
             </CategoryLayerGroup>
           )}
           {layers.skeleton && <GlobalSkeletonHelpers show={layers.skeleton} />}

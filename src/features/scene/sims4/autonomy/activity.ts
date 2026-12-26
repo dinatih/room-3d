@@ -5,7 +5,6 @@ import type { InteractionStatus } from '../interactions/registry';
 import { SIMS_LABELS, type SimId } from './simInfo';
 import type { SimsMultiActorScene } from '../interactions/multiActorScenes';
 import { isSimsExercise, isSimsMassage } from '../interactions/commands';
-import { isSimsTable, SIMS_TABLE, SIMS_TABLES } from '../../simsDining';
 
 export type SimsActivityStatus = 'loading' | 'walking' | 'waiting' | 'blocked' | 'working' | 'sitting-down' | 'seated' | 'standing-up'
   | 'meeting' | 'meeting-blocked' | 'hugging' | 'comfortHug' | 'groupHug' | 'yoga' | 'dance' | 'shoulderMassage' | 'legMassage'
@@ -105,9 +104,7 @@ export function simsDuoWait(id: SimId, scene?: SimsMultiActorScene): SimsWait {
   if (scene.kind === 'comfortHug' || scene.kind === 'mutualMassage' || isSimsMassage(scene.kind)) return { reason: `Attend ${partners.join(', ')} sur l’assise` };
   if (scene.kind === 'danceTogether') return { reason: `Attend ${partners.join(', ')} sur la piste` };
   const atTable = scene.kind !== 'hug' && scene.kind !== 'groupHug' && !isSimsExercise(scene.kind);
-  const table = scene.places.get(id)?.table ?? SIMS_TABLE;
-  return { reason: `Attend ${partners.join(', ')}${atTable ? ' à table' : ' au jardin'}`,
-    object: atTable ? { id: table, label: SIMS_TABLES[table].label } : undefined };
+  return { reason: `Attend ${partners.join(', ')}${atTable ? ' à table' : ' au jardin'}` };
 }
 
 export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: SimsWait): SimsActivity {
@@ -137,7 +134,7 @@ export function simsActivity(status: SimsActivityStatus, agent: Agent, wait?: Si
     return object ? { status, reason, object } : { status, reason };
   }
   if (status === 'blocked') return { status, reason: 'Trajet sans progression' };
-  if (object && !isSimsTable(object.id) && (status === 'tableTalk' || status === 'tableListen')) {
+  if (object && (status === 'tableTalk' || status === 'tableListen')) {
     return { status: status === 'tableTalk' ? 'socialTalk' : 'socialListen', object };
   }
   return object ? { status, object } : { status };

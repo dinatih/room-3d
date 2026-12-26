@@ -5,7 +5,6 @@ import { getObjectDefinition } from './sims4/objects/definitionManager';
 import { getObjectActionIds } from './objectActions';
 import { WIGS_ITEMS } from '@features/inventory/inventoryData';
 import { SIMS_COMMANDS, type SimsCommandInput } from './sims4/interactions/commands';
-import { isSimsTable } from './simsDining';
 
 export interface ActionDef {
   id: string;
@@ -350,8 +349,7 @@ const ACTIONS: Record<string, ActionConfig> = {
 export function getActionDef(id: string): ActionDef | undefined {
   if (ACTIONS[id]) return { id, ...ACTIONS[id] };
   if (id.startsWith('sims:::')) {
-    const [, command, table] = id.split(':::');
-    if (command === 'table' && isSimsTable(table)) return { id, label: SIMS_COMMANDS.table, sceneOnly: true, simsCommand: { command, table } };
+    const [, command] = id.split(':::');
     if (command === 'leftover' || command === 'shower' || command === 'westRest') {
       return { id, label: SIMS_COMMANDS[command], sceneOnly: true, simsCommand: { command } };
     }

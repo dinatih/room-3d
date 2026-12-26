@@ -6,15 +6,11 @@ const { createHousehold, HOUSEHOLD_SIZE, FRIDGE_CAPACITY, DAILY_GROCERY_CREDITS 
 const { createSimsMorning } = require(root + 'autonomy/morning.ts');
 const { createSimsFurnitureQueue } = require(root + 'reservations/furnitureQueue.ts');
 const { SIMS4_HOUSEHOLD } = require('../../src/features/sims4-comparison/sims4HouseholdAnimations.ts');
-const dining = require('../../src/features/scene/simsDining.ts');
 const {
   createMotives, startSimsMeal, finishMealStep, reserveMealStep, tryMealToiletBreak, observeMealToiletBreak,
 } = load('src/features/scene/sims4/autonomy/life.ts', {
   '../reservations/reservationHandler': { ReservationHandler: { isSlotOccupied: () => false } },
-  '../routing/obstacles': { furnitureObstacles: new Map([
-    ...dining.SIMS_TABLE_IDS.map(id => [id, { owner: id }]), ['sink', { owner: 'vasque-sdb' }],
-  ]) },
-  '../../simsDining': dining,
+  '../routing/obstacles': { furnitureObstacles: new Map([['sink', { owner: 'vasque-sdb' }]]) },
   '../../simulationTime': require('../../src/features/scene/simulationTime.ts'),
   '../../../sims4-comparison/sims4HouseholdAnimations': { SIMS4_HOUSEHOLD },
   '../interactions/registry': {},
@@ -97,16 +93,9 @@ it('prépare les portions à partager à la dernière étape de chaque menu et s
   }
 });
 
-it('assoit les quatre Sims sur des places distinctes', () => {
+it('ignore la réservation de table après suppression de simsDining', () => {
   const queue = createSimsFurnitureQueue();
-  const first = {}, second = {}, third = {};
-  assert.equal(reserveMealStep(queue, 'simsa', 'eat', first)[0].slotId, 'south');
-  assert.equal(reserveMealStep(queue, 'marissa-sim', 'eat', second)[0].objectId, 'sims-table-west');
-  assert.equal(reserveMealStep(queue, 'delphina-sim', 'eat', third)[0].objectId, 'sims-table-west');
-  const fourth = {};
-  assert.equal(reserveMealStep(queue, 'dinatih', 'eat', fourth)[0].objectId, 'sims-table');
-  assert.equal(new Set([first, second, third, fourth].map(meal => `${meal.table}:${meal.seat}`)).size, 4);
-  assert.equal(queue.getWait('delphina-sim'), undefined);
+  assert.deepEqual(reserveMealStep(queue, 'simsa', 'eat', {}), []);
 });
 
 it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () => {
