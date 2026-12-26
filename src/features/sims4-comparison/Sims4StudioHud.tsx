@@ -33,31 +33,51 @@ import './Sims4StudioHud.scss';
 
 const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: 'Verre', TumblerStraw: 'Verre avec paille' };
 
-function SimsClipProgress({ actorId }: { actorId: SimId }) {
-  const [label, setLabel] = useState('');
+function useLiveClip(actorId: SimId): { anim: string; progress: string } | null {
+  const [clip, setClip] = useState<{ anim: string; progress: string } | null>(null);
   useEffect(() => {
     let frame = 0;
     const update = () => {
       const pose = cameraState.positions[actorId];
+      const anim = pose?.anim ?? '';
       const duration = pose?.animDuration;
       const time = pose?.animTime;
-      if (duration != null && Number.isFinite(duration) && duration > 0 && time != null && Number.isFinite(time)) {
-        const remaining = Math.max(0, duration - Math.min(time, duration));
-        const next = `${remaining.toFixed(1)}/${duration.toFixed(1)}s`;
-        setLabel(prev => prev === next ? prev : next);
+      const progress = duration != null && Number.isFinite(duration) && duration > 0 && time != null && Number.isFinite(time)
+        ? `${Math.max(0, duration - Math.min(time, duration)).toFixed(1)}/${duration.toFixed(1)}s`
+        : '';
+      if (!anim && !progress) {
+        setClip(prev => prev === null ? prev : null);
       } else {
-        setLabel(prev => prev === '' ? prev : '');
+        setClip(prev => prev && prev.anim === anim && prev.progress === progress
+          ? prev
+          : { anim, progress });
       }
       frame = requestAnimationFrame(update);
     };
     update();
     return () => cancelAnimationFrame(frame);
   }, [actorId]);
-  if (!label) return null;
+  return clip;
+}
+
+function SimsClipProgress({ actorId }: { actorId: SimId }) {
+  const clip = useLiveClip(actorId);
+  if (!clip?.progress) return null;
   return (
     <span className="ms-1 text-light opacity-75 font-monospace text-nowrap" title="Secondes restantes / durée totale du clip en cours">
-      {label}
+      {clip.progress}
     </span>
+  );
+}
+
+function SimsLiveClipLine({ actorId }: { actorId: SimId }) {
+  const clip = useLiveClip(actorId);
+  if (!clip?.anim) return null;
+  return (
+    <small className="d-block text-light opacity-75 font-monospace text-break" title="Clip en cours (secondes restantes / durée totale)">
+      {clip.anim}
+      {clip.progress && <span className="ms-1 text-nowrap">{clip.progress}</span>}
+    </small>
   );
 }
 
@@ -216,6 +236,7 @@ export function Sims4StudioHud({
               )}
             </small>
           )}
+          {!currentActivity.animation && <SimsLiveClipLine actorId={initiator} />}
           {currentActivity.next && <small className="d-block text-info text-break">
             {currentActivity.next.tentative ? 'Envisagée' : 'Prochaine activité'} · {currentActivity.next.label}
           </small>}

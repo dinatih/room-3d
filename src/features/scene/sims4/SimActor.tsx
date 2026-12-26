@@ -839,7 +839,11 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           || (!scheduledSleep && (commands.head(id)?.phase === 'waiting' || duoScenes.hasIncomingRequest(id)));
         const frame = domestic.update(delta, wakeEarly);
         if (frame) {
-          cameraState.positions[id].anim = frame.animation;
+          Object.assign(cameraState.positions[id], {
+            anim: frame.animation,
+            animTime: frame.time,
+            animDuration: frame.duration,
+          });
           activity = { status: frame.status, reason: frame.reason };
           return;
         }

@@ -382,7 +382,7 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
     mixer.stopAllAction();
   };
 
-  const update = (delta: number, wakeEarly = false): { status: DomesticStatus; animation: string; reason?: string } | null => {
+  const update = (delta: number, wakeEarly = false): { status: DomesticStatus; animation: string; reason?: string; time?: number; duration?: number } | null => {
     if (!current) return null;
     time += delta;
     if (current.kind === 'sleep') {
@@ -392,7 +392,8 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
           if (wakeEarly && !reachedWakeTime) sleepWokenEarly = true;
           setStage(2);
           applySleepRoot();
-          return { status: SLEEP_STATUSES[2], animation: sleepSpec.clip };
+          const wakeAction = sleepActions.get(sleepSpec)!;
+          return { status: SLEEP_STATUSES[2], animation: sleepSpec.clip, time: wakeAction.time, duration: wakeAction.getClip().duration };
         }
       }
       const duration = sleepActions.get(sleepSpec)!.getClip().duration;
@@ -406,10 +407,13 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
         }
       }
       applySleepRoot();
+      const sleepAction = sleepActions.get(sleepSpec)!;
       return {
         status: SLEEP_STATUSES[stage],
         animation: sleepSpec.clip,
         reason: stage === 1 && sleepUntilMinutes !== null ? `Jusqu’à ${lifeClock(sleepUntilMinutes).time}` : undefined,
+        time: sleepAction.time,
+        duration: sleepAction.getClip().duration,
       };
     }
 
@@ -430,8 +434,9 @@ export function createDomesticPlayer(world: Object3D, rig: Object3D, mixer: Anim
       ? 1 - MathUtils.smoothstep(Math.abs(sampleTime - manifest.cup.attach), 0, manifest.cup.attach)
       : stage === 3 ? 1 - MathUtils.smoothstep(Math.abs(sampleTime - manifest.cup.release), 0, manifest.cup.release) : 0;
     cupPose(current, stage === 3 ? putGrip : pickGrip, correction, held);
-    const frame = { status: CUP_STATUSES[stage - 1], animation: action.getClip().name };
-    if (sampleTime >= action.getClip().duration) {
+    const clipDuration = action.getClip().duration;
+    const frame = { status: CUP_STATUSES[stage - 1], animation: action.getClip().name, time: sampleTime, duration: clipDuration };
+    if (sampleTime >= clipDuration) {
       setStage(stage + 1);
       if (stage === 4) useSceneStore.getState().triggerAction('cabinet', false);
     }
