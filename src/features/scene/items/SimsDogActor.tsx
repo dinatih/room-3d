@@ -278,7 +278,7 @@ export function SimsDogActor({
     <group
       ref={root}
       name={isPreview ? undefined : 'shiba-inu'}
-      userData={isPreview ? {} : { dogBehavior: life, hoverAction: { label: 'Shiba Inu', actions: getObjectActionIds('shiba-inu') } }}
+      userData={isPreview ? {} : { dogBehavior: life, pieMenu: { label: 'Shiba Inu', actions: getObjectActionIds('shiba-inu') } }}
     >
       {shadowSize && <BlobShadow size={shadowSize} />}
       <primitive object={scene} />

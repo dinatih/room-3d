@@ -144,7 +144,7 @@ function SinkLight() {
     });
     light.current.intensity = (on || inUse) ? 6 * 100 ** 2 : 0;
   });
-  return <group position={[BATH_EAST_WALL - 76, 176, BATH_NORTH_WALL - 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Bandeau LED Våthult', hoverAction: { label: 'Lumière Lavabo', actions: ['lamp-sink-toggle'] } }}>
+  return <group position={[BATH_EAST_WALL - 76, 176, BATH_NORTH_WALL - 2]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Bandeau LED Våthult', pieMenu: { label: 'Lumière Lavabo', actions: ['lamp-sink-toggle'] } }}>
     <Vathult40467548 />
     <pointLight ref={light} position={[0, -3, 8]} color="#fff2dc" intensity={on ? 6 * 100 ** 2 : 0} distance={140} decay={2} castShadow={lightsHD} shadow-mapSize={[512, 512]} shadow-camera-near={1} shadow-camera-far={180} />
   </group>;
@@ -176,12 +176,12 @@ export function BathroomEquipment() {
       </group>
 
       {/* Meuble Vasque SDB */}
-      <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB', hoverAction: { label: 'Lavabo Salle de bain', actions: OBJECT_DEFINITIONS['vasque-sdb'].slots.map(slot => `smart-object:::vasque-sdb:::${slot.slotId}`) } }}>
+      <group position={[BATH_EAST_WALL - 76, 14, BATH_NORTH_WALL + HAVBACK_D / 2]} userData={{ sceneItemRoot: true, itemName: 'Meuble Vasque SDB', pieMenu: { label: 'Lavabo Salle de bain', actions: OBJECT_DEFINITIONS['vasque-sdb'].slots.map(slot => `smart-object:::vasque-sdb:::${slot.slotId}`) } }}>
         <RoutingObstacle id="vasque-sdb"><Havback49514017 /></RoutingObstacle>
       </group>
 
       {/* WC President */}
-      <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President', hoverAction: { label: 'WC President', actions: getObjectActionIds('toilet') } }}>
+      <group position={[BATH_WEST_WALL + 60, 1, BATH_NORTH_WALL + TOILET_D / 2 + 1.5]} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'WC President', pieMenu: { label: 'WC President', actions: getObjectActionIds('toilet') } }}>
         <RoutingObstacle id="toilet" footprint={TOILET_FOOTPRINT}>
           <Toilet actionState={as} />
         </RoutingObstacle>
@@ -191,7 +191,7 @@ export function BathroomEquipment() {
       <group
         position={[(BATH_WEST_WALL + BATH_EAST_WALL) / 2, WALL_H - 10, (BATH_NORTH_WALL + BATH_SOUTH_WALL) / 2]}
         rotation={[Math.PI, 0, 0]}
-        userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Lumière Salle de bain', hoverAction: { label: name ?? 'Lumière Salle de bain', actions: getObjectActionIds('tradfri-bulb-sdb') } }}
+        userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Lumière Salle de bain', pieMenu: { label: name ?? 'Lumière Salle de bain', actions: getObjectActionIds('tradfri-bulb-sdb') } }}
       >
         <TradfriBulb actionState={{ on: !!as['lamp-bath-toggle'], lightColor: color, brightness }} />
         <pointLight
@@ -227,7 +227,7 @@ export function BathroomEquipment() {
       <group position={[SDB_CLOSET_X, 0, SDB_CLOSET_Z]} userData={{
         sceneItemRoot: true,
         itemName: 'Placard SDB',
-        hoverAction: {
+        pieMenu: {
           label: 'Placard SDB',
           actions: [
             ...getObjectActionIds('sdb-closet'),
@@ -282,7 +282,7 @@ export function BathroomFurnishings() {
 
       {/* Boîtes Drona sur meubles hauts SDB */}
       {Object.entries(BATHROOM_STORAGE_ITEMS).filter(([, item]) => item.kind === 'box').map(([id, item]) => (
-        <group key={id} name={id} position={item.position} rotation-y={item.rotationY + Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, hoverAction: { label: item.label, actions: OBJECT_DEFINITIONS[id].slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
+        <group key={id} name={id} position={item.position} rotation-y={item.rotationY + Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: item.label, pieMenu: { label: item.label, actions: OBJECT_DEFINITIONS[id].slots.map(slot => `smart-object:::${id}:::${slot.slotId}`) } }}>
           <DroneCell />
           <group position={[0.26, -DF / 2 + 15, id === 'drona-bathroom-west' ? 9.765 : -9.765]} userData={{ sceneItemRoot: true, itemName: `STACKSTOD ${item.label}` }}>
             <Stackstod60620144 />
@@ -350,7 +350,7 @@ export function BathroomFurnishings() {
       {/* Brosse WC poisson suspendue à 15 cm du sol contre le mur SDB nord, entre le WC et le meuble vasque. */}
       <group
         position={[(BATH_WEST_WALL + 60 + TOILET_W / 2 + BATH_EAST_WALL - 76 - 62 / 2) / 2, 15, BATH_NORTH_WALL + 7.95 / 2]}
-        userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Brosse WC poisson', hoverAction: { label: 'Brosse WC poisson', actions: getObjectActionIds('fish-toilet-brush-red') } }}
+        userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Brosse WC poisson', pieMenu: { label: 'Brosse WC poisson', actions: getObjectActionIds('fish-toilet-brush-red') } }}
       >
         <RoutingObstacle id="fish-toilet-brush-red"><FishToiletBrush /></RoutingObstacle>
       </group>

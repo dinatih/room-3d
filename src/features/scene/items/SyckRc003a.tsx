@@ -41,7 +41,7 @@ export function SyckRc003a({ actionState = {}, onSize, isPreview = false }: Part
     const box = glbLocalBBox(scene);
     scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
     scene.userData.sceneItemRoot = scene.userData.skipMerge = true;
-    scene.userData.hoverAction = {
+    scene.userData.pieMenu = {
       label: 'Cuiseur à riz Senya SYCK-RC003/A',
       actions: getObjectActionIds('syck-rc003a'),
     };

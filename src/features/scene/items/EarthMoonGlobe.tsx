@@ -493,7 +493,7 @@ export function EarthMoonGlobe() {
     toneMapped: false,
   }), [sunGlowTex]);
 
-  const hoverAction = useMemo(
+  const pieMenu = useMemo(
     () => ({ label: 'Terre, Lune & Soleil', actions: getObjectActionIds('earth-moon-globe') }),
     [],
   );
@@ -1103,7 +1103,7 @@ export function EarthMoonGlobe() {
       <group
         name="earth-moon-globe"
         position={[centerX, 0, centerZ]}
-        userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Terre, Lune & Soleil (écliptique)', hoverAction }}
+        userData={{ sceneItemRoot: true, skipMerge: true, itemName: 'Terre, Lune & Soleil (écliptique)', pieMenu }}
       >
         {/* Ombres douces au sol (Terre, Lune, Soleil) */}
         <mesh position={[0, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>

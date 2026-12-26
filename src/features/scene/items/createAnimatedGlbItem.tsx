@@ -39,7 +39,7 @@ export function createAnimatedGlbItem(path: string, objectId: string, label: str
       const box = glbLocalBBox(scene);
       scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
       scene.userData.sceneItemRoot = scene.userData.skipMerge = true;
-      scene.userData.hoverAction = { label, actions: actionIds };
+      scene.userData.pieMenu = { label, actions: actionIds };
       runtime.current = { size: box.getSize(new THREE.Vector3()), mixer, actions };
       return () => { mixer.stopAllAction(); mixer.uncacheRoot(scene); runtime.current = null; };
     }, [scene, animations]);

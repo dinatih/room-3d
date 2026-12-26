@@ -1203,7 +1203,7 @@ export function Studio() {
                 skipMerge: true,
                 sceneItemRoot: true,
                 itemName: 'Caméra de plafond (Reolink FE-W)',
-                hoverAction: {
+                pieMenu: {
                   label: 'Caméra de plafond (Fisheye)',
                   actions: getObjectActionIds('reolink-fe-w'),
                 },

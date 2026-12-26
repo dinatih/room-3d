@@ -258,7 +258,7 @@ function Robot({ config }: { config: typeof ROBOTS[number] }) {
 
   return (
     <group ref={group} position={config.position} userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true,
-      itemName: item.name, hoverAction: { label: item.name, actions: getObjectActionIds(id) } }}>
+      itemName: item.name, pieMenu: { label: item.name, actions: getObjectActionIds(id) } }}>
       <BlobShadow size={[shadowRadius * 2, shadowRadius * 2]} />
       <Component item={item} actionState={{ ...actions, robotAutonomous: life.current.automatic, robotManualDriving: driver.current.active, onH2SoloActive }} onSize={onSize} />
     </group>

@@ -34,31 +34,31 @@ export function GardenFurniture() {
     <MergedStaticGroup name="merged-garden-furniture">
       {/* Canapé Jardin Est avec accoudoirs togglables */}
       <group position={[SOFA_EAST_TRANSFORM.x, 0, SOFA_EAST_TRANSFORM.z]} rotation={[0, SOFA_EAST_TRANSFORM.ry, 0]}
-             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', hoverAction: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
+             userData={{ skipMerge: true, birdSupport: { id: 'sofa-east', kind: 'furniture' }, itemName: 'Canapé Jardin Est', pieMenu: { label: 'Canapé Jardin Est', actions: [...getObjectActionIds('armrest-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-east'].slots.map(slot => `smart-object:::sofa-garden-east:::${slot.slotId}`)] } }}>
         <RoutingObstacle id="sofa-garden-east">
           <ArmrestSofa actionState={as} />
         </RoutingObstacle>
       </group>
 
       {/* Canapé Jardin Ouest */}
-      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', hoverAction: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
+      <group position={[SOFA_WEST_TRANSFORM.x, 0, SOFA_WEST_TRANSFORM.z]} rotation={[0, SOFA_WEST_TRANSFORM.ry, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'sofa-west', kind: 'furniture' }, itemName: 'Canapé Jardin Ouest', pieMenu: { label: 'Canapé Jardin Ouest', actions: [...getObjectActionIds('armless-sofa'), ...OBJECT_DEFINITIONS['sofa-garden-west'].slots.map(slot => `smart-object:::sofa-garden-west:::${slot.slotId}`)] } }}>
         <RoutingObstacle id="sofa-garden-west">
           <ArmlessSofa />
         </RoutingObstacle>
       </group>
 
       {/* Banc Coffre */}
-      <group position={[40, 0, -94]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'chest', kind: 'furniture' }, itemName: 'Banc Coffre Jardin', hoverAction: { label: 'Banc coffre jardin', actions: getObjectActionIds('chest-bench') } }}>
+      <group position={[40, 0, -94]} rotation={[0, Math.PI / 2, 0]} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'chest', kind: 'furniture' }, itemName: 'Banc Coffre Jardin', pieMenu: { label: 'Banc coffre jardin', actions: getObjectActionIds('chest-bench') } }}>
         <RoutingObstacle id="chest-bench"><ChestBench actionState={as} /></RoutingObstacle>
       </group>
 
       {/* Baignoire Balnéo */}
-      <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', hoverAction: { label: 'Baignoire Balnéo', actions: OBJECT_DEFINITIONS['bathtub-garden'].slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
+      <group position={BATHTUB.position} rotation={BATHTUB.rotation} userData={{ sceneItemRoot: true, skipMerge: true, birdSupport: { id: 'bathtub', kind: 'furniture' }, itemName: 'Baignoire Balnéo', pieMenu: { label: 'Baignoire Balnéo', actions: OBJECT_DEFINITIONS['bathtub-garden'].slots.map(slot => `smart-object:::bathtub-garden:::${slot.slotId}`) } }}>
         <RoutingObstacle id="bathtub-garden"><Bathtub /></RoutingObstacle>
       </group>
 
       {/* Boîte de rangement Vättersö */}
-      <group position={[280, 0, -300]} rotation={[0, -Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, birdSupport: { id: 'storage', kind: 'lid' }, itemName: 'Boîte de Rangement Vättersö', hoverAction: { label: 'Boîte Vättersö', actions: getObjectActionIds('vatterso20562909') } }}>
+      <group position={[280, 0, -300]} rotation={[0, -Math.PI / 2, 0]} userData={{ skipMerge: true, sceneItemRoot: true, birdSupport: { id: 'storage', kind: 'lid' }, itemName: 'Boîte de Rangement Vättersö', pieMenu: { label: 'Boîte Vättersö', actions: getObjectActionIds('vatterso20562909') } }}>
         <RoutingObstacle id="garden-storage"><Vatterso20562909 actionState={as} /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
@@ -110,11 +110,11 @@ export function GardenAnimals() {
   const visibleAnimals = useAnimalVisibility(state => state.visible);
   return (
     <>
-      <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Drone Black Hornet Nano', hoverAction: { label: 'Black Hornet Nano Drone', actions: getObjectActionIds('black-hornet-drone') } }}>
+      <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Drone Black Hornet Nano', pieMenu: { label: 'Black Hornet Nano Drone', actions: getObjectActionIds('black-hornet-drone') } }}>
         {visible.includes('black-hornet-drone') && <BlackHornetDrone />}
       </group>
       {visibleAnimals.includes('robin') && (
-        <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Oiseau Robin', hoverAction: { label: 'Oiseau Robin', actions: getObjectActionIds('robin-bird') } }}>
+        <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Oiseau Robin', pieMenu: { label: 'Oiseau Robin', actions: getObjectActionIds('robin-bird') } }}>
           <Suspense fallback={null}>
             <RobinBird />
           </Suspense>

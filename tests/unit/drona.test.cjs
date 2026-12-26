@@ -56,12 +56,12 @@ it('une DRONA coulissante peut inverser sa course et garder sa preview indépend
   });
   const render = props => { cursor = 0; return SlidingDrona({ objectId: 'box', duration: 1, ...props }); };
   const closed = render({}); frame(null, .25); assert(group.position.z === 0);
-  assert.equal(closed.props.userData.hoverAction.label, 'Boîte');
-  assert.deepEqual(closed.props.userData.hoverAction.actions, ['slide', 'smart-object:::box:::pick-item']);
+  assert.equal(closed.props.userData.pieMenu.label, 'Boîte');
+  assert.deepEqual(closed.props.userData.pieMenu.actions, ['slide', 'smart-object:::box:::pick-item']);
   state.extraStates.slide = true;
   render({}); frame(null, .25); assert(Math.abs(group.position.z + 38 / 6) < 1e-6);
   const preview = render({ isPreview: true, actionState: { slide: false } }); frame(null, .125);
-  assert.deepEqual(preview.props.userData.hoverAction.actions, ['slide']);
+  assert.deepEqual(preview.props.userData.pieMenu.actions, ['slide']);
   assert(Math.abs(group.position.z + 38 / 12) < 1e-6);
   state.extraStates.slide = false;
   render({ isPreview: true, actionState: { slide: true } }); frame(null, 1);

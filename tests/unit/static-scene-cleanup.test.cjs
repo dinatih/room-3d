@@ -304,7 +304,7 @@ it('lit les actions Air Performer directement dans la preview et accepte un plac
     const item = AirPerformer({ isPreview: true, actionState: { airPerformerPower: power, airPerformerMode: 'fan', airPerformerOscillation: 90 } });
     effects.splice(0).forEach(fn => fn()); layouts.pop()();
     assert.equal(remote.visible, true);
-    assert(item.props.userData.hoverAction.label.includes(power ? 'fan' : 'Éteint'));
+    assert(item.props.userData.pieMenu.label.includes(power ? 'fan' : 'Éteint'));
     rotatingGroup.rotation.y = 0; frame(null, 1);
     assert.equal(rotatingGroup.rotation.y !== 0, power);
   }
@@ -373,7 +373,7 @@ it('les coffres partagent un couvercle réversible, une pause indépendante en p
   assert.equal(render({}).props.object, scene);
   const cleanup = effects.splice(0).map(effect => effect()).find(result => typeof result === 'function');
   assert.deepEqual(preloads, []);
-  assert.equal(scene.userData.hoverAction.label, 'Coffre');
+  assert.equal(scene.userData.pieMenu.label, 'Coffre');
   render({ actionState: { open: true } }); frame(null, .25);
   assert(Math.abs(lid.rotation.y - .25) < 1e-6);
   render({ actionState: { open: false } }); frame(null, .125);

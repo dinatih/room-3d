@@ -90,10 +90,10 @@ export function KitchenCabinet({ actionState = {}, onSize, isPreview = false }: 
     handle.position.set(handleOrigX - hingeX, handleOrigY, handleOrigZ - cabFrontZ);
 
     const ha = { label: 'Meuble sous évier', actions: getObjectActionIds('cabinet-wood') };
-    scene.userData.hoverAction  = ha;
-    door.userData.hoverAction   = ha;
-    handle.userData.hoverAction = ha;
-    pivot.userData.hoverAction  = ha;
+    scene.userData.pieMenu  = ha;
+    door.userData.pieMenu   = ha;
+    handle.userData.pieMenu = ha;
+    pivot.userData.pieMenu  = ha;
   }, [scene, door, handle, onSize]);
 
   useFrame((_, delta) => {

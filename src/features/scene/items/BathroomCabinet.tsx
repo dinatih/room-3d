@@ -87,10 +87,10 @@ function MetodCabinet({ actionState = {}, onSize, mirrorHandle = false, openKey,
       ...getObjectActionIds(hoverObjectId),
       ...(!isPreview ? OBJECT_DEFINITIONS[hoverObjectId].slots.map(slot => `smart-object:::${hoverObjectId}:::${slot.slotId}`) : []),
     ] };
-    scene.userData.hoverAction  = ha;
-    door.userData.hoverAction   = ha;
-    handle.userData.hoverAction = ha;
-    pivot.userData.hoverAction  = ha;
+    scene.userData.pieMenu  = ha;
+    door.userData.pieMenu   = ha;
+    handle.userData.pieMenu = ha;
+    pivot.userData.pieMenu  = ha;
   }, [scene, door, handle, mirrorHandle, hoverLabel, hoverObjectId, isPreview, onSize]);
 
   useFrame((_, delta) => {

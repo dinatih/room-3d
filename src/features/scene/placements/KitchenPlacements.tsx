@@ -302,7 +302,7 @@ export function KitchenFurnishings() {
           skipMerge: true,
           sceneItemRoot: true,
           itemName: 'KÖLVATTEN éclairage LED avec capteur',
-          hoverAction: { label: name ?? 'Barre · Cuisine', actions: getObjectActionIds('kolvatten00594176') },
+          pieMenu: { label: name ?? 'Barre · Cuisine', actions: getObjectActionIds('kolvatten00594176') },
         }}
       >
         <Kolvatten00594176 actionState={{ on: isKitchenLampOn, lightColor: color, brightness }} />

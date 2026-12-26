@@ -106,7 +106,7 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
       <group rotation-y={Math.PI}>
         <group position={[-KIT_W / 2, 0, -KIT_D / 2]}>
       {/* Plan de travail */}
-      <group userData={{ sceneItemRoot: true, hoverAction: isPreview ? undefined : { label: 'Plan de travail', actionId: 'sims-reservations:::cuisine-group:::clean-counter' } }}>
+      <group userData={{ sceneItemRoot: true, pieMenu: isPreview ? undefined : { label: 'Plan de travail', actionId: 'sims-reservations:::cuisine-group:::clean-counter' } }}>
         <group position={[KIT_W / 2, COUNTER_H, KIT_D / 2]}>
           <Counter />
           {!isPreview && <group name={FURNITURE_ANCHORS.counter} position-y={COUNTER_SLAB} />}
@@ -114,14 +114,14 @@ export function CuisineGroup({ onSize, noDrona, isPreview }: SceneModelProps & {
       </group>
 
       {/* Évier — bord arrière à 10.5 cm du fond de niche (Z=60) */}
-      <group userData={{ sceneItemRoot: true, hoverAction: isPreview ? undefined : { label: 'Évier de cuisine', actions: ['sims-reservations:::cuisine-group:::clean-sink', 'sims-reservations:::cuisine-group:::wash-dishes'] } }}>
+      <group userData={{ sceneItemRoot: true, pieMenu: isPreview ? undefined : { label: 'Évier de cuisine', actions: ['sims-reservations:::cuisine-group:::clean-sink', 'sims-reservations:::cuisine-group:::wash-dishes'] } }}>
         <group position={[CABINET_W / 2, COUNTER_H + COUNTER_SLAB - 15, 26]} rotation-y={Math.PI}>
           <Boholmen99157501 isPreview={isPreview} />
         </group>
       </group>
 
       {/* Plaques */}
-      <group userData={{ sceneItemRoot: true, hoverAction: { label: 'Plaques de cuisine', actions: ['smart-object:::cuisine-group:::cook-stove'] } }}>
+      <group userData={{ sceneItemRoot: true, pieMenu: { label: 'Plaques de cuisine', actions: ['smart-object:::cuisine-group:::cook-stove'] } }}>
         <group position={[CABINET_W + FRIDGE_W / 2, COUNTER_H + COUNTER_SLAB - 4.5, KIT_D / 2]} rotation={[0, -Math.PI, 0]}>
           <Valbildad20467592 />
         </group>

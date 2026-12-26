@@ -21,8 +21,8 @@ export function resolveEntityKey(obj: THREE.Object3D, rootScene?: THREE.Scene): 
   let anyAncestor = '';
 
   while (cur && cur !== rootScene) {
-    // 1. Label dans hoverAction (défini par convention sur les items interactifs et portes)
-    const label = cur.userData?.hoverAction?.label as string | undefined;
+    // 1. Label dans pieMenu (défini par convention sur les items interactifs et portes)
+    const label = cur.userData?.pieMenu?.label as string | undefined;
     if (label) return label;
 
     // 2. Nom explicite via itemName ou name dans userData

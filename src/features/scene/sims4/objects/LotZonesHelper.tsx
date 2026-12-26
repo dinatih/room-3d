@@ -281,7 +281,7 @@ function AiZonesHelperContent() {
                   renderOrder={99999}
                   position={[pos[0], baseHeight, pos[2]]}
                   userData={{
-                    hoverAction: {
+                    pieMenu: {
                       label: `${obj.name} (${slot.name})`,
                       actions: [`smart-object:::${obj.id}:::${slot.slotId}`],
                     },

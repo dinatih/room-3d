@@ -39,7 +39,7 @@ for (const [name, key, clipName, scale] of [
   const component = load(`src/features/scene/items/${name}.tsx`, dependencies)[name];
   const render = () => { effectIndex = 0; component({ actionState, isPreview: true, onSize: size => sizes.push(size.toArray()) }); };
   render();
-  assert.deepEqual(scene.userData.hoverAction.actions, [key]);
+  assert.deepEqual(scene.userData.pieMenu.actions, [key]);
   frame({}, 1);
   assert.equal(moving.position.x, 0);
   actionState.previewPaused = false;

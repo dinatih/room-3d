@@ -60,7 +60,7 @@ export function AirPerformer({ onSize, actionState = {}, isPreview = false, remo
     const remoteObj = scene.getObjectByName('RemoteControl');
     if (!remoteObj) throw new Error('AirPerformer: missing RemoteControl');
     remoteObj.visible = isPreview || remoteDocked;
-    remoteObj.userData.hoverAction = { label: 'Télécommande Air Performer', actions: getObjectActionIds('air-performer-remote') };
+    remoteObj.userData.pieMenu = { label: 'Télécommande Air Performer', actions: getObjectActionIds('air-performer-remote') };
     scene.scale.setScalar(100);
     const box = glbLocalBBox(scene);
     scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
@@ -80,7 +80,7 @@ export function AirPerformer({ onSize, actionState = {}, isPreview = false, remo
   });
 
   const pm25 = remote ? haPm25 ?? '—' : '—';
-  return <group userData={{ hoverAction: {
+  return <group userData={{ pieMenu: {
     label: `Air Performer · ${power ? `${mode ?? '—'} · ${preset ?? 'manuel'} · vitesse ${speed ?? '—'}/10 · ${arc}°${mode === 'heating' ? ` · cible ${temperature ?? '—'} °C` : ''} · PM2.5 ${pm25}` : 'Éteint'}`,
     actions: getObjectActionIds('air-performer'),
   } }}>

@@ -50,7 +50,7 @@ function LightStrip({ name, segments, storeKey, rainbow = false }: { name: strin
     } else material.color.set('#d0d0d0');
     for (const light of lights.current) light?.color.copy(material.color);
   });
-  return <group name={name} userData={{ sceneItemRoot: true, itemName: `Bande lumineuse ${name}`, hoverAction: { label: name === 'Fenêtre' ? 'Lumière Fenêtre' : 'Strip Blanc Jardin', actions: [name === 'Fenêtre' ? 'lamp-window-toggle' : 'lamp-garden-toggle'] } }}>
+  return <group name={name} userData={{ sceneItemRoot: true, itemName: `Bande lumineuse ${name}`, pieMenu: { label: name === 'Fenêtre' ? 'Lumière Fenêtre' : 'Strip Blanc Jardin', actions: [name === 'Fenêtre' ? 'lamp-window-toggle' : 'lamp-garden-toggle'] } }}>
     {segments.map(({ position, size }, index) => <group key={index} position={position}>
       <mesh material={material}><boxGeometry args={size} /></mesh>
       <pointLight ref={light => { lights.current[index] = light; }} position={[0, 0, rainbow ? 2 : -2]} color={material.color}

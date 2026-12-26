@@ -48,7 +48,7 @@ export function JblCharge3({ onSize }: SceneModelProps) {
   }, [scene]);
 
   return (
-    <group userData={{ hoverAction: { label: 'Enceinte JBL Charge 3', actions: getObjectActionIds('sony-srs-xb33') } }}>
+    <group userData={{ pieMenu: { label: 'Enceinte JBL Charge 3', actions: getObjectActionIds('sony-srs-xb33') } }}>
       <primitive object={scene} />
     </group>
   );

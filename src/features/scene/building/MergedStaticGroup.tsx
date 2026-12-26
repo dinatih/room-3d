@@ -30,12 +30,12 @@ export function MergedStaticGroup({ children, name = 'merged-static', userData, 
       const mesh = node as THREE.Mesh;
       if (!mesh.isMesh || mesh.type !== 'Mesh' || mesh.userData?.isMergedStatic || mesh.userData?.skipMerge) return;
 
-      // Skip merging if any ancestor has skipMerge: true or hoverAction defined
+      // Skip merging if any ancestor has skipMerge: true or pieMenu defined
       let parent = mesh.parent;
       let skip = false;
-      if (mesh.userData?.hoverAction) skip = true;
+      if (mesh.userData?.pieMenu) skip = true;
       while (!skip && parent && parent !== src) {
-        if (parent.userData?.skipMerge || parent.userData?.hoverAction) {
+        if (parent.userData?.skipMerge || parent.userData?.pieMenu) {
           skip = true;
           break;
         }

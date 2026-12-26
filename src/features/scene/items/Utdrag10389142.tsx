@@ -51,7 +51,7 @@ export function Utdrag10389142({ onSize, actionState = {}, isPreview = false }: 
       drawer.position.y = open ? 0 : RETRACT_OFFSET;
     }
 
-    scene.userData.hoverAction = {
+    scene.userData.pieMenu = {
       label: 'Hotte UTDRAG',
       actions: getObjectActionIds('utdrag10389142'),
     };

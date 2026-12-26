@@ -78,7 +78,7 @@ it('VIHALS : le pliage de la scène et celui de la preview restent indépendants
     '@react-three/drei': { useGLTF: { preload() {} } },
     '@features/scene/useGLTFClone': {}, '@features/scene/glbUtils': {},
   });
-  const label = (isPreview, folded) => Vihals({ isPreview, actionState: { 'vihals-toggle': folded } }).props.userData.hoverAction.label;
+  const label = (isPreview, folded) => Vihals({ isPreview, actionState: { 'vihals-toggle': folded } }).props.userData.pieMenu.label;
   scene['vihals-toggle'] = false;
   assert.equal(label(true, true), 'VIHALS (Pliée)');
   assert.equal(label(false, true), 'VIHALS (Dépliée)');

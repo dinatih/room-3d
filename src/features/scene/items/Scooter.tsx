@@ -544,7 +544,7 @@ function ScooterModel({
     : 'Trottinette Xiaomi 4 (origine)';
 
   return (
-    <group userData={{ hoverAction: { label: hoverLabel, actions: SCOOTER_ACTION_IDS } }}>
+    <group userData={{ pieMenu: { label: hoverLabel, actions: SCOOTER_ACTION_IDS } }}>
       <primitive object={scene} />
       {lightsOn && rig.headlightNode && (
         <group ref={beamGroupRef}>

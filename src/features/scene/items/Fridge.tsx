@@ -56,7 +56,7 @@ export function Fridge({ actionState = {}, onSize, isPreview = false }: Partial<
     const box = glbLocalBBox(scene);
     scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
     scene.userData.skipMerge = true;
-    scene.userData.hoverAction = {
+    scene.userData.pieMenu = {
       label: 'Réfrigérateur LAGAN',
       actions: [
         ...getObjectActionIds('fridge'),

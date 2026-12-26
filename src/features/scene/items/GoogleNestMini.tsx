@@ -51,7 +51,7 @@ export function GoogleNestMini({ onSize, actionState = {}, isPreview = false }: 
     );
     onSize?.(box.getSize(new THREE.Vector3()));
 
-    scene.userData.hoverAction = { label: 'Google Nest Mini', actions: getObjectActionIds('google-nest-mini') };
+    scene.userData.pieMenu = { label: 'Google Nest Mini', actions: getObjectActionIds('google-nest-mini') };
 
     // Positionne le groupe LEDs sur la face avant du device (face tournée vers +X)
     const frontX = (box.max.x - box.min.x) / 2;

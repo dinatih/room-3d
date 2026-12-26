@@ -29,7 +29,7 @@ export function SlidingDrona({ objectId, duration, isPreview = false, actionStat
     if (progress.current !== target) invalidate();
   });
   return (
-    <group ref={ref} name={objectId} userData={{ sceneItemRoot: true, skipMerge: true, hoverAction: {
+    <group ref={ref} name={objectId} userData={{ sceneItemRoot: true, skipMerge: true, pieMenu: {
       label: storage.name,
       actions: [
         ...actions,

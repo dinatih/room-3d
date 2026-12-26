@@ -227,13 +227,13 @@ export function Beds() {
   return (
     <>
       <PositionTransition furnitureKey="bed-west-position" x={westPos.x} z={westPos.z} ry={0}>
-        <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: westHoverActions } }}>
+        <group userData={{ sceneItemRoot: true, pieMenu: { label: hoverLabel, actions: westHoverActions } }}>
           <RoutingObstacle id="bed-west" owner={isDouble ? 'bed-double' : 'bed-west'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="west" doubleWall={doubleWall} /></RoutingObstacle>
         </group>
       </PositionTransition>
 
       <PositionTransition furnitureKey="bed-east-position" x={eastPos.x} z={eastPos.z} ry={0}>
-        <group userData={{ sceneItemRoot: true, hoverAction: { label: hoverLabel, actions: eastHoverActions } }}>
+        <group userData={{ sceneItemRoot: true, pieMenu: { label: hoverLabel, actions: eastHoverActions } }}>
           <RoutingObstacle id="bed-east" owner={isDouble ? 'bed-double' : 'bed-east'} footprint={UTAKER_FOOTPRINT}><UtakerFrame side="east" doubleWall={doubleWall} /></RoutingObstacle>
         </group>
       </PositionTransition>
@@ -244,7 +244,7 @@ export function Beds() {
             skipMerge: true,
             sceneItemRoot: true,
             itemName: 'Surmatelas NÄSFJÄLLET',
-            hoverAction: { label: hoverLabel, actions: isDouble ? eastHoverActions : westHoverActions },
+            pieMenu: { label: hoverLabel, actions: isDouble ? eastHoverActions : westHoverActions },
           }}
         >
           <Nasfjallet10558045 />
@@ -307,7 +307,7 @@ export function Desks() {
   return (
     <>
       <PositionTransition furnitureKey="desk1-position" x={p1.x} z={p1.z} ry={p1.ry}>
-        <group userData={{ hoverAction: { label: 'Bureau 1', actions: getObjectActionIds('desk-bollsidan-1') } }}>
+        <group userData={{ pieMenu: { label: 'Bureau 1', actions: getObjectActionIds('desk-bollsidan-1') } }}>
           <group userData={{ sceneItemRoot: true }}>
             <RoutingObstacle id="desk-bollsidan-1" geometryKey={d1Size?.y}><Bollsidan30574370 height={d1H} onSize={setD1Size} /></RoutingObstacle>
           </group>
@@ -315,7 +315,7 @@ export function Desks() {
       </PositionTransition>
       <PositionTransition furnitureKey="desk2-position" x={p2.x} z={p2.z} ry={p2.ry}>
         <group userData={{
-          hoverAction: {
+          pieMenu: {
             label: 'Bureau 2',
             actions: [
               ...getObjectActionIds('desk-bollsidan-2'),
@@ -355,7 +355,7 @@ export function DeskDecor() {
               sceneItemRoot: true,
               skipMerge: true,
               itemName: 'Ordinateur Portable',
-              hoverAction: {
+              pieMenu: {
                 label: 'Framework Laptop 13',
                 actions: [
                   'smart-object:::desk-bollsidan-2:::work-standing',
@@ -422,7 +422,7 @@ export function OfficeChair() {
         skipMerge: true,
         sceneItemRoot: true,
         itemName: 'Smörkull',
-        hoverAction: {
+        pieMenu: {
           label: 'Chaise Smörkull',
           actions: [
             'smorkull-position',
@@ -465,7 +465,7 @@ function AirPerformerPlacement() {
   return (
     <>
       <PositionTransition furnitureKey="airperformer-position" x={p.x} z={p.z} ry={p.ry}>
-        <group userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Air Performer', hoverAction: { label: 'Air Performer', actions: getObjectActionIds('air-performer') } }}>
+        <group userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Air Performer', pieMenu: { label: 'Air Performer', actions: getObjectActionIds('air-performer') } }}>
           <RoutingObstacle id="air-performer"><AirPerformer remoteDocked={remoteIdx === 0} /></RoutingObstacle>
         </group>
       </PositionTransition>
@@ -484,7 +484,7 @@ function LampOla_() {
 
   return (
     <group position={[MEUBLE_T_X, MEUBLE_T_Y, MEUBLE_T_Z - 10]} rotation-y={LAMP_ROT_Y}
-      userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Lumière Séjour (OLA)', hoverAction: { label: name ?? 'Lumière Séjour (OLA)', actions: getObjectActionIds('lamp-ola') } }}>
+      userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Lumière Séjour (OLA)', pieMenu: { label: name ?? 'Lumière Séjour (OLA)', actions: getObjectActionIds('lamp-ola') } }}>
       <LampOla onSize={setLampSize} actionState={{ on: lampOn, lightColor: color, brightness }} />
       <pointLight
         position={lampSize ? [0, lampSize.y, 0] : [0, 0, 0]}
@@ -642,7 +642,7 @@ export function LivingRoomFurnishings() {
           sceneItemRoot: true,
           skipMerge: true,
           itemName: 'Téléviseur',
-          hoverAction: {
+          pieMenu: {
             label: 'TV CHiQ L32H7A',
             actions: getObjectActionIds('tv')
           }
@@ -682,17 +682,17 @@ export function LivingRoomDecor() {
       </group>
 
       {/* Tête de mannequin 2 sur Kallax NE (légèrement reculée pour dégager TJENA) */}
-      <group position={[KALLAX_NE_POSITION[0] + KALLAX_DEPTH / 2 - 10, 118, KALLAX_NE_POSITION[2] + w2 / 2 - 9]} rotation-y={-Math.PI / 4} userData={{ skipMerge: true, itemName: 'Tête de mannequin 2', hoverAction: { label: 'Tête de mannequin 2', actions: ['mannequin-kallax-ne-random', 'mannequin-kallax-ne-wig', 'mannequin-kallax-ne-color', 'mannequin-kallax-ne-wind'] } }}>
+      <group position={[KALLAX_NE_POSITION[0] + KALLAX_DEPTH / 2 - 10, 118, KALLAX_NE_POSITION[2] + w2 / 2 - 9]} rotation-y={-Math.PI / 4} userData={{ skipMerge: true, itemName: 'Tête de mannequin 2', pieMenu: { label: 'Tête de mannequin 2', actions: ['mannequin-kallax-ne-random', 'mannequin-kallax-ne-wig', 'mannequin-kallax-ne-color', 'mannequin-kallax-ne-wind'] } }}>
         <MannequinHead mannequinId="kallax-ne" />
       </group>
 
       {/* Tête de mannequin 4 sur étagère Lack */}
-      <group position={[lackCX, lackTopY, lackCZ]} rotation={[0, mannRot, 0]} userData={{ skipMerge: true, itemName: 'Tête de mannequin 4', hoverAction: { label: 'Tête de mannequin 4', actions: ['mannequin-lack-random', 'mannequin-lack-wig', 'mannequin-lack-color', 'mannequin-lack-wind'] } }}>
+      <group position={[lackCX, lackTopY, lackCZ]} rotation={[0, mannRot, 0]} userData={{ skipMerge: true, itemName: 'Tête de mannequin 4', pieMenu: { label: 'Tête de mannequin 4', actions: ['mannequin-lack-random', 'mannequin-lack-wig', 'mannequin-lack-color', 'mannequin-lack-wind'] } }}>
         <MannequinHead mannequinId="lack" />
       </group>
 
       {/* Tête de mannequin 5 sur meuble OLA */}
-      <group position={[MEUBLE_T_X, MEUBLE_T_Y, MEUBLE_T_Z + 10]} rotation-y={LAMP_ROT_Y - Math.PI / 8} userData={{ skipMerge: true, itemName: 'Tête de mannequin 5', hoverAction: { label: 'Tête de mannequin 5', actions: ['mannequin-lamp-random', 'mannequin-lamp-wig', 'mannequin-lamp-color', 'mannequin-lamp-wind'] } }}>
+      <group position={[MEUBLE_T_X, MEUBLE_T_Y, MEUBLE_T_Z + 10]} rotation-y={LAMP_ROT_Y - Math.PI / 8} userData={{ skipMerge: true, itemName: 'Tête de mannequin 5', pieMenu: { label: 'Tête de mannequin 5', actions: ['mannequin-lamp-random', 'mannequin-lamp-wig', 'mannequin-lamp-color', 'mannequin-lamp-wind'] } }}>
         <MannequinHead mannequinId="lamp" />
       </group>
 
@@ -798,7 +798,7 @@ export function LivingRoomDecor() {
     </MergedStaticGroup>
 
     {/* Ring Drone Cam et sa base dans la boîte DRONA sur Kallax NE */}
-    <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ring Drone Cam', hoverAction: { label: 'Ring Drone Cam', actions: getObjectActionIds('ring-drone-cam') } }}>
+    <group userData={{ sceneItemRoot: true, dynamicActor: true, skipMerge: true, itemName: 'Ring Drone Cam', pieMenu: { label: 'Ring Drone Cam', actions: getObjectActionIds('ring-drone-cam') } }}>
       {showRobots && visibleRobots.includes('ring-drone-cam') && <RingDroneCam />}
     </group>
     </>

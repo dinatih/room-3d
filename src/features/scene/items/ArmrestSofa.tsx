@@ -33,7 +33,7 @@ export function ArmrestSofa({ actionState = {}, onSize, isPreview = false }: Par
       const clip = animations.find(a => a.name === arm.clip);
       const node = scene.getObjectByName(arm.node);
       if (!clip || !node) throw new Error(`Sintra: missing ${arm.node} / ${arm.clip}`);
-      node.userData.hoverAction = { label: arm.label, actionId: arm.id };
+      node.userData.pieMenu = { label: arm.label, actionId: arm.id };
       node.traverse(child => { if ((child as THREE.Mesh).isMesh) child.userData.birdPerch = true; });
       const action = mixer.clipAction(clip).play();
       action.paused = true;

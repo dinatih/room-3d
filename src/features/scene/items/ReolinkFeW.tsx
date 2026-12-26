@@ -32,9 +32,9 @@ export function ReolinkFeW({ onSize }: Partial<Omit<SceneItemProps, 'item'>>) {
       }
     });
     onSize?.(box.getSize(new THREE.Vector3()));
-    document.dispatchEvent(new Event('hover-cache-invalidate'));
+    document.dispatchEvent(new Event('pie-menu-invalidate'));
     return () => {
-      document.dispatchEvent(new Event('hover-cache-invalidate'));
+      document.dispatchEvent(new Event('pie-menu-invalidate'));
     };
   }, [scene, onSize]);
 

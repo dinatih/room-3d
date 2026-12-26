@@ -60,14 +60,14 @@ export function KallaxNWMannequins() {
       <group
         position={[0, w2 + 2 * w1, 6]}
         rotation-y={(3 * Math.PI) / 4}
-        userData={{ skipMerge: true, hoverAction: { label: 'Tête de mannequin 1', actions: ['mannequin-kallax-nw-random', 'mannequin-kallax-nw-wig', 'mannequin-kallax-nw-color', 'mannequin-kallax-nw-wind'] } }}
+        userData={{ skipMerge: true, pieMenu: { label: 'Tête de mannequin 1', actions: ['mannequin-kallax-nw-random', 'mannequin-kallax-nw-wig', 'mannequin-kallax-nw-color', 'mannequin-kallax-nw-wind'] } }}
       >
         <MannequinHead mannequinId="kallax-nw" />
       </group>
 
       {/* Tête de mannequin 3 sur MeubleT */}
       <group position={[59.5, 0, 0.75]} rotation-y={Math.PI}>
-        <group position={[0, 55, 0]} rotation-y={-Math.PI / 8} userData={{ skipMerge: true, hoverAction: { label: 'Tête de mannequin 3', actions: ['mannequin-meubleT-random', 'mannequin-meubleT-wig', 'mannequin-meubleT-color', 'mannequin-meubleT-wind'] } }}>
+        <group position={[0, 55, 0]} rotation-y={-Math.PI / 8} userData={{ skipMerge: true, pieMenu: { label: 'Tête de mannequin 3', actions: ['mannequin-meubleT-random', 'mannequin-meubleT-wig', 'mannequin-meubleT-color', 'mannequin-meubleT-wind'] } }}>
           <MannequinHead mannequinId="meubleT" />
         </group>
       </group>

@@ -54,7 +54,7 @@ export function TV({ actionState = {}, onSize, isPreview = false }: Partial<Omit
   }, [scene, onSize]);
 
   return (
-    <group userData={{ hoverAction: { label: 'TV CHiQ L32H7A', actions: getObjectActionIds('tv') } }}>
+    <group userData={{ pieMenu: { label: 'TV CHiQ L32H7A', actions: getObjectActionIds('tv') } }}>
       <primitive object={scene} />
       {/* Screen overlay — DoubleSide : visible quel que soit l'angle caméra */}
       <mesh position={[0, 0, screenZ]} rotation={[0, Math.PI, 0]}>

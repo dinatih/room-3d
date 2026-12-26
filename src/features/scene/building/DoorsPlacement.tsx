@@ -34,7 +34,7 @@ export function DoorsPlacement({ framesOnly = false }: { framesOnly?: boolean })
         userData={{
           sceneItemRoot: true,
           itemName: 'Porte-fenêtre double vitrée',
-          hoverAction: {
+          pieMenu: {
             label: 'Porte-fenêtre',
             actions: getObjectActionIds('door-glass')
           }
@@ -43,19 +43,19 @@ export function DoorsPlacement({ framesOnly = false }: { framesOnly?: boolean })
       </group>}
       <group
         position={[(pX('door-living-w') + pX('door-living-e')) / 2, 0, pZ('door-living-w')]}
-        userData={framesOnly ? { itemName: 'Dormant de porte' } : { sceneItemRoot: true, itemName: 'Porte séjour', hoverAction: { label: 'Porte séjour', actions: getObjectActionIds('door-living') } }}>
+        userData={framesOnly ? { itemName: 'Dormant de porte' } : { sceneItemRoot: true, itemName: 'Porte séjour', pieMenu: { label: 'Porte séjour', actions: getObjectActionIds('door-living') } }}>
         {framesOnly ? <DoorWhiteFrame /> : <DoorLiving showFrame={false} />}
       </group>
       <group
         position={[pX('door-bath-n'), 0, (pZ('door-bath-n') + pZ('door-bath-s')) / 2]}
         rotation-y={Math.PI / 2}
-        userData={framesOnly ? { itemName: 'Dormant de porte' } : { sceneItemRoot: true, itemName: 'Porte SDB', hoverAction: { label: 'Porte SDB', actions: getObjectActionIds('door-sdb') } }}>
+        userData={framesOnly ? { itemName: 'Dormant de porte' } : { sceneItemRoot: true, itemName: 'Porte SDB', pieMenu: { label: 'Porte SDB', actions: getObjectActionIds('door-sdb') } }}>
         {framesOnly ? <DoorWhiteFrame /> : <DoorBath showFrame={false} />}
       </group>
       <group
         position={[entry.wx, entry.wy, entry.wz]}
         rotation-y={entry.diagRotY}
-        userData={framesOnly ? { itemName: 'Dormant de porte' } : { sceneItemRoot: true, itemName: 'Porte entrée', hoverAction: { label: 'Porte entrée', actions: getObjectActionIds('door-entry') } }}>
+        userData={framesOnly ? { itemName: 'Dormant de porte' } : { sceneItemRoot: true, itemName: 'Porte entrée', pieMenu: { label: 'Porte entrée', actions: getObjectActionIds('door-entry') } }}>
         {framesOnly ? <DoorEntryFrame /> : <DoorEntry showFrame={false} />}
       </group>
     </group>

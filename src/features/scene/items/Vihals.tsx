@@ -88,7 +88,7 @@ export function Vihals({ onSize, actionState = {}, isPreview = false }: Partial<
 
   return (
     <group userData={{
-      hoverAction: {
+      pieMenu: {
         label: folded ? 'VIHALS (Pliée)' : 'VIHALS (Dépliée)',
         actions: getObjectActionIds('vihals-chair'),
       },

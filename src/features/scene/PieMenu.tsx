@@ -35,7 +35,7 @@ export function filterPieMenuActions(actionIds: readonly string[], haViewOnly: b
 }
 
 function resolveRootAction(obj: THREE.Object3D, haViewOnly: boolean, showSimsReservations: boolean): PickTarget | null {
-  const ha = obj.userData?.hoverAction as { label?: string; actions?: string[]; actionId?: string } | undefined;
+  const ha = obj.userData?.pieMenu as { label?: string; actions?: string[]; actionId?: string } | undefined;
   if (!ha) return null;
   const rawIds = ha.actions ?? (ha.actionId ? [ha.actionId] : null);
   const ids = rawIds ? filterPieMenuActions(rawIds, haViewOnly, showSimsReservations) : null;
@@ -301,7 +301,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     canvas.addEventListener('dblclick',     onDblClick);
     window.addEventListener('keydown',      onKeyDown);
     window.addEventListener('blur',         onLeave);
-    document.addEventListener('hover-cache-invalidate', onCacheInvalidate);
+    document.addEventListener('pie-menu-invalidate', onCacheInvalidate);
     canvas.addEventListener('touchstart',   onTouchStart, { passive: true });
     canvas.addEventListener('touchmove',    onTouchMove,  { passive: true });
     canvas.addEventListener('touchend',     onTouchEnd);
@@ -316,7 +316,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       canvas.removeEventListener('dblclick',     onDblClick);
       window.removeEventListener('keydown',      onKeyDown);
       window.removeEventListener('blur',         onLeave);
-      document.removeEventListener('hover-cache-invalidate', onCacheInvalidate);
+      document.removeEventListener('pie-menu-invalidate', onCacheInvalidate);
       canvas.removeEventListener('touchstart',   onTouchStart);
       canvas.removeEventListener('touchmove',    onTouchMove);
       canvas.removeEventListener('touchend',     onTouchEnd);

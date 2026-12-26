@@ -101,7 +101,7 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
     }
 
     let currentId = inheritedId;
-    if (obj.userData?.hoverAction) {
+    if (obj.userData?.pieMenu) {
       const action = resolveRootAction(obj);
       if (action) {
         const cached = rootActionCache.get(obj);

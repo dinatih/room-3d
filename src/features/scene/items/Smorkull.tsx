@@ -218,7 +218,7 @@ export function Smorkull({
     const box = glbLocalBBox(scene);
     scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
     scene.userData.skipMerge = scene.userData.sceneItemRoot = true;
-    scene.userData.hoverAction = { label: 'Chaise Smörkull', actions: getObjectActionIds('smorkull-chair') };
+    scene.userData.pieMenu = { label: 'Chaise Smörkull', actions: getObjectActionIds('smorkull-chair') };
     // Appliquer immédiatement la hauteur forcée dès la 1re image (ex. comparateur Sims 4)
     if (seatHeightOverride !== undefined) {
       rig.seatLift.position.y = targetSeatLift;

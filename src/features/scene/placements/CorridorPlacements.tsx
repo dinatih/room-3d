@@ -130,7 +130,7 @@ function CorridorLamp({ isOn, lightsHD }: { isOn: boolean; lightsHD: boolean }) 
         skipMerge: true,
         sceneItemRoot: true,
         itemName: 'Lampe du couloir',
-        hoverAction: { label: name ?? 'Lampe du couloir', actions: getObjectActionIds('tradfri-bulb-couloir') },
+        pieMenu: { label: name ?? 'Lampe du couloir', actions: getObjectActionIds('tradfri-bulb-couloir') },
       }}
     >
       <TradfriBulb actionState={{ on: isOn }} />
@@ -171,7 +171,7 @@ export function CorridorEquipment() {
       <group position={[(KITCHEN_EAST_WALL + PARTITION_THICKNESS + DOOR_START) / 2, 0, (CORRIDOR_NORTH_WALL + KITCHEN_SOUTH_WALL) / 2]} userData={{
         sceneItemRoot: true,
         itemName: 'Placard Couloir',
-        hoverAction: {
+        pieMenu: {
           label: 'Placard Couloir',
           actions: [
             ...getObjectActionIds('corridor-closet'),

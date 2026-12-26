@@ -149,7 +149,7 @@ export function SonySrsXb33({ onSize }: SceneModelProps) {
   });
 
   return (
-    <group userData={{ hoverAction: { label: 'Enceinte Sony SRS-XB33', actions: getObjectActionIds('sony-srs-xb33') } }}>
+    <group userData={{ pieMenu: { label: 'Enceinte Sony SRS-XB33', actions: getObjectActionIds('sony-srs-xb33') } }}>
       <primitive object={scene} />
     </group>
   );

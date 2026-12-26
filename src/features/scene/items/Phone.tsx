@@ -95,7 +95,7 @@ export function Phone({ onSize }: SceneModelProps) {
   useSceneGlass(scene);
 
   return (
-    <group userData={{ hoverAction: { label: 'Xiaomi 17 Pro Max' } }}>
+    <group userData={{ pieMenu: { label: 'Xiaomi 17 Pro Max' } }}>
       <primitive object={scene} />
     </group>
   );
