@@ -1431,7 +1431,8 @@ export function Studio() {
       {isHaView && !showLoadingProgress && showHaModal && (
         <HomeAssistantModal onClose={() => setShowHaModal(false)} />
       )}
-      <SimsHudHost visible={showSimsHud && !hideUI && !showInventory && characterCount > 0} simsUi={simsUi}
+      <SimsHudHost visible={!hideUI && !showInventory && characterCount > 0} open={showSimsHud}
+        onOpen={() => setShowSimsHud(true)} simsUi={simsUi}
         simsHousehold={simsHousehold} agenda={agenda} scenes={simsScenes} activitiesStore={simsActivities}
         needsStore={simsNeeds} visibleSims={visibleSims} selectedSim={selectedSim} guest={selectedGuest} onGuest={setSelectedGuest}
         commandQueue={simsCommandQueue}

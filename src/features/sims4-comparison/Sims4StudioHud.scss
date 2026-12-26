@@ -1,6 +1,10 @@
-.sims4-studio-hud {
+.sims4-studio-hud,
+.sims4-studio-hud-toggle {
   bottom: 0;
   z-index: 9998;
+}
+
+.sims4-studio-hud {
   inline-size: min(19rem, calc(100vw - 1rem));
   max-block-size: calc(100dvh - 1rem);
 
@@ -10,9 +14,13 @@
 }
 
 @media (max-width: 991.98px) {
-  .sims4-studio-hud {
+  .sims4-studio-hud,
+  .sims4-studio-hud-toggle {
     top: 6rem;
     bottom: auto;
+  }
+
+  .sims4-studio-hud {
     max-block-size: calc(100dvh - 12rem);
   }
 }

@@ -15,6 +15,7 @@ import type { Sims4StudioHud as Sims4StudioHudComponent } from '../../sims4-comp
 import { HouseholdProps } from './objects/HouseholdProps';
 import { useSimsSharedAssets } from './sharedAssets';
 import type { SimsUiStore } from './autonomy/uiStore';
+import '../../sims4-comparison/Sims4StudioHud.scss';
 
 const SimActor = lazy(() => import('./SimActor').then(module => ({ default: module.SimActor })));
 const Sims4StudioHud = lazy(() => import('../../sims4-comparison/Sims4StudioHud').then(module => ({ default: module.Sims4StudioHud })));
@@ -82,7 +83,11 @@ export const SimsCharacters = memo(function SimsCharacters({ simsUi, visibleSims
   </>;
 });
 
-export function SimsHudHost({ visible, ...props }: Omit<HudProps, 'onSocialDecision'> & { visible: boolean }) {
+export function SimsHudHost({ visible, open, onOpen, ...props }: Omit<HudProps, 'onSocialDecision'> & {
+  visible: boolean;
+  open: boolean;
+  onOpen: () => void;
+}) {
   const { simsUi, activitiesStore, scenes } = props;
   const social = useStore(simsUi, state => state.social);
   const hugPaused = useStore(simsUi, state => state.hugControls.paused);
@@ -111,7 +116,23 @@ export function SimsHudHost({ visible, ...props }: Omit<HudProps, 'onSocialDecis
     if (decision.type === 'dance' && decision.action === 'accept') danceMusic.current = playHouseMusic();
   };
 
-  return visible && <Suspense fallback={null}>
+  if (!visible) return null;
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="sims4-studio-hud-toggle position-fixed start-0 m-2 btn btn-dark btn-sm bg-dark bg-opacity-75 text-light border border-secondary shadow d-flex align-items-center gap-1"
+        onClick={onOpen}
+        aria-label="Afficher le panneau du foyer"
+        aria-expanded={false}
+        title="Afficher le panneau du foyer (N)"
+      >
+        <i className="bi bi-diamond-fill text-success" aria-hidden="true" />
+        <span className="fw-semibold">Foyer</span>
+      </button>
+    );
+  }
+  return <Suspense fallback={null}>
     <Sims4StudioHud {...props} onSocialDecision={decideSimsSocial} />
   </Suspense>;
 }
