@@ -1,7 +1,7 @@
-import { SIMS_ACTIVITY_LABELS, type SimsActivityStatus, type SimsNextActivity } from './activity';
-import { SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest } from '../interactions/commands';
+import { SIMS_ACTIVITY_LABELS, simsName, type SimsActivityStatus, type SimsNextActivity } from './activity';
+import { isSimsDuo, simsCommandLabel, type SimsCommandRequest } from '../interactions/commands';
 import type { MealProgress, MealStep } from './life';
-import type { SimsMultiActorScene } from '../interactions/multiActorScenes';
+import { activeSceneActors, requestedGuests, simsSceneLabel, type SimsMultiActorScene } from '../interactions/multiActorScenes';
 import type { SimId } from './simInfo';
 
 const MEAL_LABELS: Record<MealStep, string> = {
@@ -31,9 +31,17 @@ export function nextSimsActivity(
   if (scene && !scene.aborted && scene.places.has(actor)) {
     if (scene.visit?.stage === 'welcome') return { label: 'Se retrouver à la porte d’entrée' };
     if (scene.visit?.stage === 'farewell') return { label: 'Se dire au revoir à la porte' };
-    if (scene.time === null) return { label: scene.kind === 'smartObject' ? scene.smartDuo?.target.label ?? 'Activité à deux' : SIMS_COMMANDS[scene.kind] };
+    if (scene.time === null) {
+      const label = simsSceneLabel(scene);
+      const others = activeSceneActors(scene).filter(id => id !== actor).map(simsName);
+      return { label: others.length ? `${label} avec ${others.join(', ')}` : label };
+    }
   }
-  if (request?.phase === 'waiting' && request.id !== meal?.request?.id) return { label: simsCommandLabel(request) };
+  if (request?.phase === 'waiting' && request.id !== meal?.request?.id) {
+    const label = simsCommandLabel(request);
+    const others = isSimsDuo(request.command) ? requestedGuests(actor, request).map(simsName) : [];
+    return { label: others.length ? `${label} avec ${others.join(', ')}` : label };
+  }
   if (meal && request?.phase !== 'cancelling') {
     const advancing = meal.playing || meal.completed;
     const step = meal.steps[meal.step + (advancing ? 1 : 0)];

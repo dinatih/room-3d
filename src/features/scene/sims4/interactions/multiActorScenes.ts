@@ -11,7 +11,7 @@ import { ReservationHandler } from '../reservations/reservationHandler';
 import { HUMAN_BODY_RADIUS } from '../../doorObstacles';
 import { hugPartnerTransform, type Sims4Hug, type Sims4HugManifest } from '../../../sims4-comparison/sims4Hug';
 import { SIMS4_HOUSEHOLD } from '../../../sims4-comparison/sims4HouseholdAnimations';
-import { isSimsDuo, isSimsExercise, type SimsCommandRequest, type SimsDuoKind, type ObjectSlotTarget, type SimsVenue } from './commands';
+import { isSimsDuo, isSimsExercise, SIMS_COMMANDS, simsCommandLabel, type SimsCommandRequest, type SimsDuoKind, type ObjectSlotTarget, type SimsVenue } from './commands';
 import { CARE_POSE, careDuration, isCarePose, poseSimsCare, SIMS_EXERCISE_CLIP, type bindSimsCareRig } from './care';
 import { startSimsMeal, type MealProgress, type TableSeat } from '../autonomy/life';
 import type { MealProps } from '../objects/MealProps';
@@ -74,6 +74,11 @@ export type SimsMultiActorScene = {
   smartDuo?: SmartDuo;
   broadcastId?: string;
 };
+
+export const simsSceneLabel = (scene: SimsMultiActorScene) =>
+  scene.kind === 'smartObject' ? scene.smartDuo?.target.label ?? 'Activité à deux' : SIMS_COMMANDS[scene.kind];
+export const activeSceneActors = (scene: SimsMultiActorScene) =>
+  [...scene.places].filter(([, place]) => !place.left).map(([actor]) => actor);
 
 const isMealScene = (scene: SimsMultiActorScene) => scene.kind === 'mealTogether' || scene.visit?.meal === true && scene.visit.stage === 'table';
 const CHAT_TURN_SECONDS = 5;
@@ -272,16 +277,19 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     });
   };
   const rank = (host: SimId, choices: SimId[]) => relationships.rank(host, choices, defaultSimsPartner[host]);
-  const hasPriority = (host: SimId, request?: SimsCommandRequest, guests?: SimId[]) => {
+  const blockingPriorRequest = (host: SimId, request?: SimsCommandRequest, guests?: SimId[]) => {
     const participants = [host, ...(guests ?? (request ? requestedGuests(host, request) : [defaultSimsPartner[host]]))];
     for (const [actor, member] of actors) {
       const prior = member.request();
       if (!prior || !isSimsDuo(prior.command) || prior.phase === 'done' || prior.phase === 'cancelled'
         || prior.id >= (request?.id ?? Infinity)) continue;
-      if (participants.includes(actor) || requestedGuests(actor, prior).some(id => participants.includes(id))) return false;
+      if (participants.includes(actor) || requestedGuests(actor, prior).some(id => participants.includes(id))) {
+        return { actor, request: prior };
+      }
     }
-    return true;
   };
+  const hasPriority = (host: SimId, request?: SimsCommandRequest, guests?: SimId[]) =>
+    !blockingPriorRequest(host, request, guests);
   const release = (id: SimId, place: Place) => {
     const step = place.route[0];
     if (step.objectId && step.slotId) ReservationHandler.releaseSlot(step.objectId, step.slotId, id);
@@ -352,7 +360,16 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
   };
   const waitForDuo = (host: SimId, kind: SimsDuoKind, guests: SimId[], request?: SimsCommandRequest, scheduled = false) => {
     if (request?.aperitif && seekShelter()) return 'Météo défavorable à l’apéro';
-    if (current || !hasPriority(host, request, guests)) return 'Attend la fin d’une autre scène sociale';
+    if (current) {
+      const names = activeSceneActors(current).map(id => SIMS_LABELS[id]).join(', ');
+      return `Attend la fin de « ${simsSceneLabel(current)} » pour ${names}`;
+    }
+    const blocker = blockingPriorRequest(host, request, guests);
+    if (blocker) {
+      const names = [...new Set([blocker.actor, ...requestedGuests(blocker.actor, blocker.request)])]
+        .map(id => SIMS_LABELS[id]).join(', ');
+      return `Attend la fin de « ${simsCommandLabel(blocker.request)} » pour ${names} (prioritaire)`;
+    }
     const unavailable = (scheduled ? [host, ...guests] : guests).find(id => {
       const actor = actors.get(id);
       return !actor?.canAccept() || scheduled && !actor.betweenActions();
