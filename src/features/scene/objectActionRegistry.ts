@@ -359,7 +359,7 @@ export function getActionDef(id: string): ActionDef | undefined {
     const fpv = id.endsWith('-fpv');
     return { id, label: fpv ? 'Vue FPV' : 'Suivre', icon: fpv ? 'bi-eye' : 'bi-camera-video', sceneOnly: true };
   }
-  if (id.startsWith('select-character-')) return { id, label: '🎯 Définir comme personnage actif' };
+  if (id.startsWith('select-character-')) return { id, label: 'Définir comme personnage actif', icon: 'bi-person-check', sceneOnly: true };
   if (id.startsWith('smart-object:::')) {
     const [, objectId, slotId] = id.split(':::');
     const obj = getObjectDefinition(objectId);
