@@ -34,28 +34,63 @@ function worldPos(scene, baseName) {
   return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 }
 
-it('conserve la flexion du thorax et la direction du cou du FBX Idle Looking Around', async () => {
-  const { scene, animations: [clip] } = await loadGlb('animations/aurig/fab/locomotion/idle-looking-around.aurig.glb');
-  const chest = scene.getObjectByName('b__Spine2__');
-  const neck = scene.getObjectByName('b__Neck__');
-  const chestRest = chest.quaternion.clone();
-  const neckRestInverse = neck.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const mixer = new THREE.AnimationMixer(scene);
-  mixer.clipAction(clip).play();
-
-  // Mesures sur le FBX Motifect à 30 Hz, en Y-up, de la base du cou jusqu'à Head.
+it('conserve le mouvement du thorax et du cou des deux idles Motifect', async () => {
+  // Mesures sur les FBX à 30 Hz, en Y-up. Le segment cervical joint Neck1 à Head.
   const sourceRestSpan = new THREE.Vector3(0, 0.955811, 0.293982);
-  const frames = [
-    { time: 0, chestDegrees: 12.544, neckSpan: [-0.062411, 0.936811, 0.344224] },
-    { time: 7.5, chestDegrees: 14.639, neckSpan: [-0.278497, 0.960221, -0.020369] },
+  const cases = [
+    { name: 'idle-looking-around', frame: 225, chest: [0.0299055, -0.24598765, 0.00834715, 0.96877563],
+      neckSpan: [-0.27849665, 0.96022123, -0.02036922] },
+    { name: 'idle-neutral', frame: 230, chest: [0.02162895, -0.01663871, -0.0103499, 0.99957407],
+      neckSpan: [-0.01033801, 0.93676251, 0.34981281] },
   ];
-  for (const { time, chestDegrees, neckSpan } of frames) {
-    mixer.setTime(time);
-    const degrees = THREE.MathUtils.radToDeg(chest.quaternion.angleTo(chestRest));
-    assert.ok(Math.abs(degrees - chestDegrees) < 0.02, `Flexion thoracique à ${time}s : ${degrees}°`);
-    const neckDelta = neck.getWorldQuaternion(new THREE.Quaternion()).multiply(neckRestInverse);
-    const span = sourceRestSpan.clone().applyQuaternion(neckDelta);
-    assert.ok(span.distanceTo(new THREE.Vector3(...neckSpan)) < 1e-5, `Direction du cou à ${time}s`);
+  for (const { name, frame, chest, neckSpan } of cases) {
+    const { scene, animations: [clip] } = await loadGlb(`animations/aurig/fab/locomotion/${name}.aurig.glb`);
+    const joints = ['b__Spine1__', 'b__Spine2__', 'b__Neck__'].map(bone => scene.getObjectByName(bone));
+    const restInverse = joints.map(joint => joint.getWorldQuaternion(new THREE.Quaternion()).invert());
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clip).play();
+    mixer.setTime(frame / 30);
+    const [ribCage, upperTorso, neck] = joints.map((joint, i) =>
+      joint.getWorldQuaternion(new THREE.Quaternion()).multiply(restInverse[i]));
+    const sourceChest = new THREE.Quaternion(...chest).normalize();
+    assert.ok(ribCage.angleTo(sourceChest) < 1e-4, `Orientation de la cage thoracique sur ${name}`);
+    assert.ok(upperTorso.angleTo(sourceChest) < 1e-4, `Orientation du haut du torse sur ${name}`);
+    const span = sourceRestSpan.clone().applyQuaternion(neck);
+    assert.ok(span.distanceTo(new THREE.Vector3(...neckSpan)) < 1e-5, `Direction du cou sur ${name}`);
+  }
+});
+
+it('rapproche les épaules des idles FAB et Miley du CAS sans plier les bras', async () => {
+  const { retargetAurigShoulders } = require('../../src/features/scene/character/retargetAurigShoulders.ts');
+  const paths = [
+    'animations/aurig/fab/locomotion/idle-neutral.aurig.glb',
+    'animations/aurig/miley/miley_armature_idle01_f.aurig.glb',
+  ];
+  for (const path of paths) {
+    const { scene, animations: [original] } = await loadGlb(path);
+    const corrected = original.clone();
+    retargetAurigShoulders(corrected, scene, true);
+    const up = scene.getObjectByName('b__Neck__').position.clone().normalize();
+    for (const side of ['L', 'R']) {
+      const name = `b__${side}_Clavicle__`;
+      const clavicle = scene.getObjectByName(name);
+      const armOffset = scene.getObjectByName(`b__${side}_UpperArm__`).position;
+      const restHeight = armOffset.clone().applyQuaternion(clavicle.quaternion).dot(up);
+      const track = corrected.tracks.find(track => track.name === `${name}.quaternion`);
+      let totalHeight = 0;
+      const rotation = new THREE.Quaternion();
+      const offset = new THREE.Vector3();
+      for (let frame = 0; frame < track.times.length; frame++) {
+        rotation.fromArray(track.values, frame * 4);
+        totalHeight += offset.copy(armOffset).applyQuaternion(rotation).dot(up);
+      }
+      const drop = restHeight - totalHeight / track.times.length;
+      assert.ok(Math.abs(drop - armOffset.length() * 8.8 / 140) < 1e-5, `${original.name} · clavicule ${side}`);
+      for (const joint of ['Forearm', 'Hand']) {
+        const findTrack = clip => clip.tracks.find(track => track.name === `b__${side}_${joint}__.quaternion`);
+        assert.deepEqual(findTrack(corrected).values, findTrack(original).values);
+      }
+    }
   }
 });
 

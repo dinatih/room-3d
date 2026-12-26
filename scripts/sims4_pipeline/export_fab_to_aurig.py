@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_right
 import json
 import math
 import re
@@ -27,7 +28,7 @@ ROOT_DIR = SCRIPT_DIR.parents[1]
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from export_sims4_mixamo_clips import q_from_unit_vectors, qinv, qmul, qnorm, qrot, vadd, vsub
+from export_sims4_mixamo_clips import q_from_unit_vectors, qinv, qmul, qnorm, qrot, qslerp, vadd, vsub
 from export_to_aurig import (
     CANON_TO_AURIG,
     Q_IDENTITY,
@@ -270,6 +271,30 @@ def _read_fab_fbx(fbx_path: Path, tpl: AuRigTemplate, target_fps: int = TARGET_F
     rest_neck_span = alignment @ (arm_rest.to_3x3() @ (head.head_local - neck_base.head_local))
     inv_neck_top_rest = (alignment @ (arm_rest @ neck_top.matrix_local).to_quaternion()).inverted()
 
+    spine_samples = {}
+    if not has_hips:
+        # Motifect's Chest starts lower on the torso than auRig's Spine2.
+        # Sample its rotations from pelvis to neck at the auRig joint heights
+        # so the rib cage (including the bust, attached to Spine1) follows Chest.
+        names = ("Hips", "Spine", "Spine1", "Spine2")
+        src_hips = Vector(source_points["Hips"])
+        src_axis = alignment @ (arm_rest @ neck_base.head_local) - src_hips
+        knots = [(Vector(source_points[name]) - src_hips).dot(src_axis) / src_axis.length_squared for name in names]
+        if any(a >= b for a, b in zip(knots, knots[1:])):
+            raise ValueError(f"Unordered Motifect spine joints in {fbx_path}")
+        tgt_hips = Vector(tpl.rest_wp[tpl.root_bind_idx])
+        tgt_axis = Vector(tpl.rest_wp[tpl.name_to_idx["b__Neck__"]]) - tgt_hips
+        for name in ("Spine", "Spine1"):
+            point = Vector(tpl.rest_wp[tpl.name_to_idx[CANON_TO_AURIG[name]]])
+            fraction = (point - tgt_hips).dot(tgt_axis) / tgt_axis.length_squared
+            upper = bisect_right(knots, fraction)
+            if upper == len(knots):
+                spine_samples[name] = (names[-1], names[-1], 0.0)
+            else:
+                lower = upper - 1
+                blend = (fraction - knots[lower]) / (knots[upper] - knots[lower])
+                spine_samples[name] = (names[lower], names[upper], blend)
+
     # Calibrate limb directions using child head positions (never FBX bone
     # tails) to transfer A/T poses. The spine and head use the true rest frame:
     # the source's joint offsets describe its proportions, not extra bending.
@@ -380,6 +405,10 @@ def _read_fab_fbx(fbx_path: Path, tpl: AuRigTemplate, target_fps: int = TARGET_F
         else:
             m_h = evaluated.matrix_world
             dmap["Hips"] = qnorm(qmul(to_yup_quat(alignment @ m_h.to_quaternion()), tpose_wr_inv["Hips"]))
+            dmap.update({
+                name: qslerp(dmap[lower], dmap[upper], blend)
+                for name, (lower, upper, blend) in spine_samples.items()
+            })
 
         hp = alignment @ m_h.to_translation()
         hips_positions.append((

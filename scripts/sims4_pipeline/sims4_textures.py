@@ -279,7 +279,13 @@ def skin_atlas(
         face_shading = np.where(face_l >= .72, .60 + .32 * face_l, face_l * (.60 / .72 + .32))
     else:
         face_shading = .60 + .32 * face_l
-    face_shading[light.shape[0]//2:] = .92
+    # The adult head UVs place the lower neck between V=.465 and .495.
+    # Reach the body's lighting just above the seam to leave room for filtering.
+    neck_blend_start, neck_blend_end = .465, .492
+    v = (np.arange(light.shape[0], dtype=np.float32) + .5) / light.shape[0]
+    neck_blend = np.clip((v - neck_blend_start) / (neck_blend_end - neck_blend_start), 0, 1)
+    neck_blend = neck_blend * neck_blend * (3 - 2 * neck_blend)
+    face_shading += (.92 - face_shading) * neck_blend[:, None, None]
     detail_shading = 1 + (brightness - .73) * .65 * weight
     skin = color * face_shading * detail_shading
     # The atlas reserves separate, untinted islands for eyes and the inside of the mouth.
