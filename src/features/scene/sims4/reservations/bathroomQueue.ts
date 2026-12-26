@@ -4,21 +4,17 @@ import { distance, insideObstacle, type Point } from '../routing/geometry';
 import { getWalkableGroundY } from '../routing/groundElevation';
 import { getSimProfile } from '../routing/obstacles';
 import type { NavigationGraph } from '../routing/pathfindingClient';
-import { ROOM_CAPACITIES } from './reservationHandler';
 import { NEIGHBOR_OFFSETS } from '../../environmentData';
 import { useSceneStore } from '../../store/useSceneStore';
-import { CORRIDOR_EAST_WALL, CORRIDOR_NORTH_WALL, DiagWall } from '../../wallData';
+import { BATH_NORTH_WALL, CORRIDOR_WEST_WALL, pNorth } from '../../wallData';
 import type { InteractionActivity } from '../interactions/registry';
 import type { SimId } from '../autonomy/simInfo';
 
 export type BathroomId = 'main' | 'eglantine';
 
-// Reserve at least one corridor slot so waiting Sims cannot consume the whole transit capacity.
-const QUEUE_CAPACITY = Math.max(1, ROOM_CAPACITIES.corridor - 1);
+const QUEUE_CAPACITY = 1;
 const QUEUE_WALL_OFFSET = 30;
-const QUEUE_NORTH_MARGIN = 20;
-const QUEUE_SOUTH_MARGIN = 25;
-const QUEUE_FACING_Y = -Math.PI / 2;
+const QUEUE_FACING_Y = Math.PI / 2;
 
 const BATHROOM_ACTIVITIES = new Set<InteractionActivity>([
   'toilet',
@@ -43,19 +39,13 @@ export function bathroomForObjectId(objectId?: string): BathroomId | undefined {
 }
 
 function buildCorridorSpots(offsetX: number, offsetZ: number): Point[] {
-  const localX = CORRIDOR_EAST_WALL - QUEUE_WALL_OFFSET;
-  const diagZ = DiagWall.A.z + (localX - DiagWall.A.x) * DiagWall.slope;
-  const startZ = diagZ - QUEUE_SOUTH_MARGIN;
-  const endZ = CORRIDOR_NORTH_WALL + QUEUE_NORTH_MARGIN;
-  const spots: Point[] = [];
-  for (let i = 0; i < QUEUE_CAPACITY; i++) {
-    const t = QUEUE_CAPACITY > 1 ? i / (QUEUE_CAPACITY - 1) : 0;
-    spots.push({
-      x: localX + offsetX,
-      z: startZ + (endZ - startZ) * t + offsetZ,
-    });
-  }
-  return spots;
+  // Single waiting spot along the solid west corridor wall between the closet and the bathroom door, clear of door swings.
+  const localX = CORRIDOR_WEST_WALL + QUEUE_WALL_OFFSET;
+  const localZ = (BATH_NORTH_WALL + pNorth('door-bath-n')) / 2;
+  return [{
+    x: localX + offsetX,
+    z: localZ + offsetZ,
+  }];
 }
 
 const CORRIDOR_SPOTS: Record<BathroomId, Point[]> = {
