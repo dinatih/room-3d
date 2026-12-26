@@ -686,12 +686,6 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
   },
 
   triggerAction: (key, targetState, source) => {
-    if (key.startsWith('select-character-')) {
-      const id = key.slice('select-character-'.length);
-      if (!id) throw new Error('Identifiant de personnage manquant');
-      document.dispatchEvent(new CustomEvent('camera-subject', { detail: id }));
-      return;
-    }
     if (key === 'ceiling-camera-fisheye') {
       set({ isFisheyeModalOpen: targetState ?? true });
       cameraState.invalidate?.();

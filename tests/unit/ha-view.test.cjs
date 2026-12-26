@@ -21,7 +21,6 @@ const { AIR_PERFORMER_ACTION_IDS } = require('../../src/features/home-assistant/
 
 const { isDomoticHoverAction, filterHoverActions } = load('src/features/scene/HoverMenu.tsx', {
   '../home-assistant/connection': { isHomeAssistantAction },
-  './objectActionRegistry': { getActionDef: () => undefined },
   '@features/scene/store/useSceneStore': {
     resolveStoreKey(key) {
       const map = {
@@ -50,7 +49,6 @@ const { isDomoticHoverAction, filterHoverActions } = load('src/features/scene/Ho
     .map(node => node.getText(file))
     .join('\n\n');
   return `import { isHomeAssistantAction } from '../home-assistant/connection';
-import { getActionDef } from './objectActionRegistry';
 import { resolveStoreKey } from '@features/scene/store/useSceneStore';
 ${fns}`;
 });
@@ -150,6 +148,4 @@ it('filtre uniquement les hover menus domotiques dans la vue HA', () => {
   assert.deepEqual(filterHoverActions([reservations, smartObject], false, true), [reservations, smartObject]);
   assert.deepEqual(filterHoverActions([reservations, smartObject], false), []);
   assert.deepEqual(filterHoverActions([reservations, smartObject], true, true), []);
-  assert.deepEqual(filterHoverActions(['select-character-marissa-sim'], false), ['select-character-marissa-sim']);
-  assert.deepEqual(filterHoverActions(['select-character-marissa-sim'], true), []);
 });

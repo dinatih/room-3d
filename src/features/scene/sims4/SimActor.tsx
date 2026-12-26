@@ -1184,11 +1184,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
   }, [animations, arrivalClips, arrivals, playArrival, chairAssets, walkAssets, domesticAssets, domesticData, dogSimAssets, driver, duoScenes, yogaSession, bathroomQueue, enabled, furnitureQueue, household, checkpoint, moods, standingActions, seatedActions, exerciseAssets, hugData, interactionAssets, phone, id, invalidate, label, commands, scheduledWait, onNeeds, onActivity, profile, actorHeight, supportRig, walkClipName, world]);
 
   const hipsBone = useMemo(() => driver.getObjectByName('b__Pelvis__') ?? null, [driver]);
-  const hoverUserData = useMemo(() => ({
-    sceneItemRoot: true,
-    skipMerge: true,
-    hoverAction: { label, actions: [`select-character-${id}`] },
-  }), [id, label]);
 
   useFrame((_, delta) => {
     if (isAppIdle() || checkpoint.restoring) return;
@@ -1212,7 +1207,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     <SimsInteractionProps rig={driver} actorId={id} meal={props} />
     <SimsaMealProps world={world} rig={driver} actorId={id} state={props} />
     <HeartParachute ref={parachute} />
-    <group ref={bodyRef} name={label} visible={false} dispose={null} userData={hoverUserData}>
+    <group ref={bodyRef} name={label} visible={false} dispose={null}>
       <primitive object={driver} />
       {showPendant && (
         <Sims4Pendant
