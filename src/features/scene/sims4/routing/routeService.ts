@@ -73,8 +73,15 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
   if (!profileCache) { profileCache = new Map(); caches.set(profile, profileCache); }
   const revision = getObstacleRevision();
   const shutterBlocked = glassShutterState.clearHeight < profile.height;
-  // Doors are dynamic portals checked by passDoors(); only the rolling shutter closes the static mesh.
-  const portalState = `${shutterBlocked}:${architectureObstacles.length}`;
+  // Doors locked by furniture so their opening gap cannot fit a navigation body close the static mesh so routes use any other open leaf.
+  const blockedDoors = doorKeys.filter(doorKey => {
+    const door = DOOR_CONFIGS[doorKey];
+    if (door.yMin >= profile.height || door.yMax <= 0) return false;
+    const limits = getDoorLimitDiagnostics(doorKey);
+    const openingGap = door.length * (1 - Math.cos(Math.min(limits.angle, Math.PI / 2)));
+    return openingGap < 2 * NAVIGATION_RADIUS_CM && limits.contacts.some(contact => contact.obstacle);
+  });
+  const portalState = `${shutterBlocked}:${blockedDoors.join(',')}:${architectureObstacles.length}`;
   const old = profileCache.get(key);
   if (old && old.portalState === portalState && (movingFurniture.size || old.revision === revision)) return old;
   const walls = architectureObstacles.filter(o => o.yMin < profile.height && o.yMax > 0);
@@ -87,6 +94,7 @@ function getNavigationPreparation(profile: SimProfile, excludeOwner?: string | s
   furniture.forEach(o => addObstacle(o.polygon, furnitureClearance(profile)));
   if (profile.excludeStudio) addObstacle(studioRobotObstacle.polygon);
   if (shutterBlocked) for (const key of ['glassLeft', 'glassRight'] as const) addObstacle(doorPolygon(key, 0));
+  for (const doorKey of blockedDoors) if (!shutterBlocked || (doorKey !== 'glassLeft' && doorKey !== 'glassRight')) addObstacle(doorPolygon(doorKey, 0));
   // Surface boundaries are barriers, with the same body clearance as walls.
   for (const rings of walkableSurfaces) for (const ring of rings) for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
@@ -496,10 +504,11 @@ function advanceWithNavigation(route: RouteState, agentId: string, start: Point,
     }
   }
   // Plan before contact along the next segment.
+  const stoppedByRoute = position.x === start.x && position.z === start.z;
   const nextWaypoint = route.path[route.index];
   const ahead = nextWaypoint ? limitSimMovement(agentId, start, nextWaypoint) : position;
   const blockedAhead = !!nextWaypoint && (ahead.x !== nextWaypoint.x || ahead.z !== nextWaypoint.z || !segmentFree(start, nextWaypoint, roomObstacles));
-  if (limited.x !== position.x || limited.z !== position.z || blockedAhead) {
+  if (limited.x !== position.x || limited.z !== position.z || (blockedAhead && !stoppedByRoute)) {
     const progressing = limited.x !== start.x || limited.z !== start.z;
     route.waitCode ??= 'crowd_detour';
     route.waitReason ??= 'Déplacement limité par le corps d’un autre PNJ';

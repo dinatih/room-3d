@@ -1156,4 +1156,44 @@ describe('Navigation et portes — géométrie isolée', () => {
             assert(actors.every(a => g.distance(a.position, a.target) <= 1e-3), `Not all agents reached target: ${JSON.stringify(actors)}`);
         } finally { for (const id of ids) { delete cameraState.positions[id]; avoidance.setAgentVelocity(id, null); avoidance.clearPassingSides(id); if (id !== 'walker') obstacles.removeAgentProfile(id); } }
     });
+    it('contourne un battant bloqué fermé par un meuble pour passer par le battant libre', () => {
+        setup({ glassLeft: { ...leaf, length: 75, thickness: 5.5, margin: 3, pivot: { x: -75, z: 0 } }, glassRight: { ...leaf, length: 75, thickness: 5.5, margin: 3, pivot: { x: 75, z: 0 }, closedDir: { x: -1, z: 0 } } }, 150);
+        // Leave a micrometric gap matching the live Bollsidan bbox rounding (angle > 0, gap << body diameter).
+        obstacles.registerObstacle({ id: 'desk-blocking-left', polygon: g.rectangle(-41, 23.8, 68, 36), yMin: 0, yMax: 100 });
+        try {
+            const leftLimit = doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.glassLeft);
+            assert(leftLimit > 0 && leftLimit < 0.01, `Expected near-zero blocked angle, got ${leftLimit}`);
+            assert.equal(doors.computeDoorAllowedAngle(doors.DOOR_CONFIGS.glassRight), Math.PI / 2);
+            doors.doorCollisionState.glassLeft.angle = 0;
+            doors.doorCollisionState.glassRight.angle = Math.PI / 2;
+            const route = nav.createRouteState();
+            const target = { x: -30, z: -60 };
+            let position = { x: 0, z: 30 };
+            for (let frame = 0; frame < 100 && g.distance(position, target) > 0; frame++) {
+                position = nav.followRoute(route, 'walker', position, target, 3);
+                assert.equal(route.error, null);
+                assert.notEqual(route.waitCode, 'door_opening', `Ne doit pas attendre le battant gauche bloqué : ${route.waitReason}`);
+            }
+            assert.equal(g.distance(position, target), 0);
+        } finally { obstacles.unregisterObstacle('desk-blocking-left'); }
+    });
+    it('conserve le motif d’attente porte lorsqu’un autre PNJ est sur le segment', () => {
+        setup({ living: { ...leaf, pivot: { x: -41.5, z: 0 } } }, 83);
+        const blockerNav = load('src/features/scene/sims4/routing/routeService.ts', {
+            ...navigationDependencies,
+            './avoidance': {
+                ...navigationDependencies['./avoidance'],
+                limitSimMovement: (_id, start) => start,
+                getSimObstacles: () => [g.rectangle(20, 40, 20, 20)],
+            },
+        });
+        doors.doorCollisionState.living.angle = 0;
+        const route = blockerNav.createRouteState();
+        const start = { x: 20, z: -10 }, target = { x: 20, z: 100 };
+        const position = blockerNav.followRoute(route, 'walker', start, target, 10);
+        assert.equal(route.waitCode, 'door_opening');
+        assert.match(route.waitReason, /Battant living/);
+        assert.equal(position.z, start.z);
+        blockerNav.resetRoute(route, 'walker');
+    });
 });
