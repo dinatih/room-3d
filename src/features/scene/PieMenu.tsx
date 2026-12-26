@@ -99,7 +99,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     let currentHoverKey: string | null = null;
     let lastClientX = 0;
     let lastClientY = 0;
-    let hoverEpoch = 0;
+    let pickEpoch = 0;
     let unmounted = false;
 
     const onPointerDown = (e: PointerEvent) => {
@@ -107,7 +107,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       downPos.y = e.clientY;
       isDragGesture = false;
       pointerButtons = e.buttons;
-      hoverEpoch++;
+      pickEpoch++;
       hideDot();
 
       // Si double-clic ou clic multiple rapide, fermer immédiatement tout menu
@@ -123,7 +123,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     };
 
     function applyHoverResult(found: PickTarget | null, epoch: number) {
-      if (unmounted || epoch !== hoverEpoch) return;
+      if (unmounted || epoch !== pickEpoch) return;
       if (!pointerInside || cameraState.isDragging || isDragGesture || pointerButtons > 0) {
         hideDot();
         return;
@@ -160,13 +160,13 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
 
     function checkHover(): boolean {
       if (!pointerInside || cameraState.isDragging || isDragGesture || pointerButtons > 0) {
-        hoverEpoch++;
+        pickEpoch++;
         hideDot();
         return true;
       }
 
       const rect = cachedRect.width > 0 && cachedRect.height > 0 ? cachedRect : (cachedRect = canvas.getBoundingClientRect());
-      const epoch = ++hoverEpoch;
+      const epoch = ++pickEpoch;
       return picker.pickAsync(
         scene,
         camera,
@@ -182,7 +182,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     checkFrameHover.current = () => {
       if (!pointerInside) return;
       if (cameraState.isDragging) {
-        hoverEpoch++;
+        pickEpoch++;
         hideDot();
         return;
       }
@@ -230,7 +230,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     const onLeave = () => { 
       pointerInside = false;
       pointerDirty = false;
-      hoverEpoch++;
+      pickEpoch++;
       hideDot();
     };
 
@@ -333,7 +333,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     canvas.addEventListener('touchend',     onTouchEnd);
     return () => {
       unmounted = true;
-      hoverEpoch++;
+      pickEpoch++;
       resizeObserver?.disconnect();
       picker.dispose();
       canvas.removeEventListener('pointerdown',  onPointerDown);

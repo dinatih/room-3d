@@ -48,6 +48,7 @@ const MIRROR_RESOLUTION = 512;
 export const MIRROR_RENDER_MASK = MIRROR_MASK & ~MIRROR_EXCLUDED_MASK;
 
 let _reflectionDepth = 0;
+let _mirrorSlotCounter = 0;
 
 function MirrorSurface({ geometry, position, rotationY }: {
   geometry: THREE.BufferGeometry;
@@ -60,8 +61,16 @@ function MirrorSurface({ geometry, position, rotationY }: {
     const mir = new Reflector(geometry, { textureWidth: MIRROR_RESOLUTION, textureHeight: MIRROR_RESOLUTION, color: 0xbbbbbb, multisample: 0 });
     mir.position.set(x, y, z);
     mir.rotation.y = rotationY;
+    const mirrorSlot = _mirrorSlotCounter++;
+    const normalX = Math.sin(rotationY);
+    const normalZ = Math.cos(rotationY);
     const cameraPosition = new THREE.Vector3();
     const savedProj = new THREE.Matrix4();
+    const lastCamMatrix = new THREE.Matrix4();
+    const lastProjMatrix = new THREE.Matrix4();
+    let hasRendered = false;
+    // Alternate stationary updates across mirrors so multiple mirrors do not all re-render on the same frame.
+    let skippedLast = (mirrorSlot & 1) === 1;
     const origOnBeforeRender = mir.onBeforeRender.bind(mir);
     mir.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
       if (_reflectionDepth >= 1 || scene.userData._suppressReflections) return;
@@ -70,12 +79,25 @@ function MirrorSurface({ geometry, position, rotationY }: {
         ? (camera as any).cameras[0]
         : camera;
 
+      renderCam.getWorldPosition(cameraPosition);
+      if ((cameraPosition.x - x) * normalX + (cameraPosition.z - z) * normalZ <= 0) return;
+
+      const cameraMoved = !hasRendered
+        || !renderCam.matrixWorld.equals(lastCamMatrix)
+        || !renderCam.projectionMatrix.equals(lastProjMatrix);
+      if (!cameraMoved && !skippedLast) {
+        skippedLast = true;
+        return;
+      }
+
       const settings = useSceneStore.getState();
       const resolution = settings.mirrorAutoResolution
-        ? getAutoMirrorResolution(mir, renderCam.getWorldPosition(cameraPosition))
+        ? getAutoMirrorResolution(mir, cameraPosition)
         : settings.mirrorResolution;
-      // setSize only reallocates buffers when the requested size changes.
-      mir.getRenderTarget().setSize(resolution, resolution);
+      const rt = mir.getRenderTarget();
+      if (rt.width !== resolution || rt.height !== resolution) {
+        rt.setSize(resolution, resolution);
+      }
 
       savedProj.copy(renderCam.projectionMatrix);
       const savedRenderTarget = renderer.getRenderTarget();
@@ -99,6 +121,10 @@ function MirrorSurface({ geometry, position, rotationY }: {
       scene.matrixWorldAutoUpdate = false;
       try {
         origOnBeforeRender(renderer, scene, renderCam, geometry, material, group);
+        hasRendered = true;
+        skippedLast = false;
+        lastCamMatrix.copy(renderCam.matrixWorld);
+        lastProjMatrix.copy(savedProj);
       } finally {
         // Reflector.onBeforeRender restaure setRenderTarget sans activeCubeFace/mipmapLevel, ce qui casse CubeCamera (fisheye).
         renderer.setRenderTarget(savedRenderTarget, savedCubeFace, savedMipmapLevel);

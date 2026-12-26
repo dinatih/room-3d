@@ -1013,6 +1013,8 @@ export function Studio() {
           activeGlRef.current = gl;
           scene.background = new Color(0x02030a);
           gl.shadowMap.enabled = true;
+          // Éviter le stall synchrone gl.getProgramInfoLog() sur les compilations de shaders (activer avec ?debugShaders=1).
+          gl.debug.checkShaderErrors = new URLSearchParams(window.location.search).has('debugShaders');
           camera.layers.enableAll();
           // LAYER_WALKER_DETAIL réservé aux miroirs (cf. Character FPS hide)
           camera.layers.disable(LAYER_WALKER_DETAIL);
