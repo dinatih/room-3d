@@ -179,6 +179,14 @@ export const SIMS4_CLEAN_SHOWER = [
   'a2o_shower_clean_stop_x',
 ] as const;
 
+export const SIMS4_VACUUM_START = 'a2o_vacuumCleaner_vacuumStanding_start_x';
+export const SIMS4_VACUUM_STOP = 'a2o_vacuumCleaner_vacuumStanding_stop_x';
+export const SIMS4_VACUUM_LOOPS = [
+  'a2o_vacuumCleaner_vacuumStanding_loop01_x',
+  'a2o_vacuumCleaner_vacuumStanding_loop02_x',
+  'a2o_vacuumCleaner_vacuumStanding_loop03_x',
+] as const;
+
 export const SIMS4_HOUSEHOLD = {
   computer: [SIMS4_COMPUTER_STAND_START, ...SIMS4_COMPUTER_STAND_POOL, SIMS4_COMPUTER_STAND_STOP],
   cookMeal: ['a2o_ovenCounterTop_cook_baste_medSkill_succeed_x'],
@@ -216,6 +224,7 @@ export const SIMS4_HOUSEHOLD = {
   shower: [SIMS4_SHOWER_START, ...SIMS4_SHOWER_POOL, SIMS4_SHOWER_STOP],
   cleanBathtub: SIMS4_CLEAN_BATHTUB,
   cleanShower: SIMS4_CLEAN_SHOWER,
+  vacuum: [SIMS4_VACUUM_START, ...SIMS4_VACUUM_LOOPS, SIMS4_VACUUM_STOP],
   cologne: ['a2a_romantic_NT_cologne_m_succeed_x'],
   dishes: ['a2o_sink_washDishes_start_x', 'a2o_sink_washDishes_loop1_x', 'a2o_sink_washDishes_stop_x'],
 } as const;

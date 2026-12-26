@@ -1,4 +1,16 @@
-import type { HouseholdChore, SimsHouseholdState } from '../autonomy/household';
+import {
+  CHORE_DIRTY_THRESHOLDS,
+  DUST_DIRTY_THRESHOLD,
+  FIXTURE_CHORE_COUNTERS,
+  ROOM_LABELS,
+  VACUUM_ROOMS,
+  isVacuumChore,
+  vacuumRoomForChore,
+  type FixtureChore,
+  type HouseholdChore,
+  type SimsHouseholdState,
+  type VacuumRoom,
+} from '../autonomy/household';
 
 export type CleanlinessState = 'clean' | 'used' | 'dirty';
 
@@ -6,6 +18,7 @@ export interface ObjectStateSnapshot {
   objectId: string;
   chore?: HouseholdChore;
   dirt: number;
+  threshold?: number;
   cleanliness: CleanlinessState;
   needsCleaning: boolean;
   servings?: number;
@@ -13,7 +26,16 @@ export interface ObjectStateSnapshot {
   power?: boolean;
 }
 
-export const OBJECT_CHORE_MAP: Readonly<Record<string, HouseholdChore>> = {
+export interface RoomDustSnapshot {
+  room: VacuumRoom;
+  label: string;
+  dust: number;
+  threshold: number;
+  cleanliness: CleanlinessState;
+  needsVacuum: boolean;
+}
+
+export const OBJECT_CHORE_MAP: Readonly<Record<string, FixtureChore>> = {
   'cuisine-group': 'dishes',
   'kallax-cuisine': 'cleanCounter',
   'vasque-sdb': 'cleanBasin',
@@ -22,32 +44,43 @@ export const OBJECT_CHORE_MAP: Readonly<Record<string, HouseholdChore>> = {
   shower: 'cleanShower',
 };
 
-const CHORE_COUNTERS: Readonly<Record<HouseholdChore, keyof Pick<
-  SimsHouseholdState,
-  'dishes' | 'counter' | 'sink' | 'basin' | 'toilet' | 'bathtub' | 'shower'
->>> = {
-  dishes: 'dishes',
-  cleanCounter: 'counter',
-  cleanSink: 'sink',
-  cleanBasin: 'basin',
-  cleanToilet: 'toilet',
-  cleanBathtub: 'bathtub',
-  cleanShower: 'shower',
-};
-
-const CHORE_DIRTY_THRESHOLDS: Readonly<Record<HouseholdChore, number>> = {
-  dishes: 2,
-  cleanCounter: 1,
-  cleanSink: 1,
-  cleanBasin: 1,
-  cleanToilet: 1,
-  cleanBathtub: 1,
-  cleanShower: 1,
-};
-
 export function cleanlinessFromDirt(dirt: number, threshold = 1): CleanlinessState {
   if (dirt <= 0) return 'clean';
   return dirt >= threshold ? 'dirty' : 'used';
+}
+
+export function getChoreState(chore: HouseholdChore, stock: SimsHouseholdState): {
+  chore: HouseholdChore;
+  dirt: number;
+  threshold: number;
+  cleanliness: CleanlinessState;
+  needsCleaning: boolean;
+} {
+  const dirt = isVacuumChore(chore)
+    ? stock.dust[vacuumRoomForChore(chore)]
+    : stock[FIXTURE_CHORE_COUNTERS[chore]];
+  const threshold = CHORE_DIRTY_THRESHOLDS[chore];
+  return {
+    chore,
+    dirt,
+    threshold,
+    cleanliness: cleanlinessFromDirt(dirt, threshold),
+    needsCleaning: dirt >= threshold,
+  };
+}
+
+export function roomDustStates(stock: SimsHouseholdState): RoomDustSnapshot[] {
+  return VACUUM_ROOMS.map(room => {
+    const dust = Math.round(stock.dust[room]);
+    return {
+      room,
+      label: ROOM_LABELS[room],
+      dust,
+      threshold: DUST_DIRTY_THRESHOLD,
+      cleanliness: cleanlinessFromDirt(dust, DUST_DIRTY_THRESHOLD),
+      needsVacuum: stock.dust[room] >= DUST_DIRTY_THRESHOLD,
+    };
+  });
 }
 
 export function getHouseholdObjectState(objectId: string, stock: SimsHouseholdState): ObjectStateSnapshot {
@@ -62,15 +95,11 @@ export function getHouseholdObjectState(objectId: string, stock: SimsHouseholdSt
       ingredients: stock.ingredients,
     };
   }
-  const dirt = chore ? stock[CHORE_COUNTERS[chore]] : 0;
-  const threshold = chore ? CHORE_DIRTY_THRESHOLDS[chore] : 1;
-  return {
-    objectId,
-    chore,
-    dirt,
-    cleanliness: cleanlinessFromDirt(dirt, threshold),
-    needsCleaning: chore ? dirt >= threshold : false,
-  };
+  if (!chore) {
+    return { objectId, dirt: 0, cleanliness: 'clean', needsCleaning: false };
+  }
+  const state = getChoreState(chore, stock);
+  return { objectId, ...state };
 }
 
 export function householdObjectStates(stock: SimsHouseholdState): ObjectStateSnapshot[] {
@@ -94,6 +123,7 @@ export function createObjectStateStore() {
       const next = { ...prev, ...patch, objectId };
       if (next.dirt !== undefined && patch.cleanliness === undefined) {
         const threshold = next.chore ? CHORE_DIRTY_THRESHOLDS[next.chore] : 1;
+        next.threshold = threshold;
         next.cleanliness = cleanlinessFromDirt(next.dirt, threshold);
         next.needsCleaning = next.dirt >= threshold;
       }

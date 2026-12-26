@@ -40,12 +40,13 @@ it('gère les buffs cumulables, la suppression et le clonage au restore', () => 
 
 it('projette l’état des objets ménagers et stocke des états transitoires par objectId', () => {
   const stock = {
-    portions: 3, ingredients: 9, dishes: 1, counter: 1, sink: 0, basin: 0, toilet: 2, bathtub: 0, shower: 0,
+    portions: 3, ingredients: 9, dishes: 3, counter: 4, sink: 0, basin: 0, toilet: 5, bathtub: 0, shower: 0,
+    dust: { living: 20, bathroom: 0, corridor: 60, west_neighbor: 0, east_neighbor: 75 },
     groceryCredits: 12, groceryDay: 1,
   };
-  assert.equal(cleanlinessFromDirt(0, 2), 'clean');
-  assert.equal(cleanlinessFromDirt(1, 2), 'used');
-  assert.equal(cleanlinessFromDirt(2, 2), 'dirty');
+  assert.equal(cleanlinessFromDirt(0, 4), 'clean');
+  assert.equal(cleanlinessFromDirt(3, 4), 'used');
+  assert.equal(cleanlinessFromDirt(4, 4), 'dirty');
   assert.deepEqual(getHouseholdObjectState('fridge', stock), {
     objectId: 'fridge', dirt: 0, cleanliness: 'clean', needsCleaning: false, servings: 3, ingredients: 9,
   });
@@ -59,7 +60,7 @@ it('projette l’état des objets ménagers et stocke des états transitoires pa
   let notifications = 0;
   const unsub = store.subscribe(() => { notifications++; });
   store.setPower('ninja', true);
-  store.set('shower', { chore: 'cleanShower', dirt: 1 });
+  store.set('shower', { chore: 'cleanShower', dirt: 6 });
   assert.equal(store.get('ninja').power, true);
   assert.equal(store.get('shower').cleanliness, 'dirty');
   assert.equal(store.get('shower').needsCleaning, true);
@@ -259,7 +260,8 @@ it('synchronise ObjectStates avec household sans écraser power', () => {
   const store = createObjectStateStore();
   store.setPower('fridge', true);
   store.syncHousehold({
-    portions: 2, ingredients: 5, dishes: 3, counter: 0, sink: 0, basin: 0, toilet: 1, bathtub: 0, shower: 0,
+    portions: 2, ingredients: 5, dishes: 4, counter: 0, sink: 0, basin: 0, toilet: 5, bathtub: 0, shower: 0,
+    dust: { living: 0, bathroom: 0, corridor: 0, west_neighbor: 0, east_neighbor: 0 },
     groceryCredits: 12, groceryDay: 1,
   });
   assert.equal(store.get('fridge').power, true);

@@ -237,8 +237,6 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
     betweenActions: () => boolean;
     isSleepingAtNight: () => boolean;
   }>();
-  const isDinatihSleepingAtNight = () => actors.get('dinatih')?.isSleepingAtNight() === true;
-  const canDoCleaning = (id: SimId) => id === 'dinatih' || isDinatihSleepingAtNight();
   const careRigs = new Map<SimId, ReturnType<typeof bindSimsCareRig>>();
   const spontaneous = createSpontaneousHugs(relationships);
   let current: SimsMultiActorScene | undefined;
@@ -670,7 +668,6 @@ export function createSocialScenes(_tableReserved: (table: string) => boolean, h
       }
     },
     hasPriority, hasIncomingRequest, invite, inviteSmartObject, leave, waitForDuo,
-    isDinatihSleepingAtNight, canDoCleaning,
     decide(decision: SimsSocialDecision) {
       const scene = current, social = scene?.social;
       if (!scene || !social || scene.aborted || scene.socialDone || scene.time === null) return false;

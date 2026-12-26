@@ -27,6 +27,9 @@ import {
   SIMS4_TEETH_STOP,
   SIMS4_TOILET_SEATED_POOL,
   SIMS4_TOILET_TRANSITIONS,
+  SIMS4_VACUUM_LOOPS,
+  SIMS4_VACUUM_START,
+  SIMS4_VACUUM_STOP,
 } from '../../../sims4-comparison/sims4HouseholdAnimations';
 
 import { LOUNGE_DRINK_SEQUENCES } from '../../../sims4-comparison/sims4LoungeDrinks';
@@ -109,7 +112,7 @@ function nextSofaClip(actor: string) {
 }
 
 export type InteractionActivity = keyof typeof LOCATIONS;
-export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne';
+export type InteractionStatus = InteractionActivity | 'cookMeal' | 'eat' | 'tableTalk' | 'tableListen' | 'visitDrink' | 'loungeDrink' | 'nap' | 'sunbathe' | 'cologne' | 'vacuum';
 
 const INTERACTION_EVENTS: Partial<Record<InteractionActivity, {
   duration?: number;
@@ -304,7 +307,7 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const sequences = new Map([...Object.entries(SIMS4_HOUSEHOLD), ...SIMS4_LOUNGE_VARIATIONS, ...LOUNGE_DRINK_SEQUENCES.map(drink => ['loungeDrink', drink.clips] as const)].map(([name, sequence]) => [
     sequence[0] as string, { status: (name === 'relax' ? 'lounge' : name === 'sunbatheLegUp' ? 'sunbathe' : name.startsWith('oven') ? 'oven'
       : name.startsWith('fridge') ? 'fridge' : name.startsWith('freezer') ? 'freezer' : name === 'toiletStanding' ? 'toilet' : name) as InteractionStatus,
-    actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
+    actions: name === 'computer' || name === 'bath' || name === 'shower' || name === 'toilet' || name === 'vacuum' ? [] : (APPLIANCES[sequence[0] as ApplianceAnimation]?.clips ?? sequence).map(clip => makeAction(clip, name === 'toiletStanding')) },
   ]));
   const chatVariants = new Map<string, { actions: AnimationAction[]; previous?: AnimationAction }>(
     (['tableTalk', 'tableListen'] as const).map(role => {
@@ -328,6 +331,9 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
   const cleanSinkStartAction = makeAction(SIMS4_CLEAN_SINK_START);
   const cleanSinkStopAction = makeAction(SIMS4_CLEAN_SINK_STOP);
   const cleanSinkLoopActions = SIMS4_CLEAN_SINK_LOOPS.map(clip => makeAction(clip));
+  const vacuumStartAction = makeAction(SIMS4_VACUUM_START);
+  const vacuumStopAction = makeAction(SIMS4_VACUUM_STOP);
+  const vacuumLoopActions = new Map<string, AnimationAction>(SIMS4_VACUUM_LOOPS.map(clip => [clip, makeAction(clip)] as const));
   const toiletSeatedActions = new Map<string, AnimationAction>(SIMS4_TOILET_SEATED_POOL.map(clip => [clip, makeAction(clip)] as const));
   let lastToiletSeatedClip: string | undefined;
   const nextToiletSeatedSequence = () => {
@@ -449,6 +455,13 @@ export function createInteractionPlayback(mixer: AnimationMixer, clips: Animatio
         if (sequence && animation === SIMS4_CLEAN_SINK_START) {
           const loopAction = cleanSinkLoopActions[Math.floor(Math.random() * cleanSinkLoopActions.length)];
           sequence.actions = [cleanSinkStartAction, loopAction, cleanSinkStopAction];
+        }
+        if (sequence && animation === SIMS4_VACUUM_START) {
+          sequence.actions = [
+            vacuumStartAction,
+            ...shuffleClips(SIMS4_VACUUM_LOOPS).map(clip => vacuumLoopActions.get(clip)!),
+            vacuumStopAction,
+          ];
         }
         if (sequence && animation === SIMS4_HOUSEHOLD.toilet[0]) {
           sequence.actions = nextToiletSeatedSequence();

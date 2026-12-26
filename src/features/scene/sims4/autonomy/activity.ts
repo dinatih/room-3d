@@ -63,6 +63,7 @@ export const SIMS_ACTIVITY_LABELS: Record<SimsActivityStatus, string> = {
   cleanBathtub: 'Nettoie la baignoire',
   cleanShower: 'Nettoie la douche',
   cleanCounter: 'Nettoie le plan de travail',
+  vacuum: 'Passe l’aspirateur',
   oven: 'Utilise le four',
   freezer: 'Ouvre le congélateur',
   fridge: 'Utilise le réfrigérateur',

@@ -17,7 +17,21 @@ export const SIM_TRAITS: Readonly<Record<SimTraitId, SimTraitDef>> = {
   neat: {
     label: 'Soigné',
     needDecay: { hygiene: 1.15 },
-    autonomyBonus: { dishes: 0.3, cleanShower: 0.3, cleanToilet: 0.3, shower: 0.2 },
+    autonomyBonus: {
+      dishes: 0.35,
+      cleanCounter: 0.3,
+      cleanSink: 0.3,
+      cleanBasin: 0.3,
+      cleanShower: 0.35,
+      cleanToilet: 0.35,
+      cleanBathtub: 0.3,
+      vacuumLiving: 0.35,
+      vacuumBathroom: 0.3,
+      vacuumCorridor: 0.3,
+      vacuumWestNeighbor: 0.25,
+      vacuumEastNeighbor: 0.25,
+      shower: 0.2,
+    },
   },
   outgoing: {
     label: 'Sociable',

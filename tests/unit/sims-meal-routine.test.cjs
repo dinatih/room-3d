@@ -98,11 +98,12 @@ it('ignore la réservation de table après suppression de simsDining', () => {
   assert.deepEqual(reserveMealStep(queue, 'simsa', 'eat', {}), []);
 });
 
-it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () => {
+it('garde la vaisselle, les surfaces sales, la poussière et les stocks au rechargement', () => {
   const storage = new Map();
   storage.getItem = key => storage.get(key);
   storage.setItem = (key, value) => storage.set(key, value);
   const create = () => createHousehold(() => {}, storage);
+  const emptyDust = { living: 0, bathroom: 0, corridor: 0, west_neighbor: 0, east_neighbor: 0 };
   const first = create();
   first.reserveIngredients('simsa', 4);
   first.collectIngredients('simsa');
@@ -111,19 +112,39 @@ it('garde la vaisselle, les surfaces sales et les stocks au rechargement', () =>
   first.ate();
   first.ate();
   const second = create();
-  assert.deepEqual(second.snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 2, counter: 1, sink: 0, basin: 0, toilet: 0, bathtub: 0, shower: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
+  assert.deepEqual(second.snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 2, counter: 1, sink: 0, basin: 0, toilet: 0, bathtub: 0, shower: 0, dust: emptyDust, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
+  assert.equal(second.needsCleaning('dishes'), false);
+  assert.equal(second.needsCleaning('cleanCounter'), false);
+  second.ate();
+  second.ate();
+  assert.equal(second.needsCleaning('dishes'), true);
   second.cleaned('dishes');
   second.cleaned('cleanCounter');
+  assert.equal(second.needsCleaning('cleanSink'), false);
+  for (let i = 0; i < 4; i++) second.usedBathtub();
+  assert.equal(second.needsCleaning('cleanBathtub'), false);
   second.usedBathtub();
-  second.usedShower();
   assert.equal(second.needsCleaning('cleanBathtub'), true);
+  for (let i = 0; i < 5; i++) second.usedShower();
+  assert.equal(second.needsCleaning('cleanShower'), false);
+  second.usedShower();
   assert.equal(second.needsCleaning('cleanShower'), true);
-  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, bathtub: 1, shower: 1, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
+  second.addDust('living', 59);
+  assert.equal(second.needsVacuum('living'), false);
+  second.addDust('living', 1);
+  assert.equal(second.needsVacuum('living'), true);
+  second.addDust('west_neighbor', 65);
+  assert.equal(second.needsVacuum('west_neighbor'), true);
+  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, bathtub: 5, shower: 6, dust: { ...emptyDust, living: 60, west_neighbor: 65 }, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
   second.cleaned('cleanBathtub');
   second.cleaned('cleanShower');
+  second.vacuumed('living');
+  second.cleaned('vacuumWestNeighbor');
   assert.equal(second.needsCleaning('cleanBathtub'), false);
   assert.equal(second.needsCleaning('cleanShower'), false);
-  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, bathtub: 0, shower: 0, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
+  assert.equal(second.needsVacuum('living'), false);
+  assert.equal(second.needsVacuum('west_neighbor'), false);
+  assert.deepEqual(create().snapshot(), { ingredients: FRIDGE_CAPACITY - 4, portions: 3, dishes: 0, counter: 0, sink: 1, basin: 0, toilet: 0, bathtub: 0, shower: 0, dust: emptyDust, groceryCredits: DAILY_GROCERY_CREDITS, groceryDay: 1 });
 });
 
 it('échelonne les départs du matin et redonne les activités le lendemain', () => {

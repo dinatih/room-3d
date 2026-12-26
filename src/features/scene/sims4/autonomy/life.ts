@@ -5,7 +5,7 @@ import { FRIDGE_PICKUP_TIME, interactionResource, interactionRoute, interactionT
 import { SIM_PROFILES, type SimId } from './simInfo';
 import type { AnimationAction } from 'three';
 import type { MealProps } from '../objects/MealProps';
-import { HOUSEHOLD_SIZE, isHouseholdChore, type SimsHousehold } from './household';
+import { HOUSEHOLD_SIZE, isHouseholdChore, isVacuumRoom, type SimsHousehold } from './household';
 import type { createSimsFurnitureQueue } from '../reservations/furnitureQueue';
 import type { SimsCommandRequest } from '../interactions/commands';
 import { MINUTES_PER_NEED_UNIT, TOILET_NEED_PERIOD, BLADDER_NEED_THRESHOLD, completeToiletVisit, tickToiletSchedule } from '../postures/toilet';
@@ -120,7 +120,12 @@ const BASIN_USE_CLIPS = new Map<string, string>([
   ['wash-hands', SIMS4_HOUSEHOLD.hands[SIMS4_HOUSEHOLD.hands.length - 1]],
   ['brush-teeth', SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1]],
 ]);
-export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string) {
+export function observeSimsCleaning(house: SimsHousehold, clip: string, slot?: string, targetZoneId?: string) {
+  const vacuumStop = SIMS4_HOUSEHOLD.vacuum[SIMS4_HOUSEHOLD.vacuum.length - 1];
+  if (clip === vacuumStop && isVacuumRoom(targetZoneId)) {
+    house.vacuumed(targetZoneId);
+    return;
+  }
   // The bathroom basin reuses the sink clip; distinguish them by slot.
   const sinkStop = SIMS4_HOUSEHOLD.cleanSink[SIMS4_HOUSEHOLD.cleanSink.length - 1];
   if (clip === sinkStop && slot === 'clean-basin') {

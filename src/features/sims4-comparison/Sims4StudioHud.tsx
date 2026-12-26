@@ -23,7 +23,7 @@ import { HOUSEHOLD_SIZE, simsGroceryWait, type SimsHousehold } from '../scene/si
 import { activeSentiments, relationship, SIMS_MEMORY_LABELS, SIMS_SENTIMENT_LABELS } from '../scene/sims4/autonomy/relationships';
 import { getSimTraits, SIM_TRAITS } from '../scene/sims4/autonomy/traits';
 import { OUTFIT_LABELS, type OutfitCategory } from '../scene/sims4/tuning';
-import { getHouseholdObjectState } from '../scene/sims4/objects/objectStates';
+import { getChoreState, getHouseholdObjectState, roomDustStates, type CleanlinessState } from '../scene/sims4/objects/objectStates';
 import { APERITIF_SEQUENCE, DEFAULT_SCENE_SEQUENCE, SCENE_CLIPS, SCENE_PHASES, type StudioSceneClip, type StudioScenePhase, type SceneProp } from '../scene/sims4/postures/asm';
 import { COMBAT_PRESETS } from '../scene/animations/combatScenarios';
 import { SimsSavedDays } from './SimsSavedDays';
@@ -528,18 +528,41 @@ export function Sims4StudioHud({
           {groceryWait && <div className="text-warning-emphasis" role="status">{groceryWait}</div>}
           {(() => {
             const fridge = simsUi.objectStates.get('fridge') ?? getHouseholdObjectState('fridge', household);
-            const sink = simsUi.objectStates.get('cuisine-group') ?? getHouseholdObjectState('cuisine-group', household);
-            const counter = simsUi.objectStates.get('kallax-cuisine') ?? getHouseholdObjectState('kallax-cuisine', household);
-            const toilet = simsUi.objectStates.get('toilet') ?? getHouseholdObjectState('toilet', household);
-            const shower = simsUi.objectStates.get('shower') ?? getHouseholdObjectState('shower', household);
             const oven = simsUi.objectStates.get('oven');
+            const badge = (state: CleanlinessState) => state === 'dirty'
+              ? { cls: 'text-bg-danger', label: 'À nettoyer' }
+              : state === 'used' ? { cls: 'text-bg-warning', label: 'Usé' } : { cls: 'text-bg-success', label: 'Propre' };
+            const chores: Array<[string, ReturnType<typeof getChoreState>]> = [
+              ['Vaisselle', getChoreState('dishes', household)],
+              ['Plan de travail', getChoreState('cleanCounter', household)],
+              ['Évier', getChoreState('cleanSink', household)],
+              ['Lavabo', getChoreState('cleanBasin', household)],
+              ['Toilettes', getChoreState('cleanToilet', household)],
+              ['Douche', getChoreState('cleanShower', household)],
+              ['Baignoire', getChoreState('cleanBathtub', household)],
+            ];
+            const rooms = roomDustStates(household);
             return <>
               <div>Frigo · {fridge.servings ?? 0} portions · {fridge.ingredients ?? 0} ingrédients{fridge.power ? ' · Ouvert' : ''}</div>
               {oven?.power !== undefined && <div>Four · {oven.power ? 'Allumé' : 'Éteint'}</div>}
-              <div>Vaisselle · {sink.dirt ?? 0} ({sink.cleanliness ?? 'clean'})</div>
-              <div>Plan de travail · {counter.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
-              <div>Toilettes · {toilet.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
-              <div>Douche · {shower.needsCleaning ? 'À nettoyer' : 'Propre'}</div>
+              {chores.map(([label, state]) => {
+                const info = badge(state.cleanliness);
+                return <div key={state.chore} className="d-flex justify-content-between align-items-center gap-2">
+                  <span>{label} · {state.dirt}/{state.threshold}</span>
+                  <span className={`badge ${info.cls}`}>{info.label}</span>
+                </div>;
+              })}
+              <div className="fw-semibold mt-1">Poussière des sols (aspirateur)</div>
+              {rooms.map(room => {
+                const cls = room.cleanliness === 'dirty' ? 'text-bg-danger'
+                  : room.cleanliness === 'used' ? 'text-bg-warning' : 'text-bg-success';
+                const label = room.cleanliness === 'dirty' ? 'À aspirer'
+                  : room.cleanliness === 'used' ? 'Poussiéreux' : 'Propre';
+                return <div key={room.room} className="d-flex justify-content-between align-items-center gap-2">
+                  <span>{room.label} · {room.dust}%</span>
+                  <span className={`badge ${cls}`}>{label}</span>
+                </div>;
+              })}
             </>;
           })()}
           <ul className="list-unstyled mb-0" aria-label={`Relations de ${simLabel(initiator)}`}>

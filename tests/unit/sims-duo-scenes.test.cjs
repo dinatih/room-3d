@@ -710,42 +710,8 @@ it('attend un convive et une table libres avant le départ d’un dîner planifi
   assert.equal(wait(), undefined);
 });
 
-it('réserve les tâches de ménage et le service après repas à Dinatih sauf quand il dort la nuit', () => {
-  const assignments = [];
-  const mealService = {
-    dining() {},
-    leave() {},
-    afterMeal: (_places, cleaner, washer) => assignments.push({ cleaner, washer }),
-  };
-  let dinatihSleepingAtNight = false;
-  const { scenes, bindSimsMultiActor } = fixture(undefined, undefined, undefined, undefined, undefined, mealService);
-  scenes.register('simsa', () => true, () => ({}), () => undefined, () => 0.6, () => true);
-  scenes.register('marissa-sim', () => true, () => ({}), () => undefined, () => 0.6, () => true);
-
-  assert.equal(scenes.canDoCleaning('dinatih'), true);
-  assert.equal(scenes.canDoCleaning('simsa'), false);
-
-  scenes.register('dinatih', () => true, () => ({}), () => undefined, () => 0.2, () => true, () => dinatihSleepingAtNight);
-  assert.equal(scenes.canDoCleaning('dinatih'), true);
-  assert.equal(scenes.canDoCleaning('simsa'), false);
-
-  const runSharedMeal = () => {
-    const actors = ['simsa', 'marissa-sim'].map(id => bindSimsMultiActor(id, scenes, () => {}, () => false, () => {}));
-    assert(scenes.invite('simsa', 'mealTogether', {}, undefined, ['marissa-sim']));
-    actors.forEach(actor => assert(actor.boundary()));
-    actors.forEach(actor => actor.frame('eat', true));
-    scenes.tick(0);
-    scenes.tick(20);
-    actors.forEach(actor => actor.frame('eat', true).played());
-    actors.forEach(actor => actor.boundary());
-  };
-
-  runSharedMeal();
-  assert.deepEqual(assignments.at(-1), { cleaner: 'dinatih', washer: 'dinatih' });
-
-  dinatihSleepingAtNight = true;
-  assert.equal(scenes.isDinatihSleepingAtNight(), true);
-  assert.equal(scenes.canDoCleaning('simsa'), true);
-  runSharedMeal();
-  assert.deepEqual(assignments.at(-1), { cleaner: 'marissa-sim', washer: 'simsa' });
+it('ne réserve plus le ménage à Dinatih : la restriction canDoCleaning est levée', () => {
+  const { scenes } = fixture();
+  assert.equal('canDoCleaning' in scenes, false);
+  assert.equal('isDinatihSleepingAtNight' in scenes, false);
 });

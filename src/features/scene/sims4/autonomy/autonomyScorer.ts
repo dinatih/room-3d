@@ -52,9 +52,18 @@ export const OBJECT_ADVERTISEMENTS: Readonly<Record<string, AutonomyAdvertisemen
   yoga: { need: 'fun', relief: 0.65, baseScore: 0.2, emotionBonus: { energized: 0.35, tense: 0.3 } },
   lounge: { need: 'energy', relief: 0.55, emotionBonus: { tense: 0.25, uncomfortable: 0.2 } },
   garden: { need: 'fun', relief: 0.55, emotionBonus: { energized: 0.2, happy: 0.15 } },
-  dishes: { baseScore: 0.35, emotionBonus: { energized: 0.1 } },
-  cleanShower: { baseScore: 0.35, emotionBonus: { energized: 0.1 } },
-  cleanToilet: { baseScore: 0.4, emotionBonus: { energized: 0.1 } },
+  dishes: { baseScore: 0.3, emotionBonus: { energized: 0.15 } },
+  cleanCounter: { baseScore: 0.25, emotionBonus: { energized: 0.15 } },
+  cleanSink: { baseScore: 0.25, emotionBonus: { energized: 0.15 } },
+  cleanBasin: { baseScore: 0.25, emotionBonus: { energized: 0.15 } },
+  cleanShower: { baseScore: 0.3, emotionBonus: { energized: 0.15 } },
+  cleanToilet: { baseScore: 0.35, emotionBonus: { energized: 0.15 } },
+  cleanBathtub: { baseScore: 0.25, emotionBonus: { energized: 0.15 } },
+  vacuumLiving: { baseScore: 0.3, emotionBonus: { energized: 0.2 } },
+  vacuumBathroom: { baseScore: 0.25, emotionBonus: { energized: 0.2 } },
+  vacuumCorridor: { baseScore: 0.25, emotionBonus: { energized: 0.2 } },
+  vacuumWestNeighbor: { baseScore: 0.2, emotionBonus: { energized: 0.2 } },
+  vacuumEastNeighbor: { baseScore: 0.2, emotionBonus: { energized: 0.2 } },
 };
 
 export function scoreAutonomyCandidate(

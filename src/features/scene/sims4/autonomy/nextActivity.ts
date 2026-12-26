@@ -19,6 +19,11 @@ const ROUTINE_LABELS: Record<string, string> = {
   breakfast: 'Prendre le petit-déjeuner',
   smartLeisure: 'Choisir un loisir',
   yoga: 'Aller à la salle de yoga (Églantine)',
+  vacuumLiving: 'Passer l’aspirateur (Séjour)',
+  vacuumBathroom: 'Passer l’aspirateur (Salle de bain)',
+  vacuumCorridor: 'Passer l’aspirateur (Couloir)',
+  vacuumWestNeighbor: 'Passer l’aspirateur (Studio Églantine)',
+  vacuumEastNeighbor: 'Passer l’aspirateur (Studio Damien)',
 };
 
 export function nextSimsActivity(

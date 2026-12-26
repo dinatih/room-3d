@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { LIFE_MINUTES_PER_SECOND } from '../simulationTime';
-import { SIMS4_HOUSEHOLD } from '../../sims4-comparison/sims4HouseholdAnimations';
+import { SIMS4_HOUSEHOLD, SIMS4_VACUUM_START } from '../../sims4-comparison/sims4HouseholdAnimations';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type AnimationClip, type Group } from 'three';
@@ -44,7 +44,7 @@ import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTI
 import { resetToiletSchedule } from './postures/toilet';
 import { isMealCommand, isRestCommand, isSimsDuo, type SimsCommandQueue, type SimsCommandRequest, type SimsDuoKind } from './interactions/commands';
 import { resolveObjectInteractionCommand } from './objects/objectInteractions';
-import { isHouseholdChore, type SimsHousehold } from './autonomy/household';
+import { DUST_PASSIVE_PER_MINUTE, DUST_PRESENCE_PER_MINUTE, HOUSEHOLD_SIZE, VACUUM_CHORES, VACUUM_ROOMS, isHouseholdChore, isVacuumChore, isVacuumRoom, vacuumRoomForChore, type SimsHousehold, type VacuumRoom } from './autonomy/household';
 import { scheduledWakeMinute } from './autonomy/routines';
 import { createSimsMorning, isMorningChore } from './autonomy/morning';
 import { activeSceneActors, bindSimsMultiActor, multiActorMealProps, requestedGuests, duoClips, type createSocialScenes, type SimsMultiActorScene } from './interactions/multiActorScenes';
@@ -287,6 +287,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
     const TEETH_AFTER_MEAL_SECONDS = 60 / LIFE_MINUTES_PER_SECOND;
     const TEETH_STOP_CLIP = SIMS4_HOUSEHOLD.teeth[SIMS4_HOUSEHOLD.teeth.length - 1];
     let needsSecond = -1;
+    let lastDustMinutes = simulationClock.minutes;
     let routinePreview: string | undefined;
     let sleeping = false;
     let scheduledSleep = false;
@@ -315,13 +316,31 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       configure(route);
       soloLeisure = true;
     };
-    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'yoga', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', 'garden'] as const)];
+    const cycle = [...new Set([SIM_PROFILES[id].leisure, 'smartLeisure', 'yoga', 'computer', 'lounge', 'cleanCounter', 'bath', 'dishes', 'cleanSink', 'cleanBasin', 'cleanToilet', 'cleanShower', 'cleanBathtub', ...VACUUM_CHORES, 'garden'] as const)];
     const heardBroadcasts = new Set<string>();
+    const isNeighborRoomVisible = (room: VacuumRoom) =>
+      (room !== 'west_neighbor' && room !== 'east_neighbor') || useSceneStore.getState().layers.neighbors;
+    const isChoreAvailable = (activity: string, sheltered: boolean) => {
+      if (!isHouseholdChore(activity)) return true;
+      if (!cleaningChoreNeeded(household, activity)) return false;
+      if (sheltered && simsOutdoorLeisure(activity)) return false;
+      if (isVacuumChore(activity)) return isNeighborRoomVisible(vacuumRoomForChore(activity));
+      if (duoScenes.preparingMeal && interactionResource(activity as InteractionActivity) === SIMS_KITCHEN_RESOURCE) return false;
+      return true;
+    };
+    const choreAdvertisement = (activity: string) => {
+      const baseAd = getObjectDefinition(activity)?.advertisement;
+      if (!isHouseholdChore(activity)) return baseAd;
+      const { dirt, threshold } = household.dirtLevel(activity);
+      const ratio = threshold > 0 ? Math.min(2, dirt / threshold) : 1;
+      return { baseScore: 0.15 + 0.35 * ratio, emotionBonus: { energized: 0.15 } };
+    };
     const leisureCycle = (sheltered: boolean) => {
       const base = moods.leisureOrder(id,
         [...cycle.slice(step), ...cycle.slice(0, step)].filter(activity =>
           !(sheltered && simsOutdoorLeisure(activity))
-          && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))));
+          && !(activity === 'garden' && LotZoneManager.getZone('garden')?.contains(controller.state))
+          && isChoreAvailable(activity, sheltered)));
       const emotion = moods.emotion(id).emotion;
       const from = { x: controller.state.x, z: controller.state.z };
       const toPosition = (activity: string) => {
@@ -329,8 +348,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         return pos ? { x: pos[0], z: pos[2] } : undefined;
       };
       return [...base].sort((a, b) => {
-        const sa = scoreAutonomyCandidate({ id: a, position: toPosition(a), advertisement: getObjectDefinition(a)?.advertisement }, needs, emotion, from, id).score;
-        const sb = scoreAutonomyCandidate({ id: b, position: toPosition(b), advertisement: getObjectDefinition(b)?.advertisement }, needs, emotion, from, id).score;
+        const sa = scoreAutonomyCandidate({ id: a, position: toPosition(a), advertisement: choreAdvertisement(a) }, needs, emotion, from, id).score;
+        const sb = scoreAutonomyCandidate({ id: b, position: toPosition(b), advertisement: choreAdvertisement(b) }, needs, emotion, from, id).score;
         if (sa === 0 && sb === 0) return 0;
         return sb - sa;
       });
@@ -443,12 +462,9 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       invitedWait = undefined;
       if (duo.boundary(controller.getStatus() === 'FINISHED')) return;
       if (intermission.boundary(() => chores('toilet', id, true), configure, duo.boundary, wait)) return;
-      const mayClean = duoScenes.canDoCleaning(id);
-      const takeoverMealChore = (assigned: SimId) =>
-        id === 'dinatih' ? assigned !== 'dinatih' : assigned === 'dinatih' && duoScenes.isDinatihSleepingAtNight();
       if (mealWork.boundary(controller.getStatus() === 'FINISHED', household.snapshot().dishes === 0,
         () => chores('dishes', id, true), configure, !checkpoint.stabilizing, controller.state,
-        mayClean, takeoverMealChore)) return;
+        true, () => false)) return;
       if (direct) {
         const done = direct.done || Boolean(direct.completeOnRouteEnd && controller.getStatus() === 'FINISHED');
         commands.phase(id, direct.request.id, cancel(direct.request) ? 'cancelled' : done ? 'done' : 'waiting');
@@ -596,7 +612,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
               return;
             }
             if (simsSeekShelter() && simsOutdoorLeisure(task)) continue;
-            if (!mayClean && isHouseholdChore(task)) continue;
             const route = chores(task, id);
             if (route.length) { configure(route); return; }
           }
@@ -699,19 +714,6 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         const brush = chores('teeth', id);
         if (brush.length) { configure(brush); return; }
       }
-      const homeState = household.inventory();
-      if (!request && mayClean && isObjectDirty('toilet', homeState)) {
-        const scrub = chores('cleanToilet', id);
-        if (scrub.length) { configure(scrub); return; }
-      }
-      if (!request && mayClean && isObjectDirty('shower', homeState)) {
-        const scrub = chores('cleanShower', id);
-        if (scrub.length) { configure(scrub); return; }
-      }
-      if (!request && mayClean && !sheltered && isObjectDirty('bathtub-garden', homeState)) {
-        const scrub = chores('cleanBathtub', id);
-        if (scrub.length) { configure(scrub); return; }
-      }
       for (const activity of leisureCycle(sheltered)) {
         step = (cycle.indexOf(activity) + 1) % cycle.length;
         if (activity === 'smartLeisure') {
@@ -754,8 +756,22 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           configure([{ type: 'MOVE_TO', targetZoneId: activity }]);
           return;
         }
+        if (isVacuumChore(activity)) {
+          const room = vacuumRoomForChore(activity);
+          if (!isNeighborRoomVisible(room) || !household.needsVacuum(room)) continue;
+          try {
+            getZoneDestination(room, id, controller.state);
+          } catch (error) {
+            if (error instanceof NavigationBlockedError) continue;
+            throw error;
+          }
+          configure([
+            { type: 'MOVE_TO', targetZoneId: room },
+            { type: 'WAIT', targetZoneId: room, animation: SIMS4_VACUUM_START, waitForAnimation: true },
+          ]);
+          return;
+        }
         if ((morning.applies(phase) && isMorningChore(activity, hasShower())) || !cleaningChoreNeeded(household, activity)
-          || (!mayClean && isHouseholdChore(activity))
           || (duoScenes.preparingMeal && interactionResource(activity) === SIMS_KITCHEN_RESOURCE)) continue;
         const route = chores(activity, id);
         if (route.length) { configure(route); return; }
@@ -796,6 +812,20 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       moods.syncNeedBuffs(id, needs);
       if (Math.floor(elapsed) !== needsSecond) {
         needsSecond = Math.floor(elapsed);
+        const nowMinutes = simulationClock.minutes;
+        const dustDt = Math.max(0, nowMinutes - lastDustMinutes);
+        lastDustMinutes = nowMinutes;
+        if (dustDt > 0 && !checkpoint.reviewing) {
+          const currentRoom = LotZoneManager.getZoneAt(controller.state)?.id;
+          if (isVacuumRoom(currentRoom) && isNeighborRoomVisible(currentRoom)) {
+            household.addDust(currentRoom, DUST_PRESENCE_PER_MINUTE * dustDt);
+          }
+          for (const room of VACUUM_ROOMS) {
+            if (isNeighborRoomVisible(room)) {
+              household.addDust(room, (DUST_PASSIVE_PER_MINUTE / HOUSEHOLD_SIZE) * dustDt);
+            }
+          }
+        }
         const activeBroadcastIds = new Set(duoScenes.broadcaster.active().map(item => item.id));
         for (const seenId of heardBroadcasts) {
           if (!activeBroadcastIds.has(seenId)) heardBroadcasts.delete(seenId);
@@ -832,10 +862,8 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
         if (!manual.active) checkpoint.record(id, needs, controller, morning.snapshot());
         const urgent = urgentActivity();
         const sheltered = simsSeekShelter();
-        const mayClean = duoScenes.canDoCleaning(id);
         const available = (candidate: string) =>
-          (!sheltered || !simsOutdoorLeisure(candidate))
-          && (mayClean || !isHouseholdChore(candidate));
+          (!sheltered || !simsOutdoorLeisure(candidate)) && isChoreAvailable(candidate, sheltered);
         routinePreview = (urgent && available(urgent) ? urgent : undefined)
           ?? morning.tasks(phase, hasShower()).find(available) ?? leisureCycle(sheltered).find(available);
         onNeeds(id, { ...needs });
@@ -989,7 +1017,7 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
       }
       if (finished && !sceneFrame) {
         morning.observe(clip, phase);
-        observeSimsCleaning(household, clip, controller.currentObject?.slotId);
+        observeSimsCleaning(household, clip, controller.currentObject?.slotId, controller.currentInstruction?.targetZoneId);
         observeMealToiletBreak(meal, clip);
         if (direct?.clip === clip) direct.done = true;
         if (meal?.playing && clip === mealCompletionClip(meal.steps[meal.step]) && controller.isFinalRepeat()) {
