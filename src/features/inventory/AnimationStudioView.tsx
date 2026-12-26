@@ -69,9 +69,15 @@ export function AnimationStudioView({
     () => extendAppAnimationCatalog([...nativeScenes, ...imported.loops.filter(isSims4MultiActorScene), ...localDuos]),
     [nativeScenes, imported.loops]
   );
-  const [selectedId, setSelectedId] = useState(initialTarget?.type === 'animation' ? initialTarget.id : '');
+  const [selectedId, setSelectedId] = useState(
+    () => externalTarget?.id ?? (initialTarget?.type === 'animation' ? initialTarget.id : '')
+  );
   const [filters, setFilters] = useState<AppAnimationFilters>({ ...EMPTY_APP_ANIMATION_FILTERS });
-  const [humanActorId, setHumanActorId] = useState<string>(DEFAULT_HUMAN_ID);
+  const [humanActorId, setHumanActorId] = useState<string>(() =>
+    externalTarget?.actorId && humanActors.some(item => item.id === externalTarget.actorId)
+      ? externalTarget.actorId
+      : DEFAULT_HUMAN_ID
+  );
 
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -105,8 +111,17 @@ export function AnimationStudioView({
   useEffect(() => {
     const target = active ? animationTarget(active) : undefined;
     onSelectionChange?.(target);
-    if (!missingTarget) updateUrlInventory(true, 'animations', target, 'replace');
-  }, [active, missingTarget, onSelectionChange]);
+    if (!missingTarget) {
+      updateUrlInventory(true, 'animations', target, 'replace');
+    } else if (!loadingCatalog && selectedId) {
+      const mode = externalTarget?.id === selectedId
+        ? (externalTarget.mode ?? 'solo')
+        : initialTarget?.type === 'animation' && initialTarget.id === selectedId
+          ? initialTarget.mode
+          : 'solo';
+      updateUrlInventory(true, 'animations', { type: 'animation', id: selectedId, mode }, 'replace');
+    }
+  }, [active, missingTarget, loadingCatalog, selectedId, externalTarget, initialTarget, onSelectionChange]);
 
   // Apply external selection coming from AppConsole
   useEffect(() => {
@@ -194,7 +209,11 @@ export function AnimationStudioView({
   if (missingTarget) {
     return (
       <div className="p-4" role="alert">
-        {catalogError || 'Animation introuvable dans le catalogue de l’application.'}{' '}
+        {catalogError || (
+          <>
+            Animation <code className="text-dark bg-light px-1 rounded border">{selectedId}</code> introuvable dans le catalogue de l’application.
+          </>
+        )}{' '}
         <button
           type="button"
           className="btn btn-sm btn-outline-secondary ms-2"

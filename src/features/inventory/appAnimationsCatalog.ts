@@ -1,6 +1,14 @@
+import { ACCAD_SSM_AURIG_DEFINITIONS } from '@features/scene/animations/accadSsmAurigManifest';
+import { ALONEIMATION_AURIG_DEFINITIONS } from '@features/scene/animations/aloneimationAurigManifest';
+import type { AnimationCategory, AnimationDefinition } from '@features/scene/animations/animationRegistry';
+import { CMU_AURIG_DEFINITIONS } from '@features/scene/animations/cmuAurigManifest';
+import { DANCEDB_AURIG_DEFINITIONS } from '@features/scene/animations/dancedbAurigManifest';
+import { FAB_AURIG_DEFINITIONS } from '@features/scene/animations/fabAurigManifest';
 import { MILEY_HUG_DEFINITIONS } from '@features/scene/animations/mileyHugManifest';
 import { getDuoAnimationForClip, type DuoAnimation } from '@features/scene/animations/duoAnimations';
+import { MIXAMO_ALL_AURIG_DEFINITIONS } from '@features/scene/animations/mixamoAllAurigManifest';
 import { MOYO_YOGA_DEFINITIONS } from '@features/scene/animations/moyoYogaManifest';
+import { OTHERS_AURIG_DEFINITIONS } from '@features/scene/animations/othersAurigManifest';
 import { SIMS4_ANIMATION_DEFINITIONS } from '@features/scene/animations/sims4Manifest';
 import {
   SIMS4_BATH_POOL,
@@ -331,8 +339,40 @@ export const APP_ANIMATION_CATEGORIES: ReadonlyArray<{ id: string; label: string
   { id: 'computer', label: 'Bureau & Ordinateur' },
   { id: 'social', label: 'Social' },
   { id: 'exercise', label: 'Exercice & Danse' },
+  { id: 'combat', label: 'Combat & Arts martiaux' },
   { id: 'yoga', label: 'Yoga (MOYO Mocap)' },
 ];
+
+const AURIG_SOLO_MANIFESTS: ReadonlyArray<{
+  definitions: readonly AnimationDefinition[];
+  usage: string | ((def: AnimationDefinition) => string);
+}> = [
+  { definitions: FAB_AURIG_DEFINITIONS, usage: 'Fab / ActorCore' },
+  { definitions: DANCEDB_AURIG_DEFINITIONS, usage: 'DanceDB · Mocap' },
+  { definitions: CMU_AURIG_DEFINITIONS, usage: 'CMU · Mocap' },
+  { definitions: ALONEIMATION_AURIG_DEFINITIONS, usage: 'Aloneimation · Free Fire' },
+  { definitions: MIXAMO_ALL_AURIG_DEFINITIONS, usage: 'Mixamo · Solo' },
+  { definitions: OTHERS_AURIG_DEFINITIONS, usage: 'Autres · Signatures' },
+  { definitions: ACCAD_SSM_AURIG_DEFINITIONS, usage: def => (def.id === 'soccer-dribble-kick' ? 'SSM · Mocap' : 'ACCAD · Mocap') },
+];
+
+function appCategoryForDefinition(category: AnimationCategory): string {
+  switch (category) {
+    case 'dances':
+    case 'sports_fitness':
+      return 'exercise';
+    case 'combat':
+      return 'combat';
+    case 'yoga':
+      return 'yoga';
+    case 'emotes_gestures':
+    case 'interactions':
+      return 'social';
+    case 'locomotion':
+    case 'poses_idles':
+      return 'base';
+  }
+}
 
 const CATEGORY_LABEL_MAP = Object.fromEntries(APP_ANIMATION_CATEGORIES.map(c => [c.id, c.label]));
 
@@ -407,6 +447,23 @@ function buildCatalog(): AppAnimationEntry[] {
       usage: duo ? 'Miley & Mixamo · Duo' : category === 'exercise' ? 'Miley Mocap · Danse & cardio' : 'Miley & Mixamo · Câlin & baiser',
       duration: duo?.duration ?? def.duration,
     });
+  }
+
+  for (const pack of AURIG_SOLO_MANIFESTS) {
+    for (const def of pack.definitions) {
+      const category = appCategoryForDefinition(def.category);
+      pushEntry({
+        id: def.id,
+        clipId: def.id,
+        aliases: def.aliases,
+        annotationId: `anim:${def.id}`,
+        label: def.label ?? def.id,
+        category,
+        categoryLabel: CATEGORY_LABEL_MAP[category],
+        usage: typeof pack.usage === 'function' ? pack.usage(def) : pack.usage,
+        duration: def.duration,
+      });
+    }
   }
 
   for (const [clip, meta] of Object.entries(HOUSEHOLD_CLIP_META)) {
