@@ -34,6 +34,31 @@ function worldPos(scene, baseName) {
   return scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());
 }
 
+it('conserve la flexion du thorax et la direction du cou du FBX Idle Looking Around', async () => {
+  const { scene, animations: [clip] } = await loadGlb('animations/aurig/fab/locomotion/idle-looking-around.aurig.glb');
+  const chest = scene.getObjectByName('b__Spine2__');
+  const neck = scene.getObjectByName('b__Neck__');
+  const chestRest = chest.quaternion.clone();
+  const neckRestInverse = neck.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const mixer = new THREE.AnimationMixer(scene);
+  mixer.clipAction(clip).play();
+
+  // Mesures sur le FBX Motifect à 30 Hz, en Y-up, de la base du cou jusqu'à Head.
+  const sourceRestSpan = new THREE.Vector3(0, 0.955811, 0.293982);
+  const frames = [
+    { time: 0, chestDegrees: 12.544, neckSpan: [-0.062411, 0.936811, 0.344224] },
+    { time: 7.5, chestDegrees: 14.639, neckSpan: [-0.278497, 0.960221, -0.020369] },
+  ];
+  for (const { time, chestDegrees, neckSpan } of frames) {
+    mixer.setTime(time);
+    const degrees = THREE.MathUtils.radToDeg(chest.quaternion.angleTo(chestRest));
+    assert.ok(Math.abs(degrees - chestDegrees) < 0.02, `Flexion thoracique à ${time}s : ${degrees}°`);
+    const neckDelta = neck.getWorldQuaternion(new THREE.Quaternion()).multiply(neckRestInverse);
+    const span = sourceRestSpan.clone().applyQuaternion(neckDelta);
+    assert.ok(span.distanceTo(new THREE.Vector3(...neckSpan)) < 1e-5, `Direction du cou à ${time}s`);
+  }
+});
+
 it('corrige les épaules affaissées de Stand & Talk en conservant les gestes', async () => {
   const mileyPath = 'animations/aurig/miley/miley_armature_stand_talk.aurig.glb';
   class Loader {

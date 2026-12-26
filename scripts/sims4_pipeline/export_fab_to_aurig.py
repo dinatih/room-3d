@@ -57,7 +57,6 @@ def _fab_bone_map(arm) -> Dict[str, str]:
             Spine="CC_Base_Waist",
             Spine1="CC_Base_Spine01",
             Spine2="CC_Base_Spine02",
-            Neck="CC_Base_NeckTwist02",
             Head="CC_Base_Head",
         )
         for side, short in [("Left", "L"), ("Right", "R")]:
@@ -78,7 +77,6 @@ def _fab_bone_map(arm) -> Dict[str, str]:
             Spine="spine_01",
             Spine1="spine_02",
             Spine2=f"spine_{spine_count:02}",
-            Neck="neck_02" if "neck_02" in names else "neck_01",
             Head="head",
         )
         for side, short in [("Left", "l"), ("Right", "r")]:
@@ -99,7 +97,6 @@ def _fab_bone_map(arm) -> Dict[str, str]:
             Spine="Spine1" if motifect else "Spine",
             Spine1="Spine2" if motifect else "Spine1",
             Spine2="Chest" if motifect or two_spines else ("Spine3" if "Spine3" in names else "Spine2"),
-            Neck="Neck2" if motifect else ("Neck1" if "Neck1" in names else "Neck"),
             Head="Head",
         )
         for side in ["Left", "Right"]:
@@ -146,6 +143,19 @@ def _vec_len(v: Tuple[float, float, float]) -> float:
     return math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
 
 
+def _neck_chain(arm, chest_name: str, head_name: str):
+    """Source joints from the base of the neck to the joint below the head."""
+    chest = arm.data.bones[chest_name]
+    joint = arm.data.bones[head_name].parent
+    chain = []
+    while joint is not None and joint != chest:
+        chain.append(joint)
+        joint = joint.parent
+    if joint is None or not chain:
+        raise ValueError(f"No neck chain between {chest_name} and {head_name}")
+    return list(reversed(chain))
+
+
 def _read_fab_fbx(fbx_path: Path, tpl: AuRigTemplate, target_fps: int = TARGET_FPS):
     import bpy
     from mathutils import Matrix, Quaternion, Vector
@@ -158,6 +168,7 @@ def _read_fab_fbx(fbx_path: Path, tpl: AuRigTemplate, target_fps: int = TARGET_F
         raise RuntimeError(f"No armature in {fbx_path}")
     arm = max(armatures, key=lambda o: len(o.data.bones))
     canon_to_src = _fab_bone_map(arm)
+    neck_chain = _neck_chain(arm, canon_to_src["Spine2"], canon_to_src["Head"])
     has_hips = "Hips" in canon_to_src
 
     scene = bpy.context.scene
@@ -254,18 +265,20 @@ def _read_fab_fbx(fbx_path: Path, tpl: AuRigTemplate, target_fps: int = TARGET_F
     if not has_hips:
         source_rest["Hips"] = to_yup_quat(alignment @ arm_rest.to_quaternion())
 
-    # Calibrate anatomical directions using child head positions (never FBX bone tails).
-    # This handles UE4/UE5 A-pose arms, bent rest elbows, splayed legs, and non-T-pose bind frames (e.g. look-window).
-    # Foot/ToeBase are excluded because ankle-to-toe slope varies independently of the sole.
+    head = arm.data.bones[canon_to_src["Head"]]
+    neck_base, neck_top = neck_chain[0], neck_chain[-1]
+    rest_neck_span = alignment @ (arm_rest.to_3x3() @ (head.head_local - neck_base.head_local))
+    inv_neck_top_rest = (alignment @ (arm_rest @ neck_top.matrix_local).to_quaternion()).inverted()
+
+    # Calibrate limb directions using child head positions (never FBX bone
+    # tails) to transfer A/T poses. The spine and head use the true rest frame:
+    # the source's joint offsets describe its proportions, not extra bending.
+    # Foot/ToeBase also keep their true rest frame.
     tpose_wp = _compute_aurig_tpose_wp(tpl)
     canon_to_idx = {c: tpl.name_to_idx[s4] for c, s4 in CANON_TO_AURIG.items() if s4 in tpl.name_to_idx}
 
     children_map: Dict[str, str] = {
         "Hips": "Spine" if "Spine" in canon_to_src else "Spine2",
-        "Spine": "Spine1" if "Spine1" in canon_to_src else "Spine2",
-        "Spine1": "Spine2",
-        "Spine2": "Neck",
-        "Neck": "Head",
     }
     for side in ("Left", "Right"):
         for a, b in (
@@ -288,8 +301,8 @@ def _read_fab_fbx(fbx_path: Path, tpl: AuRigTemplate, target_fps: int = TARGET_F
             align_q = q_from_unit_vectors(src_dir, tgt_dir)
             source_rest[canon] = qnorm(qmul(align_q, source_rest[canon]))
 
-    # Leaf joints (Head, terminal finger phalanges) use the incoming segment direction.
-    incoming_map: Dict[str, str] = {"Head": "Neck"}
+    # Terminal finger phalanges use the incoming segment direction.
+    incoming_map: Dict[str, str] = {}
     for side in ("Left", "Right"):
         for finger in ("Thumb", "Index", "Middle", "Ring", "Pinky"):
             incoming_map[f"{side}Hand{finger}3"] = f"{side}Hand{finger}2"
@@ -352,6 +365,15 @@ def _read_fab_fbx(fbx_path: Path, tpl: AuRigTemplate, target_fps: int = TARGET_F
             m_world = evaluated.matrix_world @ evaluated.pose.bones[src_b].matrix
             q_anim = to_yup_quat(alignment @ m_world.to_quaternion())
             dmap[canon] = qnorm(qmul(q_anim, tpose_wr_inv[canon]))
+
+        # auRig has one neck joint. Its swing follows the entire base-to-head
+        # segment, and its twist follows the source joint that supports the head.
+        pose_neck_top = evaluated.matrix_world @ evaluated.pose.bones[neck_top.name].matrix
+        neck_delta = alignment @ pose_neck_top.to_quaternion() @ inv_neck_top_rest
+        pose_neck_span = evaluated.pose.bones[head.name].head - evaluated.pose.bones[neck_base.name].head
+        pose_neck_span = alignment @ (evaluated.matrix_world.to_3x3() @ pose_neck_span)
+        neck_swing = (neck_delta @ rest_neck_span).rotation_difference(pose_neck_span)
+        dmap["Neck"] = to_yup_quat(neck_swing @ neck_delta)
 
         if has_hips:
             m_h = evaluated.matrix_world @ evaluated.pose.bones[canon_to_src["Hips"]].matrix
