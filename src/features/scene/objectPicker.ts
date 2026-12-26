@@ -15,6 +15,16 @@ export interface ObjectPicker {
     layerMask: number,
     resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
   ) => PickTarget | null;
+  pickAsync: (
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    clientX: number,
+    clientY: number,
+    rect: DOMRect,
+    layerMask: number,
+    resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
+    onResult: (target: PickTarget | null) => void,
+  ) => boolean;
   dispose: () => void;
 }
 
@@ -48,16 +58,26 @@ function shouldHideObject(obj: THREE.Object3D): boolean {
  * - Exact hardware depth occlusion across walls, doors, furniture and Sims.
  */
 export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
-  const target = new THREE.WebGLRenderTarget(1, 1, {
+  const syncTarget = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     depthBuffer: true,
     stencilBuffer: false,
     generateMipmaps: false,
   });
-  const pixel = new Uint8Array(4);
+  const asyncTarget = new THREE.WebGLRenderTarget(1, 1, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthBuffer: true,
+    stencilBuffer: false,
+    generateMipmaps: false,
+  });
+  const syncPixel = new Uint8Array(4);
+  const asyncPixel = new Uint8Array(4);
   const perspCamera = new THREE.PerspectiveCamera();
   const orthoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
+  const pickFrustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
   const clearColorTmp = new THREE.Color();
   const occluderMaterials = {
     [THREE.FrontSide]: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.FrontSide, fog: false, toneMapped: false }),
@@ -68,8 +88,24 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
   const materialCache = new Map<number, THREE.MeshBasicMaterial>();
   const savedMaterials: Array<{ mesh: THREE.Mesh; material: THREE.Material | THREE.Material[]; instanceColor: THREE.InstancedBufferAttribute | null }> = [];
   const savedVisibility: Array<{ obj: THREE.Object3D; visible: boolean }> = [];
+  const multiMatPool: THREE.Material[][] = [];
+  let multiMatPoolIndex = 0;
   const idToAction: Array<PickTarget | null> = [null];
   const rootActionCache = new Map<THREE.Object3D, number>();
+  let hasInteractiveCandidate = false;
+  let asyncInFlight = false;
+  let disposed = false;
+
+  function rentMaterialArray(length: number): THREE.Material[] {
+    let arr = multiMatPool[multiMatPoolIndex++];
+    if (!arr) {
+      arr = new Array<THREE.Material>(length);
+      multiMatPool.push(arr);
+    } else {
+      arr.length = length;
+    }
+    return arr;
+  }
 
   function getIdMaterial(id: number, side: THREE.Side): THREE.MeshBasicMaterial {
     const key = (id << 2) | side;
@@ -124,6 +160,15 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
         return;
       }
       const instanced = mesh as THREE.InstancedMesh;
+      // Skip swapping materials on meshes outside the 1x1 pick frustum.
+      if (mesh.frustumCulled && !instanced.isInstancedMesh && !pickFrustum.intersectsObject(mesh)) {
+        if (mesh.children.length === 0) {
+          savedVisibility.push({ obj: mesh, visible: true });
+          mesh.visible = false;
+          return;
+        }
+      }
+      if (currentId > 0) hasInteractiveCandidate = true;
       savedMaterials.push({
         mesh,
         material: mesh.material,
@@ -131,11 +176,14 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
       });
       const originalMaterial = mesh.material;
       if (Array.isArray(originalMaterial)) {
-        mesh.material = originalMaterial.map(m =>
-          !mesh.userData?.isHoverProxy && isSingleMaterialTransparent(m)
+        const mapped = rentMaterialArray(originalMaterial.length);
+        for (let i = 0; i < originalMaterial.length; i++) {
+          const m = originalMaterial[i];
+          mapped[i] = !mesh.userData?.isHoverProxy && isSingleMaterialTransparent(m)
             ? invisibleMaterial
-            : (currentId > 0 ? getIdMaterial(currentId, m.side) : occluderMaterials[m.side]),
-        );
+            : (currentId > 0 ? getIdMaterial(currentId, m.side) : occluderMaterials[m.side]);
+        }
+        mesh.material = mapped;
       } else {
         const side = originalMaterial?.side ?? THREE.FrontSide;
         mesh.material = currentId > 0 ? getIdMaterial(currentId, side) : occluderMaterials[side];
@@ -184,7 +232,14 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
     return pickCamera;
   }
 
-  function pick(
+  function decodePixel(data: Uint8Array, lookup: Array<PickTarget | null>): PickTarget | null {
+    if (data[3] === 0) return null;
+    const id = (data[0] << 16) | (data[1] << 8) | data[2];
+    return id > 0 && id < lookup.length ? lookup[id] : null;
+  }
+
+  function renderAndRead<T>(
+    target: THREE.WebGLRenderTarget,
     scene: THREE.Scene,
     camera: THREE.Camera,
     clientX: number,
@@ -192,16 +247,21 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
     rect: DOMRect,
     layerMask: number,
     resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
-  ): PickTarget | null {
-    if (gl.xr.isPresenting || rect.width <= 0 || rect.height <= 0 || !scene.visible) return null;
+    skipMatrixUpdate: boolean,
+    read: () => T,
+    empty: T,
+  ): T {
+    if (gl.xr.isPresenting || rect.width <= 0 || rect.height <= 0 || !scene.visible) return empty;
     const px = clientX - rect.left;
     const py = clientY - rect.top;
-    if (px < 0 || py < 0 || px >= rect.width || py >= rect.height) return null;
+    if (px < 0 || py < 0 || px >= rect.width || py >= rect.height) return empty;
 
     idToAction.length = 1;
     rootActionCache.clear();
     savedMaterials.length = 0;
     savedVisibility.length = 0;
+    multiMatPoolIndex = 0;
+    hasInteractiveCandidate = false;
 
     const prevTarget = gl.getRenderTarget();
     const prevShadowAutoUpdate = gl.shadowMap.autoUpdate;
@@ -214,15 +274,21 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
     const prevBackground = scene.background;
     const prevFog = scene.fog;
     const prevOverride = scene.overrideMaterial;
+    const prevMatrixWorldAutoUpdate = scene.matrixWorldAutoUpdate;
+    const prevSuppressReflections = scene.userData._suppressReflections;
 
     try {
-      prepareSubtree(scene, 0, layerMask, resolveRootAction);
-      if (idToAction.length === 1) return null;
-
       const pickCamera = setupPickCamera(camera, rect.width, rect.height, px, py, layerMask);
+      projScreenMatrix.multiplyMatrices(pickCamera.projectionMatrix, pickCamera.matrixWorldInverse);
+      pickFrustum.setFromProjectionMatrix(projScreenMatrix);
+      prepareSubtree(scene, 0, layerMask, resolveRootAction);
+      if (!hasInteractiveCandidate) return empty;
+
       scene.background = null;
       scene.fog = null;
       scene.overrideMaterial = null;
+      scene.userData._suppressReflections = true;
+      if (skipMatrixUpdate) scene.matrixWorldAutoUpdate = false;
       gl.xr.enabled = false;
       gl.shadowMap.autoUpdate = false;
       gl.toneMapping = THREE.NoToneMapping;
@@ -232,11 +298,7 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
       gl.setClearColor(0x000000, 1);
       gl.clear();
       gl.render(scene, pickCamera);
-      gl.readRenderTargetPixels(target, 0, 0, 1, 1, pixel);
-
-      if (pixel[3] === 0) return null;
-      const id = (pixel[0] << 16) | (pixel[1] << 8) | pixel[2];
-      return id > 0 && id < idToAction.length ? idToAction[id] : null;
+      return read();
     } finally {
       for (let i = savedMaterials.length - 1; i >= 0; i--) {
         const entry = savedMaterials[i];
@@ -253,6 +315,8 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
       scene.background = prevBackground;
       scene.fog = prevFog;
       scene.overrideMaterial = prevOverride;
+      scene.matrixWorldAutoUpdate = prevMatrixWorldAutoUpdate;
+      scene.userData._suppressReflections = prevSuppressReflections;
       gl.xr.enabled = prevXrEnabled;
       gl.shadowMap.autoUpdate = prevShadowAutoUpdate;
       gl.toneMapping = prevToneMapping;
@@ -263,8 +327,61 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
     }
   }
 
+  function pick(
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    clientX: number,
+    clientY: number,
+    rect: DOMRect,
+    layerMask: number,
+    resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
+  ): PickTarget | null {
+    return renderAndRead(
+      syncTarget, scene, camera, clientX, clientY, rect, layerMask, resolveRootAction, false,
+      () => {
+        gl.readRenderTargetPixels(syncTarget, 0, 0, 1, 1, syncPixel);
+        return decodePixel(syncPixel, idToAction);
+      },
+      null,
+    );
+  }
+
+  function pickAsync(
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    clientX: number,
+    clientY: number,
+    rect: DOMRect,
+    layerMask: number,
+    resolveRootAction: (obj: THREE.Object3D) => PickTarget | null,
+    onResult: (target: PickTarget | null) => void,
+  ): boolean {
+    if (asyncInFlight || disposed) return false;
+    let started = false;
+    renderAndRead(
+      asyncTarget, scene, camera, clientX, clientY, rect, layerMask, resolveRootAction, true,
+      () => {
+        started = true;
+        asyncInFlight = true;
+        const lookup = idToAction.slice();
+        void gl.readRenderTargetPixelsAsync(asyncTarget, 0, 0, 1, 1, asyncPixel)
+          .then(data => {
+            if (!disposed) onResult(decodePixel(data as Uint8Array, lookup));
+          })
+          .finally(() => {
+            asyncInFlight = false;
+          });
+      },
+      undefined,
+    );
+    if (!started && !disposed) onResult(null);
+    return true;
+  }
+
   function dispose(): void {
-    target.dispose();
+    disposed = true;
+    syncTarget.dispose();
+    asyncTarget.dispose();
     invisibleMaterial.dispose();
     occluderMaterials[THREE.FrontSide].dispose();
     occluderMaterials[THREE.BackSide].dispose();
@@ -273,5 +390,5 @@ export function createObjectPicker(gl: THREE.WebGLRenderer): ObjectPicker {
     materialCache.clear();
   }
 
-  return { pick, dispose };
+  return { pick, pickAsync, dispose };
 }

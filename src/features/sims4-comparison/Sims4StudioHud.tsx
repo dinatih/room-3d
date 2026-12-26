@@ -36,7 +36,6 @@ const DRINK_LABELS = { Bottle: 'Bouteille', Stemmed: 'Verre à pied', Tumbler: '
 function useLiveClip(actorId: SimId): { anim: string; progress: string } | null {
   const [clip, setClip] = useState<{ anim: string; progress: string } | null>(null);
   useEffect(() => {
-    let frame = 0;
     const update = () => {
       const pose = cameraState.positions[actorId];
       const anim = pose?.anim ?? '';
@@ -52,10 +51,10 @@ function useLiveClip(actorId: SimId): { anim: string; progress: string } | null 
           ? prev
           : { anim, progress });
       }
-      frame = requestAnimationFrame(update);
     };
     update();
-    return () => cancelAnimationFrame(frame);
+    const timer = window.setInterval(update, 100);
+    return () => window.clearInterval(timer);
   }, [actorId]);
   return clip;
 }

@@ -99,12 +99,15 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     let currentHoverKey: string | null = null;
     let lastClientX = 0;
     let lastClientY = 0;
+    let hoverEpoch = 0;
+    let unmounted = false;
 
     const onPointerDown = (e: PointerEvent) => {
       downPos.x = e.clientX;
       downPos.y = e.clientY;
       isDragGesture = false;
       pointerButtons = e.buttons;
+      hoverEpoch++;
       hideDot();
 
       // Si double-clic ou clic multiple rapide, fermer immédiatement tout menu
@@ -119,13 +122,13 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       }
     };
 
-    function checkHover() {
+    function applyHoverResult(found: PickTarget | null, epoch: number) {
+      if (unmounted || epoch !== hoverEpoch) return;
       if (!pointerInside || cameraState.isDragging || isDragGesture || pointerButtons > 0) {
         hideDot();
         return;
       }
 
-      const found = raycastAt(lastClientX, lastClientY);
       const newKey = found ? found.actionIds.join(',') : null;
 
       if (found && newKey) {
@@ -155,9 +158,31 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       }
     }
 
+    function checkHover(): boolean {
+      if (!pointerInside || cameraState.isDragging || isDragGesture || pointerButtons > 0) {
+        hoverEpoch++;
+        hideDot();
+        return true;
+      }
+
+      const rect = cachedRect.width > 0 && cachedRect.height > 0 ? cachedRect : (cachedRect = canvas.getBoundingClientRect());
+      const epoch = ++hoverEpoch;
+      return picker.pickAsync(
+        scene,
+        camera,
+        lastClientX,
+        lastClientY,
+        rect,
+        pickLayers.mask,
+        resolve,
+        found => applyHoverResult(found, epoch),
+      );
+    }
+
     checkFrameHover.current = () => {
       if (!pointerInside) return;
       if (cameraState.isDragging) {
+        hoverEpoch++;
         hideDot();
         return;
       }
@@ -166,11 +191,11 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
       if (pointerDirty || cameraMoved) {
         const now = performance.now();
         if (now - lastPickMs < (pointerDirty ? HOVER_PICK_INTERVAL_MS : 100)) return;
+        if (!checkHover()) return;
         pointerDirty = false;
         lastPickMs = now;
         lastCameraMatrix.copy(camera.matrixWorld);
         lastProjectionMatrix.copy(camera.projectionMatrix);
-        checkHover();
       }
     };
 
@@ -205,6 +230,7 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     const onLeave = () => { 
       pointerInside = false;
       pointerDirty = false;
+      hoverEpoch++;
       hideDot();
     };
 
@@ -306,6 +332,8 @@ export function PieMenuPicker({ showSimsReservations = false }: { showSimsReserv
     canvas.addEventListener('touchmove',    onTouchMove,  { passive: true });
     canvas.addEventListener('touchend',     onTouchEnd);
     return () => {
+      unmounted = true;
+      hoverEpoch++;
       resizeObserver?.disconnect();
       picker.dispose();
       canvas.removeEventListener('pointerdown',  onPointerDown);
