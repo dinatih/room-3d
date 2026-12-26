@@ -14,7 +14,6 @@ export const BellaromChicoreeCafe = createStaticGlbItem('/items/bellarom-chicore
 export const Bilresa70604172 = createStaticGlbItem('/items/bilresa70604172/Bilresa70604172.glb');
 export const Brogrund30328534 = createStaticGlbItem('/items/brogrund30328534/Brogrund30328534.glb');
 export const Brogrund70333982 = createStaticGlbItem('/items/brogrund70333982/Brogrund70333982.glb');
-export const CecotecReadywarm5350 = createStaticGlbItem('/items/cecotec-readywarm-5350/cecotec-readywarm-5350.glb');
 export const ClipHanger16Loaded = createStaticGlbItem('/items/clip-hanger-16/ClipHanger16Loaded.glb', { origin: 'top' });
 export const CompoteVergersGourmands = createStaticGlbItem('/items/compote-vergers-gourmands/CompoteVergersGourmands.glb');
 export const Counter = createStaticGlbItem('/items/counter/counter.glb');

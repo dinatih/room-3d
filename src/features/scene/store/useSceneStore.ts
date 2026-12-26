@@ -1,4 +1,5 @@
 import { AIR_PERFORMER_CONTROLS, isAirPerformerAction } from '../../home-assistant/airPerformer';
+import { CECOTEC_HEATER_CONTROLS, isCecotecHaAction, isCecotecHeaterAction } from '../../home-assistant/cecotecHeater';
 import { APPLIANCES, applianceValue } from '../../home-assistant/appliances';
 import { getActionDef, getNextActionValue, toggleObjectAction } from '../objectActionRegistry';
 import { create } from 'zustand';
@@ -523,6 +524,7 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
 
   toggleFurniture: (key) => {
     if (isAirPerformerAction(key)) return useSceneStore.getState().triggerAction(key, undefined, 'user');
+    if (isCecotecHeaterAction(key)) return useSceneStore.getState().triggerAction(key, undefined, 'user');
     if (isHomeAssistantAction(key) && isHomeAssistantLinked(useHomeAssistant.getState())) {
       const value = key === 'glassDoorV2ShutterPos' ? getNextActionValue(key, useSceneStore.getState().furniture[key]) : undefined;
       void requestHomeAssistantAction(key, value);
@@ -742,6 +744,11 @@ export const useSceneStore = create<SceneStore>((set, get) => ({
       cameraState.invalidate?.();
       return;
     }
+    if (isCecotecHeaterAction(key) || key === 'cecotec-remote-ui') {
+      set(state => ({ extraStates: toggleObjectAction(key, state.extraStates, targetState ?? getNextActionValue(key, getSceneActionValue(key, state))) }));
+      cameraState.invalidate?.();
+      return;
+    }
     const resolved = resolveStoreKey(key);
     if (resolved.type === 'furniture') {
       const fKey = resolved.name as keyof FurnitureState;
@@ -835,6 +842,14 @@ export function getSceneActionValue(id: string, state = useSceneStore.getState()
     const ha = useHomeAssistant.getState();
     return isHomeAssistantLinked(ha) ? applianceValue(id, ha.entities[APPLIANCES[id].entity]) : state.extraStates[id] ?? AIR_PERFORMER_CONTROLS[id].initialValue;
   }
+  if (isCecotecHeaterAction(id)) {
+    const ha = useHomeAssistant.getState();
+    if (isHomeAssistantLinked(ha) && isCecotecHaAction(id)) {
+      return applianceValue(id, ha.entities[APPLIANCES[id].entity]) ?? state.extraStates[id] ?? CECOTEC_HEATER_CONTROLS[id].initialValue;
+    }
+    return state.extraStates[id] ?? CECOTEC_HEATER_CONTROLS[id].initialValue;
+  }
+  if (id === 'cecotec-remote-ui') return !!state.extraStates['cecotec-remote-ui'];
   if (id === 'desk2-screen-toggle') return state.desk2ScreenActive || state.extraStates.desk2Screen;
   const key = resolveStoreKey(id);
   if (key.type === 'furniture') return state.furniture[key.name as keyof FurnitureState];

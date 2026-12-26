@@ -1,4 +1,5 @@
 import { AIR_PERFORMER_ACTION_IDS, AIR_PERFORMER_CONTROLS, AIR_PERFORMER_SENSORS } from './airPerformer';
+import { CECOTEC_HA_ACTION_IDS, CECOTEC_HA_CONTROLS, CECOTEC_HEATER_SENSORS, CECOTEC_MODE_LABELS } from './cecotecHeater';
 import { APPLIANCES, applianceValue, type ApplianceAction } from './appliances';
 import { isHomeAssistantControlDisabled, requestHomeAssistantAction, useHomeAssistant } from './connection';
 
@@ -54,6 +55,83 @@ export function ApplianceControls() {
         {Object.entries(AIR_PERFORMER_SENSORS).map(([id, label]) => {
           const entity = state.entities[id];
           return <div key={id}>{label} : {entity?.state ?? '—'} {entity?.attributes.unit_of_measurement}</div>;
+        })}
+      </div>
+    </div>
+    <div>
+      <div className="fw-semibold">Chauffage SDB · Cecotec ReadyWarm 5350</div>
+      <div className="d-flex flex-wrap gap-2 mt-1">
+        {CECOTEC_HA_ACTION_IDS.map(id => {
+          const config = CECOTEC_HA_CONTROLS[id];
+          const entity = state.entities[config.entity];
+          const value = applianceValue(id, entity);
+          const disabled = isHomeAssistantControlDisabled(id, state) || !entity;
+          const options = id === 'cecotecMode'
+            ? CECOTEC_HA_CONTROLS.cecotecMode.values
+            : id === 'cecotecTimer'
+              ? entity?.attributes.options
+              : undefined;
+          return (
+            <label key={id} className="small d-flex flex-column gap-1">
+              {config.label}
+              {options ? (
+                <select
+                  className="form-select form-select-sm w-auto"
+                  aria-label={config.label}
+                  disabled={disabled}
+                  value={String(value ?? '')}
+                  onChange={event => void requestHomeAssistantAction(id, event.target.value)}
+                >
+                  <option value="" disabled>—</option>
+                  {options.map((option: string) => (
+                    <option key={option} value={option}>
+                      {id === 'cecotecMode' ? CECOTEC_MODE_LABELS[option as keyof typeof CECOTEC_MODE_LABELS] ?? option : option}
+                    </option>
+                  ))}
+                </select>
+              ) : id === 'cecotecTemperature' ? (
+                <input
+                  type="number"
+                  className="form-control form-control-sm"
+                  aria-label={config.label}
+                  disabled={disabled}
+                  min={entity?.attributes.min_temp ?? 10}
+                  max={entity?.attributes.max_temp ?? 49}
+                  step={1}
+                  key={`${id}:${value}`}
+                  defaultValue={typeof value === 'number' ? value : ''}
+                  onBlur={event => {
+                    if (event.target.value !== '' && event.target.validity.valid && event.target.valueAsNumber !== value) {
+                      void requestHomeAssistantAction(id, event.target.valueAsNumber);
+                    } else {
+                      event.target.value = value === undefined ? '' : String(value);
+                    }
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  disabled={disabled}
+                  onClick={() => void requestHomeAssistantAction(id)}
+                >
+                  {value === undefined ? '—' : value ? 'Activé' : 'Désactivé'}
+                </button>
+              )}
+            </label>
+          );
+        })}
+      </div>
+      <div className="small mt-2">
+        {Object.entries(CECOTEC_HEATER_SENSORS).map(([id, label]) => {
+          const entity = state.entities[id];
+          const val = id === 'climate.readywarm_5350'
+            ? (entity?.attributes.current_temperature ?? entity?.state ?? '—')
+            : (entity?.state ?? '—');
+          const unit = id === 'climate.readywarm_5350'
+            ? (entity?.attributes.temperature_unit ?? '°C')
+            : (entity?.attributes.unit_of_measurement ?? '');
+          return <div key={id}>{label} : {val} {unit}</div>;
         })}
       </div>
     </div>

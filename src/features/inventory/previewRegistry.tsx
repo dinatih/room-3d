@@ -81,6 +81,8 @@ import { TV }                                         from '@features/scene/item
 import { Laptop }                                     from '@features/scene/items/Laptop';
 import { Phone }                                      from '@features/scene/items/Phone';
 import { AirPerformer }                               from '@features/scene/items/AirPerformer';
+import { CecotecReadywarm5350 }                       from '@features/scene/items/CecotecReadywarm5350';
+import { CecotecReadywarm5350Remote }                 from '@features/scene/items/CecotecReadywarm5350Remote';
 import { ArmrestSofa }                                from '@features/scene/items/ArmrestSofa';
 import { ArmlessSofa }                                from '@features/scene/items/ArmlessSofa';
 import { Bathtub }                                    from '@features/scene/items/Bathtub';
@@ -217,6 +219,8 @@ export const SCENE_REGISTRY: Record<string, ComponentType<SceneItemProps>> = {
   'laptop':                 Laptop,
   'phone':                  Phone,
   'air-performer':          AirPerformer,
+  'cecotec-readywarm-5350': CecotecReadywarm5350,
+  'cecotec-readywarm-5350-remote': CecotecReadywarm5350Remote,
   'armrest-sofa':           ArmrestSofa,
   'armless-sofa':           ArmlessSofa,
   'bathtub':                Bathtub,

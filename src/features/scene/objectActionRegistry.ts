@@ -1,4 +1,5 @@
 import { AIR_PERFORMER_CONTROLS } from '../home-assistant/airPerformer';
+import { CECOTEC_HEATER_CONTROLS, formatCecotecActionLabel, type CecotecHeaterAction } from '../home-assistant/cecotecHeater';
 import { positionState } from './positionState';
 import { DOUBLE_BED_POSITIONS } from './furniturePositions';
 import { getObjectDefinition } from './sims4/objects/definitionManager';
@@ -293,6 +294,12 @@ const ACTIONS: Record<string, ActionConfig> = {
   'bin-toggle': { label: ['Ouvrir', 'Fermer'] },
   ...Object.fromEntries(Object.entries(AIR_PERFORMER_CONTROLS).map(([id, config]) => [id, {
     label: (value: unknown) => `${config.label} : ${value === undefined ? '—' : typeof value === 'boolean' ? value ? 'Oui' : 'Non' : value}${id === 'airPerformerOscillation' ? '°' : id === 'airPerformerTemperature' ? ' °C' : id === 'airPerformerDisplay' ? ' %' : ''}`,
+    initialValue: config.initialValue,
+    ...('values' in config ? { values: config.values } : {}),
+  }])),
+  'cecotec-remote-ui': { label: ['Ouvrir télécommande', 'Fermer télécommande'], icon: 'bi-phone', sceneOnly: true, initialValue: false },
+  ...Object.fromEntries(Object.entries(CECOTEC_HEATER_CONTROLS).map(([id, config]) => [id, {
+    label: (value: unknown) => formatCecotecActionLabel(id as CecotecHeaterAction, value),
     initialValue: config.initialValue,
     ...('values' in config ? { values: config.values } : {}),
   }])),

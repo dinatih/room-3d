@@ -10,7 +10,6 @@ import {
   TowelFoldedRed,
   TowelHangingLargeRed,
   TowelHangingSmallRed,
-  CecotecReadywarm5350,
   MennenIntracable,
   AxeDarkTemptation,
   AxeCherryFizz,
@@ -21,6 +20,9 @@ import {
   SignalCocoToothpaste,
   ElmexBlancheurDouce,
 } from '../items/staticGlbCatalog';
+import { CecotecReadywarm5350 } from '../items/CecotecReadywarm5350';
+import { CecotecReadywarm5350Remote } from '../items/CecotecReadywarm5350Remote';
+import { CecotecRemoteModal } from '../items/CecotecRemoteModal';
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { PointLight } from 'three';
@@ -172,8 +174,11 @@ export function BathroomEquipment() {
   ]);
 
   const lightsHD = useSceneStore((state) => state.layers.lightsHD);
+  const remoteOpen = useSceneStore((state) => !!state.extraStates['cecotec-remote-ui']);
+  const triggerAction = useSceneStore((state) => state.triggerAction);
 
   return (
+    <>
     <MergedStaticGroup name="merged-bathroom-equipment">
       {/* Chauffe-eau */}
       <group position={[BATH_WEST_WALL + WH_W / 2, WALL_H - 10 - WH_H / 2, BATH_NORTH_WALL + 11 + WH_D / 2]} rotation-y={Math.PI / 2} userData={{ side: 'west', itemName: 'Chauffe-eau' }}>
@@ -181,8 +186,13 @@ export function BathroomEquipment() {
       </group>
 
       {/* Cecotec ReadyWarm 5350 : bas à 22 cm au-dessus du porte-serviettes, dégagé du chauffe-eau. */}
-      <group position={[BATH_WEST_WALL + HEATER_DEPTH / 2 + HEATER_WALL_GAP, TOWEL_RACK_BASE_Y + WY0083_HEIGHT + HEATER_ABOVE_RACK_GAP, HEATER_Z]} rotation-y={Math.PI / 2} userData={{ sceneItemRoot: true, itemName: 'Chauffage Cecotec ReadyWarm 5350' }}>
+      <group position={[BATH_WEST_WALL + HEATER_DEPTH / 2 + HEATER_WALL_GAP, TOWEL_RACK_BASE_Y + WY0083_HEIGHT + HEATER_ABOVE_RACK_GAP, HEATER_Z]} rotation-y={Math.PI / 2} userData={{ skipMerge: true, sceneItemRoot: true, itemName: 'Chauffage Cecotec ReadyWarm 5350' }}>
         <CecotecReadywarm5350 />
+      </group>
+
+      {/* Télécommande Cecotec ReadyWarm 5350 posée sur le meuble vasque */}
+      <group position={[BATH_EAST_WALL - 76 + 24, 83, BATH_NORTH_WALL + 12]} rotation-y={-0.18}>
+        <CecotecReadywarm5350Remote />
       </group>
 
       {/* Meuble Vasque SDB */}
@@ -248,6 +258,8 @@ export function BathroomEquipment() {
         <RoutingObstacle id="sdb-closet"><SdbCloset actionState={as} /></RoutingObstacle>
       </group>
     </MergedStaticGroup>
+    {remoteOpen && <CecotecRemoteModal onClose={() => triggerAction('cecotec-remote-ui', false, 'user')} />}
+    </>
   );
 }
 

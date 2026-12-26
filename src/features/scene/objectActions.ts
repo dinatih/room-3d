@@ -1,4 +1,5 @@
 import { AIR_PERFORMER_ACTION_IDS } from '../home-assistant/airPerformer';
+import { CECOTEC_HEATER_ACTION_IDS } from '../home-assistant/cecotecHeater';
 
 /** Inventory products whose scene interactions use a placement identifier. */
 export const INVENTORY_SMART_OBJECT_IDS: Record<string, readonly string[]> = {
@@ -121,6 +122,8 @@ const OBJECT_ACTIONS: Record<string, readonly string[]> = {
   'desk-bollsidan-2': ['desk2-toggle', 'desk2-position', 'desk2-screen-toggle'],
   'air-performer': [...AIR_PERFORMER_ACTION_IDS, 'airperformer-position'],
   'air-performer-remote': ['airperformer-remote-position', ...AIR_PERFORMER_ACTION_IDS],
+  'cecotec-readywarm-5350': ['cecotec-remote-ui', ...CECOTEC_HEATER_ACTION_IDS],
+  'cecotec-readywarm-5350-remote': ['cecotec-remote-ui', ...CECOTEC_HEATER_ACTION_IDS],
   'reolink-fe-w': ['ceiling-camera-fisheye'],
   'earth-moon-globe': ['earth-orbital-tour', 'earth-science-tour', 'earth-year-tour', 'earth-sync-scene-time'],
 };

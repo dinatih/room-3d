@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { AIR_PERFORMER_ACTION_IDS, AIR_PERFORMER_CONTROLS } from '../../../home-assistant/airPerformer';
+import { CECOTEC_HEATER_ACTION_IDS, CECOTEC_HEATER_CONTROLS } from '../../../home-assistant/cecotecHeater';
 import { AIRCRAFT_MODELS } from '../../aircraftModels';
 import { useSceneStore, getSceneActionValue } from '../../store/useSceneStore';
 import { positionState } from '@features/scene/positionState';
@@ -143,6 +144,8 @@ export function InteractiveSection({
       {triggerBtn('Smorkull (Position)', 'smorkull-position')}
       {AIR_PERFORMER_ACTION_IDS.map(id => <div key={id}>{triggerBtn(`Air Performer · ${AIR_PERFORMER_CONTROLS[id].label}`, id, getActionLabel(id, getSceneActionValue(id)))}</div>)}
       {triggerBtn('Air Performer (Position)', 'airperformer-position')}
+      {triggerBtn('ReadyWarm 5350 · Télécommande', 'cecotec-remote-ui', getActionLabel('cecotec-remote-ui', getSceneActionValue('cecotec-remote-ui')))}
+      {CECOTEC_HEATER_ACTION_IDS.map(id => <div key={id}>{triggerBtn(`ReadyWarm 5350 · ${CECOTEC_HEATER_CONTROLS[id].label}`, id, getActionLabel(id, getSceneActionValue(id)))}</div>)}
       {triggerBtn('WC Couvercle', 'wc-lid-toggle')}
       {triggerBtn('WC Siège', 'wc-seat-toggle')}
       {triggerBtn('WC Chasse d\'eau', 'wc-flush')}

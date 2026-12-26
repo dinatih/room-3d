@@ -927,20 +927,16 @@ def build_bottom_outlet_assembly(mats):
     bm_flap.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm_flap, faces=bm_flap.faces)
 
-    # Rotate around hinge axis (rear edge of flap).
-    # For vector (0, -d, 0), +X rotation gives z' = -d * sin(theta), so +32 deg opens downward/forward.
+    # Build flap in local hinge space (origin at rear hinge edge, closed at 0 deg)
+    # so Three.js can animate rotation.x smoothly between 0 deg (closed) and +46 deg (oscillating).
     hinge_y = out_y + 0.014
     hinge_z = 0.0005
-    flap_mat = (
-        Matrix.Translation((0.0, hinge_y, hinge_z))
-        @ Matrix.Rotation(math.radians(32.0), 4, "X")
-    )
-    bmesh.ops.transform(bm_flap, matrix=flap_mat, verts=bm_flap.verts)
 
     mesh_flap = bpy.data.meshes.new("Bottom_Outlet_Flap_Mesh")
     bm_flap.to_mesh(mesh_flap)
     bm_flap.free()
     obj_flap = make_object("Bottom_Outlet_Flap", mesh_flap, mats["abs_white"])
+    obj_flap.location = Vector((0.0, hinge_y, hinge_z))
     add_weighted_normal(obj_flap, 40.0)
 
 
@@ -1133,6 +1129,11 @@ def render_previews(out_dir):
     cam = bpy.data.objects.new("PreviewCam", cam_data)
     scene.collection.objects.link(cam)
     scene.camera = cam
+
+    # Temporarily open the louver flap for studio beauty preview renders
+    flap = bpy.data.objects.get("Bottom_Outlet_Flap")
+    if flap is not None:
+        flap.rotation_euler = (math.radians(32.0), 0.0, 0.0)
 
     views = [
         ("preview-front.png", (0.0, -0.92, H * 0.5)),
