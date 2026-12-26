@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr" data-bs-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preload" as="image" href="/environment/ciel_paris_bg_aligned.webp" />
+    <link rel="stylesheet" href="/fonts/bebas-neue/font.css" />
+    <title>Animations de chargement · Studio 3D</title>
+  </head>
+  <body>
+    <main class="container preview-shell py-4 py-lg-5">
+      <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h1 class="preview-heading m-0">Animations de chargement</h1>
+        <a class="btn btn-sm btn-outline-light" href="/?target=studio">
+          Ouvrir le studio <i class="bi bi-arrow-up-right ms-1" aria-hidden="true"></i>
+        </a>
+      </header>
+
+      <section id="preview-stage" class="preview-stage is-playing" data-effect="cinema" aria-label="Aperçu du préchargement">
+        <div class="preview-background" aria-hidden="true">
+          <div class="preview-city"></div>
+        </div>
+        <div class="preview-placement">
+          <article class="preview-card" aria-labelledby="preview-name">
+            <div class="preview-profile">
+              <div class="preview-portraits">
+                <img class="preview-portrait preview-portrait-main" src="/david_profile.jpeg" alt="David HERELLE" />
+                <img class="preview-portrait preview-portrait-github" src="https://avatars.githubusercontent.com/u/309161?v=4" alt="GitHub dinatih" />
+              </div>
+              <div class="preview-bio">
+                <span class="preview-availability">Disponible · Ingénierie &amp; DevOps 2027</span>
+                <h2 id="preview-name">DAVID HERELLE</h2>
+                <p class="preview-role mb-1">Tech Lead · Architecte Web &amp; Agents IA</p>
+                <p class="preview-experience mb-2">8+ ans d’expérience · Rails, React, Three.js</p>
+                <div class="preview-links d-flex flex-wrap align-items-center gap-2">
+                  <span>Paris 13e</span>
+                  <span aria-hidden="true">·</span>
+                  <a href="https://github.com/dinatih" target="_blank" rel="noreferrer">GitHub</a>
+                  <span aria-hidden="true">·</span>
+                  <a href="https://www.linkedin.com/in/dinatih/" target="_blank" rel="noreferrer">LinkedIn</a>
+                </div>
+              </div>
+            </div>
+            <div class="preview-loading">
+              <div class="preview-track mb-2" aria-hidden="true"><div class="preview-fill"></div></div>
+              <p class="preview-loading-label mb-0">Chargement des éléments…</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <fieldset class="mt-3">
+        <legend class="visually-hidden">Choisir l’effet</legend>
+        <div class="row g-2">
+          <div class="col-4">
+            <input id="effect-cinema" class="btn-check" name="effect" type="radio" value="cinema" checked />
+            <label class="preview-option btn w-100 h-100 text-center text-md-start p-2 p-md-3" for="effect-cinema">
+              <i class="bi bi-aspect-ratio" aria-hidden="true"></i>
+              <span><strong>Ouverture cinéma</strong><small class="d-none d-md-block">Paris se déploie en grand écran.</small></span>
+            </label>
+          </div>
+          <div class="col-4">
+            <input id="effect-glass" class="btn-check" name="effect" type="radio" value="glass" />
+            <label class="preview-option btn w-100 h-100 text-center text-md-start p-2 p-md-3" for="effect-glass">
+              <i class="bi bi-gem" aria-hidden="true"></i>
+              <span><strong>Verre prismatique</strong><small class="d-none d-md-block">La carte pivote sous un reflet irisé.</small></span>
+            </label>
+          </div>
+          <div class="col-4">
+            <input id="effect-portal" class="btn-check" name="effect" type="radio" value="portal" />
+            <label class="preview-option btn w-100 h-100 text-center text-md-start p-2 p-md-3" for="effect-portal">
+              <i class="bi bi-record-circle" aria-hidden="true"></i>
+              <span><strong>Portail panoramique</strong><small class="d-none d-md-block">Un halo s’ouvre sur le panorama.</small></span>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+        <button id="preview-exit" class="btn btn-sm btn-outline-light" type="button" aria-controls="preview-stage">
+          Voir la sortie <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+        </button>
+        <button id="preview-replay" class="btn btn-sm btn-light" type="button" aria-controls="preview-stage">
+          <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i> Rejouer
+        </button>
+      </div>
+    </main>
+    <script type="module" src="/src/preload-effects.ts"></script>
+  </body>
+</html>

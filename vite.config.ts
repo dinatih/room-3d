@@ -99,6 +99,7 @@ export default defineConfig(({ mode }) => ({
         laraLuciaCoiffure: path.resolve(import.meta.dirname, 'lara-lucia-coiffure/index.html'),
         laraLuciaStyles: path.resolve(import.meta.dirname, 'lara-lucia-styles/index.html'),
         ...(mode !== 'pages' && {
+          preloadEffects: path.resolve(import.meta.dirname, 'preload-effects.html'),
           sims4Comparison: path.resolve(import.meta.dirname, 'sims4-comparison.html'),
           createSimsStyles: path.resolve(import.meta.dirname, 'create-sims-styles.html'),
           sims4Celebrities: path.resolve(import.meta.dirname, 'sims4-celebrities.html'),
