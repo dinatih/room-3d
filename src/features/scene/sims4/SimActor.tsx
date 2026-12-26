@@ -37,7 +37,7 @@ import { applySleepOutcome, createDomesticPlayer, domesticRoute, DOMESTIC_WAIT, 
 import { simulationClock, sleepRestRecovery } from '../simulationTime';
 import { MAX_SIMS_FRAME_DELTA, SIM_PROFILES, SIM_IDS, currentOutfitForActor, simScale, type SimInfoConfig, type SimId } from './autonomy/simInfo';
 import { simsDayPhase } from './autonomy/dayPhase';
-import { SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
+import { SIMS_DAMIEN_SHELTER_REASON, SIMS_SHELTER_REASON, SIMS_YOGA_SHELTER_REASON, simsNeedsShelter, simsOutdoorLeisure, simsSeekShelter, simsShelterRoute } from './autonomy/weatherShelter';
 
 import type { FurnitureContacts } from './postures/furnitureContacts';
 import { BLADDER_NEED_THRESHOLD, createMotives, finishMealStep, HUNGER_COOK_MOTIVE, HYGIENE_URGENT_MOTIVE, MEAL_TOILET_REASON, mealCompletionClip, mealProps, MOTIVE_MAX, MOTIVE_MIN, observeMealToiletBreak, observeSimsCleaning, cleaningChoreNeeded, recoverMotive, releaseSimsMeal, reserveMealStep, restoreSimsMeal, satisfyMotives, startSimsMeal, tickMotives, tryMealToiletBreak, URGENT_BLADDER_MOTIVE, type MealProgress, type Motives } from './autonomy/life';
@@ -670,6 +670,14 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           if (refuge.length) { configure(refuge); return; }
         } else if (isYogaRoomVisible() && joinYoga()) {
           return;
+        } else if (useSceneStore.getState().layers.neighbors) {
+          try {
+            getZoneDestination('east_neighbor', id, controller.state);
+            const refuge = simsShelterRoute(controller.state, 'east_neighbor');
+            if (refuge.length) { configure(refuge); return; }
+          } catch (error) {
+            if (!(error instanceof NavigationBlockedError)) throw error;
+          }
         }
       }
       if (!request && elapsed >= socialRetryAt && needs.social <= SIM_PROFILES[id].socialAt && invite('table')) return;
@@ -1054,7 +1062,10 @@ export function SimActor({ actor, arrivals, playArrival, furnitureContacts, comm
           animation: localAction ? { id: def.id, mode: 'solo', label: def.label, actorId: id } : undefined };
       }
       if (clearingKitchen && activity.status === 'walking') activity.reason = KITCHEN_CLEARANCE_REASON;
-      if (activity.status === 'walking' && controller.currentInstruction?.targetZoneId === 'living' && simsNeedsShelter(state)) activity.reason = SIMS_SHELTER_REASON;
+      if (activity.status === 'walking' && simsNeedsShelter(state)) {
+        if (controller.currentInstruction?.targetZoneId === 'living') activity.reason = SIMS_SHELTER_REASON;
+        else if (controller.currentInstruction?.targetZoneId === 'east_neighbor') activity.reason = SIMS_DAMIEN_SHELTER_REASON;
+      }
       if (activity.status === 'walking') {
         const walkName = stride.getClip().name;
         activity.walkStyle = SIMS_WALK_STYLE_SHORT_LABELS[walkName] ?? (walkName === 'walk_female' ? 'Féminine' : 'Classique');

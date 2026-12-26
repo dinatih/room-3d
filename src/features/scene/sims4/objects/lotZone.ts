@@ -205,7 +205,7 @@ export const LOT_ZONES_CONFIG: LotZoneDef[] = [
   {
     id: 'east_neighbor',
     name: 'Studio voisin Est (Damien)',
-    environment: 'outdoor',
+    environment: 'indoor',
     bounds: {
       min: [320, 0, -420],
       max: [650, 250, 350]

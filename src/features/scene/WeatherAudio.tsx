@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { roofHeightAt } from './building/roofData';
+import { useSceneStore } from './store/useSceneStore';
 import { useWeather } from './Weather';
 import { windGust } from './WindPlant';
 import { simulationClock } from './simulationTime';
@@ -43,7 +44,7 @@ export function WeatherAudio() {
   useFrame(({ camera }) => {
     if (!audio.current) return;
     const { rain, rainVolume, windSpeed } = useWeather.getState();
-    const indoors = camera.position.y < roofHeightAt(camera.position.x, camera.position.z);
+    const indoors = camera.position.y < roofHeightAt(camera.position.x, camera.position.z, useSceneStore.getState().layers.neighbors);
     const volume = idle || document.hidden ? 0 : rainVolume * (indoors ? 0.27 : 1);
     const { context, rain: rainGain, wind } = audio.current;
     rainGain.gain.setTargetAtTime(rain * volume * 0.3, context.currentTime, 0.25);
